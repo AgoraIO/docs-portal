@@ -62,15 +62,17 @@ export function DocsSidebarHeaderBlock({
       ) : null}
       <div
         className={cn(
-          'flex min-w-0 items-center justify-between gap-3 font-semibold text-[color:var(--ink-1)]',
+          'flex min-w-0 flex-col items-stretch gap-1 font-semibold text-[color:var(--ink-1)]',
           mode === 'desktop' ? 'px-2 text-[15px]' : 'text-sm text-foreground',
         )}
       >
-        <span className="min-w-0">{header.productTitle ?? header.title}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {header.productTitle ?? header.title}
+        </span>
         {platformControl ??
           (header.platform && platformIcon ? (
             <span
-              className="flex max-w-[45%] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground"
+              className="flex min-w-0 items-start gap-1.5 text-[12px] font-medium text-muted-foreground"
               title={header.platform.label}
             >
               <img
@@ -78,11 +80,13 @@ export function DocsSidebarHeaderBlock({
                 src={platformIcon}
                 referrerPolicy="no-referrer"
                 className={cn(
-                  'size-4 shrink-0',
+                  'mt-px size-4 shrink-0',
                   isMonochromePlatformIcon(platformIcon) && 'dark:invert',
                 )}
               />
-              <span className="truncate">{header.platform.label}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {header.platform.label}
+              </span>
             </span>
           ) : null)}
       </div>
