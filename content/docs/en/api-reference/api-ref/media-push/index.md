@@ -28,7 +28,7 @@ Processing the media streams and pushing it to the CDN creates a Media Push task
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters
 ```
 
@@ -54,7 +54,7 @@ The Agora RESTful API only supports HTTPS with TLS 1.0, 1.1, or 1.2 for encrypte
 
 `regionHintIp`: (Optional) String. The IP address of the CDN source station. It must be a valid IPv4 address. This parameter can help ensure the stability of the RTMP stream.
 
-```html
+```http endpoint
 POST https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters?regionHintIp={regionHintIp}
 ```
 
@@ -499,7 +499,7 @@ This example shows that the media stream of the specified user in the `show68` c
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters/{converterId}
 ```
 
@@ -538,7 +538,7 @@ All possible response status codes. See [Status codes](#status-codes) for detail
 
 ### HTTP request
 
-```html
+```http endpoint
 PATCH https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters/{converterId}
 ```
 
@@ -554,7 +554,7 @@ PATCH https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters/{convert
 
 > Agora recommends that you fill in `sequence` sequentially, using 0 when calling Update for the first time, 1 for the second time, 2 for the third time, and so on. The Agora server will update the Converter according to the latest Update request (the largest serial number).
 
-```html
+```http endpoint
 PATCH https://api.agora.io/v1/projects/<appId>/rtmp-converters/<converterId>?sequence={sequence}
 ```
 
@@ -685,7 +685,7 @@ You can update multiple fields at the same time, such as updating `transcodeOpti
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://api.agora.io/{region}/v1/projects/{appId}/rtmp-converters/{converterId}
 ```
 #### Path parameter
@@ -946,9 +946,17 @@ If the status code is 2XX, the request is successful.
 
 ### HTTP request
 
-- Query all Converters under a project: `GET https://api.agora.io/v1/projects/{appId}/rtmp-converters`
+- Query all Converters under a project:
 
-- Query the Converter of a specified channel under a project: `GET https://api.agora.io/v1/projects/{appId}/channels/{cname}/rtmp-converters`
+  ```http endpoint
+  GET https://api.agora.io/v1/projects/{appId}/rtmp-converters
+  ```
+
+- Query the Converter of a specified channel under a project:
+
+  ```http endpoint
+  GET https://api.agora.io/v1/projects/{appId}/channels/{cname}/rtmp-converters
+  ```
 
 #### Path parameter
 
@@ -969,9 +977,17 @@ If the status code is 2XX, the request is successful.
 
 The HTTPS URL using Query Parameters is as follows:
 
-- Query all Converters under a project: `GET https://api.agora.io/v1/projects/{appId}/rtmp-converters?cursor={cursor}`
+- Query all Converters under a project:
 
-- Query the Converter of a specified channel under a project: `GET https://api.agora.io/v1/projects/{appId}/channels/{cname}/rtmp-converters?cursor={cursor}`
+  ```http endpoint
+  GET https://api.agora.io/v1/projects/{appId}/rtmp-converters?cursor={cursor}
+  ```
+
+- Query the Converter of a specified channel under a project:
+
+  ```http endpoint
+  GET https://api.agora.io/v1/projects/{appId}/channels/{cname}/rtmp-converters?cursor={cursor}
+  ```
 
 #### Request header
 
@@ -1107,7 +1123,7 @@ This section summarizes the basic considerations for using the Media Push RESTfu
 - Agora does not support performing both transcoding and non-transcoding live streaming in the same Converter. To use a different streaming mode, create a new Converter and configure it accordingly.
 - In non-transcoding mode, the Converter can only forward video streams with RTMP, not transcode video streams. To ensure that CDN audiences can watch the video, use video codec formats that comply with the RTMP standard protocol, such as H.264 or H.265. If the video codec format at the streaming end is VP8, use the Converter's transcoding mode.
 
-For more integration recommendations, see [Integration Best Practices](./integration-best-practices).
+For more integration recommendations, see [Integration Best Practices](/en/realtime-media/media-push/build/integration-best-practices).
 
 ## Commonly used video profile
 

@@ -71,7 +71,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/announcement
 ```
 
@@ -139,7 +139,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/announcement
 ```
 
@@ -313,7 +313,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files
 ```
 
@@ -391,7 +391,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files/{file_id}
 ```
 
@@ -439,7 +439,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files/{file_id}
 ```
 

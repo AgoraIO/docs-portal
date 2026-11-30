@@ -267,6 +267,10 @@ If you encounter a problem, use developer tools to view the request and response
 
 ### `GET` `https://api.agora.io/dev/v1/channel/{appid}`
 
+```http endpoint
+GET https://api.agora.io/dev/v1/channel/{appid}
+```
+
 
 Use this endpoint to get the list of all channels under a specified project. The channel list is returned by page; specify the page number and page size in the request URL.
 
@@ -455,6 +459,10 @@ print(data.decode("utf-8"))
 
 ### `GET` `https://api.agora.io/dev/v1/channel/user/{appid}/{channelName}/hosts_only`
 
+```http endpoint
+GET https://api.agora.io/dev/v1/channel/user/{appid}/{channelName}/hosts_only
+```
+
 
 Use this endpoint to get the list of hosts in a specified channel. This endpoint is only available in the `LIVE_BROADCASTING` profile (`mode = 2`); all users in the channel must use the same profile, otherwise query results may be inaccurate.
 
@@ -628,6 +636,10 @@ print(data.decode("utf-8"))
 ## Query user list
 
 ### `GET` `https://api.agora.io/dev/v1/channel/user/{appid}/{channelName}`
+
+```http endpoint
+GET https://api.agora.io/dev/v1/channel/user/{appid}/{channelName}
+```
 
 
 Use this endpoint to get the list of all users in a specified channel. All users in the channel must use the same channel profile; otherwise, the query results may be inaccurate.
@@ -854,6 +866,10 @@ print(data.decode("utf-8"))
 ## Query user status
 
 ### `GET` `https://api.agora.io/dev/v1/channel/user/property/{appid}/{uid}/{channelName}`
+
+```http endpoint
+GET https://api.agora.io/dev/v1/channel/user/property/{appid}/{uid}/{channelName}
+```
 
 
 Use this endpoint to get the status of a specified user. It checks whether the user is in the specified channel and, if present, returns the user's role and the time they joined.
@@ -1144,6 +1160,10 @@ To better manage microphone positions, Agora provides a channel status API and a
 ## Query Agora Notifications IP addresses
 
 ### `GET` `https://api.agora.io/v2/ncs/ip`
+
+```http endpoint
+GET https://api.agora.io/v2/ncs/ip
+```
 
 
 Use this endpoint to retrieve the IP addresses of the Agora Notifications server. If your server is behind a firewall, add these IP addresses to your allowlist to receive channel event notifications.

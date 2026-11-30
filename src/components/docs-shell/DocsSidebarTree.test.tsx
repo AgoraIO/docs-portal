@@ -1449,7 +1449,7 @@ describe('DocsSidebarTree', () => {
 });
 
 describe('authored REST platform destinations', () => {
-  it('stays on iOS after clicking Overview and then the synchronous push operation', async () => {
+  it('keeps the original Chat article row on iOS without adding an operation submenu', async () => {
     const article = '/en/api-reference/api-ref/im/push-notification-management';
     const from = '/en/realtime-media/im';
     const overviewUrl = `${article}/ios?from=${encodeURIComponent(from)}`;
@@ -1497,13 +1497,15 @@ describe('authored REST platform destinations', () => {
     render(<RouterProvider router={router} />);
 
     const operationName = 'Send a push notification in a synchronous way POST';
-    const operation = await screen.findByRole('link', { name: operationName });
-    const menu = within(operation.closest('ul') as HTMLUListElement);
-    fireEvent.click(menu.getByRole('link', { name: 'Overview' }));
+    const articleLink = await screen.findByRole('link', {
+      name: 'Notification management',
+    });
+    expect(screen.queryByRole('link', { name: operationName })).toBeNull();
+    fireEvent.click(articleLink);
     await waitFor(() => expect(router.state.location.href).toBe(overviewUrl));
-    const push = await screen.findByRole('link', { name: operationName });
-    fireEvent.click(push);
-    await waitFor(() => expect(router.state.location.href).toBe(operationUrl));
+    expect(
+      await screen.findByRole('link', { name: 'Notification management' }),
+    ).toHaveAttribute('aria-current', 'page');
   }, 15000);
 
   it('reuses the endpoint label for authored desktop rows and marks only the selected fragment current', async () => {

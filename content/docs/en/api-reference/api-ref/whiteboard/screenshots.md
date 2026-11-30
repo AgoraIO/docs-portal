@@ -23,8 +23,9 @@ This backend screenshot API is deprecated. Use the frontend API, [`screenshotToC
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/screenshots`
+```http endpoint
+POST https://api.netless.link/v5/rooms/{uuid}/screenshots
+```
 
 ### Request header
 
@@ -106,8 +107,9 @@ This backend screenshot API is deprecated. Use the frontend API, [`screenshotToC
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/screenshot-list`
+```http endpoint
+POST https://api.netless.link/v5/rooms/{uuid}/screenshot-list
+```
 
 ### Request header
 

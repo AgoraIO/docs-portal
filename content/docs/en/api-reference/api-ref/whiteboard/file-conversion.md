@@ -28,8 +28,9 @@ Call this API to start a file-conversion task.
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/projector/tasks`
+```http endpoint
+POST https://api.netless.link/v5/projector/tasks
+```
 
 ### Request header
 
@@ -123,8 +124,9 @@ Call this API to query the progress of a file-conversion task.
 
 ### Prototype
 
-- Method: `GET`
-- Access point: `https://api.netless.link/v5/projector/tasks/{uuid}`
+```http endpoint
+GET https://api.netless.link/v5/projector/tasks/{uuid}
+```
 
 ### Request header
 
@@ -269,8 +271,9 @@ Call this API to list all tasks that are waiting to be converted.
 
 ### Prototype
 
-- Method: `GET`
-- Access point: `https://api.netless.link/v5/projector/tasks`
+```http endpoint
+GET https://api.netless.link/v5/projector/tasks
+```
 
 ### Request header
 
@@ -326,8 +329,9 @@ Call this API to cancel a specified conversion task.
 
 ### Prototype
 
-- Method: `DELETE`
-- Access point: `https://api.netless.link/v5/projector/tasks/{uuid}`
+```http endpoint
+DELETE https://api.netless.link/v5/projector/tasks/{uuid}
+```
 
 ### Request header
 
@@ -386,8 +390,9 @@ Call this API to move the specified conversion task in the waiting list to the f
 
 ### Prototype
 
-- Method: `PUT`
-- Access point: `https://api.netless.link/v5/projector/tasks/{uuid}/priority`
+```http endpoint
+PUT https://api.netless.link/v5/projector/tasks/{uuid}/priority
+```
 
 ### Request header
 

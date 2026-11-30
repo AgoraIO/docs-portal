@@ -183,7 +183,61 @@ describe('complete English REST method coverage', () => {
     }
   });
 
-  it('resolves every declared operation to a labeled sidebar destination, including platform variants', async () => {
+  it('renders the declared method in each additional multi-operation article', async () => {
+    for (const page of source.getPages('en')) {
+      // Chat additionally keeps complete multi-line request examples as code.
+      if (
+        page.type !== 'docs' ||
+        !page.data.httpMethods ||
+        page.url.startsWith('/en/api-reference/api-ref/im/')
+      )
+        continue;
+      const [locale, tab, ...slugs] = page.url.slice(1).split('/');
+      const payload = await loadDocsPagePayload(locale, tab, slugs);
+      if (!payload || 'redirectUrl' in payload) continue;
+      const text = await page.data.getText('processed');
+      const tree = unified().use(remarkParse).use(remarkMdx).parse(text);
+      const slugger = new GithubSlugger();
+      const headings: {
+        fragment: string;
+        depth: number;
+        start: number;
+        end: number;
+      }[] = [];
+      visit(tree, 'heading', (node) => {
+        headings.push({
+          fragment:
+            headingText(node).match(/\[#([^\]]+)\]$/)?.[1] ??
+            slugger.slug(headingText(node)),
+          depth: node.depth,
+          start: node.position?.start.offset ?? 0,
+          end: node.position?.end.offset ?? 0,
+        });
+      });
+      for (const [fragment, method] of Object.entries(page.data.httpMethods)) {
+        const index = headings.findIndex(
+          (heading) => heading.fragment === fragment,
+        );
+        expect(index, `${page.url}#${fragment}`).toBeGreaterThanOrEqual(0);
+        const heading = headings[index];
+        const next = headings
+          .slice(index + 1)
+          .find((item) => item.depth <= heading.depth);
+        const section = text.slice(heading.end, next?.start ?? text.length);
+        const requests: string[] = [];
+        visit(unified().use(remarkParse).parse(section), 'code', (node) => {
+          if (node.lang === 'http' && node.meta === 'endpoint')
+            requests.push(node.value);
+        });
+        expect(
+          requests.some((request) => request.startsWith(`${method} `)),
+          `${page.url}#${fragment}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('resolves every declared operation, preserving article navigation and body request bars', async () => {
     const pages = source
       .getPages('en')
       .filter(
@@ -225,6 +279,15 @@ describe('complete English REST method coverage', () => {
           continue;
         }
         const nodes = flatten(result.sidebar);
+        const article = Boolean(page.data.httpMethods);
+        if (article) {
+          const articleLinks = nodes.filter(
+            (node) => node.url.split('#')[0] === page.url,
+          );
+          expect(articleLinks, `${page.url}/${platform ?? ''}`).toHaveLength(1);
+          expect(articleLinks[0]).toMatchObject({ url: page.url });
+          expect(articleLinks[0]).not.toHaveProperty('method');
+        }
         const expected = page.data.httpMethod
           ? [[undefined, page.data.httpMethod] as const]
           : Object.entries(page.data.httpMethods ?? {});
@@ -233,6 +296,21 @@ describe('complete English REST method coverage', () => {
           const node = nodes.find(
             (node) => node.url === url && node.method === method,
           );
+          if (
+            article &&
+            result.toc.some((heading) => heading.url === `#${fragment}`)
+          ) {
+            expect(text).toContain('```http endpoint');
+            found.add(fragment ?? '');
+            operations.push({
+              fragment,
+              method,
+              title: page.data.title ?? page.url,
+              url,
+              platform,
+            });
+            continue;
+          }
           if (!node) continue;
           found.add(fragment ?? '');
           if (!operations.some((op) => op.fragment === fragment))
@@ -243,20 +321,6 @@ describe('complete English REST method coverage', () => {
               url,
               platform: node.href?.split('#')[0].split('/').at(-1),
             });
-        }
-        if (platform && platform !== 'web') {
-          const platformNodes = nodes.filter(
-            (node) => node.url.startsWith(`${page.url}#`) && node.method,
-          );
-          expect(
-            platformNodes.length,
-            `${page.url}/${platform}`,
-          ).toBeGreaterThan(0);
-          expect(
-            platformNodes.every(
-              (node) => node.href?.split('#')[0] === `${page.url}/${platform}`,
-            ),
-          ).toBe(true);
         }
       }
       const declared = page.data.httpMethod

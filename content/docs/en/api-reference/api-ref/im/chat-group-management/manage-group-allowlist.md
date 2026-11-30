@@ -69,7 +69,7 @@ This method retrieves the list of all the members on the group allow list.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users
 ```
 #### Path parameter
@@ -132,7 +132,7 @@ This method adds the specified user to the group allow list. Members in the grou
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users/{username}
 ```
 
@@ -205,7 +205,7 @@ This method adds multiple members to the group allow list. You can add a maximum
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users
 ```
 
@@ -287,7 +287,7 @@ This method removes the specified member(s) from the group allow list. You can r
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users/{username}
 ```
 

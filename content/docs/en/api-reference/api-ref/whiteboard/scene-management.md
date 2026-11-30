@@ -13,8 +13,9 @@ Call this API to get a list of scene paths in a room.
 
 ### Prototype
 
-- Method: `GET`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/scenes`
+```http endpoint
+GET https://api.netless.link/v5/rooms/{uuid}/scenes
+```
 
 ### Request header
 
@@ -78,8 +79,9 @@ Call this API to add a scene.
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/scenes`
+```http endpoint
+POST https://api.netless.link/v5/rooms/{uuid}/scenes
+```
 
 ### Request header
 
@@ -161,8 +163,9 @@ Call this API to switch scenes when there are multiple scenes or scene directori
 
 ### Prototype
 
-- Method: `PATCH`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/scene-state`
+```http endpoint
+PATCH https://api.netless.link/v5/rooms/{uuid}/scene-state
+```
 
 ### Request header
 

@@ -86,7 +86,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users
 ```
 
@@ -162,7 +162,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users
 ```
 
@@ -317,7 +317,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -387,7 +387,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users?limit={N}&{cursor}
 ```
 
@@ -530,7 +530,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -598,7 +598,7 @@ For each App Key, the call frequency limit of this method is 30 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users?limit={N}&cursor={cursor}
 ```
 
@@ -684,7 +684,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/password
 ```
 
@@ -745,7 +745,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{username}/deactivate
 ```
 
@@ -809,7 +809,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{username}/activate
 ```
 
@@ -863,7 +863,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/disconnect
 ```
 
@@ -929,7 +929,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/status
 ```
 
@@ -991,7 +991,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/batch/status
 ```
 
@@ -1061,7 +1061,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/offline_msg_count
 ```
 
@@ -1125,7 +1125,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/offline_msg_status/{msg_id}
 ```
 

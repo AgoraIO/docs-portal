@@ -68,6 +68,7 @@ const enCommon = {
     downloadPage: 'Download Page',
     viewMarkdown: 'View Markdown',
     copyLink: 'Copy Link',
+    copyHttpRequest: 'Copy HTTP request',
     wrapCode: 'Wrap code',
     unwrapCode: 'Unwrap code',
     copyPageMoreActions: 'Copy Page more actions',

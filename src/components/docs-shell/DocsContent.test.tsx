@@ -1847,6 +1847,75 @@ describe('DocsTableOfContents', () => {
     expect(screen.queryByRole('link', { name: 'Target heading' })).toBeNull();
   });
 
+  it.each([154.5, 155.109375, 155.5])(
+    'highlights the heading at %s below the sticky header after a rounded window hash jump',
+    async (targetTop) => {
+      render(
+        <AppProviders>
+          <header
+            data-testid="docs-shell-header"
+            style={{ position: 'sticky' }}
+          >
+            Header
+          </header>
+          <article>
+            <h5 id="request-example-1">Request example</h5>
+            <h5 id="response-example-1">Response example</h5>
+          </article>
+          <DocsTableOfContents
+            toc={[
+              { depth: 5, title: 'Request example', url: '#request-example-1' },
+              {
+                depth: 5,
+                title: 'Response example',
+                url: '#response-example-1',
+              },
+            ]}
+          />
+        </AppProviders>,
+      );
+      const header = screen.getByTestId('docs-shell-header');
+      vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({
+        top: 0,
+        bottom: 130.5,
+        height: 130.5,
+        left: 0,
+        right: 1440,
+        width: 1440,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      for (const [id, top] of [
+        ['request-example-1', -600],
+        ['response-example-1', targetTop],
+      ] as const) {
+        const heading = document.getElementById(id);
+        if (!heading) throw new Error('Missing heading');
+        vi.spyOn(heading, 'getBoundingClientRect').mockReturnValue({
+          top,
+          bottom: top + 28,
+          height: 28,
+          left: 0,
+          right: 800,
+          width: 800,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        });
+      }
+      fireEvent.scroll(window);
+      await waitFor(() =>
+        expect(
+          screen.getByRole('link', { name: 'Response example' }),
+        ).toHaveAttribute('aria-current', 'location'),
+      );
+      expect(
+        screen.getByRole('link', { name: 'Request example' }),
+      ).not.toHaveAttribute('aria-current');
+    },
+  );
+
   it('updates the active item from the desktop container scroll position', async () => {
     render(
       <AppProviders>

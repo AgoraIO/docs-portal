@@ -81,7 +81,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users/{friend_username}
 ```
 
@@ -151,7 +151,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users/{friend_username}
 ```
 
@@ -220,7 +220,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users
 ```
 
@@ -286,7 +286,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/user/{username}/contacts?limit={N}&cursor={cursor}&needReturnRemark={true/false}
 ```
 
@@ -373,7 +373,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users
 ```
 
@@ -445,7 +445,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users?pageSize={N}&cursor={cursor}
 ```
 
@@ -525,7 +525,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users/{blocked_username}
 ```
 

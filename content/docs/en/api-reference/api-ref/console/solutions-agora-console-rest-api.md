@@ -42,9 +42,9 @@ Creates an Agora project.
 
 #### Prototype
 
--   Method: `POST`
-
--   Endpoint: `https://api.agora.io/dev/v1/project`
+```http endpoint
+POST https://api.agora.io/dev/v1/project
+```
 
 #### Request parameters
 
@@ -136,9 +136,9 @@ Gets the information on a specified project.
 
 #### Prototype
 
--   Method: `GET`
-
--   Endpoint: `https://api.agora.io/dev/v1/project`
+```http endpoint
+GET https://api.agora.io/dev/v1/project
+```
 
 #### Request Parameters
 
@@ -213,9 +213,9 @@ Gets the information on all your Agora projects.
 
 #### Prototype
 
--   Method: `GET`
-
--   Endpoint: `https://api.agora.io/dev/v1/projects`
+```http endpoint
+GET https://api.agora.io/dev/v1/projects
+```
 
 #### Request example
 
@@ -288,9 +288,9 @@ Disables or enables a specified Agora project.
 
 #### Prototype
 
--   Method: `POST`
-
--   Endpoint: `https://api.agora.io/dev/v1/project_status`
+```http endpoint
+POST https://api.agora.io/dev/v1/project_status
+```
 
 #### Request parameters
 
@@ -377,9 +377,9 @@ Sets the IP of the recording server for a specified project.
 
 #### Prototype
 
--   Method: `POST`
-
--   Endpoint: `https://api.agora.io/dev/v1/recording_config`
+```http endpoint
+POST https://api.agora.io/dev/v1/recording_config
+```
 
 #### Request parameters
 
@@ -457,9 +457,9 @@ Enables or disables the primary app certificate for a specified project.
 
 #### Prototype
 
--   Method: `POST`
-
--   Endpoint: `https://api.agora.io/dev/v1/signkey`
+```http endpoint
+POST https://api.agora.io/dev/v1/signkey
+```
 
 #### Request parameters
 
@@ -546,9 +546,9 @@ Resets the primary app certificate for a specified project.
 
 #### Prototype
 
--   Method: `POST`
-
--   Endpoint: `https://api.agora.io/dev/v1/reset_signkey`
+```http endpoint
+POST https://api.agora.io/dev/v1/reset_signkey
+```
 
 #### Request parameter
 
@@ -624,9 +624,9 @@ Gets the usage data of a specified project.
 
 #### Prototype
 
--   Method: `GET`
-
--   Endpoint: `https://api.agora.io/dev/v3/usage`
+```http endpoint
+GET https://api.agora.io/dev/v3/usage
+```
 
 #### Request parameters
 

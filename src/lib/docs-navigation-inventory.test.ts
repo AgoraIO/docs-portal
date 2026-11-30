@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import type { Folder, Node, Root } from 'fumadocs-core/page-tree';
 import { expect, it } from 'vitest';
 import { resolveZhCnApiReferenceEntry } from './api-reference-breadcrumb';
+import { DOC_VERSION_SCOPES } from './doc-versions';
 import type { DocsMeta } from './docs-meta-schema';
 import { resolveDocsNavScope } from './docs-nav-scope';
 import { loadDocsPagePayload } from './docs-page.server';
@@ -95,8 +96,19 @@ it('audits API ownership across both locale source trees and verifies each recov
           entry ? `${entry.product} · ${entry.platform}` : sample.title,
         );
       } else {
-        // Global keeps the published navigation for unlisted reference pages.
-        expect(page.sidebarHeader?.title).toBeUndefined();
+        const versionEntry = DOC_VERSION_SCOPES.find(
+          (scope) => scope.entryUrl === sample.url,
+        );
+        if (versionEntry) {
+          expect(page.sidebarHeader).toMatchObject({
+            title: versionEntry.label,
+            backHref: '/en/api-reference',
+            backLabel: 'Reference',
+          });
+        } else {
+          // Other unlisted Global references retain their published navigation.
+          expect(page.sidebarHeader?.title).toBeUndefined();
+        }
       }
       verified.push({ ...sample, header: page.sidebarHeader?.title });
     }

@@ -97,6 +97,8 @@ import {
 import { DEFAULT_LOCALE, normalizeLocale } from '@/lib/i18n/i18n-config';
 import { PLATFORM_PREFERENCE_EVENT } from '@/lib/platforms/preference';
 import { buildPlatformPathname } from '@/lib/platforms/route';
+import { withProductSidebarSourceHref } from '@/lib/product-rest-sidebar';
+import { ProductSidebarSourceContext } from './docs-shell/product-sidebar-source';
 import {
   ApiReturns,
   ApiReturnType,
@@ -107,6 +109,7 @@ import {
 } from './mdx/ApiReference';
 import { DocsHeading } from './mdx/DocsHeading';
 import { DocsTable } from './mdx/DocsTable';
+import { HttpRequest } from './mdx/HttpRequest';
 import { PlanCards, PricingCards } from './mdx/PlanCards';
 import {
   PlatformInline,
@@ -1555,15 +1558,19 @@ function createDocsAnchor(contentPath?: string) {
     children,
     ...props
   }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+    const productSource = useContext(ProductSidebarSourceContext);
     const normalized =
       typeof href === 'string'
         ? normalizeDocsHref(href, { contentPath })
         : null;
-    const normalizedHref = normalized?.href ?? href;
+    const normalizedHref = withProductSidebarSourceHref(
+      normalized?.href ?? href,
+      productSource,
+    );
 
     if (normalized && shouldUseRouterLink(normalized, props)) {
       return (
-        <RouterFumadocsAnchor {...props} to={normalized.href}>
+        <RouterFumadocsAnchor {...props} to={normalizedHref ?? normalized.href}>
           {children}
         </RouterFumadocsAnchor>
       );
@@ -1608,12 +1615,16 @@ function createDocsCard(contentPath?: string) {
     title,
     ...props
   }: DocsCardProps) {
+    const productSource = useContext(ProductSidebarSourceContext);
     const startAccountGuidance = useResourceAccountGuidance();
     const normalized =
       typeof href === 'string'
         ? normalizeDocsHref(href, { contentPath })
         : null;
-    const normalizedHref = normalized?.href ?? href;
+    const normalizedHref = withProductSidebarSourceHref(
+      normalized?.href ?? href,
+      productSource,
+    );
     const guidanceResource =
       typeof title === 'string' && title === '立即体验'
         ? getChineseAccountGuidanceResource(contentPath, href)
@@ -1657,7 +1668,7 @@ function createDocsCard(contentPath?: string) {
         <RouterFumadocsCard
           {...cardProps}
           className={cardClassName}
-          to={normalized.href}
+          to={normalizedHref ?? normalized.href}
         >
           {content}
         </RouterFumadocsCard>
@@ -1961,6 +1972,7 @@ function buildMDXComponents(context?: MDXContext) {
     Card: createDocsCard(context?.contentPath),
     Cards: isChinese ? Cards : defaultMdxComponents.Cards,
     RepositoryCardTitle,
+    HttpRequest,
     CommandBlock: codeComponents.CommandBlock,
     Tabs,
     Tab: FumadocsTab,

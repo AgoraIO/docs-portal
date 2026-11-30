@@ -41,10 +41,10 @@ afterEach(() => {
 });
 const push = '/en/api-reference/api-ref/im/push-notification-management';
 
-it('keeps ordinary navigation available and retries both failed document reads and failed TOC parsing', async () => {
+it('keeps Chat article navigation independent of optional operation TOC reads', async () => {
   fault.enabled = true;
   const failedToc = await load('/en/realtime-media/im');
-  expect(fault.hits).toBeGreaterThan(0);
+  expect(fault.hits).toBe(0);
   expect(links(failedToc.sidebar).some((n) => n.url === push)).toBe(true);
   fault.enabled = false;
 
@@ -56,7 +56,7 @@ it('keeps ordinary navigation available and retries both failed document reads a
     .mockRejectedValueOnce(new Error('Temporary processed document failure'));
   try {
     const failed = await load('/en/realtime-media/im');
-    expect(getText).toHaveBeenCalledWith('processed');
+    expect(getText).not.toHaveBeenCalled();
     expect(failed.body).toBeTruthy();
     expect(links(failed.sidebar).some((node) => node.url === push)).toBe(true);
     expect(
@@ -71,20 +71,35 @@ it('keeps ordinary navigation available and retries both failed document reads a
     links(recovered.sidebar).some(
       (n) => n.url.startsWith(push + '#') && n.method,
     ),
-  ).toBe(true);
+  ).toBe(false);
   expect((await load(messageManagement)).body).toBeTruthy();
 }, 30000);
 
-it('retains the original reference navigation alongside local operations', async () => {
+it('keeps retained Broadcast Streaming APIs inside their own reference directory', async () => {
   const page = await load(
     '/en/api-reference/api-ref/broadcast-streaming/stream-transfer',
   );
   const destinations = links(page.sidebar);
-  expect(destinations.length).toBeGreaterThan(70);
-  expect(destinations.some((n) => n.url === '/en/api-reference')).toBe(true);
+  expect(page.sidebarHeader).toMatchObject({
+    title: 'Broadcast Streaming',
+    backHref: '/en/api-reference',
+    backLabel: 'Reference',
+  });
   expect(
-    destinations.some((n) => n.url.includes('stream-transfer#') && n.method),
+    destinations.some(
+      (n) =>
+        n.url ===
+        '/en/api-reference/api-ref/broadcast-streaming/stream-management',
+    ),
   ).toBe(true);
+  expect(
+    destinations.every((n) =>
+      n.url.startsWith('/en/api-reference/api-ref/broadcast-streaming'),
+    ),
+  ).toBe(true);
+  expect(destinations.some((n) => n.url.includes('stream-transfer#'))).toBe(
+    false,
+  );
 });
 
 it('does not import Android operations into a Web article', async () => {
@@ -106,13 +121,13 @@ it('keeps the selected iOS platform when restoring a product sidebar', async () 
   const operations = links(result.sidebar).filter(
     (n) => n.url.startsWith(push + '#') && n.method,
   );
-  expect(operations.length).toBeGreaterThan(0);
-  expect(operations.every((n) => n.href?.startsWith(push + '/ios#'))).toBe(
-    true,
+  expect(operations).toEqual([]);
+  expect(links(result.sidebar).find((node) => node.url === push)).toMatchObject(
+    {
+      href: `${push}/ios`,
+      search: { from: '/en/realtime-media/im' },
+    },
   );
-  expect(
-    operations.every((n) => n.search?.from === '/en/realtime-media/im'),
-  ).toBe(true);
   const unrelated = (nodes: DocsSidebarNode[]) =>
     links(nodes)
       .filter((n) => n.url.split('#')[0] !== push)
@@ -177,13 +192,10 @@ it('writes platform-specific static REST payloads instead of inheriting Android 
       const operations = links(result.sidebar).filter(
         (n) => n.url.startsWith(push + '#') && n.method,
       );
-      if (platform === 'web') expect(operations).toEqual([]);
-      else {
-        expect(operations.length).toBeGreaterThan(0);
-        expect(
-          operations.every((n) => n.href?.startsWith(push + '/ios#')),
-        ).toBe(true);
-      }
+      expect(operations).toEqual([]);
+      if (api.body.kind === 'openapi')
+        throw new Error('Expected authored Chat body');
+      expect(api.body.platformTabs?.initialPlatform).toBe(platform);
       expect(links(result.sidebar).some((n) => !n.url.startsWith(push))).toBe(
         true,
       );

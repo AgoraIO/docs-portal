@@ -74,7 +74,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -157,7 +157,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -217,7 +217,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/user/get
 ```
 
@@ -309,7 +309,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/capacity
 ```
 
@@ -363,7 +363,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 

@@ -76,7 +76,7 @@ export function scrollDocsHashTarget(
 
   window.scrollTo({
     behavior,
-    top: window.scrollY + headingRect.top - getWindowScrollOffset(),
+    top: window.scrollY + headingRect.top - getDocsWindowScrollOffset(),
   });
 
   return true;
@@ -177,7 +177,7 @@ export function scrollDocsHashTargetAfterLayout(
         rect.height,
         viewport.scrollHeight,
         viewport.clientHeight,
-        getWindowScrollOffset(),
+        getDocsWindowScrollOffset(),
       ].join(':');
       stableFrames = layout === previousLayout ? stableFrames + 1 : 0;
       previousLayout = layout;
@@ -269,7 +269,8 @@ export function getActiveDocsScrollContainer() {
 // The shell header is sticky, so a heading parked at a fixed offset from the
 // top of the viewport hides behind it whenever the header grows: the legacy
 // docs banner alone adds ~38px on top of the logo row and the tab strip.
-function getWindowScrollOffset() {
+/** Shared by hash scrolling and the TOC's active-heading boundary. */
+export function getDocsWindowScrollOffset() {
   const header = document.querySelector<HTMLElement>(DOCS_HEADER_SELECTOR);
 
   if (!header) {

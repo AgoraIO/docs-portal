@@ -1,3 +1,5 @@
+import { resolveLegacyApiHashRedirect } from './docs-api-hash-redirects';
+import { preserveRedirectSearch } from './docs-redirect-url';
 import { buildDocPath, getSourceSlugsFromContentPath } from './docs-routing';
 
 export type NormalizedDocsHrefKind =
@@ -22,7 +24,11 @@ export function normalizeDocsHref(
   }
 
   if (href.startsWith('#')) {
-    return { href, kind: 'hash' };
+    const canonical = normalizeEnglishRestFragment(href, context.contentPath);
+    return {
+      href: canonical,
+      kind: canonical.startsWith('#') ? 'hash' : 'root',
+    };
   }
 
   if (href.startsWith('/')) {
@@ -32,7 +38,10 @@ export function normalizeDocsHref(
 
     return {
       href: addChineseProductSidebarContext(
-        normalizeRootDocsHref(href, context),
+        normalizeEnglishRestFragment(
+          normalizeRootDocsHref(href, context),
+          context.contentPath,
+        ),
         context.contentPath,
       ),
       kind: 'root',
@@ -73,11 +82,39 @@ export function normalizeDocsHref(
 
   return {
     href: addChineseProductSidebarContext(
-      normalizeLegacyRootDocsHref(docPath),
+      normalizeEnglishRestFragment(
+        normalizeLegacyRootDocsHref(docPath),
+        context.contentPath,
+      ),
       context.contentPath,
     ),
     kind: 'internal-doc',
   };
+}
+
+function normalizeEnglishRestFragment(href: string, contentPath?: string) {
+  let sourcePath: string | undefined;
+  if (contentPath?.startsWith('en/')) {
+    const [tab, ...segments] = getSourceSlugsFromContentPath(contentPath);
+    sourcePath = buildDocPath('en', tab, segments);
+  }
+  if (
+    !href.startsWith('/en/api-reference/') &&
+    !(href.startsWith('#') && sourcePath?.startsWith('/en/api-reference/'))
+  )
+    return href;
+  const url = new URL(href, `https://docs.invalid${sourcePath ?? '/'}`);
+  const [locale, tab, ...segments] = url.pathname.slice(1).split('/');
+  const target = resolveLegacyApiHashRedirect(locale, tab, segments, url.hash);
+  if (!target) return href;
+  const canonical = preserveRedirectSearch(target, {
+    searchStr: url.search,
+    hash: url.hash,
+  });
+  const next = new URL(canonical, url);
+  return href.startsWith('#') && next.pathname === sourcePath
+    ? next.hash
+    : canonical;
 }
 
 function addChineseProductSidebarContext(href: string, contentPath?: string) {

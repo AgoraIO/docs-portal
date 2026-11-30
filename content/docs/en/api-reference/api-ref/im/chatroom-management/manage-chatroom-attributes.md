@@ -68,12 +68,12 @@ In order to improve the security of the project, Agora uses a token (dynamic key
 Adds new custom attributes or modifies existing ones set by the current user.
 
 :::info
-This method is only used to modify the existing key-value pairs set by the current user. To perform the overwrite operation, see [Forcibly set custom attributes](overwrite).
+This method is only used to modify the existing key-value pairs set by the current user. To perform the overwrite operation, see [Forcibly set custom attributes](#forcibly-set-custom-attributes).
 :::
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}
 ```
 
@@ -143,7 +143,7 @@ Retrieves the specified custom attributes of a chat room.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}
 ```
 
@@ -213,7 +213,7 @@ You can remove a maximum of 10 custom attributes at each call of this API.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}
 ```
 
@@ -279,7 +279,7 @@ In addition to adding new custom attributes or modifying the existing ones set b
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}/forced
 ```
 
@@ -346,7 +346,7 @@ In addition to removing the custom attributes set by the current user, this meth
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}/forced
 ```
 

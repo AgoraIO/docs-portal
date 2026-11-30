@@ -41,7 +41,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence/{resource}/{status}
 ```
 
@@ -105,7 +105,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence/{expiry}
 ```
 
@@ -177,7 +177,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence
 ```
 
@@ -257,7 +257,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{uid}/presence
 ```
 
@@ -319,7 +319,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{uid}/presence/sublist?pageNum=1&pageSize=100
 ```
 

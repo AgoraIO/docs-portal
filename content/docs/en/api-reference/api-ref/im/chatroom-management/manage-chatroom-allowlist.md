@@ -73,7 +73,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/white/users
 ```
 
@@ -135,7 +135,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/white/users/{username}
 ```
 
@@ -202,7 +202,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/white/users
 ```
 
@@ -284,7 +284,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/white/users/{username}
 ```
 

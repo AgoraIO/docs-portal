@@ -40,6 +40,7 @@ import {
   findDocsHeadingForHash,
   getActiveDocsScrollContainer,
   getDocsHashHref,
+  getDocsWindowScrollOffset,
   scrollDocsHashTargetAfterLayout,
   syncDocsHashTargetFromLocation,
 } from '@/lib/docs-hash';
@@ -58,6 +59,7 @@ import {
 } from '@/lib/i18n/i18n-config';
 import { isPublicMarkdownLocale } from '@/lib/machine-readable-docs';
 import { getPlatformLabel, type PlatformKey } from '@/lib/platforms/registry';
+import { getProductSidebarSource } from '@/lib/product-rest-sidebar';
 import { toCnContentSearchUrl } from '@/lib/search/cn-search-urls.mjs';
 import { DOCS_REGION } from '@/lib/site-region';
 import {
@@ -76,9 +78,11 @@ import { DocsVersionDropdown } from './DocsVersionDropdown';
 import { DocVersionNotice } from './DocVersionControls';
 import { DocsCopyMenu } from './docs-copy-menu';
 import { getDocsSourceLinks } from './docs-source-links';
+import { ProductSidebarSourceContext } from './product-sidebar-source';
 
 const DOCS_ARTICLE_RETURN_STORAGE_KEY = 'docs-portal:article-return:v1';
 const TOC_ACTIVE_OFFSET = 96;
+const TOC_SCROLL_ROUNDING_TOLERANCE = 1;
 const TOC_VISIBLE_INTERSECTION_THRESHOLD = 4;
 const ARTICLE_RETURN_MAX_AGE_MS = 30 * 60 * 1000;
 
@@ -151,6 +155,7 @@ export function DocsContent({
   hideToc = false,
   lastUpdated,
   sidebarHeader,
+  productSidebarSource,
   slug,
   title,
   titlePlatforms = [],
@@ -172,6 +177,7 @@ export function DocsContent({
   lastUpdated?: DocsLastUpdatedMetadata;
   markdownUrl?: string;
   sidebarHeader?: DocsSidebarHeader;
+  productSidebarSource?: string;
   slug?: string;
   title?: string;
   titlePlatforms?: PlatformKey[];
@@ -538,16 +544,20 @@ export function DocsContent({
   );
 
   const measuredArticle = (
-    <DocsMeasurementContext.Provider
-      value={{
-        contentPath,
-        contentType: resolvedBody?.kind ?? 'unknown',
-        platform: titlePlatforms.length === 1 ? titlePlatforms[0] : undefined,
-        version: sidebarHeader?.versionSwitcher?.currentId,
-      }}
+    <ProductSidebarSourceContext
+      value={productSidebarSource ?? getProductSidebarSource(activePath)}
     >
-      {article}
-    </DocsMeasurementContext.Provider>
+      <DocsMeasurementContext.Provider
+        value={{
+          contentPath,
+          contentType: resolvedBody?.kind ?? 'unknown',
+          platform: titlePlatforms.length === 1 ? titlePlatforms[0] : undefined,
+          version: sidebarHeader?.versionSwitcher?.currentId,
+        }}
+      >
+        {article}
+      </DocsMeasurementContext.Provider>
+    </ProductSidebarSourceContext>
   );
 
   if (!platformTabs) {
@@ -1094,9 +1104,9 @@ export function DocsTableOfContents({
 
       frame = requestAnimationFrame(() => {
         const scrollContainer = getActiveDocsScrollContainer();
-        const boundary =
-          (scrollContainer?.getBoundingClientRect().top ?? 0) +
-          TOC_ACTIVE_OFFSET;
+        const boundary = scrollContainer
+          ? scrollContainer.getBoundingClientRect().top + TOC_ACTIVE_OFFSET
+          : getDocsWindowScrollOffset();
         const viewportRect = getScrollViewportRect(scrollContainer);
         const headings = items.map((item) => {
           const heading = findDocsHeadingForHash(item.url);
@@ -1131,7 +1141,8 @@ export function DocsTableOfContents({
             nextVisibleUrls.add(item.url);
           }
 
-          if (sectionTop <= boundary) {
+          // Browser scrolling rounds the requested offset to a CSS pixel.
+          if (sectionTop <= boundary + TOC_SCROLL_ROUNDING_TOLERANCE) {
             nextActiveUrl = item.url;
           }
         }
@@ -1332,6 +1343,8 @@ function TocLinks({
                 'bg-[color:var(--docs-soft-fill)] text-[color:var(--ink-1)]',
               item.depth > 2 && (variant === 'rail' ? 'pl-6' : 'pl-4'),
               item.depth > 3 && (variant === 'rail' ? 'pl-8' : 'pl-6'),
+              item.depth > 4 && (variant === 'rail' ? 'pl-10' : 'pl-8'),
+              item.depth > 5 && (variant === 'rail' ? 'pl-12' : 'pl-10'),
             )}
             data-primary={isPrimary ? 'true' : undefined}
             data-visible={isVisible ? 'true' : undefined}

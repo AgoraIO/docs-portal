@@ -59,126 +59,29 @@ export function validateHttpMethodMetadata(
   return errors;
 }
 
-export type RestMethodTocItem = {
-  title: string;
-  url: string;
-  search?: Record<string, string>;
-};
-
-export type DocsHttpMethodPage = {
-  url: string;
-  data: DocsHttpMethodMetadata;
-  toc?: RestMethodTocItem[];
-};
-
 export type DocsHttpMethodMetadata = {
   httpMethod?: HttpMethod;
   httpMethods?: Record<string, HttpMethod>;
 };
 
-// Decorate the completed sidebar so product embeds and article fragments use
-// the same metadata as direct API links. OpenAPI remains authoritative.
+// Keep authored articles intact. Only a single-operation page has a sidebar
+// method; multi-operation methods belong to request bars in its body.
 export function withDocsHttpMethods(
   nodes: DocsSidebarNode[],
-  pages: DocsHttpMethodPage[],
+  pages: { url: string; data: DocsHttpMethodMetadata }[],
   platformArticle?: { url: string; href: string },
 ): DocsSidebarNode[] {
-  const metadata = new Map(pages.map((page) => [page.url, page]));
-  function targetFor(node: Extract<DocsSidebarNode, { type: 'page' }>) {
-    const [pageUrl, fragment] = node.url.split('#');
-    const toc = metadata.get(pageUrl)?.toc;
-    return fragment
-      ? (toc?.find((item) => item.url === `#${fragment}`) ??
-          toc?.find((item) => item.title === node.title))
-      : undefined;
-  }
-  const existingUrls = new Set<string>();
-  function collect(nodes: DocsSidebarNode[]) {
-    for (const node of nodes) {
-      if (node.type === 'section') collect(node.children);
-      else {
-        const target = targetFor(node);
-        existingUrls.add(
-          target ? node.url.split('#')[0] + target.url : node.url,
-        );
-      }
-    }
-  }
-  collect(nodes);
-
+  const metadata = new Map(pages.map((page) => [page.url, page.data]));
   function visit(node: DocsSidebarNode): DocsSidebarNode {
-    if (node.type === 'section') {
+    if (node.type === 'section')
       return { ...node, children: node.children.map(visit) };
-    }
     if (node.method || node.external) return node;
-
-    const [pageUrl, fragment] = node.url.split('#');
-    if (node.url === platformArticle?.url) {
+    if (node.url === platformArticle?.url)
       node = { ...node, href: platformArticle.href };
-    }
-    const page = metadata.get(pageUrl);
-    const data = page?.data;
-    if (!fragment && data?.httpMethods && page?.toc) {
-      const operations = page.toc.flatMap((item) => {
-        const fragment = item.url.slice(1);
-        if (!Object.hasOwn(data.httpMethods ?? {}, fragment)) return [];
-        const url = pageUrl + item.url;
-        if (existingUrls.has(url)) return [];
-        existingUrls.add(url);
-        const { platform, ...search } = { ...node.search, ...item.search };
-        return [
-          {
-            ...node,
-            id: url,
-            href: platform ? `${pageUrl}/${platform}${item.url}` : url,
-            method: data.httpMethods?.[fragment],
-            methodSource: 'authored' as const,
-            search,
-            title: item.title,
-            url,
-          },
-        ];
-      });
-      if (operations.length > 0) {
-        return {
-          id: `${node.id}-http-operations`,
-          title: node.title,
-          type: 'section',
-          collapsible: true,
-          children: [{ ...node, title: 'Overview' }, ...operations],
-        };
-      }
-    }
-    const target = targetFor(node);
-    const methodFragment = target?.url.slice(1) ?? fragment;
-    const method = methodFragment
-      ? data?.httpMethods && Object.hasOwn(data.httpMethods, methodFragment)
-        ? data.httpMethods[methodFragment]
-        : undefined
-      : data?.httpMethod;
-    if (fragment && page?.toc && !target) {
-      // Keep the old article entrance, but never link into an absent platform heading.
-      return { ...node, url: pageUrl, href: pageUrl, method: undefined };
-    }
-    const { platform, ...search } = { ...node.search, ...target?.search };
-    return method
-      ? {
-          ...node,
-          method,
-          methodSource: 'authored',
-          ...(target
-            ? {
-                title: target.title,
-                url: pageUrl + target.url,
-                search,
-                href: platform
-                  ? `${pageUrl}/${platform}${target.url}`
-                  : pageUrl + target.url,
-              }
-            : {}),
-        }
+    const data = metadata.get(node.url);
+    return data?.httpMethod && !Object.keys(data.httpMethods ?? {}).length
+      ? { ...node, method: data.httpMethod, methodSource: 'authored' }
       : node;
   }
-
   return nodes.map(visit);
 }

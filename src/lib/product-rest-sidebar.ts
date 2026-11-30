@@ -10,6 +10,27 @@ export function getProductSidebarSource(value: unknown) {
     : undefined;
 }
 
+/** Retain a product origin on related API links; ownership is checked on load. */
+export function withProductSidebarSourceHref(
+  href: string | undefined,
+  from: string | undefined,
+) {
+  const source = getProductSidebarSource(from);
+  const legacyRest =
+    /^\/en\/(?:realtime-media|ai)\/[^?#]*\/(?:restful-api|restful-authentication|server-api|rest-api(?:-v[56])?)(?:[/?#]|$)/.test(
+      href ?? '',
+    );
+  if (
+    (!href?.startsWith('/en/api-reference/api-ref/') && !legacyRest) ||
+    !source ||
+    !href
+  )
+    return href;
+  const url = new URL(href, 'https://docs.invalid');
+  if (!url.searchParams.has('from')) url.searchParams.set('from', source);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export async function withProductSidebar(
   api: DocsPagePayload,
   from: string | undefined,
@@ -45,6 +66,33 @@ export async function withProductSidebar(
         activeTab: product.activeTab,
         sidebar: restoreArticleNavigation(product.sidebar, api, from),
         sidebarHeader: product.sidebarHeader,
+        productSidebarSource: from,
+        breadcrumb: api.breadcrumb.map((item) => ({
+          ...item,
+          ...(item.url
+            ? { url: withProductSidebarSourceHref(item.url, from) ?? item.url }
+            : {}),
+        })),
+        navigation: {
+          previous: api.navigation.previous
+            ? {
+                ...api.navigation.previous,
+                url:
+                  withProductSidebarSourceHref(
+                    api.navigation.previous.url,
+                    from,
+                  ) ?? api.navigation.previous.url,
+              }
+            : undefined,
+          next: api.navigation.next
+            ? {
+                ...api.navigation.next,
+                url:
+                  withProductSidebarSourceHref(api.navigation.next.url, from) ??
+                  api.navigation.next.url,
+              }
+            : undefined,
+        },
       }
     : api;
 }

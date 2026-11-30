@@ -64,7 +64,7 @@ This method creates or adds a reaction to a specified message in one-to-one chat
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/reaction/user/{userId}
 ```
 
@@ -148,7 +148,7 @@ For each method call, you can retrieve reactions in either one-to-one chats or g
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/reaction/user/{userId}?msgIdList={N,M}&msgType={msgType}&groupId={groupId}
 ```
 
@@ -248,7 +248,7 @@ This method deletes a reaction.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/reaction/user/{userId}
 ```
 

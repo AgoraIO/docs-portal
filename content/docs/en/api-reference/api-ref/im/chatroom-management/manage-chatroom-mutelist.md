@@ -62,7 +62,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute
 ```
 
@@ -154,7 +154,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute/{member}
 ```
 
@@ -224,7 +224,7 @@ Retrieves the list of all the muted members in the specified chat room.
 
 For each App Key, the call frequency limit of this method is 100 per second.
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute
 ```
 
@@ -300,7 +300,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/ban
 ```
 
@@ -364,7 +364,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/ban
 ```
 

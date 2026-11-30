@@ -69,7 +69,7 @@ Adds a group member to the group mute list. Once muted, members cannot send mess
 
 ### HTTP request
 
-```json
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute
 ```
 
@@ -146,7 +146,7 @@ Removes the specified user from the group mute list. Once removed from the mute 
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute/{member_id}
 ```
 
@@ -214,7 +214,7 @@ Retrieves the mute list of the group.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute
 ```
 
@@ -281,7 +281,7 @@ This method mutes all the group members. If this method call succeeds, none of t
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/ban
 ```
 
@@ -346,7 +346,7 @@ This method unmutes all the group members. Once unmuted, the group members can o
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/ban
 ```
 

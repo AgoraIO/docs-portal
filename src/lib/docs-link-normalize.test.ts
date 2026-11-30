@@ -2,6 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { normalizeDocsHref } from './docs-link-normalize';
 
 describe('normalizeDocsHref', () => {
+  it('normalizes migrated REST fragments before same-page clicks bypass the route loader', () => {
+    expect(
+      normalizeDocsHref('#unban', {
+        contentPath: 'en/api-reference/api-ref/im/user-system-registration.md',
+      }),
+    ).toEqual({ href: '#unbanning-a-user', kind: 'hash' });
+    expect(
+      normalizeDocsHref('./user-system-registration#unban', {
+        contentPath: 'en/api-reference/api-ref/im/message-management.md',
+      }),
+    ).toEqual({
+      href: '/en/api-reference/api-ref/im/user-system-registration#unbanning-a-user',
+      kind: 'internal-doc',
+    });
+    expect(
+      normalizeDocsHref('/en/api-reference/api-ref/cloud-recording#start'),
+    ).toEqual({
+      href: '/en/api-reference/api-ref/cloud-recording/start#',
+      kind: 'root',
+    });
+  });
   it('resolves relative markdown links from the source content path', () => {
     expect(
       normalizeDocsHref('get-started/quickstart.md', {

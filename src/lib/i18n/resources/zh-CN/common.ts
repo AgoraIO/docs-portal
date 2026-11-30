@@ -67,6 +67,7 @@ const zhCnCommon = {
     downloadPage: '下载页面',
     viewMarkdown: '查看 Markdown',
     copyLink: '复制链接',
+    copyHttpRequest: '复制 HTTP 请求',
     wrapCode: '自动换行',
     unwrapCode: '取消自动换行',
     copyPageMoreActions: '复制页面更多操作',

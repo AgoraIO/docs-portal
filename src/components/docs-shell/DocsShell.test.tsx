@@ -671,7 +671,7 @@ describe('DocsShell', () => {
       'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'xl:grid-cols-[256px_minmax(0,1fr)_220px]',
     );
     expect(docsSidebar).toHaveStyle({
       '--sidebar-width': '16rem',
@@ -932,7 +932,7 @@ describe('DocsShell', () => {
       'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'xl:grid-cols-[256px_minmax(0,1fr)_220px]',
     );
     expect(screen.getByTestId('docs-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('docs-main-column')).toBeInTheDocument();
@@ -1101,7 +1101,7 @@ describe('DocsShell', () => {
     );
     expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'xl:grid-cols-[256px_minmax(0,1fr)_220px]',
     );
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('docs-page-actions')).not.toBeInTheDocument();
@@ -1888,6 +1888,26 @@ describe('DocsShell', () => {
     expect(within(mobileFlow).getByText('Body')).toBeInTheDocument();
   });
 
+  it.each([
+    'Short external-link bridge.',
+    'Long documentation body. '.repeat(100),
+  ])(
+    'uses the standard three-column layout independently of body length',
+    async (body) => {
+      renderDocsShell({ children: <article>{body}</article> });
+      const shell = await screen.findByTestId('docs-body-shell');
+      expect(shell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)_220px]');
+      expect(shell).toHaveAttribute('data-docs-layout', 'article');
+      expect(screen.getByTestId('docs-toc-rail')).toBeInTheDocument();
+      expect(shell).toHaveClass(
+        'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      );
+      expect(screen.getByTestId('docs-page-footer')).toHaveClass(
+        'max-w-[var(--content-max)]',
+      );
+    },
+  );
+
   it('hides the toc rail and fills the grid when hideToc is set, keeping the docs footprint', async () => {
     renderDocsShell({ layoutMode: 'docs', hideToc: true });
 
@@ -1898,7 +1918,7 @@ describe('DocsShell', () => {
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'xl:grid-cols-[256px_minmax(0,1fr)_220px]',
     );
     expect(docsBodyShell).toHaveClass(
       'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',

@@ -53,11 +53,11 @@ describe('api reference archive removed from sidebar', () => {
     const sidebar = (payload as { sidebar?: DocsSidebarNode[] }).sidebar ?? [];
     const flat = flattenSidebarNodes(sidebar);
 
-    expect(flat.find((n) => n.title === 'Voice & Video')).toBeDefined();
+    expect(flat.find((n) => n.title === 'RTC')).toBeDefined();
     expect(flat.find((n) => n.title === 'RESTful API')).toBeUndefined();
   });
 
-  it('expands Console operations inside the unified product rail', async () => {
+  it('opens the Console article in a focused directory with a Reference return link', async () => {
     const payload = await loadDocsPagePayload('en', 'api-reference', [
       'api-ref',
       'console',
@@ -69,28 +69,42 @@ describe('api reference archive removed from sidebar', () => {
     }
 
     const flat = flattenSidebarNodes(payload.sidebar);
-    const consoleSection = flat.find(
-      (n) => n.type === 'section' && n.title === 'Console',
-    ) as Extract<DocsSidebarNode, { type: 'section' }> | undefined;
-
-    expect(payload.sidebarHeader).toBeUndefined();
-    expect(consoleSection).toBeDefined();
-    const restMenu = consoleSection?.children[0];
-    expect(restMenu).toMatchObject({ title: 'REST API', type: 'section' });
-    if (restMenu?.type !== 'section')
-      throw new Error('expected Console REST menu');
-    expect(restMenu.children[0]).toMatchObject({
-      title: 'Overview',
+    expect(payload.sidebarHeader).toMatchObject({
+      title: 'Agora Console',
+      backHref: '/en/api-reference',
+      backLabel: 'Reference',
+    });
+    expect(payload.sidebar.every((node) => node.type === 'page')).toBe(true);
+    expect(payload.sidebar[0]).toMatchObject({
+      title: 'Agora Console',
       type: 'page',
       url: '/en/api-reference/api-ref/console/solutions-agora-console-rest-api',
     });
+    expect(payload.sidebar).toHaveLength(1);
+    expect(payload.sidebar[0]).not.toHaveProperty('method');
     expect(
-      restMenu.children
-        .slice(1)
-        .map((node) => (node.type === 'page' ? node.method : undefined)),
-    ).toEqual(['POST', 'GET', 'GET', 'POST', 'POST', 'POST', 'POST', 'GET']);
-    expect(
-      flat.find((n) => n.type === 'section' && n.title === 'Agora Console'),
+      flat.find((n) => n.type === 'section' && n.title === 'Console'),
     ).toBeUndefined();
   });
+  it.each([
+    'api-sunset',
+    'api-sunset/android',
+    'api-sunset/ios',
+    'api-sunset/macos',
+    'how-to-call-api',
+    'channel-event-types',
+  ])(
+    'keeps the shared article layout and TOC configuration for %s',
+    async (article) => {
+      const payload = await loadDocsPagePayload('en', 'api-reference', [
+        'api-ref',
+        'rtc',
+        ...article.split('/'),
+      ]);
+      if (!payload || 'redirectUrl' in payload)
+        throw new Error('Missing RTC article');
+      expect(payload.layoutMode).toBe('docs');
+      expect(payload.hideToc).toBe(false);
+    },
+  );
 });

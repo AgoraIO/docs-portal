@@ -25,6 +25,7 @@ import type {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOCS_HASH_TARGET_EVENT } from '@/lib/docs-hash';
 import { PLATFORM_PREFERENCE_EVENT } from '@/lib/platforms/preference';
+import { ProductSidebarSourceContext } from './docs-shell/product-sidebar-source';
 import {
   getMDXComponents,
   MDXAccordionProvider,
@@ -245,6 +246,50 @@ function mockPlatformHeaderMeasurements({
 }
 
 describe('common MDX registry', () => {
+  it.each([
+    ['anchor', undefined],
+    ['anchor', '/en/realtime-media/im'],
+    ['card', undefined],
+    ['card', '/en/realtime-media/im'],
+  ] as const)(
+    'preserves the correct origin for a %s REST body link from %s',
+    async (kind, from) => {
+      const components = getMDXComponents(
+        {},
+        {
+          contentPath: 'en/api-reference/api-ref/im/message-management.md',
+          locale: 'en',
+        },
+      );
+      const Anchor = components.a as AnchorComponent;
+      const Card = components.Card as CardComponent;
+      const { router } = renderWithMdxRouter(
+        <ProductSidebarSourceContext value={from}>
+          {kind === 'anchor' ? (
+            <Anchor href="./http-status-codes">REST target</Anchor>
+          ) : (
+            <Card title="REST target" href="./http-status-codes" />
+          )}
+        </ProductSidebarSourceContext>,
+        '/en/api-reference/api-ref/im/message-management',
+      );
+      const link = await screen.findByRole('link', { name: /REST target/ });
+      const href = link.getAttribute('href');
+      if (!href) throw new Error('Missing REST link target');
+      expect(new URL(href, 'https://docs.test').searchParams.get('from')).toBe(
+        from ?? null,
+      );
+      fireEvent.click(link);
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          '/en/api-reference/api-ref/im/http-status-codes',
+        ),
+      );
+      expect((router.state.location.search as { from?: string }).from).toBe(
+        from,
+      );
+    },
+  );
   beforeEach(() => {
     window.history.replaceState({}, '', '/en/introduction/about-agora');
 

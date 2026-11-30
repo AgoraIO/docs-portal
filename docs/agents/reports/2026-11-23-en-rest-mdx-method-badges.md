@@ -1,106 +1,96 @@
-# English REST Markdown/MDX HTTP method badges
+# English REST articles, request methods and navigation
 
-## Expected behavior
+Updated: 2026-11-30. This describes the final follow-up to PR #1516. Local
+validation receipts below were collected before the follow-up commits; they do
+not certify a subsequently deployed candidate.
 
-Every documented REST operation has its existing HTTP method badge in desktop and mobile navigation, including operations authored inside multi-endpoint MD/MDX articles. Supporting overview, authentication, status-code and API-limit topics retain ordinary labels. Existing OpenAPI methods remain authoritative.
+## Result
 
-## Content contract
+English authored REST references retain their article hierarchy. Each article
+has one sidebar entry, while multiple operations remain in its body and right
+TOC. Explicit request declarations use the shared method/URL bar with copying.
+Single-operation authored pages and generated OpenAPI endpoints retain their
+sidebar method labels. Supporting authentication, overview and status-code
+articles keep ordinary navigation labels.
 
-A single-operation page declares `httpMethod: POST` in frontmatter. A multi-operation article declares its methods using existing TOC fragments, without the `#`:
+The Reference sidebar product group is named RTC. Normal articles share a
+bounded three-column layout independent of content length; no page-specific
+width switch remains. See the [layout root-cause report](2026-11-30-docs-layout-root-cause.md).
 
-```yaml
-httpMethods:
-  create-api: POST
-  delete-api: DELETE
-  list-api: GET
-  update-api: PATCH
-```
+## Content and rendering contract
 
-The schema accepts uppercase `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS` and `TRACE`. Values come from the documented Method/HTTP request declaration. A method in an authentication example does not make that supporting topic an operation. Preserve exact generated fragment IDs, including suffixes for repeated platform headings, when changing titles.
+- `httpMethod` records the method of a single-operation article.
+- `httpMethods` maps real heading fragments to documented methods for coverage
+  checks. It does not manufacture sidebar operation pages or groups.
+- A single request explicitly marked as an `http endpoint` fence renders a
+  colored method, literal URL and full-request copy control. Complete HTTP
+  messages, curl examples and ordinary code retain their code-block rendering.
+- Request values, headings and anchors are preserved. Existing placeholder-relative
+  paths are rendered verbatim rather than silently repaired.
+- Invalid optional method entries are ignored independently at runtime. Authoring
+  checks retain source-file/key diagnostics; an empty invalid fragment map does
+  not suppress a valid single-page method.
+- Authored requests and generated OpenAPI pages share the endpoint-bar surface
+  and existing method colors. Generated endpoint routes continue to come from
+  the OpenAPI registry/YAML.
 
-## Implementation
+## Navigation and platform behavior
 
-- `source.config.ts` retains valid optional fields and ignores invalid method entries at runtime. The authoring coverage check reports invalid entries with source file and key. Metadata is authored content; methods are not inferred from prose, titles or the first cURL command at runtime.
-- `loadDocsPagePayload` applies metadata after English product REST menus have been assembled. It resolves only the TOCs needed by the current sidebar and caches them per source object/platform.
-- `withDocsHttpMethods` creates collapsible article groups containing an Overview and the explicitly mapped operations. Existing article outline links are reused without duplicates. Unresolved fragments are not invented. OpenAPI metadata and external links keep their existing behavior.
-- For platform articles, the current supported platform is used. A general product menu uses each article's default platform; a platform without operation headings keeps an ordinary article entrance. Logical URLs retain the article identity for selection and product restoration, while `href` uses the canonical platform route and exact fragment. This links directly to the selected platform and fragment without relying on a compatibility `?platform=` redirect. The sidebar anchor respects that internal `href` override.
-- Deep links to retained references absent from the global menu receive an article-local operation menu. This does not add retired products to the catalog or global navigation.
-- Existing sidebar components and HTTP method colors render all labels. Static payloads use the same loader. No new renderer skin, dependency, endpoint route or API body transformation is introduced.
+Product documents expand their REST directory in place. API articles opened
+from a product retain that product sidebar through a validated `from` context;
+Reference entrances use the independent REST directory and its Reference return
+link. Related body links, cards, breadcrumbs and previous/next navigation carry
+an existing valid product origin.
 
-## Complete coverage inventory
+Selected-platform headings and canonical platform routes remain authoritative.
+Platform-specific static payload generation and the actual static resolver have
+integration coverage. Legacy REST and historical field hashes resolve to their
+maintained destinations, including cached navigation. TOC scrolling and active
+selection share the sticky-header offset with a one CSS-pixel rounding tolerance.
 
-The executable coverage check reads HTTP declarations independently of frontmatter, requires a mapping for each operation section, loads the real page payloads, and checks every method/fragment against the resulting sidebar. It also checks every published English OpenAPI endpoint. Platform variants are checked separately.
+## Layout contract
 
-- **70 live authored reference pages**, with **408 operation destinations** including native platform variants.
-- **86 generated OpenAPI endpoint pages**, retaining their existing method labels.
-- **494 method-labelled destinations** in total, with **0 missing** in the final coverage export.
-- The retained Cloud Recording condensed source redirects to the covered OpenAPI reference.
+Normal article columns use fixed 256px navigation, a flexible middle track and
+fixed 220px TOC. The original outer bound and 800px reading limit remain. Short
+content and platform changes do not shrink the middle column. OpenAPI, explicit
+TOC-less pages and search retain their existing layout behavior.
 
-| Authored reference family | Live pages | Operation destinations |
-| --- | ---: | ---: |
-| agora-analytics | 1 | 14 |
-| broadcast-streaming | 20 | 49 |
-| console | 1 | 8 |
-| extensions-marketplace | 2 | 7 |
-| flexible-classroom | 1 | 17 |
-| im | 24 | 263 |
-| iot | 1 | 5 |
-| marketplace | 2 | 7 |
-| media-pull | 1 | 4 |
-| media-push | 1 | 5 |
-| speech-to-text | 10 | 10 |
-| whiteboard | 6 | 19 |
+The API quality probe measures actual geometry and checks unused grid width,
+missing rails, an unbounded shell and a narrowed reading area. Four deliberate
+failure shapes are included in real-browser calibration and detector fixtures.
+DocsShell regressions are registered in `test:api-quality` and the shared-file
+manifest.
 
-The inventory includes the canonical API reference tree and live standalone REST references for Marketplace provisioning/usage, Whiteboard token generation and legacy IoT channel management. Guide examples, SDK functions, authentication examples and Console configuration procedures are supporting content rather than REST operation definitions.
+## Validation receipts
 
-## Validation and review
+- Article/navigation audit: 72 metadata-bearing source pages, 84 states including
+  one redirect, and 14 product REST menus. All 405 rendered explicit request bars
+  matched method, URL and order across 83 live page/platform states at desktop/light
+  and phone/dark sizes. These request bars are not a count of distinct API endpoints.
+- Source-fidelity comparison of 60 metadata-bearing articles preserved request
+  values and headings while applying the declared request presentation changes.
+- Latest layout/detector/source regression set: 94 passed. Real Chrome calibration
+  detected all 24 canaries; healthy short/long bodies passed and four injected
+  layout failures were detected.
+- The approved RTC article/rail rectangles matched across 24 page/viewport states.
+  A separate 30-page sample produced 60 before/after screenshots at 1512 x 900:
+  four pages changed and 26 first screens were RGB pixel-identical. The changed
+  pages were RTC, retained Video and Broadcast Streaming API Sunset, and RTC
+  Common problems. This is an impact sample, not proof that all other pages are
+  unchanged. Screenshots remain under ignored `.agent/artifacts/pr1516/layout-impact/`.
+- Latest full suite: 7,515 passed,14 failed,24 skipped. The API quality regression
+  entry point had 766 passed and 7 OpenAPI assertion failures. Types, lint and
+  Global/CN source checks passed; existing lint warnings remain.
+- Shared-file comparison with the companion checkout remains unsuccessful.
+  Fresh production builds, both regional all-page browser gates and independent
+  release acceptance remain incomplete. Earlier PR preview receipts certify
+  their own commits and must not be reused for this follow-up.
 
-`src/lib/rest-method-coverage.test.ts` checks page-level metadata, per-operation declaration coverage, actual sidebar destinations, all six native Chat platform variants and all 86 OpenAPI endpoints. Unit tests cover nested links, platform destinations, product context, deduplication, OpenAPI precedence, external links and absent fragments. The Console rail test now checks its Overview plus eight endpoint entries.
-
-All 55 document bodies changed in this follow-up compare byte-for-byte with the first PR commit after excluding frontmatter. Source QA reports 0 new defects and 0 obsolete debt allowances. Shared API body renderers/styles and the API QA shared-file manifest remain unchanged; this is an English navigation/content integration change.
-
-The original full run at main `7b318fe2a` had 15 independently reproduced failures: seven OpenAPI component assertions, seven redirect-script tests under Node 22.16, and one content regression assertion. Updated full-suite results and command logs are retained locally. **Full-suite checkpoint at `04946fa1c`: 7,408 passed, the same 15 baseline failures, 24 skipped.** The subsequent callback-scope correction passed 10 focused tests plus type checks and lint. Method coverage is not a full semantic audit or a certification of the entire regional rendering matrix.
-
-Manual smoke covers Chat desktop, native-platform links and hashes, Whiteboard mobile, Console, existing OpenAPI, and the local HTML review explorer. Independent human acceptance is pending review of this PR/preview; no independent reader's approval is claimed.
-
-## Non-REST scope audit
-
-SDK reference pages, ordinary quickstarts and pure overview/authentication topics were not given method metadata. Five changed source files live outside the canonical API-reference folder: Marketplace provisioning/usage, Whiteboard REST token generation, IoT REST channel management and a retained Cloud Recording REST reference. Their content describes HTTP interfaces; the Recording entry redirects to OpenAPI.
-
-Two callback requirement sections in Broadcast Streaming had been included because their examples contain HTTP request lines. Those are requests to customer callback servers, so their `httpMethods` entries were removed. Coverage tests now explicitly exclude callback requirement examples and verify that SDK, authentication and introductory pages remain unlabelled. The current inventory is 494 operation destinations, rather than the 496 reported before this correction.
+The retained failures involve redirect artifacts, a content regression and
+OpenAPI rendering. They have not all been classified against the exact final
+candidate, and the suite is not claimed green. This report does not imply merge
+or release approval.
 
 ## Existing source discrepancies
 
 Badges follow explicit request declarations. Existing examples disagree with those declarations in four retained sections: Flexible Classroom Get recording list (GET versus PATCH), Chat room Remove custom attributes (DELETE versus POST), Chat room Retrieving muted members (GET versus DELETE), and Chat room Modifying the announcement (POST versus GET). Their body text is preserved for API-owner review; this change does not silently resolve those semantic discrepancies.
-
-## Local review
-
-Start the app at `http://localhost:3100`. The local-only HTML explorer at `http://localhost:3102/review.html` shows the complete inventory, first-PR versus current method labels, document/platform/method filters, and a live embedded document. Its data comes from the actual coverage test export. Screenshots, HTML and logs stay under ignored `.agent/artifacts/en-rest-mdx-method-badges/`.
-
-
-## Review follow-up (2026-11-23)
-
-- Isolated sibling TOC failures, retained plain article links and evicted rejected cache promises so later requests retry in the same process.
-- Retained the existing reference rail when appending an article-local menu. Broadcast Streaming `stream-transfer` retains the Reference entrance and more than 70 existing destinations.
-- Optional invalid method entries no longer reject the shared source import. Valid siblings remain; authoring checks report the file and offending field.
-- Existing and newly added operation links use verified headings for the selected platform. Web does not fall back to Android operations. Restoring `?from=` preserves the article's iOS operation menu and product context.
-- Desktop authored operations reuse `DocsSidebarEndpointLabel`; English OpenAPI and mobile labels keep their existing presentation. Fragment selection announces one current operation, including when the reference back link is present.
-
-Targeted validation: 76 navigation/schema/coverage tests passed; the final header/label regression run passed 45 tests. Types and lint passed, and both regional source gates reported zero new duplicate headings and zero obsolete allowances. Local Chromium checks used 1440x900 and 390x844: the multiple-user title fits two desktop lines; the longest title remains three lines; mobile entries remain 1–2 lines. Verified native iOS `?from=` links and heading positioning, Web absence of Android links, and unchanged English OpenAPI label markup. Screenshots remain in ignored `.agent/artifacts/pr1516/`.
-
-The first full run (7,429 passed, 24 skipped) exposed the existing Signaling manual-install content assertion plus the newly added header-current regression before its fix. The header regression subsequently passed; a full run of the final candidate is recorded in the PR follow-up. Full regional browser matrix and independent human acceptance are pending; local targeted evidence is not full API certification.
-
-
-### Static deployment follow-up
-
-The first Global static preview passed the automated 442-page gate, but manual
-platform navigation found that canonical JSON fallback still supplied Android
-operations to Web/iOS pages. Dynamic development checks did not cover this
-boundary. The generator now writes actual platform-specific JSON for English
-authored REST articles with optional method metadata. Other platform payloads
-retain their existing generation strategy. An integration regression writes
-these artifacts to a temporary directory, reads them through the actual static
-resolver, and restores the product sidebar: Web has no Android operations, iOS
-operations retain iOS destinations, and unrelated product navigation remains.
-Static resolver and resilience integration: 23 tests passed. Final deployed
-candidate acceptance is recorded in the PR after its new preview completes.

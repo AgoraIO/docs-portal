@@ -142,7 +142,7 @@ export function resolveDocsNavScope({
         : versionRoot;
       return {
         header: {
-          ...(!version.restrictToMappedPages
+          ...(!version.restrictToMappedPages || tab === 'api-reference'
             ? {
                 backHref: scope.entryUrl.split('/').slice(0, 3).join('/'),
                 backLabel: normalizeLabel(tabNode.name, tab),

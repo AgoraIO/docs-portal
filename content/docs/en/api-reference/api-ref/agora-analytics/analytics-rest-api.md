@@ -76,8 +76,9 @@ The Starter, Standard, Premium, and Enterprise pricing plans have the following 
 
 This method gets a list of the calls that meet the search criteria.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/lists`
+```http endpoint
+GET /beta/analytics/call/lists
+```
 
 #### Query parameters
 
@@ -156,8 +157,9 @@ Where:
 
 This method gets the detailed call statistics of users by specifying the unique ID of the call.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/sessions`
+```http endpoint
+GET /beta/analytics/call/sessions
+```
 
 #### Query parameters
 
@@ -262,8 +264,9 @@ Where:
 
 Gets the quality metrics of a specified call.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/metrics`
+```http endpoint
+GET /beta/analytics/call/metrics
+```
 
 #### Query parameters
 
@@ -335,8 +338,9 @@ Authorization: Basic ZGJhZDMyNmFkxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 Retrieves statistics on the audio or video freeze rate for a specified call within a given time range and dimension.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/statistics`
+```http endpoint
+GET /beta/analytics/call/statistics
+```
 
 #### Query parameters
 
@@ -391,8 +395,9 @@ Where:
 
 This method gets audio or video freeze rate statistics for a specific call within a defined time range.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/freeze/bucket`
+```http endpoint
+GET /beta/analytics/call/freeze/bucket
+```
 
 #### Query parameters
 
@@ -452,8 +457,9 @@ Where:
 
 This method gets the insight statistics for a specific call within a specified time range.
 
-- Method: `GET`
-- Endpoint: `/beta/analytics/call/statistics/time`
+```http endpoint
+GET /beta/analytics/call/statistics/time
+```
 
 #### Query parameters
 
@@ -578,8 +584,9 @@ The Starter, Standard, Premium, and Enterprise pricing plans have the following 
 
 This method queries usage metrics for a specified time frame with granularity of hours or days, such as the number of users or channels.
 
-- Method: `GET`
-- Endpoint: `/beta/insight/usage/by_time`
+```http endpoint
+GET /beta/insight/usage/by_time
+```
 
 #### Query parameters
 
@@ -641,8 +648,9 @@ The response for the previous HTTP request example is as follows:
 
 This method queries quality metrics for a specified time range with granularity of hours, days, or minutes, such as the audio or video freeze rate.
 
-- Method: `GET`
-- Endpoint: `/beta/insight/quality/by_time`
+```http endpoint
+GET /beta/insight/quality/by_time
+```
 
 #### Query parameters
 
@@ -710,8 +718,9 @@ The response for the previous HTTP request example is as follows:
 
 This method queries aggregated usage metrics for a specified time range and dimension, such as the number of users or channels.
 
-- Method: `POST`
-- Endpoint: `/beta/insight/usage/aggregation`
+```http endpoint
+POST /beta/insight/usage/aggregation
+```
 
 #### Query parameters
 
@@ -867,8 +876,9 @@ Contains 20 sets of data, each representing the top 20 regions in China with the
 
 This method queries aggregated quality metrics for a specified time range and dimension, such as the audio or video freeze rate.
 
-- Method: `POST`
-- Endpoint: `/beta/insight/quality/aggregation`
+```http endpoint
+POST /beta/insight/quality/aggregation
+```
 
 #### Query parameters
 
@@ -1053,8 +1063,9 @@ Request frequency is calculated using the server's UTC time.
 
 This method queries the real-time number of users and channels.
 
- - Method: `GET`
- - Endpoint: `/beta/realtime/usage/by_time_20sec`
+```http endpoint
+GET /beta/realtime/usage/by_time_20sec
+```
 
 #### Query parameters
 
@@ -1143,8 +1154,9 @@ For the previous HTTP request example, the response includes the total number of
 
 This method queries the real-time values of quality metrics such as the audio or video freeze rate.
 
- - Method: `GET`
- - Endpoint: `/beta/realtime/quality/by_time_20sec`
+```http endpoint
+GET /beta/realtime/quality/by_time_20sec
+```
 
 #### Query parameters
 
@@ -1324,8 +1336,9 @@ For the previous HTTP request example, the response includes data of the followi
 
 This method queries the top 20 grouped data of real-time scale for a specified dimension and provides content input for the `dimensionValues` parameter in [Query real-time scale](#query-real-time-scale-metrics).
 
- - Method: `GET`
- - Endpoint: `/beta/realtime/usage/dimension/top20`
+```http endpoint
+GET /beta/realtime/usage/dimension/top20
+```
 
 #### Query parameters
 
@@ -1399,8 +1412,9 @@ The response contains 20 sets of data, each representing the top 20 call volume 
 
 This method queries the top 20 grouped data of real-time call quality for a specified dimension and provides content input for the `dimensionValues` parameter in [Query real-time quality](#query-real-time-quality-metrics).
 
- - Method: `GET`
- - Endpoint: `/beta/realtime/quality/dimension/top20`
+```http endpoint
+GET /beta/realtime/quality/dimension/top20
+```
 
 #### Query parameters
 

@@ -61,7 +61,7 @@ import { DocsLinkIcon } from '@/components/DocsLinkIcon';
 import { useMeasuredDocsBody } from '@/components/docs-shell/DocsContentMeasurement';
 import { createDocsTableComponent } from '@/components/mdx';
 import { HighlightedCode } from '@/components/mdx/HighlightedCode';
-import { Badge } from '@/components/ui/badge';
+import { HttpRequestBar } from '@/components/mdx/HttpRequest';
 import {
   TabsContent as ChoiceContent,
   TabsList as ChoiceList,
@@ -76,7 +76,6 @@ import {
   buildUniqueOpenApiAnchorIds,
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
-import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import {
   getOpenApiQuoteCallout,
   remarkOpenApiCallouts,
@@ -1088,45 +1087,29 @@ function OpenApiEndpointBar({ operation }: { operation: OpenApiOperation }) {
   }
 
   return (
-    <div className="not-prose flex flex-row items-center gap-2.5 rounded-xl border bg-fd-card p-3 text-fd-card-foreground">
-      {method ? (
-        <Badge
-          className={cn(
-            'openapi-method-badge shrink-0 normal-case tracking-normal',
-            getOpenApiMethodBadgeClassName(method),
+    <HttpRequestBar
+      method={method}
+      url={endpoint}
+      openApi
+      actions={
+        <button
+          aria-label={getOpenApiLabel(
+            endpointCopied ? 'Copied endpoint URL' : 'Copy endpoint URL',
+            locale,
           )}
-          data-method={method}
-          data-openapi-method={method}
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+          data-checked={endpointCopied || undefined}
+          onClick={copyEndpoint}
+          type="button"
         >
-          {method}
-        </Badge>
-      ) : null}
-      {endpoint ? (
-        <>
-          <div className="flex-1 overflow-auto">
-            <code className="text-nowrap text-[0.8125rem] text-fd-muted-foreground">
-              {endpoint}
-            </code>
-          </div>
-          <button
-            aria-label={getOpenApiLabel(
-              endpointCopied ? 'Copied endpoint URL' : 'Copy endpoint URL',
-              locale,
-            )}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
-            data-checked={endpointCopied || undefined}
-            onClick={copyEndpoint}
-            type="button"
-          >
-            {endpointCopied ? (
-              <Check aria-hidden="true" className="size-4" />
-            ) : (
-              <Clipboard aria-hidden="true" className="size-4" />
-            )}
-          </button>
-        </>
-      ) : null}
-    </div>
+          {endpointCopied ? (
+            <Check aria-hidden="true" className="size-4" />
+          ) : (
+            <Clipboard aria-hidden="true" className="size-4" />
+          )}
+        </button>
+      }
+    />
   );
 }
 
