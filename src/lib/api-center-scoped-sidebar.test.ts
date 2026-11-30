@@ -124,6 +124,27 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
     },
   );
 
+  it('shares the ConvoAI REST sidebar between the join endpoint and response codes', async () => {
+    const join = await loadApiReferencePayload([
+      'api-ref',
+      'conversational-ai',
+      'join',
+    ]);
+    const codes = await loadApiReferencePayload([
+      'conversational-ai',
+      'rest-api',
+      'api',
+      'response-code',
+    ]);
+    expect(join.sidebar.at(-1)).toMatchObject({
+      title: '响应状态码',
+      type: 'page',
+      url: codes.activePath,
+    });
+    expect(codes.sidebar).toEqual(join.sidebar);
+    expect(codes.sidebarHeader?.title).toBe(join.sidebarHeader?.title);
+  });
+
   it.each(['android', 'ios', 'web'])(
     'omits the redundant API group label in the Conversational AI %s sidebar',
     async (platform) => {

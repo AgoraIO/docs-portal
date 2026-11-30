@@ -864,6 +864,13 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       url: '/zh-CN/api-reference/api-ref/conversational-ai/join',
     });
     expect(joinApi?.search?.fromScope).toBeUndefined();
+    expect(
+      findNode(reference?.children?.[1]?.children ?? [], '响应状态码'),
+    ).toMatchObject({
+      type: 'page',
+      url: '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+      search: { from: '/zh-CN/ai' },
+    });
     expect(collectUrls(reference?.children?.[1]?.children ?? [])).toEqual(
       expect.arrayContaining([
         '/zh-CN/api-reference/api-ref/conversational-ai/join',
@@ -927,6 +934,22 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       expect(switched.titleVersionSwitcher?.currentId).toBe('2.10.0');
     },
   );
+
+  it('keeps the AI service API section open on the response code page', async () => {
+    const payload = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      ['conversational-ai', 'rest-api', 'api', 'response-code'],
+      '?from=%2Fzh-CN%2Fai',
+    );
+    if (!payload || 'redirectUrl' in payload) {
+      throw new Error('expected the AI response code page');
+    }
+    expect(payload.activeTab).toBe('ai');
+    expect(
+      findSectionWithChild(payload.sidebar, '服务端 API', payload.activePath),
+    ).toMatchObject({ defaultOpen: true });
+  });
 
   it('keeps the AI product root as context from a nested product page', async () => {
     const sidebar = await loadSidebar('zh-CN', 'ai', ['reference', 'pricing']);

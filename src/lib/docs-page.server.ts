@@ -4876,11 +4876,13 @@ async function getFocusedOpenApiLaneSidebarNodes({
       getOpenApiEndpointUrl(lane, locale, operationId),
     ),
   );
+  const sidebarPages = lane.sidebarPages?.[locale] ?? [];
   const sourcePages = source
     .getPages(locale)
     .filter(
       (page) =>
-        isSamePathOrDescendant(page.url, parentUrl) &&
+        (isSamePathOrDescendant(page.url, parentUrl) ||
+          sidebarPages.includes(page.url)) &&
         hasExistingDocsSourceFile(page, locale),
     );
   const sourcePageByUrl = new Map(sourcePages.map((page) => [page.url, page]));
@@ -4891,17 +4893,21 @@ async function getFocusedOpenApiLaneSidebarNodes({
     type: 'page',
     url: parentUrl,
   };
+  const toSidebarPage = (page: PageWithSource): DocsSidebarPageNode => ({
+    id: page.url,
+    title: page.data.title ?? page.slugs.at(-1) ?? page.url,
+    type: 'page',
+    url: page.url,
+  });
   const manualNodes = sourcePages
-    .filter((page) => page.url !== parentUrl && !operationUrls.has(page.url))
+    .filter(
+      (page) =>
+        page.url !== parentUrl &&
+        !operationUrls.has(page.url) &&
+        !sidebarPages.includes(page.url),
+    )
     .sort((left, right) => left.url.localeCompare(right.url))
-    .map(
-      (page): DocsSidebarPageNode => ({
-        id: page.url,
-        title: page.data.title ?? page.slugs.at(-1) ?? page.url,
-        type: 'page',
-        url: page.url,
-      }),
-    );
+    .map(toSidebarPage);
   const operationNodes: DocsSidebarPageNode[] = await Promise.all(
     getOpenApiOperationIds(lane).map(async (operationId) => ({
       id: getOpenApiEndpointUrl(lane, locale, operationId),
@@ -4912,10 +4918,14 @@ async function getFocusedOpenApiLaneSidebarNodes({
     })),
   );
 
+  const supplementalNodes = sidebarPages.flatMap((url) => {
+    const page = sourcePageByUrl.get(url);
+    return page ? [toSidebarPage(page)] : [];
+  });
   const fallbackNodes =
     lane.parentUrl[locale] === ZH_CN_RTC_REST_API_ENTRY_URL
       ? operationNodes
-      : [parentNode, ...manualNodes, ...operationNodes];
+      : [parentNode, ...manualNodes, ...operationNodes, ...supplementalNodes];
   const laneFolder = findFolderByIndexUrl(pageTree, parentUrl);
   const laneMeta = laneFolder
     ? getDocsMetaData(source.getNodeMeta(laneFolder, locale))
