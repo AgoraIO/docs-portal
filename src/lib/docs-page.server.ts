@@ -1026,6 +1026,11 @@ export async function loadDocsPagePayload(
       resolvedSidebarHeader && apiReferenceEntry
         ? {
             ...resolvedSidebarHeader,
+            productTitle: apiReferenceEntry.product,
+            platform: {
+              id: apiReferenceEntry.platformId,
+              label: apiReferenceEntry.platform,
+            },
             title: `${apiReferenceEntry.product} · ${apiReferenceEntry.platform}`,
           }
         : resolvedSidebarHeader,
