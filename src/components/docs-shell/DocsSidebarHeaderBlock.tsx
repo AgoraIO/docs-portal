@@ -13,12 +13,6 @@ import type { AppLocale } from '@/lib/i18n/i18n-config';
 
 import { DocsVersionDropdown } from './DocsVersionDropdown';
 
-// Shell controls must also render on local and preview origins with CDN hotlink protection.
-const shellPlatformIcons: Record<string, string> = {
-  android: '/img/platforms/android.svg',
-  ios: '/img/platforms/ios.svg',
-};
-
 export function DocsSidebarHeaderBlock({
   className,
   header,
@@ -81,7 +75,8 @@ export function DocsSidebarHeaderBlock({
             >
               <img
                 alt=""
-                src={shellPlatformIcons[header.platform.id] ?? platformIcon}
+                src={platformIcon}
+                referrerPolicy="no-referrer"
                 className={cn(
                   'size-4 shrink-0',
                   isMonochromePlatformIcon(platformIcon) && 'dark:invert',
