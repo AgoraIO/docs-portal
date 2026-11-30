@@ -25,7 +25,7 @@ Use the table below as a reference when setting `settings.transcoding.video` in 
 | 1920 × 1080 | 30 | 3780 |
 | 1920 × 1080 | 60 | 5730 |
 
-If you set `video.bitrate` to a supported positive value, Media Gateway does not automatically adjust it to match these recommendations. If you omit `video.bitrate`, the output follows the source bitrate, capped at the value in this table. If `video.bitrate` is `0`, Media Gateway calculates the encoding target from the output resolution and frame rate. An encoding target is not a guarantee of the measured sending bitrate.
+If you set `video.bitrate` to a supported positive value, Media Gateway does not automatically adjust it to match these recommendations. If you omit `video.bitrate`, the output follows the source bitrate. For H.264, the source bitrate is capped at the value in this table. If `video.bitrate` is `0`, Media Gateway calculates the encoding target from the output resolution and frame rate. An encoding target is not a guarantee of the measured sending bitrate.
 
 ## Ensure high availability of streaming services
 
