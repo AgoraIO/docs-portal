@@ -2759,6 +2759,8 @@ Web body
       backLabel: 'API 参考',
       productDocsHref: '/zh-CN/introduction/quickstart',
       title: '控制台 · RESTful API',
+      productTitle: '控制台',
+      platform: { id: 'restful-api', label: 'RESTful API' },
     });
   });
 
@@ -4828,6 +4830,8 @@ Web body
       backLabel: '实时消息 RTM',
       productDocsHref: '/zh-CN/realtime-media/rtm',
       title: '实时消息 RTM · RESTful API',
+      productTitle: '实时消息 RTM',
+      platform: { id: 'restful-api', label: 'RESTful API' },
     });
     expect(payload.breadcrumb).toEqual([
       {

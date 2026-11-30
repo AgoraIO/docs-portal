@@ -27,6 +27,11 @@ export type DocsSidebarHeader = {
   backHref?: string;
   backLabel?: string;
   productDocsHref?: string;
+  productTitle?: string;
+  platform?: {
+    id: string;
+    label: string;
+  };
   title: string;
   versionSwitcher?: {
     currentId: string;
