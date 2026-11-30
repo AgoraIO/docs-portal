@@ -2,11 +2,22 @@
 
 import { Link } from '@tanstack/react-router';
 import { ChevronLeftIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+  getPlatformIconSrc,
+  isMonochromePlatformIcon,
+} from '@/components/docs-overview/platform-icon-src';
 import { cn } from '@/lib/cn';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import type { AppLocale } from '@/lib/i18n/i18n-config';
 
 import { DocsVersionDropdown } from './DocsVersionDropdown';
+
+// Shell controls must also render on local and preview origins with CDN hotlink protection.
+const shellPlatformIcons: Record<string, string> = {
+  android: '/img/platforms/android.svg',
+  ios: '/img/platforms/ios.svg',
+};
 
 export function DocsSidebarHeaderBlock({
   className,
@@ -14,14 +25,20 @@ export function DocsSidebarHeaderBlock({
   locale,
   mode,
   onSelectPath,
+  platformControl,
 }: {
   className?: string;
   header: DocsSidebarHeader;
   locale: AppLocale;
   mode: 'desktop' | 'mobile';
   onSelectPath: () => void;
+  /** Replaces the platform label with a platform selector when available. */
+  platformControl?: ReactNode;
 }) {
   const versionSwitcher = header.versionSwitcher;
+  const platformIcon = header.platform
+    ? getPlatformIconSrc(header.platform.id)
+    : undefined;
 
   return (
     <div
@@ -51,11 +68,28 @@ export function DocsSidebarHeaderBlock({
       ) : null}
       <div
         className={cn(
-          'min-w-0 font-semibold text-[color:var(--ink-1)]',
+          'flex min-w-0 items-center justify-between gap-3 font-semibold text-[color:var(--ink-1)]',
           mode === 'desktop' ? 'px-2 text-[15px]' : 'text-sm text-foreground',
         )}
       >
-        {header.title}
+        <span className="min-w-0">{header.productTitle ?? header.title}</span>
+        {platformControl ??
+          (header.platform && platformIcon ? (
+            <span
+              className="flex max-w-[45%] shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted-foreground"
+              title={header.platform.label}
+            >
+              <img
+                alt=""
+                src={shellPlatformIcons[header.platform.id] ?? platformIcon}
+                className={cn(
+                  'size-4 shrink-0',
+                  isMonochromePlatformIcon(platformIcon) && 'dark:invert',
+                )}
+              />
+              <span className="truncate">{header.platform.label}</span>
+            </span>
+          ) : null)}
       </div>
       {versionSwitcher && versionSwitcher.presentation !== 'tabs' ? (
         <DocsVersionDropdown

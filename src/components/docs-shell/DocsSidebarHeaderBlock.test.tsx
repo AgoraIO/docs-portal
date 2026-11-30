@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
@@ -64,7 +64,10 @@ afterEach(cleanup);
 describe.each(['desktop', 'mobile'] as const)(
   'DocsSidebarHeaderBlock (%s)',
   (mode) => {
-    function renderHeader(overrides: Partial<DocsSidebarHeader> = {}) {
+    function renderHeader(
+      overrides: Partial<DocsSidebarHeader> = {},
+      platformControl?: ReactNode,
+    ) {
       const onSelectPath = vi.fn();
 
       render(
@@ -74,12 +77,53 @@ describe.each(['desktop', 'mobile'] as const)(
             locale="zh-CN"
             mode={mode}
             onSelectPath={onSelectPath}
+            platformControl={platformControl}
           />
         </I18nextProvider>,
       );
 
       return { onSelectPath };
     }
+
+    it.each([
+      ['android', 'Android'],
+      ['ios', 'iOS'],
+      ['typescript', 'TypeScript'],
+    ])('renders structured %s platform information', (id, label) => {
+      renderHeader({
+        title: `Product · ${label}`,
+        productTitle: 'Product',
+        platform: { id, label },
+      });
+
+      expect(screen.getByText('Product')).toBeVisible();
+      const platform = screen.getByText(label).parentElement;
+      expect(platform).toHaveAttribute('title', label);
+      expect(platform?.querySelector('img')).toHaveAttribute('alt', '');
+      expect(screen.queryByText(`Product · ${label}`)).toBeNull();
+    });
+
+    it('allows a platform control to replace the static platform label', () => {
+      const onPlatformSelect = vi.fn();
+      renderHeader(
+        {
+          title: '对话式 AI 引擎 · Android',
+          productTitle: '对话式 AI 引擎',
+          platform: { id: 'android', label: 'Android' },
+        },
+        <button onClick={onPlatformSelect} type="button">
+          切换平台：iOS
+        </button>,
+      );
+
+      expect(screen.getByText('对话式 AI 引擎')).toBeVisible();
+      expect(screen.queryByText('Android')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: '切换平台：iOS' }));
+      expect(onPlatformSelect).toHaveBeenCalledOnce();
+      expect(
+        screen.getByRole('button', { name: t('docs.versionSelect') }),
+      ).toBeVisible();
+    });
 
     it('opens archive links in a new tab without routing or changing the current version', async () => {
       const { onSelectPath } = renderHeader();
