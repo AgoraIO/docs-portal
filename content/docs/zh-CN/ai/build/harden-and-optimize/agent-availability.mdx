@@ -22,7 +22,7 @@ description: 调用对话式 AI 引擎 REST API 时，如何在请求失败后�
 
 直接调用 RESTful API 时，如果 DNS 解析失败或连接超时，可以先在原域名重试一次；仍然失败，再切换到同一服务区域的备用域名。切换前后的请求共用上述重试次数和等待间隔。
 
-以中国大陆为例，按[对话式 AI 引擎的区域与域名映射](/zh-CN/api-reference/conversational-ai/agent-go#区域与域名映射)，主区域前缀为 `api-cn-east-1`，备用前缀为 `api-cn-north-1`；域名后缀可用 `sd-rtn.com` 和 `agora.io`。例如，主机可从 `api-cn-east-1.sd-rtn.com` 切换到 `api-cn-north-1.agora.io`，保留原请求中从 `/cn/api/conversational-ai-agent` 开始的完整路径。切换域名不能解决配额、鉴权或任务冲突问题。
+按[对话式 AI 引擎的区域与域名映射](/zh-CN/api-reference/conversational-ai/agent-go#区域与域名映射)，主区域前缀为 `api-cn-east-1`，备用前缀为 `api-cn-north-1`；域名后缀可用 `sd-rtn.com` 和 `agora.io`。例如，主机可从 `api-cn-east-1.sd-rtn.com` 切换到 `api-cn-north-1.agora.io`，保留原请求中从 `/cn/api/conversational-ai-agent` 开始的完整路径。
 
 ## 用通知和查询确认状态
 
