@@ -1421,7 +1421,7 @@ Use one of the following methods to install the RTC SDK.
     https://github.com/AgoraIO/AgoraRtcEngine_iOS.git
     ```
 
-3. Click **Add Package**, select the latest version, and click **Next**.
+3. Under **Dependency Rule**, select **Exact Version**, enter the required SDK version, and click **Add Package**.
 4. For basic Realtime Communication, select **RtcBasic**.
 
     If needed, also select:
@@ -1430,29 +1430,34 @@ Use one of the following methods to install the RTC SDK.
 
 5. Under **Add to Target**, select your project and click **Add Package**.
 
-    For more information, see [Apple's official documentation](https://help.apple.com/xcode/mac/current/#/devb83d64851).
+    Confirm the installed SDK version under **Package Dependencies** in Xcode. For more information, see [Apple's official documentation](https://help.apple.com/xcode/mac/current/#/devb83d64851).
 
 </TabsContent>
 <TabsContent value="cocoapods">
 
 1. Go to the project root directory in Terminal and run `pod init`. A text file named `Podfile` is generated in the project folder.
-2. Open `Podfile` and modify the content as follows. Replace `Your App` with your target name.
+2. Open `Podfile` and add the Agora CocoaPods CDN source at the top. Keep your existing sources, including the public source if your project uses other public Pods. The example places the public source before the Agora source. For an existing project, keep your SDK Pod name, version, and component selection.
 
-    ```ruby
-    platform :ios, '9.0'
-    target 'Your App' do
-      # Replace x.y.z with the specific SDK version number, such as 4.4.0.
-      # Integrate the Full SDK
-      pod 'AgoraRtcEngine_iOS', 'x.y.z'
+   Replace `Your App` with your target name and `x.y.z` with the required SDK version. Match the platform version to your project's **iOS Deployment Target**, at or above the SDK's minimum supported version.
 
-      # To integrate the Lite SDK, use the following line instead
-      # pod 'AgoraLite_iOS', '4.4.0'
-    end
-    ```
+   ```ruby
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.agora.io/cocoapods/'
 
-    Get the latest version number from the [release notes](/en/realtime-media/rtc/reference/release-notes).
+   platform :ios, '9.0'
+   target 'Your App' do
+     # Replace x.y.z with the specific SDK version number, such as 4.4.0.
+     # Integrate the Full SDK
+     pod 'AgoraRtcEngine_iOS', 'x.y.z'
 
-3. Run `pod install` in Terminal to install the RTC SDK. After successful installation, Terminal shows **Pod installation complete!**.
+     # To integrate the Lite SDK, use the following line instead
+     # pod 'AgoraLite_iOS', 'x.y.z'
+   end
+   ```
+
+   Get the latest version number from the [release notes](/en/realtime-media/rtc/reference/release-notes).
+
+3. In the directory containing `Podfile`, run `pod install --repo-update` to install the SDK. After successful installation, Terminal shows **Pod installation complete!**. If installation fails, see [CocoaPods troubleshooting](/en/api-reference/faq/integration/cocoapods_problems#unable-to-install-the-required-rtc-sdk-version).
 4. After successful installation, a file with the suffix `.xcworkspace` is generated in the project folder. Open the file in Xcode for subsequent operations.
 
 </TabsContent>
@@ -1463,7 +1468,7 @@ Use one of the following methods to install the RTC SDK.
 3. Open Xcode and [add the corresponding dynamic library](https://help.apple.com/xcode/mac/current/#/dev51a648b07). Make sure the **Embed** property of the added dynamic library is set to **Embed & Sign**.
 
     :::info[Note]
-    Agora SDK uses `libc++` (LLVM) by default. If you need to use `libstdc++` (GNU), contact `support@agora.io`. The library provided by the SDK is a FAT image that includes simulator and device builds.
+    The SDK is distributed as XCFrameworks and supports arm64 iOS devices and arm64 or x86_64 simulators.
     :::
 
 </TabsContent>
@@ -2082,7 +2087,7 @@ Use one of the following methods to install the RTC SDK.
     https://github.com/AgoraIO/AgoraRtcEngine_macOS.git
     ```
 
-3. Click **Add Package**, select the latest version, and click **Next**.
+3. Under **Dependency Rule**, select **Exact Version**, enter the required SDK version, and click **Add Package**.
 4. For basic Realtime Communication, select **RtcBasic**.
 
     If needed, also select:
@@ -2091,25 +2096,30 @@ Use one of the following methods to install the RTC SDK.
 
 5. Under **Add to Target**, select your project and click **Add Package**.
 
-    For more information, see [Apple's official documentation](https://help.apple.com/xcode/mac/current/#/devb83d64851).
+    Confirm the installed SDK version under **Package Dependencies** in Xcode. For more information, see [Apple's official documentation](https://help.apple.com/xcode/mac/current/#/devb83d64851).
 
 </TabsContent>
 <TabsContent value="cocoapods">
 
 1. Go to the project root directory in Terminal and run `pod init`. A text file named `Podfile` is generated in the project folder.
-2. Open `Podfile` and modify the content as follows. Replace `Your App` with your target name.
+2. Open `Podfile` and add the Agora CocoaPods CDN source at the top. Keep your existing sources, including the public source if your project uses other public Pods. The example places the public source before the Agora source. For an existing project, keep your SDK Pod name, version, and component selection.
 
-    ```ruby
-    platform :macos, '10.11'
-    target 'Your App' do
-      # Replace x.y.z with the specific SDK version number, such as 4.4.0.
-      pod 'AgoraRtcEngine_macOS', 'x.y.z'
-    end
-    ```
+   Replace `Your App` with your target name and `x.y.z` with the required SDK version. Match the platform version to your project's **macOS Deployment Target**, at or above the SDK's minimum supported version.
 
-    Get the latest version number from the [release notes](/en/realtime-media/rtc/reference/release-notes).
+   ```ruby
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.agora.io/cocoapods/'
 
-3. Run `pod install` in Terminal to install the RTC SDK. After successful installation, Terminal shows **Pod installation complete!**.
+   platform :macos, '10.11'
+   target 'Your App' do
+     # Replace x.y.z with the specific SDK version number, such as 4.4.0.
+     pod 'AgoraRtcEngine_macOS', 'x.y.z'
+   end
+   ```
+
+   Get the latest version number from the [release notes](/en/realtime-media/rtc/reference/release-notes).
+
+3. In the directory containing `Podfile`, run `pod install --repo-update` to install the SDK. After successful installation, Terminal shows **Pod installation complete!**. If installation fails, see [CocoaPods troubleshooting](/en/api-reference/faq/integration/cocoapods_problems#unable-to-install-the-required-rtc-sdk-version).
 4. After successful installation, a file with the suffix `.xcworkspace` is generated in the project folder. Open the file in Xcode for subsequent operations.
 
 </TabsContent>
@@ -2120,7 +2130,7 @@ Use one of the following methods to install the RTC SDK.
 3. Open Xcode and [add the corresponding dynamic library](https://help.apple.com/xcode/mac/current/#/dev51a648b07). Make sure the **Embed** property of the added dynamic library is set to **Embed & Sign**.
 
     :::info[Note]
-    Agora SDK uses `libc++` (LLVM) by default. If you need to use `libstdc++` (GNU), contact `support@agora.io`. The library provided by the SDK is a FAT image that includes simulator and device builds.
+    The SDK is distributed as XCFrameworks and supports arm64 and x86_64 Macs.
     :::
 
 </TabsContent>
