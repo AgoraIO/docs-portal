@@ -940,6 +940,8 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 ## 实现方法
 
+<a id="单连接场景"></a>
+
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
 1. 在你的服务端生成一个密钥和盐。
@@ -1023,6 +1025,10 @@ function enableMediaEncryption(
 <a id="api-参考"></a>
 
 相关 API：[`enableEncryption`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengine_enableencryption)、[`EncryptionConfig`](/zh-CN/api-reference/rtc/harmonyos/class-encryptionconfig)、[`EncryptionMode`](/zh-CN/api-reference/rtc/harmonyos/enum-encryptionmode)。
+
+<a id="多连接场景"></a>
+
+多连接场景下，如需针对指定的 `RtcConnection` 单独配置媒体流加密，请参考 [`enableEncryptionEx`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengineex_enableencryptionex) 的参数和调用时机。
 
 ## 参考信息
 
