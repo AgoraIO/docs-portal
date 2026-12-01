@@ -75,9 +75,9 @@ const DOCS_SHELL_MAX_WIDTH_CLASS_NAME =
 // 256 sidebar + 800 readable content + 48 gutters + 220 TOC + 32 shell.
 // At 1400px the TOC fits without taking space away from the 800px measure.
 const DOCS_DESKTOP_GRID_CLASS_NAME =
-  'min-[1400px]:grid-cols-[256px_minmax(0,1fr)_220px]';
+  'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)_220px]';
 const DOCS_FILL_DESKTOP_GRID_CLASS_NAME =
-  'min-[1400px]:grid-cols-[256px_minmax(0,1fr)]';
+  'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]';
 const ENABLED_DOCS_CHROME_LOCALES = new Set<AppLocale>([DEFAULT_LOCALE]);
 export const LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY =
   'agora-docs:legacy-docs-banner-dismissed';
@@ -378,7 +378,7 @@ export function DocsShell({
   const desktopGridClassName = contentFillsWidth
     ? DOCS_FILL_DESKTOP_GRID_CLASS_NAME
     : currentLocale === 'en'
-      ? 'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]'
+      ? 'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]'
       : DOCS_DESKTOP_GRID_CLASS_NAME;
   const docsChromeLocaleLinks = localeLinks.filter((item) =>
     ENABLED_DOCS_CHROME_LOCALES.has(item.locale),

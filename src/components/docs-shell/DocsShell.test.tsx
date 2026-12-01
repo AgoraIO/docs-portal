@@ -671,7 +671,7 @@ describe('DocsShell', () => {
       'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsSidebar).toHaveStyle({
       '--sidebar-width': '16rem',
@@ -932,7 +932,7 @@ describe('DocsShell', () => {
       'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.getByTestId('docs-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('docs-main-column')).toBeInTheDocument();
@@ -1100,10 +1100,10 @@ describe('DocsShell', () => {
       'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'min-[1400px]:grid-cols-[256px_minmax(0,1fr)]',
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
     );
     expect(docsBodyShell).not.toHaveClass(
-      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('docs-page-actions')).not.toBeInTheDocument();
@@ -1155,10 +1155,10 @@ describe('DocsShell', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'min-[1400px]:sticky',
-      'min-[1400px]:top-[var(--docs-shell-header-offset)]',
-      'min-[1400px]:h-[var(--docs-shell-body-height)]',
-      'min-[1400px]:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
     expect(screen.getByTestId('docs-toc-rail-scroll')).toHaveClass(
@@ -1899,10 +1899,10 @@ describe('DocsShell', () => {
 
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(docsBodyShell).toHaveClass(
-      'min-[1400px]:grid-cols-[256px_minmax(0,1fr)]',
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
     );
     expect(docsBodyShell).not.toHaveClass(
-      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsBodyShell).toHaveClass(
       'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
@@ -1944,7 +1944,7 @@ describe('DocsShell', () => {
       within(mainColumn).getByRole('link', { name: /Next Advanced Setup/i }),
     ).toBeInTheDocument();
     expect(tocRail).toBeInTheDocument();
-    expect(tocRail).toHaveClass('hidden', 'min-[1400px]:block');
+    expect(tocRail).toHaveClass('hidden', 'min-[87.5rem]:block');
     expect(within(tocRail).getByText('On this page')).toBeInTheDocument();
   });
 });

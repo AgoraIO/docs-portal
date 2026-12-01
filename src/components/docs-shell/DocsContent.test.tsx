@@ -2463,10 +2463,10 @@ describe('DocsTocRail', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'min-[1400px]:sticky',
-      'min-[1400px]:top-[var(--docs-shell-header-offset)]',
-      'min-[1400px]:h-[var(--docs-shell-body-height)]',
-      'min-[1400px]:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
 

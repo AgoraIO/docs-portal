@@ -526,7 +526,7 @@ export function DocsContent({
       </AccountGuidance>
       {contentFillsWidth ? null : (
         <DocsTableOfContents
-          className="min-[1400px]:hidden"
+          className="min-[87.5rem]:hidden"
           locale={currentLocale}
           sourceLinks={sourceLinks}
           toc={toc}
