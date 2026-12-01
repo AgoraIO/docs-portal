@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { canonicalSource } from '../src/lib/source.server.ts';
@@ -10,21 +9,9 @@ import {
   resolveCurrentRtcApiScope,
 } from '../src/lib/api-correspondence/scopes.server.ts';
 import { buildApiCorrespondence } from '../src/lib/api-correspondence/build.ts';
+import { collectPublishedRtcMembers } from '../src/lib/api-correspondence/inventory.ts';
 import { API_CORRESPONDENCE_SCHEMA } from '../src/lib/api-correspondence/types.ts';
 
-const hash = (value) => createHash('sha256').update(value).digest('hex');
-async function filesUnder(directory) {
-  const entries = await fs.readdir(directory, { withFileTypes: true });
-  return (
-    await Promise.all(
-      entries.map((e) =>
-        e.isDirectory()
-          ? filesUnder(path.join(directory, e.name))
-          : [path.join(directory, e.name)],
-      ),
-    )
-  ).flat();
-}
 async function readJson(filename, fallback) {
   try {
     return JSON.parse(await fs.readFile(filename, 'utf8'));
@@ -52,10 +39,6 @@ export async function generateApiCorrespondence({ check = false } = {}) {
     root,
     'content/api-correspondence/rtc-current.reviews.json',
   );
-  const cachePath = path.join(
-    root,
-    'node_modules/.cache/api-correspondence/pages.json',
-  );
   const reportRoot = path.join(root, '.agent/artifacts/api-correspondence');
   const planned = new Set(
     getContentDocsPrerenderPaths().filter((url) =>
@@ -68,96 +51,20 @@ export async function generateApiCorrespondence({ check = false } = {}) {
       (page) =>
         planned.has(page.url) && resolveCurrentRtcApiScope(page.url, page.path),
     );
-  const dependencies = (await filesUnder(path.join(root, 'src/lib'))).filter(
-    (f) =>
-      !f.includes('.test.') &&
-      (f.includes('/mdx/') ||
-        /\/docs[^/]*\.ts$/.test(f) ||
-        /\/(source.server|retired-cn-docs|published-docs-routes|prerender-content-routes|site-region)/.test(
-          f,
-        ) ||
-        /\/api-correspondence\/(extract|scopes.server|types)\.ts$/.test(f)),
+  const { pages, excluded } = await collectPublishedRtcMembers(
+    sourcePages,
+    async (url) => {
+      const segments = url.split('/').filter(Boolean);
+      return loadDocsPagePayload(segments[0], segments[1], segments.slice(2));
+    },
+    resolveCurrentRtcApiScope,
+    (index) => {
+      if (index % 50 === 0)
+        console.log(
+          `[api-correspondence] compiled ${index + 1}/${sourcePages.length}`,
+        );
+    },
   );
-  dependencies.push(
-    path.join(root, 'source.config.ts'),
-    ...['android', 'ios', 'cpp-all-platforms'].map((scope) =>
-      path.join(
-        root,
-        `content/docs/zh-CN/api-reference/rtc/${scope}/meta.json`,
-      ),
-    ),
-  );
-  const dependencyHash = hash(
-    (
-      await Promise.all(
-        dependencies
-          .sort()
-          .map(
-            async (f) =>
-              `${path.relative(root, f)}:${await fs.readFile(f, 'utf8')}`,
-          ),
-      )
-    ).join('\n') + JSON.stringify(sourcePages.map((p) => p.url).sort()),
-  );
-  const cached = await readJson(cachePath, { dependencyHash: '', pages: {} });
-  const pages = [];
-  const excluded = [];
-  const nextCache = { dependencyHash, pages: {} };
-  let cacheHits = 0;
-  for (const [index, page] of sourcePages.entries()) {
-    const raw = await page.data.getText('raw');
-    const sourceHash = hash(raw);
-    const hit =
-      cached.dependencyHash === dependencyHash &&
-      cached.pages[page.url]?.sourceHash === sourceHash
-        ? cached.pages[page.url]
-        : undefined;
-    if (hit) {
-      cacheHits++;
-      nextCache.pages[page.url] = hit;
-      if (hit.page) pages.push(hit.page);
-      else excluded.push(hit.excluded);
-      continue;
-    }
-    const segments = page.url.split('/').filter(Boolean);
-    const payload = await loadDocsPagePayload(
-      segments[0],
-      segments[1],
-      segments.slice(2),
-    );
-    if (
-      !payload ||
-      'redirectUrl' in payload ||
-      payload.activePath !== page.url ||
-      payload.body.kind !== 'mdx' ||
-      payload.body.contentPath !== page.path
-    ) {
-      const entry = {
-        url: page.url,
-        reason: !payload ? 'unresolved' : 'redirect-or-other-canonical-body',
-      };
-      excluded.push(entry);
-      nextCache.pages[page.url] = { sourceHash, excluded: entry };
-      continue;
-    }
-    const loaded = await page.data.load();
-    const metadata = loaded._exports?.rtcApiMembers;
-    if (!metadata || metadata.schemaVersion !== API_CORRESPONDENCE_SCHEMA)
-      throw new Error(`Compiled RTC member metadata missing: ${page.path}`);
-    const publication = resolveCurrentRtcApiScope(page.url, page.path);
-    const entry = {
-      url: page.url,
-      ...publication,
-      sourcePath: `content/docs/${page.path}`,
-      metadata,
-    };
-    pages.push(entry);
-    nextCache.pages[page.url] = { sourceHash, page: entry };
-    if (index % 50 === 0)
-      console.log(
-        `[api-correspondence] compiled ${index + 1}/${sourcePages.length}`,
-      );
-  }
   const registry = await readJson(reviewFile, { reviews: [] });
   if (
     registry.schemaVersion !== API_CORRESPONDENCE_SCHEMA ||
@@ -170,7 +77,6 @@ export async function generateApiCorrespondence({ check = false } = {}) {
     ...result.coverage,
     plannedCurrentPages: sourcePages.length,
     excluded,
-    cacheHits,
     elapsedMs: Math.round(performance.now() - started),
     revision: result.manifest.contentRevision,
   };
@@ -230,9 +136,8 @@ export async function generateApiCorrespondence({ check = false } = {}) {
   } else {
     await writeJson(manifestPath, result.manifest, true);
     await writeJson(partitionPath, result.partition);
-    await writeJson(cachePath, nextCache);
   }
   console.log(
-    `[api-correspondence] ${pages.length} published current pages, ${coverage.members} members, ${coverage.candidates} candidates, ${coverage.approvedRelations} approved relations; ${cacheHits} cache hits; ${coverage.elapsedMs}ms`,
+    `[api-correspondence] ${pages.length} published current pages, ${coverage.members} members, ${coverage.candidates} candidates, ${coverage.approvedRelations} approved relations; ${coverage.elapsedMs}ms`,
   );
 }

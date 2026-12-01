@@ -12,6 +12,7 @@ export type ReadingHeading = {
   depth: number;
   title: string;
   visible: boolean;
+  hasLayout?: boolean;
   active: boolean;
   inBody: boolean;
   top: number;
@@ -19,6 +20,7 @@ export type ReadingHeading = {
 };
 export type DocsReadingFrame = {
   headings: ReadingHeading[];
+  apiRoots: { id: string; top: number }[];
   body: HTMLElement | null;
   bodyBottom: number;
   viewportTop: number;
@@ -34,11 +36,12 @@ let cleanup: (() => void) | undefined;
 let pendingFrame = 0;
 let dirty = true;
 let nodes: HTMLElement[] = [];
+let roots: HTMLElement[] = [];
 let article: HTMLElement | null = null;
 let body: HTMLElement | null = null;
 let activeScroll: HTMLElement | null = null;
 
-function hidden(element: HTMLElement) {
+function hidden(element: HTMLElement, modalOpen = false) {
   for (
     let current: HTMLElement | null = element;
     current;
@@ -46,7 +49,8 @@ function hidden(element: HTMLElement) {
   ) {
     if (
       current.hidden ||
-      current.getAttribute('aria-hidden') === 'true' ||
+      (current.getAttribute('aria-hidden') === 'true' &&
+        !(modalOpen && article && current.contains(article))) ||
       current.getAttribute('data-toc-hidden') === 'true' ||
       current.hasAttribute('inert') ||
       current.getAttribute('data-state') === 'inactive' ||
@@ -58,8 +62,8 @@ function hidden(element: HTMLElement) {
   }
   return false;
 }
-function visibleForReading(element: HTMLElement) {
-  if (hidden(element)) return false;
+function visibleForReading(element: HTMLElement, modalOpen: boolean) {
+  if (hidden(element, modalOpen)) return false;
   if (!element.hasAttribute('data-accordion-value')) return true;
   return (
     element.parentElement
@@ -81,6 +85,7 @@ export function readDocsReadingFrame(): DocsReadingFrame {
   if (typeof document === 'undefined')
     return {
       headings: [],
+      apiRoots: [],
       body: null,
       bodyBottom: 0,
       viewportTop: 0,
@@ -101,6 +106,16 @@ export function readDocsReadingFrame(): DocsReadingFrame {
         'h1,h2,h3,h4,h5,h6',
       ),
     ];
+    roots = body
+      ? [
+          ...body.querySelectorAll<HTMLElement>(
+            '[id^="api_"],[id^="callback_"]',
+          ),
+        ].filter(
+          (element) =>
+            !element.id.includes('__') || element.id.endsWith('__prototype'),
+        )
+      : [];
     dirty = false;
   }
   const scroll = getActiveDocsScrollContainer();
@@ -112,7 +127,16 @@ export function readDocsReadingFrame(): DocsReadingFrame {
   const viewportTop = scroll?.getBoundingClientRect().top ?? 0;
   const viewportBottom =
     scroll?.getBoundingClientRect().bottom ?? window.innerHeight;
+  // A modal hides the background from assistive technology, while its reading
+  // position remains valid. Hidden variants inside the article still stay hidden.
+  const modalOpen = !!document.querySelector(
+    '[role="dialog"][data-state="open"]',
+  );
   return {
+    apiRoots: roots.map((element) => ({
+      id: element.id,
+      top: element.getBoundingClientRect().top,
+    })),
     headings: nodes.map((element) => {
       const rect = element.getBoundingClientRect();
       return {
@@ -120,8 +144,9 @@ export function readDocsReadingFrame(): DocsReadingFrame {
         id: element.id,
         depth: Number(element.tagName.slice(1)),
         title: getDocsHeadingTitle(element),
-        visible: !hidden(element),
-        active: visibleForReading(element),
+        visible: !hidden(element, modalOpen),
+        hasLayout: element.getClientRects().length > 0,
+        active: visibleForReading(element, modalOpen),
         inBody: !!body?.contains(element),
         top: rect.top,
         bottom: rect.bottom,
@@ -191,6 +216,7 @@ export function subscribeDocsReading(listener: Listener) {
       if (pendingFrame) window.cancelAnimationFrame(pendingFrame);
       pendingFrame = 0;
       nodes = [];
+      roots = [];
       article = null;
       body = null;
       dirty = true;

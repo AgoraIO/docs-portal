@@ -10,6 +10,7 @@ function fixture(tops = [150, 300, 500]) {
   const body = document.querySelector<HTMLElement>('[data-static-docs-body]');
   const frame: DocsReadingFrame = {
     body,
+    apiRoots: [{ id: 'api_engine_score', top: tops[0] }],
     bodyBottom: 900,
     viewportTop: 0,
     viewportBottom: 800,
@@ -46,6 +47,28 @@ describe('actual nullable API reading context', () => {
     expect(resolveReadingApi(context, frame)).toEqual({
       status: 'ready',
       member: null,
+    });
+  });
+  it('identifies a member at its real legacy root before the heading block margin', () => {
+    const { context, frame } = fixture([128, 300, 500]);
+    frame.apiRoots[0].top = 99;
+    expect(resolveReadingApi(context, frame)).toEqual({
+      status: 'ready',
+      member: 'api_engine_score',
+    });
+  });
+  it('withholds context when the real primary member anchor is missing or ambiguous', () => {
+    const { context, frame } = fixture([-100, 300, 500]);
+    frame.apiRoots = [];
+    expect(resolveReadingApi(context, frame)).toEqual({
+      status: 'initializing',
+    });
+    frame.apiRoots = [
+      { id: 'api_engine_score', top: 0 },
+      { id: 'api_engine_score', top: 10 },
+    ];
+    expect(resolveReadingApi(context, frame)).toEqual({
+      status: 'initializing',
     });
   });
   it('retains the member through parameters and returns without trusting a stale hash', () => {
