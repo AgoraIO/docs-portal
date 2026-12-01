@@ -21,7 +21,7 @@ CallKit 与 IM 消息 + RTC 两种方式均包含离线推送（离线来电）�
 1. 完成该平台 IM 与 CallKit 的推送配置，保持组件处理呼叫信令和通话状态。
 2. 收到推送或从后台恢复时，使用组件公开的来电处理能力恢复当前呼叫。业务层不要额外发送另一套 accept / cancel 信令。
 3. 处理组件报告的超时、对方取消、其他设备接听或通话已结束等结果，关闭过期来电页。
-4. 业务通知需要自行路由时，按组件的真实呼叫标识关联业务记录；不要将组件标识直接当作自定义 `/call/{callId}` 接口中必然存在的记录。
+4. 需要通过业务通知跳转来电页时，在服务端保存 CallKit 呼叫标识与业务记录的映射，通知点击后通过该映射查询呼叫状态。
 
 ## IM 消息 + RTC 方式
 
@@ -55,7 +55,7 @@ CallKit 方式按组件的多端处理结果更新界面。自定义 IM 信令�
 
 ## RTC 网络异常与媒体问题
 
-监听各端的连接状态与远端离开事件。Web 使用 `connection-state-change`、`user-left` 等事件；原生端使用对应 SDK 的连接状态和用户离线回调，避免跨平台照搬事件名。
+监听 RTC 的连接状态与远端离开事件。Web 使用 `connection-state-change` 和 `user-left`；Android 和 HarmonyOS 使用 `onConnectionStateChanged` 和 `onUserOffline`；iOS 使用 `rtcEngine(_:connectionChangedTo:reason:)` 和 `rtcEngine(_:didOfflineOfUid:reason:)`。
 
 短暂断线时提示网络异常并等待恢复；超过业务设定窗口后结束并记录异常。RTC 远端离开回调反映媒体连接变化，不能替代本端主动离会和资源释放。
 

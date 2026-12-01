@@ -48,7 +48,7 @@ CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务�
 
 Provider 的返回约束与失败行为见 [Android](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)、[iOS](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)、[Web](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)官方文档。
 
-使用自定义 IM 信令时，由业务服务端分配 `callId`、频道和每位参与者的 RTC UID，并按频道及各自 UID 签发 Token。IM userId 与 RTC UID 是不同标识；服务端保存映射，客户端不要自行猜测或转换。
+使用自定义 IM 信令时，由业务服务端分配 `callId`、频道和每位参与者的 RTC UID，并按频道及各自 UID 签发 Token。IM 用户 ID（`userId`）与 RTC UID 分别用于消息投递和媒体通话。服务端保存两者的映射，客户端使用服务端返回的标识与凭证。
 
 ## 准备业务服务端
 
@@ -83,6 +83,6 @@ await conn.send(WebIM.message.create({
 }));
 ```
 
-消息接收、已读、漫游和黑名单沿用 IM 的能力，按业务需要接入即可。客户端使用官方真实类名，例如 Android 的 `EMClient` 和 HarmonyOS 的 `ChatClient`；不要因方案名称调整而修改 SDK 类名或包名。
+消息接收、已读、漫游和黑名单通过 IM SDK 接入。Android 使用 `EMClient` 管理 IM 连接，HarmonyOS 使用 `ChatClient`。消息 API 与各端集成入口见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
 
 完成后，继续[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)，或直接集成[自定义 IM 呼叫流程](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。

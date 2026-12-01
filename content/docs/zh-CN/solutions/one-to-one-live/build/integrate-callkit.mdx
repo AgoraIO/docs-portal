@@ -24,7 +24,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 ## 1. 配置凭证与用户映射
 
-默认方式按对应平台官方集成指南完成配置即可。以下介绍需要由业务服务端签发 RTC 凭证时的 Provider 接入片段，`rtcApi` 为自行实现的业务接口；SDK 导入、业务鉴权和网络错误处理需结合实际工程补齐。
+使用默认凭证方式时，按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成初始化。使用业务服务端签发的 RTC 凭证时，按下列步骤配置 Provider。示例中的 `rtcApi` 封装[业务服务端的凭证接口](/zh-CN/solutions/one-to-one-live/build/setup-and-access#准备业务服务端)，负责获取当前用户的 RTC Token、UID 和用户映射。
 
 <PlatformStructured platform="android">
 
@@ -168,11 +168,15 @@ await callRef.current?.startSingleCall({
 
 ## 3. 处理通话结果
 
-在第一次呼叫前注册组件的通话结束和错误监听，避免遗漏立即拒绝、忙线等结果。使用对应版本公开的 Listener 与 API，不根据其他平台猜测字段名。
+在第一次呼叫前注册通话结束和错误回调，接收正常挂断、拒接、忙线及通话异常等结果。
 
-- Android：监听 CallKit 的通话结束、错误及 RTC 引擎相关回调。
-- iOS：注册通话监听，使用相应呼叫标识（例如官方示例中的 `inviteMessageId`）关联记录。
-- Web：通过组件的 `onEndCallWithReason`、`onCallError` 等回调记录结果。
+| 平台 | 注册方式 | 通话结束回调 | 错误回调 |
+| --- | --- | --- | --- |
+| Android | 将 `CallKitListener` 实例赋给 `CallKitClient.callKitListener`。 | `onEndCallWithReason(reason, callInfo)` | `onCallError(errorType, errorCode, description)` |
+| iOS | 调用 `CallKitManager.shared.addListener` 添加监听器。 | `didUpdateCallEndReason(reason:info:)` | `didOccurError(error:)` |
+| Web | 为 `CallKit` 组件设置回调属性。 | `onEndCallWithReason(reason, callInfo)` | `onCallError(error)` |
+
+在结束回调中读取结束原因和通话信息，并上报业务服务端；在错误回调中记录错误信息并提示用户。各平台回调说明见 [Android API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)、[iOS API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html) 和 [Web API](https://im.shengwang.cn/docs/callkit/web/api_overview.html)。
 
 保存主被叫、媒体类型、组件呼叫标识、媒体就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
 
@@ -186,7 +190,7 @@ await callRef.current?.startSingleCall({
 
 Token 获取失败时展示可理解的错误，并记录凭证获取、入会或续期失败所处的阶段。业务服务端对缺失结束上报的记录设置回收策略。
 
-组件负责其持有的媒体资源和频道。若应用还包含其他 RTC 场景，应按当前组件公开的引擎管理能力协调资源，避免创建冲突的采集器或绕过组件直接销毁其引擎。
+组件负责其持有的媒体资源和频道。需要配置 RTC 引擎时，通过 `onRtcEngineCreated` 回调取得组件创建的引擎。通话结束时由组件管理离会和资源释放，业务层不直接销毁组件持有的引擎。
 
 ## 验证清单
 

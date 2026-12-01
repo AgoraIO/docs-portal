@@ -5,7 +5,7 @@ description: 在 Android、iOS、Web 和 HarmonyOS 中使用声网 IM 消息传�
 
 需要自行实现呼叫流程、通话界面或接入 HarmonyOS 时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
 
-开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，初始化 RTC，配置媒体权限。以下为业务协议与 SDK 调用片段，`api`、`params`、状态机、界面及定时器需自行实现，不是可直接运行的完整工程。
+开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，初始化 RTC，配置媒体权限。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端入会凭证；呼叫界面、状态机和定时器由业务侧实现。
 
 ## 通话流程
 
@@ -33,7 +33,7 @@ description: 在 Android、iOS、Web 和 HarmonyOS 中使用声网 IM 消息传�
 
 ## 信令消息约定
 
-以下 action 和扩展字段属于本方案的业务协议，不是 SDK 新增 API。IM SDK 负责投递，业务状态机负责解释消息。
+通过 IM 消息的 action 和扩展字段定义呼叫协议。IM SDK 负责投递消息，业务状态机根据下表中的动作更新呼叫状态。
 
 | 消息 | IM 类型 | 处理 |
 | --- | --- | --- |
@@ -257,7 +257,7 @@ if (isVideoCall) rtc.startPreview();
 rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options);
 ```
 
-在远端用户加入时绑定远端画布，媒体状态或首帧满足后再更新通话界面。包导入、画布类型和回调签名以工程锁定的 RTC HAR 版本为准。
+在远端用户加入时，通过 `setupRemoteVideo` 将远端用户绑定到视频画布。收到媒体就绪或视频首帧事件后，更新通话界面。
 
 </PlatformStructured>
 
