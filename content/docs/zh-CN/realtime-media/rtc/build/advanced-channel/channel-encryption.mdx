@@ -225,7 +225,32 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 <a id="othermethods"></a>
 <a id="通过-cocoapods-集成加密库"></a>
 
-SDK 的 CocoaPods、手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（iOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
+### 通过 CocoaPods 集成 SDK
+
+当前 4.x SDK 的内置媒体流加密功能无需单独安装或导入 `AgoraRtcCryptoLoader`。通过 CocoaPods 集成对应平台的 RTC SDK 后，即可按照本文配置加密。
+
+1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
+
+2. 在 `Podfile` 顶部添加声网 CocoaPods CDN 源，保留项目已有的源配置。以下示例将公共源放在声网源前面。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
+
+   以下以 v4.7.0 Full SDK 为例。将 `Your App` 替换为你的 Target 名称，并根据[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes/ios)选择需要集成的版本。v4.6.0 及之后版本使用 `ShengwangRtcEngine_iOS`；之前版本的包名和集成方式，详见[实现音视频互动（iOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
+
+   ```ruby
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.shengwang.cn/cocoapods/'
+
+   target 'Your App' do
+     pod 'ShengwangRtcEngine_iOS', '4.7.0'
+   end
+   ```
+
+   `Podfile` 中的平台版本应与工程的 **iOS Deployment Target** 保持一致，且不低于所选 SDK 版本支持的最低版本。
+
+3. 在 `Podfile` 所在目录执行 `pod install --repo-update`，安装 SDK。
+
+4. 安装成功后，通过 Xcode 打开生成的 `.xcworkspace` 文件进行后续操作。
+
+手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（iOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
 
 ### 注意事项
 
@@ -334,7 +359,32 @@ SDK 的 CocoaPods、手动集成和 Swift Package Manager 集成步骤，详见[
 <a id="othermethods"></a>
 <a id="通过-cocoapods-集成加密库-1"></a>
 
-SDK 的 CocoaPods、手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（macOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)。
+### 通过 CocoaPods 集成 SDK
+
+当前 4.x SDK 的内置媒体流加密功能无需单独安装或导入 `AgoraRtcCryptoLoader`。通过 CocoaPods 集成对应平台的 RTC SDK 后，即可按照本文配置加密。
+
+1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
+
+2. 在 `Podfile` 顶部添加声网 CocoaPods CDN 源，保留项目已有的源配置。以下示例将公共源放在声网源前面。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
+
+   以下以 v4.7.0 Full SDK 为例。将 `Your App` 替换为你的 Target 名称，并根据[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes/macos)选择需要集成的版本。v4.6.0 及之后版本使用 `ShengwangRtcEngine_macOS`；之前版本的包名和集成方式，详见[实现音视频互动（macOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)。
+
+   ```ruby
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.shengwang.cn/cocoapods/'
+
+   target 'Your App' do
+     pod 'ShengwangRtcEngine_macOS', '4.7.0'
+   end
+   ```
+
+   `Podfile` 中的平台版本应与工程的 **macOS Deployment Target** 保持一致，且不低于所选 SDK 版本支持的最低版本。
+
+3. 在 `Podfile` 所在目录执行 `pod install --repo-update`，安装 SDK。
+
+4. 安装成功后，通过 Xcode 打开生成的 `.xcworkspace` 文件进行后续操作。
+
+手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（macOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)。
 
 ### 注意事项
 
