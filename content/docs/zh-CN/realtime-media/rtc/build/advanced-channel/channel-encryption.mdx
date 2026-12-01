@@ -22,9 +22,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -33,7 +33,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -52,7 +52,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
    以下示例代码展示了该逻辑的实现过程：
@@ -119,7 +119,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -143,9 +143,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -154,7 +154,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -173,7 +173,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
    将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。示例对无效输入抛出参数错误，SDK 调用结果通过返回值传递：
@@ -211,6 +211,25 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
    }
    ```
 
+   `enableMediaEncryption` 是本示例封装的辅助函数。参数校验失败时会抛出 `MediaEncryptionError`；校验通过后才调用 SDK，并返回 SDK 的结果。返回 `0` 后继续加入频道，返回负数或抛出异常时先处理错误：
+
+   ```swift
+   do {
+       let result = try enableMediaEncryption(
+           engine: engine,
+           encryptionKey: encryptionKey,
+           saltBase64: saltBase64
+       )
+       if result == 0 {
+           // 继续执行项目中已有的加入频道逻辑。
+       } else {
+           print("SDK 加密配置失败，错误码：\(result)")
+       }
+   } catch {
+       print("示例输入校验失败：\(error)")
+   }
+   ```
+
 ## 参考信息
 
 ### 示例项目
@@ -227,7 +246,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 通过 CocoaPods 集成 SDK
 
-当前 4.x SDK 的内置媒体流加密功能无需单独安装或导入 `AgoraRtcCryptoLoader`。通过 CocoaPods 集成对应平台的 RTC SDK 后，即可按照本文配置加密。
+如已按快速开始完成 SDK 集成，可跳过本节的安装步骤，直接配置媒体流加密。以下以 v4.7.0 Full SDK 为例，该版本无需单独安装或导入 `AgoraRtcCryptoLoader`；示例版本号不表示启用加密必须升级或降级到该版本。
 
 1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
 
@@ -254,7 +273,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -278,9 +297,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -289,7 +308,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -308,7 +327,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
    将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。示例对无效输入抛出参数错误，SDK 调用结果通过返回值传递：
@@ -346,6 +365,25 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
    }
    ```
 
+   `enableMediaEncryption` 是本示例封装的辅助函数。参数校验失败时会抛出 `MediaEncryptionError`；校验通过后才调用 SDK，并返回 SDK 的结果。返回 `0` 后继续加入频道，返回负数或抛出异常时先处理错误：
+
+   ```swift
+   do {
+       let result = try enableMediaEncryption(
+           engine: engine,
+           encryptionKey: encryptionKey,
+           saltBase64: saltBase64
+       )
+       if result == 0 {
+           // 继续执行项目中已有的加入频道逻辑。
+       } else {
+           print("SDK 加密配置失败，错误码：\(result)")
+       }
+   } catch {
+       print("示例输入校验失败：\(error)")
+   }
+   ```
+
 ## 参考信息
 
 ### 示例项目
@@ -361,7 +399,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 通过 CocoaPods 集成 SDK
 
-当前 4.x SDK 的内置媒体流加密功能无需单独安装或导入 `AgoraRtcCryptoLoader`。通过 CocoaPods 集成对应平台的 RTC SDK 后，即可按照本文配置加密。
+如已按快速开始完成 SDK 集成，可跳过本节的安装步骤，直接配置媒体流加密。以下以 v4.7.0 Full SDK 为例，该版本无需单独安装或导入 `AgoraRtcCryptoLoader`；示例版本号不表示启用加密必须升级或降级到该版本。
 
 1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
 
@@ -388,7 +426,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -419,15 +457,15 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 如果你选择除 `"aes-128-gcm2"` 和 `"aes-256-gcm2"` 之外的加密模式，只需设置密钥。为加强安全性，声网建议将加密模式设为 `"aes-128-gcm2"` 或 `"aes-256-gcm2"`，并设置密钥和盐。
 
-参考以下步骤分别生成并设置密钥和盐。
+由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐，再参考以下步骤完成配置。
 
 :::warning[注意]
-同一频道内所有用户必须使用相同的加密模式、密钥和盐值。
+同一频道内所有用户必须使用相同的加密模式、密钥字符串和盐。请为新的通话生成新的一组密钥和盐，并在各参与端加入频道前完成设置。
 :::
 
 ### 生成并设置密钥
 
-1. 参考以下命令在服务端通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+1. 参考以下命令在服务端生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串：
 
     ```shell
     # 随机生成一个密钥
@@ -436,11 +474,11 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
     9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
     ```
 
-2. Web 客户端从服务端获取 Hex 编码的密钥，按下方示例转换为 Web SDK 所需的密钥字符串后，再传入 `setEncryptionConfig`。Native 端保留原始 Hex 字符串。
+2. Web 客户端将服务端下发的密钥字符串原样传入 `setEncryptionConfig`。上述命令输出的 Hex 字符串已由 ASCII 字符组成，无需按字节解码；与 Native 端互通时，两端使用同一个字符串。Web SDK 要求密钥为 ASCII 字符串，长度不超过 62 个字符。
 
 ### 生成并设置盐
 
-1. 参考以下命令在服务端通过 OpenSSL 生成 Base64 编码、32 字节的盐。你也可以参考声网在 GitHub 上提供的 [C++ 示例代码](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcChannelEncryptionSaltSample.cpp)在服务端生成 byte array 型的盐，然后转换成 Base64 编码。
+1. 参考以下命令在服务端生成 32 字节随机盐，并使用 Base64 编码传输。命令输出 44 个 Base64 字符，解码后为 32 字节。你也可以参考声网在 GitHub 上提供的 [C++ 示例代码](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcChannelEncryptionSaltSample.cpp)在服务端生成 byte array 型的盐，然后转换成 Base64 编码。
 
    ```shell
    # Generate a random salt (32 bytes) in the Base64 format
@@ -454,7 +492,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ## 示例代码
 
-以下示例代码中的 `client` 是指通过 `AgoraRTC.createClient` 创建的本地客户端对象。将客户端、服务端下发的 Hex 密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。
+以下示例代码中的 `client` 是指通过 `AgoraRTC.createClient` 创建的本地客户端对象。将客户端、服务端下发的密钥字符串和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。
 
 ```javascript
 function base64ToUint8Array(saltBase64) {
@@ -471,29 +509,20 @@ function base64ToUint8Array(saltBase64) {
   return salt;
 }
 
-// 本节服务端生成的是 Hex 字符串；仅在 Web 端转换密钥格式。
-function hexToAscii(hex) {
-  if (typeof hex !== "string" || hex.length === 0 ||
-      hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
-    throw new Error("密钥必须是非空、长度为偶数的 Hex 字符串");
+function enableMediaEncryption(client, encryptionKey, saltBase64) {
+  if (typeof encryptionKey !== "string" || encryptionKey.length === 0 ||
+      encryptionKey.length > 62 || !/^[\x20-\x7e]+$/.test(encryptionKey)) {
+    throw new Error("本示例的密钥必须为 1 至 62 个可打印 ASCII 字符");
   }
-  let result = "";
-  for (let i = 0; i < hex.length; i += 2) {
-    result += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
-  }
-  if (new TextEncoder().encode(result).length > 62) {
-    throw new Error("转换后的密钥超过 Web SDK 支持的长度");
-  }
-  return result;
-}
-
-function enableMediaEncryption(client, encryptionKeyHex, saltBase64) {
-  const secret = hexToAscii(encryptionKeyHex);
   const salt = base64ToUint8Array(saltBase64);
-  // 在 client.join(...) 前调用，与其他平台示例使用相同的加密模式。
-  client.setEncryptionConfig("aes-128-gcm2", secret, salt);
+  // 原样传入服务端下发的密钥字符串，与 Native 端保持一致。
+  client.setEncryptionConfig("aes-128-gcm2", encryptionKey, salt);
 }
 ```
+
+示例辅助函数会在输入校验失败时抛出异常，`setEncryptionConfig` 的参数错误也可能抛出异常；只有配置成功后才继续加入频道。`setEncryptionConfig` 没有成功返回码，调用未抛异常也不表示已验证与远端的加密配置一致。
+
+订阅过程中若触发 [`crypt-error`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_crypt_error)，请核对发送端与接收端的加密模式、密钥字符串和盐。
 
 ## 开发注意事项
 
@@ -523,9 +552,9 @@ function enableMediaEncryption(client, encryptionKeyHex, saltBase64) {
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制（hex）字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -534,7 +563,7 @@ function enableMediaEncryption(client, encryptionKeyHex, saltBase64) {
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -553,7 +582,7 @@ function enableMediaEncryption(client, encryptionKeyHex, saltBase64) {
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
    以下示例代码展示了该逻辑的实现过程：
@@ -625,7 +654,7 @@ function enableMediaEncryption(client, encryptionKeyHex, saltBase64) {
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -655,9 +684,9 @@ npm install base64-js
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -666,7 +695,7 @@ npm install base64-js
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -685,7 +714,7 @@ npm install base64-js
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
 以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用：
@@ -741,7 +770,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -765,9 +794,9 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -776,7 +805,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -795,7 +824,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
    以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `MediaEncryption.EnableMediaEncryption`，并在加入频道前调用：
@@ -852,7 +881,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -882,9 +911,9 @@ npm install base64-js
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -893,7 +922,7 @@ npm install base64-js
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -912,7 +941,7 @@ npm install base64-js
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
 以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用：
@@ -968,7 +997,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -994,9 +1023,9 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -1005,7 +1034,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -1024,7 +1053,7 @@ function disableMediaEncryption(rtcEngine: IRtcEngine): number {
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
 以下示例代码展示了该逻辑的实现过程：
@@ -1061,7 +1090,7 @@ function enableMediaEncryption(
 }
 ```
 
-`enableEncryption` 返回 `0` 表示调用成功；返回负数表示调用失败，请检查密钥、盐和加密模式等配置。
+`enableMediaEncryption` 是本示例封装的辅助函数。输入校验或 Base64 解码失败时会抛出异常，此时尚未调用 SDK；校验通过后，该函数返回 SDK `enableEncryption` 的调用结果：`0` 表示成功，负数表示失败。请在业务代码中捕获异常并检查返回值，仅在配置成功后继续加入频道。
 
 关闭加密时，将 `enabled` 设置为 `false`。用户离开频道后，SDK 会自动关闭加密；再次加入前需要重新调用 `enableEncryption`。
 
@@ -1070,7 +1099,7 @@ function enableMediaEncryption(
 - 如需启用媒体流加密，请在加入频道前调用 `enableEncryption`。
 - `AES_128_GCM2` 和 `AES_256_GCM2` 需要设置有效的 32 字节盐，盐不能全部为 0。
 - 开启内置加密后，不能使用旁路推流功能。
-- 如果密钥为空或加密参数无效，SDK 会返回错误码。请检查服务端下发的数据和 `EncryptionConfig` 字段。
+- 直接调用 SDK 时，密钥为空或加密参数无效会返回错误码；本示例会先校验密钥和盐。请分别处理示例校验异常和 SDK 返回码。
 
 <a id="api-参考"></a>
 
@@ -1093,6 +1122,6 @@ function enableMediaEncryption(
 
 ### 注意事项
 
-使用本节生成的 Hex 字符串密钥与 Web 平台互通时，Native 端保留原始 Hex 字符串；Web 端需先按 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码) 转换密钥格式，再调用 `setEncryptionConfig`。各端必须使用相同的加密模式和盐。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
