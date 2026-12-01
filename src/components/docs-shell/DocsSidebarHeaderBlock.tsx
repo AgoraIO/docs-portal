@@ -30,6 +30,7 @@ export function DocsSidebarHeaderBlock({
   platformControl?: ReactNode;
 }) {
   const versionSwitcher = header.versionSwitcher;
+  const hasPlatformContext = Boolean(header.platform || platformControl);
   const platformIcon = header.platform
     ? getPlatformIconSrc(header.platform.id)
     : undefined;
@@ -39,7 +40,9 @@ export function DocsSidebarHeaderBlock({
       className={cn(
         mode === 'desktop'
           ? 'mb-4 border-b border-border/70 pb-5'
-          : 'mb-2 rounded-lg border border-border px-3 pt-3 pb-5',
+          : hasPlatformContext
+            ? 'mb-2 px-2 pt-3 pb-5'
+            : 'mb-2 rounded-lg border border-border px-3 pt-3 pb-5',
         className,
       )}
     >
@@ -63,7 +66,13 @@ export function DocsSidebarHeaderBlock({
       <div
         className={cn(
           'flex min-w-0 flex-col items-stretch gap-2 font-semibold text-[color:var(--ink-1)]',
-          mode === 'desktop' ? 'px-2 text-[15px]' : 'text-sm text-foreground',
+          hasPlatformContext &&
+            'border-l-2 border-[color:var(--docs-context-line)] py-px pl-[11px]',
+          mode === 'desktop'
+            ? hasPlatformContext
+              ? 'mx-2 text-[15px]'
+              : 'px-2 text-[15px]'
+            : 'text-sm text-foreground',
         )}
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -72,7 +81,7 @@ export function DocsSidebarHeaderBlock({
         {platformControl ??
           (header.platform && platformIcon ? (
             <span
-              className="flex min-w-0 items-start gap-1.5 text-[12px] font-medium text-muted-foreground"
+              className="flex min-w-0 items-start gap-1.5 text-[12px] leading-[18px] font-medium text-muted-foreground"
               title={header.platform.label}
             >
               <img
