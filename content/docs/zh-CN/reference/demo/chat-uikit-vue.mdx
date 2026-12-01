@@ -7,13 +7,15 @@ description: 使用同一声网项目中的两个测试用户，在浏览器中�
 
 <Cards>
   <Card title="立即体验" href="http://webim.shengwang.cn/login/?redirect=/chat" />
+  <Card title="Demo 源码" href="https://github.com/Easemob-Community/shengwang-demo-vue3" />
 </Cards>
 
 ## 准备开发者登录凭证
 
 1. 登录[声网控制台](https://console.shengwang.cn/)，选择或创建一个通用项目，在**全部产品 > 即时通讯 IM** 中开通服务。
 2. 打开项目总览，从**项目信息**中复制 32 位 App ID。
-3. 在该项目的 IM 用户管理中创建两个测试用户，分别记下各自的用户 ID 和临时用户 Token。登录时使用的是**用户 Token**，有效期为 24 小时。
+3. 在已开通 IM 的项目中，进入**即时通讯 IM > 运营管理 > 用户**，点击**创建 IM 用户**。为两个测试用户分别设置项目内唯一的用户 ID，例如 `demo_a` 和 `demo_b`。登录 Demo 时填写这里设置的 ID。
+4. 在用户列表中，分别点击两个用户对应的**更多 > 查看 Token**，复制各自的临时用户 Token（有效期为 24 小时）。
 
 ## 在两个浏览器中登录
 
@@ -30,5 +32,5 @@ description: 使用同一声网项目中的两个测试用户，在浏览器中�
 
 ## 参考信息
 
-- [Demo 源码：shengwang-demo-vue3](https://github.com/Easemob-Community/shengwang-demo-vue3)：查看独立仓库的源码和 README，按说明在本地运行 Vue 3 示例。
 - [开通即时通讯 IM 服务](https://im.shengwang.cn/docs/product/enable_im.html)：查看声网控制台的项目配置、用户管理和临时 Token 获取步骤。
+- [用户注册与登录](https://im.shengwang.cn/docs/product/product_user_registration_login.html)：查看创建 IM 用户、设置用户 ID 和获取用户 Token 的说明。
