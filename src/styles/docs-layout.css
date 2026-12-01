@@ -17,3 +17,13 @@
   ) {
   max-inline-size: var(--content-max);
 }
+
+/* Native fragment navigation must clear the measured sticky header too.
+   Keep this unlayered so Fumadocs' scroll-m-28 utility cannot override it. */
+[data-static-docs-body]
+  :where(h1, h2, h3, h4, h5, h6, a[id]:not([href]):empty) {
+  scroll-margin-top: max(
+    7rem,
+    calc(var(--docs-shell-header-offset, 0px) + 1.5rem)
+  );
+}
