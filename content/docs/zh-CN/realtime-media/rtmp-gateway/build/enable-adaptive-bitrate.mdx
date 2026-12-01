@@ -1,9 +1,11 @@
 ---
 title: 自适应码率（Beta）
-description: 配置 ABR 输出层，并让观众端根据网络状况选择视频质量。
+description: 配置 ABR 视频输出层和观众端订阅，实现随网络状况切换视频质量。
 ---
 
-自适应码率（Adaptive Bitrate，ABR）让网关从同一路源视频生成多种分辨率和码率的输出。观众端可根据可用带宽在不同视频层之间切换，网络恢复后再切回更高质量的层。
+自适应码率（Adaptive Bitrate，ABR）通过网关将同一路源视频转码为多种分辨率和码率的视频层。观众端 SDK 根据可用带宽选择视频层，并在网络状况变化时自动切换。
+
+本文介绍如何配置 ABR 流配置模板、将模板绑定到推流码，以及设置观众端订阅。
 
 ## 前提条件
 
@@ -11,7 +13,7 @@ description: 配置 ABR 输出层，并让观众端根据网络状况选择视�
 - 观众端 Web SDK 使用 4.22.1 或更高版本；Native SDK 使用 4.3.2 或更高版本。
 - 已完成 [HTTP 鉴权](./http-auth)，可调用[创建或重置流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
-ABR 会开启视频转码，同时开启音频转码。并发任务数按[视频转码配额](../reference/quota#pcw)计算。
+使用 ABR 需开启视频转码，此时网关也会开启音频转码。并发任务数按[视频转码配额](../reference/quota#pcw)计算。
 
 ## 主流、小流与 Layer ID
 
@@ -24,7 +26,7 @@ ABR 会开启视频转码，同时开启音频转码。并发任务数按[视频
 
 ## 配置输出层
 
-在流配置模板中设置 `settings.transcoding.video.simulcastStreamLayers`。
+调用[创建或重置流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)，在 `settings.transcoding.video.simulcastStreamLayers` 中配置输出层。下表中的 `video` 均为 `settings.transcoding.video` 的简写。
 
 | 字段 | 是否必填 | 说明 |
 | --- | --- | --- |
@@ -34,13 +36,17 @@ ABR 会开启视频转码，同时开启音频转码。并发任务数按[视频
 | `video.bitrate` | 否 | 省略时跟随源流；H.264 的跟随值以[常用视频属性](/zh-CN/api-reference/rtmp-gateway/restful/api/video-profile)表值为上限。`0` 表示自动匹配目标码率，正数表示显式目标码率。 |
 | `video.simulcastStreamLayers` | 是 | ABR 输出层数组，最多配置 5 层。 |
 | 每层的 `id` | 是 | 层标识，取值为 `[1, 7]`，各层不能重复。 |
-| 每层的 `width`、`height` | 条件必填 | 每层至少指定一个正值，并与主流指定同一维度。 |
+| 每层的 `width`、`height` | 条件必填 | 各层的宽高填写方式需与主流一致，具体规则见下文。 |
 | 每层的 `fps` | 否 | 不得高于主流或前一层的实际目标帧率；允许与主流相等。不填或为 `0` 时跟随主流。 |
-| 每层的 `bitrate` | 是 | 单位为 Kbps，应小于主流实际目标码率，并按 Layer ID 递增而递减。 |
+| 每层的 `bitrate` | 是 | 单位为 Kbps，应小于主流实际目标码率。各层码率随 Layer ID 增大而降低。 |
 
-表中的 `video` 为 `settings.transcoding.video` 的简写。主流实际目标值包含省略参数、源流跟随和自动码率计算后的结果。已设置的层宽高应小于主流实际目标宽高，并按 Layer ID 递增而递减。主流同时指定宽高时，各层也需同时指定宽高；主流只指定一边时，各层需指定同一边，另一边保留为 `0` 或不填。
+主流实际目标值指应用默认值、源流跟随和自动码率计算规则后得到的输出参数。各层的宽高设置需满足以下要求：
 
-下面示例配置 1080p 主流、720p 层和 360p 小流。先将 `region`、`appId`、`templateId` 替换为实际值，并配置 HTTP 基本认证。
+- 已设置的宽高应小于主流实际目标宽高，并随 Layer ID 增大而降低。
+- 主流同时指定宽高时，各层也需同时指定宽高。
+- 主流只指定一边时，各层需指定同一边，另一边设为 `0` 或不填。
+
+以下示例配置 1080p 主流、720p 层和 360p 小流。执行前，将 URL 中的 `region`、`appId`、`templateId` 替换为实际值，并设置 HTTP 基本认证凭据。
 
 ```bash
 curl --request PUT \
@@ -76,22 +82,20 @@ curl --request PUT \
 
 ## 配置观众端
 
-当发布端提供多个视频层时，SDK 默认会随观众端网络状况自动降档和恢复，最低降到可用的视频层。无需额外调用回退策略 API 来开启这一默认行为。
+发布端提供多个视频层时，观众端 SDK 默认根据可用带宽自动切换视频层。网络变差时切换到较低质量的层，最低降到可用视频层；网络恢复后切换到较高质量的层。此行为无需额外配置回退策略。
 
-回退策略用于自定义最低可接受层或允许退到纯音频；其中指定最低视频层的能力适用于 Native SDK。
+需要限制最低可接受的视频层，或允许回退到纯音频时，可配置回退策略。其中，指定最低视频层的能力适用于 Native SDK。
 
 ### Web SDK
 
-在 `client.join(...)` 前开启带宽估计：
+按[Web SDK 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)初始化客户端，并在调用 `client.join(...)` 前开启带宽估计：
 
 ```javascript
 AgoraRTC.setParameter("ENABLE_AUT_CC", true);
 await client.join(appId, channel, token, uid);
 ```
 
-应用还需按[Web SDK 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成客户端初始化和订阅流程。
-
-以下示例中的 `remoteUid` 为网关在频道内使用的主播用户 ID。需要允许网络恶化时退到纯音频，可选配置如下：
+需要允许网络变差时回退到纯音频，可调用 `setStreamFallbackOption`。`remoteUid` 为网关在频道内使用的主播用户 ID。
 
 ```javascript
 await client.setStreamFallbackOption(remoteUid, 2); // AUDIO_ONLY
@@ -99,7 +103,7 @@ await client.setStreamFallbackOption(remoteUid, 2); // AUDIO_ONLY
 
 未调用此方法时，Web 的默认回退限制为 `LOW_STREAM`（`1`）。SDK 在发布端可用的视频层内，根据观众端带宽选择层。
 
-手动选层使用 `setRemoteVideoStreamType`，传入 SDK 的 `RemoteStreamType` 值，而不是直接传入网关 Layer ID：
+手动选层时，调用 `setRemoteVideoStreamType` 并传入 SDK 的 `RemoteStreamType` 数值。网关输出与 SDK 数值的对应关系如下：
 
 | 网关输出 | Web SDK 成员 | Web SDK 数值 |
 | --- | --- | --- |

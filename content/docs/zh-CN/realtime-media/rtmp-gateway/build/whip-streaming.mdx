@@ -3,9 +3,11 @@ title: 使用 WHIP 推流
 description: 配置 OBS 或 FFmpeg，通过 WHIP 将 WebRTC 媒体流推送到声网频道。
 ---
 
-WHIP（WebRTC-HTTP Ingestion Protocol）通过 HTTP 协商建立 WebRTC 推流连接。RTMP 网关的 WHIP 输入支持 H.264、H.265、AV1 视频和 Opus 音频。默认音频和视频均不转码。
+本文介绍如何使用 OBS 或 FFmpeg，通过 WHIP（WebRTC-HTTP Ingestion Protocol）将媒体流推送到声网频道。WHIP 通过 HTTP 协商建立 WebRTC 推流连接。
 
-推流工具可能有更严格的编码限制。例如，FFmpeg 9.0.1 的 WHIP 输出仅支持 H.264 视频和 Opus 音频。
+WHIP 输入支持 H.264、H.265、AV1 视频和 Opus 音频。默认情况下，网关对音频和视频均透传。
+
+客户端支持的编码可能与网关不同。使用 FFmpeg 9.0.1 时，WHIP 输出仅支持 H.264 视频和 Opus 音频，具体配置见[使用 FFmpeg 推流](#使用-ffmpeg-推流)。
 
 ## 前提条件
 
@@ -33,7 +35,7 @@ OBS 的 WHIP Simulcast 可以发送多个视频层，但网关只接收其中的
 
 ## 使用 FFmpeg 推流
 
-WHIP 输出自 FFmpeg 8.0 起提供。FFmpeg 9.0.1 中该功能仍为实验性功能，接入前应在测试环境验证。先检查本机是否包含 WHIP 输出：
+FFmpeg 从 8.0 起提供 WHIP 输出支持。9.0.1 中该功能仍标记为实验性功能，接入前应在测试环境验证。执行以下命令，确认本机 FFmpeg 包含 WHIP 输出：
 
 ```bash
 ffmpeg -muxers
@@ -43,7 +45,7 @@ ffmpeg -muxers
 
 ### 源视频为 H.264、无 B 帧，音频为 Opus
 
-源编码满足 FFmpeg WHIP 输出要求时，可以直接复制：
+音视频编码均满足要求时，使用 `-c copy` 透传：
 
 ```bash
 ffmpeg -re -i input.mp4 -c copy \
@@ -63,7 +65,7 @@ ffmpeg -re -i input.mp4 -c:v copy -c:a libopus -b:a 128k -ar 48000 -ac 2 \
 
 ### 视频不是 H.264，或包含 B 帧
 
-先将视频转为 H.264，并禁用 B 帧。H.265 或 AV1 输入也使用这一路径；网关支持这些输入编码，并不代表 FFmpeg 的 WHIP 输出支持它们。
+将源视频转为 H.264，并禁用 B 帧；同时将音频转为 Opus。H.265 和 AV1 源视频也需先转为 H.264，再通过 FFmpeg 的 WHIP 输出推流。
 
 ```bash
 ffmpeg -re -i input.mp4 -c:v libx264 -preset veryfast -tune zerolatency \
@@ -78,6 +80,6 @@ ffmpeg -re -i input.mp4 -c:v libx264 -preset veryfast -tune zerolatency \
 
 ## 验证与排查
 
-通过[查询在推流列表](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话，并在观众端确认播放正常。若 FFmpeg 报告 `whip muxer supports only codec h264 for type video`，需将源视频转为 H.264，不能继续使用 `-c:v copy`。
+调用[查询在推流列表 API](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话状态，并在观众端验证音视频播放。若 FFmpeg 报告 `whip muxer supports only codec h264 for type video`，需将源视频转为 H.264，不能继续使用 `-c:v copy`。
 
 入口连接失败时，按[推流服务器域名切换](./rtmp-domain-switch)使用同区域的 WHIP 备域名重试。

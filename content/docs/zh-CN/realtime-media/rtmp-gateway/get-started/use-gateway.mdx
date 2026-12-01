@@ -54,7 +54,7 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 - 声网项目的 App ID，详见[获取 App ID](/zh-CN/realtime-media/rtmp-gateway/build/enable-service#获取-app-id)。
 - 声网项目对应的 App 证书，详见[获取 App 证书](/zh-CN/realtime-media/rtmp-gateway/build/enable-service#获取-app-证书)。
 - 声网频道名称 `channelName`。
-- 声网频道内主播的 `uid`。
+- 主播在声网频道内使用的用户 ID（`uid`）。
 - 推流码的有效时长 `expiresAfter`（秒）。
 - （可选）关联的流配置模板 `template`，详见[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
@@ -202,7 +202,7 @@ console.log(`streamkey is ${streamkey}`);
 
 在和 Web 端互通且未开启视频转码的场景中，建议使用以下 OBS x264 配置。1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60，如无必要，配置为 30 即可。
 
-1. 在**设置** > **输出** > **直播**页面，将输出模式设为**高级**，选择 **x264** 编码器，再按上述推荐值配置。
+1. 在**设置** > **输出** > **直播**页面，将输出模式设为**高级**，选择 **x264** 编码器，按下表配置编码参数。
 
    | OBS 设置 | 推荐值 |
    | --- | --- |
@@ -224,6 +224,4 @@ console.log(`streamkey is ${streamkey}`);
 
 为兼容 WebRTC 观众端播放，通过 RTMP、RTMPS 或 SRT 推流时，默认视频不转码，音频转码；通过 WHIP 推流时，输入音频已采用 Opus 编码，默认音频和视频均不转码。
 
-如果你希望自定义转码参数，可以使用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template) 来实现相关功能。
-
-如果需要按观众端网络状况切换视频质量，可继续配置[自适应码率（Beta）](../build/enable-adaptive-bitrate)。
+通过[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)可设置转码参数。需要让观众端根据网络状况自动切换视频质量时，继续参考[自适应码率（Beta）](../build/enable-adaptive-bitrate)。
