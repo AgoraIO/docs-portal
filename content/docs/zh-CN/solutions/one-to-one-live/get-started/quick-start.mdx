@@ -122,7 +122,7 @@ B 端在 CallKit 来电界面点击接听。组件管理接听信令和 RTC 入�
 | IM 登录失败 | Token 所属项目、userId、有效期和账号状态是否正确。 |
 | B 端没有来电 | B 是否已完成 IM 登录和组件初始化；目标是否为 B 的 IM userId。 |
 | 能振铃但无法进入通话 | RTC App ID、Token、UID 是否匹配；自定义 Provider 是否完成回调并返回有效凭证。 |
-| iOS 自定义 Provider 入会失败 | 是否按当前官方要求签发应用级 Token，而非直接复用其他端的频道级 Token。 |
+| 自定义 Provider 入会失败 | 核对 Provider 返回的凭证、UID 和授权范围，详见[凭证配置](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#1-配置凭证与用户映射)。 |
 | 已入会但无画面或声音 | 检查采集权限、设备、发布 / 订阅状态和浏览器自动播放限制。 |
 
 跑通后，继续[集成 CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)与[离线来电配置](/zh-CN/solutions/one-to-one-live/build/offline-calls)。

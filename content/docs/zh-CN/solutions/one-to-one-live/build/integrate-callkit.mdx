@@ -1,6 +1,6 @@
 ---
 title: 使用 CallKit 实现通话
-description: 在 Android、iOS、Web 中集成 CallKit，处理 IM 登录、RTC 凭证、呼叫、通话结束和资源生命周期。
+description: 集成 CallKit，完成 IM 登录、RTC 凭证配置、呼叫与通话结果处理。
 ---
 
 CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令、通话状态管理和通话界面。开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)并[跑通双端视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start)。
@@ -18,7 +18,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 | 通话 | 组件维护通话状态，业务层结合组件回调更新界面和记录。 |
 | 结束 | 组件发送结束信令、离会并释放资源；业务层根据结束回调记录结果。 |
 
-图中按需获取凭证表示组件使用选定的默认方式或 Provider。iOS 自定义 Provider 当前使用应用级 Token，Android / Web 按相应文档处理频道参数。
+图中按需获取凭证表示组件使用选定的默认方式或 Provider。自定义凭证的授权范围和续期方式见下文配置步骤。
 
 业务层不要同时运行第二套 IM 呼叫协议，也不要在 CallKit 已管理的通话中重复调用 RTC 入会或离会。需要完全自行管理流程时，选择[IM 消息 + RTC](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
 
@@ -27,8 +27,6 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 使用默认凭证方式时，按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成初始化。使用业务服务端签发的 RTC 凭证时，按下列步骤配置 Provider。示例中的 `rtcApi` 封装[业务服务端的凭证接口](/zh-CN/solutions/one-to-one-live/build/setup-and-access#准备业务服务端)，负责获取当前用户的 RTC Token、UID 和用户映射。
 
 <PlatformStructured platform="android">
-
-### Android
 
 在 `CallKitClient.init` 前配置 `RTCConfigProvider`。其 App ID 为实际 RTC 项目的 App ID，Token 与同一项目、实际 UID 及频道授权范围匹配。
 
@@ -65,8 +63,6 @@ CallKitClient.init(this, CallKitConfig())
 
 <PlatformStructured platform="ios">
 
-### iOS
-
 通过 `CallTokenProvider` 提供凭证；配置 Provider 后再使用相应初始化流程完成 IM 登录。
 
 ```swift
@@ -101,8 +97,6 @@ Provider 的配置和凭证来源切换限制见 [iOS 自定义 RTC 凭证文档
 </PlatformStructured>
 
 <PlatformStructured platform="web">
-
-### Web
 
 从 `RootContext` 取得 UIKit `Provider` 创建的 IM 客户端。不要额外创建一个独立 IM 连接传给同一组件。
 
@@ -170,23 +164,77 @@ await callRef.current?.startSingleCall({
 
 在第一次呼叫前注册通话结束和错误回调，接收正常挂断、拒接、忙线及通话异常等结果。
 
-| 平台 | 注册方式 | 通话结束回调 | 错误回调 |
-| --- | --- | --- | --- |
-| Android | 将 `CallKitListener` 实例赋给 `CallKitClient.callKitListener`。 | `onEndCallWithReason(reason, callInfo)` | `onCallError(errorType, errorCode, description)` |
-| iOS | 调用 `CallKitManager.shared.addListener` 添加监听器。 | `didUpdateCallEndReason(reason:info:)` | `didOccurError(error:)` |
-| Web | 为 `CallKit` 组件设置回调属性。 | `onEndCallWithReason(reason, callInfo)` | `onCallError(error)` |
+<PlatformStructured platform="android">
 
-在结束回调中读取结束原因和通话信息，并上报业务服务端；在错误回调中记录错误信息并提示用户。各平台回调说明见 [Android API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)、[iOS API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html) 和 [Web API](https://im.shengwang.cn/docs/callkit/web/api_overview.html)。
+实现 `CallKitListener`，将监听器赋给 `CallKitClient.callKitListener`：
+
+```kotlin
+CallKitClient.callKitListener = listener
+```
+
+- `onEndCallWithReason`：从 `reason` 和 `callInfo` 读取结束原因与通话信息，上报业务服务端。
+- `onCallError`：记录 `errorType`、`errorCode` 和 `description`，并提示用户。
+
+回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+实现 `CallServiceListener`，调用 `addListener` 注册监听器：
+
+```swift
+CallKitManager.shared.addListener(listener)
+```
+
+- `didUpdateCallEndReason(reason:info:)`：从 `reason` 和 `info` 读取结束原因与通话信息，上报业务服务端。
+- `didOccurError(error:)`：记录 `error` 中的错误信息，并提示用户。
+
+回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+为 `CallKit` 组件设置结束和错误回调：
+
+```tsx
+<CallKit
+  ref={callRef}
+  chatClient={client}
+  onEndCallWithReason={handleCallEnded}
+  onCallError={handleCallError}
+/>
+```
+
+- `onEndCallWithReason(reason, callInfo)`：在 `handleCallEnded` 中读取结束原因与通话信息，上报业务服务端。
+- `onCallError(error)`：在 `handleCallError` 中记录错误信息，并提示用户。
+
+回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/web/api_overview.html)。
+
+</PlatformStructured>
 
 保存主被叫、媒体类型、组件呼叫标识、媒体就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
 
 ## 4. 续期与资源管理
 
-| 平台 | 自定义凭证方式的续期 |
-| --- | --- |
-| Android | RTC Token 过期相关回调触发后，组件再次请求 Provider；业务端返回当前用户的新凭证。 |
-| iOS | 按 `CallTokenProvider` 的调用时机返回新的应用级 Token；保持 UID 一致。 |
-| Web | Provider 的返回类型不含 `expiration`，不会依据该字段自动续期。需要结合 RTC SDK 的过期回调、当前组件提供的 RTC 接入能力及业务 Token 接口实现并验证续期。 |
+<PlatformStructured platform="android">
+
+RTC Token 过期相关回调触发后，组件再次调用 `RTCConfigProvider` 获取凭证。业务服务端返回当前用户的新 Token，并保持频道与 UID 一致。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+组件在需要凭证时调用 `CallTokenProvider`。业务服务端返回新的应用级 Token，并保持同一通话中的 UID 一致。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+`CallKitRTCProvider` 的返回类型不含 `expiration`，不会依据该字段自动续期。需要结合 RTC SDK 的过期回调、组件提供的 RTC 接入能力及业务 Token 接口实现续期。
+
+</PlatformStructured>
 
 Token 获取失败时展示可理解的错误，并记录凭证获取、入会或续期失败所处的阶段。业务服务端对缺失结束上报的记录设置回收策略。
 

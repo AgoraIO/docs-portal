@@ -10,7 +10,7 @@ description: 准备 1v1 私密房所需的声网 IM、RTC、用户凭证、标�
 1. 在[声网控制台](https://console.shengwang.cn)创建项目并启用即时通讯 IM，记录 App ID 和项目数据中心。操作步骤见[开通 IM](https://im.shengwang.cn/docs/product/enable_im.html)。
 2. 准备音视频所用的 RTC 项目与凭证。本文示例使用同一声网项目的 IM 与 RTC；如使用 CallKit 自定义 RTC 凭证，按各平台 Provider 文档配置实际 RTC App ID。
 3. 注册两个不同的 IM 用户，分别在主叫和被叫客户端登录。业务账号与 IM userId 建立稳定映射，不能仅用昵称识别用户。
-4. 配置设备的麦克风、摄像头和通知权限。Web 生产环境使用 HTTPS；本地调试可使用 localhost。
+4. 配置设备的麦克风、摄像头和通知权限。
 5. 按[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)准备推送证书、厂商通道和设备 Token。
 
 ## 区分三类 Token
@@ -38,15 +38,35 @@ String appToken = builder.buildAppToken(appId, appCertificate, 3600);
 
 ## 选择 RTC 凭证方式
 
+<PlatformStructured platform="android">
+
 CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
 
-| 平台 | 自定义凭证接入 | 需要注意 |
-| --- | --- | --- |
-| Android | `RTCConfigProvider` | 非空 `channelName` 需要匹配的频道 Token；两个异步方法都必须调用回调，避免流程挂起。 |
-| iOS | `CallTokenProvider` | 当前 `channelName` 固定为 `nil`，按官方说明提供应用级 Token。不能直接套用 Android 的频道级签发方式。 |
-| Web | `CallKitRTCProvider` | 返回 `appId`、`rtcToken`、`rtcUid`；返回值不含过期时间，续期需结合 RTC 回调与业务接口实现。 |
+使用 CallKit 自定义 RTC 凭证时，实现 `RTCConfigProvider`。非空 `channelName` 需要匹配的频道 Token；两个异步方法都必须调用回调。接入说明见 [RTC 凭证配置](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
-Provider 的返回约束与失败行为见 [Android](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)、[iOS](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)、[Web](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)官方文档。
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
+
+使用 CallKit 自定义 RTC 凭证时，实现 `CallTokenProvider`。当前 `channelName` 固定为 `nil`，服务端需提供对所有频道有效的应用级 Token。接入说明见 [RTC 凭证配置](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
+
+生产环境使用 HTTPS，本地调试可使用 localhost。使用 CallKit 自定义 RTC 凭证时，实现 `CallKitRTCProvider`，返回 `appId`、`rtcToken` 和 `rtcUid`；续期需结合 RTC 回调和业务接口实现。接入说明见 [RTC 凭证配置](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+使用 IM 消息 + RTC 方式接入。业务服务端分配通话频道和本端 RTC UID，并签发相应 Token；客户端通过 RTC SDK 入会。调用步骤见[使用 IM 消息与 RTC 实现通话](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+
+</PlatformStructured>
 
 使用自定义 IM 信令时，由业务服务端分配 `callId`、频道和每位参与者的 RTC UID，并按频道及各自 UID 签发 Token。IM 用户 ID（`userId`）与 RTC UID 分别用于消息投递和媒体通话。服务端保存两者的映射，客户端使用服务端返回的标识与凭证。
 
@@ -66,7 +86,42 @@ Provider 的返回约束与失败行为见 [Android](https://im.shengwang.cn/doc
 
 ## 建立单聊消息链路
 
-在接入呼叫前，先验证两个用户的 IM 登录和消息收发。以下为 Web SDK 的消息片段；`WebIM`、`userId` 和 `token` 分别来自已导入的 SDK 与业务登录结果。
+先初始化 IM SDK，注册消息监听，并使用当前用户的 IM User Token 登录。两个客户端均登录成功后，发送单聊消息，确认对端能够收到。示例中的 `peerUserId` 为对方的 IM 用户 ID。
+
+<PlatformStructured platform="android">
+
+使用 `EMClient` 管理 IM 连接。登录成功后发送文本消息：
+
+```kotlin
+val message = EMMessage.createTextSendMessage("你好，可以视频聊聊吗？", peerUserId)
+EMClient.getInstance().chatManager().sendMessage(message)
+```
+
+消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/android/message_send.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+使用 `EMClient` 管理 IM 连接。登录成功后发送文本消息：
+
+```swift
+let message = EMChatMessage(
+    conversationID: peerUserId,
+    body: EMTextMessageBody(text: "你好，可以视频聊聊吗？"),
+    ext: nil
+)
+message.chatType = .chat
+EMClient.shared().chatManager?.send(message, progress: nil, completion: nil)
+```
+
+消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/ios/message_send.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+以下 `WebIM` 来自已导入的 SDK，`userId` 和 `token` 来自业务登录结果。
 
 ```javascript
 const conn = new WebIM.connection({ appId: imAppId });
@@ -83,6 +138,20 @@ await conn.send(WebIM.message.create({
 }));
 ```
 
-消息接收、已读、漫游和黑名单通过 IM SDK 接入。Android 使用 `EMClient` 管理 IM 连接，HarmonyOS 使用 `ChatClient`。消息 API 与各端集成入口见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
+消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/web/message_send.html)。
 
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+使用 `ChatClient` 管理 IM 连接。登录成功后发送文本消息：
+
+```typescript
+let message = ChatMessage.createTextSendMessage(peerUserId, '你好，可以视频聊聊吗？');
+if (message) ChatClient.getInstance().chatManager()?.sendMessage(message);
+```
+
+收到消息后，在消息监听器中更新聊天界面。
+
+</PlatformStructured>
 完成后，继续[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)，或直接集成[自定义 IM 呼叫流程](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。

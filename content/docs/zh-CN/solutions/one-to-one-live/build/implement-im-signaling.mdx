@@ -1,9 +1,9 @@
 ---
 title: 使用 IM 消息与 RTC 实现通话
-description: 在 Android、iOS、Web 和 HarmonyOS 中使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成一对一音视频通话。
+description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成一对一音视频通话。
 ---
 
-需要自行实现呼叫流程、通话界面或接入 HarmonyOS 时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
+需要自行实现呼叫流程或通话界面时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
 
 开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，初始化 RTC，配置媒体权限。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端入会凭证；呼叫界面、状态机和定时器由业务侧实现。
 
@@ -107,15 +107,31 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 
 被叫收到邀请后，先校验发送者、协议字段、邀请有效期及 `/call/{callId}` 返回状态，再展示来电页。普通聊天文本不能仅因为带有一个 `callId` 字段就直接驱动入会。
 
-各端接收入口如下，监听应在可能收到来电前完成注册：
+在等待来电前注册消息监听，分别处理邀请和 CMD：
 
-| 平台 | 普通邀请消息 | CMD |
-| --- | --- | --- |
-| Android | `EMMessageListener.onMessageReceived` | `onCmdMessageReceived` |
-| iOS | `messagesDidReceive` | `cmdMessagesDidReceive` |
-| Web | `onTextMessage` 或自定义消息对应回调 | `onCmdMessage` |
-| HarmonyOS | 消息监听中的 `onMessageReceived` | `onCmdMessageReceived` |
+<PlatformStructured platform="android">
 
+通过 `EMMessageListener.onMessageReceived` 接收邀请消息，通过 `onCmdMessageReceived` 接收 CMD。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+通过 `messagesDidReceive` 接收邀请消息，通过 `cmdMessagesDidReceive` 接收 CMD。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+通过 `onTextMessage` 或自定义消息回调接收邀请，通过 `onCmdMessage` 接收 CMD。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+在消息监听器中通过 `onMessageReceived` 接收邀请，通过 `onCmdMessageReceived` 接收 CMD。
+
+</PlatformStructured>
 ## 2. 接听、拒绝或取消
 
 被叫点击接听后先请求业务 accept 接口，成功取得自己的凭证，再发送 `call_accept` 并开始本端入会；服务端若判定已取消、超时或其他设备已接听，则关闭来电界面，不入会。
@@ -176,8 +192,6 @@ if (cmd) ChatClient.getInstance().chatManager()?.sendMessage(cmd);
 
 <PlatformStructured platform="android">
 
-### Android
-
 创建 `RtcEngine` 时设置 `IRtcEngineEventHandler`，并通过 `setupLocalVideo` 绑定本地视图。
 
 ```kotlin
@@ -197,8 +211,6 @@ rtc.joinChannel(params.rtcToken, params.channel, params.uid, options)
 
 <PlatformStructured platform="ios">
 
-### iOS
-
 通过 `AgoraRtcEngineKit` 初始化引擎并设置 delegate，使用视频画布绑定视图。
 
 ```swift
@@ -217,8 +229,6 @@ rtc.joinChannel(byToken: params.rtcToken, channelId: params.channel,
 </PlatformStructured>
 
 <PlatformStructured platform="web">
-
-### Web
 
 在首次 join 前注册媒体事件。订阅成功后播放远端媒体；音频可用和视频可见分别记录。
 
@@ -242,8 +252,6 @@ await rtc.publish(localTracks);
 </PlatformStructured>
 
 <PlatformStructured platform="harmonyos">
-
-### HarmonyOS
 
 按 RTC HarmonyOS SDK 指南创建 `RtcEngine` 并注册回调；视频画面通过实际 XComponent ID 绑定。IM SDK 的 `ChatClient` 与 RTC 引擎分别初始化和维护。
 
