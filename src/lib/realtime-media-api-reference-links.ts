@@ -70,6 +70,7 @@ export const realtimeMediaApiReferenceLinks = [
   },
   {
     productSlug: 'agora-analytics',
+    restScopeUrl: '/en/api-reference/api-ref/agora-analytics',
     restUrl: '/en/api-reference/api-ref/agora-analytics/analytics-rest-api',
   },
   {

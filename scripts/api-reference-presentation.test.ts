@@ -210,3 +210,54 @@ it('rejects signature fragments that become separate flex rows and mixed type fo
     ),
   ).toContain('inconsistent-code-typography');
 });
+
+describe('document column geometry regression detection', () => {
+  function fixture() {
+    document.body.innerHTML = `<div data-testid="docs-body-shell" data-docs-layout="article" style="display:grid;grid-template-columns:256px 880px 220px;max-width:1388px;padding:0 16px;--content-max:800px"><aside>Navigation</aside><main style="padding:0 40px"><article><h1>Short reference article</h1></article></main><aside data-testid="docs-toc-rail">On this page</aside></div>`;
+    const geometry = (selector: string, x: number, width: number) => {
+      const node = document.querySelector(selector);
+      if (!node) throw new Error('Missing layout fixture element');
+      Object.defineProperty(node, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => DOMRect.fromRect({ x, width, height: 100 }),
+      });
+    };
+    geometry('[data-testid="docs-body-shell"]', 62, 1388);
+    geometry('main', 334, 880);
+    geometry('article', 374, 800);
+    geometry('[data-testid="docs-toc-rail"]', 1214, 220);
+    return geometry;
+  }
+  const rules = () =>
+    inspectReference().issues.map((issue: { rule: string }) => issue.rule);
+  it('accepts an aligned document layout', () => {
+    fixture();
+    expect(
+      rules().filter((rule: string) => rule.startsWith('docs-layout-')),
+    ).toEqual([]);
+  });
+  it('rejects short content that shrinks the middle column and pulls the rail inward', () => {
+    const geometry = fixture();
+    geometry('main', 334, 576.828125);
+    geometry('article', 374, 496.828125);
+    geometry('[data-testid="docs-toc-rail"]', 910.828125, 220);
+    expect(rules()).toContain('docs-layout-unused-space');
+  });
+  it('rejects a three-column article that loses the right rail', () => {
+    fixture();
+    document.querySelector('[data-testid="docs-toc-rail"]')?.remove();
+    expect(rules()).toContain('docs-layout-missing-region');
+  });
+  it('rejects removing the shared outer reading footprint', () => {
+    fixture();
+    (
+      document.querySelector('[data-testid="docs-body-shell"]') as HTMLElement
+    ).style.maxWidth = 'none';
+    expect(rules()).toContain('docs-layout-unbounded-shell');
+  });
+  it('rejects a narrow article inside an otherwise aligned grid', () => {
+    const geometry = fixture();
+    geometry('article', 374, 500);
+    expect(rules()).toContain('docs-layout-reading-width');
+  });
+});

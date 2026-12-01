@@ -1,6 +1,10 @@
 ---
 title: Stream management
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  ban-a-live-stream: PATCH
+  unban-a-live-stream: DELETE
+  list-banned-live-streams: GET
 ---
 
 ## Ban a live stream
@@ -9,7 +13,7 @@ Bans a live stream, which rejects incoming streams from the live stream until it
 
 ### HTTP request
 
-```bash
+```http endpoint
 PATCH https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/banned_streams/{stream_name}
 ```
 
@@ -62,7 +66,7 @@ Unbans a live stream so that incoming streams from the live stream can be accept
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/banned_streams/{stream_name}
 ```
 
@@ -100,7 +104,7 @@ Lists all of the banned live streams under the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/banned_streams
 ```
 

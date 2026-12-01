@@ -1,6 +1,9 @@
 ---
 title: Asynchronous playback
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  set-a-time-lag: PATCH
+  cancel-the-time-lag: DELETE
 ---
 
 Asynchronous playback refers to purposely setting a time lag between the playback screen seen by the user and the live stream.
@@ -15,7 +18,7 @@ Sets a time lag for the specified live stream.
 
 ### HTTP request
 
-```bash
+```http endpoint
 PATCH https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/delayed_streams/{stream_name}
 ```
 
@@ -61,7 +64,7 @@ Cancels the time lag for the specified live stream.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/delayed_streams/{stream_name}
 ```
 

@@ -1,6 +1,9 @@
 ---
 title: Standard snapshot and moderation
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  set-standard-snapshot-configuration: PATCH
+  get-standard-snapshot-configuration: GET
 ---
 
 :::info
@@ -13,7 +16,7 @@ Sets the standard snapshot configuration for all live streams under an entry poi
 
 ### HTTP request
 
-```bash
+```http endpoint
 PATCH https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/snapshot/standard/regions/{region}
 ```
 
@@ -92,7 +95,7 @@ Gets the standard snapshot configuration of an entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/snapshot/standard/regions/{region}
 ```
 

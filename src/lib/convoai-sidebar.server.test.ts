@@ -14,6 +14,26 @@ function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
 }
 
 describe('real ConvoAI edition sidebars', () => {
+  it.each([
+    ['api-ref', 'conversational-ai'],
+    ['api-ref', 'conversational-ai', 'documentation-versions'],
+    ['api-ref', 'broadcast-streaming'],
+    ['api-ref', 'iot-channel-management-rest-api'],
+    ['api-ref', 'conversational-ai', 'join'],
+    ['api-ref', 'conversational-ai', 'platform'],
+    ['api-ref', 'conversational-ai', 'platform', 'start-session'],
+  ])(
+    'keeps the Reference return link on versioned API page %s',
+    async (...slug) => {
+      const payload = await loadDocsPagePayload('en', 'api-reference', slug);
+      if (!payload || 'redirectUrl' in payload)
+        throw new Error('Expected API content');
+      expect(payload.sidebarHeader).toMatchObject({
+        backHref: '/en/api-reference',
+        backLabel: 'Reference',
+      });
+    },
+  );
   it.each([[], ['api-ref', 'server-sdk', 'platform', 'go']])(
     'has a version-aware Voice Agents catalog for %s',
     async (...slug) => {
@@ -108,6 +128,9 @@ describe('real ConvoAI edition sidebars', () => {
         `/en/api-reference/api-ref/conversational-ai/platform/${operation}`,
       );
     }
-    expect(payload.sidebarHeader).not.toHaveProperty('backHref');
+    expect(payload.sidebarHeader).toMatchObject({
+      backHref: '/en/api-reference',
+      backLabel: 'Reference',
+    });
   });
 });

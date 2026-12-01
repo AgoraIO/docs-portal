@@ -1,6 +1,10 @@
 ---
 title: Standard recording post-processing
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  create-a-clip: POST
+  create-a-snapshot: POST
+  list-recording-files: GET
 ---
 
 Standard recording supports creating clips and snapshots out of a video recording file, as well as querying the existing recording files for a live stream.
@@ -11,7 +15,7 @@ Cuts out a specific part of a video recording of a live stream and generates an 
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/record/standard/regions/{region}/cutting/{stream_name}
 ```
 
@@ -70,7 +74,7 @@ Takes a snapshot from a video recording of a live stream and generates a JPEG fi
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/record/standard/regions/{region}/snapshot/{stream_name}
 ```
 
@@ -127,7 +131,7 @@ Lists the recording files for the specified live stream within a time range.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/admin/record/standard/regions/{region}/preview_list?start_time={start_time}&end_time={end_time}&stream_name={stream_name}
 ```
 

@@ -1,4 +1,9 @@
-import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  notFound,
+  redirect,
+  useLocation,
+} from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { DocsContent } from '@/components/docs-shell/DocsContent';
 import { resolveLegacyApiHashRedirect } from '@/lib/docs-api-hash-redirects';
@@ -287,6 +292,28 @@ export const Route = createFileRoute('/$locale/$tab/$')({
 
 function Page() {
   const params = Route.useParams();
+  const location = useLocation();
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    if (params.locale !== 'en' || params.tab !== 'api-reference') return;
+    if (
+      location.pathname !==
+      `/${params.locale}/${params.tab}/${params._splat ?? ''}`
+    )
+      return;
+    // Hash-only navigation can reuse a cached loader result. Apply the same
+    // legacy REST aliases after navigation as well as in the loader.
+    const target = resolveLegacyApiHashRedirect(
+      params.locale,
+      params.tab,
+      params._splat?.split('/') ?? [],
+      location.hash,
+    );
+    if (target) {
+      const href = preserveRedirectSearch(target, location);
+      if (href !== location.href) void navigate({ href, replace: true });
+    }
+  }, [location, navigate, params._splat, params.locale, params.tab]);
   const {
     activePath,
     activeTab,
@@ -300,6 +327,7 @@ function Page() {
     layoutMode,
     hideToc,
     markdownUrl,
+    productSidebarSource,
     sidebarHeader,
     slug,
     toc,
@@ -338,6 +366,7 @@ function Page() {
       locale={params.locale}
       markdownUrl={markdownUrl}
       sidebarHeader={sidebarHeader}
+      productSidebarSource={productSidebarSource}
       slug={slug}
       title={title}
       titlePlatforms={titlePlatforms}

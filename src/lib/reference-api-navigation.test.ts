@@ -69,6 +69,9 @@ const expectedLinks = [
     ...(productSlug === 'marketplace'
       ? { restScopeUrl: '/en/api-reference/api-ref/extensions-marketplace' }
       : {}),
+    ...(productSlug === 'agora-analytics'
+      ? { restScopeUrl: '/en/api-reference/api-ref/agora-analytics' }
+      : {}),
     productSlug,
     restUrl,
   })),

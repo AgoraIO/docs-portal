@@ -35,17 +35,14 @@ function flattenUrls(nodes: SidebarNode[]): string[] {
 }
 
 describe('api reference sidebar does not leak REST endpoint pages', () => {
-  it('keeps the Voice & Video product group to platform/REST leaves only', async () => {
+  it('keeps the RTC product group to platform/REST leaves only', async () => {
     const payload = await loadDocsPagePayload('en', 'api-reference', []);
 
     if (!payload || 'redirectUrl' in payload) {
       throw new Error('expected an api-reference docs page payload');
     }
 
-    const voiceVideo = findSection(
-      payload.sidebar as SidebarNode[],
-      'Voice & Video',
-    );
+    const voiceVideo = findSection(payload.sidebar as SidebarNode[], 'RTC');
     expect(voiceVideo).toBeDefined();
     const children = voiceVideo?.children ?? [];
 

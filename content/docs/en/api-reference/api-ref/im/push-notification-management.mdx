@@ -2,6 +2,79 @@
 title: "Notification management"
 description: "Shows how to use Chat RESTful APIs to broadcast push notifications."
 tocMaxDepth: 3
+httpMethods:
+  send-a-push-notification-in-a-synchronous-way: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way: POST
+  send-a-push-notification-by-label: POST
+  send-a-push-notification-to-all-users-under-the-app: POST
+  create-a-push-label: POST
+  query-the-detailed-information-of-a-push-label: GET
+  query-the-detailed-information-of-push-labels-by-page: GET
+  delete-a-push-label: DELETE
+  add-users-to-a-push-label: POST
+  query-the-specified-user-under-the-specified-push-label: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page: GET
+  remove-users-from-a-push-label: DELETE
+  send-a-push-notification-in-a-synchronous-way-1: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way-1: POST
+  send-a-push-notification-by-label-1: POST
+  send-a-push-notification-to-all-users-under-the-app-1: POST
+  create-a-push-label-1: POST
+  query-the-detailed-information-of-a-push-label-1: GET
+  query-the-detailed-information-of-push-labels-by-page-1: GET
+  delete-a-push-label-1: DELETE
+  add-users-to-a-push-label-1: POST
+  query-the-specified-user-under-the-specified-push-label-1: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page-1: GET
+  remove-users-from-a-push-label-1: DELETE
+  send-a-push-notification-in-a-synchronous-way-2: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way-2: POST
+  send-a-push-notification-by-label-2: POST
+  send-a-push-notification-to-all-users-under-the-app-2: POST
+  create-a-push-label-2: POST
+  query-the-detailed-information-of-a-push-label-2: GET
+  query-the-detailed-information-of-push-labels-by-page-2: GET
+  delete-a-push-label-2: DELETE
+  add-users-to-a-push-label-2: POST
+  query-the-specified-user-under-the-specified-push-label-2: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page-2: GET
+  remove-users-from-a-push-label-2: DELETE
+  send-a-push-notification-in-a-synchronous-way-3: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way-3: POST
+  send-a-push-notification-by-label-3: POST
+  send-a-push-notification-to-all-users-under-the-app-3: POST
+  create-a-push-label-3: POST
+  query-the-detailed-information-of-a-push-label-3: GET
+  query-the-detailed-information-of-push-labels-by-page-3: GET
+  delete-a-push-label-3: DELETE
+  add-users-to-a-push-label-3: POST
+  query-the-specified-user-under-the-specified-push-label-3: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page-3: GET
+  remove-users-from-a-push-label-3: DELETE
+  send-a-push-notification-in-a-synchronous-way-4: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way-4: POST
+  send-a-push-notification-by-label-4: POST
+  send-a-push-notification-to-all-users-under-the-app-4: POST
+  create-a-push-label-4: POST
+  query-the-detailed-information-of-a-push-label-4: GET
+  query-the-detailed-information-of-push-labels-by-page-4: GET
+  delete-a-push-label-4: DELETE
+  add-users-to-a-push-label-4: POST
+  query-the-specified-user-under-the-specified-push-label-4: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page-4: GET
+  remove-users-from-a-push-label-4: DELETE
+  send-a-push-notification-in-a-synchronous-way-5: POST
+  send-a-push-notification-to-users-in-an-asynchronous-way-5: POST
+  send-a-push-notification-by-label-5: POST
+  send-a-push-notification-to-all-users-under-the-app-5: POST
+  create-a-push-label-5: POST
+  query-the-detailed-information-of-a-push-label-5: GET
+  query-the-detailed-information-of-push-labels-by-page-5: GET
+  delete-a-push-label-5: DELETE
+  add-users-to-a-push-label-5: POST
+  query-the-specified-user-under-the-specified-push-label-5: GET
+  query-the-detailed-information-of-users-under-the-specified-push-label-by-page-5: GET
+  remove-users-from-a-push-label-5: DELETE
 ---
 
 <PlatformStructured platform="web">
@@ -54,7 +127,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -178,7 +251,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -264,7 +337,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -348,7 +421,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -467,7 +540,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -644,7 +717,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -725,7 +798,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -791,7 +864,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -868,7 +941,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -927,7 +1000,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -1003,7 +1076,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -1066,7 +1139,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -1137,7 +1210,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -1257,7 +1330,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -1381,7 +1454,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -1467,7 +1540,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -1551,7 +1624,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -1670,7 +1743,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body-7).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -1847,7 +1920,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -1928,7 +2001,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -1994,7 +2067,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -2071,7 +2144,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -2130,7 +2203,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -2206,7 +2279,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -2269,7 +2342,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -2340,7 +2413,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -2460,7 +2533,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -2584,7 +2657,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -2670,7 +2743,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -2754,7 +2827,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -2873,7 +2946,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body-14).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -3050,7 +3123,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -3131,7 +3204,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -3197,7 +3270,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -3274,7 +3347,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -3333,7 +3406,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -3409,7 +3482,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -3472,7 +3545,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -3543,7 +3616,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -3663,7 +3736,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -3787,7 +3860,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -3873,7 +3946,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -3957,7 +4030,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -4076,7 +4149,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body-21).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -4253,7 +4326,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -4334,7 +4407,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -4400,7 +4473,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -4477,7 +4550,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -4536,7 +4609,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -4612,7 +4685,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -4675,7 +4748,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -4746,7 +4819,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -4866,7 +4939,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -4990,7 +5063,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -5076,7 +5149,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -5160,7 +5233,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -5279,7 +5352,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body-28).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -5456,7 +5529,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -5537,7 +5610,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -5603,7 +5676,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -5680,7 +5753,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -5739,7 +5812,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -5815,7 +5888,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -5878,7 +5951,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -5949,7 +6022,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -6069,7 +6142,7 @@ For each App Key, the total call frequency limit of this method is 1 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/sync/{target}
 ```
 
@@ -6193,7 +6266,7 @@ Sends a push notification to one or more users in an asynchronous way.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/single
 ```
 
@@ -6279,7 +6352,7 @@ See [Set push labels](./push-notification-management) for configuring labels.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/list/label
 ```
 
@@ -6363,7 +6436,7 @@ A push task is automatically created per request, and the ID of the push task is
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/task
 ```
 
@@ -6482,7 +6555,7 @@ The following table lists basic configuration fields available to all:
 
 ### Advanced configurations
 
-If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](send-push-notifications#request-body).
+If the basic configuration fields stated above cannot meet your business requirements, Chat allows you to implement advanced configurations provided by the following push services. All messages can be pushed via the three channels, regardless of whether users are online or offline. For how to choose to use the three push services, see the `strategy` parameter in [Send push notifications](#request-body-35).
 
 | Field      |  Type  | Description    | Required |
 | :--------- | :----- | :------------- | :--------- |
@@ -6659,7 +6732,7 @@ You can create a maximum of 100 push labels. To lift the upper limit, contact [s
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label
 ```
 ##### Path parameter
@@ -6740,7 +6813,7 @@ Retrieves the detailed information of the specified push label.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -6806,7 +6879,7 @@ Retrieves the detailed information of multiple push labels by page.
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label
 ```
 
@@ -6883,7 +6956,7 @@ Deletes the specified push label. You can delete one push label at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}
 ```
 
@@ -6942,7 +7015,7 @@ You can add a maximum of 100 users at each call.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -7018,7 +7091,7 @@ Retrieves the detailed information of the specified user under the specified pus
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user/{member}
 ```
 
@@ -7081,7 +7154,7 @@ Retrieves the detailed information of one or more users under the specified push
 
 #### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 
@@ -7152,7 +7225,7 @@ Removes one or more users from the specified push label. You can remove a maximu
 
 #### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/push/label/{labelname}/user
 ```
 

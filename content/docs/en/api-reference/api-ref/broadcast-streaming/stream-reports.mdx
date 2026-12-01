@@ -1,6 +1,12 @@
 ---
 title: Stream reports
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  list-online-live-streams: GET
+  query-information-about-an-online-live-stream: GET
+  get-stream-pushing-records: GET
+  get-stream-pushing-quality-statistics: GET
+  get-stream-playing-statistics: GET
 ---
 
 ## List online live streams
@@ -9,7 +15,7 @@ Lists the online live streams under the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/reports/online_streams
 ```
 
@@ -70,7 +76,7 @@ Retrieves the information about the specified online live stream.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/reports/online_streams/{stream_name}
 ```
 
@@ -120,7 +126,7 @@ The stream-pushing records have a delay of about two hours. You can only retriev
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/reports/publish_history?start_time={start_time}&end_time={end_time}&stream_name={stream_name}
 ```
 
@@ -201,7 +207,7 @@ The stream-pushing quality statistics have a delay of about three minutes. You c
 
 ### HTTP request
 
-```text
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/reports/publish_quality?start_time={start_time}&end_time={end_time}&stream_name={stream_name}
 ```
 
@@ -288,7 +294,7 @@ The stream-playing statistics have a delay of about three minutes. You can query
 
 ### HTTP request
 
-```text
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/reports/stream_play_statistic?start_time={start_time}&end_time={end_time}&stream_name={stream_name}
 ```
 

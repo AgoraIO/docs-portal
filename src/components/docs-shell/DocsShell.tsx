@@ -365,17 +365,16 @@ export function DocsShell({
   } as React.CSSProperties;
   const isOpenApiLayout = layoutMode === 'openapi';
   const isSearchLayout = layoutMode === 'search';
-  // openapi and hideToc drop the toc rail and let content fill the grid; every
-  // layout shares the same outer shell footprint so the sidebar/nav/content
-  // align across page types.
+  // The shell footprint and reading width do not depend on article length.
+  // A normal article always fills the track between the fixed rails. Using
+  // fit-content here would pull the right rail inward for short content.
+  // OpenAPI and explicit hideToc pages retain their existing two-column layout.
   const isHomePage = currentLocale === 'zh-CN' && activePath === homeHref;
   const contentFillsWidth = isOpenApiLayout || hideToc || isHomePage;
   const shellWidthClassName = DOCS_SHELL_MAX_WIDTH_CLASS_NAME;
   const desktopGridClassName = contentFillsWidth
     ? DOCS_FILL_DESKTOP_GRID_CLASS_NAME
-    : currentLocale === 'en'
-      ? 'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]'
-      : DOCS_DESKTOP_GRID_CLASS_NAME;
+    : DOCS_DESKTOP_GRID_CLASS_NAME;
   const docsChromeLocaleLinks = localeLinks.filter((item) =>
     ENABLED_DOCS_CHROME_LOCALES.has(item.locale),
   );
@@ -663,6 +662,9 @@ export function DocsShell({
             shellWidthClassName,
             !isSearchLayout && desktopGridClassName,
           )}
+          data-docs-layout={
+            isSearchLayout ? 'search' : contentFillsWidth ? 'wide' : 'article'
+          }
           data-testid="docs-body-shell"
           ref={bodyRef}
         >

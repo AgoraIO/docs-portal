@@ -1,6 +1,11 @@
 ---
 title: Custom transcoding
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  create-a-custom-transcoding-template: POST
+  update-a-custom-transcoding-template: PATCH
+  delete-a-custom-transcoding-template: DELETE
+  list-custom-transcoding-templates: GET
 ---
 
 ## Create a custom transcoding template
@@ -9,7 +14,7 @@ Creates a custom transcoding template for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/transcode/custom?id={name}
 ```
 
@@ -89,7 +94,7 @@ Updates the custom transcoding template for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 PATCH https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/transcode/custom/{name}
 ```
 
@@ -169,7 +174,7 @@ Deletes the custom transcoding template for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/transcode/custom/{name}
 ```
 
@@ -207,7 +212,7 @@ Lists the custom transcoding templates for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/transcode/custom
 ```
 

@@ -1,6 +1,13 @@
 ---
 title: "Manage chat group announcement and files"
 description: "Shows how to manage the group announcement and group files by calling Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-the-group-announcement: GET
+  modifying-the-group-announcement: POST
+  retrieving-the-group-shared-files: GET
+  uploading-a-group-shared-file: POST
+  downloading-the-group-shared-file: GET
+  deleting-a-group-shared-file: DELETE
 ---
 
 This page shows how to manage the group announcement and group files by calling Chat RESTful APIs. Before calling the following methods, ensure that you understand the call frequency limit described in [Limitations](../limitations#call-limit-of-server-sides).
@@ -64,7 +71,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/announcement
 ```
 
@@ -132,7 +139,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/announcement
 ```
 
@@ -306,7 +313,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files
 ```
 
@@ -384,7 +391,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files/{file_id}
 ```
 
@@ -432,7 +439,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/share_files/{file_id}
 ```
 

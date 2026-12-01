@@ -35,7 +35,8 @@ import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import { Callout as OpenApiCallout } from '@/components/Callout';
 import { DocsCodeCopyButton } from '@/components/DocsCodeBlock';
-import { Badge } from '@/components/ui/badge';
+import { ProductSidebarSourceContext } from '@/components/docs-shell/product-sidebar-source';
+import { HttpRequestBar } from '@/components/mdx/HttpRequest';
 import { cn } from '@/lib/cn';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import {
@@ -47,7 +48,6 @@ import {
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { highlightOpenApiCode } from '@/lib/openapi/code-highlight';
-import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import {
   getOpenApiQuoteCallout,
   remarkOpenApiCallouts,
@@ -56,6 +56,7 @@ import {
   buildOpenApiResponseViews,
   type OpenApiResponseHeaderView,
 } from '@/lib/openapi/response-view';
+import { withProductSidebarSourceHref } from '@/lib/product-rest-sidebar';
 import { FumadocsOpenApiContent as ChineseFumadocsOpenApiContent } from './FumadocsOpenApiContent.zh-cn';
 import { GlobalSchemaPresentation } from './GlobalSchemaPresentation';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
@@ -736,45 +737,29 @@ function OpenApiEndpointBar({ operation }: { operation: OpenApiOperation }) {
   }
 
   return (
-    <div className="not-prose flex flex-row items-center gap-2.5 rounded-xl border bg-fd-card p-3 text-fd-card-foreground">
-      {method ? (
-        <Badge
-          className={cn(
-            'openapi-method-badge shrink-0 normal-case tracking-normal',
-            getOpenApiMethodBadgeClassName(method),
+    <HttpRequestBar
+      method={method}
+      url={endpoint}
+      openApi
+      actions={
+        <button
+          aria-label={getOpenApiLabel(
+            endpointCopied ? 'Copied endpoint URL' : 'Copy endpoint URL',
+            locale,
           )}
-          data-method={method}
-          data-openapi-method={method}
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+          data-checked={endpointCopied || undefined}
+          onClick={copyEndpoint}
+          type="button"
         >
-          {method}
-        </Badge>
-      ) : null}
-      {endpoint ? (
-        <>
-          <div className="flex-1 overflow-auto">
-            <code className="text-nowrap text-[0.8125rem] text-fd-muted-foreground">
-              {endpoint}
-            </code>
-          </div>
-          <button
-            aria-label={getOpenApiLabel(
-              endpointCopied ? 'Copied endpoint URL' : 'Copy endpoint URL',
-              locale,
-            )}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
-            data-checked={endpointCopied || undefined}
-            onClick={copyEndpoint}
-            type="button"
-          >
-            {endpointCopied ? (
-              <Check aria-hidden="true" className="size-4" />
-            ) : (
-              <Clipboard aria-hidden="true" className="size-4" />
-            )}
-          </button>
-        </>
-      ) : null}
-    </div>
+          {endpointCopied ? (
+            <Check aria-hidden="true" className="size-4" />
+          ) : (
+            <Clipboard aria-hidden="true" className="size-4" />
+          )}
+        </button>
+      }
+    />
   );
 }
 
@@ -1870,6 +1855,14 @@ function OpenApiMarkdownBlockquote({
   );
 }
 
+function OpenApiMarkdownAnchor(props: ComponentProps<'a'>) {
+  const from = useContext(ProductSidebarSourceContext);
+  const Anchor = defaultMdxComponents.a;
+  return (
+    <Anchor {...props} href={withProductSidebarSourceHref(props.href, from)} />
+  );
+}
+
 function createOpenApiMarkdownProcessor() {
   function rehypeReact(this: { compiler?: unknown }) {
     this.compiler = (
@@ -1882,6 +1875,7 @@ function createOpenApiMarkdownProcessor() {
         ...JsxRuntime,
         components: {
           ...defaultMdxComponents,
+          a: OpenApiMarkdownAnchor,
           blockquote: OpenApiMarkdownBlockquote,
           pre: OpenApiMarkdownCodeBlock,
         },

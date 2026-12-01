@@ -1,6 +1,12 @@
 ---
 title: "Manage chat group mute list"
 description: "Shows how to manage the mute list by calling Agora Chat RESTful APIs."
+httpMethods:
+  muting-a-group-member: POST
+  unmuting-a-group-member: DELETE
+  retrieving-the-mute-list: GET
+  muting-all-group-members: POST
+  unmuting-all-group-members: DELETE
 ---
 
 Muting means to prevent group users from sending messages in the group. Chat provides multiple mute management APIs, including those for getting the mute list, adding a user to the mute list, and removing a user from the mute list.
@@ -63,7 +69,7 @@ Adds a group member to the group mute list. Once muted, members cannot send mess
 
 ### HTTP request
 
-```json
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute
 ```
 
@@ -140,7 +146,7 @@ Removes the specified user from the group mute list. Once removed from the mute 
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute/{member_id}
 ```
 
@@ -208,7 +214,7 @@ Retrieves the mute list of the group.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/mute
 ```
 
@@ -275,7 +281,7 @@ This method mutes all the group members. If this method call succeeds, none of t
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/ban
 ```
 
@@ -340,7 +346,7 @@ This method unmutes all the group members. Once unmuted, the group members can o
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/ban
 ```
 

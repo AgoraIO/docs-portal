@@ -1,6 +1,15 @@
 ---
 title: "Manage chat room members"
 description: "Shows how to manage chat room members by calling the Agora Chat RESTful APIs."
+httpMethods:
+  adding-a-chat-room-member: POST
+  adding-multiple-chat-room-members: POST
+  retrieving-members-with-pagination: GET
+  removing-the-specified-member: DELETE
+  removing-multiple-chat-room-members: DELETE
+  adding-a-chat-room-admin: POST
+  retrieving-admins: GET
+  removing-admins: DELETE
 ---
 
 This page shows how to manage chat room members by calling the Chat RESTful APIs, including adding, retrieving, and deleting chat room members and revoking administrative privileges of chat room administrators.
@@ -66,7 +75,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroomid}/users/{username}
 ```
 
@@ -137,7 +146,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroomid}/users
 ```
 
@@ -222,7 +231,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/users?pagenum={N}&pagesize={N}
 ```
 
@@ -305,7 +314,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroomid}/users/{username}
 ```
 
@@ -373,7 +382,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host} /app-id/{app_id}/chatrooms/{chatroomid}/users/{usernames}
 ```
 
@@ -457,7 +466,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/admin
 ```
 
@@ -532,7 +541,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/admin
 ```
 
@@ -595,7 +604,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/admin/{oldadmin}
 ```
 

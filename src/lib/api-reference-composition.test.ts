@@ -92,7 +92,7 @@ describe('api reference composition', () => {
       );
       return (leaf as { url?: string } | undefined)?.url;
     };
-    expect(restUrlOf('Voice & Video')).toBe('/en/api-reference/api-ref/rtc');
+    expect(restUrlOf('RTC')).toBe('/en/api-reference/api-ref/rtc');
     expect(restUrlOf('Chat')).toBe('/en/api-reference/api-ref/im');
     expect(restUrlOf('Flexible Classroom')).toBe(
       '/en/api-reference/api-ref/flexible-classroom/classroom-rest-api',

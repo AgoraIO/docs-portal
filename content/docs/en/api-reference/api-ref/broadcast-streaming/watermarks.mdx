@@ -1,6 +1,9 @@
 ---
 title: Watermarks
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  create-watermark-templates: PATCH
+  list-watermark-templates: GET
 ---
 
 Watermark configuration takes effect on both the original stream and the transcoded stream.
@@ -11,7 +14,7 @@ Creates watermark templates for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 PATCH https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/watermark
 ```
 
@@ -81,7 +84,7 @@ Lists the watermark templates available for the specified entry point.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/entry_points/{entry_point}/settings/watermark
 ```
 

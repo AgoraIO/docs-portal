@@ -22,6 +22,56 @@ renderer choices, source fidelity, cross-locale changes and release acceptance.
 - Declare the source language on code fences. Shared grammars and aliases are
   configured in `src/lib/code/languages.ts`; use `text` for plain output.
 
+## Article layout
+
+Normal articles share one bounded three-column layout: fixed navigation,
+remaining space for the article column, and a fixed right TOC rail. Short text
+and platform variants must not move the rails or reduce the reading width.
+Do not add per-page width switches or inline widths to compensate for layout
+errors. Compare short and long articles at the same viewport before changing
+shared layout rules. `hideToc` selects the existing TOC-less wide layout; it is
+not a column-alignment control.
+
+## REST API methods
+
+For English REST references, declare `httpMethod: POST` in frontmatter when the
+page documents one operation. For a multi-operation article, use an `httpMethods` map keyed by the actual TOC fragment (without
+`#`):
+
+```yaml
+httpMethods:
+  create-api: POST
+  delete-api: DELETE
+  list-api: GET
+  update-api: PATCH
+```
+
+Supported values are uppercase `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`,
+`OPTIONS`, and `TRACE`. Verify each method against the documented request.
+These fields are optional at runtime: an invalid value loses only its badge.
+Run `bun run test src/lib/rest-method-coverage.test.ts` to report invalid
+metadata with the source file and fragment key before publishing.
+Do not assign one page-level method to an article with multiple operations, or
+to authentication/overview pages that merely include request examples. Keep
+fragment keys synchronized when renaming headings. Authored REST references
+retain their existing article sidebar, including articles with multiple APIs.
+Each article has one sidebar link; its operation headings remain in the right
+TOC. Only single-operation articles use a sidebar method badge. OpenAPI methods
+continue to come from the maintained YAML.
+
+Show methods in the article body with an explicitly marked, single-line HTTP
+endpoint fence:
+
+```http endpoint
+DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute/{member}
+```
+
+The endpoint frame uses the existing OpenAPI method colors and copies the full
+request line. It preserves literal URL placeholders. Use ordinary code fences
+for curl examples, complete HTTP messages with headers or bodies, and JSON.
+The `endpoint` marker opts into this presentation; ordinary `http` fences retain
+their normal code rendering. Keep request headings and their anchors intact.
+
 ## Repository Cards
 
 Use `RepositoryCardTitle` inside a Card's `title` to place a repository host icon

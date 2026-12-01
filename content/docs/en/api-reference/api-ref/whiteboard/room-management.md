@@ -1,6 +1,11 @@
 ---
 title: "Room management"
 description: "Create, query, update, and manage Interactive Whiteboard rooms through the REST API."
+httpMethods:
+  create-a-room-post: POST
+  get-room-information-get: GET
+  get-a-room-list-get: GET
+  disable-a-room-patch: PATCH
 ---
 
 ## Create a room (POST)
@@ -9,8 +14,9 @@ Call this API to create a live room.
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms`
+```http endpoint
+POST https://api.netless.link/v5/rooms
+```
 
 ### Request header
 
@@ -84,8 +90,9 @@ Call this API to get information about a room.
 
 ### Prototype
 
-- Method: GET
-- Access point: `https://api.netless.link/v5/rooms/{uuid}`
+```http endpoint
+GET https://api.netless.link/v5/rooms/{uuid}
+```
 
 ### Request header
 
@@ -156,8 +163,9 @@ Call this API to get a list of rooms.
 
 ### Prototype
 
-- Method: `GET`
-- Access point: `https://api.netless.link/v5/rooms`
+```http endpoint
+GET https://api.netless.link/v5/rooms
+```
 
 ### Request header
 
@@ -244,8 +252,9 @@ If you want to cancel disabling the room, call the RESTful API again and set `is
 
 ### Prototype
 
-- Method: `PATCH`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}`
+```http endpoint
+PATCH https://api.netless.link/v5/rooms/{uuid}
+```
 
 ### Request header
 

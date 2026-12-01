@@ -1,6 +1,12 @@
 ---
 title: "Presence"
 description: "Introduces how to use the Agora Chat RESTful API to implement presence in your project."
+httpMethods:
+  set-the-presence-status-of-a-user: POST
+  subscribe-to-the-presence-status-of-multiple-users: POST
+  retrieve-the-presence-status-of-multiple-users: POST
+  unsubscribe-from-the-presence-status-of-multiple-users: DELETE
+  retrieve-the-subscriptions-of-a-user: GET
 ---
 
 The presence feature enables users to publicly display their online presence status and quickly determine the status of others. Users can customize their presence status; using more specific terms such as "busy", "away", or "in a call" can add fun and diversity to real-time chatting.
@@ -35,7 +41,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence/{resource}/{status}
 ```
 
@@ -99,7 +105,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence/{expiry}
 ```
 
@@ -171,7 +177,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{uid}/presence
 ```
 
@@ -251,7 +257,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{uid}/presence
 ```
 
@@ -313,7 +319,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{uid}/presence/sublist?pageNum=1&pageSize=100
 ```
 

@@ -108,6 +108,18 @@ The `all` scope reads every selected page at desktop/light and phone/dark. Every
 
 Hard browser checks cover body readiness, whole-page and TOC overflow, description list markers, schema target size, squeezed table prose, split short table words, tab frame leaks, broken loaded images, legacy image origins, missing or CSS-flattened highlighted tokens for declared languages, native parameter-table structure, native signature lines, shared frames and consistent inline code typography. Signature styles are also compared with ordinary code frames across pages for each viewport/theme, so a signature-only page cannot bypass consistency checks. The code-language marker records authored metadata before grammar fallback. Plain output is excluded from highlighting requirements. The browser gate also rejects empty return descriptions, invalid compact returns, indistinguishable signature links, anchor-induced description gaps, and mismatched parameter row surfaces. Each run first injects intentionally broken examples into a separate blank page; the detector must identify them before measuring production pages. It also clicks a visible field name and presses Enter where a schema control exists. The runner does not submit API requests.
 
+Normal article layout checks measure the grid and article rectangles in the
+browser. The right rail must reach the grid's padded right edge, the article
+must use the available reading width, and the bounded outer footprint and
+three regions must remain present. Short text and platform variants use the
+same column rules as long articles; no page-level width override is required.
+Calibration includes collapsed middle columns, a missing right rail, an
+unbounded shell and a narrowed article. Class-name assertions and a lack of
+page overflow alone do not establish correct alignment. When fixing layout,
+compare the reported page and an unaffected peer at the same viewport; TOC
+visibility changes need their own requirement and must not substitute for a
+column-width correction.
+
 Navigation/link correctness uses the existing link audits; it is not inferred from a geometry pass. Run the relevant checks described in the linked link-audit guide and retain their unresolved findings. Browser emulation uses CSS viewports, not physical-device certification; touch, full control behavior, visual quality and API semantics remain manual acceptance.
 
 The independent **API source regression** workflow runs `test:api-quality` and checks both locales for every relevant PR, including forks, without deployment secrets. The Vercel preview workflow uses that same regression entry point before the build and the full regional browser gate before publishing the preview. Maintain the test selection in `package.json`, rather than separate workflow lists. Failure stops that preview job. Reports and failure screenshots are workflow artifacts, not repository assets. Shared changes require passing evidence for both locales; one regional job does not certify the other locale. Forks that cannot publish previews require a maintainer-run browser report before acceptance. Repository administrators must make both the source regression and preview/quality statuses required in branch protection if they want GitHub to prohibit merging a failed check; this document does not configure branch protection or production promotion.

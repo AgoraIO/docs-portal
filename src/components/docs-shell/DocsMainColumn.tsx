@@ -122,6 +122,8 @@ function FooterLink({
   direction: string;
   link: { title: string; url: string };
 }) {
+  const target = new URL(link.url, 'https://docs.invalid');
+  const internal = target.origin === 'https://docs.invalid';
   return (
     <Link
       className={cn(
@@ -129,8 +131,9 @@ function FooterLink({
         align === 'end' && 'items-end text-right',
       )}
       params={{}}
-      search={{}}
-      to={link.url}
+      search={internal ? Object.fromEntries(target.searchParams) : {}}
+      hash={internal ? target.hash.slice(1) : undefined}
+      to={internal ? target.pathname : link.url}
     >
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-4)]">
         {direction}

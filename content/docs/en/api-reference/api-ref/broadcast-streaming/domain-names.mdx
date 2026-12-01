@@ -1,6 +1,11 @@
 ---
 title: Domain names
 description: Media Broadcast RESTful API reference.
+httpMethods:
+  add-domain-names: POST
+  delete-domain-names: DELETE
+  get-domain-name-lists: GET
+  get-domain-name-attributes: GET
 ---
 
 There are two types of domain names: stream-pushing domain names and stream-playing domain names (which mainly affect regional access and the deployment of the streams). The same live stream can be pushed or played through multiple different domain names.
@@ -15,7 +20,7 @@ When adding a domain name, you need to specify the App ID of your Agora project.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://api.agora.io/v1/projects/{appid}/fls/domains?id={domain}
 ```
 
@@ -128,7 +133,7 @@ Delete a stream domain name.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://api.agora.io/v1/projects/{appid}/fls/domains/{domain}
 ```
 
@@ -165,7 +170,7 @@ Get all stream domain names under one Agora project.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/domains
 ```
 
@@ -242,7 +247,7 @@ Get the attributes of the specified domain name.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://api.agora.io/v1/projects/{appid}/fls/domains/{domain}
 ```
 

@@ -1,6 +1,19 @@
 ---
 title: "Manage group members"
 description: "Shows how to manage group members by calling the Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-group-members: GET
+  adding-a-user-to-the-chat-group: POST
+  adding-multiple-users-to-the-chat-group: POST
+  removing-a-chat-group-member: DELETE
+  removing-multiple-group-members: DELETE
+  setting-custom-attributes-of-a-group-member: PUT
+  retrieving-all-custom-attributes-of-a-group-member: GET
+  retrieving-custom-attributes-of-multiple-group-members-by-attribute-key: POST
+  retrieving-group-admin-list: GET
+  adding-a-group-admin: POST
+  removing-a-group-admin: DELETE
+  transferring-group-ownership: PUT
 ---
 
 Group member management involves operations such as member creation and deletion. Chat provides multiple APIs for adding and retrieving group members, adding a group administrator, and transferring the group owner.
@@ -155,7 +168,7 @@ Adds the specified user to the chat group. If the user is already a member of th
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/users/{username}
 ```
 
@@ -226,7 +239,7 @@ curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' -
 Adds multiple users to the specified chat group. You can add a maximum of 60 users into a chat group each time. If the users are already members of the chat group, an error is returned in the response body.
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{chatgroupid}/users
 ```
 
@@ -311,7 +324,7 @@ Once a member is removed from a chat group, they are also removed from all the t
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/users/{username}
 ```
 
@@ -384,7 +397,7 @@ Once a member is removed from a chat group, they are also removed from all the t
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/users/{members}
 ```
 
@@ -470,7 +483,7 @@ Sets the custom attributes of a group member, such as adding a nickname or avata
 
 ### HTTP request
 
-```bash
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/chatgroup/{group_id}/user/{username}
 ```
  
@@ -544,7 +557,7 @@ Retrieves all custom attributes of a group member.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/chatgroup/{group_id}/user/{username}
 ```
 
@@ -608,7 +621,7 @@ Retrieves custom attributes of multiple group members by attribute key. You can 
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/chatgroup/{group_id}/get
 ```
 
@@ -683,7 +696,7 @@ Retrieves the list of the chat group admins.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/admin
 ```
 
@@ -741,7 +754,7 @@ Adds a regular group member to the group admin list. A chat group admin has the 
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/admin
 ```
 
@@ -816,7 +829,7 @@ Removes the specified user from the chat group admin list.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/admin/{username}
 ```
 
@@ -883,7 +896,7 @@ Changes the group owner to another group member. Group owners possess all group 
 
 ### HTTP request
 
-```bash
+```http endpoint
 PUT https://{host}/app-id/{app_id}/chatgroups/{group_id}
 ```
 

@@ -1,6 +1,10 @@
 ---
 title: "Provide usage data to Agora"
 description: Agora calls this API regularly to get the usage and billing information of a specified user
+httpMethods:
+  usage: GET
+  billing: GET
+  license: GET
 ---
 
 Before publishing your extension in the Agora Extension Marketplace, you need to implement the usage and billing API and provide the URLs to Agora. Agora calls this API regularly to get the usage and billing information of a specified user in order to notify the user in Agora Console.
@@ -22,7 +26,7 @@ After a user adds an extension in their Agora projects, Agora sends this request
 ### HTTP request
 
 **URL**
-```bash
+```http endpoint
 GET https://{host}/usage?fromTs={ts}&toTs={ts}&pageNum={pageNum}&apiKey={apiKey}&signature={signature}
 ```
 
@@ -112,7 +116,7 @@ After a user adds an extension in their Agora projects, Agora sends this request
 
 ### HTTP request
 **URL**
-```bash
+```http endpoint
 GET https://{host}/bill?fromTs={ts}&toTs={ts}&pageNum={pageNum}&apiKey={apiKey}&signature={signature}
 ```
 
@@ -202,7 +206,7 @@ Agora calls this API to retrieve the license information of a specified user, in
 ### HTTP request
 
 **URL**
-```bash
+```http endpoint
 GET https://{host}/customers/{customerId}/license?apiKey={apiKey}&signature={signature}
 ```
 

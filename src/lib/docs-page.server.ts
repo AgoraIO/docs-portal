@@ -14,7 +14,8 @@ import {
   resolveZhCnApiReferenceEntry,
 } from './api-reference-breadcrumb';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
-import { resolveDocVersion } from './doc-versions';
+import { DOC_VERSION_SCOPES, resolveDocVersion } from './doc-versions';
+import { withDocsHttpMethods } from './docs-http-method';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
 import type { DocsLayoutMode } from './docs-layout';
 import type { DocsMeta } from './docs-meta-schema';
@@ -93,10 +94,6 @@ import {
   type PlatformKey,
 } from './platforms/registry';
 import { resolvePlatformRoutePage } from './platforms/route';
-import {
-  articleSidebarItems,
-  getRestArticleOutline,
-} from './product-rest-article';
 import { getProductSidebarSource } from './product-rest-sidebar';
 import { getRealtimeMediaApiReferenceLinks } from './realtime-media-api-reference-links';
 import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
@@ -827,10 +824,27 @@ export async function loadDocsPagePayload(
     source,
     tab,
   });
-  const sidebar = getProductSidebarSource(page.url)
+  const expandedSidebar = getProductSidebarSource(page.url)
     ? await embedProductRestSidebar(baseSidebar, page.url, pageTree, source)
     : baseSidebar;
-  const title = page.data.title ?? page.slugs.at(-1) ?? page.url;
+  // Deep links to retained references can be absent from the global menu.
+  // Give those articles their own local operation menu without publishing a
+  // new product/catalog entry.
+  const authoredRestSidebar =
+    locale === 'en' &&
+    page.type === 'docs' &&
+    (page.data.httpMethod || page.data.httpMethods) &&
+    !collectSidebarPageUrls(expandedSidebar).has(page.url)
+      ? [
+          ...expandedSidebar,
+          {
+            id: page.url,
+            title: page.data.title ?? page.url,
+            type: 'page' as const,
+            url: page.url,
+          },
+        ]
+      : expandedSidebar;
   const navScope = getDocsNavScope({
     activePath: page.url,
     locale,
@@ -838,6 +852,23 @@ export async function loadDocsPagePayload(
     source,
     tab,
   });
+  // Authored multi-operation references remain article links, just like Chat.
+  // HTTP methods for those operations are displayed in the article body.
+  const sidebar =
+    locale === 'en'
+      ? withDocsHttpMethods(
+          authoredRestSidebar,
+          localePages.flatMap((article) =>
+            article.type === 'docs'
+              ? [{ url: article.url, data: article.data }]
+              : [],
+          ),
+          requestedPlatform && page.type === 'docs' && page.data.httpMethods
+            ? { url: page.url, href: `${page.url}/${requestedPlatform}` }
+            : undefined,
+        )
+      : authoredRestSidebar;
+  const title = page.data.title ?? page.slugs.at(-1) ?? page.url;
   const sidebarHeader = resolveDocsSidebarHeader({
     activePath: page.url,
     hidePlatformTabs:
@@ -1411,6 +1442,16 @@ function resolveApiReferenceRedirect(
 
   const legacyFlattenedApiRefRedirect =
     LEGACY_FLATTENED_API_REF_REDIRECTS[normalizedPath];
+  if (
+    locale === 'en' &&
+    [
+      'api-ref/rtmp-gateway/restful-authentication',
+      'api-ref/speech-to-text/restful-authentication',
+    ].includes(normalizedPath)
+  )
+    return `/en/api-reference/${normalizedPath.replace(/\/restful-authentication$/, '/authentication')}`;
+  if (locale === 'en' && normalizedPath === 'api-ref/whiteboard/overview')
+    return '/en/api-reference/api-ref/whiteboard';
   if (locale === 'en' && legacyFlattenedApiRefRedirect) {
     return legacyFlattenedApiRefRedirect;
   }
@@ -1828,9 +1869,15 @@ function resolveRealtimeMediaApiReferenceRedirect(
     'im/reference/limitations': '/en/api-reference/api-ref/im/limitations',
     'im/reference/server-api/restful-overview': '/en/api-reference/api-ref/im',
     'media-pull/reference/restful-api': '/en/api-reference/api-ref/media-pull',
+    'media-pull/reference/rest-api': '/en/api-reference/api-ref/media-pull',
     'media-pull/reference/restful-authentication':
       '/en/api-reference/api-ref/media-pull/restful-authentication',
     'media-push/build/restful-api': '/en/api-reference/api-ref/media-push',
+    'media-push/reference/rest-api': '/en/api-reference/api-ref/media-push',
+    'transcoding/reference/rest-api':
+      '/en/api-reference/api-ref/cloud-transcoding',
+    'agora-analytics/reference/restful-authentication':
+      '/en/api-reference/api-ref/agora-analytics/analytics-restful-authentication',
     'media-push/reference/restful-authentication':
       '/en/api-reference/api-ref/media-push/restful-authentication',
     'media-push/reference/restful-type-definition':
@@ -2045,7 +2092,7 @@ function hasDocsPageForUrl(source: typeof docsSource, url: string) {
 export type DocsPagePayload = Exclude<
   Awaited<ReturnType<typeof loadDocsPagePayload>>,
   null | DocsRedirectPayload
->;
+> & { productSidebarSource?: string };
 
 export type DocsRedirectPayload = {
   preserveSearch?: boolean;
@@ -2411,7 +2458,10 @@ async function embedProductRestSidebar(
     const apiNodes = getDocsNavScope(scope)
       ? filterSidebarNodes(
           await getDocsSidebarNodes(scope),
-          (n) => n.url === root || !!n.url?.startsWith(root + '/'),
+          (n) =>
+            n.url === root ||
+            !!n.url?.startsWith(root + '/') ||
+            !!n.url?.startsWith(root + '#'),
         )
       : [];
     // Some REST references are standalone articles, not API navigation scopes.
@@ -2434,33 +2484,16 @@ async function embedProductRestSidebar(
         id: child.id,
         title: child.title,
         type: 'section',
-        collapsible: true,
+        collapsible: child.collapsible ?? true,
         children: child.children.map(contextualize),
       };
     }
-    const expanded = await Promise.all(
-      apiNodes.map(async (child): Promise<DocsSidebarNode[]> => {
-        if (child.type !== 'page') return [child];
-        const outline = getRestArticleOutline(child.url);
-        if (!outline) return [child];
-        const article = source.getPage(child.url.split('/').slice(2), 'en');
-        if (!article) return [child];
-        const toc = normalizeToc(getPageToc(article));
-        return articleSidebarItems(
-          child,
-          outline,
-          toc.length
-            ? toc
-            : await resolvePageToc(article, await readProcessedText(article)),
-        );
-      }),
-    );
     return {
       id: node.id,
       title: node.title,
       type: 'section',
       collapsible: true,
-      children: expanded.flat().map(contextualize),
+      children: apiNodes.map(contextualize),
     };
   }
   return Promise.all(nodes.map(visit));
@@ -4007,6 +4040,7 @@ function buildAiProductSidebar(
   const serverSdkTypescriptPage = {
     id: serverSdkTypescriptUrl,
     linked: true,
+    ...(!isZhCn ? { showNavigationArrow: true } : {}),
     title: isZhCn ? 'Agora Agent SDK' : 'Agora Agent SDK',
     type: 'page',
     url: serverSdkTypescriptUrl,
@@ -4721,12 +4755,20 @@ function getDocsNavScope({
   source: typeof docsSource;
   tab: string;
 }) {
+  const versionEntry =
+    locale === 'en' && tab === OPENAPI_TAB
+      ? DOC_VERSION_SCOPES.find((scope) => scope.entryUrl === activePath)
+      : undefined;
+  const scopedActivePath =
+    versionEntry?.versions.find(
+      (version) => version.id === versionEntry.defaultVersion,
+    )?.rootUrl ?? activePath;
   const resolve = (includeSource = false) =>
     resolveDocsNavScope({
-      activePath,
+      activePath: scopedActivePath,
       contentPath: includeSource
         ? source.getPage(
-            activePath.split('/').filter(Boolean).slice(1),
+            scopedActivePath.split('/').filter(Boolean).slice(1),
             locale ?? undefined,
           )?.path
         : undefined,
@@ -5384,6 +5426,7 @@ function buildGlobalAiProductSidebar(
   const serverSdkTypescriptPage = {
     id: serverSdkTypescriptUrl,
     linked: true,
+    ...(!isZhCn ? { showNavigationArrow: true } : {}),
     title: isZhCn ? 'Agora Agent SDK' : 'Agora Agent SDK',
     type: 'page',
     url: serverSdkTypescriptUrl,

@@ -22,6 +22,54 @@ export function inspectReference() {
       viewport: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
     });
+  // Measure the actual grid, not a class name or a page-specific allowlist.
+  // A short body can fit without overflowing while still collapsing the track.
+  for (const shell of document.querySelectorAll('[data-docs-layout="article"]')) {
+    const style = getComputedStyle(shell);
+    const tracks = style.gridTemplateColumns.trim().split(/\s+/);
+    if (!visible(shell) || (tracks.length < 3 && innerWidth < 1280)) continue;
+    const main = shell.querySelector('[data-testid="docs-main-column"], main');
+    const rail = shell.querySelector('[data-testid="docs-toc-rail"]');
+    if (tracks.length !== 3 || !main || !rail || !visible(rail)) {
+      add('docs-layout-missing-region', shell);
+      continue;
+    }
+    if (!Number.isFinite(parseFloat(style.maxWidth)))
+      add('docs-layout-unbounded-shell', shell);
+    const shellRect = shell.getBoundingClientRect();
+    const railRect = rail.getBoundingClientRect();
+    const rightEdge =
+      shellRect.right -
+      (parseFloat(style.paddingRight) || 0) -
+      (parseFloat(style.borderRightWidth) || 0);
+    if (Math.abs(rightEdge - railRect.right) > 2)
+      add('docs-layout-unused-space', shell, {
+        rightEdge,
+        railRight: railRect.right,
+      });
+    const body = main.querySelector('article');
+    const flow =
+      main.querySelector('[data-testid="docs-main-mobile-flow"]') ?? main;
+    const flowStyle = getComputedStyle(flow);
+    const available =
+      flow.getBoundingClientRect().width -
+      (parseFloat(flowStyle.paddingLeft) || 0) -
+      (parseFloat(flowStyle.paddingRight) || 0) -
+      (parseFloat(flowStyle.borderLeftWidth) || 0) -
+      (parseFloat(flowStyle.borderRightWidth) || 0);
+    const readingLimit = parseFloat(style.getPropertyValue('--content-max'));
+    if (
+      body &&
+      Number.isFinite(readingLimit) &&
+      Math.abs(
+        body.getBoundingClientRect().width - Math.min(readingLimit, available),
+      ) > 2
+    )
+      add('docs-layout-reading-width', body, {
+        actual: body.getBoundingClientRect().width,
+        expected: Math.min(readingLimit, available),
+      });
+  }
   for (const link of document.querySelectorAll('aside nav a')) {
     if (visible(link) && link.scrollWidth > link.clientWidth + 2)
       add('toc-overflow', link);
@@ -325,6 +373,9 @@ export const canaryHtml = `<!doctype html><html><body><article>
 <figure class="shiki" data-api-signature><pre><code style="color:black"><span class="line">open(<a href="#type" style="color:black;text-decoration:none;font-family:inherit">Options</a>)</span></code></pre></figure>
 <div data-parameter-description><a id="old-parameter"></a><p style="margin-top:19px">Path to the image.</p></div>
 <section data-parameter-list><table><tbody><tr><th scope="row" style="background:beige">uid</th><td style="background:white">User identifier.</td></tr></tbody></table></section>
+<div data-docs-layout="article" style="display:grid;box-sizing:border-box;width:1000px;max-width:1000px;grid-template-columns:200px 300px 200px;padding:0 16px;--content-max:800px"><aside>Navigation</aside><main><article style="width:50px">Short article body</article></main><aside data-testid="docs-toc-rail">Contents</aside></div>
+<div data-docs-layout="article" style="display:grid;width:600px;grid-template-columns:100px 300px 100px"><aside>Navigation</aside><main><article>Unbounded shell</article></main><aside data-testid="docs-toc-rail">Contents</aside></div>
+<div data-docs-layout="article" style="display:grid;width:600px;max-width:600px;grid-template-columns:100px 300px 100px"><aside>Navigation</aside><main><article>Missing right rail</article></main></div>
 </article></body></html>`;
 export const canaryRules = [
   'page-overflow',
@@ -347,4 +398,8 @@ export const canaryRules = [
   'indistinguishable-api-type-link',
   'parameter-anchor-spacing',
   'inconsistent-parameter-row-surface',
+  'docs-layout-unused-space',
+  'docs-layout-missing-region',
+  'docs-layout-unbounded-shell',
+  'docs-layout-reading-width',
 ];

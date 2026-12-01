@@ -43,7 +43,7 @@ describe('English product REST menus', () => {
       expect(
         children.every((n) =>
           n.type === 'section'
-            ? n.collapsible
+            ? typeof n.collapsible === 'boolean'
             : n.search?.from === path && !n.external,
         ),
       ).toBe(true);
@@ -58,12 +58,6 @@ describe('English product REST menus', () => {
               n.type === 'section' && n.title === 'Manage messaging and users',
           ),
         ).toBe(true);
-      if (product.productSlug === 'media-pull')
-        expect(urls).toContain(product.restUrl + '#create-api');
-      if (product.productSlug === 'flexible-classroom')
-        expect(urls).toContain(product.restUrl + '#create-a-classroom');
-      if (product.productSlug === 'agora-analytics')
-        expect(urls).toContain(product.restUrl + '#get-call-list');
     },
   );
 
@@ -87,6 +81,19 @@ describe('English product REST menus', () => {
     const fetchProduct = vi.fn(async () => product);
     expect(await withProductSidebar(api, undefined, fetchProduct)).toBe(api);
     expect(fetchProduct).not.toHaveBeenCalled();
+    const restored = await withProductSidebar(
+      api,
+      product.activePath,
+      fetchProduct,
+    );
+    if (restored.navigation.next) {
+      expect(
+        new URL(
+          restored.navigation.next.url,
+          'https://docs.test',
+        ).searchParams.get('from'),
+      ).toBe(product.activePath);
+    }
     expect(
       await withProductSidebar(api, product.activePath, fetchProduct),
     ).toMatchObject({
@@ -125,4 +132,126 @@ describe('English product REST menus', () => {
       ),
     ).toBe(false);
   });
+});
+
+describe('authored REST method metadata in real English navigation', () => {
+  it.each([
+    ['media-pull', '', 'media-pull', 'restful-authentication'],
+    ['media-push', '', 'media-push', 'restful-authentication'],
+    [
+      'agora-analytics',
+      '/product-overview',
+      'agora-analytics/analytics-rest-api',
+      'analytics-restful-authentication',
+    ],
+  ])(
+    'retains the configured overview/authentication order in the embedded %s menu',
+    async (product, suffix, article, authentication) => {
+      const productPage = await load(`/en/realtime-media/${product}${suffix}`);
+      const rest = flatten(productPage.sidebar).find(
+        (n) => n.type === 'section' && n.title === 'RESTful API',
+      );
+      if (rest?.type !== 'section')
+        throw new Error('Missing embedded REST menu');
+      const links = flatten(rest.children).filter((n) => n.type === 'page');
+      expect(links[0]).toMatchObject({
+        url: `/en/api-reference/api-ref/${article}`,
+      });
+      expect(links[1]).toMatchObject({
+        url: `/en/api-reference/api-ref/${product}/${authentication}`,
+      });
+      expect(
+        new Set(links.map((n) => (n.type === 'page' ? n.url : ''))).size,
+      ).toBe(links.length);
+    },
+  );
+  it('keeps Reference catalog REST entrances as links into their own directories', async () => {
+    const catalog = await load('/en/api-reference');
+    for (const title of [
+      'Voice Agents',
+      'RTC',
+      'Signaling',
+      'Chat',
+      'Flexible Classroom',
+      'Media Pull',
+      'Media Push',
+      'Analytics',
+      'Console',
+      'Extensions Marketplace',
+    ]) {
+      const group = catalog.sidebar.find((node) => node.title === title);
+      if (group?.type !== 'section') throw new Error(`Missing ${title}`);
+      const entrance = group.children.find((node) => node.title === 'REST API');
+      expect(entrance, title).toMatchObject({ type: 'page' });
+      expect(entrance, title).not.toHaveProperty('linked');
+      expect(entrance, title).not.toHaveProperty('showNavigationArrow');
+    }
+  });
+
+  it.each([
+    ['media-push', '', 'media-push', 5],
+    ['media-pull', '', 'media-pull', 4],
+    [
+      'flexible-classroom',
+      '/product-overview',
+      'flexible-classroom/classroom-rest-api',
+      17,
+    ],
+    [
+      'agora-analytics',
+      '/product-overview',
+      'agora-analytics/analytics-rest-api',
+      14,
+    ],
+  ] as const)(
+    'retains %s as one article with its operations in the TOC',
+    async (product, suffix, article, count) => {
+      const productPath = `/en/realtime-media/${product}${suffix}`;
+      const referencePath = `/en/api-reference/api-ref/${article}`;
+      const reference = await load(referencePath);
+      const menu = flatten((await load(productPath)).sidebar);
+      const links = menu.filter(
+        (n) => n.type === 'page' && n.url.split('#')[0] === referencePath,
+      );
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatchObject({
+        url: referencePath,
+        search: { from: productPath },
+      });
+      expect(links[0]).not.toHaveProperty('method');
+      expect(reference.toc.length).toBeGreaterThanOrEqual(count);
+    },
+  );
+
+  it.each(['v5', 'v6'])(
+    'labels single-operation STT %s MDX pages without changing OpenAPI v7 methods',
+    async (version) => {
+      const reference = await load(
+        `/en/api-reference/api-ref/speech-to-text/rest-api-${version}/start`,
+      );
+      const nodes = flatten(reference.sidebar);
+      for (const [operation, method] of Object.entries({
+        acquire: 'POST',
+        start: 'POST',
+        query: 'GET',
+        stop: 'DELETE',
+        update: 'PATCH',
+      })) {
+        expect(
+          nodes.find(
+            (n) =>
+              n.type === 'page' &&
+              n.url.endsWith(`/rest-api-${version}/${operation}`),
+          ),
+        ).toMatchObject({ method });
+      }
+      expect(
+        nodes.find(
+          (n) =>
+            n.type === 'page' &&
+            n.url === '/en/api-reference/api-ref/speech-to-text/join',
+        ),
+      ).toMatchObject({ method: 'POST' });
+    },
+  );
 });
