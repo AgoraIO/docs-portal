@@ -59,6 +59,7 @@ import {
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
 import { getAppBranding, legacyDocsBannerConfig } from '@/lib/shared';
+import { ApiReadingProvider } from './ApiReadingContext';
 import { DocsConfiguredIcon } from './DocsConfiguredIcon';
 import { DocsMainColumn } from './DocsMainColumn';
 import { DocsSearchDialog } from './DocsSearchDialog';
@@ -411,6 +412,7 @@ export function DocsShell({
   );
 
   return (
+    <ApiReadingProvider context={sidebarHeader?.apiContext}>
     <SidebarProvider
       className="block min-h-screen bg-background text-foreground"
       style={shellOffsetStyle}
@@ -740,6 +742,7 @@ export function DocsShell({
         />
       </div>
     </SidebarProvider>
+    </ApiReadingProvider>
   );
 }
 

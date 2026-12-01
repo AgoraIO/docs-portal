@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/cn';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import type { AppLocale } from '@/lib/i18n/i18n-config';
-
+import { ApiAlternatives } from './ApiAlternatives';
 import { DocsVersionDropdown } from './DocsVersionDropdown';
 
 export function DocsSidebarHeaderBlock({
@@ -98,6 +98,11 @@ export function DocsSidebarHeaderBlock({
               </span>
             </span>
           ) : null)}
+        <ApiAlternatives
+          context={header.apiContext}
+          mode={mode}
+          onSelectPath={onSelectPath}
+        />
       </div>
       {versionSwitcher && versionSwitcher.presentation !== 'tabs' ? (
         <DocsVersionDropdown

@@ -1,5 +1,6 @@
 import type { Folder, Item, Node, Root } from 'fumadocs-core/page-tree';
 import type { ReactNode } from 'react';
+import type { ApiPageContext } from './api-correspondence/types';
 import { resolveDocVersion } from './doc-versions';
 import type {
   DocsMeta,
@@ -24,6 +25,7 @@ export type DocsSidebarHeaderVersion = {
 };
 
 export type DocsSidebarHeader = {
+  apiContext?: ApiPageContext;
   backHref?: string;
   backLabel?: string;
   productDocsHref?: string;
