@@ -1,0 +1,72 @@
+---
+title: 配置主备双推
+description: 同时推送主流和备流，在主流断开或质量下降时切换到备流。
+---
+
+主备双推使用绑定同一频道和用户 ID 的两条独立推流码，同时通过主、备域名推送相同内容。网关将主流发布到 RTC 频道，备流保持待机；主流断开或质量下降时，可切换到健康的备流。
+
+[切换域名重试](./rtmp-domain-switch)用于单路连接失败后的重试。需要在直播过程中持续保护推流连接时，使用本页的主备双推配置。
+
+## 配置主备连接
+
+1. 按[RTMPS 域名与证书指南](./rtmps-streaming)配置两个自定义域名，分别设置 `domainType=0`（主）和 `domainType=1`（备）。
+2. 创建两条推流码，绑定相同的 `channel` 和 `uid`。
+3. 通过项目配置接口开启 `dualStreaming`。以下示例选择自适应切换策略，在主流质量下降且备流健康时也允许切换：
+
+   ```bash
+   curl --request PUT \
+     --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/appconfig \
+     --header 'Content-Type: application/json' \
+     --header 'Authorization: Basic <credentials>' \
+     --data '{
+       "settings": {
+         "dualStreaming": {
+           "enabled": true,
+           "switchStrategy": 2,
+           "qualityThreshold": {
+             "freezeRate": { "high": 30, "low": 5 }
+           },
+           "adaptiveSwitchPolicy": {
+             "windowCount": 5,
+             "degradeCount": 3,
+             "recoverCount": 3,
+             "takeoverCount": 3,
+             "cooldownMs": 30000
+           }
+         }
+       }
+     }'
+   ```
+
+4. 使用各自的推流码，同时向主、备域名推流：
+
+   ```text
+   rtmps://primary-live.example.com/{app}/{primaryStreamKey}
+   rtmps://backup-live.example.com/{app}/{backupStreamKey}
+   ```
+
+## 选择切换策略
+
+| `switchStrategy` | 策略 | 行为 |
+| --- | --- | --- |
+| `0` | 故障切换 | 仅主流断开时切换到备流。 |
+| `1` | 手动切换 | 备流不自动接管。 |
+| `2` | 自适应切换 | 除断开故障外，还监测主流视频质量；主流质量下降且备流健康时允许切换。 |
+
+自适应模式使用 `qualityThreshold.freezeRate` 判断质量，单位为千分比。例如，`high=30` 表示 3.0%，`low=5` 表示 0.5%。质量判断使用滚动采样窗口，默认策略如下：
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `windowCount` | `5` | 参与判断的最近采样数。 |
+| `degradeCount` | `3` | 窗口内高于 `high` 阈值的异常样本达到此数量时，标记主流质量下降。 |
+| `recoverCount` | `3` | 连续低于 `low` 阈值的正常样本达到此数量时，判定主流恢复。 |
+| `takeoverCount` | `3` | 备流接管前所需的连续正常样本数。 |
+| `cooldownMs` | `30000` | 两次接管之间的最短间隔，单位为毫秒。 |
+
+## 验证切换
+
+在测试环境中分别验证主流正常、主流断开、主流质量下降和恢复场景，确认频道中的发布及播放状态符合所选策略。
+
+主备连接应具备独立的编码和网络路径。两路使用同一编码器或网络出口时，同一故障可能同时影响主、备流。故障检测和切换需要时间，具体时长取决于故障类型、检测条件及项目配置。
+
+正常主备双推只由当前主用流向 RTC 频道发布，主、备两条连接合计占用一路发布任务配额。配额说明见[峰值并发任务数](../reference/quota#pcw)。

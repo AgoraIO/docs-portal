@@ -45,7 +45,7 @@ RTMP 网关支持以下功能：
 
 ## 输入格式与转码输出
 
-RTMP 使用 FLV 封装，SRT 使用 MPEG-TS 封装。RTMP 使用 FLV 封装，SRT 使用 MPEG-TS 封装。各协议支持的输入音视频编码如下：
+RTMP 使用 FLV 封装，SRT 使用 MPEG-TS 封装。各协议支持的输入音视频编码如下：
 
 | 推流协议 | 输入视频编码 | 输入音频编码 |
 | --- | --- | --- |
@@ -64,6 +64,13 @@ RTMP 使用 FLV 封装，SRT 使用 MPEG-TS 封装。RTMP 使用 FLV 封装，SR
 - [使用 SRT 推流](./build/srt-streaming)：通过 OBS 或 FFmpeg 配置 SRT 服务器、推流码和自定义域名。
 - [使用 WHIP 推流](./build/whip-streaming)：配置 WHIP 地址与 Bearer Token，并根据源流编码选择透传或转码。
 - [自适应码率（Beta）](./build/enable-adaptive-bitrate)：配置 ABR 输出层和观众端订阅，实现不同网络状况下的视频质量切换。
+
+- [使用全球推流码](./build/global-streaming-keys)：创建和撤销跨区域推流码，处理逐区域结果。
+- [配置 RTMPS 域名与证书](./build/rtmps-streaming)：申请或导入 TLS 证书，绑定自定义域名。
+- [配置主备双推](./build/enable-dual-stream-ha)：建立主、备连接并选择切换策略。
+- [配置自适应转码](./build/enable-adaptive-transcoding)：按源流属性决定是否执行转码。
+- [配置超级画质](./build/super-quality)：设置 Super Quality 开关和增强强度。
+- [更新记录](./reference/release-notes)：查看功能版本及相关配置变更。
 
 ## 产品特性
 

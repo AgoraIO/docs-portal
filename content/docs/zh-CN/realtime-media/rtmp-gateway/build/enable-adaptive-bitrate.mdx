@@ -124,6 +124,14 @@ await client.setRemoteVideoStreamType(remoteUid, 7); // HIGH_STREAM_LAYER4
 
 `RemoteStreamType` 控制手动选层；`RemoteStreamFallbackType` 控制回退策略，不能混用两者的数值。
 
+### Web 默认订阅类型
+
+需要为所有远端用户设置默认视频层时，调用 `setRemoteDefaultVideoStreamType`，参数同样使用上表中的 `RemoteStreamType` 数值。为单个用户手动选层时，使用 `setRemoteVideoStreamType`。
+
+```javascript
+await client.setRemoteDefaultVideoStreamType(0); // HIGH_STREAM
+```
+
 ### Native SDK
 
 | 用途 | API | 说明 |
@@ -134,8 +142,35 @@ await client.setRemoteVideoStreamType(remoteUid, 7); // HIGH_STREAM_LAYER4
 
 具体签名以所用平台的 API 参考为准，例如 Android 的[订阅接口](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengine_setremotevideostreamtype)和[回退策略](/zh-CN/api-reference/rtc/android/network#api_irtcengine_setremotesubscribefallbackoption)。
 
+## 规划 Layer ID
+
+可将 Layer ID 与固定分辨率档位关联，使后续调整输出层时保持订阅侧映射稳定。以下为建议约定，不是固定的编码能力限制：
+
+| Layer ID | 建议分辨率 |
+| --- | --- |
+| `1` | 3840 × 2160 |
+| `2` | 2560 × 1440 |
+| `3` | 1920 × 1080 |
+| `4` | 1280 × 720 |
+| `5` | 960 × 540 |
+| `6` | 854 × 480 |
+| `7` | 640 × 360 |
+
+按源流分辨率和实际目标参数选择不超过 5 个层。使用条件转码时，参见[配置自适应转码](./enable-adaptive-transcoding)。
+
 ## 验证配置
 
 1. 接收 [`live_stream_connected`](../reference/ncs-events#1-live_stream_connected) 事件，核对 `transcoding.video.simulcastStreamLayers` 中的层配置。
 2. 在观众端手动订阅模板中的一个层，确认画面可以播放，并核对其分辨率。
 3. 在测试环境模拟弱网及网络恢复，观察是否在发布端可用层之间切换。若允许纯音频回退，也需验证回退和恢复行为。
+
+观众端可监听 `network-quality` 事件，辅助判断手动选层时的网络状态：
+
+```javascript
+client.on("network-quality", (quality) => {
+  console.log("uplink", quality.uplinkNetworkQuality);
+  console.log("downlink", quality.downlinkNetworkQuality);
+});
+```
+
+同时核对网关的层配置与观众端实际接收的分辨率、帧率和码率；选层调用成功不能单独证明已收到目标质量的视频。

@@ -41,6 +41,8 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 你可以通过调用[创建推流码 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-streaming-key) 创建并获取推流码。
 
+跨区域接入时，可使用[全球推流码](../build/global-streaming-keys)。自定义 RTMPS 域名与证书的管理方式见[配置 RTMPS 域名与证书](../build/rtmps-streaming)。
+
 ### 本地生成推流码
 
 本地推流码有两种格式：推荐使用绑定 App ID 的 `sk001` 格式；不绑定 App ID 的旧格式仅用于兼容已有集成。旧格式能否使用取决于项目配置，接入前请向技术支持确认。生成代码应在服务端运行，避免在客户端暴露 App 证书。
@@ -62,9 +64,18 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 `sk001` 格式使用 AES-128-GCM 加密，并通过附加认证数据绑定 App ID，防止推流码跨项目使用。推流码本身不包含 App ID。
 
-以下示例需要 Node.js 16 或更高版本，无需安装额外依赖。将占位符替换为项目参数，保存为 `app.cjs`，运行 `node app.cjs`。`expiresAfter` 为本次生成的推流码设置有效时长，单位为秒。
+以下示例提供 Node.js 和 Python 两种实现。将占位符替换为项目参数，`expiresAfter` 为有效时长，单位为秒。
 
-```javascript
+- Node.js：使用 16 或更高版本，无额外依赖。保存为 `app.cjs` 后运行 `node app.cjs`。
+- Python：使用 3.10 或更高版本，安装 `cryptography`：
+
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install cryptography
+  ```
+
+```javascript tab="Node.js" tabGroup="stream-key-language"
 const crypto = require("crypto");
 
 const PREFIX = "sk001";
@@ -140,6 +151,87 @@ console.log(generateStreamKey({
   expiresAfter,
   template,
 }));
+```
+
+```python tab="Python" tabGroup="stream-key-language"
+import base64
+import os
+import time
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+PREFIX = "sk001"
+AAD_LABEL = b"MGSK001"
+
+# 替换为你的项目参数
+app_id = "<your_app_id>"  # 声网项目的 App ID
+app_certificate = "<your_app_certificate>"  # 对应的 App 证书
+channel_name = "<your_channel_name>"  # 声网频道名称
+uid = "<your_host_uid>"  # 主播用户 ID
+expires_after = 86400  # 有效时长，单位为秒
+# template = "<your_template_id>"  # 可选的流配置模板
+template = ""
+
+
+# 将非负整数编码为无符号变长整数
+def encode_uvarint(value: int) -> bytes:
+    result = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if value:
+            byte |= 0x80
+        result.append(byte)
+        if not value:
+            return bytes(result)
+
+
+# 使用字节长度和 UTF-8 内容编码字符串
+def encode_field(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    if len(raw) > 255:
+        raise ValueError("field is too long")
+    return encode_uvarint(len(raw)) + raw
+
+
+def generate_stream_key(
+    app_id: str,
+    app_certificate: str,
+    channel_name: str,
+    uid: str,
+    expires_after: int,
+    template: str = "",
+) -> str:
+    certificate = bytes.fromhex(app_certificate)
+    expires_at = int(time.time()) + int(expires_after)
+
+    # 明文包含到期时间和推流参数
+    plaintext = (
+        encode_uvarint(expires_at)
+        + encode_field(channel_name)
+        + encode_field(uid)
+        + encode_field(template)
+    )
+
+    nonce = os.urandom(12)
+
+    # 通过附加认证数据绑定 App ID，推流码中不存储 App ID
+    aad = AAD_LABEL + bytes.fromhex(app_id.lower())
+    encrypted = AESGCM(certificate).encrypt(nonce, plaintext, aad)
+
+    # 使用无填充的 Base64url 编码
+    payload = nonce + encrypted
+    return PREFIX + base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
+
+
+print(generate_stream_key(
+    app_id=app_id,
+    app_certificate=app_certificate,
+    channel_name=channel_name,
+    uid=uid,
+    expires_after=expires_after,
+    template=template,
+))
 ```
 
 生成结果以 `sk001` 开头，可填入 OBS 的推流码字段。推流时仍需使用已为该项目绑定的域名。
