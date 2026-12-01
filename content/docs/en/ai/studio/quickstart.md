@@ -17,18 +17,18 @@ To create your first agent:
 2. Select your project from the dropdown at the top of the page. The agent uses this project's credentials to connect to Agora. Agora bills the usage to this project.
 3. In the navigation sidebar, select **Agents**.
 
-    ![List of agents](/temp/agent-studio-default/agent-list.png)
+    ![List of agents](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-list.png)
 
 4. Select **Create Agent**.
 5. In **Agent**, enter a name for your agent.
 6. Under **Choose a template**, select the **Blank Template**.
 7. Select **Create Agent**.
 
-    <img alt="Create Agent dialog" src="/temp/agent-studio-default/create-agent.png" width="400" />
+    <img alt="Create Agent dialog" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/create-agent.png" width="400" />
 
     The agent editor opens with a system prompt and pre-configured model settings.
 
-    ![Agent editor Prompt tab](/temp/agent-studio-default/agent-editor-prompt.png)
+    ![Agent editor Prompt tab](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-prompt.png)
 
 ## Configure your agent
 
@@ -48,7 +48,7 @@ Models determine which ASR, LLM, and TTS services your agent uses to process spe
 
 1. Select the **Models** tab.
 
-    ![](/temp/agent-studio-default/agent-editor-models.png)
+    ![Agent editor Models tab](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-models.png)
 
 2. Review the pre-selected models for **Automatic Speech Recognition (ASR)**, **Large Language Model (LLM)**, and **Text-to-Speech (TTS)**. Use the default values to create your first agent.
 
