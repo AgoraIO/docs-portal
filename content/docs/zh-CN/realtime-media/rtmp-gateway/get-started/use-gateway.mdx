@@ -18,15 +18,17 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 ## 获取服务器域名
 
-在服务器一栏填写推流域名，格式为 `{推流域名}/live`。可以使用声网统一域名，也可以绑定自己的域名。
+在服务器一栏填写推流域名，格式为 `rtmp://{推流域名}/live`。可以使用声网统一域名，也可以绑定自己的域名。
 
-- 如果使用声网的域名，则需要填入 `rtls-ingress-prod-{region}.agoramdn.com/live`，其中的 `{region}` 字段需要根据实际区域填写，支持的区域如下：
+- 如果使用声网的域名，则需要填入 `rtmp://rtls-ingress-prod-{region}.agoramdn.com/live`，其中的 `{region}` 字段需要根据实际区域填写，支持的区域如下：
     - `cn`：中国大陆
     - `ap`：除中国大陆以外的亚洲区域
     - `na`：北美
     - `eu`：欧洲
 
 - 如果使用自己的域名，请[联系声网技术支持](https://ticket.shengwang.cn)进行配置，配置成功后方可使用。
+
+主域名连接失败时，可按[推流服务器域名切换](../build/rtmp-domain-switch)使用同区域的备用入口重试。
 
 ## 获取推流码
 
@@ -41,7 +43,7 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 ### 本地生成推流码
 
-本节介绍如何在本地生成推流码。
+本地推流码有两种格式：推荐使用绑定 App ID 的 `sk001` 格式；不绑定 App ID 的旧格式仅用于兼容已有集成。旧格式能否使用取决于项目配置，接入前请向技术支持确认。生成代码应在服务端运行，避免在客户端暴露 App 证书。
 
 :::warning[注意]
 开始前请确保已[联系技术支持](https://ticket.shengwang.cn)成功绑定用户域名。
@@ -56,10 +58,98 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 - 推流码的有效时长 `expiresAfter`（秒）。
 - （可选）关联的流配置模板 `template`，详见[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
-以下的 Node.js 示例代码，演示了如何本地生成推流码：
+#### 绑定 App ID 的推流码（推荐）
+
+`sk001` 格式使用 AES-128-GCM 加密，并通过附加认证数据绑定 App ID，防止推流码跨项目使用。推流码本身不包含 App ID。
+
+以下示例需要 Node.js 16 或更高版本，无需安装额外依赖。将占位符替换为项目参数，保存为 `app.cjs`，运行 `node app.cjs`。`expiresAfter` 为本次生成的推流码设置有效时长，单位为秒。
+
+```javascript
+const crypto = require("crypto");
+
+const PREFIX = "sk001";
+const AAD_LABEL = Buffer.from("MGSK001", "ascii");
+
+// 替换为你的项目参数
+const appId = "<your_app_id>"; // 声网项目的 App ID
+const appCertificate = "<your_app_certificate>"; // 该项目的 App 证书
+const channelName = "<your_channel_name>"; // 声网频道名称
+const uid = "<your_host_uid>"; // 频道内主播的 UID
+const expiresAfter = 86400; // 有效时长，单位为秒
+// const template = "<your_template_id>"; // 可选的流配置模板
+const template = "";
+
+// 将非负整数编码为无符号变长整数
+function encodeUvarint(value) {
+  let remaining = BigInt(value);
+  const bytes = [];
+  do {
+    let byte = Number(remaining & 0x7fn);
+    remaining >>= 7n;
+    if (remaining !== 0n) byte |= 0x80;
+    bytes.push(byte);
+  } while (remaining !== 0n);
+  return Buffer.from(bytes);
+}
+
+// 使用字节长度和 UTF-8 内容编码字符串
+function encodeField(value) {
+  const bytes = Buffer.from(value, "utf8");
+  if (bytes.length > 255) throw new Error("field is too long");
+  return Buffer.concat([encodeUvarint(bytes.length), bytes]);
+}
+
+function generateStreamKey({
+  appId,
+  appCertificate,
+  channelName,
+  uid,
+  expiresAfter,
+  template = "",
+}) {
+  const certificate = Buffer.from(appCertificate, "hex");
+  const expiresAt = Math.floor(Date.now() / 1000) + Number(expiresAfter);
+
+  // 明文包含到期时间和推流参数
+  const plaintext = Buffer.concat([
+    encodeUvarint(expiresAt),
+    encodeField(channelName),
+    encodeField(uid),
+    encodeField(template),
+  ]);
+
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-128-gcm", certificate, nonce);
+
+  // 通过附加认证数据绑定 App ID，推流码中不存储 App ID
+  const aad = Buffer.concat([AAD_LABEL, Buffer.from(appId, "hex")]);
+  cipher.setAAD(aad);
+
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const payload = Buffer.concat([nonce, ciphertext, cipher.getAuthTag()]);
+
+  // 使用无填充的 Base64url 编码
+  return PREFIX + payload.toString("base64url");
+}
+
+console.log(generateStreamKey({
+  appId,
+  appCertificate,
+  channelName,
+  uid,
+  expiresAfter,
+  template,
+}));
+```
+
+生成结果以 `sk001` 开头，可填入 OBS 的推流码字段。推流时仍需使用已为该项目绑定的域名。
+
+#### 不绑定 App ID 的推流码（兼容旧集成）
+
+以下 AES-CTR + MsgPack 示例仅在项目允许旧格式时使用。新集成优先使用上述 `sk001` 格式。
 
 :::warning[注意]
-以下示例代码依赖 `msgpack-lite` 模块。如果你还没有安装，可在项目根目录执行 `npm install msgpack-lite`，然后运行 `node app.js`。
+以下示例代码依赖 `msgpack-lite` 模块。如果你还没有安装，可在项目根目录执行 `npm install msgpack-lite`，将代码保存为 `legacy.cjs`，然后运行 `node legacy.cjs`。
 :::
 
 ```javascript
@@ -67,15 +157,15 @@ const crypto = require('crypto');
 const msgpack = require('msgpack-lite');
  
 // 你的声网项目的 App ID 对应的 App 证书
-appcert = ""
+const appcert = "<your_app_certificate>";
 // 声网频道名称
-channel = "";
+const channel = "<your_channel_name>";
 // 声网频道内的主播 uid
-uid = "";
+const uid = "<your_host_uid>";
 // 推流码的有效时长（秒）
-expiresAfter = 86400;
+const expiresAfter = 86400;
 // 关联的流配置模板，如果不确定有什么用，请保持注释状态
-// templateId = "720p";
+// const templateId = "720p";
  
 const expiresAt = Math.floor(Date.now() / 1000) + expiresAfter;
  
@@ -110,25 +200,29 @@ console.log(`streamkey is ${streamkey}`);
 
 ## 与 Web 端互通推荐配置
 
-在和 Web 端互通的场景中，默认不开启转码的情况下，为保证 Web 端观众有最好的体验，请确保推流软件使用如下编码参数：
+在和 Web 端互通且未开启视频转码的场景中，建议使用以下 OBS x264 编码参数：
 
 - 关键帧间隔（GOP）：`2s`
-- 视频配置（Profile）：`baseline`
-- x264 选项：`threads=4`
+- 码率控制（Rate Control）：`CBR`
+- 视频配置（Profile）：`high`
+- x264 选项：`bframes=0`，显式关闭 B 帧；仅将 Profile 设为 `high` 不会关闭 B 帧。
+- 低延迟场景下，调优（Tune）需要选择 `zerolatency`，以减少编码延迟。
 - 帧率（FPS）：1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60（如无必要，配置 30 即可）。
 
 以 OBS 推流软件为例，请按照下图进行配置：
 
-1. 在**设置** > **输出** > **直播**页面，配置视频 Profile、关键帧间隔和 x264 选项。
+1. 在**设置** > **输出** > **直播**页面，将输出模式设为**高级**，选择 **x264** 编码器，再按上述推荐值配置。
 
-![OBS 输出设置示意图](https://web-cdn.agora.io/doc-cms/uploads/1725420793319-obs-thread4.png)
+   ![OBS x264 配置：CBR、2 秒关键帧间隔、high、zerolatency 和 bframes=0](https://assets-docs.agora.io/images/media-gateway/obs-x264-20261123.png)
 
 2. 在**设置** > **视频**页面，配置常用帧率。
 
-![OBS 视频帧率设置示意图](https://web-cdn.agora.io/docs-portal/img/rtmp-gateway/obs-2.png)
+   ![OBS 视频帧率设置示意图](https://web-cdn.agora.io/docs-portal/img/rtmp-gateway/obs-2.png)
 
 ## 下一步
 
 完成配置后，你就可以将 RTMP 或 SRT 协议的流推到声网频道中，这些流会以主播的身份被发布到对应的频道内。
 
-默认情况下，RTMP 网关收到推送过来的流后，不会对其中的视频流做转码处理，而是直接发布到声网频道内。如果你希望网关对流做转码处理，可以使用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template) 来实现相关功能。
+为兼容 WebRTC 观众端播放，通过 RTMP、RTMPS 或 SRT 推流时，默认视频不转码，音频转码；通过 WHIP 推流时，输入音频已采用 Opus 编码，默认音频和视频均不转码。
+
+如果你希望自定义转码参数，可以使用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template) 来实现相关功能。
