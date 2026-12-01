@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { isNotFound } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 import { zhCNSdkDownloadPlatforms } from '../components/docs-overview/sdk-downloads-data.zh-cn';
 import {
@@ -21,6 +20,11 @@ import { isPublicCnSearchUrl } from './search/cn-search-urls.mjs';
 import { getLLMText, source } from './source.server';
 
 const retiredPaths = [
+  '/zh-CN/solutions/one-to-one-live/rtm',
+  '/zh-CN/solutions/one-to-one-live/rtm/get-started/run-example',
+  '/zh-CN/solutions/one-to-one-live/rtm/build/implement-core-features/showroom-to-one-to-one',
+  '/zh-CN/solutions/one-to-one-live/custom-signaling',
+  '/zh-CN/solutions/one-to-one-live/custom-signaling/build/customize-and-extend/implement-custom-signaling',
   '/zh-CN/realtime-media/rtsa/reference/sunset',
   '/zh-CN/realtime-media/fusion-cdn',
   '/zh-CN/realtime-media/fusion-cdn/build/enable-service',
@@ -189,13 +193,12 @@ describe('retired Chinese product documentation', () => {
     expect(await loadDocsPagePayload(locale, tab, slugSegments)).toBeNull();
     const markdownSegments = [...slugSegments];
     markdownSegments[markdownSegments.length - 1] += '.md';
-    await expect(
-      getPublicDocsMarkdownResponse({
-        locale,
-        tab,
-        slugSegments: markdownSegments,
-      }),
-    ).rejects.toSatisfy(isNotFound);
+    const markdown = await getPublicDocsMarkdownResponse({
+      locale,
+      tab,
+      slugSegments: markdownSegments,
+    });
+    expect(markdown?.status).toBe(404);
   });
 
   it('excludes retired content from source, navigation, API catalog and prerendering', () => {

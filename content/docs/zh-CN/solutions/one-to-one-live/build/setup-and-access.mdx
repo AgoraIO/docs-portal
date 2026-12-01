@@ -1,0 +1,88 @@
+---
+title: 接入准备
+description: 准备 1v1 私密房所需的声网 IM、RTC、用户凭证、标识映射与业务服务端。
+---
+
+开始前，先选择 [CallKit 或 IM 消息 + RTC](/zh-CN/solutions/one-to-one-live#接入方式对比)，再准备对应的 SDK、凭证和业务接口。两种方式均使用声网 IM 传递呼叫信令。
+
+## 准备项目与测试用户
+
+1. 在[声网控制台](https://console.shengwang.cn)创建项目并启用即时通讯 IM，记录 App ID 和项目数据中心。操作步骤见[开通 IM](https://im.shengwang.cn/docs/product/enable_im.html)。
+2. 准备音视频所用的 RTC 项目与凭证。本文示例使用同一声网项目的 IM 与 RTC；如使用 CallKit 自定义 RTC 凭证，按各平台 Provider 文档配置实际 RTC App ID。
+3. 注册两个不同的 IM 用户，分别在主叫和被叫客户端登录。业务账号与 IM userId 建立稳定映射，不能仅用昵称识别用户。
+4. 配置设备的麦克风、摄像头和通知权限。Web 生产环境使用 HTTPS；本地调试可使用 localhost。
+5. 按[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)准备推送证书、厂商通道和设备 Token。
+
+## 区分三类 Token
+
+| 凭证 | 使用方 | 用途 |
+| --- | --- | --- |
+| IM User Token | 当前用户的客户端 | 登录 IM、收发消息和呼叫信令。 |
+| IM App Token | 业务服务端 | 调用 IM REST API，例如注册用户和查询账号。 |
+| RTC Token | 当前通话参与者的客户端或 CallKit | 加入 RTC 频道和续期，必须与实际 RTC 项目、UID 及频道授权范围匹配。 |
+
+App Certificate 和 IM App Token 只保存在服务端。客户端只领取自己的 IM User Token 和当前通话所需的 RTC 凭证，不通过 IM 邀请发送对端 RTC Token。
+
+使用 `ChatTokenBuilder2` 在业务服务端签发 IM Token，示意如下：
+
+```java
+ChatTokenBuilder2 builder = new ChatTokenBuilder2();
+String userToken = builder.buildUserToken(
+    appId, appCertificate, imUserId, 3600
+);
+String appToken = builder.buildAppToken(appId, appCertificate, 3600);
+// 只将 userToken 返回给已通过身份校验的该用户。
+```
+
+用户注册、数据中心 REST 地址、Token 有效期和刷新方式以 [IM Token 鉴权](https://im.shengwang.cn/docs/document/server-side/token_authentication.html)及 [IM REST API 概览](https://im.shengwang.cn/docs/document/server-side/overview.html)为准。
+
+## 选择 RTC 凭证方式
+
+CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
+
+| 平台 | 自定义凭证接入 | 需要注意 |
+| --- | --- | --- |
+| Android | `RTCConfigProvider` | 非空 `channelName` 需要匹配的频道 Token；两个异步方法都必须调用回调，避免流程挂起。 |
+| iOS | `CallTokenProvider` | 当前 `channelName` 固定为 `nil`，按官方说明提供应用级 Token。不能直接套用 Android 的频道级签发方式。 |
+| Web | `CallKitRTCProvider` | 返回 `appId`、`rtcToken`、`rtcUid`；返回值不含过期时间，续期需结合 RTC 回调与业务接口实现。 |
+
+Provider 的返回约束与失败行为见 [Android](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)、[iOS](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)、[Web](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)官方文档。
+
+使用自定义 IM 信令时，由业务服务端分配 `callId`、频道和每位参与者的 RTC UID，并按频道及各自 UID 签发 Token。IM userId 与 RTC UID 是不同标识；服务端保存映射，客户端不要自行猜测或转换。
+
+## 准备业务服务端
+
+共同职责包括业务登录校验、关系与黑名单校验、频次限制、通话记录及凭证管理。自定义 IM 信令还需要呼叫状态、忙碌锁、超时回收与多端接听裁决。
+
+以下路径是业务接口示例，需要自行实现，并非声网 REST API：
+
+| 业务接口示例 | 用途 | 响应或约束 |
+| --- | --- | --- |
+| `POST /api/im/token` | 为已登录用户领取 IM 凭证 | 返回该用户的 `appId`、`userId`、`token`，不接受客户端冒领其他 userId。 |
+| `POST /api/rtc/token` | CallKit Provider 领取当前用户 RTC 凭证 | 校验用户与呼叫上下文；按平台返回需要的 Token、UID 和有效期信息。 |
+| `POST /api/rtc/user-ids` | 通过 RTC UID 查询 IM 用户 | 仅返回当前业务允许查询的用户映射。 |
+
+自定义呼叫所需的 create、accept、状态查询、heartbeat、renew 和 end 接口见[使用 IM 消息与 RTC 实现通话](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling#业务接口约定)。
+
+## 建立单聊消息链路
+
+在接入呼叫前，先验证两个用户的 IM 登录和消息收发。以下为 Web SDK 的消息片段；`WebIM`、`userId` 和 `token` 分别来自已导入的 SDK 与业务登录结果。
+
+```javascript
+const conn = new WebIM.connection({ appId: imAppId });
+// 注册消息监听后再登录，避免遗漏登录期间投递的消息。
+conn.addEventHandler('chat', {
+  onTextMessage: (message) => renderChatMessage(message),
+});
+await conn.open({ user: userId, accessToken: token });
+await conn.send(WebIM.message.create({
+  type: 'txt',
+  chatType: 'singleChat',
+  to: peerUserId,
+  msg: '你好，可以视频聊聊吗？',
+}));
+```
+
+消息接收、已读、漫游和黑名单沿用 IM 的能力，按业务需要接入即可。客户端使用官方真实类名，例如 Android 的 `EMClient` 和 HarmonyOS 的 `ChatClient`；不要因方案名称调整而修改 SDK 类名或包名。
+
+完成后，继续[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)，或直接集成[自定义 IM 呼叫流程](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。

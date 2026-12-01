@@ -1,0 +1,128 @@
+---
+title: 跑通第一通视频通话
+description: 使用声网 IM CallKit，在两个客户端登录不同用户并完成一对一视频呼叫、接听和挂断。
+---
+
+本文使用推荐的 CallKit 方式验证一对一视频通话。准备两个客户端，分别以用户 A 和用户 B 登录；不要用同一个账号充当主被叫。
+
+## 1. 准备账号和设备
+
+完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，获取两个用户各自的 IM User Token。先在两个客户端保持前台在线，授予麦克风和摄像头权限，验证 IM 登录成功。
+
+本次验证使用现有 CallKit 官方示例或集成指南。根据项目需要选择默认 RTC 凭证方式或自定义 Provider，并在两端保持一致的 RTC 项目配置。
+
+## 2. 集成并初始化 CallKit
+
+<PlatformStructured platform="android">
+
+按 [Android CallKit 快速开始](https://im.shengwang.cn/docs/callkit/android/quickstart.html)导入 SDK 与 CallKit 模块，复用其 Gradle 和权限配置。IM 初始化后设置自定义 Provider（如使用），再初始化 CallKit。
+
+```kotlin
+val options = EMOptions().apply {
+    appId = imAppId
+    autoLogin = false
+}
+EMClient.getInstance().init(applicationContext, options)
+// 使用自定义 RTC 凭证时，在此设置 CallKitClient.rtcConfigProvider。
+CallKitClient.init(this, CallKitConfig())
+// 调用 loginWithToken(userId, userToken, callback)，等待登录成功后再呼叫。
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+按 [iOS CallKit 快速开始](https://im.shengwang.cn/docs/callkit/ios/quickstart.html)通过 SPM 集成 EaseCallUIKit，配置麦克风和摄像头权限。初始化 IM 后配置 CallKit，再使用 IM User Token 登录。
+
+```swift
+// 先按 IM 官方指南初始化 EMClient。
+CallKitManager.shared.setup(CallKitConfig())
+// 自定义 RTC 凭证时，改用 setup(config, tokenProvider: provider)。
+// 调用 IM 的 login(withUsername:token:completion:) 并等待成功。
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+按 [Web 集成 CallKit](https://im.shengwang.cn/docs/callkit/web/integration.html)导入 React 组件与样式。将组件放在 UIKit `Provider` 下，复用其创建的 IM 客户端。
+
+```tsx
+import React from 'react';
+import { CallKit, Provider, RootContext } from 'easemob-chat-uikit';
+import type { CallKitRef } from 'easemob-chat-uikit';
+import 'easemob-chat-uikit/style.css';
+
+function CallLayer({ peerUserId }: { peerUserId: string }) {
+  const { client } = React.useContext(RootContext);
+  const callRef = React.useRef<CallKitRef>(null);
+  return <>
+    <CallKit ref={callRef} chatClient={client} />
+    <button onClick={() => callRef.current?.startSingleCall({
+      to: peerUserId, callType: 'video', msg: '邀请你视频通话',
+    })}>视频呼叫</button>
+  </>;
+}
+
+// imAppId、userId、userToken 和 peerUserId 来自业务配置与登录结果。
+// 确认 Provider 的 IM 登录完成后，才启用呼叫按钮。
+<Provider initConfig={{ appId: imAppId, userId, token: userToken }}>
+  <CallLayer peerUserId={peerUserId} />
+</Provider>
+```
+
+首次联调时让两个页面都保持打开。页面关闭后的来电提醒按[离线来电的平台说明](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)设计。
+
+</PlatformStructured>
+
+## 3. 发起呼叫
+
+A 端将 B 的 IM userId 作为目标发起视频呼叫；B 端保持 CallKit 可接收来电。以下代码在 IM 登录成功且 CallKit 已准备好后执行：
+
+<PlatformStructured platform="android">
+
+```kotlin
+CallKitClient.startSingleCall(CallType.SINGLE_VIDEO_CALL, peerUserId, null)
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+```swift
+CallKitManager.shared.call(with: peerUserId, type: .singleVideo)
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+```tsx
+await callRef.current?.startSingleCall({
+  to: peerUserId, callType: 'video', msg: '邀请你视频通话',
+});
+```
+
+</PlatformStructured>
+
+## 4. 接听并验证媒体
+
+B 端在 CallKit 来电界面点击接听。组件管理接听信令和 RTC 入会，业务层无需再发送 `call_accept` 或调用 RTC `joinChannel`。
+
+检查两端均能听到对方声音，并能看到远端视频。被叫出现来电页、用户点击接听、RTC 本端入会分别属于不同阶段；这些事件本身不保证远端媒体已经可用。
+
+## 5. 挂断并验证结束结果
+
+任一端通过 CallKit 界面挂断，检查双方通话页关闭、摄像头和麦克风释放，结束回调写入[通话记录](/zh-CN/solutions/one-to-one-live/build/call-records)。再拨打一通，确认无残留采集和重复监听。
+
+## 常见问题
+
+| 现象 | 检查内容 |
+| --- | --- |
+| IM 登录失败 | Token 所属项目、userId、有效期和账号状态是否正确。 |
+| B 端没有来电 | B 是否已完成 IM 登录和组件初始化；目标是否为 B 的 IM userId。 |
+| 能振铃但无法进入通话 | RTC App ID、Token、UID 是否匹配；自定义 Provider 是否完成回调并返回有效凭证。 |
+| iOS 自定义 Provider 入会失败 | 是否按当前官方要求签发应用级 Token，而非直接复用其他端的频道级 Token。 |
+| 已入会但无画面或声音 | 检查采集权限、设备、发布 / 订阅状态和浏览器自动播放限制。 |
+
+跑通后，继续[集成 CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)与[离线来电配置](/zh-CN/solutions/one-to-one-live/build/offline-calls)。

@@ -10,6 +10,10 @@ export const retiredCnProductIds = [
 ];
 
 export const retiredCnDocDirectories = [
+  // Retire the former recommendations without deleting their source or APIs.
+  // The RTM showroom-to-1v1 source remains available for a separate decision.
+  'zh-CN/solutions/one-to-one-live/rtm',
+  'zh-CN/solutions/one-to-one-live/custom-signaling',
   'zh-CN/realtime-media/rtsa/overview/sunset',
   'zh-CN/api-reference/rtsa/java',
   'zh-CN/api-reference/api-ref/rtsa/java',
@@ -53,6 +57,7 @@ export const retiredCnDocPaths = [
 // Old Shengwang namespaces stay retired even when their migration mapping
 // points to a shared introduction page (for example MCP or Skills).
 const retiredCnLegacyDirectories = [
+  'doc/one-to-one-live',
   'doc/rtsa/java',
   'api-ref/rtsa/java',
   'doc/fusion-cdn',

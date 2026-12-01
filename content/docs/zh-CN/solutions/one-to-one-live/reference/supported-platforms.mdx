@@ -1,0 +1,28 @@
+---
+title: 平台支持
+description: 了解 CallKit 和 IM 消息 + RTC 两种 1v1 私密房接入方式的平台与运行环境。
+---
+
+| 平台 | CallKit | IM 消息 + RTC |
+| --- | --- | --- |
+| Android | 支持，默认推荐 | 支持 |
+| iOS | 支持，默认推荐 | 支持 |
+| Web | 支持，使用 React 组件 | 支持 |
+| HarmonyOS | 本方案不提供此接入方式 | 支持 |
+
+两种方式均包含离线推送（离线来电）。实际通知、后台和锁屏行为按[各平台推送能力](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)接入，不能将移动端的后台唤起能力直接套用于已关闭的 Web 页面。
+
+## 环境与版本
+
+| 平台 | 准备内容 | 版本选择 |
+| --- | --- | --- |
+| Android | Android Studio、JDK、麦克风 / 摄像头 / 通知权限 | 按 CallKit 所选发布版本的 Gradle 配置匹配 IM、RTC 与构建工具。 |
+| iOS | Xcode、麦克风 / 摄像头权限、需要推送时的证书与后台配置 | 推荐按官方指南使用 SPM，确认所选 tag 包含 `Package.swift`，避免重复安装 IM / RTC。 |
+| Web | React 工程、现代浏览器、HTTPS 或 localhost | 使用支持 CallKit 与相应 Provider 的 UIKit 发布版本，并锁定依赖。 |
+| HarmonyOS | DevEco Studio、适配 SDK 的系统 / API 版本、真机权限与推送配置 | 按 IM 与 RTC HarmonyOS SDK 的导入指南锁定 HAR 及工程配置。 |
+
+依赖要求随组件版本变化。参见[官方接入与示例入口](/zh-CN/solutions/one-to-one-live/reference/resources)，不要把不同端的 SDK 版本号当作同一套版本要求。
+
+## 跨端互通
+
+需要通话的两端必须使用兼容的呼叫协议、相同的 RTC 项目与频道，并使用各自 UID 对应的凭证。CallKit 与业务自定义 IM 信令均使用 IM 传输，但内部协议不因此自动兼容。包含 HarmonyOS 的业务可统一设计四端自定义呼叫协议，并验证各端组合。

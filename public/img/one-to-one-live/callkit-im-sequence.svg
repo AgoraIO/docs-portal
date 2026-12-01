@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1270 1530" role="img" aria-labelledby="title desc">
+<title id="title">CallKit：IM 信令与 RTC 通话</title>
+<desc id="desc">蓝：组件内的 IM 信令　绿：业务凭证与记录　紫：RTC。呼叫流程由 CallKit 管理。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="context-stroke"/></marker></defs>
+<rect width="1270" height="1530" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#17253d">
+<text x="30" y="38" font-size="25" font-weight="700">CallKit：IM 信令与 RTC 通话</text>
+<text x="30" y="70" font-size="17" fill="#52627c">蓝：组件内的 IM 信令　绿：业务凭证与记录　紫：RTC。呼叫流程由 CallKit 管理。</text>
+<rect x="12" y="92" width="206" height="52" rx="8" fill="#edf4ff" stroke="#b5cbee"/>
+<text x="115" y="125" text-anchor="middle" font-size="21" font-weight="600">主叫应用</text>
+<line x1="115" y1="144" x2="115" y2="1498" stroke="#c8d4e4" stroke-dasharray="6 6"/>
+<rect x="272" y="92" width="206" height="52" rx="8" fill="#edf4ff" stroke="#b5cbee"/>
+<text x="375" y="125" text-anchor="middle" font-size="21" font-weight="600">业务服务端</text>
+<line x1="375" y1="144" x2="375" y2="1498" stroke="#c8d4e4" stroke-dasharray="6 6"/>
+<rect x="532" y="92" width="206" height="52" rx="8" fill="#edf4ff" stroke="#b5cbee"/>
+<text x="635" y="125" text-anchor="middle" font-size="21" font-weight="600">声网 IM</text>
+<line x1="635" y1="144" x2="635" y2="1498" stroke="#c8d4e4" stroke-dasharray="6 6"/>
+<rect x="792" y="92" width="206" height="52" rx="8" fill="#edf4ff" stroke="#b5cbee"/>
+<text x="895" y="125" text-anchor="middle" font-size="21" font-weight="600">被叫应用</text>
+<line x1="895" y1="144" x2="895" y2="1498" stroke="#c8d4e4" stroke-dasharray="6 6"/>
+<rect x="1052" y="92" width="206" height="52" rx="8" fill="#edf4ff" stroke="#b5cbee"/>
+<text x="1155" y="125" text-anchor="middle" font-size="21" font-weight="600">声网 RTC</text>
+<line x1="1155" y1="144" x2="1155" y2="1498" stroke="#c8d4e4" stroke-dasharray="6 6"/>
+<rect x="22" y="163" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
+<text x="40" y="190" font-size="18">前置：双方初始化 IM / CallKit 并登录；配置默认凭证方式或 Provider</text>
+<text x="245.0" y="241" text-anchor="middle" font-size="17" fill="#00896f">业务鉴权、关系与频次校验</text>
+<line x1="115" y1="251" x2="375" y2="251" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="22" y="295" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
+<text x="40" y="322" font-size="18">主叫调用 CallKit 呼叫入口；组件按需获取 RTC 凭证</text>
+<text x="375.0" y="373" text-anchor="middle" font-size="17" fill="#176ac5">CallKit 发出邀请</text>
+<line x1="115" y1="383" x2="635" y2="383" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="765.0" y="439" text-anchor="middle" font-size="17" fill="#176ac5">投递邀请；在线来电 / 配置好的离线推送</text>
+<line x1="635" y1="449" x2="895" y2="449" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="22" y="493" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
+<text x="40" y="520" font-size="18">被叫通过组件接听；组件按需获取被叫凭证</text>
+<text x="245.0" y="571" text-anchor="middle" font-size="17" fill="#00896f">自定义 Provider：按实际平台领取本端凭证</text>
+<line x1="115" y1="581" x2="375" y2="581" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="635.0" y="637" text-anchor="middle" font-size="17" fill="#00896f">自定义 Provider：按实际平台领取本端凭证</text>
+<line x1="895" y1="647" x2="375" y2="647" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="22" y="691" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
+<text x="40" y="718" font-size="18">iOS 当前为应用级 Token；Android / Web 按实际频道与 UID 获取凭证</text>
+<text x="635.0" y="769" text-anchor="middle" font-size="17" fill="#7653b6">组件加入同一频道、发布与订阅媒体</text>
+<line x1="115" y1="779" x2="1155" y2="779" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1025.0" y="835" text-anchor="middle" font-size="17" fill="#7653b6">组件加入同一频道、发布与订阅媒体</text>
+<line x1="895" y1="845" x2="1155" y2="845" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="635.0" y="901" text-anchor="middle" font-size="17" fill="#7653b6">远端媒体就绪事件</text>
+<line x1="1155" y1="911" x2="115" y2="911" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1025.0" y="967" text-anchor="middle" font-size="17" fill="#7653b6">远端媒体就绪事件</text>
+<line x1="1155" y1="977" x2="895" y2="977" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="22" y="1021" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
+<text x="40" y="1048" font-size="18">续期按平台 Provider / RTC 回调处理；Web 不按 expiration 自动续期</text>
+<text x="375.0" y="1099" text-anchor="middle" font-size="17" fill="#176ac5">用户挂断：组件发送结束信令</text>
+<line x1="115" y1="1109" x2="635" y2="1109" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="765.0" y="1165" text-anchor="middle" font-size="17" fill="#176ac5">组件处理结束</text>
+<line x1="635" y1="1175" x2="895" y2="1175" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="635.0" y="1231" text-anchor="middle" font-size="17" fill="#7653b6">组件离会、释放媒体资源</text>
+<line x1="115" y1="1241" x2="1155" y2="1241" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="1025.0" y="1297" text-anchor="middle" font-size="17" fill="#7653b6">组件离会、释放媒体资源</text>
+<line x1="895" y1="1307" x2="1155" y2="1307" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="245.0" y="1363" text-anchor="middle" font-size="17" fill="#00896f">结束回调：保存业务通话记录</text>
+<line x1="115" y1="1373" x2="375" y2="1373" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="635.0" y="1429" text-anchor="middle" font-size="17" fill="#00896f">结束回调：保存业务通话记录</text>
+<line x1="895" y1="1439" x2="375" y2="1439" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
+</g>
+</svg>

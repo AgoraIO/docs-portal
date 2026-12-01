@@ -1,0 +1,198 @@
+---
+title: 使用 CallKit 实现通话
+description: 在 Android、iOS、Web 中集成 CallKit，处理 IM 登录、RTC 凭证、呼叫、通话结束和资源生命周期。
+---
+
+CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令、通话状态管理和通话界面。开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)并[跑通双端视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start)。
+
+## 通话流程
+
+![CallKit 基于 IM 传递呼叫信令并管理 RTC 通话的时序](/img/one-to-one-live/callkit-im-sequence.svg)
+
+| 阶段 | CallKit 与业务侧的操作 |
+| --- | --- |
+| 初始化 | 业务侧初始化 IM，按选定方式配置 RTC 凭证和 UID 映射，再初始化 CallKit 并登录 IM。 |
+| 发起 | 业务服务端完成黑名单、权限和频次校验；客户端调用 CallKit 的呼叫入口。 |
+| 邀请 | CallKit 经 IM 投递呼叫信令，接收端组件展示来电页。离线来电走配置好的推送链路。 |
+| 接听 | 用户通过组件接听；CallKit 为各自参与者获取凭证、加入 RTC 频道并处理媒体。 |
+| 通话 | 组件维护通话状态，业务层结合组件回调更新界面和记录。 |
+| 结束 | 组件发送结束信令、离会并释放资源；业务层根据结束回调记录结果。 |
+
+图中按需获取凭证表示组件使用选定的默认方式或 Provider。iOS 自定义 Provider 当前使用应用级 Token，Android / Web 按相应文档处理频道参数。
+
+业务层不要同时运行第二套 IM 呼叫协议，也不要在 CallKit 已管理的通话中重复调用 RTC 入会或离会。需要完全自行管理流程时，选择[IM 消息 + RTC](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+
+## 1. 配置凭证与用户映射
+
+默认方式按对应平台官方集成指南完成配置即可。以下介绍需要由业务服务端签发 RTC 凭证时的 Provider 接入片段，`rtcApi` 为自行实现的业务接口；SDK 导入、业务鉴权和网络错误处理需结合实际工程补齐。
+
+<PlatformStructured platform="android">
+
+### Android
+
+在 `CallKitClient.init` 前配置 `RTCConfigProvider`。其 App ID 为实际 RTC 项目的 App ID，Token 与同一项目、实际 UID 及频道授权范围匹配。
+
+```kotlin
+CallKitClient.rtcConfigProvider = object : RTCConfigProvider {
+    override fun onSyncGetAppId(): String? = rtcAppId
+
+    override fun onAsyncFetchRtcToken(
+        channelName: String?,
+        callback: OnValueSuccess<EMRTCTokenInfo?>
+    ) {
+        rtcApi.fetchToken(channelName).onSuccess { data ->
+            callback(EMRTCTokenInfo(
+                data.rtcToken, data.expireTimeStamp, data.rtcUid
+            ))
+        }.onFailure { callback(null) }
+    }
+
+    override fun onAsyncFetchUserIdByUid(
+        uids: List<Int>,
+        callback: OnValueSuccess<Map<Int, String>?>
+    ) {
+        rtcApi.fetchUserIds(uids)
+            .onSuccess { callback(it) }
+            .onFailure { callback(null) }
+    }
+}
+CallKitClient.init(this, CallKitConfig())
+```
+
+两个异步方法必须在成功和失败路径都完成回调。非空频道需要相匹配的 Token；返回空值的回退规则见 [Android RTC 凭证文档](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+### iOS
+
+通过 `CallTokenProvider` 提供凭证；配置 Provider 后再使用相应初始化流程完成 IM 登录。
+
+```swift
+final class BusinessTokenProvider: CallTokenProvider {
+    let rtcApi: RtcCredentialApi // 业务接口类型，自行实现。
+    let rtcAppId: String
+
+    init(rtcAppId: String, rtcApi: RtcCredentialApi) {
+        self.rtcAppId = rtcAppId
+        self.rtcApi = rtcApi
+    }
+
+    func getAppId() -> String { rtcAppId }
+
+    func getRTCToken(withChannel channelName: String?) async throws -> CallRTCTokenInfo {
+        // 当前 channelName 为 nil，按官方要求提供应用级 Token。
+        let data = try await rtcApi.issueAppLevelTokenForCurrentUser()
+        return CallRTCTokenInfo(
+            uid: data.uid, token: data.token, expiration: data.expiration
+        )
+    }
+
+    func getRelations(rtc uids: [UInt32]) async throws -> [UInt32: String] {
+        try await rtcApi.userIds(for: uids)
+    }
+}
+CallKitManager.shared.setup(CallKitConfig(), tokenProvider: provider)
+```
+
+Provider 的配置和凭证来源切换限制见 [iOS 自定义 RTC 凭证文档](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。同一用户在同一通话中的 UID 保持一致。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+### Web
+
+从 `RootContext` 取得 UIKit `Provider` 创建的 IM 客户端。不要额外创建一个独立 IM 连接传给同一组件。
+
+```tsx
+import type { CallKitRTCProvider } from 'easemob-chat-uikit';
+
+const rtcProvider: CallKitRTCProvider = {
+  async getRTCTokenInfo({ channelName }) {
+    const data = await rtcApi.fetchToken({ channelName });
+    return {
+      appId: data.appId,
+      rtcToken: data.rtcToken,
+      rtcUid: data.rtcUid,
+    };
+  },
+  async getUserIdsWithRTCUids(rtcUids) {
+    return rtcApi.fetchUserIds(rtcUids);
+  },
+};
+
+// 位于 Provider 内；client 来自 React.useContext(RootContext)。
+<CallKit ref={callRef} chatClient={client} rtcProvider={rtcProvider} />
+```
+
+已提供的 Provider 方法失败或返回无效值时，不会自动再尝试对应的 IM SDK 方法；未提供的方法可按默认路径获取数据。约束见 [Web RTC 凭证文档](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
+
+</PlatformStructured>
+
+## 2. 发起与接听
+
+IM 登录成功后，在呼叫入口先完成业务服务端校验，再调用对应平台方法。目标用户使用 IM userId，不能传 RTC UID。
+
+<PlatformStructured platform="android">
+
+```kotlin
+CallKitClient.startSingleCall(CallType.SINGLE_VIDEO_CALL, peerUserId, null)
+// 语音通话：CallType.SINGLE_VOICE_CALL。
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+```swift
+CallKitManager.shared.call(with: peerUserId, type: .singleVideo)
+// 语音通话：.singleAudio。
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+```tsx
+await callRef.current?.startSingleCall({
+  to: peerUserId, callType: 'video', msg: '邀请你视频通话',
+});
+// 语音通话：callType 为 'audio'。
+```
+
+</PlatformStructured>
+
+被叫通过组件界面接听、拒接，组件负责信令与 RTC 操作。业务校验需覆盖黑名单、封禁、业务额度和频次；不应仅因对方 IM 不在线就禁止[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+
+## 3. 处理通话结果
+
+在第一次呼叫前注册组件的通话结束和错误监听，避免遗漏立即拒绝、忙线等结果。使用对应版本公开的 Listener 与 API，不根据其他平台猜测字段名。
+
+- Android：监听 CallKit 的通话结束、错误及 RTC 引擎相关回调。
+- iOS：注册通话监听，使用相应呼叫标识（例如官方示例中的 `inviteMessageId`）关联记录。
+- Web：通过组件的 `onEndCallWithReason`、`onCallError` 等回调记录结果。
+
+保存主被叫、媒体类型、组件呼叫标识、媒体就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
+
+## 4. 续期与资源管理
+
+| 平台 | 自定义凭证方式的续期 |
+| --- | --- |
+| Android | RTC Token 过期相关回调触发后，组件再次请求 Provider；业务端返回当前用户的新凭证。 |
+| iOS | 按 `CallTokenProvider` 的调用时机返回新的应用级 Token；保持 UID 一致。 |
+| Web | Provider 的返回类型不含 `expiration`，不会依据该字段自动续期。需要结合 RTC SDK 的过期回调、当前组件提供的 RTC 接入能力及业务 Token 接口实现并验证续期。 |
+
+Token 获取失败时展示可理解的错误，并记录凭证获取、入会或续期失败所处的阶段。业务服务端对缺失结束上报的记录设置回收策略。
+
+组件负责其持有的媒体资源和频道。若应用还包含其他 RTC 场景，应按当前组件公开的引擎管理能力协调资源，避免创建冲突的采集器或绕过组件直接销毁其引擎。
+
+## 验证清单
+
+- 正常视频 / 语音呼叫、接听、双端媒体可用和双方挂断。
+- 被叫拒绝、忙线、主叫取消、无人接听和权限被拒绝。
+- 推送后接听、点击已失效的来电通知、其他设备已接听。
+- Token 续期、短时断网、超时结束与连续两通资源回收。
+
+平台文档、示例及 API 入口见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
