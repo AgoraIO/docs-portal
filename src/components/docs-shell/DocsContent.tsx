@@ -301,7 +301,7 @@ export function DocsContent({
       className={cn(
         'flex min-w-0 flex-col',
         platformTabs ? 'gap-3' : 'gap-4',
-        contentFillsWidth ? 'max-w-none' : 'max-w-[var(--content-max)]',
+        contentFillsWidth ? 'max-w-none' : 'max-w-[var(--docs-content-max)]',
       )}
     >
       <DocsSearchLandingEngagement
@@ -526,7 +526,7 @@ export function DocsContent({
       </AccountGuidance>
       {contentFillsWidth ? null : (
         <DocsTableOfContents
-          className="xl:hidden"
+          className="min-[1400px]:hidden"
           locale={currentLocale}
           sourceLinks={sourceLinks}
           toc={toc}

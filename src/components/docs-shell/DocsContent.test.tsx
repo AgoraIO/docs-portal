@@ -707,7 +707,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -726,7 +726,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -2463,10 +2463,10 @@ describe('DocsTocRail', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[1400px]:sticky',
+      'min-[1400px]:top-[var(--docs-shell-header-offset)]',
+      'min-[1400px]:h-[var(--docs-shell-body-height)]',
+      'min-[1400px]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
 

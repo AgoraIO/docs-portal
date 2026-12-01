@@ -1,0 +1,19 @@
+/* Keep a readable text measure while tables, images and code can use the canvas. */
+:root {
+  --docs-content-max: 800px;
+}
+
+/* A wide canvas starts when the TOC fits, so neither text nor tables shrink
+   when the fixed rail first appears. */
+@media (min-width: 1400px) {
+  :root {
+    --docs-content-max: 960px;
+  }
+}
+
+.docs-body
+  :where(p, ul, ol, blockquote, .docs-callout):not(
+    :where(table *, .not-prose, .not-prose *, p:has([data-docs-image]))
+  ) {
+  max-inline-size: var(--content-max);
+}

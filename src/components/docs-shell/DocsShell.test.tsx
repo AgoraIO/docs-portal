@@ -660,18 +660,18 @@ describe('DocsShell', () => {
     expect(mainHeaderRow).not.toContainElement(docsTabsStrip);
     expect(docsTabsStrip).toHaveClass('hidden', 'md:block');
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass('grid');
     expect(docsBodyShell).toHaveClass('lg:grid-cols-[256px_minmax(0,1fr)]');
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsSidebar).toHaveStyle({
       '--sidebar-width': '16rem',
@@ -929,10 +929,10 @@ describe('DocsShell', () => {
 
     expect(docsBodyShell).toBeInTheDocument();
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.getByTestId('docs-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('docs-main-column')).toBeInTheDocument();
@@ -989,11 +989,11 @@ describe('DocsShell', () => {
     expect(siteFooter).toHaveClass(
       'w-full',
       'border-t',
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
       'lg:block',
     );
     expect(siteFooter).not.toHaveClass('w-screen', '-ml-8');
-    expect(footerContent).toHaveClass('mx-auto', 'lg:px-10');
+    expect(footerContent).toHaveClass('mx-auto', 'lg:px-6');
 
     expect(
       within(siteFooter).getByRole('link', { name: 'LinkedIn' }),
@@ -1091,17 +1091,19 @@ describe('DocsShell', () => {
     const docsTabsStrip = screen.getByTestId('docs-tabs-strip');
 
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsStrip.firstElementChild).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[1400px]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('docs-page-actions')).not.toBeInTheDocument();
@@ -1153,10 +1155,10 @@ describe('DocsShell', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[1400px]:sticky',
+      'min-[1400px]:top-[var(--docs-shell-header-offset)]',
+      'min-[1400px]:h-[var(--docs-shell-body-height)]',
+      'min-[1400px]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
     expect(screen.getByTestId('docs-toc-rail-scroll')).toHaveClass(
@@ -1896,12 +1898,14 @@ describe('DocsShell', () => {
     const pageFooter = within(mainColumn).getByTestId('docs-page-footer');
 
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[1400px]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[1400px]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).not.toHaveClass('max-w-[min(100%,1600px)]');
     expect(pageFooter).toHaveClass('max-w-none');
@@ -1940,7 +1944,7 @@ describe('DocsShell', () => {
       within(mainColumn).getByRole('link', { name: /Next Advanced Setup/i }),
     ).toBeInTheDocument();
     expect(tocRail).toBeInTheDocument();
-    expect(tocRail).toHaveClass('hidden', 'xl:block');
+    expect(tocRail).toHaveClass('hidden', 'min-[1400px]:block');
     expect(within(tocRail).getByText('On this page')).toBeInTheDocument();
   });
 });
