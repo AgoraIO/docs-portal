@@ -17,7 +17,7 @@ describe('composition spacing production-registry fixture', () => {
         locale,
       );
       const cases = rendered.container.querySelectorAll('[data-spacing-case]');
-      expect(cases).toHaveLength(33);
+      expect(cases).toHaveLength(35);
       const node = (id: string) => {
         const element = rendered.container.querySelector(
           `[data-spacing-case="${id}"]`,

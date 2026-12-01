@@ -432,3 +432,45 @@
     var(--docs-space-block, 0px)
   );
 }
+
+/* A zero outer list margin alone still lets its first/last li collapse out
+   into the container padding. Trim only boundary items; inter-item gaps stay. */
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  )
+  > :is(ul, ol):not([data-parameter-possible-values]):not(
+    :where(:not(:is(a, span[id]):empty) ~ *)
+  )
+  > li:first-child {
+  margin-block-start: 0;
+}
+
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  )
+  > :is(ul, ol):not([data-parameter-possible-values]):not(
+    :has(~ :not(:is(a, span[id]):empty))
+  )
+  :is(li:last-child, ul:last-child, ol:last-child) {
+  margin-block-end: 0;
+}
