@@ -13,6 +13,7 @@ const guidePlatforms = [
   ['build/setup-and-access', ['android', 'ios', 'web', 'harmonyos']],
   ['build/implement-im-signaling', ['android', 'ios', 'web', 'harmonyos']],
   ['build/offline-calls', ['android', 'ios', 'web', 'harmonyos']],
+  ['build/call-records', ['android', 'ios', 'web', 'harmonyos']],
 ] as const;
 
 const platformLabels = {
@@ -64,6 +65,7 @@ describe('IM one-to-one solution publication', () => {
     '/build/setup-and-access',
     '/build/integrate-callkit',
     '/build/implement-im-signaling',
+    '/build/call-protocol',
     '/build/offline-calls',
     '/build/call-records',
     '/reference/supported-platforms',

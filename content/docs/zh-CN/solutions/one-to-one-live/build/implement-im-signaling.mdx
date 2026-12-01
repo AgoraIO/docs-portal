@@ -5,7 +5,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 
 需要自行实现呼叫流程或通话界面时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
 
-开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，初始化 RTC，配置媒体权限。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端入会凭证；呼叫界面、状态机和定时器由业务侧实现。
+开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，配置媒体权限。RTC 初始化与媒体接入按下面的步骤完成。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端入会凭证；呼叫界面、状态机和定时器由业务侧实现。
 
 ## 通话流程
 
@@ -19,6 +19,8 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 6. 挂断、取消、拒绝或超时后，及时执行本地清理、幂等结束业务状态并通知对端；资源释放不等待 ACK。
 
 ## 业务接口约定
+
+请求、响应、状态转移、设备接听权和错误处理采用[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)。先实现该约定或对齐已有后台，再接入下列客户端步骤。
 
 以下接口为应用自行实现的示例，路径可根据业务调整。所有接口必须校验登录用户是否为该通话参与者，不能仅凭客户端传入的 `callId` 或 UID 授权。
 
@@ -42,20 +44,139 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 | `call_reject` | CMD 透传 | 拒绝邀请，不加入 RTC 频道，并写服务端终态。 |
 | `call_cancel` | CMD 透传 | 主叫取消或振铃超时，关闭对端来电页。 |
 | `call_end` | CMD 透传 | 已接通呼叫结束，对端执行本地清理。 |
-| `call_ack` | CMD 透传 | 扩展携带 `callId` 及对应 `stage`，例如 `accept`、`reject`、`cancel`、`end`，仅确认信令接收。 |
+| `call_ack` | CMD 透传 | 扩展携带 `callId`、指向原事件的 `ackFor` 及对应 `stage`，例如 `accept`、`reject`、`cancel`、`end`，仅确认信令接收。 |
 
-CMD 不保存、不参与漫游，不能作为持久化状态源。收到重复 action 时，应再次确认接收，但不能重复入会或重复结束。重连后从服务端查询最新状态，补偿未收到的接听、取消或结束通知。
+每条邀请和 CMD 都携带 `protocol`、`callId`、`eventId` 和服务端 `revision`。重发保留原 `eventId`，按 `callId + eventId` 去重。CMD 不保存、不参与漫游，不能作为持久化状态源。收到重复 action 时，应再次确认接收，但不能重复入会或重复结束。重连后从服务端查询最新状态，补偿未收到的接听、取消或结束通知。
 
 忙线可以由 create / accept 的业务错误反馈，并同步其他设备的界面。采用客户端忙线通知时，也需定义明确 action 与终态处理，不能仅关闭本地页面。
 
-## 1. 发送并接收邀请
+## 1. 初始化 RTC 与媒体视图
 
-主叫通过 `/call/create` 获取本次通话参数，再发送 IM 邀请。下列 `call` 为接口返回值，`peerId` 为对方 IM userId。
+在通话控制模块中初始化一次 RTC，引擎 App ID 使用业务服务端签发 Token 所属项目的 App ID。页面需提供本地与远端视频视图；本例中的 `localView`、`remoteView` 或容器 ID 由通话页面创建。通话结束后释放本次媒体，应用不再使用 RTC 时再销毁引擎。`isVideoCall` 由当前呼叫的 `media` 决定；引擎只创建一次，视频模块和画布配置按每通呼叫更新，语音通话关闭视频模块。
+
+<PlatformStructured platform="android">
+
+初始化回调、启用视频模块并绑定本地视图，再调用后面的预览与入会步骤：
+
+```kotlin
+lateinit var rtc: RtcEngine
+val rtcHandler = object : IRtcEngineEventHandler() {
+    override fun onUserJoined(uid: Int, elapsed: Int) {
+        rtc.setupRemoteVideo(VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, uid))
+    }
+}
+val rtcConfig = RtcEngineConfig().apply {
+    mContext = applicationContext
+    mAppId = rtcAppId
+    mEventHandler = rtcHandler
+}
+rtc = RtcEngine.create(rtcConfig)
+if (isVideoCall) {
+    rtc.enableVideo()
+    rtc.setupLocalVideo(VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0))
+} else {
+    rtc.disableVideo()
+}
+```
+
+在 `onRemoteAudioStateChanged` 和 `onFirstRemoteVideoFrame` 中记录远端媒体就绪；通过 `onJoinChannelSuccess` 记录本端入会。入会回调与首帧分别处理。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+创建引擎时设置实现 `AgoraRtcEngineDelegate` 的 `rtcDelegate`，再启用视频并绑定本地视图：
+
+```swift
+let rtc = AgoraRtcEngineKit.sharedEngine(withAppId: rtcAppId, delegate: rtcDelegate)
+if isVideoCall {
+    rtc.enableVideo()
+    let localCanvas = AgoraRtcVideoCanvas()
+    localCanvas.uid = 0
+    localCanvas.view = localView
+    localCanvas.renderMode = .fit
+    rtc.setupLocalVideo(localCanvas)
+} else {
+    rtc.disableVideo()
+}
+```
+
+在 delegate 的 `rtcEngine(_:didJoinedOfUid:elapsed:)` 中创建远端画布、设置远端 UID 与 `remoteView`，调用 `setupRemoteVideo`。通过 `rtcEngine(_:firstRemoteVideoFrameOfUid:size:elapsed:)` 观察视频首帧，通过远端音频状态回调观察音频就绪，再上报业务媒体状态。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+以下 `rtc-controller.js` 的三个代码片段放在同一模块中，初始化一次。页面提供 `local-video` 和 `remote-video` 两个容器。订阅完成后绑定首帧事件，再播放远端媒体。
+
+```javascript title="rtc-controller.js"
+import AgoraRTC from 'agora-rtc-sdk-ng';
+
+const rtc = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+const localTracks = [];
+let callEpoch = 0;
+let joining = null;
+export const mediaReady = { audio: false, video: false };
+
+rtc.on('user-published', async (user, mediaType) => {
+  if (mediaType !== 'audio' && mediaType !== 'video') return;
+  const eventEpoch = callEpoch;
+  await rtc.subscribe(user, mediaType);
+  if (eventEpoch !== callEpoch) return;
+  const track = mediaType === 'audio' ? user.audioTrack : user.videoTrack;
+  if (!track) return;
+  track.on('first-frame-decoded', () => {
+    if (eventEpoch === callEpoch) mediaReady[mediaType] = true;
+  });
+  if (mediaType === 'audio') track.play();
+  else track.play('remote-video');
+});
+```
+
+`first-frame-decoded` 表示首帧解码；浏览器自动播放被阻止时，还需提示用户点击页面恢复播放。业务通过心跳上报 `mediaReady`，服务端按双方状态确认接通。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+先将本地和远端 XComponent 加入页面，ID 分别为 `local-video`、`remote-video`。配置事件监听后创建引擎：
+
+```typescript
+let rtcHandler: IRtcEngineEventHandler = {
+  onUserJoined: (uid: number, elapsed: number): void => {
+    let canvas = new VideoCanvas('remote-video');
+    canvas.uid = uid;
+    rtc.setupRemoteVideo(canvas);
+  },
+};
+let rtcConfig = new RtcEngineConfig();
+rtcConfig.mContext = context;
+rtcConfig.mAppId = rtcAppId;
+rtcConfig.mEventHandler = rtcHandler;
+let rtc = RtcEngine.create(rtcConfig);
+if (isVideoCall) {
+  rtc.enableVideo();
+  rtc.setupLocalVideo(new VideoCanvas('local-video'));
+} else {
+  rtc.disableVideo();
+}
+```
+
+在远端媒体状态和首帧回调中更新就绪状态。SDK 导入、XComponent 及权限配置见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)，IM 登录见[登录指南](https://im.shengwang.cn/docs/v4/harmonyos/login.html)。
+
+</PlatformStructured>
+
+## 2. 发送并接收邀请
+
+主叫通过 `/call/create` 获取本次通话参数，再发送 IM 邀请。下列 `call` 为接口返回值，`peerId` 为对方 IM 用户 ID，`eventId` 为本次邀请生成并在重试时复用的事件 ID。
 
 <PlatformStructured platform="android">
 
 ```kotlin
 val invite = EMMessage.createTextSendMessage("邀请你进行视频通话", peerId).apply {
+    setAttribute("protocol", "one-to-one-im/v1")
+    setAttribute("eventId", eventId)
+    setAttribute("revision", call.revision)
     setAttribute("callId", call.callId)
     setAttribute("channel", call.channel)
     setAttribute("media", "video")
@@ -71,7 +192,9 @@ EMClient.getInstance().chatManager().sendMessage(invite)
 let invite = EMChatMessage(
     conversationID: peerId,
     body: EMTextMessageBody(text: "邀请你进行视频通话"),
-    ext: ["callId": call.callId, "channel": call.channel, "media": "video"]
+    ext: ["protocol": "one-to-one-im/v1", "eventId": eventId,
+          "revision": call.revision, "callId": call.callId,
+          "channel": call.channel, "media": "video"]
 )
 invite.chatType = .chat
 EMClient.shared().chatManager?.send(invite, progress: nil, completion: nil)
@@ -85,7 +208,8 @@ EMClient.shared().chatManager?.send(invite, progress: nil, completion: nil)
 await conn.send(WebIM.message.create({
   type: 'txt', chatType: 'singleChat', to: peerId,
   msg: '邀请你进行视频通话',
-  ext: { callId: call.callId, channel: call.channel, media: 'video' },
+  ext: { protocol: 'one-to-one-im/v1', eventId, revision: call.revision,
+         callId: call.callId, channel: call.channel, media: 'video' },
 }));
 ```
 
@@ -96,6 +220,9 @@ await conn.send(WebIM.message.create({
 ```typescript
 let invite = ChatMessage.createTextSendMessage(peerId, '邀请你进行视频通话');
 let ext = new Map<string, MessageExtType>();
+ext.set('protocol', 'one-to-one-im/v1');
+ext.set('eventId', eventId);
+ext.set('revision', call.revision);
 ext.set('callId', call.callId);
 ext.set('channel', call.channel);
 ext.set('media', 'video');
@@ -132,11 +259,11 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 在消息监听器中通过 `onMessageReceived` 接收邀请，通过 `onCmdMessageReceived` 接收 CMD。
 
 </PlatformStructured>
-## 2. 接听、拒绝或取消
+## 3. 接听、拒绝或取消
 
 被叫点击接听后先请求业务 accept 接口，成功取得自己的凭证，再发送 `call_accept` 并开始本端入会；服务端若判定已取消、超时或其他设备已接听，则关闭来电界面，不入会。
 
-发送 CMD 的各端片段如下。`action` 由实际动作确定，`callId` 来自已校验的呼叫。
+发送 CMD 的各端片段如下。`action` 由实际动作确定，`callId` 来自已校验的呼叫，`revision` 取最新服务端快照，`eventId` 在本次动作重发期间保持不变。
 
 <PlatformStructured platform="android">
 
@@ -144,6 +271,9 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 val cmd = EMMessage.createSendMessage(EMMessage.Type.CMD).apply {
     to = peerId
     addBody(EMCmdMessageBody(action))
+    setAttribute("protocol", "one-to-one-im/v1")
+    setAttribute("eventId", eventId)
+    setAttribute("revision", revision)
     setAttribute("callId", callId)
 }
 EMClient.getInstance().chatManager().sendMessage(cmd)
@@ -156,7 +286,8 @@ EMClient.getInstance().chatManager().sendMessage(cmd)
 ```swift
 let cmd = EMChatMessage(conversationID: peerId,
                         body: EMCmdMessageBody(action: action),
-                        ext: ["callId": callId])
+                        ext: ["protocol": "one-to-one-im/v1", "eventId": eventId,
+                              "revision": revision, "callId": callId])
 cmd.chatType = .chat
 EMClient.shared().chatManager?.send(cmd, progress: nil, completion: nil)
 ```
@@ -168,7 +299,7 @@ EMClient.shared().chatManager?.send(cmd, progress: nil, completion: nil)
 ```javascript
 await conn.send(WebIM.message.create({
   type: 'cmd', chatType: 'singleChat', to: peerId,
-  action, ext: { callId },
+  action, ext: { protocol: 'one-to-one-im/v1', eventId, revision, callId },
 }));
 ```
 
@@ -178,15 +309,20 @@ await conn.send(WebIM.message.create({
 
 ```typescript
 let cmd = ChatMessage.createSendMessage(peerId, new CmdMessageBody(action), ChatType.Chat);
-cmd?.setExt(new Map([['callId', callId]]));
+let commandExt = new Map<string, MessageExtType>();
+commandExt.set('protocol', 'one-to-one-im/v1');
+commandExt.set('eventId', eventId);
+commandExt.set('revision', revision);
+commandExt.set('callId', callId);
+cmd?.setExt(commandExt);
 if (cmd) ChatClient.getInstance().chatManager()?.sendMessage(cmd);
 ```
 
 </PlatformStructured>
 
-发送 `call_ack` 时还需携带 `stage`，接收方据此停止相应动作的重发。拒接和取消要同时请求业务 end 接口，避免对端未收到 CMD 时服务端仍保留振铃状态。
+发送 `call_ack` 时还需携带 `stage` 和指向原 `eventId` 的 `ackFor`，接收方据此停止相应动作的重发。拒接和取消要同时请求业务 end 接口，避免对端未收到 CMD 时服务端仍保留振铃状态。
 
-## 3. 加入 RTC 并发布媒体
+## 4. 加入 RTC 并发布媒体
 
 主叫验证接听通知后使用 create 的返回值，被叫使用 accept 的返回值。`params` 表示当前端自己的入会参数；以下代码中的 RTC 引擎已初始化，媒体权限已获得，远端事件监听已注册。按 `callId` 保护入会操作，避免重复邀请或重试导致重复 join。
 
@@ -230,24 +366,51 @@ rtc.joinChannel(byToken: params.rtcToken, channelId: params.channel,
 
 <PlatformStructured platform="web">
 
-在首次 join 前注册媒体事件。订阅成功后播放远端媒体；音频可用和视频可见分别记录。
+本地采集全部成功后再入会并发布。任一步骤失败时关闭已创建的轨道、离会，并将错误交给业务层记录为 `join-failed`：
 
-```javascript
-const rtc = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
-let localTracks = [];
-rtc.on('user-published', async (user, mediaType) => {
-  await rtc.subscribe(user, mediaType);
-  if (mediaType === 'audio') user.audioTrack?.play();
-  if (mediaType === 'video') user.videoTrack?.play('remote-video');
-  // 在对应的播放 / 媒体就绪条件满足后，更新业务状态。
-});
-await rtc.join(params.appId, params.channel, params.rtcToken, params.uid);
-localTracks.push(await AgoraRTC.createMicrophoneAudioTrack());
-if (isVideoCall) localTracks.push(await AgoraRTC.createCameraVideoTrack());
-await rtc.publish(localTracks);
+```javascript title="rtc-controller.js"
+export async function joinCall(params, isVideoCall) {
+  if (joining || leaving || rtc.connectionState !== 'DISCONNECTED') {
+    throw new Error('上一通呼叫尚未清理完成');
+  }
+  const epoch = ++callEpoch;
+  mediaReady.audio = false;
+  mediaReady.video = false;
+  const takeTrack = async (promise) => {
+    const track = await promise;
+    if (epoch !== callEpoch) {
+      track.stop();
+      track.close();
+      throw new Error('通话已结束');
+    }
+    localTracks.push(track);
+  };
+  const operation = (async () => {
+    await takeTrack(AgoraRTC.createMicrophoneAudioTrack());
+    if (isVideoCall) await takeTrack(AgoraRTC.createCameraVideoTrack());
+    if (epoch !== callEpoch) throw new Error('通话已结束');
+    await rtc.join(params.appId, params.channel, params.rtcToken, params.uid);
+    if (epoch !== callEpoch) throw new Error('通话已结束');
+    await rtc.publish(localTracks);
+    if (epoch !== callEpoch) throw new Error('通话已结束');
+    localTracks.find(track => track.trackMediaType === 'video')?.play('local-video');
+  })();
+  joining = operation;
+  try {
+    await operation;
+  } catch (error) {
+    if (epoch === callEpoch) {
+      try { await endCall(); }
+      catch (cleanupError) { console.warn('离会失败', cleanupError); }
+    }
+    throw error;
+  } finally {
+    if (joining === operation) joining = null;
+  }
+}
 ```
 
-处理浏览器自动播放失败与权限被拒绝；join、采集或 publish 任一步失败时，仍需离会并关闭已经创建的轨道。
+采集或入会尚未完成时挂断会使本次操作失效；迟到的轨道会立即关闭，不再发布。下一通需等待上一通清理完成。业务页面从 `rtc-controller.js` 导入 `joinCall`、`endCall` 和 `mediaReady`。调用方在 create 或 accept 成功后执行 `joinCall(params, media === 'video')`；捕获失败后调用业务 end 接口并通知对端。资源清理由 `endCall` 先完成，不等待业务请求。
 
 </PlatformStructured>
 
@@ -269,9 +432,9 @@ rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options)
 
 </PlatformStructured>
 
-## 4. 维护状态与 Token
+## 5. 维护状态与 Token
 
-为业务呼叫维护待接听、入会中、通话中、结束等状态，并对每次转移校验当前状态与参与者。终态不可被迟到 accept 或邀请消息覆盖。
+按[参考协议](/zh-CN/solutions/one-to-one-live/build/call-protocol#状态与合法转移)维护 `ringing`、`connecting`、`connected`、`ended` 状态，并对每次转移校验当前状态与参与者。终态不可被迟到 accept 或邀请消息覆盖。
 
 可采用以下初始策略，再根据业务时延和网络验证结果调整。这些是业务示例参数，不是 SDK 固定限制：
 
@@ -283,9 +446,9 @@ rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options)
 | 业务心跳 | 每 15 秒 | 服务端结合阶段和超时回收占用，处理客户端异常退出。 |
 | 断线恢复窗口 | 30 秒 | 显示重连状态，超过窗口后结束并记录异常。 |
 
-RTC Token 即将过期时请求业务 renew 接口，再调用当前引擎的 `renewToken`；保持 App ID、频道及 UID 不变。IM Token 的刷新独立使用 IM SDK 对应机制，不能用 RTC Token 刷新 IM 登录。
+RTC Token 即将过期时请求业务 renew 接口，再调用当前引擎的 `renewToken`，保持 App ID、频道及 UID 不变。监听点和媒体就绪事件见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。IM Token 独立使用 IM SDK 的刷新机制。
 
-## 5. 结束与资源释放
+## 6. 结束与资源释放
 
 本地挂断时记录结束意图，发送结束通知并请求服务端幂等结束；同步执行本地离会和资源清理，不等待对端 ACK 或网络上报成功。网络操作失败应可重试，不得阻止停止采集。收到远端结束后执行同一清理逻辑并确认接收，不循环回发结束消息。
 
@@ -310,12 +473,21 @@ rtc.leaveChannel(nil)
 
 <PlatformStructured platform="web">
 
-```javascript
-try {
-  await rtc.leave();
-} finally {
-  localTracks.forEach(track => track.close());
-  localTracks = [];
+先关闭本地采集，再异步离会。重复结束时本地轨道数组为空，不会再次关闭同一轨道：
+
+```javascript title="rtc-controller.js"
+let leaving = null;
+export async function endCall() {
+  ++callEpoch;
+  const tracks = localTracks.splice(0);
+  for (const track of tracks) {
+    track.stop();
+    track.close();
+  }
+  if (joining) await joining.catch(() => {});
+  if (rtc.connectionState === 'DISCONNECTED') return;
+  if (!leaving) leaving = rtc.leave().finally(() => { leaving = null; });
+  await leaving;
 }
 ```
 

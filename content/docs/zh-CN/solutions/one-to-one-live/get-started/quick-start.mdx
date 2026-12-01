@@ -1,128 +1,358 @@
 ---
 title: 跑通第一通视频通话
-description: 使用声网 IM CallKit，在两个客户端登录不同用户并完成一对一视频呼叫、接听和挂断。
+description: 使用默认 CallKit 凭证，完成 SDK 集成、IM 登录、视频呼叫、接听和挂断。
 ---
 
-本文使用推荐的 CallKit 方式验证一对一视频通话。准备两个客户端，分别以用户 A 和用户 B 登录；不要用同一个账号充当主被叫。
+本文采用 CallKit 默认凭证方式，先验证两个前台客户端之间的视频通话。RTC 凭证由组件通过 IM SDK 获取；本步骤无需实现自定义 Provider 或 `/call/*` 后台。
 
-## 1. 准备账号和设备
+## 1. 准备两个测试账号
 
-完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，获取两个用户各自的 IM User Token。先在两个客户端保持前台在线，授予麦克风和摄像头权限，验证 IM 登录成功。
+按[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)创建项目、开通 IM 与 RTC 能力，并准备以下值。此时先获取账号与 Token，SDK 登录在后面的代码中完成。
 
-按下面的平台步骤集成 CallKit。根据项目需要选择默认 RTC 凭证方式或自定义 Provider，并在两端使用同一个 RTC 项目。
+| 配置 | 客户端 A | 客户端 B |
+| --- | --- | --- |
+| IM App ID | 同一个已开通服务的项目 App ID | 与 A 一致 |
+| 当前用户 ID | `alice` | `bob` |
+| 当前用户的 IM User Token | 为 `alice` 生成的 Token | 为 `bob` 生成的 Token |
+| 呼叫目标用户 ID | `bob` | `alice` |
 
-## 2. 集成并初始化 CallKit
+将示例中的占位值替换为上述配置。App 证书只保存在服务端，客户端使用各自的 IM User Token。先不加入私聊、匹配、推送和收费功能。
+
+## 2. 安装依赖并配置权限
 
 <PlatformStructured platform="android">
 
-按 [Android CallKit 快速开始](https://im.shengwang.cn/docs/callkit/android/quickstart.html)导入 SDK 与 CallKit 模块，复用其 Gradle 和权限配置。IM 初始化后设置自定义 Provider（如使用），再初始化 CallKit。
+创建 Kotlin、Empty Views Activity 工程，最低 API 24。在 `settings.gradle.kts` 的依赖仓库中加入 `mavenCentral()`，在 app 模块加入：
 
 ```kotlin
-val options = EMOptions().apply {
-    appId = imAppId
-    autoLogin = false
+implementation("io.hyphenate:chat-call-kit:4.26.0")
+```
+
+该发布包依赖 IM `4.26.0` 与 RTC lite `4.6.0`，由 Gradle 解析。保留工程原有的 AppCompat 与 Activity 依赖，不再重复引入其他版本的 IM / RTC 包。
+
+在 `AndroidManifest.xml` 的 `manifest` 下声明前台通话使用的权限：
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+```
+
+将下方 `DemoApp` 设为 `application` 的 `android:name=".DemoApp"`。保留工程原有的启动 Activity 和主题配置。后台、通知及悬浮窗权限在[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)中接入。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+使用 Xcode 16 或以上创建 UIKit、Storyboard、Swift 工程，部署目标设为 iOS 15.0 或以上，示例使用 Swift 5 语言模式。在 Xcode 选择 **File > Add Package Dependencies**，填入：
+
+```text
+https://github.com/easemob/easemob-callkit-iOS
+```
+
+选择 **Exact Version：4.26.1**，将 **EaseCallUIKit** 添加到 App Target。该 SPM 版本的官方配置依赖 IM `4.26.0` 与 RTC `4.6.2`，由 SPM 解析。
+
+在 Target 的 Info 中增加 `Privacy - Camera Usage Description` 和 `Privacy - Microphone Usage Description`，写明摄像头与麦克风用途。保留 `Main.storyboard` 的初始控制器 `ViewController`，用下面的代码替换 `ViewController.swift`，无需创建 IBOutlet。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+准备 Node.js 22.12 或以上，创建 React TypeScript 工程：
+
+```bash
+npm create vite@latest one-to-one-call -- --template react-ts
+cd one-to-one-call
+npm install
+npm install easemob-chat-uikit@3.0.3 mobx@6.13.7 mobx-react-lite@4.1.0
+```
+
+用下面的代码替换 `src/App.tsx`。CallKit 使用 `Provider` 内的 IM 客户端，组件包已包含所需通信实现。开发环境使用 localhost，部署时使用 HTTPS。
+
+</PlatformStructured>
+
+## 3. 初始化、登录并启用呼叫
+
+<PlatformStructured platform="android">
+
+新建 `DemoApp.kt`，在进程中初始化一次 IM 与 CallKit。将 `YOUR_IM_APP_ID` 替换为项目 App ID。
+
+```kotlin
+package com.example.onetoone
+
+import android.app.Application
+import com.hyphenate.chat.EMClient
+import com.hyphenate.chat.EMOptions
+import com.hyphenate.callkit.CallKitClient
+import com.hyphenate.callkit.CallKitConfig
+
+class DemoApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val options = EMOptions().apply {
+            appId = "YOUR_IM_APP_ID"
+            autoLogin = false
+        }
+        EMClient.getInstance().init(this, options)
+        CallKitClient.init(this, CallKitConfig())
+    }
 }
-EMClient.getInstance().init(applicationContext, options)
-// 使用自定义 RTC 凭证时，在此设置 CallKitClient.rtcConfigProvider。
-CallKitClient.init(this, CallKitConfig())
-// 调用 loginWithToken(userId, userToken, callback)，等待登录成功后再呼叫。
+```
+
+在 `MainActivity.kt` 中创建登录和呼叫入口。将两个文件的包名改为工程实际包名，替换当前用户、Token 和默认呼叫目标。保留工程原有的主题设置。
+
+```kotlin
+package com.example.onetoone
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.hyphenate.EMCallBack
+import com.hyphenate.chat.EMClient
+import com.hyphenate.callkit.CallKitClient
+import com.hyphenate.callkit.bean.CallType
+
+class MainActivity : AppCompatActivity() {
+    private val userId = "alice"
+    private val userToken = "ALICE_IM_USER_TOKEN"
+    private lateinit var status: TextView
+    private lateinit var callButton: Button
+    private val permissions = arrayOf(
+        Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO
+    )
+    private val requestPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (permissions.all { granted[it] == true }) login()
+        else status.text = "请授予摄像头和麦克风权限"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 32, 32, 32)
+        }
+        status = TextView(this).apply { text = "尚未登录" }
+        val peer = EditText(this).apply {
+            setText("bob")
+            hint = "对方的 IM 用户 ID"
+        }
+        val loginButton = Button(this).apply {
+            text = "登录 IM"
+            setOnClickListener {
+                if (permissions.all {
+                    ContextCompat.checkSelfPermission(this@MainActivity, it) ==
+                        PackageManager.PERMISSION_GRANTED
+                }) login() else requestPermissions.launch(permissions)
+            }
+        }
+        callButton = Button(this).apply {
+            text = "视频呼叫"
+            isEnabled = false
+            setOnClickListener {
+                val target = peer.text.toString().trim()
+                if (target.isNotEmpty()) CallKitClient.startSingleCall(
+                    CallType.SINGLE_VIDEO_CALL, target, null
+                )
+            }
+        }
+        listOf(status, peer, loginButton, callButton).forEach(layout::addView)
+        setContentView(layout)
+    }
+
+    private fun login() {
+        status.text = "正在登录"
+        EMClient.getInstance().loginWithToken(userId, userToken, object : EMCallBack {
+            override fun onSuccess() {
+                runOnUiThread {
+                    status.text = "IM 登录成功：$userId"
+                    callButton.isEnabled = true
+                }
+            }
+            override fun onError(code: Int, error: String?) {
+                runOnUiThread { status.text = "登录失败：$code $error" }
+            }
+            override fun onProgress(progress: Int, status: String?) {}
+        })
+    }
+}
 ```
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-按 [iOS CallKit 快速开始](https://im.shengwang.cn/docs/callkit/ios/quickstart.html)通过 SPM 集成 EaseCallUIKit，配置麦克风和摄像头权限。初始化 IM 后配置 CallKit，再使用 IM User Token 登录。
+本例在初始控制器首次创建时初始化一次 SDK；已有工程可以将同一段初始化移到 AppDelegate。替换当前用户、Token、目标用户和 App ID 后运行：
 
 ```swift
-// 先按 IM 官方指南初始化 EMClient。
-CallKitManager.shared.setup(CallKitConfig())
-// 自定义 RTC 凭证时，改用 setup(config, tokenProvider: provider)。
-// 调用 IM 的 login(withUsername:token:completion:) 并等待成功。
+import UIKit
+import AVFoundation
+import EaseCallUIKit
+
+final class ViewController: UIViewController {
+    private static var initialized = false
+    private let userId = "alice"
+    private let userToken = "ALICE_IM_USER_TOKEN"
+    private let status = UILabel()
+    private let peer = UITextField()
+    private let callButton = UIButton(type: .system)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        if !Self.initialized {
+            let options = ChatSDKOptions(appid: "YOUR_IM_APP_ID")
+            options.isAutoLogin = false
+            ChatClient.shared().initializeSDK(with: options)
+            CallKitManager.shared.setup(CallKitConfig())
+            Self.initialized = true
+        }
+        status.text = "尚未登录"
+        status.numberOfLines = 0
+        peer.text = "bob"
+        peer.placeholder = "对方的 IM 用户 ID"
+        peer.borderStyle = .roundedRect
+        let loginButton = UIButton(type: .system)
+        loginButton.setTitle("登录 IM", for: .normal)
+        loginButton.addTarget(self, action: #selector(login), for: .touchUpInside)
+        callButton.setTitle("视频呼叫", for: .normal)
+        callButton.isEnabled = false
+        callButton.addTarget(self, action: #selector(call), for: .touchUpInside)
+        let stack = UIStackView(arrangedSubviews: [status, peer, loginButton, callButton])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24)
+        ])
+    }
+
+    @objc private func login() {
+        AVCaptureDevice.requestAccess(for: .video) { [weak self] camera in
+            AVCaptureDevice.requestAccess(for: .audio) { microphone in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    guard camera && microphone else {
+                        self.status.text = "请授予摄像头和麦克风权限"
+                        return
+                    }
+                    self.status.text = "正在登录"
+                    ChatClient.shared().login(
+                        withUsername: self.userId, token: self.userToken
+                    ) { _, error in
+                        DispatchQueue.main.async {
+                            if let error {
+                                self.status.text = "登录失败：\(error)"
+                            } else {
+                                self.status.text = "IM 登录成功：\(self.userId)"
+                                self.callButton.isEnabled = true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @objc private func call() {
+        guard let target = peer.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !target.isEmpty else { return }
+        CallKitManager.shared.call(with: target, type: .singleVideo)
+    }
+}
 ```
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-按 [Web 集成 CallKit](https://im.shengwang.cn/docs/callkit/web/integration.html)导入 React 组件与样式。将组件放在 UIKit `Provider` 下，复用其创建的 IM 客户端。
+`Provider` 根据 `initConfig` 登录 IM。`observer` 使按钮随登录状态更新；`callRef` 保留在处理呼叫的组件内部。替换四个配置值后运行：
 
 ```tsx
 import React from 'react';
+import { observer } from 'mobx-react-lite';
 import { CallKit, Provider, RootContext } from 'easemob-chat-uikit';
 import type { CallKitRef } from 'easemob-chat-uikit';
 import 'easemob-chat-uikit/style.css';
 
-function CallLayer({ peerUserId }: { peerUserId: string }) {
-  const { client } = React.useContext(RootContext);
+const config = {
+  appId: 'YOUR_IM_APP_ID',
+  userId: 'alice',
+  token: 'ALICE_IM_USER_TOKEN',
+  peerUserId: 'bob',
+};
+
+const CallPanel = observer(function CallPanel() {
+  const { client, rootStore } = React.useContext(RootContext);
   const callRef = React.useRef<CallKitRef>(null);
+  const [result, setResult] = React.useState('');
+
+  async function startCall() {
+    try {
+      await callRef.current?.startSingleCall({
+        to: config.peerUserId, callType: 'video', msg: '邀请你视频通话',
+      });
+    } catch (error) {
+      setResult(String(error));
+    }
+  }
+
   return <>
-    <CallKit ref={callRef} chatClient={client} />
-    <button onClick={() => callRef.current?.startSingleCall({
-      to: peerUserId, callType: 'video', msg: '邀请你视频通话',
-    })}>视频呼叫</button>
+    <CallKit
+      ref={callRef}
+      chatClient={client}
+      onEndCallWithReason={(reason) => setResult(`通话结束：${reason}`)}
+      onCallError={(error) => setResult(String(error))}
+    />
+    <p>{rootStore.loginState ? `IM 登录成功：${config.userId}` : '正在登录 IM'}</p>
+    <button disabled={!rootStore.loginState} onClick={startCall}>视频呼叫</button>
+    <button onClick={() => callRef.current?.exitCall()}>结束通话</button>
+    <p>{result}</p>
   </>;
-}
-
-// imAppId、userId、userToken 和 peerUserId 来自业务配置与登录结果。
-// 确认 Provider 的 IM 登录完成后，才启用呼叫按钮。
-<Provider initConfig={{ appId: imAppId, userId, token: userToken }}>
-  <CallLayer peerUserId={peerUserId} />
-</Provider>
-```
-
-首次联调时让两个页面都保持打开。页面关闭后的来电提醒按[离线来电的平台说明](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)设计。
-
-</PlatformStructured>
-
-## 3. 发起呼叫
-
-A 端将 B 的 IM userId 作为目标发起视频呼叫；B 端保持 CallKit 可接收来电。以下代码在 IM 登录成功且 CallKit 已准备好后执行：
-
-<PlatformStructured platform="android">
-
-```kotlin
-CallKitClient.startSingleCall(CallType.SINGLE_VIDEO_CALL, peerUserId, null)
-```
-
-</PlatformStructured>
-
-<PlatformStructured platform="ios">
-
-```swift
-CallKitManager.shared.call(with: peerUserId, type: .singleVideo)
-```
-
-</PlatformStructured>
-
-<PlatformStructured platform="web">
-
-```tsx
-await callRef.current?.startSingleCall({
-  to: peerUserId, callType: 'video', msg: '邀请你视频通话',
 });
+
+export default function App() {
+  return <Provider initConfig={{
+    appId: config.appId, userId: config.userId, token: config.token,
+  }}>
+    <CallPanel />
+  </Provider>;
+}
+```
+
+启动开发服务，在两个浏览器会话中分别配置用户 A 与 B：
+
+```bash
+npm run dev
 ```
 
 </PlatformStructured>
 
-## 4. 接听并验证媒体
+## 4. 发起、接听与挂断
 
-B 端在 CallKit 来电界面点击接听。组件管理接听信令和 RTC 入会，业务层无需再发送 `call_accept` 或调用 RTC `joinChannel`。
+1. 两端都点击登录或等待组件登录，确认显示各自的“IM 登录成功”。
+2. A 端发起视频呼叫，B 端应出现组件来电页。
+3. B 端通过组件接听，检查双方能听到声音并看到远端画面。接听信令成功与远端媒体可用分别验证。
+4. 在组件通话页挂断，确认双方退出通话界面。再次发起一通电话，检查摄像头、麦克风和呼叫状态正常恢复。
 
-检查两端均能听到对方声音，并能看到远端视频。被叫出现来电页、用户点击接听、RTC 本端入会分别属于不同阶段；这些事件本身不保证远端媒体已经可用。
+## 排查首通电话失败
 
-## 5. 挂断并验证结束结果
-
-任一端通过 CallKit 界面挂断，检查双方通话页关闭、摄像头和麦克风释放，结束回调写入[通话记录](/zh-CN/solutions/one-to-one-live/build/call-records)。再拨打一通，确认无残留采集和重复监听。
-
-## 常见问题
-
-| 现象 | 检查内容 |
+| 现象 | 检查 |
 | --- | --- |
-| IM 登录失败 | Token 所属项目、userId、有效期和账号状态是否正确。 |
-| B 端没有来电 | B 是否已完成 IM 登录和组件初始化；目标是否为 B 的 IM userId。 |
-| 能振铃但无法进入通话 | RTC App ID、Token、UID 是否匹配；自定义 Provider 是否完成回调并返回有效凭证。 |
-| 自定义 Provider 入会失败 | 核对 Provider 返回的凭证、UID 和授权范围，详见[凭证配置](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#1-配置凭证与用户映射)。 |
-| 已入会但无画面或声音 | 检查采集权限、设备、发布 / 订阅状态和浏览器自动播放限制。 |
+| 无法登录 IM | 当前用户 ID、Token 所属项目、有效期和账号状态。 |
+| 对方没有来电 | 对方是否显示登录成功，目标是否为其 IM 用户 ID；先保持两端前台在线。 |
+| 能振铃但无法入会 | 项目 RTC 能力是否开通，默认 RTC 凭证是否可取得。 |
+| 已入会但无音视频 | 采集权限、设备占用以及媒体播放状态。 |
 
-跑通后，继续[集成 CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)与[离线来电配置](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+完成后，按[CallKit 集成](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)接入业务回调、记录与可选的自定义 Provider，再配置[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。

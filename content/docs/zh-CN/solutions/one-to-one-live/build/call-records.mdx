@@ -17,15 +17,127 @@ description: 区分呼叫接听、媒体就绪和结束结果，为 1v1 私密�
 
 RTC 的用户加入回调可以用于绑定画布，但视频画面是否已显示还需媒体状态或首帧事件确认。信令 ACK 只能证明消息接收，不能证明媒体就绪。
 
+<PlatformStructured platform="android">
+
 ## CallKit 方式
 
-在[通话结束回调](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#3-处理通话结果)中，将结束原因和通话信息上报业务服务端，并关联到同一条业务通话记录。
+基础通话记录使用组件的结束原因、呼叫标识和原始时长。默认快速开始先验证媒体通话；需要业务统计和服务端兜底时，再按以下顺序接入。
 
-服务端保存组件呼叫标识与业务记录 ID 的映射。若同时记录组件返回的时长与业务侧根据媒体就绪事件计算的时长，使用不同字段保存，并注明各自的起止条件。
+### 建立记录与标识关联
 
+1. 主叫点击呼叫时，先生成业务 `attemptId` 并请求记录服务创建记录；被叫在收到组件来电回调时创建本设备的记录。
+2. 记录服务返回业务记录 ID，客户端在本次呼叫期间保存它。需要异常退出兜底时，以该 ID 周期上报存活，服务端设置截止时间。
+3. 组件回调或公开通话信息提供 `callId` 后，将它与业务记录 ID 关联。两端拿到相同组件标识后，服务端可合并为一次呼叫；尚未取得组件标识的失败尝试保留为独立记录。
+4. [结束回调](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#3-处理通话结果)到达时，上报结束原因、组件标识、原始时长和本设备的业务记录 ID，幂等写入结果并停止心跳。
+5. 若 App 异常退出而没有结束回调，服务端将超时记录标记为异常中断；已有另一设备正常完成上报时，以对应设备结果更新，而非将整个呼叫重复结束。
+
+例如，记录服务可以自定义以下接口。这些接口仅保存业务记录，不替代 CallKit 的信令和通话状态机：
+
+| 业务接口示例 | 作用 |
+| --- | --- |
+| `POST /call-records/start` | 提交 `attemptId`、本端与对端用户、媒体类型、设备会话，创建业务记录。 |
+| `POST /call-records/{recordId}/heartbeat` | 更新本设备存活和已知的组件呼叫标识。 |
+| `POST /call-records/{recordId}/end` | 按记录 ID 幂等保存组件结果和结束时间。 |
+
+### 读取组件结果
+
+通过 `onReceivedCall` 建立被叫记录，通过 `onEndCallWithReason` 写入结果。`callInfo` 非空时，读取 `callId`、`channelName` 与 `callTime`；同时保存 `reason` 和业务记录 ID。
+
+```kotlin
+// 在 CallKitListener.onEndCallWithReason 中读取组件数据。
+val componentCallId = callInfo?.callId
+val channel = callInfo?.channelName
+val componentDuration = callInfo?.callTime
+```
+
+组件原始时长与业务侧根据媒体事件计算的时长分开保存。普通通话记录使用组件结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；直接管理 RTC 的事件链见下节自定义通话说明。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+## CallKit 方式
+
+基础通话记录使用组件的结束原因、呼叫标识和原始时长。默认快速开始先验证媒体通话；需要业务统计和服务端兜底时，再按以下顺序接入。
+
+### 建立记录与标识关联
+
+1. 主叫点击呼叫时，先生成业务 `attemptId` 并请求记录服务创建记录；被叫在收到组件来电回调时创建本设备的记录。
+2. 记录服务返回业务记录 ID，客户端在本次呼叫期间保存它。需要异常退出兜底时，以该 ID 周期上报存活，服务端设置截止时间。
+3. 组件回调或公开通话信息提供 `callId` 后，将它与业务记录 ID 关联。两端拿到相同组件标识后，服务端可合并为一次呼叫；尚未取得组件标识的失败尝试保留为独立记录。
+4. [结束回调](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#3-处理通话结果)到达时，上报结束原因、组件标识、原始时长和本设备的业务记录 ID，幂等写入结果并停止心跳。
+5. 若 App 异常退出而没有结束回调，服务端将超时记录标记为异常中断；已有另一设备正常完成上报时，以对应设备结果更新，而非将整个呼叫重复结束。
+
+例如，记录服务可以自定义以下接口。这些接口仅保存业务记录，不替代 CallKit 的信令和通话状态机：
+
+| 业务接口示例 | 作用 |
+| --- | --- |
+| `POST /call-records/start` | 提交 `attemptId`、本端与对端用户、媒体类型、设备会话，创建业务记录。 |
+| `POST /call-records/{recordId}/heartbeat` | 更新本设备存活和已知的组件呼叫标识。 |
+| `POST /call-records/{recordId}/end` | 按记录 ID 幂等保存组件结果和结束时间。 |
+
+### 读取组件结果
+
+通过 `onReceivedCall` 建立被叫记录；可以读取 `CallKitManager.shared.callInfo` 关联当前呼叫。在 `didUpdateCallEndReason(reason:info:)` 中读取组件结果：
+
+```swift
+let componentCallId = info.callId
+let channel = info.channelName
+let componentDuration = info.duration
+let inviteMessageId = info.inviteMessageId
+```
+
+`callId` 用于关联组件呼叫，`inviteMessageId` 是 IM 邀请消息标识，分别保存。
+
+组件原始时长与业务侧根据媒体事件计算的时长分开保存。普通通话记录使用组件结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；直接管理 RTC 的事件链见下节自定义通话说明。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+## CallKit 方式
+
+基础通话记录使用组件的结束原因、呼叫标识和原始时长。默认快速开始先验证媒体通话；需要业务统计和服务端兜底时，再按以下顺序接入。
+
+### 建立记录与标识关联
+
+1. 主叫点击呼叫时，先生成业务 `attemptId` 并请求记录服务创建记录；被叫在收到组件来电回调时创建本设备的记录。
+2. 记录服务返回业务记录 ID，客户端在本次呼叫期间保存它。需要异常退出兜底时，以该 ID 周期上报存活，服务端设置截止时间。
+3. 组件回调或公开通话信息提供 `callId` 后，将它与业务记录 ID 关联。两端拿到相同组件标识后，服务端可合并为一次呼叫；尚未取得组件标识的失败尝试保留为独立记录。
+4. [结束回调](/zh-CN/solutions/one-to-one-live/build/integrate-callkit#3-处理通话结果)到达时，上报结束原因、组件标识、原始时长和本设备的业务记录 ID，幂等写入结果并停止心跳。
+5. 若 App 异常退出而没有结束回调，服务端将超时记录标记为异常中断；已有另一设备正常完成上报时，以对应设备结果更新，而非将整个呼叫重复结束。
+
+例如，记录服务可以自定义以下接口。这些接口仅保存业务记录，不替代 CallKit 的信令和通话状态机：
+
+| 业务接口示例 | 作用 |
+| --- | --- |
+| `POST /call-records/start` | 提交 `attemptId`、本端与对端用户、媒体类型、设备会话，创建业务记录。 |
+| `POST /call-records/{recordId}/heartbeat` | 更新本设备存活和已知的组件呼叫标识。 |
+| `POST /call-records/{recordId}/end` | 按记录 ID 幂等保存组件结果和结束时间。 |
+
+### 读取组件结果
+
+通过 `onReceivedCall` 建立被叫记录；主叫调用 `startSingleCall` 时创建业务尝试。`onEndCallWithReason` 返回的 `callInfo` 包含 `callId`、`channel`、`inviteMessageId` 和可选的字符串 `duration`。
+
+```tsx
+onEndCallWithReason={(reason, info) => {
+  const record = {
+    reason,
+    componentCallId: info.callId,
+    channel: info.channel,
+    inviteMessageId: info.inviteMessageId,
+    componentDuration: info.duration,
+  };
+  // 将 record 与当前业务记录 ID 一起提交给记录服务。
+}}
+```
+
+组件原始时长与业务侧根据媒体事件计算的时长分开保存。普通通话记录使用组件结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；直接管理 RTC 的事件链见下节自定义通话说明。
+
+</PlatformStructured>
 ## 自定义 IM 信令方式
 
-业务服务端使用 `callId` 关联主被叫和终态。可保存以下信息：
+业务服务端使用[参考协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)中的 `callId`、`revision` 和授权设备关联主被叫与终态。可保存以下信息：
 
 - 主被叫 IM userId、双方 RTC UID、RTC 项目与频道。
 - 音频或视频类型、发起、接听、入会、媒体就绪和结束时间。
@@ -33,6 +145,47 @@ RTC 的用户加入回调可以用于绑定画布，但视频画面是否已显�
 - 协议版本与用于定位问题的事件信息，避免记录完整 Token 或鉴权密钥。
 
 客户端按同一呼叫标识幂等清理资源，服务端幂等保存终态。结束上报失败需重试；客户端异常退出时，服务端通过阶段超时、心跳和可用的 RTC 事件回收记录与用户占用。
+
+## 自定义通话的媒体事件与续期
+
+本例的音频通话在双方均收到远端音频后进入 `connected`；视频通话还需双方报告远端视频首帧。应用可调整业务策略，但应分别保存接听时间、入会时间和媒体就绪时间。
+
+<PlatformStructured platform="android">
+
+- `onJoinChannelSuccess`：本端已入会。
+- `onRemoteAudioStateChanged`：确认远端音频进入解码等有效媒体状态，再标记音频就绪。
+- `onFirstRemoteVideoFrame`：记录视频首帧；`onUserJoined` 只用于识别远端和绑定画布。
+- `onTokenPrivilegeWillExpire` / `onRequestToken`：请求当前呼叫的续期接口，再调用 `rtc.renewToken`。网络结果返回时，先确认仍是同一个有效呼叫。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+- `rtcEngine(_:didJoinChannel:withUid:elapsed:)`：本端已入会。
+- `rtcEngine(_:remoteAudioStateChangedOfUid:state:reason:elapsed:)`：观察远端音频状态。
+- `rtcEngine(_:firstRemoteVideoFrameOfUid:size:elapsed:)`：记录远端视频首帧。
+- `rtcEngine(_:tokenPrivilegeWillExpire:)`：获取当前呼叫的新 Token，再调用 `rtc.renewToken`。续期结果与当前呼叫、频道和用户保持一致。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+- `join` 成功：本端已入会。
+- 远端音频 / 视频轨道的 `first-frame-decoded`：记录对应媒体首帧解码；播放还需满足浏览器自动播放条件。
+- `token-privilege-will-expire` / `token-privilege-did-expire`：获取当前频道、当前 UID 的新 Token，再调用 client 的 `renewToken`。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+- `onJoinChannelSuccess`：本端已入会。
+- `onRemoteAudioStateChanged`：观察远端音频状态。
+- `onFirstRemoteVideoFrame`：记录远端视频首帧。
+- `onTokenPrivilegeWillExpire` / `onRequestToken`：获取当前呼叫的新 Token，再调用引擎的 `renewToken`。
+
+</PlatformStructured>
+
+将本端媒体状态通过 heartbeat 上报，服务端汇总双方状态后确认接通；正常结束与超时回收均保存最终原因。客户端时间戳用于观测，服务端另记接收时间，不将未校验的客户端时间直接作为结算依据。
 
 ## 会话中的通话结果
 
