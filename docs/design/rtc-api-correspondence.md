@@ -52,7 +52,7 @@ Every close, reopen, retry and source identity change invalidates earlier reques
 
 ## Data lifecycle and cost
 
-A bundled thin manifest supplies a schema, content revision, scopes and immutable asset address. Each supported page carries only its local member/heading reading context. The lazy JSON partition contains compatible page fingerprints and reviewed target records; full candidate signatures and review evidence stay in build artifacts.
+A bundled thin manifest supplies a schema, content revision, scopes and immutable asset address. Each supported page carries only its local member/heading reading context. The lazy JSON partition contains compatible page fingerprints and reviewed target records; the JSON partition excludes signatures and candidate review evidence. Fumadocs currently also retains a page-local `rtcApiMembers` export in that page's browser MDX chunk, including signatures and fingerprints; this is additional page-local transfer cost. See the verification record for measured sizes.
 
 No correspondence request or target document load is required for initial rendering, scrolling or explicit overview browsing. First member lookup fetches the revisioned partition; concurrent requests share a promise and later opens reuse its cached data. Failed requests are evicted for retry. The client validates the schema, internal destinations, page fingerprint, source scope/version and content revision before resolving links. Deployments use bundled metadata and static JSON, with no runtime source filesystem reads.
 
