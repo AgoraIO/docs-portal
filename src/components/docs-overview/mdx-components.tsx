@@ -1442,7 +1442,7 @@ export function DemoGallery({
           {emptyMessage}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredItems.map((item) => (
             <a
               className="group relative overflow-hidden docs-card-surface docs-card-interactive"
