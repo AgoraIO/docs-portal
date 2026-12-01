@@ -1,0 +1,137 @@
+---
+title: 自适应码率（Beta）
+description: 配置 ABR 输出层，并让观众端根据网络状况选择视频质量。
+---
+
+自适应码率（Adaptive Bitrate，ABR）让网关从同一路源视频生成多种分辨率和码率的输出。观众端可根据可用带宽在不同视频层之间切换，网络恢复后再切回更高质量的层。
+
+## 前提条件
+
+- 已[开通服务](./enable-service)，并完成[基础推流](../get-started/use-gateway)。
+- 观众端 Web SDK 使用 4.22.1 或更高版本；Native SDK 使用 4.3.2 或更高版本。
+- 已完成 [HTTP 鉴权](./http-auth)，可调用[创建或重置流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
+
+ABR 会开启视频转码，同时开启音频转码。并发任务数按[视频转码配额](../reference/quota#pcw)计算。
+
+## 主流、小流与 Layer ID
+
+- **源流**：推流客户端发送的原始媒体流。
+- **主流**：网关开启视频转码后的主要输出，其分辨率不超过源流。
+- **ABR 层**：网关额外生成的较低质量视频层，每层由 `id` 标识，取值为 `[1, 7]`。
+- **小流**：对应 Layer ID `7`，用于兼容使用传统小流订阅方式的应用。
+
+配置 ABR 不会自动生成 Layer ID `7`。需要兼容小流订阅的观众端时，应在配置中显式包含该层。
+
+## 配置输出层
+
+在流配置模板中设置 `settings.transcoding.video.simulcastStreamLayers`。
+
+| 字段 | 是否必填 | 说明 |
+| --- | --- | --- |
+| `video.enabled` | 是 | 设为 `true`，开启视频转码。 |
+| `video.width`、`video.height` | 条件必填 | 主流至少指定一个正值，另一边按源流宽高比推导。 |
+| `video.fps` | 否 | 不填或为 `0` 时跟随源流帧率。 |
+| `video.bitrate` | 否 | 省略时跟随源流；H.264 的跟随值以[常用视频属性](/zh-CN/api-reference/rtmp-gateway/restful/api/video-profile)表值为上限。`0` 表示自动匹配目标码率，正数表示显式目标码率。 |
+| `video.simulcastStreamLayers` | 是 | ABR 输出层数组，最多配置 5 层。 |
+| 每层的 `id` | 是 | 层标识，取值为 `[1, 7]`，各层不能重复。 |
+| 每层的 `width`、`height` | 条件必填 | 每层至少指定一个正值，并与主流指定同一维度。 |
+| 每层的 `fps` | 否 | 不得高于主流或前一层的实际目标帧率；允许与主流相等。不填或为 `0` 时跟随主流。 |
+| 每层的 `bitrate` | 是 | 单位为 Kbps，应小于主流实际目标码率，并按 Layer ID 递增而递减。 |
+
+表中的 `video` 为 `settings.transcoding.video` 的简写。主流实际目标值包含省略参数、源流跟随和自动码率计算后的结果。已设置的层宽高应小于主流实际目标宽高，并按 Layer ID 递增而递减。主流同时指定宽高时，各层也需同时指定宽高；主流只指定一边时，各层需指定同一边，另一边保留为 `0` 或不填。
+
+下面示例配置 1080p 主流、720p 层和 360p 小流。先将 `region`、`appId`、`templateId` 替换为实际值，并配置 HTTP 基本认证。
+
+```bash
+curl --request PUT \
+  --url 'https://api.sd-rtn.com/{region}/v1/projects/{appId}/rtls/ingress/stream-templates/{templateId}' \
+  --header 'Authorization: Basic <credentials>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "settings": {
+      "transcoding": {
+        "video": {
+          "enabled": true,
+          "codec": "H.264",
+          "width": 1920,
+          "height": 1080,
+          "fps": 30,
+          "bitrate": 3800,
+          "simulcastStreamLayers": [
+            { "id": 4, "width": 1280, "height": 720, "fps": 30, "bitrate": 2400 },
+            { "id": 7, "width": 640, "height": 360, "fps": 30, "bitrate": 500 }
+          ]
+        },
+        "audio": { "enabled": true, "profile": 3 }
+      }
+    }
+  }'
+```
+
+创建模板后，使用[创建推流码 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-streaming-key)的 `settings.templateId` 绑定模板，再推流。更新已存在的模板后，按[更新模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/update-template)的生效要求重新推流。
+
+:::note
+`simulcastStreamLayers` 与传统的 `simulcastStream` 不应同时配置。如果两者均存在，以 `simulcastStreamLayers` 为准，`simulcastStream` 不生效。
+:::
+
+## 配置观众端
+
+当发布端提供多个视频层时，SDK 默认会随观众端网络状况自动降档和恢复，最低降到可用的视频层。无需额外调用回退策略 API 来开启这一默认行为。
+
+回退策略用于自定义最低可接受层或允许退到纯音频；其中指定最低视频层的能力适用于 Native SDK。
+
+### Web SDK
+
+在 `client.join(...)` 前开启带宽估计：
+
+```javascript
+AgoraRTC.setParameter("ENABLE_AUT_CC", true);
+await client.join(appId, channel, token, uid);
+```
+
+应用还需按[Web SDK 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成客户端初始化和订阅流程。
+
+以下示例中的 `remoteUid` 为网关在频道内使用的主播用户 ID。需要允许网络恶化时退到纯音频，可选配置如下：
+
+```javascript
+await client.setStreamFallbackOption(remoteUid, 2); // AUDIO_ONLY
+```
+
+未调用此方法时，Web 的默认回退限制为 `LOW_STREAM`（`1`）。SDK 在发布端可用的视频层内，根据观众端带宽选择层。
+
+手动选层使用 `setRemoteVideoStreamType`，传入 SDK 的 `RemoteStreamType` 值，而不是直接传入网关 Layer ID：
+
+| 网关输出 | Web SDK 成员 | Web SDK 数值 |
+| --- | --- | --- |
+| 主流 | `HIGH_STREAM` | `0` |
+| Layer ID 7（小流） | `LOW_STREAM` | `1` |
+| Layer ID 1 | `HIGH_STREAM_LAYER1` | `4` |
+| Layer ID 2 | `HIGH_STREAM_LAYER2` | `5` |
+| Layer ID 3 | `HIGH_STREAM_LAYER3` | `6` |
+| Layer ID 4 | `HIGH_STREAM_LAYER4` | `7` |
+| Layer ID 5 | `HIGH_STREAM_LAYER5` | `8` |
+| Layer ID 6 | `HIGH_STREAM_LAYER6` | `9` |
+
+例如，选择上述模板中的 720p 层（Layer ID `4`）时，传入 Web SDK 值 `7`：
+
+```javascript
+await client.setRemoteVideoStreamType(remoteUid, 7); // HIGH_STREAM_LAYER4
+```
+
+`RemoteStreamType` 控制手动选层；`RemoteStreamFallbackType` 控制回退策略，不能混用两者的数值。
+
+### Native SDK
+
+| 用途 | API | 说明 |
+| --- | --- | --- |
+| 手动选择指定用户的视频层 | `setRemoteVideoStreamType` | Layer ID 1–6 对应 `VIDEO_STREAM_LAYER_1` 至 `VIDEO_STREAM_LAYER_6`，Layer ID 7 对应 `VIDEO_STREAM_LOW`，主流对应 `VIDEO_STREAM_HIGH`。 |
+| 设置后续订阅的默认层 | `setRemoteDefaultVideoStreamType` | 使用对应的 `VideoStreamType`。 |
+| 自定义回退策略（可选） | `setRemoteSubscribeFallbackOption` | 可设定 `StreamFallbackOptions`，例如允许纯音频的 `STREAM_FALLBACK_OPTION_AUDIO_ONLY`，或限制到指定的视频层。 |
+
+具体签名以所用平台的 API 参考为准，例如 Android 的[订阅接口](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengine_setremotevideostreamtype)和[回退策略](/zh-CN/api-reference/rtc/android/network#api_irtcengine_setremotesubscribefallbackoption)。
+
+## 验证配置
+
+1. 接收 [`live_stream_connected`](../reference/ncs-events#1-live_stream_connected) 事件，核对 `transcoding.video.simulcastStreamLayers` 中的层配置。
+2. 在观众端手动订阅模板中的一个层，确认画面可以播放，并核对其分辨率。
+3. 在测试环境模拟弱网及网络恢复，观察是否在发布端可用层之间切换。若允许纯音频回退，也需验证回退和恢复行为。

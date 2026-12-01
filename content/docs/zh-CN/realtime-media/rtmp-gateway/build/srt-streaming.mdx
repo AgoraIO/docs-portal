@@ -1,0 +1,60 @@
+---
+title: 使用 SRT 推流
+description: 配置 OBS 或 FFmpeg，通过 SRT 将源流推送到声网频道。
+---
+
+SRT（Secure Reliable Transport）适用于网络不稳定时的低延迟推流。RTMP 网关的 SRT 输入支持 H.264、H.265 视频，以及 AAC、Opus 音频。默认视频不转码，音频转码；需要自定义输出时，使用[流配置模板](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
+
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)。
+- 已为目标区域[获取推流码](../get-started/use-gateway#获取推流码)，并确定目标频道及主播的用户 ID。
+- 如使用自定义域名，已联系[技术支持](https://ticket.shengwang.cn)完成绑定。
+
+推流域名和推流码应属于同一区域。区域值包括 `cn`（中国大陆）、`ap`（除中国大陆以外的亚洲区域）、`eu`（欧洲）、`na`（北美）。主备入口见[推流服务器域名切换](./rtmp-domain-switch)。
+
+## 使用 OBS 推流
+
+1. 在 OBS 的**设置** > **直播**中选择自定义服务，在**服务器**字段填写：
+
+   ```text
+   srt://srtlive-rtcpush-prod-{region}.agoramdn.com:6001
+   ```
+
+   将 `{region}` 替换为源流所在地的区域。使用自定义域名时，将域名替换为已绑定的域名，保留 `6001` 端口。
+
+2. 在**推流码**字段填写获取的推流码。使用自定义域名时，填写以下格式：
+
+   ```text
+   {streamkey}?h={domain}
+   ```
+
+   SRT 默认不会将连接域名传给服务端，`h` 用于提供该域名。
+
+3. 开始推流，使用同一项目下的 RTC 客户端加入推流码绑定的频道并订阅主播，确认音视频可以播放。
+
+## 使用 FFmpeg 推流
+
+如果输入文件已使用受支持的编码，可用 `-c copy` 保留源编码，以 MPEG-TS 封装推流。以下命令中的占位符需要替换为实际值。
+
+使用声网统一域名：
+
+```bash
+ffmpeg -re -i input.mp4 -c copy -f mpegts \
+  'srt://srtlive-rtcpush-prod-{region}.agoramdn.com:6001?streamid={streamkey}'
+```
+
+使用自定义域名：
+
+```bash
+ffmpeg -re -i input.mp4 -c copy -f mpegts \
+  'srt://push.example.com:6001?streamid=#!::r={streamkey},h=push.example.com'
+```
+
+自定义域名示例中，`r` 为推流码，`h` 为已绑定的域名。URL 外侧的单引号用于保护 `#`、`!` 等字符，执行时请保留。
+
+## 验证与排查
+
+通过[查询在推流列表](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话状态，或接收 [`live_stream_connected`](../reference/ncs-events#1-live_stream_connected) 事件。会话进入频道后，还需要在观众端确认音视频播放正常。
+
+连接失败时，检查 `6001` 端口的网络连通性、推流码有效期、区域，以及自定义域名的 `h` 参数；再按[域名切换步骤](./rtmp-domain-switch#连接失败时重试)使用同区域、同协议的备域名重试。

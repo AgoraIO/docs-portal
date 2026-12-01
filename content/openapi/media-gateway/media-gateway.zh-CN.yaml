@@ -1340,7 +1340,14 @@ components:
           maximum: 14000
         simulcastStream:
           $ref: '#/components/schemas/simulcastStream'
-          description: 视频小流配置项。如果提供，则开启小流，并指定小流的转码参数。
+          description: 视频小流配置项。如果提供，则开启小流，并指定小流的转码参数。与 `simulcastStreamLayers` 同时提供时，此配置不生效。
+        simulcastStreamLayers:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: ABR 输出层配置，提供时开启自适应码率。需开启视频转码，且主流至少指定一个正值的宽度或高度；每层的宽高填写方式应与主流一致：主流同时指定两边时，各层也指定两边；主流只指定一边时，各层指定同一边。与 `simulcastStream` 同时提供时，以本字段为准。配置示例及观众端订阅见[自适应码率（Beta）](/zh-CN/realtime-media/rtmp-gateway/build/enable-adaptive-bitrate)。
+          items:
+            $ref: '#/components/schemas/simulcastStreamLayer'
       required:
       - enabled
     simulcastStream:
@@ -1366,6 +1373,29 @@ components:
           description: |-
             视频小流的码率，单位为 Kbps。如果不填或填 `0`，则根据输出分辨率和帧率自动匹配目标码率；正数表示显式目标值。
             可以指定小流码率并省略 `video.bitrate`，此时主流跟随源流码率。当 `video.bitrate` 显式为正数时，小流请求码率不得超过该值；运行时还会校验最终输出层的参数关系。
+    simulcastStreamLayer:
+      type: object
+      required:
+      - id
+      - bitrate
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ABR 层标识，同一模板中不可重复。`7` 对应传统小流。
+        width:
+          type: integer
+          description: 层的视频编码宽度，单位为 px。至少指定宽度或高度中的一个正值，并与主流指定同一维度。设置的值应小于主流实际目标宽度，并随 Layer ID 递增而递减。
+        height:
+          type: integer
+          description: 层的视频编码高度，单位为 px。至少指定宽度或高度中的一个正值，并与主流指定同一维度。设置的值应小于主流实际目标高度，并随 Layer ID 递增而递减。
+        fps:
+          type: integer
+          description: 层的视频编码帧率，单位为 fps。不得高于主流或前一层的实际目标帧率，允许相等。省略或为 `0` 时跟随主流，并受主流实际目标帧率上限约束。
+        bitrate:
+          type: integer
+          description: 层的视频编码码率，单位为 Kbps。应小于主流实际目标码率，并随 Layer ID 递增而递减。主流实际值包括源流跟随及自动目标计算后的结果。
     audio:
       type: object
       description: 音频转码参数。

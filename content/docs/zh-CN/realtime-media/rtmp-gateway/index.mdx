@@ -68,6 +68,12 @@ RTMP 网关支持以下功能：
 
 为兼容 WebRTC 观众端播放，通过 RTMP、RTMPS 或 SRT 推流时，默认视频不转码，音频转码；通过 WHIP 推流时，默认音频和视频均不转码。开启视频转码时会同时开启音频转码，具体参数见流配置模板。
 
+## 按任务接入
+
+- [使用 SRT 推流](./build/srt-streaming)：通过 OBS 或 FFmpeg 配置 SRT 服务器、推流码和自定义域名。
+- [使用 WHIP 推流](./build/whip-streaming)：配置 WHIP 地址与 Bearer Token，按 FFmpeg 的编码限制选择直推或转码。
+- [自适应码率（Beta）](./build/enable-adaptive-bitrate)：配置 ABR 输出层和观众端订阅，实现不同网络状况下的视频质量切换。
+
 ## 产品特性
 
 RTMP 网关具有以下优势特性：

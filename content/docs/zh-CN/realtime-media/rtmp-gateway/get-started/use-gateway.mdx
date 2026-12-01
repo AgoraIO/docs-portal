@@ -200,20 +200,19 @@ console.log(`streamkey is ${streamkey}`);
 
 ## 与 Web 端互通推荐配置
 
-在和 Web 端互通且未开启视频转码的场景中，建议使用以下 OBS x264 编码参数：
-
-- 关键帧间隔（GOP）：`2s`
-- 码率控制（Rate Control）：`CBR`
-- 视频配置（Profile）：`high`
-- x264 选项：`bframes=0`，显式关闭 B 帧；仅将 Profile 设为 `high` 不会关闭 B 帧。
-- 低延迟场景下，调优（Tune）需要选择 `zerolatency`，以减少编码延迟。
-- 帧率（FPS）：1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60（如无必要，配置 30 即可）。
-
-以 OBS 推流软件为例，请按照下图进行配置：
+在和 Web 端互通且未开启视频转码的场景中，建议使用以下 OBS x264 配置。1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60，如无必要，配置为 30 即可。
 
 1. 在**设置** > **输出** > **直播**页面，将输出模式设为**高级**，选择 **x264** 编码器，再按上述推荐值配置。
 
-   ![OBS x264 配置：CBR、2 秒关键帧间隔、high、zerolatency 和 bframes=0](https://assets-docs.agora.io/images/media-gateway/obs-x264-20261123.png)
+   | OBS 设置 | 推荐值 |
+   | --- | --- |
+   | 码率控制（Rate Control） | `CBR` |
+   | 关键帧间隔（Keyframe Interval） | `2 s` |
+   | 视频配置（Profile） | `high` |
+   | x264 选项（x264 Options） | `bframes=0` |
+   | 调优（Tune，低延迟场景） | `zerolatency` |
+
+   `bframes=0` 显式关闭 B 帧，仅将 Profile 设为 `high` 不会关闭 B 帧。低延迟场景下，需要选择 `zerolatency` 以减少编码延迟。
 
 2. 在**设置** > **视频**页面，配置常用帧率。
 
@@ -221,8 +220,10 @@ console.log(`streamkey is ${streamkey}`);
 
 ## 下一步
 
-完成配置后，你就可以将 RTMP 或 SRT 协议的流推到声网频道中，这些流会以主播的身份被发布到对应的频道内。
+完成上述 OBS 配置后，即可通过 RTMP 推流。需要使用其他协议时，参考[使用 SRT 推流](../build/srt-streaming)或[使用 WHIP 推流](../build/whip-streaming)。这些流会以主播身份发布到目标声网频道内。
 
 为兼容 WebRTC 观众端播放，通过 RTMP、RTMPS 或 SRT 推流时，默认视频不转码，音频转码；通过 WHIP 推流时，输入音频已采用 Opus 编码，默认音频和视频均不转码。
 
 如果你希望自定义转码参数，可以使用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template) 来实现相关功能。
+
+如果需要按观众端网络状况切换视频质量，可继续配置[自适应码率（Beta）](../build/enable-adaptive-bitrate)。
