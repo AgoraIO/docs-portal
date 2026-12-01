@@ -1,0 +1,83 @@
+---
+title: 使用 WHIP 推流
+description: 配置 OBS 或 FFmpeg，通过 WHIP 将 WebRTC 媒体流推送到声网频道。
+---
+
+WHIP（WebRTC-HTTP Ingestion Protocol）通过 HTTP 协商建立 WebRTC 推流连接。RTMP 网关的 WHIP 输入支持 H.264、H.265、AV1 视频和 Opus 音频。默认音频和视频均不转码。
+
+推流工具可能有更严格的编码限制。例如，FFmpeg 9.0.1 的 WHIP 输出仅支持 H.264 视频和 Opus 音频。
+
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)，并确认项目可使用 WHIP 接入。
+- 已[获取推流码](../get-started/use-gateway#获取推流码)。WHIP 的 Bearer Token 使用该推流码。
+- 如使用自定义域名，已联系[技术支持](https://ticket.shengwang.cn)完成绑定。
+
+## 使用 OBS 推流
+
+1. 在 OBS 中选择 WHIP 服务，在**服务器**字段填写：
+
+   ```text
+   https://whip-rtcpush-prod-{region}.agoramdn.com/whip
+   ```
+
+   `{region}` 支持 `cn`（中国大陆）、`ap`（除中国大陆以外的亚洲区域）、`eu`（欧洲）、`na`（北美），应与推流码的区域一致。使用自定义域名时，将域名替换为已绑定的域名，保留 `/whip` 路径。
+
+2. 在 **Bearer Token** 字段填写推流码，然后开始推流。
+
+3. 使用 RTC 客户端加入推流码绑定的频道并订阅主播，确认音视频播放正常。
+
+:::note
+OBS 的 WHIP Simulcast 可以发送多个视频层，但网关只接收其中的主流，忽略其他层。要由网关生成多个输出层，请使用[ABR 流配置模板](./enable-adaptive-bitrate)。
+:::
+
+## 使用 FFmpeg 推流
+
+WHIP 输出自 FFmpeg 8.0 起提供。FFmpeg 9.0.1 中该功能仍为实验性功能，接入前应在测试环境验证。先检查本机是否包含 WHIP 输出：
+
+```bash
+ffmpeg -muxers
+```
+
+输出中应包含 `whip`。以下示例均需将 `{region}` 和 `{streamkey}` 替换为实际值。
+
+### 源视频为 H.264、无 B 帧，音频为 Opus
+
+源编码满足 FFmpeg WHIP 输出要求时，可以直接复制：
+
+```bash
+ffmpeg -re -i input.mp4 -c copy \
+  -f whip -ts_buffer_size 2097152 -authorization "{streamkey}" \
+  https://whip-rtcpush-prod-{region}.agoramdn.com/whip
+```
+
+### 视频满足要求，音频不是 Opus
+
+仅将音频转为 Opus：
+
+```bash
+ffmpeg -re -i input.mp4 -c:v copy -c:a libopus -b:a 128k -ar 48000 -ac 2 \
+  -f whip -ts_buffer_size 2097152 -authorization "{streamkey}" \
+  https://whip-rtcpush-prod-{region}.agoramdn.com/whip
+```
+
+### 视频不是 H.264，或包含 B 帧
+
+先将视频转为 H.264，并禁用 B 帧。H.265 或 AV1 输入也使用这一路径；网关支持这些输入编码，并不代表 FFmpeg 的 WHIP 输出支持它们。
+
+```bash
+ffmpeg -re -i input.mp4 -c:v libx264 -preset veryfast -tune zerolatency \
+  -profile:v high -bf 0 \
+  -s:v 1920x1080 -fps_mode:v cfr -b:v 3000k -r:v 30 -g:v 60 \
+  -c:a libopus -b:a 128k -ar 48000 -ac 2 \
+  -f whip -ts_buffer_size 2097152 -authorization "{streamkey}" \
+  https://whip-rtcpush-prod-{region}.agoramdn.com/whip
+```
+
+示例中的分辨率、帧率和码率可按业务需要调整。使用自定义域名时，将输出地址替换为 `https://{domain}/whip`，保留相同的编码要求和认证方式。
+
+## 验证与排查
+
+通过[查询在推流列表](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话，并在观众端确认播放正常。若 FFmpeg 报告 `whip muxer supports only codec h264 for type video`，需将源视频转为 H.264，不能继续使用 `-c:v copy`。
+
+入口连接失败时，按[推流服务器域名切换](./rtmp-domain-switch)使用同区域的 WHIP 备域名重试。
