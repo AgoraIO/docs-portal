@@ -1052,7 +1052,14 @@ export function DocsTableOfContents({
   useEffect(
     () =>
       subscribeDocsReading((frame) => {
-        const next = frame.headings
+        const unique = new Map<string, (typeof frame.headings)[number]>();
+        for (const heading of frame.headings) {
+          if (!heading.visible) continue;
+          const previous = unique.get(heading.id);
+          if (!previous || (heading.hasLayout && !previous.hasLayout))
+            unique.set(heading.id, heading);
+        }
+        const next = [...unique.values()]
           .filter(
             (heading) => heading.depth >= 2 && heading.id && heading.visible,
           )
@@ -1083,11 +1090,12 @@ export function DocsTableOfContents({
     () =>
       subscribeDocsReading((frame) => {
         if (items.length === 0) return;
-        const headings = items.map((item) =>
-          frame.headings.find(
+        const headings = items.map((item) => {
+          const matches = frame.headings.filter(
             (heading) => heading.id === item.url.slice(1) && heading.active,
-          ),
-        );
+          );
+          return matches.find((heading) => heading.hasLayout) ?? matches[0];
+        });
         const first = headings.findIndex(Boolean);
         let nextActiveUrl =
           first >= 0
