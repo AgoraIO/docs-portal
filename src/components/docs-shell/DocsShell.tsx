@@ -59,6 +59,7 @@ import {
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
 import { getAppBranding, legacyDocsBannerConfig } from '@/lib/shared';
+import { ApiReadingProvider } from './ApiReadingContext';
 import { DocsConfiguredIcon } from './DocsConfiguredIcon';
 import { DocsMainColumn } from './DocsMainColumn';
 import { DocsSearchDialog } from './DocsSearchDialog';
@@ -389,334 +390,338 @@ export function DocsShell({
   );
 
   return (
-    <SidebarProvider
-      className="block min-h-screen bg-background text-foreground"
-      style={shellOffsetStyle}
-    >
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header
-          className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl"
-          data-testid="docs-shell-header"
-          ref={headerRef}
-        >
-          {docsChromeLocaleLinks.length > 1 ? (
-            <nav aria-label="Alternate languages" className="sr-only">
-              {docsChromeLocaleLinks.map((item) => (
-                <a
-                  aria-current={item.isActive ? 'page' : undefined}
-                  href={item.href}
-                  hrefLang={item.locale}
-                  key={item.locale}
-                >
-                  {item.locale}
-                </a>
-              ))}
-            </nav>
-          ) : null}
-          {isLegacyDocsBannerVisible ? (
-            <div className="flex w-full items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--accent-brand)_22%,transparent)] bg-[color:var(--accent-brand-soft)] px-2 py-1.5 sm:px-4">
-              <a
-                className="min-w-0 flex-1 whitespace-normal break-words px-2 py-0.5 text-center text-sm font-medium leading-5 text-[color:var(--accent-brand)] underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                data-testid="legacy-docs-banner"
-                href={legacyDocsHref}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {t('docs.legacyDocsBanner')}
-                <span className="sr-only"> ({t('docs.opensInNewTab')})</span>
-              </a>
-              <Button
-                aria-label={dismissLegacyDocsBannerLabel}
-                className="size-11 text-[color:var(--accent-brand)] hover:bg-[color:color-mix(in_srgb,var(--accent-brand)_12%,transparent)] hover:text-[color:var(--accent-brand)] sm:size-6"
-                onClick={dismissLegacyDocsBanner}
-                size="icon-xs"
-                type="button"
-                variant="ghost"
-              >
-                <XIcon />
-                <span className="sr-only">{dismissLegacyDocsBannerLabel}</span>
-              </Button>
-            </div>
-          ) : null}
-          <div
-            className={cn(
-              'mx-auto flex h-[52px] w-full items-center gap-3 px-4 sm:px-7',
-              currentLocale === 'zh-CN' &&
-                'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)_minmax(0,1fr)]',
-              shellWidthClassName,
-            )}
-            data-testid="docs-main-header-row"
+    <ApiReadingProvider context={sidebarHeader?.apiContext}>
+      <SidebarProvider
+        className="block min-h-screen bg-background text-foreground"
+        style={shellOffsetStyle}
+      >
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          <header
+            className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl"
+            data-testid="docs-shell-header"
+            ref={headerRef}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <Sheet
-                open={isMobileSheetOpen}
-                onOpenChange={setIsMobileSheetOpen}
-              >
-                <SheetTrigger asChild>
-                  <Button
-                    className="size-11 lg:hidden"
-                    size="icon"
-                    variant="ghost"
+            {docsChromeLocaleLinks.length > 1 ? (
+              <nav aria-label="Alternate languages" className="sr-only">
+                {docsChromeLocaleLinks.map((item) => (
+                  <a
+                    aria-current={item.isActive ? 'page' : undefined}
+                    href={item.href}
+                    hrefLang={item.locale}
+                    key={item.locale}
                   >
-                    <MenuIcon />
-                    <span className="sr-only">{t('docs.openMenu')}</span>
-                  </Button>
-                </SheetTrigger>
-                <SheetContent
-                  className="w-[min(92vw,24rem)] max-w-[calc(100vw-1rem)] gap-0 overflow-hidden p-0 sm:max-w-sm"
-                  closeLabel={t('docs.close')}
-                  data-testid="docs-mobile-sidebar-sheet"
-                  side="left"
+                    {item.locale}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
+            {isLegacyDocsBannerVisible ? (
+              <div className="flex w-full items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--accent-brand)_22%,transparent)] bg-[color:var(--accent-brand-soft)] px-2 py-1.5 sm:px-4">
+                <a
+                  className="min-w-0 flex-1 whitespace-normal break-words px-2 py-0.5 text-center text-sm font-medium leading-5 text-[color:var(--accent-brand)] underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  data-testid="legacy-docs-banner"
+                  href={legacyDocsHref}
+                  rel="noreferrer"
+                  target="_blank"
                 >
-                  <SheetHeader className="min-w-0 border-b pr-12">
-                    <SheetTitle className="min-w-0">
-                      <Link
-                        className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-sm text-[color:var(--ink-1)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        onClick={() => setIsMobileSheetOpen(false)}
-                        params={{}}
-                        search={{}}
-                        to={homeHref}
-                      >
-                        <span className="sr-only">{t('app.name')}</span>
-                        <SiteLogoMark
-                          aria-hidden="true"
-                          className={
-                            currentLocale === 'en'
-                              ? 'h-8 shrink-0 translate-y-2'
-                              : undefined
-                          }
-                          locale={currentLocale}
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="truncate text-[15px] font-semibold"
-                        >
-                          {branding.docsLabel}
-                        </span>
-                      </Link>
-                    </SheetTitle>
-                    <SheetDescription className="sr-only">
-                      {t('docs.openMenu')}
-                    </SheetDescription>
-                  </SheetHeader>
-                  <MobileSidebar
-                    activePath={activePath}
-                    activeTab={activeTab}
-                    currentLocale={currentLocale}
-                    isDarkTheme={isDarkTheme}
-                    onSelectPath={() => setIsMobileSheetOpen(false)}
-                    sidebar={sidebar}
-                    sidebarHeader={sidebarHeader}
-                    themeLabel={themeLabel}
-                    tabs={tabs}
-                    toggleTheme={() => {
-                      setTheme(isDarkTheme ? 'light' : 'dark');
-                      setIsMobileSheetOpen(false);
-                    }}
-                  />
-                </SheetContent>
-              </Sheet>
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Link
-                  className="flex h-8 min-w-0 items-center gap-2 text-[15px] font-semibold text-[color:var(--ink-1)]"
-                  params={{}}
-                  search={{}}
-                  to={homeHref}
+                  {t('docs.legacyDocsBanner')}
+                  <span className="sr-only"> ({t('docs.opensInNewTab')})</span>
+                </a>
+                <Button
+                  aria-label={dismissLegacyDocsBannerLabel}
+                  className="size-11 text-[color:var(--accent-brand)] hover:bg-[color:color-mix(in_srgb,var(--accent-brand)_12%,transparent)] hover:text-[color:var(--accent-brand)] sm:size-6"
+                  onClick={dismissLegacyDocsBanner}
+                  size="icon-xs"
+                  type="button"
+                  variant="ghost"
                 >
-                  <span className="sr-only">{t('app.name')}</span>
-                  <SiteLogoMark
-                    aria-hidden="true"
-                    className={
-                      currentLocale === 'en'
-                        ? 'h-8 shrink-0 translate-y-2'
-                        : undefined
-                    }
-                    locale={currentLocale}
-                  />
-                  <span aria-hidden="true" className="truncate">
-                    {branding.docsLabel}
+                  <XIcon />
+                  <span className="sr-only">
+                    {dismissLegacyDocsBannerLabel}
                   </span>
-                </Link>
+                </Button>
               </div>
-            </div>
-            {currentLocale === 'en' ? <div className="flex-1" /> : null}
-            {currentLocale === 'zh-CN' && !isSearchLayout && (
-              <div
-                className="hidden min-w-0 lg:block"
-                data-testid="docs-desktop-header-search"
-              >
-                <DocsSearchDialog
-                  loadPages={loadPages}
-                  locale={currentLocale}
-                  mode="desktop"
-                  productScopes={productScopes}
-                />
+            ) : null}
+            <div
+              className={cn(
+                'mx-auto flex h-[52px] w-full items-center gap-3 px-4 sm:px-7',
+                currentLocale === 'zh-CN' &&
+                  'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)_minmax(0,1fr)]',
+                shellWidthClassName,
+              )}
+              data-testid="docs-main-header-row"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Sheet
+                  open={isMobileSheetOpen}
+                  onOpenChange={setIsMobileSheetOpen}
+                >
+                  <SheetTrigger asChild>
+                    <Button
+                      className="size-11 lg:hidden"
+                      size="icon"
+                      variant="ghost"
+                    >
+                      <MenuIcon />
+                      <span className="sr-only">{t('docs.openMenu')}</span>
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent
+                    className="w-[min(92vw,24rem)] max-w-[calc(100vw-1rem)] gap-0 overflow-hidden p-0 sm:max-w-sm"
+                    closeLabel={t('docs.close')}
+                    data-testid="docs-mobile-sidebar-sheet"
+                    side="left"
+                  >
+                    <SheetHeader className="min-w-0 border-b pr-12">
+                      <SheetTitle className="min-w-0">
+                        <Link
+                          className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-sm text-[color:var(--ink-1)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                          onClick={() => setIsMobileSheetOpen(false)}
+                          params={{}}
+                          search={{}}
+                          to={homeHref}
+                        >
+                          <span className="sr-only">{t('app.name')}</span>
+                          <SiteLogoMark
+                            aria-hidden="true"
+                            className={
+                              currentLocale === 'en'
+                                ? 'h-8 shrink-0 translate-y-2'
+                                : undefined
+                            }
+                            locale={currentLocale}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="truncate text-[15px] font-semibold"
+                          >
+                            {branding.docsLabel}
+                          </span>
+                        </Link>
+                      </SheetTitle>
+                      <SheetDescription className="sr-only">
+                        {t('docs.openMenu')}
+                      </SheetDescription>
+                    </SheetHeader>
+                    <MobileSidebar
+                      activePath={activePath}
+                      activeTab={activeTab}
+                      currentLocale={currentLocale}
+                      isDarkTheme={isDarkTheme}
+                      onSelectPath={() => setIsMobileSheetOpen(false)}
+                      sidebar={sidebar}
+                      sidebarHeader={sidebarHeader}
+                      themeLabel={themeLabel}
+                      tabs={tabs}
+                      toggleTheme={() => {
+                        setTheme(isDarkTheme ? 'light' : 'dark');
+                        setIsMobileSheetOpen(false);
+                      }}
+                    />
+                  </SheetContent>
+                </Sheet>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Link
+                    className="flex h-8 min-w-0 items-center gap-2 text-[15px] font-semibold text-[color:var(--ink-1)]"
+                    params={{}}
+                    search={{}}
+                    to={homeHref}
+                  >
+                    <span className="sr-only">{t('app.name')}</span>
+                    <SiteLogoMark
+                      aria-hidden="true"
+                      className={
+                        currentLocale === 'en'
+                          ? 'h-8 shrink-0 translate-y-2'
+                          : undefined
+                      }
+                      locale={currentLocale}
+                    />
+                    <span aria-hidden="true" className="truncate">
+                      {branding.docsLabel}
+                    </span>
+                  </Link>
+                </div>
               </div>
-            )}
-            <div className="ml-auto flex shrink-0 items-center gap-2 lg:col-start-3 lg:ml-0 lg:justify-self-end">
-              {!isSearchLayout && (
+              {currentLocale === 'en' ? <div className="flex-1" /> : null}
+              {currentLocale === 'zh-CN' && !isSearchLayout && (
                 <div
-                  className="lg:hidden"
-                  data-testid="docs-mobile-header-actions"
+                  className="hidden min-w-0 lg:block"
+                  data-testid="docs-desktop-header-search"
                 >
                   <DocsSearchDialog
                     loadPages={loadPages}
                     locale={currentLocale}
-                    mode="mobile"
+                    mode="desktop"
                     productScopes={productScopes}
                   />
                 </div>
               )}
-              <div
-                className="hidden items-center gap-2 text-muted-foreground lg:flex"
-                data-testid="docs-desktop-header-actions"
-              >
-                {currentLocale === 'en' && !isSearchLayout ? (
-                  <div className="w-80">
+              <div className="ml-auto flex shrink-0 items-center gap-2 lg:col-start-3 lg:ml-0 lg:justify-self-end">
+                {!isSearchLayout && (
+                  <div
+                    className="lg:hidden"
+                    data-testid="docs-mobile-header-actions"
+                  >
                     <DocsSearchDialog
                       loadPages={loadPages}
                       locale={currentLocale}
-                      mode="desktop"
+                      mode="mobile"
                       productScopes={productScopes}
                     />
                   </div>
-                ) : null}
-                <DocsSiteMenu locale={currentLocale} />
-                <Button
-                  aria-label={themeLabel}
-                  aria-pressed={isDarkTheme}
-                  className="hidden text-[color:var(--ink-3)] hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)] dark:hover:bg-[color:var(--docs-soft-fill)] lg:inline-flex lg:size-[34px] lg:rounded-lg"
-                  onClick={() => setTheme(isDarkTheme ? 'light' : 'dark')}
-                  size="icon"
-                  variant="ghost"
+                )}
+                <div
+                  className="hidden items-center gap-2 text-muted-foreground lg:flex"
+                  data-testid="docs-desktop-header-actions"
                 >
-                  {isDarkTheme ? <SunIcon /> : <MoonIcon />}
-                  <span className="sr-only">{themeLabel}</span>
-                </Button>
-                <Button
-                  aria-label="GitHub"
-                  asChild
-                  className="hidden text-[color:var(--ink-3)] hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)] dark:hover:bg-[color:var(--docs-soft-fill)] lg:inline-flex lg:size-[34px] lg:rounded-lg"
-                  size="icon"
-                  variant="ghost"
-                >
-                  <a
-                    href="https://github.com/AgoraIO/docs-portal"
-                    rel="noreferrer"
-                    target="_blank"
+                  {currentLocale === 'en' && !isSearchLayout ? (
+                    <div className="w-80">
+                      <DocsSearchDialog
+                        loadPages={loadPages}
+                        locale={currentLocale}
+                        mode="desktop"
+                        productScopes={productScopes}
+                      />
+                    </div>
+                  ) : null}
+                  <DocsSiteMenu locale={currentLocale} />
+                  <Button
+                    aria-label={themeLabel}
+                    aria-pressed={isDarkTheme}
+                    className="hidden text-[color:var(--ink-3)] hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)] dark:hover:bg-[color:var(--docs-soft-fill)] lg:inline-flex lg:size-[34px] lg:rounded-lg"
+                    onClick={() => setTheme(isDarkTheme ? 'light' : 'dark')}
+                    size="icon"
+                    variant="ghost"
                   >
-                    <GithubMarkIcon />
-                  </a>
-                </Button>
+                    {isDarkTheme ? <SunIcon /> : <MoonIcon />}
+                    <span className="sr-only">{themeLabel}</span>
+                  </Button>
+                  <Button
+                    aria-label="GitHub"
+                    asChild
+                    className="hidden text-[color:var(--ink-3)] hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)] dark:hover:bg-[color:var(--docs-soft-fill)] lg:inline-flex lg:size-[34px] lg:rounded-lg"
+                    size="icon"
+                    variant="ghost"
+                  >
+                    <a
+                      href="https://github.com/AgoraIO/docs-portal"
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <GithubMarkIcon />
+                    </a>
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-          <nav
-            className="group/header-tabs hidden border-b border-border bg-background/80 backdrop-blur-xl md:block"
-            data-pointer-focus={isHeaderPointerFocus}
-            data-testid="docs-tabs-strip"
-            onPointerDownCapture={() => setIsHeaderPointerFocus(true)}
-          >
-            <div
-              className={cn(
-                'mx-auto flex h-10 w-full justify-start px-4 sm:px-6',
-                shellWidthClassName,
-              )}
+            <nav
+              className="group/header-tabs hidden border-b border-border bg-background/80 backdrop-blur-xl md:block"
+              data-pointer-focus={isHeaderPointerFocus}
+              data-testid="docs-tabs-strip"
+              onPointerDownCapture={() => setIsHeaderPointerFocus(true)}
             >
-              <Tabs className="w-auto max-w-full" value={activeTab}>
-                <TabsList
-                  className="max-w-full justify-start gap-0 overflow-visible px-0"
-                  variant="line"
-                >
-                  {tabs.map((tab) => (
-                    <TabsTrigger asChild key={tab.id} value={tab.id}>
-                      <Link
-                        className="group/tab h-10 rounded-none px-3.5 text-[13.5px] font-medium after:!bottom-[-3px] group-data-[pointer-focus=true]/header-tabs:focus-visible:border-transparent group-data-[pointer-focus=true]/header-tabs:focus-visible:ring-0 group-data-[pointer-focus=true]/header-tabs:focus-visible:outline-none"
-                        params={{}}
-                        search={{}}
-                        to={getDocVersionEntryHref(tab.url)}
-                      >
-                        {tab.icon ? (
-                          <span className="docs-tab-icon">
-                            <DocsConfiguredIcon
-                              className="size-3.5"
-                              icon={tab.icon}
-                            />
-                          </span>
-                        ) : null}
-                        <span className="grid">
-                          <span
-                            aria-hidden
-                            className="invisible col-start-1 row-start-1 font-semibold"
-                          >
-                            {tab.title}
-                          </span>
-                          <span className="col-start-1 row-start-1 group-data-[state=active]/tab:font-semibold">
-                            {tab.title}
-                          </span>
-                        </span>
-                      </Link>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </div>
-          </nav>
-        </header>
-        <div
-          className={cn(
-            isSearchLayout
-              ? 'mx-auto w-full min-w-0 flex-1 px-4'
-              : 'mx-auto grid w-full min-w-0 grid-cols-1 px-4 lg:min-h-[var(--docs-shell-body-height)] lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start',
-            shellWidthClassName,
-            !isSearchLayout && desktopGridClassName,
-          )}
-          data-testid="docs-body-shell"
-          ref={bodyRef}
-        >
-          {isSearchLayout ? (
-            children
-          ) : (
-            <>
-              <DocsSidebar
-                activePath={activePath}
-                header={sidebarHeader}
-                locale={currentLocale}
-                nodes={sidebar}
-                onSelectPath={() => setIsMobileSheetOpen(false)}
-                resetKey={sidebarResetKey}
-              />
-              <DocsMainColumn
-                contentFillsWidth={contentFillsWidth}
-                layoutMode={layoutMode}
-                locale={currentLocale}
-                next={next}
-                previous={previous}
-                resetKey={activePath}
+              <div
+                className={cn(
+                  'mx-auto flex h-10 w-full justify-start px-4 sm:px-6',
+                  shellWidthClassName,
+                )}
               >
-                {children}
-              </DocsMainColumn>
-              {contentFillsWidth ? null : (
-                <DocsTocRail
+                <Tabs className="w-auto max-w-full" value={activeTab}>
+                  <TabsList
+                    className="max-w-full justify-start gap-0 overflow-visible px-0"
+                    variant="line"
+                  >
+                    {tabs.map((tab) => (
+                      <TabsTrigger asChild key={tab.id} value={tab.id}>
+                        <Link
+                          className="group/tab h-10 rounded-none px-3.5 text-[13.5px] font-medium after:!bottom-[-3px] group-data-[pointer-focus=true]/header-tabs:focus-visible:border-transparent group-data-[pointer-focus=true]/header-tabs:focus-visible:ring-0 group-data-[pointer-focus=true]/header-tabs:focus-visible:outline-none"
+                          params={{}}
+                          search={{}}
+                          to={getDocVersionEntryHref(tab.url)}
+                        >
+                          {tab.icon ? (
+                            <span className="docs-tab-icon">
+                              <DocsConfiguredIcon
+                                className="size-3.5"
+                                icon={tab.icon}
+                              />
+                            </span>
+                          ) : null}
+                          <span className="grid">
+                            <span
+                              aria-hidden
+                              className="invisible col-start-1 row-start-1 font-semibold"
+                            >
+                              {tab.title}
+                            </span>
+                            <span className="col-start-1 row-start-1 group-data-[state=active]/tab:font-semibold">
+                              {tab.title}
+                            </span>
+                          </span>
+                        </Link>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              </div>
+            </nav>
+          </header>
+          <div
+            className={cn(
+              isSearchLayout
+                ? 'mx-auto w-full min-w-0 flex-1 px-4'
+                : 'mx-auto grid w-full min-w-0 grid-cols-1 px-4 lg:min-h-[var(--docs-shell-body-height)] lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start',
+              shellWidthClassName,
+              !isSearchLayout && desktopGridClassName,
+            )}
+            data-testid="docs-body-shell"
+            ref={bodyRef}
+          >
+            {isSearchLayout ? (
+              children
+            ) : (
+              <>
+                <DocsSidebar
+                  activePath={activePath}
+                  header={sidebarHeader}
                   locale={currentLocale}
-                  sourceLinks={sourceLinks}
-                  toc={toc}
-                  tocMaxDepth={tocMaxDepth}
+                  nodes={sidebar}
+                  onSelectPath={() => setIsMobileSheetOpen(false)}
+                  resetKey={sidebarResetKey}
                 />
-              )}
-            </>
-          )}
+                <DocsMainColumn
+                  contentFillsWidth={contentFillsWidth}
+                  layoutMode={layoutMode}
+                  locale={currentLocale}
+                  next={next}
+                  previous={previous}
+                  resetKey={activePath}
+                >
+                  {children}
+                </DocsMainColumn>
+                {contentFillsWidth ? null : (
+                  <DocsTocRail
+                    locale={currentLocale}
+                    sourceLinks={sourceLinks}
+                    toc={toc}
+                    tocMaxDepth={tocMaxDepth}
+                  />
+                )}
+              </>
+            )}
+          </div>
+          <DocsSiteFooter
+            className={cn(
+              'mx-auto hidden w-full shrink-0 lg:block',
+              shellWidthClassName,
+            )}
+            contentClassName="px-4 sm:px-6 lg:px-6"
+            locale={currentLocale}
+          />
         </div>
-        <DocsSiteFooter
-          className={cn(
-            'mx-auto hidden w-full shrink-0 lg:block',
-            shellWidthClassName,
-          )}
-          contentClassName="px-4 sm:px-6 lg:px-6"
-          locale={currentLocale}
-        />
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </ApiReadingProvider>
   );
 }
 

@@ -14,6 +14,7 @@ import { remarkLiteralDirectives } from './remark-literal-directives';
 import { remarkMergedTables } from './remark-merged-tables';
 import { remarkNormalizeLegacyHeadingAnchors } from './remark-normalize-legacy-heading-anchors';
 import { remarkOmitMdxComments } from './remark-omit-mdx-comments';
+import { remarkRtcApiMembers } from './remark-rtc-api-members';
 import { remarkTableSlots } from './remark-table-slots';
 
 export function createDocsMdxOptions(region: 'cn' | 'global') {
@@ -123,7 +124,9 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
       ...(chinese ? [remarkMergedTables] : []),
       [remarkTableSlots, { exportSlotAnchors: chinese }],
       ...plugins,
-      ...(chinese ? [remarkNormalizeLegacyHeadingAnchors] : []),
+      ...(chinese
+        ? [remarkNormalizeLegacyHeadingAnchors, remarkRtcApiMembers]
+        : []),
       remarkImageProse,
       remarkComponentBoundaries,
     ],

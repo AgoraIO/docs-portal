@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run docs:last-updated && vite dev",
+    "dev": "bun run api:correspondence:generate && bun run docs:last-updated && vite dev",
     "dev:full": "bun run dev",
     "dev:scope": "bun run dev",
     "build": "bun run legacy-redirects:check && bun run build:static",
-    "build:static": "bun run convoai:mapping:check && bun run openapi:sync && bun run docs:last-updated && bun run docs:static-payload && bun run build:app:static && bun run build:route-html",
+    "build:static": "bun run api:correspondence:generate && bun run convoai:mapping:check && bun run openapi:sync && bun run docs:last-updated && bun run docs:static-payload && bun run build:app:static && bun run build:route-html",
     "build:app:static": "NODE_OPTIONS=--max-old-space-size=8192 TSS_SPA_STATIC_EXPERIMENT=true VITE_TSS_SPA_STATIC_EXPERIMENT=true vite build --logLevel warn",
     "build:route-html": "node --experimental-strip-types scripts/generate-static-route-html.mjs",
     "docs:static-payload": "NODE_OPTIONS=--max-old-space-size=8192 TSS_SPA_STATIC_EXPERIMENT=true VITE_TSS_SPA_STATIC_EXPERIMENT=true node scripts/generate-static-docs-payload.mjs",
@@ -73,7 +73,7 @@
     "api-center:provenance:check": "bun scripts/audit-api-center-provenance.mjs --check",
     "api-center:links": "bun scripts/audit-api-center-links.mjs",
     "api-center:links:check": "bun scripts/audit-api-center-links.mjs --check",
-    "build:service": "bun run docs:last-updated && node scripts/clean-service-output.mjs && NODE_OPTIONS=--max-old-space-size=8192 DOCS_BUILD_TARGET=service vite build",
+    "build:service": "bun run api:correspondence:generate && bun run docs:last-updated && node scripts/clean-service-output.mjs && NODE_OPTIONS=--max-old-space-size=8192 DOCS_BUILD_TARGET=service vite build",
     "start:service": "node .output/server/index.mjs",
     "search:export:cn": "bun scripts/search/export-cn.ts",
     "search:release:cn": "bun scripts/search/release-cn.ts",
@@ -83,7 +83,9 @@
     "search:promote:cn": "bun scripts/search/sync-cn.ts promote",
     "qa:api": "node scripts/check-api-reference-quality.mjs",
     "qa:api:shared": "node scripts/check-api-reference-shared.mjs",
-    "test:api-quality": "vitest run --maxWorkers=2 scripts/api-center-html-to-mdx.test.ts scripts/api-reference-typedoc-metadata.test.ts scripts/prerender-retry.test.ts scripts/api-reference-quality.test.ts scripts/api-reference-presentation.test.ts scripts/api-reference-structure*.test.ts scripts/api-reference-shared.test.ts scripts/code-tabs.test.ts scripts/api-code-language*.test.ts src/components/api-reference-rendering.test.tsx src/components/DocsCodeBlock.test.tsx src/lib/openapi/response-view.test.ts src/lib/openapi/normalize-schema.test.ts src/lib/openapi/request-examples.test.ts src/components/mdx.test.tsx src/components/mdx/HighlightedCode.test.tsx src/components/mdx/CodeBlockTabs.scroll.test.tsx src/components/mdx/Accordions.refs.test.tsx src/components/openapi/*.test.tsx src/lib/code/options.test.tsx src/lib/api-reference-*.test.ts src/styles/app-css-regressions.test.ts src/styles/image-spacing.test.ts src/styles/docs-composition-spacing.test.tsx src/lib/mdx/remark-component-boundaries.test.ts src/lib/mdx/remark-image-prose.test.ts src/styles/docs-corner-cases.test.tsx src/components/mdx/PlatformTabsGroup.test.ts src/components/docs-shell/DocsContent.test.tsx src/styles/docs-platform-boundary.test.tsx src/lib/source-config.test.ts src/lib/static-route-html.test.ts src/lib/static-seo.test.ts"
+    "test:api-quality": "vitest run --maxWorkers=2 scripts/api-center-html-to-mdx.test.ts scripts/api-reference-typedoc-metadata.test.ts scripts/prerender-retry.test.ts scripts/api-reference-quality.test.ts scripts/api-reference-presentation.test.ts scripts/api-reference-structure*.test.ts scripts/api-reference-shared.test.ts scripts/code-tabs.test.ts scripts/api-code-language*.test.ts src/components/api-reference-rendering.test.tsx src/components/DocsCodeBlock.test.tsx src/lib/openapi/response-view.test.ts src/lib/openapi/normalize-schema.test.ts src/lib/openapi/request-examples.test.ts src/components/mdx.test.tsx src/components/mdx/HighlightedCode.test.tsx src/components/mdx/CodeBlockTabs.scroll.test.tsx src/components/mdx/Accordions.refs.test.tsx src/components/openapi/*.test.tsx src/lib/code/options.test.tsx src/lib/api-reference-*.test.ts src/styles/app-css-regressions.test.ts src/styles/image-spacing.test.ts src/styles/docs-composition-spacing.test.tsx src/lib/mdx/remark-component-boundaries.test.ts src/lib/mdx/remark-image-prose.test.ts src/styles/docs-corner-cases.test.tsx src/components/mdx/PlatformTabsGroup.test.ts src/components/docs-shell/DocsContent.test.tsx src/styles/docs-platform-boundary.test.tsx src/lib/source-config.test.ts src/lib/static-route-html.test.ts src/lib/static-seo.test.ts src/lib/api-correspondence src/lib/docs-hash.test.ts src/components/docs-shell/ApiAlternatives.test.tsx src/components/docs-shell/DocsSidebarHeaderBlock.test.tsx",
+    "api:correspondence:generate": "node scripts/generate-api-correspondence.mjs",
+    "api:correspondence:check": "node scripts/generate-api-correspondence.mjs --check"
   },
   "dependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",

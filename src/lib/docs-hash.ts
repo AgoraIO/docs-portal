@@ -17,6 +17,20 @@ const HASH_SCROLL_CANCEL_EVENTS = [
 ] as const;
 let cancelPendingHashScroll: (() => void) | undefined;
 export const DOCS_HASH_TARGET_EVENT = 'docs-portal:hash-target';
+export const DOCS_HASH_LAYOUT_EVENT = 'docs-portal:hash-layout';
+
+export function isDocsHashLayoutPending() {
+  return cancelPendingHashScroll !== undefined;
+}
+
+export function getDocsReadingBoundary() {
+  const container = getActiveDocsScrollContainer();
+  return (
+    (container
+      ? container.getBoundingClientRect().top + HASH_SCROLL_OFFSET
+      : getWindowScrollOffset()) + 1
+  );
+}
 
 /** Keep a heading's platform explicit when sharing a preference-driven page. */
 export function getDocsHashHref(hash: string) {
@@ -147,6 +161,7 @@ export function scrollDocsHashTargetAfterLayout(
     }
     if (cancelPendingHashScroll === cancel) {
       cancelPendingHashScroll = undefined;
+      window.dispatchEvent(new Event(DOCS_HASH_LAYOUT_EVENT));
     }
   };
   const waitForLayout = () => {
@@ -196,6 +211,7 @@ export function scrollDocsHashTargetAfterLayout(
   };
 
   cancelPendingHashScroll = cancel;
+  window.dispatchEvent(new Event(DOCS_HASH_LAYOUT_EVENT));
   observer.observe(document.body, {
     attributes: true,
     attributeFilter: [
