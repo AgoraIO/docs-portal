@@ -3,7 +3,9 @@ title: 使用 SRT 推流
 description: 配置 OBS 或 FFmpeg，通过 SRT 将源流推送到声网频道。
 ---
 
-SRT（Secure Reliable Transport）适用于网络不稳定时的低延迟推流。RTMP 网关的 SRT 输入支持 H.264、H.265 视频，以及 AAC、Opus 音频。默认视频不转码，音频转码；需要自定义输出时，使用[流配置模板](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
+本文介绍如何使用 OBS 或 FFmpeg，通过 SRT（Secure Reliable Transport）将媒体流推送到声网频道。
+
+SRT 输入支持 H.264、H.265 视频和 AAC、Opus 音频。默认情况下，网关对视频透传，对音频转码。可通过[流配置模板](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)设置转码参数。
 
 ## 前提条件
 
@@ -29,13 +31,13 @@ SRT（Secure Reliable Transport）适用于网络不稳定时的低延迟推流�
    {streamkey}?h={domain}
    ```
 
-   SRT 默认不会将连接域名传给服务端，`h` 用于提供该域名。
+   SRT 默认不向服务端传递连接域名。使用自定义域名时，需通过 `h` 参数指定该域名。
 
-3. 开始推流，使用同一项目下的 RTC 客户端加入推流码绑定的频道并订阅主播，确认音视频可以播放。
+3. 单击 OBS 的**开始推流**。使用同一项目下的 RTC 客户端加入推流码绑定的频道，订阅对应主播并确认音视频播放正常。
 
 ## 使用 FFmpeg 推流
 
-如果输入文件已使用受支持的编码，可用 `-c copy` 保留源编码，以 MPEG-TS 封装推流。以下命令中的占位符需要替换为实际值。
+输入文件的音视频编码满足上述要求时，可使用 `-c copy` 保留源编码，并以 MPEG-TS 格式封装后推流。执行前，将命令中的占位符替换为实际值。
 
 使用声网统一域名：
 
@@ -51,10 +53,10 @@ ffmpeg -re -i input.mp4 -c copy -f mpegts \
   'srt://push.example.com:6001?streamid=#!::r={streamkey},h=push.example.com'
 ```
 
-自定义域名示例中，`r` 为推流码，`h` 为已绑定的域名。URL 外侧的单引号用于保护 `#`、`!` 等字符，执行时请保留。
+自定义域名示例中，`r` 为推流码，`h` 为已绑定的域名。保留 URL 外侧的单引号，避免 Shell 解析其中的 `#`、`!` 等字符。
 
 ## 验证与排查
 
-通过[查询在推流列表](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话状态，或接收 [`live_stream_connected`](../reference/ncs-events#1-live_stream_connected) 事件。会话进入频道后，还需要在观众端确认音视频播放正常。
+调用[查询在推流列表 API](/zh-CN/api-reference/api-ref/rtmp-gateway/query-streaming-list)确认会话状态，或通过 [`live_stream_connected`](../reference/ncs-events#1-live_stream_connected) 事件确认网关已进入频道，再在观众端验证音视频播放。
 
 连接失败时，检查 `6001` 端口的网络连通性、推流码有效期、区域，以及自定义域名的 `h` 参数；再按[域名切换步骤](./rtmp-domain-switch#连接失败时重试)使用同区域、同协议的备域名重试。
