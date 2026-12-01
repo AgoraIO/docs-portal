@@ -9,6 +9,8 @@ import {
   type DocsPageType,
   inferDocsPageType,
 } from './analytics/docs-page-type';
+import { getApiPageContext } from './api-correspondence/page-context.server';
+import { resolveCurrentRtcApiScope } from './api-correspondence/scopes.server';
 import {
   resolveZhCnApiReferenceBreadcrumb,
   resolveZhCnApiReferenceEntry,
@@ -959,6 +961,16 @@ export async function loadDocsPagePayload(
         }
       : (navScope?.sidebarRoot ?? pageTree);
 
+  let apiContext: ReturnType<typeof getApiPageContext>;
+  if (
+    resolveCurrentRtcApiScope(page.url, page.path) &&
+    'load' in page.data &&
+    typeof page.data.load === 'function'
+  ) {
+    const compiled = await page.data.load();
+    apiContext = getApiPageContext(page.url, compiled._exports?.rtcApiMembers);
+  }
+
   const apiPayload = {
     activePath: page.url,
     activeTab: tab,
@@ -1026,6 +1038,7 @@ export async function loadDocsPagePayload(
       resolvedSidebarHeader && apiReferenceEntry
         ? {
             ...resolvedSidebarHeader,
+            ...(apiContext ? { apiContext } : {}),
             productTitle: apiReferenceEntry.product,
             platform: {
               id: apiReferenceEntry.platformId,
