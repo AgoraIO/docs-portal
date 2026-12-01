@@ -152,6 +152,17 @@ public class Base64Encoding {
 
 消息通知回调的 Body 中包含以下字段：
 
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `noticeId` | String | 通知 ID，用于标识一次事件通知。 |
+| `productId` | Number | 产品标识。`10` 表示 RTMP 网关。 |
+| `eventType` | Number | 事件类型编号。 |
+| `notifyMs` | Number | 通知服务器发出回调的 Unix 时间戳，单位为毫秒；重试时会更新。 |
+| `sid` | String | 可选的推流会话 ID，该外层字段可能省略。事件中的会话 ID 可通过 `payload.sid` 获取。 |
+| `payload` | Object | 事件的具体数据，字段取决于 `eventType`。 |
+
+`eventType` 为 `1`、`2`、`3`、`4` 时，分别对应连接成功、断开连接、推流终止和源流属性更新。Payload 字段与错误码见[RTMP 网关事件类型](../reference/ncs-events)。接收端应允许可选字段缺省，并结合 `errorCode` 和 `reason` 排查。
+
 ## 验证签名
 
 为提高声网消息服务器和你的服务器之间的通信安全，你可以通过签名机制进行身份验证，确保接收到的请求来自声网。
