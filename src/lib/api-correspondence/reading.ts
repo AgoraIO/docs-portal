@@ -34,10 +34,24 @@ export function resolveReadingApi(
         frame.bodyBottom >= frame.apiBoundary ? context.singleMember : null,
     };
   }
+  const roots = new Map<string, number>();
+  for (const member of context.members) {
+    const matches = frame.apiRoots.filter((root) => root.id === member.anchor);
+    if (matches.length !== 1) return { status: 'initializing' };
+    roots.set(member.anchor, matches[0].top);
+  }
   let member: string | null = null;
   for (const [index, heading] of actual.entries()) {
-    if (heading.active && heading.top <= frame.apiBoundary)
-      member = context.headings[index].member;
+    const identity = context.headings[index];
+    const root = context.members.find(
+      (candidate) => candidate.headingIndex === index,
+    );
+    // Legacy root anchors precede the visible heading by its block margin.
+    // Following a real member hash must already identify that member there.
+    const top = root
+      ? Math.min(heading.top, roots.get(root.anchor) ?? heading.top)
+      : heading.top;
+    if (heading.active && top <= frame.apiBoundary) member = identity.member;
   }
   if (frame.bodyBottom < frame.apiBoundary) member = null;
   return { status: 'ready', member };
