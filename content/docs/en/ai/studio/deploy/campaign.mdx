@@ -22,79 +22,64 @@ To create a campaign, you select a deployed agent and provide a contact list. Th
 
 - An [imported phone number](import) to use as caller ID. If you are using Twilio, see [Set up SIP trunk](sip-trunk) first.
 - A [deployed agent](deploy-agent) configured for your use case.
-- A contact list in CSV [format](#contact-list-format) with required phone numbers.
-
-You can also add a phone number or create an agent directly from the campaign creation screen, so these don't strictly need to exist beforehand.
-
+- A contact list in [CSV format](#contact-list-format) with a phone number for each contact, plus any variables your agent's prompts use.
 ## Create a campaign
 
 To create a new campaign:
 
 1. In the navigation sidebar, select **Outbound Campaigns**.
+2. Select **Create Outbound Campaign**. The **Create New Campaign** page opens.
+3. Under **Campaign Details**, fill in the following:
 
-    ![Create a campaign](https://assets-docs.agora.io/images/console/campaign.png)
+    - **Campaign name**: Enter a name that identifies this campaign.
+    - **AI agent**: Select the deployed agent that makes the calls.
+    - **Phone number**: Select the imported phone number to use as the outbound caller ID.
 
-2. Select **Create Campaign**.
+4. Under **Contacts List**, upload your contact list to **Recipients CSV**. Drag the file into the upload area, or select the area to choose a file. The file must be a UTF-8 CSV file of up to 25 MB and 50,000 recipient rows. For the required columns, see [Contact list format](#contact-list-format). To start from a sample file, select **Download template**.
 
-    ![New campaign](https://assets-docs.agora.io/images/console/campaign-new.png)
+    After the upload, the panel shows the number of contacts, the columns, and a preview of the first 15 rows. The contact list is required to schedule a campaign, but optional when you save a draft.
 
-3. Configure the campaign details:
+    ![Create New Campaign page](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-new.png)
 
-   - **Campaign Name** (required): Enter a descriptive name to identify this campaign.
-   - **AI Agent** (required): Select the deployed agent that will handle the calls, or select **Create Agent** to create one without leaving this screen.
-   - **Phone number** (required): Select the imported phone number to use as the outbound caller ID, or select **Add Phone Number** to import one without leaving this screen.
+5. Under **Launch Timing**, choose when the campaign calls:
 
-4. Upload your contact list in the **Contacts List** panel. **Select File**, or drag and drop a CSV file into the upload area. See [Contact list format](#contact-list-format) for requirements. You can also download a template for the CSV file.
+    - **Launch immediately**: Turn on to start calling as soon as you schedule the campaign.
+    - **Timezone** and **Scheduled start time**: When **Launch immediately** is off, set the date and time to start calling.
+    - **Call windows**: The days and hours during which the agent makes calls. Select the days under **Weekdays**, then set the **Start** and **End** times. To add another time range for the same days, select **+ Add time range**. To set different hours for other days, select **+ Add day**.
+    - **Call delay ms**: The interval between dialing one call and the next, in milliseconds.
+    - **Concurrency limit**: The maximum number of calls that run in parallel.
 
-    :::info[Info]
-    Maximum file size is 25 MB, with a maximum of 50,000 rows.
-    :::
+6. Under **Call Settings**, configure the following:
 
-5. Configure launch timing:
+    - **Max call seconds**: The maximum length of a call.
+    - **Ring seconds**: How long the call rings before it stops, if nobody answers.
+    - **Silence seconds**: The number of seconds of silence after which the call ends. This limit applies only when **Silence hangup** is on.
+    - **Store transcripts**: Save the conversation text for review.
+    - **Store call recording**: Save the call audio for review.
+    - **Voicemail detection**: Hang up when the call reaches a voicemail system.
+    - **End-of-conversation hangup**: Hang up when the conversation concludes naturally.
+    - **Silence hangup**: Hang up when the contact is silent for longer than **Silence seconds**.
+    - **Fax detection hangup**: Hang up when the call reaches a fax machine.
 
-   - **Launch immediately**: Start calling contacts immediately after creation.
-   - **Schedule for Later**: Set a specific **Scheduled Start Time** and **Call Window** to control when your agent makes calls.
+    ![Call Settings section](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-call-settings.png)
 
-6. Configure call settings:
+7. Optional. To let the agent transfer calls to a person, turn on **Transfer to human** under **Transfer to Human**, then configure the following:
 
-    ![Call settings](https://assets-docs.agora.io/images/console/campaign-call-settings.png)
+    - **Transfer type**: Select **Phone number**, or **SIP** to transfer to a SIP address. For SIP transfers and SIP headers, see [SIP transfer](transfer-to-sip).
+    - **Transfer destination**: Enter the phone number or SIP address to transfer the call to, for example, `+15550001234`.
+    - **Transfer criteria**: Describe when the agent transfers the call. Select **Show Example** for a sample.
 
-   - **Max Call seconds** (required): Maximum length for a conversation. 
-   - **Ring seconds** (required): Maximum time to wait for call connection. The call stops ringing if not connected within the specified duration. 
-   - **Silence seconds**: Duration of silence before ending the call. 
+    <img alt="Transfer to Human section" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-transfer.png" width="500" />
 
-   - **Transcripts & Recording**
+8. Optional. To extract structured data after each completed call, turn on **Post Call Data Extraction** under **Call Analysis**. The built-in **Call Outcome** data point is a Boolean that evaluates whether the call succeeded. To extract more data, select **+ Add evaluation** under **Custom evaluations**, then fill in the following for each evaluation:
 
-      - **Store Transcripts**: Automatically saves the conversation text for review.
-      - **Store Call Recording**: Automatically saves the call audio recording for review.
+    - **Name**: The name of the data point.
+    - **Type**: The data type of the value: **Boolean**, **Text**, or **Number**.
+    - **Description**: Describe what the data point captures.
 
+    <img alt="Call Analysis section with a custom evaluation" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-call-analysis.png" width="500" />
 
-   - **Hang-up Configuration**
-     - **Voicemail detection**: Allows the agent to detect voicemail systems and hang up the call.
-     - **End of conversation**: Hang up when the conversation naturally ends.
-      - **Silence hangup**: End the call after a period of silence.
-     - **Fax detection**: Allows the agent to detect fax tones and hang up the call.
-     
-
-   - **Transfer Call to Human**: Transfers the call to a human agent when needed or requested by the caller.
-
-      ![Campaign Transfer Call to Human settings](https://assets-docs.agora.io/images/console/campaign-transfer-call.png)
-
-      When enabled, configure the following:
-
-      - **Transfer Type**: Choose **Number** or **SIP**.
-      - **Transfer Destination**: Enter the destination phone number or SIP address. For example, a phone number as `550001234`, or in E.164 format as `+15550001234`.
-      - **Transfer Criteria**: Describe when the agent should transfer the call to this number. Select **Show Example** for a sample description.
-      - **SIP Headers**: When **Transfer Type** is **SIP**, you can add constant or dynamic SIP headers to the transfer request.
-
-
-   - **Call Analysis**
-
-     - **Post Call Data Extraction**: Automatically extracts structured outputs from calls according to your business needs.
-
-      ![Transcripts and call analysis](https://assets-docs.agora.io/images/console/campaign-transcript-analysis.png)
-
-7. Select **Schedule Campaign** to launch or schedule your campaign, or select **Save as Draft** to save your progress without launching it.
+9. Select **Schedule campaign** to launch or schedule the campaign, or select **Save as draft** to save your progress without launching it.
 
 :::caution[Compliance]
 Outbound calling is subject to legal requirements that vary by region. In the United States, the Telephone Consumer Protection Act (TCPA) requires written consent for marketing calls. Always identify your business name and provide a callback number. Honor do-not-call requests immediately and respect calling hour restrictions (8 AM to 9 PM in the recipient's time zone). Consult your legal team before running large outbound campaigns.
@@ -104,11 +89,11 @@ Outbound calling is subject to legal requirements that vary by region. In the Un
 
 Your contact list must be a CSV file with the following requirements:
 
-- `phone_number` (required): Phone numbers in E.164 format. For example, `+1234567890`.
+- `phone_number` (required): The first column. Phone numbers in E.164 format, for example, `+14155552671`.
 - Add columns for variables you want to use in your agent's prompts. Column names become variable names available in your **Prompt** configuration.
 - To override agent settings per contact, add columns like `prompt_override`.
 
-You can download a template from the **Contacts List** panel by selecting **Download Template**.
+To download a template, select **Download template** in the **Contacts List** section.
 
 ### Sample contact list
 
@@ -126,16 +111,15 @@ In this example, the agent can reference `{{name}}`, `{{appointment_time}}`, and
 
 To view and manage your campaigns:
 
-1. In the navigation sidebar, select **Outbound Campaigns**.
-2. The Campaign page displays all your campaigns with their current status and progress.
-3. Use the **Action** menu to:
+1. In the navigation sidebar, select **Outbound Campaigns**. The page lists each campaign with its agent, phone number, task progress, status, and scheduled time. To find a campaign, search by agent name, campaign name, or phone number, or select **Advanced Filter**.
+2. For the campaign you want to manage, select **...** to:
    - **Edit**: Modify scheduled campaigns before they start.
    - **View Results**: Review completed campaign performance.
    - **Delete**: Remove campaigns.
 
 ## More transfer options
 
-For SIP transfer setup, valid SIP destination formats, and dynamic SIP header examples, see [Transfer to SIP address and dynamic SIP headers](transfer-to-sip).
+For SIP transfer setup, valid SIP destination formats, and dynamic SIP header examples, see [SIP transfer](transfer-to-sip).
 
 ## Next steps
 

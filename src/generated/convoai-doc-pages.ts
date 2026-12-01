@@ -10,6 +10,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'studio/build/concierge',
     'studio/build/customize-agent',
     'studio/build/prompt-design',
+    'studio/build/model-credentials',
     'studio/build/integrations',
     'studio/build/custom-tools',
     'studio/build/hubspot-connector',
