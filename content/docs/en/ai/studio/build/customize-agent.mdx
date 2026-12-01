@@ -24,10 +24,10 @@ The agent editor provides the following tabs.
 
 Use this tab to specify the core instructions that define your agent's identity and behavior.
 
-![Agent editor prompt tab UI](https://assets-docs.agora.io/images/console/agent-editor-prompt.png)
+![Agent editor prompt tab UI](/temp/agent-studio-default/agent-editor-prompt.png)
 
 - **System prompt**: The base instructions that shape how your agent thinks, speaks, and escalates. For example: `You are a helpful customer support assistant.` See [Prompt design](prompt-design) for guidance on writing effective prompts.
-- **Greeting**: The first assistant message before the live exchange starts. For example: `Hello! How can I help you today?`
+- **Greeting**: What the agent says when the call starts. For example: `Hello! How can I help you today?`
 - **Failure message**: The fallback message used when the agent needs a moment or cannot proceed. For example: `Please hold on a second.`
 
 Use `{{variable_name}}` in the system prompt, greeting, or failure message to insert dynamic values that match column names in your CSV file. See [Template variables](prompt-design#template-variables) to customize these fields for each user.
@@ -36,7 +36,7 @@ Use `{{variable_name}}` in the system prompt, greeting, or failure message to in
 
 Use this tab to select the ASR, LLM, and TTS models your agent uses. Click the settings icon to open the configuration panel. The **Vendor** dropdown lists vendor-model combinations that support **Agora Managed Key**. To use your own API key, see [Bring your own API key (BYOK)](#bring-your-own-api-key-byok).
 
-![](https://assets-docs.agora.io/images/console/agent-editor-models.png)
+![](/temp/agent-studio-default/agent-editor-models.png)
 
 ### ASR
 
@@ -69,131 +69,155 @@ Select **Realtime Model** at the top of the Models tab to use a single multimoda
 For supported vendors, see [Supported MLLM vendors](supported-vendors#mllm-vendors).
 
 :::info[Info]
-No MLLM vendor-models are currently available under Agora Managed Key. [Add your own credential](integrations#credentials), then select it from the **Credentials** dropdown.
+No MLLM vendor-models are currently available under Agora Managed Key. [Add your own credential](model-credentials), then select it from the **Credentials** dropdown.
 :::
 
 ### Bring your own API key (BYOK)
 
-To use your own API key or to select a vendor or model not available under Agora Managed Key, select the settings icon next to the relevant model. This opens a configuration panel where you can select any supported vendor and add your own API credentials. See [Manage integrations](integrations#credentials) for details on adding credentials.
+To use your own API key, or a vendor or model not available under Agora Managed Key:
 
-![](https://assets-docs.agora.io/images/console/configure-llm.png)
+1. Save your API key in **Model Credentials**. See [Manage model credentials](model-credentials).
+2. On the **Models** tab, select the settings icon next to the model.
+3. In the configuration panel, select the **Vendor**, then select your saved key from the **Credential** dropdown.
+4. Select the **Model**. To use a model that isn't listed, select **Custom** and enter the model name.
+
+The panel also shows the model's parameters, such as **Temperature** for an LLM. To set a parameter that the panel doesn't show, edit the JSON in the params field, such as **LLM params JSON**.
+
+<img alt="LLM configuration panel" src="/temp/agent-studio-default/configure-llm.png" width="360" />
 
 ## Advanced
 
-Use this tab to configure the hosting region, turn detection, speech detection, selective attention locking, filler words, voice format, and conversation history.
+Use this tab to configure turn detection, speech detection, interruption, selective attention locking, filler words, voice format, silent reminders, conversation history, and data retention.
 
-![](https://assets-docs.agora.io/images/console/agent-editor-advanced.png)
+The top of the tab shows the agent's project and App ID. To copy the App ID for API requests, select the copy icon.
 
-### Project
-
-- **Project**: The Agora project used to track your billing and usage.
-- **App ID**: The unique identifier for the project. Select the copy icon to copy the ID to your clipboard.
-- **Hosting Region**: The region where your project's data is stored.
+![Agent editor Advanced tab](/temp/agent-studio-default/agent-editor-advanced.png)
 
 ### Turn detection
 
-Turn detection controls how the agent manages conversation flow and turn-taking behavior. Use the toggle to enable or disable turn detection, then use one of the **Quick Presets** to get started quickly, or select **Custom** to configure individual parameters.
+Turn detection controls how the agent manages conversation flow and turn-taking behavior. Realtime (MLLM) agents use their own turn detection settings instead. Use the toggle to enable or disable turn detection, then use one of the **Quick Presets** to get started quickly, or select **Custom** to set the threshold yourself.
 
 **Quick Presets:**
 
 - **Responsive**: Optimized for fast-paced conversations.
 - **Balanced**: A middle ground between responsiveness and naturalness. Suitable for most use cases.
 - **Patient**: Optimized for slower, more thoughtful conversations.
-- **Custom**: Manually configure individual parameters.
+- **Custom**: Use the slider to set the **Threshold** yourself. The threshold is the audio level required for the system to detect speech. Lower values increase sensitivity and work better in quiet environments. Higher values help filter out background noise.
 
-- **Threshold**: The audio level required for the system to detect speech. Lower values increase sensitivity and work better in quiet environments; higher values help filter out background noise.
+The **Responsive**, **Balanced**, and **Patient** presets each set the threshold to a preset value.
 
 ### Start of speech
 
 Controls how the system detects when the user starts speaking. Use the toggle to enable or disable start of speech detection.
 
-![](https://assets-docs.agora.io/images/console/start-of-speech.png)
+- **Start mode**: The detection method. **vad** (voice activity detection) detects speech from the audio signal.
 
-- **Start Mode**: Select one of the following:
-  - **Voice Activity Detection (VAD)**: Detects speech based on silence duration.
-  - **Keyword Triggered**: Triggers detection on configured keywords.
-  - **Disabled**: No active detection.
-
-- **Interrupt Duration (ms)**: How long the agent waits after you stop talking before it responds. Lower values result in faster responses; higher values give the user more time to speak.
-- **Speaking Interrupt Duration (ms)**: How long the user must speak while the agent is talking before the system decides to interrupt. Lower values make the agent easier to interrupt; higher values make it less interruptible.
-- **Prefix Padding (ms)**: Buffer time added to avoid cutting off the start or end of words. Lower values reduce latency; higher values reduce the chance of clipping.
+- **Interrupt duration**: How long the agent waits after you stop talking before it responds. Lower values result in faster responses; higher values give the user more time to speak.
+- **Speaking interrupt duration**: How long the user must speak while the agent is talking before the system decides to interrupt. Lower values make it easier for the user to interrupt the agent. Higher values make it harder.
+- **Prefix padding**: Buffer time added to avoid cutting off the start or end of words. Lower values reduce latency; higher values reduce the chance of clipping.
 
 ### End of speech
 
-Controls how the system decides the user has finished their thought.
+Controls how the system decides the user has finished their thought. Use the toggle to enable or disable end of speech detection.
 
-![](https://assets-docs.agora.io/images/console/end-of-speech.png)
+- **End mode**: Select one of the following:
+  - **vad**: Detects end of speech based on silence duration.
+  - **semantic**: Analyzes the semantic meaning of speech to identify natural pause points. Semantic detection supports English and Chinese. For other languages, the agent uses VAD.
 
-- **End Mode**: Select one of the following:
-  - **Voice Activity Detection (VAD)**: Detects end of speech based on silence duration.
-  - **Semantic**: Analyzes the semantic meaning of speech to identify natural pause points. Recommended for more natural conversations.
+- **Silence**: How long the agent waits after you stop talking before it considers you finished. Lower values result in faster responses; higher values give the user more time to complete their thought.
 
-- **Silence Duration (ms)**: How long the agent waits after you stop talking before it considers you finished. Lower values result in faster responses; higher values give the user more time to complete their thought.
+![Start of Speech and End of Speech settings](/temp/agent-studio-default/start-end-of-speech.png)
+
+### Interruption
+
+Controls how users interrupt the agent while it is speaking. Use the toggle to enable or disable interruption.
+
+- **Interruption trigger**: Select one of the following:
+  - **Speech detected**: The agent stops speaking when it detects the user's speech.
+  - **Keywords**: The agent stops speaking only when the user says one of the **Trigger keywords**. Separate words or phrases with commas, for example `stop, hold on`.
 
 ### Selective attention locking (SAL)
 
 Helps the agent focus on the right voice while filtering out background conversations and noise.
 
-![](https://assets-docs.agora.io/images/console/selective-attention-locking.png)
-
 - **SAL Mode**: Select one of the following:
-  - **Speaker Lock**: Blocks all other background noise and adapts to the detected speaker.
-  - **Voiceprint Recognition**: Identifies known speakers using voiceprint. When enabled, configure the following:
-    - **Voiceprint URL**: URL to a voiceprint audio file. Supported format: 16kHz, 16-bit, mono PCM. Maximum size: 2 MB.
+  - **locking**: Speaker lock. The agent locks onto the speaker and blocks other background voices and noise. Without a voiceprint, the agent locks onto the user who speaks clearly at the start of the conversation. With a **Voiceprint URL**, it locks onto the registered speaker.
+  - **recognition**: Voiceprint recognition. The agent identifies the speaker registered in **Voiceprint URL** and suppresses other voices and noise.
+- **Voiceprint URL**: URL to a voiceprint audio file of the speaker. Supported format: 16kHz, 16-bit, mono PCM. Maximum size: 2 MB.
+
+![Selective Attention Locking settings](/temp/agent-studio-default/selective-attention-locking.png)
 
 ### Filler words
 
-When enabled, the agent uses natural filler phrases while processing a response, reducing awkward silences.
+When enabled, the agent uses natural filler phrases while processing a response to reduce awkward silences.
 
-![](https://assets-docs.agora.io/images/console/filler-words.png)
-
-- **Filler Words**: Enter up to 100 filler words or phrases. 
-
+- **Filler content**: Enter up to 100 filler words or phrases, separated by commas. For example, `Please wait., Okay., Uh-huh.`
 - **Response Wait Threshold (ms)**: How long the agent waits before it starts using filler words. Lower values trigger fillers sooner; higher values give the LLM more time to respond before fillers are used.
 - **Selection Rule**: Controls how filler phrases are selected:
-    - **Shuffle**: Random, no repeats until all phrases are exhausted.
-    - **Round Robin**: Played sequentially.
+    - **shuffle**: Random, no repeats until all phrases are exhausted.
+    - **round_robin**: Played sequentially.
+
+![Filler Words settings](/temp/agent-studio-default/filler-words.png)
 
 ### Voice format
 
 When enabled, the agent normalizes chat completions for speech output, so numbers and other text are read naturally.
 
-![](https://assets-docs.agora.io/images/console/voice-format.png)
+- **Digit Cutoff**: Numbers larger than this cutoff are normalized for speech output.
+- **Custom Replacements**: Replace text in the LLM output before the agent speaks it. You can add up to 5 replacements. To add one, select **+ Add**, then set the following and select **Save**:
+  - **Replacement type**: **Exact** matches the text exactly. **Regex** matches a regular expression.
+  - **Exact match**: The text to replace.
+  - **Replacement value**: The text that the agent speaks instead.
 
-- **Digit Cutoff**: Numbers larger than this cutoff are normalized for speech output. 
-- **Custom Replacements**: Add up to 5 exact or regex replacements.
+![Voice Format settings](/temp/agent-studio-default/voice-format.png)
 
+
+### Silent reminder
+
+When enabled, the agent prompts inactive users after a period of silence. Silent reminders don't apply to realtime (MLLM) agents.
+
+- **Reminder timeout (ms)**: How long the user is silent before the agent sends the reminder. Enter a value from 1 to 60,000.
+- **Reminder action**: Select one of the following:
+  - **speak**: The agent says the reminder message using TTS.
+  - **think**: The agent sends the reminder message to the LLM as context, and the LLM generates the response.
+- **Reminder message** (required): The message to speak, or the instruction to send to the LLM. For example, `Politely ask if the user is still online.`
 
 ### History
 
 - **Max History**: The maximum number of conversation history messages included in context. Higher values give the agent more memory of the conversation but increase LLM token usage.
 
+### Opt out of data retention
+
+When enabled, Agora doesn't retain the session's text and audio. You can't use session history to troubleshoot or optimize the agent.
+
 ## Actions
 
-Use this tab to connect your agent to external data and services.
+Use this tab to connect your agent to external data and services. You store these resources in [Integrations](integrations) and attach them to any agent in the project.
 
-![](https://assets-docs.agora.io/images/console/agent-editor-actions.png)
+To attach a resource, select the **+ Add** button in its section, select the resource from the dropdown, then select the attach button next to it.
+
+![Agent editor Actions tab](/temp/agent-studio-default/agent-editor-actions.png)
 
 ### Knowledge base
 
-A knowledge base provides your agent with additional context from reference documents. Select **+ Add Knowledge Base** to select or create a knowledge base. See [Add knowledge base](integrations#knowledge-bases).
+A knowledge base provides your agent with additional context from reference documents. Select **+ Add Knowledge Base**, then attach an existing knowledge base or select **Create new Knowledge Base**. See [Knowledge bases](integrations#knowledge-bases).
 
 ### MCP servers
 
-MCP servers enable your agent to call tools provided by external services. Select **+ Add MCP Server** to select or create an MCP server. See [Add MCP server](integrations#mcp-servers).
+MCP servers enable your agent to call tools provided by external services. Select **+ Add MCP Server**, then attach an existing MCP server or select **Create new MCP server**. See [MCP servers](integrations#mcp-servers).
 
 ### Custom tools
 
-Custom Tools let your agent call reusable HTTP endpoints that you defined in **Integrations**. Select **+ Add Custom Tools** to attach one or more tools to this agent. See [Custom Tools](custom-tools).
+Custom tools let your agent call your own HTTP endpoints. Select **+ Add Custom Tools**, then attach a tool that you created in Integrations. See [Custom Tools](custom-tools).
 
 ### Connectors
 
-Connectors let your agent use built-in integrations managed in **Integrations**. Attach HubSpot when your agent needs CRM contact or ticket workflows. See [HubSpot Connector](hubspot-connector).
-
+Connectors let your agent use built-in integrations such as HubSpot. Select **+ Add Connectors**, then attach a connector that you connected in Integrations. See [HubSpot Connector](hubspot-connector).
 
 ## Next steps
 
-- [Manage integrations](integrations): Manage credentials, MCP servers, and knowledge bases for reuse across agents
+- [Manage model credentials](model-credentials): Store your AI provider API keys for reuse across agents
+- [Manage integrations](integrations): Manage knowledge bases, MCP servers, custom tools, and connectors for reuse across agents
 - [Custom Tools](custom-tools): Create reusable HTTP tools and attach them to agents
 - [HubSpot Connector](hubspot-connector): Connect HubSpot for contacts and tickets workflows
 - [Test your agent](test-agent): Learn more about testing features and troubleshooting agent behavior

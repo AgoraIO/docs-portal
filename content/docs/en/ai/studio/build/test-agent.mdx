@@ -6,14 +6,18 @@ The test interface allows you to test your agent configuration and confirm that 
 
 ## Run a test call
 
+To run a test call:
+
 1. In the navigation sidebar, select **Agents**, then select the agent you want to test.
-2. From the **Action** menu, select **Edit Agent**.
-3. Make sure the models selected on the **Models** tab use an **Agora Managed Key**. If you are using your own API keys, verify that your credentials are valid.
-4. Select the **Test** tab in the right panel. The agent visualizer shows a **Ready to Connect** status.
-5. Select **Start Call**. The agent status changes from **Ready to Connect**, to **Connecting**, to **Connected**.
-    ![Test agent panel](https://assets-docs.agora.io/images/console/test-agent-panel.png)
-6. Speak to your agent and confirm it responds correctly and maintains a conversation without errors.
-7. Select **Hang Up** to end the test call.
+2. Make sure the models selected on the **Models** tab use an **Agora Managed Key**. If you are using your own API keys, verify that your credentials are valid.
+3. Select the **Test** tab in the right panel. The panel shows **Ready to Connect**.
+4. Select **Start Call**, and allow microphone access if your browser asks. The status changes to **Connecting**, then to **Connected**.
+5. Speak to your agent and confirm it responds correctly and maintains a conversation without errors. The panel shows a transcript of what you say and how the agent responds.
+6. Select **Hang Up** to end the test call.
+
+During the call, use the microphone icon to mute or unmute yourself, and the transcript icon to show or hide the transcript. To choose your speaker and microphone, select the settings icon, then select a device under **Device Preferences**.
+
+<img alt="Test panel during a call" src="/temp/agent-studio-default/test-agent-panel.png" width="320" />
 
 ## What to test
 
@@ -46,7 +50,7 @@ If you cannot connect to the agent:
 
 If the agent doesn't respond after you speak:
 
-- Verify that your microphone is enabled and permissions are granted in your browser.
+- Verify that your microphone is enabled, permissions are granted in your browser, and the right microphone is selected in the test panel's **Device Preferences**.
 - Check that the selected models use an Agora Managed Key or have valid credentials.
 - Ensure your API keys are active and have sufficient quota with your providers.
 

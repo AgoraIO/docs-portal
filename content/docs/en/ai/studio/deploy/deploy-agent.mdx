@@ -14,35 +14,35 @@ After testing your agent and confirming it works as expected, you can publish it
 To publish your agent:
 
 1. In the navigation sidebar, select **Agents**, then select the agent you want to publish.
-1. Select the **Publish** button at the top of the agent editor to open the publishing panel.
+2. Select **Publish** at the top of the agent editor.
+3. In the **Publish Agent** dialog, review the settings:
 
-    ![Publish agent panel](https://assets-docs.agora.io/images/console/publish-agent.png)
+   - **Project**: The Agora project the agent is published to. Billing and usage are tracked under this project.
+   - **Note**: Optional. Describe what changed in this version. The note helps you identify the version in the version history.
+   - **Cost Overview**: Shows how each part of an active session is billed: ASR, LLM, TTS, and Agora hosting. **Included** means Agora bills the usage. **Billed to provider** means the model uses your own credential, and your provider bills you directly. The **Idle/Inactive Agent** row shows the billing for a published agent that isn't in a session.
 
-2. Review and configure the deployment settings:
+4. Select **Publish Agent**.
 
-   - **Project**: Displays the Agora project the agent will be published to. Billing and usage are tracked under this project.
-   - **Note**: Add a note for this deployment for your reference. This helps you identify the purpose or version of the deployment.
-   - **Cost Overview**: Review the billing breakdown for ASR, LLM, TTS, and agent hosting services. This shows how agent usage is billed.
-
-3. Select the **Publish Agent** button to continue.
+    <img alt="Publish Agent dialog" src="/temp/agent-studio-default/publish-agent.png" width="500" />
 
 Your agent is now published and available to handle inbound and outbound calls.
 
+## Connect the agent to telephony
+
+After you publish the agent, the **Deploy** tab in the right panel of the agent editor shows the telephony options:
+
+- **Answer inbound calls**: Opens **Phone Numbers**, where you assign a phone number to the agent. See [Handle inbound calls](inbound).
+- **Make outbound calls**: Opens **Outbound Campaigns**, where you set up a calling campaign. See [Set up a campaign](campaign).
+
 ## Manage deployed agents
 
-To view and manage your deployed agents:
+To view your agents, select **Agents** in the navigation sidebar. The Agents page lists each agent with its Agent ID, Project / App ID, last published and last edited times, and status.
 
-1. In the navigation sidebar, select **Agents**.
-2. The Agents page displays all your deployed agents with their Agent ID, Project Name, App ID, and current Status.
+To manage an agent, select **...** in its row. From this menu, you can:
 
-From the Agents page, you can:
-
-- Monitor agent status and availability
-- Pause or resume an agent
-- Edit or delete an agent
-- Rename an agent
-- Duplicate an agent
-- [Embed an agent](connect-agent)
+- Edit, pause, rename, duplicate, or delete the agent
+- Open the agent editor in a new tab
+- [Embed the agent](connect-agent)
 
 :::caution[Caution]
 Pausing or deleting an agent immediately stops it from serving requests in the associated projects. Ensure no active integrations or services depend on this agent.
@@ -52,12 +52,14 @@ Pausing or deleting an agent immediately stops it from serving requests in the a
 
 To update a deployed agent with changes:
 
-1. From the **Action** menu, select **Edit Agent**.
-2. Make your desired changes in the agent editor.
-3. Select **Re-Publish Agent**.
-4. Confirm the deployment.
+1. In the navigation sidebar, select **Agents**, then select the agent.
+2. Make your changes in the agent editor.
+3. Select **Re-Publish Agent** at the top of the agent editor.
+4. In the **Re-Publish Agent** dialog, optionally add a **Note** that describes what changed, then select **Re-Publish Agent**.
 
-The updated configuration replaces the existing deployment in the selected projects.
+The updated configuration replaces the live version of the agent.
+
+To see when the agent was deployed, select the version history icon at the top of the agent editor. The **Version history** panel lists each deployment, with the current one marked **LIVE**.
 
 ## Next steps
 

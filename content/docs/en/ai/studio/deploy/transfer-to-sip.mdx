@@ -5,7 +5,7 @@ description: Configure outbound campaign call transfers to SIP destinations and 
 
 Use this guide when you want outbound campaign calls to transfer from the AI agent to a human destination over SIP instead of a regular phone number.
 
-This feature is configured in **Campaign** call settings.
+You configure SIP transfer in the **Transfer to Human** section of a campaign.
 
 ## Prerequisites
 
@@ -16,23 +16,22 @@ This feature is configured in **Campaign** call settings.
 
 ## How it works
 
-When **Transfer Call to Human** is enabled in campaign settings, the agent can escalate a live call to the transfer destination based on your transfer criteria.
+When **Transfer to human** is on in a campaign, the agent can transfer a live call to the transfer destination based on your transfer criteria.
 
 You can set:
 
-- **Transfer Type** = `SIP`
-- **Transfer Destination** = SIP address
-- **SIP Headers** = constant or dynamic headers sent with the transfer request
+- **Transfer type**: **SIP**
+- **Transfer destination**: A SIP address
+- **Transfer SIP headers**: Constant or dynamic headers sent with the transfer request
 
 ## Configure SIP transfer
 
 1. In the navigation sidebar, select **Outbound Campaigns**.
 2. Create a campaign, or edit a draft campaign.
-3. In **Call Settings**, enable **Transfer to Human**.
-        ![Transfer to human](https://assets-docs.agora.io/images/console/campaign-transfer-call.png)
-4. Set **Transfer Type** to **SIP**.
-5. Enter the **Transfer Destination**.
-6. Enter **Transfer Criteria** to describe when the agent should transfer the call. For example:
+3. Under **Transfer to Human**, turn on **Transfer to human**.
+4. Set **Transfer type** to **SIP**.
+5. Enter the **Transfer destination**.
+6. Enter **Transfer criteria** to describe when the agent transfers the call. For example:
 
     ```
     Transfer the call when the user explicitly asks for a human agent, or when the request requires account actions that the agent cannot complete.
@@ -50,13 +49,17 @@ A value without the `sip:` prefix is also accepted in the UI, but the stored tra
 
 ## Add SIP headers
 
-Use **SIP Headers** when the downstream SIP system expects extra metadata.
+Use **Transfer SIP headers** when the downstream SIP system expects extra metadata. The section appears when **Transfer type** is **SIP**.
 
-Each header has:
+To add a header, select **+ Add header**, then fill in the following:
 
-- **Name**
-- **Type**: `Constant` or `Dynamic`
-- **Value**
+- **Type**: **Constant** or **Dynamic**.
+- **Name**: The header name, for example, `X-Campaign`.
+- **Value**: The header value.
+
+To remove a header, select the delete icon in its row.
+
+<img alt="Transfer SIP headers in the Transfer to Human section" src="/temp/agent-studio-default/campaign-sip-headers.png" width="500" />
 
 Header names are normalized with the `sip_h_` prefix when sent.
 
@@ -119,8 +122,8 @@ Before you launch a campaign, verify:
 |---|---|
 | Transfer destination rejected | Check the SIP address format and port. |
 | Header missing on transferred call | Check the header type, CSV column name, and whether a value exists for that contact. |
-| Transfer never happens | Tighten the transfer criteria in call settings and the agent prompt. |
-| Call transfers to the wrong place | Recheck the destination field and whether you selected **SIP** instead of **Number**. |
+| Transfer never happens | Tighten the transfer criteria and the agent prompt. |
+| Call transfers to the wrong place | Recheck the destination field and whether you selected **SIP** instead of **Phone number**. |
 
 ## Next steps
 

@@ -16,27 +16,34 @@ Follow the steps in [Import a phone number](import) to add your Twilio number. A
 
 ## Assign the number to an agent
 
-Follow these steps to associate the number with an agent and configure call handling.
+To associate the number with an agent and configure call handling:
 
 1. In the navigation sidebar, select **Phone Numbers**.
-2. Find the number you imported in the list.
-3. Under the **Associated Agent** column, select **Associate Agent**.
-4. In the **Inbound Settings** panel, use **Assign to Agent** to select the agent you want to associate with the number.
-    ![Inbound Call Settings](https://assets-docs.agora.io/images/console/inbound-settings.png)
-5. Configure the following options:
-    - **Enable transcript**: Enable automatic call transcription.
-    - **Enable recording**: Enable automatic call recording.
-    - **Hang-up Configuration**
-        - **Max Call Duration (seconds)** (required): Maximum length for a conversation. 
-        - **Silence Timeout (seconds)** (required): Call ends after this duration with no response. 
+2. For the number you imported, select **Associate Agent**. The **Edit phone number** panel opens.
+3. Under **Inbound settings**, select the agent in **Inbound agent**.
+4. Configure the following options:
+
+    - **Enable transcript**: Transcribe each inbound call.
+    - **Enable recording**: Record each inbound call.
+    - **Hangup**: Control when the agent ends inbound calls.
+        - **Max call duration**: The maximum length of a call, in seconds. This limit always applies.
+        - **Silence timeout**: The number of seconds of silence after which the call ends. This limit applies only when **End call on silence** is on.
         - **End call on conversation end**: Hang up when the conversation concludes naturally.
-        - **End call on silence**: The call hangs up automatically if the user is silent for too long.
-    - **Transfer to human**: Configure a phone number destination for call transfers. When enabled, configure the following:
-        - **Transfer destination**: The phone number to transfer the call to. Select **Enforce E.164 format** to require the number to be entered in E.164 format.
-        - **Transfer criteria**: Describe when calls should be transferred to a human. Select **Show Example** for a sample.        
-    - **Post Call Analysis**
-        - **Enable post-call analysis**: Automatically extract structured outputs from calls according to business needs.
-6. Select **Save changes**.
+        - **End call on silence**: Hang up when the caller is silent for longer than **Silence timeout**.
+    - **Transfer to human**: Transfer calls to a phone number. When you turn it on, configure the following:
+        - **Transfer destination** (required): The phone number to transfer the call to. Select **Enforce E.164 format** to require the number to be entered in E.164 format, for example, `+15551234567`.
+        - **Transfer criteria** (required): Describe when the agent transfers a call to a human. Select **Show Example** for a sample.
+    - **Post Call Analysis**: Turn on **Enable post-call analysis** to extract data points from the transcript after each inbound call. This option requires an inbound agent and **Enable transcript**. The built-in **Call Outcome** data point is a Boolean that evaluates whether the call succeeded. To add your own data point, fill in the following under **Add data point**, then select **+ Add data point**:
+        - **Name**: The name of the data point.
+        - **Type**: The data type of the value, **Text** or **Number**.
+        - **Allowed values**: Optional. Enter a value, then select **+**. Repeat for each value the data point can take.
+        - **Description**: Describe what the data point captures.
+
+5. Select **Save changes**.
+
+    <img alt="Inbound settings in the Edit phone number panel" src="/temp/agent-studio-default/inbound-settings.png" width="500" />
+
+To change these settings later, select **...** for the number, then select **Edit**.
 
 ## Next steps
 

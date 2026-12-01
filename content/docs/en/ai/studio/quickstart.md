@@ -17,19 +17,18 @@ To create your first agent:
 2. Select your project from the dropdown at the top of the page. The agent uses this project's credentials to connect to Agora. Agora bills the usage to this project.
 3. In the navigation sidebar, select **Agents**.
 
-    ![List of agents](https://assets-docs.agora.io/images/console/agent-list.png)
+    ![List of agents](/temp/agent-studio-default/agent-list.png)
 
 4. Select **Create Agent**.
-
-    <img alt="Create a new agent" src="https://assets-docs.agora.io/images/console/create-agent.png" width="600"  />
-
-5. Enter a name for your agent.
+5. In **Agent**, enter a name for your agent.
 6. Under **Choose a template**, select the **Blank Template**.
 7. Select **Create Agent**.
 
+    <img alt="Create Agent dialog" src="/temp/agent-studio-default/create-agent.png" width="400" />
+
     The agent editor opens with a system prompt and pre-configured model settings.
 
-    ![](https://assets-docs.agora.io/images/console/agent-editor-prompt.png)
+    ![Agent editor Prompt tab](/temp/agent-studio-default/agent-editor-prompt.png)
 
 ## Configure your agent
 
@@ -40,8 +39,8 @@ The agent editor is organized into multiple tabs. For the quickstart, you only n
 The agent editor opens with the following prompts:
 
 - **System prompt**: The base instructions that shape how your agent thinks, speaks, and escalates.
-- **Greeting**: The first assistant message before the live exchange starts. Type in a greeting such as `Hello, how can I help you today?`
-- **Failure message**: The fallback message used when the agent needs a moment or cannot proceed.
+- **Greeting**: What the agent says when the call starts. Enter a greeting such as `Hello, how can I help you today?`
+- **Failure message**: The fallback message used when the agent needs a moment or cannot proceed. For example, `Please hold on a second.`
 
 ### Review selected models
 
@@ -49,7 +48,7 @@ Models determine which ASR, LLM, and TTS services your agent uses to process spe
 
 1. Select the **Models** tab.
 
-    ![](https://assets-docs.agora.io/images/console/agent-editor-models.png)
+    ![](/temp/agent-studio-default/agent-editor-models.png)
 
 2. Review the pre-selected models for **Automatic Speech Recognition (ASR)**, **Large Language Model (LLM)**, and **Text-to-Speech (TTS)**. Use the default values to create your first agent.
 
@@ -69,4 +68,5 @@ For guidance on what to test and how to troubleshoot issues, see [Test your agen
 You now have a working voice agent. From here you can:
 
 - [Customize your agent](build/customize-agent): Fully configure models, prompts, and advanced settings for your use case
-- [Manage integrations](build/integrations): Manage API credentials, knowledge bases, MCPs, custom tools, and connectors for reuse across agents
+- [Manage model credentials](build/model-credentials): Store your AI provider API keys for reuse across agents
+- [Manage integrations](build/integrations): Manage knowledge bases, MCP servers, custom tools, and connectors for reuse across agents

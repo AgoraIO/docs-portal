@@ -9,19 +9,20 @@ Agent Studio abstracts the underlying AI stack. You configure your ASR, LLM, and
 
 ## How it's organized
 
-Agent Studio is structured around four areas:
+The Agent Studio items in the Agora Console navigation sidebar are grouped as follows:
 
-**Concierge:** Explore, configure, and troubleshoot your agents using natural language, instead of navigating each page individually. See [Concierge](build/concierge).
+- **Build**: Create, configure, and publish agents in **Agents**, and receive event callbacks on your server in **Webhooks**. See [Customize your agent](build/customize-agent), [Publish your agent](deploy/deploy-agent), and [Handle webhook](/en/ai/build/handle-runtime-events/webhooks).
+- **Launch**: Call lists of contacts with **Outbound Campaigns**. See [Set up a campaign](deploy/campaign).
+- **Observe**: Review call history, transcripts, and analytics in **Agent Analytics**. See [Agent analytics](observe/analytics) and [Call History](observe/call-history).
+- **Agent Resources**: Store provider API keys in **Model Credentials**. Import phone numbers from your Elastic SIP Trunk and route inbound calls to agents in **Phone Numbers**. See [Manage model credentials](build/model-credentials), [Set up SIP trunk](deploy/sip-trunk), [Import a phone number](deploy/import), and [Handle inbound calls](deploy/inbound).
 
-**Build:** Create and configure agents. Define the system prompt, greeting, models, and behavior. Connect credentials, knowledge bases, MCP servers, Custom Tools, and connectors through **Integrations**. These resources are stored centrally so they can be reused across multiple agents. See [Customize your agent](build/customize-agent), [Manage integrations](build/integrations), [Custom Tools](build/custom-tools), and [HubSpot Connector](build/hubspot-connector).
+To explore, configure, and troubleshoot your agents using natural language, select **Concierge** in the page header. See [Concierge](build/concierge).
 
-**Deploy:** Connect agents to telephony. Import phone numbers using Elastic SIP Trunk and configure inbound routing or outbound campaigns. See [Set up SIP trunk](deploy/sip-trunk), [Import a phone number](deploy/import), [Handle inbound calls](deploy/inbound), [Publish your agent](deploy/deploy-agent), and [Set up a campaign](deploy/campaign).
-
-**Insights:** Monitor production usage. Review call history, transcripts, and analytics to understand agent performance and debug issues. See [Agent analytics](observe/analytics) and [Call History](observe/call-history).
+You store knowledge bases, MCP servers, custom tools, and connectors in **Integrations**, then attach them to agents from the agent editor. See [Manage integrations](build/integrations).
 
 ## How it works
 
-Agent Studio sits between your telephony provider and the AI models that power your agent. For inbound calls, it receives the call from your carrier via Elastic SIP Trunk, processes the conversation through your configured ASR, LLM, and TTS providers (or a realtime MLLM), and delivers the agent's response back to the caller. For outbound calls, it initiates the call through the same SIP trunk, connects to the recipient, and handles the conversation in the same way.
+Agent Studio sits between your telephony provider and the AI models that power your agent. For inbound calls, it receives the call from your carrier through Elastic SIP Trunk, processes the conversation through your configured ASR, LLM, and TTS providers (or a realtime MLLM), and delivers the agent's response back to the caller. For outbound calls, it initiates the call through the same SIP trunk, connects to the recipient, and handles the conversation in the same way.
 
 In both cases, it manages the full call lifecycle. No SIP servers to manage, no voice recognition to train, no telephony protocols to debug.
 
@@ -38,9 +39,13 @@ Agents are the primary objects you configure. Create an agent, then configure it
 
 After configuring, test the agent using the **Test** tab, then publish it when ready. See [Customize your agent](build/customize-agent) and [Test your agent](build/test-agent).
 
+### Model credentials
+
+Store your ASR, LLM, TTS, and MLLM provider API keys once in **Model Credentials**, then select them for any agent. See [Manage model credentials](build/model-credentials).
+
 ### Integrations
 
-**Integrations** is a centralized resource library. Store credentials, knowledge bases, MCP servers, Custom Tools, and connectors here once, then attach them to any agent. This eliminates repeated setup when you create new agents or update provider settings. See [Manage integrations](build/integrations).
+**Integrations** is a centralized resource library. Store knowledge bases, MCP servers, custom tools, and connectors here once, then attach them to any agent. This eliminates repeated setup when you create new agents. See [Manage integrations](build/integrations).
 
 ### Phone numbers
 
