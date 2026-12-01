@@ -1,33 +1,34 @@
 ---
 title: 即时通讯云
-description: 在浏览器中体验 Vue 3 UIKit 的单聊、群聊和联系人管理，支持手机号登录和声网 App ID 登录。
+description: 使用同一声网项目中的两个测试用户，在浏览器中体验添加好友、单聊和群聊。
 ---
 
-这个 Web Demo 使用 Vue 3 UIKit 构建。登录后，你可以在**通讯录**中添加好友，打开好友会话收发消息，也可以创建群组并邀请好友加入群聊。
+这个 Web Demo 基于即时通讯 IM SDK 和 Vue 3 UIKit 构建。你可以在两个浏览器中分别登录一个用户，一边发送消息，一边查看和回复。
 
 <Cards>
-  <Card title="立即体验" href="https://webim-vue3.easemob.com/login/" />
+  <Card title="立即体验" href="http://webim.shengwang.cn/login/?redirect=/chat" />
 </Cards>
 
-## 体验模式：用手机号登录
+## 准备开发者登录凭证
 
-Demo 默认使用体验应用的 App ID，无需创建声网项目。输入手机号，点击**获取验证码**，填写收到的短信验证码。阅读并勾选服务条款和隐私政策后，点击**立即登录**。
+1. 登录[声网控制台](https://console.shengwang.cn/)，选择或创建一个通用项目，在**全部产品 > 即时通讯 IM** 中开通服务。
+2. 打开项目总览，从**项目信息**中复制 32 位 App ID。
+3. 在该项目的 IM 用户管理中创建两个测试用户，分别记下各自的用户 ID 和临时用户 Token。登录时使用的是**用户 Token**，有效期为 24 小时。
 
-<DocsImage alt="体验模式：手机号和短信验证码登录页面" src="/img/demo/chat-uikit-vue-login.webp" displayWidth="560px" />
+## 在两个浏览器中登录
 
-## 开发者模式：用声网项目登录
+1. 在第一个浏览器中打开 Demo，在**配置应用**中填入 App ID，点击**应用配置**。
+2. 页面刷新后，在**登录账号**中输入第一个用户的 ID 和对应的临时用户 Token，点击**立即登录**。
+3. 在另一个浏览器中打开 Demo。App ID 配置保存在当前浏览器，因此需要再次应用**同一个 App ID**，然后用第二个用户的 ID 和 Token 登录。
 
-1. 在[声网控制台](https://console.shengwang.cn/overview)获取已开通即时通讯 IM 的项目 App ID、该项目下的用户 ID，以及为该用户生成的临时 Token。
-2. 在 Demo 登录面板右上角，连续点击下图红框中的 `</>` 图标 7 次，直到出现**开发者配置**。第 5 次点击后，页面会提示还需点击几次。
+<DocsImage alt="开发者体验模式登录页：左侧依次配置 App ID 和登录账号，右侧说明如何获取凭证" src="/img/demo/chat-uikit-vue-login.webp" displayWidth="560px" />
 
-   <DocsImage alt="登录面板右上角的开发者模式入口，红框标出了需要连续点击的代码图标" src="/img/demo/chat-uikit-vue-developer-entry.webp" displayWidth="560px" />
+## 体验单聊和群聊
 
-3. 在**使用自定义 AppKey / AppID** 下填入声网 App ID，点击**保存配置**。
-4. 在下方的登录表单中输入用户 ID 和对应的临时 Token，点击**立即登录**。
-
-<DocsImage alt="完整的开发者模式页面：右侧可配置 App ID，并使用用户 ID 和 Token 登录" src="/img/demo/chat-uikit-vue-developer.webp" displayWidth="560px" />
+- **单聊**：两个用户在通讯录中互相添加好友。成为好友后，用第一个用户打开与对方的会话并发送消息，再到第二个浏览器查看并回复。
+- **群聊**：用第一个用户创建群组，邀请第二个用户加入。两人进入同一个群聊后，分别发送一条消息，确认双方都能收到。
 
 ## 参考信息
 
-- [官方文档：运行 Vue 3 Demo](https://doc.easemob.com/uikit/chatuikit/web/demo_vue.html)：下载源码，在本地启动 Demo，并用两个测试用户验证单聊和群聊。
-- [社区文档：Vue 3 UIKit 快速开始](https://webim-vue-uikit-docs.easemob.com/guide/quickstart.html)：在自己的 Vue 项目中安装 UIKit，注册组件、引入主题样式并初始化客户端。
+- [Demo 源码：shengwang-demo-vue3](https://github.com/Easemob-Community/shengwang-demo-vue3)：查看独立仓库的源码和 README，按说明在本地运行 Vue 3 示例。
+- [开通即时通讯 IM 服务](https://im.shengwang.cn/docs/product/enable_im.html)：查看声网控制台的项目配置、用户管理和临时 Token 获取步骤。
