@@ -4,10 +4,18 @@ import { Link } from '@tanstack/react-router';
 import {
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
+  ChevronDownIcon,
   FileSearchIcon,
   RefreshCwIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   getPlatformIconSrc,
   isMonochromePlatformIcon,
@@ -32,8 +40,14 @@ import {
   resolveApiAlternatives,
 } from '@/lib/api-correspondence/client';
 import type { ApiPageContext } from '@/lib/api-correspondence/types';
+import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
 import { cn } from '@/lib/cn';
-import { type ApiReadingStore, useApiReadingStore } from './ApiReadingContext';
+import { ApiPlatformList } from './ApiPlatformList';
+import {
+  type ApiReadingStore,
+  createApiReadingStore,
+  useApiReadingStore,
+} from './ApiReadingContext';
 
 type Result = ReturnType<typeof resolveApiAlternatives>;
 type State =
@@ -45,31 +59,53 @@ export function ApiAlternatives({
   context,
   mode,
   onSelectPath,
+  children,
+  platforms = [],
+  currentPlatform,
 }: {
   context?: ApiPageContext;
   mode: 'desktop' | 'mobile';
   onSelectPath: () => void;
+  children?: ReactNode;
+  platforms?: ApiReferenceCardEntry[];
+  currentPlatform?: string;
 }) {
   const store = useApiReadingStore();
-  return context && store ? (
+  const fallbackStore = useMemo(
+    () => store ?? createApiReadingStore(),
+    [store],
+  );
+  return (context && store) || platforms.length ? (
     <ApiAlternativesControl
       context={context}
-      store={store}
+      store={store ?? fallbackStore}
       mode={mode}
       onSelectPath={onSelectPath}
-    />
-  ) : null;
+      platforms={platforms}
+      currentPlatform={currentPlatform}
+    >
+      {children}
+    </ApiAlternativesControl>
+  ) : (
+    (children ?? null)
+  );
 }
 function ApiAlternativesControl({
   context,
   store,
   mode,
   onSelectPath,
+  children,
+  platforms,
+  currentPlatform,
 }: {
-  context: ApiPageContext;
+  context?: ApiPageContext;
   store: ApiReadingStore;
   mode: 'desktop' | 'mobile';
   onSelectPath: () => void;
+  children?: ReactNode;
+  platforms: ApiReferenceCardEntry[];
+  currentPlatform?: string;
 }) {
   const reading = useSyncExternalStore(
     store.subscribe,
@@ -81,7 +117,9 @@ function ApiAlternativesControl({
   // A new open generation also distinguishes same-key retries and late failures.
   const generation = useRef(0);
   const isOpen = useRef(false);
-  const sourceKey = `${context.url}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`;
+  const sourceKey = context
+    ? `${context.url}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`
+    : platforms.find((entry) => entry.platform === currentPlatform)?.href;
   // Reset the opened-for snapshot whenever the source identity changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: source identity invalidates the whole request lifecycle.
   useEffect(() => {
@@ -95,6 +133,7 @@ function ApiAlternativesControl({
     };
   }, [sourceKey]);
   async function lookup(anchor: string) {
+    if (!context) return;
     const request = ++generation.current;
     setState({ kind: 'loading', anchor });
     try {
@@ -120,10 +159,11 @@ function ApiAlternativesControl({
       return;
     }
     const current = store.readNow();
-    if (current.status === 'initializing') return;
+    if (current.status === 'initializing' && !platforms.length) return;
     isOpen.current = true;
     setOpen(true);
-    if (current.member) void lookup(current.member);
+    if (context && current.status === 'ready' && current.member)
+      void lookup(current.member);
     else setState({ kind: 'overview' });
   }
   function navigate() {
@@ -135,28 +175,40 @@ function ApiAlternativesControl({
   const title =
     state.kind === 'overview'
       ? '浏览其他平台 API'
-      : (context.members.find((member) => member.anchor === state.anchor)
+      : (context?.members.find((member) => member.anchor === state.anchor)
           ?.name ?? '当前 API');
+  const actionLabel = platforms.length
+    ? '切换平台'
+    : reading.status === 'initializing'
+      ? '正在识别当前 API'
+      : reading.member
+        ? '查看其他平台'
+        : '浏览其他平台 API';
   const trigger = (
     <Button
       variant="ghost"
       size="sm"
-      disabled={reading.status === 'initializing'}
-      className="h-auto min-h-8 w-fit justify-start gap-1.5 whitespace-normal px-0 py-1 text-xs font-medium text-muted-foreground"
-      aria-label={
-        reading.status === 'initializing'
-          ? '正在识别当前 API'
-          : reading.member
-            ? '查看其他平台'
-            : '浏览其他平台 API'
-      }
+      disabled={!platforms.length && reading.status === 'initializing'}
+      className={cn(
+        'h-auto min-h-8 w-fit max-w-full justify-start gap-1.5 whitespace-normal px-0 py-1 text-xs font-medium text-muted-foreground',
+        children && '-ml-1.5 px-1.5 text-left',
+        mode === 'mobile' && 'min-h-11',
+      )}
+      aria-label={children ? undefined : actionLabel}
+      title={actionLabel}
     >
-      <ArrowLeftRightIcon aria-hidden="true" />
-      {reading.status === 'initializing'
-        ? '正在识别当前 API'
-        : reading.member
-          ? '查看其他平台'
-          : '浏览其他平台 API'}
+      {children ? (
+        <>
+          {children}
+          <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
+          <span className="sr-only">，{actionLabel}</span>
+        </>
+      ) : (
+        <>
+          <ArrowLeftRightIcon aria-hidden="true" />
+          {actionLabel}
+        </>
+      )}
     </Button>
   );
   const content = (
@@ -180,7 +232,7 @@ function ApiAlternativesControl({
             onClick={() => {
               if (state.incompatible) window.location.reload();
               else {
-                apiPartitionLoader.clear(context);
+                if (context) apiPartitionLoader.clear(context);
                 void lookup(state.anchor);
               }
             }}
@@ -196,7 +248,7 @@ function ApiAlternativesControl({
             <TargetGroup
               title="已确认对应 API"
               targets={state.result.exact}
-              scopes={context.scopes}
+              scopes={context?.scopes ?? []}
               onSelect={navigate}
             />
           ) : null}
@@ -223,7 +275,7 @@ function ApiAlternativesControl({
             <TargetGroup
               title="相关 API · 请先确认差异"
               targets={state.result.related}
-              scopes={context.scopes}
+              scopes={context?.scopes ?? []}
               onSelect={navigate}
             />
           ) : null}
@@ -237,8 +289,8 @@ function ApiAlternativesControl({
       ) : null}
       <footer className="flex flex-col gap-2 border-t border-border px-3 py-3">
         <p className="text-xs text-muted-foreground">其他查阅入口</p>
-        {context.scopes
-          .filter((scope) => scope.id !== context.scope)
+        {(context?.scopes ?? [])
+          .filter((scope) => scope.id !== context?.scope)
           .map((scope) => (
             <Link
               key={scope.id}
@@ -260,7 +312,50 @@ function ApiAlternativesControl({
       </footer>
     </>
   );
-  if (mode === 'mobile')
+  const platformContent = platforms.length ? (
+    <>
+      {state.kind === 'loading' ? (
+        <p role="status" className="sr-only">
+          正在查找 {title} 的对应 API…
+        </p>
+      ) : null}
+      {state.kind === 'error' ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 px-3 pt-3 text-xs leading-5 text-muted-foreground"
+        >
+          <span>
+            {state.incompatible
+              ? '文档与对应数据版本不一致，请刷新页面。'
+              : '对应 API 暂时无法加载，仍可选择平台概览。'}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (state.incompatible) window.location.reload();
+              else if (context) {
+                apiPartitionLoader.clear(context);
+                void lookup(state.anchor);
+              }
+            }}
+          >
+            {state.incompatible ? '刷新页面' : '重试'}
+          </Button>
+        </div>
+      ) : null}
+      <ApiPlatformList
+        platforms={platforms}
+        currentPlatform={currentPlatform}
+        mode={mode}
+        result={state.kind === 'ready' ? state.result : undefined}
+        onSelect={navigate}
+      />
+    </>
+  ) : (
+    content
+  );
+  if (mode === 'mobile' && !platforms.length)
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
@@ -269,29 +364,37 @@ function ApiAlternativesControl({
           closeLabel="关闭"
           className="max-h-[80dvh] gap-0 overflow-y-auto rounded-t-xl"
         >
-          <SheetHeader className="border-b border-border pr-12">
+          <SheetHeader className="shrink-0 border-b border-border pr-12">
             <SheetDescription>查看当前 API 的其他平台文档</SheetDescription>
             <SheetTitle className="break-words text-base">{title}</SheetTitle>
           </SheetHeader>
-          {content}
+          {platformContent}
         </SheetContent>
       </Sheet>
     );
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={onOpenChange} modal={mode === 'mobile'}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="max-h-[75dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg p-0"
+        collisionPadding={12}
+        aria-label={platforms.length ? '切换平台' : undefined}
+        className={cn(
+          'max-h-[75dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg p-0',
+          platforms.length > 0 &&
+            'flex max-h-[min(75dvh,var(--radix-popover-content-available-height))] w-64 flex-col overflow-hidden',
+        )}
       >
-        <header className="flex flex-col gap-1 border-b border-border px-3 py-3">
-          <p className="text-[11px] font-normal text-muted-foreground">
-            查看当前 API 的其他平台文档
-          </p>
-          <h2 className="break-words text-sm font-semibold">{title}</h2>
-        </header>
-        {content}
+        {!platforms.length ? (
+          <header className="flex shrink-0 flex-col gap-1 border-b border-border px-3 py-3">
+            <p className="text-[11px] font-normal text-muted-foreground">
+              查看当前 API 的其他平台文档
+            </p>
+            <h2 className="break-words text-sm font-semibold">{title}</h2>
+          </header>
+        ) : null}
+        {platformContent}
       </PopoverContent>
     </Popover>
   );

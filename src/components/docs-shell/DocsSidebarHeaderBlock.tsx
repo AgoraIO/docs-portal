@@ -7,6 +7,7 @@ import {
   getPlatformIconSrc,
   isMonochromePlatformIcon,
 } from '@/components/docs-overview/platform-icon-src';
+import { zhCNApiReferenceCards } from '@/lib/api-reference-cards-data.zh-cn';
 import { cn } from '@/lib/cn';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import type { AppLocale } from '@/lib/i18n/i18n-config';
@@ -34,6 +35,12 @@ export function DocsSidebarHeaderBlock({
   const platformIcon = header.platform
     ? getPlatformIconSrc(header.platform.id)
     : undefined;
+  const platforms =
+    locale === 'zh-CN' && header.platform
+      ? zhCNApiReferenceCards.all.filter(
+          (entry) => entry.product === header.productTitle,
+        )
+      : [];
 
   return (
     <div
@@ -78,31 +85,35 @@ export function DocsSidebarHeaderBlock({
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {header.productTitle ?? header.title}
         </span>
-        {platformControl ??
-          (header.platform && platformIcon ? (
-            <span
-              className="flex min-w-0 items-start gap-1.5 text-[12px] leading-[18px] font-medium text-muted-foreground"
-              title={header.platform.label}
-            >
-              <img
-                alt=""
-                src={platformIcon}
-                referrerPolicy="no-referrer"
-                className={cn(
-                  'mt-px size-4 shrink-0',
-                  isMonochromePlatformIcon(platformIcon) && 'dark:invert',
-                )}
-              />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {header.platform.label}
+        {platformControl ?? (
+          <ApiAlternatives
+            context={header.apiContext}
+            mode={mode}
+            onSelectPath={onSelectPath}
+            platforms={platforms}
+            currentPlatform={header.platform?.label}
+          >
+            {header.platform && platformIcon ? (
+              <span
+                className="flex min-w-0 flex-1 items-start gap-1.5 text-[12px] leading-[18px] font-medium text-muted-foreground"
+                title={header.platform.label}
+              >
+                <img
+                  alt=""
+                  src={platformIcon}
+                  referrerPolicy="no-referrer"
+                  className={cn(
+                    'mt-px size-4 shrink-0',
+                    isMonochromePlatformIcon(platformIcon) && 'dark:invert',
+                  )}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {header.platform.label}
+                </span>
               </span>
-            </span>
-          ) : null)}
-        <ApiAlternatives
-          context={header.apiContext}
-          mode={mode}
-          onSelectPath={onSelectPath}
-        />
+            ) : null}
+          </ApiAlternatives>
+        )}
       </div>
       {versionSwitcher && versionSwitcher.presentation !== 'tabs' ? (
         <DocsVersionDropdown
