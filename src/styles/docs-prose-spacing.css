@@ -84,6 +84,20 @@ article:not([data-docs-home]) > .prose[data-static-docs-body] {
   margin-block-start: 0;
 }
 
+/* A panel's flush leading H2 must not erase the section boundary when shared
+   content (for example Cards) precedes the platform group. The outer group
+   owns this margin so it collapses with the preceding block's margin. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :not(:where(a:empty, span[id]:empty, [hidden]))
+  ~ [data-platform-group="structured"]:not(:where(.not-prose)):has(
+    > [data-platform-panel]:not([hidden])
+      > h2:not(:where(.not-prose)):not(
+        :where(:not(a:empty, span[id]:empty) ~ h2)
+      )
+  ) {
+  margin-block-start: 2rem;
+}
+
 /* Named empty targets are transparent between prose blocks too. Preserve the
    anchors themselves and let the following block own exactly one gap. */
 .docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
