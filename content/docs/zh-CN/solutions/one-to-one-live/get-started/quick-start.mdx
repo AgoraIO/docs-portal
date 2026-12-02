@@ -1,9 +1,9 @@
 ---
 title: 跑通第一通视频通话
-description: 使用默认 CallKit 凭证，完成 SDK 集成、IM 登录、视频呼叫、接听和挂断。
+description: 使用 CallKit 完成首次通话，涵盖 SDK 集成、IM 登录、视频呼叫、接听和挂断。
 ---
 
-本文采用 CallKit 默认凭证方式，先验证两个前台客户端之间的视频通话。RTC 凭证由组件通过 IM SDK 获取；本步骤无需实现自定义 Provider 或 `/call/*` 后台。
+本文采用 CallKit 默认凭证方式，先验证两个前台客户端之间的视频通话。RTC 凭证由组件通过 IM SDK 获取；本步骤无需另外实现 RTC 凭证接口或自定义呼叫后台。
 
 ## 1. 准备两个测试账号
 
@@ -355,4 +355,4 @@ npm run dev
 | 能振铃但无法入会 | 项目 RTC 能力是否开通，默认 RTC 凭证是否可取得。 |
 | 已入会但无音视频 | 采集权限、设备占用以及媒体播放状态。 |
 
-完成后，按[CallKit 集成](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)接入业务回调、记录与可选的自定义 Provider，再配置[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+完成后，按[CallKit 集成](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)接入业务回调与通话记录，再配置[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。

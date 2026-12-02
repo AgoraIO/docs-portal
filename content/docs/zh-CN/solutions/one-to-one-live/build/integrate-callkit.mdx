@@ -1,9 +1,9 @@
 ---
 title: 使用 CallKit 实现通话
-description: 集成 CallKit，完成 IM 登录、RTC 凭证配置、呼叫与通话结果处理。
+description: 集成 CallKit，完成 IM 登录、呼叫、通话结果处理与资源管理。
 ---
 
-CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令、通话状态管理和通话界面。完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)后，可按本页接入业务回调和自定义凭证。首次体验默认凭证方式时，从[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)直接运行最小通话界面。
+CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令、通话状态管理和通话界面。完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)后，先按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成首次通话，再按本页接入业务回调与通话记录。
 
 ## 通话流程
 
@@ -11,258 +11,38 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 | 阶段 | CallKit 与业务侧的操作 |
 | --- | --- |
-| 初始化 | 业务侧初始化 IM，按选定方式配置 RTC 凭证和 UID 映射，再初始化 CallKit 并登录 IM。 |
+| 初始化 | 业务侧初始化 IM 与 CallKit，并登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
 | 发起 | 客户端通过业务入口检查呼叫资格后调用组件。生产权限由应用服务端按其授权模型执行。 |
 | 邀请 | CallKit 经 IM 投递呼叫信令，接收端组件展示来电页。离线来电走配置好的推送链路。 |
 | 接听 | 用户通过组件接听；CallKit 为各自参与者获取凭证、加入 RTC 频道并处理媒体。 |
 | 通话 | 组件维护通话状态，业务层结合组件回调更新界面和记录。 |
 | 结束 | 组件发送结束信令、离会并释放资源；业务层根据结束回调记录结果。 |
 
-图中按需获取凭证表示组件使用选定的默认方式或 Provider；绿色的自定义 Provider 请求仅在配置该方式时使用，默认凭证不需要业务侧额外实现 RTC 接口。自定义凭证的授权范围和续期方式见下文配置步骤。
+图中展示默认凭证方式：组件通过 IM SDK 获取 RTC 凭证，业务服务端按需处理呼叫资格校验与通话记录。
 
-业务层不要同时运行第二套 IM 呼叫协议，也不要在 CallKit 已管理的通话中重复调用 RTC 入会或离会。需要完全自行管理流程时，选择[IM 消息 + RTC](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+业务层不要同时运行第二套 IM 呼叫协议，也不要在 CallKit 已管理的通话中重复调用 RTC 入会或离会。需要完全自行管理流程时，选择[自定义 IM 信令方式](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
 
-## 1. 配置凭证与用户映射
+## 1. 初始化与登录
 
-默认凭证方式不需要配置 Provider。使用默认凭证方式时，按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成初始化。使用业务服务端签发的 RTC 凭证时，按下列步骤配置 Provider。示例中的 `rtcApi` 封装[业务服务端的凭证接口](/zh-CN/solutions/one-to-one-live/build/setup-and-access#准备业务服务端)，负责获取当前用户的 RTC Token、UID 和用户映射。
+按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)安装组件、配置权限并完成 IM 登录。本页沿用该示例的组件实例，由 CallKit 管理 RTC 凭证、UID 映射及媒体连接。
+
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见对应平台的凭证管理文档：
 
 <PlatformStructured platform="android">
 
-本节使用 `chat-call-kit:4.26.0`。在 `DemoApp.onCreate` 中，先初始化 IM SDK，再用下方 `configureCallKit` 替换默认的 `CallKitClient.init` 调用，随后才登录 IM。其 App ID 为实际 RTC 项目的 App ID，Token 与同一项目、实际 UID 及频道授权范围匹配。
-
-业务网络层实现以下接口。失败时必须回调结果，Provider 再完成 SDK 回调：
-
-```kotlin
-import android.content.Context
-import com.hyphenate.callkit.CallKitClient
-import com.hyphenate.callkit.CallKitConfig
-import com.hyphenate.callkit.interfaces.RTCConfigProvider
-import com.hyphenate.callkit.interfaces.OnValueSuccess
-import com.hyphenate.chat.EMRTCTokenInfo
-
-data class RtcCredential(
-    val appId: String, val rtcToken: String, val rtcUid: Int, val expiresAt: Long
-)
-interface RtcCredentialApi {
-    fun fetchToken(channelName: String?, done: (Result<RtcCredential>) -> Unit)
-    fun fetchUserIds(uids: List<Int>, done: (Result<Map<Int, String>>) -> Unit)
-}
-
-fun configureCallKit(context: Context, rtcAppId: String, rtcApi: RtcCredentialApi) {
-    CallKitClient.rtcConfigProvider = object : RTCConfigProvider {
-        override fun onSyncGetAppId(): String? = rtcAppId
-
-        override fun onAsyncFetchRtcToken(
-            channelName: String?,
-            callback: OnValueSuccess<EMRTCTokenInfo?>
-        ) {
-            rtcApi.fetchToken(channelName) { result ->
-                result.onSuccess { data ->
-                    callback(EMRTCTokenInfo(data.rtcToken, data.expiresAt, data.rtcUid))
-                }.onFailure { callback(null) }
-            }
-        }
-
-        override fun onAsyncFetchUserIdByUid(
-            uids: List<Int>,
-            callback: OnValueSuccess<Map<Int, String>?>
-        ) {
-            rtcApi.fetchUserIds(uids) { result ->
-                result.onSuccess { callback(it) }.onFailure { callback(null) }
-            }
-        }
-    }
-    CallKitClient.init(context, CallKitConfig())
-}
-```
-
-两个异步方法必须在成功和失败路径都完成回调。返回 `null` 会回退到 IM SDK 获取对应数据；使用独立 RTC 项目时，不能将此回退当作成功容错，需记录凭证失败并向用户反馈。非空频道需要相匹配的 Token。返回规则见 [Android RTC 凭证文档](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-自定义凭证示例使用 EaseCallUIKit `5.0.0` 的异步 `CallTokenProvider` 接口。快速开始中的 SPM `4.26.1` 默认凭证示例不使用这组接口。需要本节能力时，通过 CocoaPods 按 `5.0.0` Git 标签集成：
-
-```ruby
-platform :ios, '15.0'
-target 'YourApp' do
-  use_frameworks!
-  pod 'EaseCallUIKit', :git => 'https://github.com/easemob/easemob-callkit-iOS.git', :tag => '5.0.0'
-  pod 'HyphenateChat', '4.26.0'
-  pod 'ShengwangRtcEngine_iOS/RtcBasic', '4.6.2'
-end
-```
-
-项目通过同一渠道管理依赖，先移除 Target 中重复的 SPM 包引用。安装依赖后，实现访问业务凭证接口的 `RtcCredentialApi`。用下方 `configureCallKit` 替换默认的 `CallKitManager.shared.setup`，在 IM SDK 初始化后、IM 登录前调用；选择自定义方式后重新启动 App，不在已创建的 RTC 引擎上切换凭证来源。统一响应字段为 `appId`、`rtcToken`、`rtcUid`、`expiresAt`，再转换为 SDK 类型：
-
-```swift
-import EaseCallUIKit
-
-struct RtcCredential: Decodable {
-    let appId: String
-    let rtcToken: String
-    let rtcUid: UInt32
-    let expiresAt: Int64
-}
-protocol RtcCredentialApi {
-    func issueAppLevelTokenForCurrentUser() async throws -> RtcCredential
-    func userIds(for uids: [UInt32]) async throws -> [UInt32: String]
-}
-
-final class BusinessTokenProvider: CallTokenProvider {
-    let rtcApi: RtcCredentialApi // 业务接口类型，自行实现。
-    let rtcAppId: String
-
-    init(rtcAppId: String, rtcApi: RtcCredentialApi) {
-        self.rtcAppId = rtcAppId
-        self.rtcApi = rtcApi
-    }
-
-    func getAppId() -> String { rtcAppId }
-
-    func getRTCToken(withChannel channelName: String?) async throws -> CallRTCTokenInfo {
-        // 当前 channelName 为 nil，按官方要求提供应用级 Token。
-        let data = try await rtcApi.issueAppLevelTokenForCurrentUser()
-        return CallRTCTokenInfo(
-            uid: data.rtcUid, token: data.rtcToken, expiration: data.expiresAt
-        )
-    }
-
-    func getRelations(rtc uids: [UInt32]) async throws -> [UInt32: String] {
-        try await rtcApi.userIds(for: uids)
-    }
-}
-// IM SDK 初始化后、IM 登录前，由应用初始化模块调用。
-func configureCallKit(rtcAppId: String, rtcApi: RtcCredentialApi) {
-    let provider = BusinessTokenProvider(rtcAppId: rtcAppId, rtcApi: rtcApi)
-    CallKitManager.shared.setup(CallKitConfig(), tokenProvider: provider)
-}
-```
-
-Provider 的配置和凭证来源切换限制见 [iOS 自定义 RTC 凭证文档](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。同一用户在同一通话中的 UID 保持一致。当前 Provider 请求的频道参数固定为 `nil`，使用应用级 Token；需要频道级 Token 授权时，使用[IM 消息 + RTC](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/ios)。
+[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-本节使用 UIKit `3.0.3`。先安装示例中的 RTC 类型依赖：
-
-```bash
-npm install agora-rtc-sdk-ng@4.24.10
-```
-
-示例只从该包导入类型，RTC client 由 CallKit 创建。在默认快速开始的同一个 `CallKit` 组件上配置 Provider、结果回调和续期监听，不再挂载第二个组件。新建下面的 `CallPanel.tsx`，再用本节末尾的 `App.tsx` 替换快速开始的入口。业务接口通过当前应用登录态鉴权。
-
-```tsx title="CallPanel.tsx"
-import React from 'react';
-import { observer } from 'mobx-react-lite';
-import { CallKit, RootContext } from 'easemob-chat-uikit';
-import type { CallKitRef, CallKitRTCProvider } from 'easemob-chat-uikit';
-import type { IAgoraRTCClient } from 'agora-rtc-sdk-ng';
-
-type RtcCredential = {
-  appId: string; rtcToken: string; rtcUid: number; expiresAt: number;
-};
-
-async function request<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method: 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`凭证接口失败：${response.status}`);
-  return response.json();
-}
-
-async function fetchCredential(channelName: string): Promise<RtcCredential> {
-  const value = await request<RtcCredential>('/api/rtc/token', { channelName });
-  if (!value.appId || !value.rtcToken || !Number.isFinite(value.rtcUid) ||
-      value.expiresAt <= Date.now() / 1000) throw new Error('RTC 凭证无效');
-  return value;
-}
-
-export const CallPanel = observer(function CallPanel({ peerUserId }: { peerUserId: string }) {
-  const { client, rootStore } = React.useContext(RootContext);
-  const callRef = React.useRef<CallKitRef>(null);
-  const rtcRef = React.useRef<IAgoraRTCClient | null>(null);
-  const disposeRef = React.useRef<() => void>(() => {});
-  const [result, setResult] = React.useState('');
-
-  const rtcProvider = React.useMemo<CallKitRTCProvider>(() => ({
-    async getRTCTokenInfo({ channelName }) {
-      const data = await fetchCredential(channelName);
-      return { appId: data.appId, rtcToken: data.rtcToken, rtcUid: data.rtcUid };
-    },
-    async getUserIdsWithRTCUids(rtcUids) {
-      return request<Record<string, string>>('/api/rtc/user-ids', { rtcUids });
-    },
-  }), []);
-
-  function attachRtc(rtc: IAgoraRTCClient) {
-    disposeRef.current();
-    rtcRef.current = rtc;
-    let renewing: Promise<void> | null = null;
-    const renew = () => {
-      if (renewing) return;
-      const channel = rtc.channelName;
-      if (!channel) return;
-      renewing = (async () => {
-        const next = await fetchCredential(channel);
-        if (rtcRef.current !== rtc || rtc.channelName !== channel) return;
-        if (next.rtcUid !== rtc.uid) throw new Error('续期 UID 与当前通话不一致');
-        await rtc.renewToken(next.rtcToken);
-      })().catch(error => setResult(String(error))).finally(() => { renewing = null; });
-    };
-    rtc.on('token-privilege-will-expire', renew);
-    rtc.on('token-privilege-did-expire', renew);
-    disposeRef.current = () => {
-      rtc.off('token-privilege-will-expire', renew);
-      rtc.off('token-privilege-did-expire', renew);
-      if (rtcRef.current === rtc) rtcRef.current = null;
-    };
-  }
-
-  React.useEffect(() => () => disposeRef.current(), []);
-  async function start() {
-    try {
-      await callRef.current?.startSingleCall({
-        to: peerUserId, callType: 'video', msg: '邀请你视频通话',
-      });
-    } catch (error) { setResult(String(error)); }
-  }
-
-  return <>
-    <CallKit
-      ref={callRef} chatClient={client} rtcProvider={rtcProvider}
-      onRtcEngineCreated={attachRtc}
-      onEndCallWithReason={(reason, info) => setResult(`通话 ${info.callId}：${reason}`)}
-      onCallError={error => setResult(String(error))}
-    />
-    <button disabled={!rootStore.loginState} onClick={start}>视频呼叫</button>
-    <button onClick={() => callRef.current?.exitCall()}>结束通话</button>
-    <p>{result}</p>
-  </>;
-});
-```
-
-外层登录仍使用自己的 IM User Token：
-
-```tsx title="App.tsx"
-import { Provider } from 'easemob-chat-uikit';
-import { CallPanel } from './CallPanel';
-import 'easemob-chat-uikit/style.css';
-
-export default function App() {
-  return <Provider initConfig={{
-    appId: 'YOUR_IM_APP_ID', userId: 'alice', token: 'ALICE_IM_USER_TOKEN',
-  }}>
-    <CallPanel peerUserId="bob" />
-  </Provider>;
-}
-```
-
-`onRtcEngineCreated` 在该组件版本中返回 RTC client。示例监听 Token 即将过期和已过期事件，复用当前频道与 UID 申请凭证后调用 `renewToken`；请求完成时再次核对频道，避免给已切换的通话续期。卸载时只移除业务监听，媒体离会与引擎生命周期仍由组件管理。
+[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
 
 </PlatformStructured>
 
@@ -355,7 +135,20 @@ final class CallResults {
 
 <PlatformStructured platform="web">
 
-默认凭证方式在快速开始的组件上设置 `onEndCallWithReason` 与 `onCallError`。自定义凭证方式沿用第 1 步的完整 `CallPanel`，保留其中的 `rtcProvider` 与 `onRtcEngineCreated`。
+在快速开始已有的 `CallKit` 组件上增加 `onEndCallWithReason` 与 `onCallError`，保留原有的 `ref` 和 `chatClient`：
+
+```tsx
+<CallKit
+  ref={callRef}
+  chatClient={client}
+  onEndCallWithReason={(reason, callInfo) => {
+    console.log('通话结束', reason, callInfo);
+  }}
+  onCallError={(error) => {
+    console.error('通话错误', error);
+  }}
+/>
+```
 
 - `onEndCallWithReason(reason, callInfo)`：读取结束原因和 `callInfo.callId`、`channel`、`duration` 等通话信息，写入业务记录。
 - `onCallError(error)`：记录错误信息，并提示用户。
@@ -366,29 +159,11 @@ final class CallResults {
 
 保存主被叫、媒体类型、组件呼叫标识、媒体就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
 
-## 4. 续期与资源管理
+## 4. 处理异常与资源释放
 
-<PlatformStructured platform="android">
+IM 登录凭证失效时，业务服务端校验当前用户后签发新的 IM User Token，客户端按 IM SDK 的登录与续期接口更新。通话异常通过组件错误回调记录并提示用户，网络中断和离线通知的处理见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
 
-RTC Token 过期相关回调触发后，组件再次调用 `RTCConfigProvider` 获取凭证。业务服务端返回当前用户的新 Token，并保持频道与 UID 一致。
-
-</PlatformStructured>
-
-<PlatformStructured platform="ios">
-
-组件在需要凭证时调用 `CallTokenProvider`。业务服务端返回新的应用级 Token，并保持同一通话中的 UID 一致。
-
-</PlatformStructured>
-
-<PlatformStructured platform="web">
-
-使用第 1 步完整示例中的 `attachRtc` 监听 `token-privilege-will-expire` 与 `token-privilege-did-expire`，请求当前频道、当前 UID 的新 Token，并调用 `renewToken`。Provider 返回值本身不触发自动续期。
-
-</PlatformStructured>
-
-Token 获取失败时展示可理解的错误，并记录凭证获取、入会或续期失败所处的阶段。业务服务端对缺失结束上报的记录设置回收策略。
-
-组件负责其持有的媒体资源和频道。需要配置 RTC 引擎时，通过 `onRtcEngineCreated` 回调取得组件创建的引擎。通话结束时由组件管理离会和资源释放，业务层不直接销毁组件持有的引擎。
+CallKit 管理其持有的 RTC 引擎、频道和媒体资源。通话结束时由组件离会并释放资源，业务层处理通话结果并移除自行注册的监听，不直接销毁组件持有的 RTC 引擎。业务服务端对缺失结束上报的记录设置超时回收策略。
 
 ## 验证清单
 

@@ -1,196 +1,189 @@
 ---
 title: 接入准备
-description: 准备 1v1 私密房所需的声网 IM、RTC、用户凭证、标识映射与业务服务端。
+description: 按接入方式准备开发环境、项目、测试账号和凭证，并了解上线前的服务端要求。
 ---
 
-开始前，先选择 [CallKit 或 IM 消息 + RTC](/zh-CN/solutions/one-to-one-live#接入方式对比)，再准备对应的 SDK、凭证和业务接口。两种方式均使用声网 IM 传递呼叫信令。
+本文列出开始集成 1v1 私密房前需要准备的环境、项目、账号和凭证。建议先完成两个前台客户端之间的通话，再接入离线来电、私聊和业务通话记录。
 
-## 准备项目与测试用户
+## 1. 确认接入方式
 
-1. 在[声网控制台](https://console.shengwang.cn)创建项目并启用即时通讯 IM，记录 App ID 和项目数据中心。操作步骤见[开通 IM](https://im.shengwang.cn/docs/product/enable_im.html)。
-2. 按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/android/product_overview.html)开通项目所需的 RTC 服务，首次开通后预留约 15 分钟生效。默认 CallKit 方式由 IM SDK 获取 RTC 数据；自定义 Provider 与自定义信令方式另行准备 RTC 项目和服务端凭证。
-3. 在 IM 控制台或通过服务端接口注册两个不同的测试用户，获取两者各自的 IM User Token。后续初始化 SDK 后再分别登录。业务账号与 IM 用户 ID 建立稳定映射。
-4. 配置设备的麦克风、摄像头和通知权限。
-5. 先保持两个测试客户端在前台完成通话；需要离线来电时，再按[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)配置通知链路。
+<PlatformStructured platform="android">
 
-首次前台通话只需要 App ID、两个测试用户各自的 IM User Token、已开通的 RTC 能力和设备权限。依赖与环境见[平台支持](/zh-CN/solutions/one-to-one-live/reference/supported-platforms#环境与版本)。
+本平台支持 **CallKit（推荐）** 和 **自定义 IM 信令方式**。需要现成的呼叫流程和通话界面时，选择 CallKit；需要自行实现呼叫协议、状态管理和界面时，选择自定义 IM 信令方式。两者的职责区别见[接入方式对比](/zh-CN/solutions/one-to-one-live#接入方式对比)。
 
-调试时可以使用控制台提供的临时用户 Token。上线时由业务服务端校验登录用户、注册或关联 IM 用户，再签发和更新该用户的 Token。
+</PlatformStructured>
 
-## 区分三类 Token
+<PlatformStructured platform="ios">
 
-| 凭证 | 使用方 | 用途 |
+本平台支持 **CallKit（推荐）** 和 **自定义 IM 信令方式**。需要现成的呼叫流程和通话界面时，选择 CallKit；需要自行实现呼叫协议、状态管理和界面时，选择自定义 IM 信令方式。两者的职责区别见[接入方式对比](/zh-CN/solutions/one-to-one-live#接入方式对比)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+本平台支持 **CallKit（推荐）** 和 **自定义 IM 信令方式**。需要现成的呼叫流程和通话界面时，选择 CallKit；需要自行实现呼叫协议、状态管理和界面时，选择自定义 IM 信令方式。两者的职责区别见[接入方式对比](/zh-CN/solutions/one-to-one-live#接入方式对比)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+本平台采用 **自定义 IM 信令方式**，由业务侧实现呼叫协议、状态管理和通话界面，并集成 IM 与 RTC SDK。
+
+</PlatformStructured>
+
+## 2. 准备开发环境与测试设备
+
+<PlatformStructured platform="android">
+
+准备 Android Studio 和能够运行应用的设备。本文 CallKit 示例使用 Kotlin、JDK 17，最低系统版本为 API 24。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+准备 Xcode 16 或以上版本，以及能够运行应用的设备。本文 CallKit 示例使用 UIKit、Swift 5 语言模式，部署目标为 iOS 15 或以上。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+准备 Node.js 22.12 或以上版本及支持音视频采集的浏览器。本文 CallKit 示例使用 React 和 TypeScript。生产环境使用 HTTPS，本地调试可使用 localhost。
+
+页面关闭后的来电通知需另行接入业务通知或由同账号移动端接收，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls/web)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+准备 DevEco Studio 和能够运行应用的设备。本文 IM SDK 示例要求 API 12 或以上；RTC SDK 的 HAR 导入和 XComponent 环境见[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)。
+
+</PlatformStructured>
+
+具体 SDK 版本与依赖见[平台支持](/zh-CN/solutions/one-to-one-live/reference/supported-platforms#环境与版本)。SDK 安装和初始化在后续接入指南中完成。
+
+准备两个可分别登录的客户端。建议使用两台设备验证音视频，并确认麦克风和摄像头可用：语音通话需要麦克风权限，视频通话还需要摄像头权限。权限声明和申请步骤随 SDK 集成一起完成。
+
+首次前台通话无需先配置离线来电；推送通道、通知权限和后台来电能力按[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)单独接入。
+
+## 3. 创建项目并开通服务
+
+在[声网控制台](https://console.shengwang.cn)创建项目并启用即时通讯 IM，记录 **IM App ID** 和项目数据中心。操作步骤见[开通 IM](https://im.shengwang.cn/docs/product/enable_im.html)。
+
+按所选接入方式准备音视频服务：
+
+<PlatformStructured platform="android">
+
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/android/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并准备服务端 Token 签发所需的 App Certificate。项目和凭证获取步骤见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/android)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/ios/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并准备服务端 Token 签发所需的 App Certificate。项目和凭证获取步骤见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/web/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并准备服务端 Token 签发所需的 App Certificate。项目和凭证获取步骤见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/web)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+确认用于音视频通话的 RTC 项目已开通服务，记录其 **RTC App ID**，并准备服务端 Token 签发所需的 **App Certificate**。项目和凭证获取步骤见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)。
+
+</PlatformStructured>
+
+IM App ID 用于初始化 IM SDK，RTC App ID 用于标识媒体通话使用的 RTC 项目。通话双方需使用同一个 IM 项目收发信令，并使用同一个 RTC 项目进行音视频通话。
+
+## 4. 准备测试账号与凭证
+
+在 IM 控制台或通过服务端接口注册两个不同的 IM 用户，并获取各自的 IM User Token。客户端初始化 SDK 后再分别登录。
+
+| 配置 | 客户端 A | 客户端 B |
 | --- | --- | --- |
-| IM User Token | 当前用户的客户端 | 登录 IM、收发消息和呼叫信令。 |
-| IM App Token | 业务服务端 | 调用 IM REST API，例如注册用户和查询账号。 |
-| RTC Token | 当前通话参与者的客户端或 CallKit | 加入 RTC 频道和续期，必须与实际 RTC 项目、UID 及频道授权范围匹配。 |
+| IM App ID | 已开通 IM 的项目 App ID | 与 A 相同 |
+| IM 用户 ID | 例如 `alice` | 例如 `bob` |
+| IM User Token | 为 `alice` 签发的 Token | 为 `bob` 签发的 Token |
+| 呼叫目标用户 ID | `bob` | `alice` |
 
-App Certificate 和 IM App Token 只保存在服务端。客户端只领取自己的 IM User Token 和当前通话所需的 RTC 凭证，不通过 IM 邀请发送对端 RTC Token。
+调试时可使用控制台提供的临时用户 Token，确认 Token 尚未过期且对应正确的项目与用户。业务账号与 IM 用户 ID 应建立稳定映射。
 
-使用 `ChatTokenBuilder2` 在业务服务端签发 IM Token，示意如下：
+使用自定义 IM 信令方式时，还需准备获取 RTC 入会参数的服务端能力：每位参与者在通话时领取自己的 RTC UID 和 RTC Token，双方进入同一频道。RTC Token 必须与实际使用的 RTC App ID、UID 和频道授权范围一致。IM 用户 ID 与 RTC UID 的映射由业务侧维护。签发方式见 [RTC Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
-```java
-ChatTokenBuilder2 builder = new ChatTokenBuilder2();
-String userToken = builder.buildUserToken(
-    appId, appCertificate, imUserId, 3600
-);
-String appToken = builder.buildAppToken(appId, appCertificate, 3600);
-// 只将 userToken 返回给已通过身份校验的该用户。
-```
+:::caution[凭证保管]
+App Certificate 和用于调用 IM REST API 的 IM App Token 仅保存在服务端。客户端使用当前用户的 IM User Token 和本端所需的 RTC Token；不要将对方的 RTC Token 放入呼叫邀请消息。
+:::
 
-用户注册、数据中心 REST 地址、Token 有效期和刷新方式以 [IM Token 鉴权](https://im.shengwang.cn/docs/document/server-side/token_authentication.html)及 [IM REST API 概览](https://im.shengwang.cn/docs/document/server-side/overview.html)为准。
+## 5. 了解服务端职责
 
-## 选择 RTC 凭证方式
+上线前，由业务服务端校验登录用户、注册或关联 IM 用户，并向客户端提供当前用户的 IM User Token，处理 Token 更新。IM 用户管理和鉴权步骤见 [IM Token 鉴权](https://im.shengwang.cn/docs/document/server-side/token_authentication.html)及 [IM REST API 概览](https://im.shengwang.cn/docs/document/server-side/overview.html)。
 
 <PlatformStructured platform="android">
 
-CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
-
-使用 CallKit 自定义 RTC 凭证时，实现 `RTCConfigProvider`。非空 `channelName` 需要匹配的频道 Token；两个异步方法都必须调用回调。接入说明见 [RTC 凭证配置](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+**CallKit：** 使用控制台测试账号与 Token 即可开始首次前台通话，无需先实现 RTC 凭证接口或自定义呼叫后台。生产环境按业务需要补充呼叫资格校验、通话记录和异常兜底。
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
-
-默认快速开始使用 SPM `4.26.1`。需要自定义 RTC 凭证时，使用[集成指南](/zh-CN/solutions/one-to-one-live/build/integrate-callkit/ios)指定的 `5.0.0` 异步 `CallTokenProvider`；当前频道参数为 `nil`，服务端提供应用级 Token。两种路径的初始化与依赖分开配置。该 Provider 路径使用应用级 Token；需要严格按频道签发 RTC Token 时，选择[IM 消息 + RTC](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/ios)。
+**CallKit：** 使用控制台测试账号与 Token 即可开始首次前台通话，无需先实现 RTC 凭证接口或自定义呼叫后台。生产环境按业务需要补充呼叫资格校验、通话记录和异常兜底。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-CallKit 提供默认凭证获取方式，也支持通过 Provider 接入业务服务端签发的 RTC Token。选择其中一种完成初始化，保持整个通话生命周期的凭证来源与 UID 映射一致。
-
-生产环境使用 HTTPS，本地调试可使用 localhost。使用 CallKit 自定义 RTC 凭证时，实现 `CallKitRTCProvider`，返回 `appId`、`rtcToken` 和 `rtcUid`；续期需结合 RTC 回调和业务接口实现。接入说明见 [RTC 凭证配置](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
+**CallKit：** 使用控制台测试账号与 Token 即可开始首次前台通话，无需先实现 RTC 凭证接口或自定义呼叫后台。生产环境按业务需要补充呼叫资格校验、通话记录和异常兜底。
 
 </PlatformStructured>
 
 <PlatformStructured platform="harmonyos">
 
-使用 IM 消息 + RTC 方式接入。业务服务端分配通话频道和本端 RTC UID，并签发相应 Token；客户端通过 RTC SDK 入会。调用步骤见[使用 IM 消息与 RTC 实现通话](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+本平台的首次通话也需要自定义呼叫流程及相应服务端能力，可在后续接入时参照下述协议实现。
 
 </PlatformStructured>
 
-使用自定义 IM 信令时，由业务服务端分配 `callId`、频道和每位参与者的 RTC UID，并按频道及各自 UID 签发 Token。IM 用户 ID（`userId`）与 RTC UID 分别用于消息投递和媒体通话。服务端保存两者的映射，客户端使用服务端返回的标识与凭证。
+**自定义 IM 信令方式：** 开始客户端呼叫集成前，需规划呼叫状态、RTC 入会参数获取和结束处理等服务端能力。[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)提供了接口、状态流转、超时回收和多设备接听的一套实现约定，可与已有业务后台对齐。接口路径和状态字段由业务侧定义。
 
-## 准备业务服务端
+## 6. 开始集成
 
-生产应用需要管理业务登录与 IM 用户身份。RTC 凭证接口仅用于自定义 Provider；使用默认 CallKit 时，首次通话无需先实现它们。自定义 IM 信令还需要呼叫状态、忙碌锁、超时回收与多端接听裁决，见[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)。
-
-以下路径是业务接口示例，需要自行实现，并非声网 REST API：
-
-| 业务接口示例 | 使用路径 | 响应或约束 |
-| --- | --- | --- |
-| `POST /api/im/token` | 生产环境的用户登录 | 返回已认证用户的 `appId`、`userId`、`token`。 |
-| `POST /api/rtc/token` | CallKit 自定义 Provider | 返回 `appId`、`rtcToken`、`rtcUid` 和 Unix 秒时间戳 `expiresAt`。SDK Provider 按各自类型转换。 |
-| `POST /api/rtc/user-ids` | CallKit 自定义 Provider | 请求包含 RTC UID 数组，响应为 RTC UID 到 IM 用户 ID 的映射。 |
-
-本例凭证服务按当前业务登录用户授权，确认其允许使用的 RTC 项目和 RTC UID。Provider 对接凭证，不额外接管组件的呼叫状态；对象权限、黑名单和额度规则由应用的服务端授权模型执行。Token 的频道授权范围见所选平台的说明。
-
-自定义呼叫所需的 create、accept、状态查询、heartbeat、renew 和 end 接口见[使用 IM 消息与 RTC 实现通话](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling#业务接口约定)。
-
-## 建立单聊消息链路
-
-私聊为可选能力，首次 CallKit 通话可跳过本节。完成 SDK 初始化和 IM 登录后，再在业务需要的地方发送单聊消息。示例中的 `peerUserId` 为对方的 IM 用户 ID。
+确认已开通所需服务、准备好两个测试账号及其有效凭证，并具备对应的开发环境后，按所选方式继续。
 
 <PlatformStructured platform="android">
 
-使用 `EMClient` 管理 IM 连接。登录成功后发送文本消息：
+- **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)安装组件、配置权限并完成通话。
+- **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/android)完成呼叫协议和媒体集成。
 
-```kotlin
-val message = EMMessage.createTextSendMessage("你好，可以视频聊聊吗？", peerUserId)
-EMClient.getInstance().chatManager().sendMessage(message)
-```
-
-消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/android/message_send.html)。
+私聊是可选能力，可在通话跑通后按 [IM 消息指南](https://im.shengwang.cn/docs/v4/android/message_send.html)单独集成。
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-使用 `EMClient` 管理 IM 连接。登录成功后发送文本消息：
+- **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)安装组件、配置权限并完成通话。
+- **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/ios)完成呼叫协议和媒体集成。
 
-```swift
-let message = EMChatMessage(
-    conversationID: peerUserId,
-    body: EMTextMessageBody(text: "你好，可以视频聊聊吗？"),
-    ext: nil
-)
-message.chatType = .chat
-EMClient.shared().chatManager?.send(message, progress: nil, completion: nil)
-```
-
-消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/ios/message_send.html)。
+私聊是可选能力，可在通话跑通后按 [IM 消息指南](https://im.shengwang.cn/docs/v4/ios/message_send.html)单独集成。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-本段用于直接使用 IM SDK 的自定义信令路径。安装依赖后，`userId` 和 `token` 使用当前用户的业务登录结果：
+- **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)安装组件、配置权限并完成通话。
+- **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/web)完成呼叫协议和媒体集成。
 
-```bash
-npm install easemob-websdk@4.16.0 agora-rtc-sdk-ng@4.24.10
-```
-
-CallKit 方式复用 `Provider` 创建的 IM 客户端，跳过本段的独立连接初始化。
-
-```javascript
-import WebIM from 'easemob-websdk';
-
-const conn = new WebIM.connection({ appId: imAppId });
-// 注册消息监听后再登录，避免遗漏登录期间投递的消息。
-conn.addEventHandler('chat', {
-  onTextMessage: (message) => renderChatMessage(message),
-});
-await conn.open({ user: userId, accessToken: token });
-await conn.send(WebIM.message.create({
-  type: 'txt',
-  chatType: 'singleChat',
-  to: peerUserId,
-  msg: '你好，可以视频聊聊吗？',
-}));
-```
-
-消息 API 见[发送消息](https://im.shengwang.cn/docs/v4/web/message_send.html)。
+私聊是可选能力，可在通话跑通后按 [IM 消息指南](https://im.shengwang.cn/docs/v4/web/message_send.html)单独集成。
 
 </PlatformStructured>
 
 <PlatformStructured platform="harmonyos">
 
-使用 `ChatClient` 管理 IM 连接。登录成功后发送文本消息：
+按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/harmonyos)完成呼叫协议和媒体集成。
 
-```typescript
-let message = ChatMessage.createTextSendMessage(peerUserId, '你好，可以视频聊聊吗？');
-if (message) ChatClient.getInstance().chatManager()?.sendMessage(message);
-```
-
-收到消息后，在消息监听器中更新聊天界面。
-
-</PlatformStructured>
-
-## 继续接入
-
-<PlatformStructured platform="android">
-
-完成准备后，继续[CallKit 快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)。需要自行管理呼叫流程时，进入[自定义 IM 呼叫](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/android)。
-
-</PlatformStructured>
-
-<PlatformStructured platform="ios">
-
-完成准备后，继续[CallKit 快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)。需要自行管理呼叫流程时，进入[自定义 IM 呼叫](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/ios)。
-
-</PlatformStructured>
-
-<PlatformStructured platform="web">
-
-完成准备后，继续[CallKit 快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)。需要自行管理呼叫流程时，进入[自定义 IM 呼叫](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/web)。
-
-</PlatformStructured>
-
-<PlatformStructured platform="harmonyos">
-
-完成准备后，进入[IM 消息 + RTC 接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/harmonyos)，按[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)实现服务端与客户端。
+私聊是可选能力，可在通话跑通后按 [IM 消息指南](https://im.shengwang.cn/docs/v4/harmonyos/message_send.html)单独集成。
 
 </PlatformStructured>

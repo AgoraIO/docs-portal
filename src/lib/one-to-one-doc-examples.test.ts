@@ -136,15 +136,4 @@ describe('published one-to-one Web SDK examples', () => {
       sample.tracks.every((track) => track.close.mock.calls.length === 1),
     ).toBe(true);
   });
-
-  it('keeps the custom Provider when adding result callbacks to CallKit', () => {
-    const advanced = readFileSync(
-      'content/docs/zh-CN/solutions/one-to-one-live/build/integrate-callkit.mdx',
-      'utf8',
-    );
-    const components = [...advanced.matchAll(/<CallKit\s([\s\S]*?)\/>/g)];
-    expect(components).toHaveLength(1);
-    expect(components[0]?.[1]).toContain('rtcProvider={rtcProvider}');
-    expect(components[0]?.[1]).toContain('onEndCallWithReason=');
-  });
 });
