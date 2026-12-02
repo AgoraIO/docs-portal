@@ -1,0 +1,74 @@
+/* Basic prose rhythm. Component frames keep their own padding and spacing. */
+article:not([data-docs-home]) > .prose[data-static-docs-body] {
+  padding-block-start: 0.5rem;
+}
+
+/* The article already supplies a gap. Empty historical anchors do not own
+   another leading margin before the first paragraph or list. */
+[data-static-docs-body]
+  > .docs-body:not(:where([data-docs-home] *))
+  > :where(p, ul, ol):not(:where(:not(a:empty, span[id]:empty) ~ *)) {
+  margin-block-start: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(p):has(+ p):not(:has([data-docs-image], + p [data-docs-image])) {
+  margin-block-end: 1rem;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(p:not(:has([data-docs-image])))
+  + :where(p:not(:has([data-docs-image]))) {
+  margin-block-start: 1rem;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(p:not(:has([data-docs-image]))):has(+ :is(ul, ol)),
+.docs-body:not(:where([data-docs-home] *))
+  > :where(ul, ol):has(+ p):not(:has(+ p [data-docs-image])) {
+  margin-block-end: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(p:not(:has([data-docs-image])))
+  + :where(ul, ol),
+.docs-body:not(:where([data-docs-home] *))
+  > :where(ul, ol)
+  + :where(p:not(:has([data-docs-image]))) {
+  margin-block-start: 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  :where(li):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 0.25rem;
+}
+
+/* Direct headings are section boundaries; nested component headings and
+   the established first-heading resets retain their component rules. */
+.docs-body:not(:where([data-docs-home] *))
+  > :where(h2):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 2rem 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(h3):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 1.5rem 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *))
+  > :where(h4):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 1.25rem 0.5rem;
+}
+
+.docs-body:not(:where([data-docs-home] *)) > :where(h2, h3, h4) + p {
+  margin-block-start: 0;
+}
+
+/* Keep a leading H2 flush even when historical a/span aliases precede it.
+   This must share the unlayered cascade of the section defaults above. */
+.docs-body:not(:where([data-docs-home] *))
+  > h2:not(:where(.not-prose, .not-prose *)):not(
+    :where(:not(a:empty, span[id]:empty) ~ h2)
+  ) {
+  margin-block-start: 0;
+}

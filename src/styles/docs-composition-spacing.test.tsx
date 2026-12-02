@@ -17,7 +17,7 @@ describe('composition spacing production-registry fixture', () => {
         locale,
       );
       const cases = rendered.container.querySelectorAll('[data-spacing-case]');
-      expect(cases).toHaveLength(35);
+      expect(cases).toHaveLength(39);
       const node = (id: string) => {
         const element = rendered.container.querySelector(
           `[data-spacing-case="${id}"]`,
@@ -25,6 +25,14 @@ describe('composition spacing production-registry fixture', () => {
         if (!element) throw new Error(`Missing spacing fixture: ${id}`);
         return element;
       };
+      expect(node('prose-pairs').querySelectorAll('p')).toHaveLength(3);
+      expect(
+        node('section-rhythm').querySelectorAll('h2, h3, h4'),
+      ).toHaveLength(3);
+      expect(
+        node('leading-prose-alias').querySelector('#prose-alias'),
+      ).not.toBeNull();
+      expect(node('leading-section').querySelectorAll('h2')).toHaveLength(2);
       expect(node('nested-table').querySelector('li table')).not.toBeNull();
       expect(node('rich-cell').querySelector('td ul')).not.toBeNull();
       expect(
