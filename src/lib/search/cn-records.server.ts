@@ -15,7 +15,8 @@ import {
   normalizeCnProductList,
 } from './cn-products';
 import { isPublicCnSearchUrl } from './cn-search-page';
-import { cnRtcCppPlatform } from './cn-search-platforms';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
+import { getCnSearchSdkPlatforms } from './cn-search-sdk-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -69,7 +70,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
     product: normalizeCnProduct(product),
     platforms: route.platform
       ? [route.platform]
-      : [
+      : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
               platform,
@@ -78,7 +79,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
               Boolean(value),
             ),
           ),
-        ],
+        ]),
     version: route.version,
   };
 }
@@ -831,7 +832,11 @@ export async function exportPublishedCnRecords({
     const platforms =
       availablePlatformsByCanonicalUrl.get(record.canonicalUrl) ?? new Set();
     for (const platform of record.platform) {
-      if (isKnownPlatform(platform) || platform === cnRtcCppPlatform)
+      if (
+        isKnownPlatform(platform) ||
+        platform === cnRtcCppPlatform ||
+        platform === cnClientCppPlatform
+      )
         platforms.add(platform);
     }
     availablePlatformsByCanonicalUrl.set(record.canonicalUrl, platforms);
@@ -858,7 +863,7 @@ export async function exportPublishedCnRecords({
       const availablePlatforms = platforms
         ? [...platforms].sort((a, b) => {
             const order = (platform: string) =>
-              platform === cnRtcCppPlatform
+              platform === cnRtcCppPlatform || platform === cnClientCppPlatform
                 ? platformRegistry.cpp.order
                 : platformRegistry[platform as keyof typeof platformRegistry]
                     .order;

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addAccordionHeadingsToTocText } from '../mdx/accordion-toc';
 import { exportPublishedCnRecords } from './cn-records.server';
@@ -18,6 +19,21 @@ const cppWatermark =
   '/api-reference/rtc/cpp-all-platforms/video/video-prenpro/watermark';
 const cppOther = '/api-reference/rtc/cpp-all-platforms/audio/audio-basic';
 const serverCpp = '/api-reference/rtc-server-sdk/cpp/overview';
+const rtmAndroid = '/api-reference/rtm/android/configuration';
+const rtmCpp = '/api-reference/rtm/cpp/configuration';
+const rtcCsharp = '/api-reference/rtc/csharp-windows/audio/audio-basic';
+const rtcReact = '/api-reference/rtc/react-sdk/hooks';
+
+const sdkSearchSources = [
+  { url: rtmAndroid, source: rtmAndroid, title: '配置类' },
+  { url: rtmCpp, source: rtmCpp, title: '配置类' },
+  {
+    url: rtcCsharp,
+    source: '/api-reference/rtc/csharp-windows/(current)/audio/audio-basic',
+    title: '基础音频',
+  },
+  { url: rtcReact, source: rtcReact, title: 'Hooks' },
+];
 
 describe.skipIf(!host)('CN search against Meilisearch', () => {
   let stagedUid: string | undefined;
@@ -386,6 +402,22 @@ enableLegacyAudio 修复。
           '# C++ API\n\n## addVideoWatermark\n\nWatermark overload description.',
       })),
     );
+    records.push(
+      ...(await exportPublishedCnRecords({
+        pages: sdkSearchSources.map(({ url, title }) => ({
+          url: `/zh-CN${url}`,
+          title,
+          objectType: 'docs',
+        })),
+        routes: sdkSearchSources.map(({ url, source }) => ({
+          url: `/zh-CN${url}`,
+          canonicalPath: `/zh-CN${url}`,
+          markdownPath: `content/docs/zh-CN${source}.mdx`,
+        })),
+        readMarkdown: async (path) =>
+          (await readFile(path, 'utf8')).replace(/^---\n[\s\S]*?\n---\n/, ''),
+      })),
+    );
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -440,6 +472,34 @@ enableLegacyAudio 修复。
           `${cppWatermark}#addvideowatermark`,
         );
       }
+    },
+  );
+
+  it.each([
+    ['RtmConfig', 'android', rtmAndroid, true],
+    ['RtmConfig', 'server-java', rtmAndroid, false],
+    ['RtmConfig', 'client-cpp', rtmCpp, true],
+    ['RtmConfig', 'server-cpp', rtmCpp, false],
+    ['RtmConfig', 'cpp', rtmCpp, false],
+    ['AdjustUserPlaybackSignalVolume', 'windows', rtcCsharp, true],
+    ['AdjustUserPlaybackSignalVolume', 'csharp', rtcCsharp, true],
+    ['AdjustUserPlaybackSignalVolume', 'android', rtcCsharp, false],
+    ['useLocalMicrophoneTrack', 'react', rtcReact, true],
+    ['useLocalMicrophoneTrack', 'web', rtcReact, false],
+  ] as const)(
+    '%s with %s filters %s (included: %s)',
+    async (q, platform, url, included) => {
+      const result = await queryCnSearch(
+        config,
+        parseSearchApiQuery(new URLSearchParams({ q, platform, type: 'api' })),
+      );
+      expect(
+        result.groups.some(
+          (group) =>
+            group.pageUrl === url &&
+            group.sections.some((section) => section.sectionTitle === q),
+        ),
+      ).toBe(included);
     },
   );
 

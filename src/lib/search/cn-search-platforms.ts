@@ -1,13 +1,15 @@
 import { isKnownPlatform, type PlatformKey } from '../platforms/registry';
 
 export const cnRtcCppPlatform = 'cpp-all-platforms';
+export const cnClientCppPlatform = 'client-cpp';
 export type CnSearchPlatform =
   | PlatformKey
   | 'general'
   | 'iot'
-  | typeof cnRtcCppPlatform;
+  | typeof cnRtcCppPlatform
+  | typeof cnClientCppPlatform;
 
-// The search catalog extends the legacy platform options with RTC client C++.
+// Search options include distinct client and server C++ SDK categories.
 export const cnSearchPlatformOptions = [
   { value: 'general', label: '控制台' },
   { value: 'android', label: 'Android' },
@@ -17,6 +19,7 @@ export const cnSearchPlatformOptions = [
   { value: 'windows', label: 'Windows' },
   { value: 'harmonyos', label: 'HarmonyOS' },
   { value: cnRtcCppPlatform, label: 'C++（全平台）' },
+  { value: cnClientCppPlatform, label: '客户端 C++' },
   { value: 'cpp', label: '服务端 C++' },
   { value: 'c', label: 'C' },
   { value: 'java', label: '服务端 Java' },
@@ -40,13 +43,13 @@ export function isCnSearchPlatform(value: string): value is CnSearchPlatform {
     canonical === 'general' ||
     canonical === 'iot' ||
     canonical === cnRtcCppPlatform ||
+    canonical === cnClientCppPlatform ||
     isKnownPlatform(canonical)
   );
 }
 
 // Search groups equivalent publication IDs without changing documentation routes
-// or requiring an index rebuild. Language choices cover client and server SDKs;
-// REST APIs retain a separate server choice.
+// or renaming the existing server C++ and Java URL values.
 const aliases: Partial<Record<string, CnSearchPlatform>> = {
   javascript: 'web',
   rn: 'react-native',
