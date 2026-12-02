@@ -8,11 +8,16 @@ import {
   createSearchIndexClient,
   prepareSearchIndex,
 } from './meilisearch-index.server';
+import { parseSearchApiQuery } from './search-api.server';
 import { parseSearchPageState } from './search-page-state';
 
 // Opt-in integration tests use a disposable index on a local engine only.
 const host = process.env.MEILI_INTEGRATION_URL;
 const key = process.env.MEILI_INTEGRATION_KEY ?? 'local-integration-key';
+const cppWatermark =
+  '/api-reference/rtc/cpp-all-platforms/video/video-prenpro/watermark';
+const cppOther = '/api-reference/rtc/cpp-all-platforms/audio/audio-basic';
+const serverCpp = '/api-reference/rtc-server-sdk/cpp/overview';
 
 describe.skipIf(!host)('CN search against Meilisearch', () => {
   let stagedUid: string | undefined;
@@ -365,6 +370,22 @@ enableLegacyAudio 修复。
         ),
       ).flat(),
     );
+    records.push(
+      ...(await exportPublishedCnRecords({
+        pages: [cppWatermark, cppOther, serverCpp].map((path) => ({
+          url: `/zh-CN${path}`,
+          title: 'C++ API',
+          objectType: 'docs',
+        })),
+        routes: [cppWatermark, cppOther, serverCpp].map((path) => ({
+          url: `/zh-CN${path}`,
+          canonicalPath: `/zh-CN${path}`,
+          markdownPath: `/zh-CN${path}.md`,
+        })),
+        readMarkdown: async () =>
+          '# C++ API\n\n## addVideoWatermark\n\nWatermark overload description.',
+      })),
+    );
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -393,6 +414,49 @@ enableLegacyAudio 修复。
       config,
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
+
+  it.each([
+    ['windows', [cppWatermark]],
+    ['cpp-all-platforms', [cppWatermark, cppOther]],
+    ['cpp', [serverCpp]],
+    ['server-cpp', [serverCpp]],
+  ] as const)(
+    'finds the correct C++ publications for %s',
+    async (platform, urls) => {
+      const query = parseSearchApiQuery(
+        new URLSearchParams({ q: 'addVideoWatermark', platform, type: 'api' }),
+      );
+      const result = await queryCnSearch(config, query);
+      const hits = result.groups.filter((group) =>
+        group.sections.some(
+          (section) => section.sectionTitle === 'addVideoWatermark',
+        ),
+      );
+      expect(hits.map((group) => group.pageUrl).sort()).toEqual(
+        [...urls].sort(),
+      );
+      if (platform === 'windows') {
+        expect(hits[0].sections[0].url).toBe(
+          `${cppWatermark}#addvideowatermark`,
+        );
+      }
+    },
+  );
+
+  it('keeps C++ language navigation within the selected SDK', async () => {
+    const result = await queryCnSearch(
+      config,
+      parseSearchApiQuery(
+        new URLSearchParams({ q: 'C++', platform: 'cpp', type: 'api' }),
+      ),
+    );
+    expect(result.groups.some((group) => group.pageUrl === serverCpp)).toBe(
+      true,
+    );
+    expect(result.groups.some((group) => group.pageUrl === cppWatermark)).toBe(
+      false,
+    );
+  });
 
   it.each([
     'joinChannel',

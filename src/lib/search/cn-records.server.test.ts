@@ -1192,7 +1192,7 @@ enableAutoReceive 配置。
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      { product: 'rtc', platform: ['cpp'] },
+      { product: 'rtc', platform: ['cpp-all-platforms'] },
     ],
     [
       '/zh-CN/api-reference/rtc/android/channel',

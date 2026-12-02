@@ -69,6 +69,7 @@ const productAliases: Record<string, string> = {
   'art-class': 'online-art-teaching',
 };
 const platformAliases: Record<string, string> = {
+  'cpp-all-platforms': 'cpp',
   javascript: 'web',
   'unreal-cpp': 'unreal',
   'unreal-blueprint': 'blueprint',
