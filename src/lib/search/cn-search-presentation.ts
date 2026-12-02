@@ -89,11 +89,13 @@ function getDocumentEntry(
   const first = group.sections[0];
   const canonical = first.canonicalUrl?.split(/[?#]/, 1)[0];
   const defaultPlatform = first.defaultPlatform;
-  // Only published platform variants use canonical/platform routes. Shared
-  // pages and older responses without default metadata keep their real link.
-  const hasPlatformRoute = first.platform?.some(
-    (value) => first.url.split('#', 1)[0] === `${canonical}/${value}`,
-  );
+  // Published variants use canonical/platform routes. Search filter IDs can
+  // differ from the published platform segment (for example client-cpp and cpp).
+  const pathname = first.url.split(/[?#]/, 1)[0];
+  const separator = pathname.lastIndexOf('/');
+  const hasPlatformRoute =
+    pathname.slice(0, separator) === canonical &&
+    isKnownPlatform(pathname.slice(separator + 1));
   if (
     selectedPlatform ||
     (language && first.languageEntryTerms?.includes(language)) ||
