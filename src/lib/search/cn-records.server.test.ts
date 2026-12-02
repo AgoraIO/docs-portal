@@ -1158,6 +1158,47 @@ enableAutoReceive 配置。
     });
   });
 
+  it('keeps the RTM guide route and validates its published C++ default', async () => {
+    const canonical = '/zh-CN/realtime-media/rtm/get-started/quick-start';
+    const route = {
+      canonicalPath: canonical,
+      url: `${canonical}/cpp`,
+      markdownPath: `${canonical}/cpp.md`,
+      platform: 'cpp',
+      defaultPlatform: 'cpp',
+    } as const;
+    const input = {
+      pages: [{ url: canonical, title: '快速开始' }],
+      readMarkdown: async () => '# 快速开始\n\n## RtmConfig\n\n说明。',
+    };
+
+    const records = await exportPublishedCnRecords({
+      ...input,
+      routes: [route],
+    });
+    expect(records[0]).toMatchObject({
+      canonicalUrl: '/realtime-media/rtm/get-started/quick-start',
+      url: '/realtime-media/rtm/get-started/quick-start/cpp',
+      platform: ['client-cpp'],
+      availablePlatforms: ['client-cpp'],
+      defaultPlatform: 'cpp',
+      isDefaultPlatform: true,
+    });
+    await expect(
+      exportPublishedCnRecords({
+        ...input,
+        routes: [
+          {
+            ...route,
+            url: `${canonical}/android`,
+            markdownPath: `${canonical}/android.md`,
+            platform: 'android',
+          },
+        ],
+      }),
+    ).rejects.toThrow('Default platform cpp has no indexed content');
+  });
+
   it('does not export records whose only product is Danmaku', async () => {
     const url = '/zh-CN/realtime-media/danmaku/reference/response-code';
     const records = await exportPublishedCnRecords({

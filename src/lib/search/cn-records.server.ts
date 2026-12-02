@@ -16,7 +16,10 @@ import {
 } from './cn-products';
 import { isPublicCnSearchUrl } from './cn-search-page';
 import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
-import { getCnSearchSdkPlatforms } from './cn-search-sdk-platforms';
+import {
+  getCnSearchRoutePlatform,
+  getCnSearchSdkPlatforms,
+} from './cn-search-sdk-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -69,7 +72,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [route.platform]
+      ? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)]
       : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
@@ -426,7 +429,11 @@ export function extractPublishedCnSections(
         ? routeMetadata.platforms
         : page.objectType === 'openapi'
           ? ['restful']
-          : page.titlePlatforms?.filter(isKnownPlatform),
+          : page.titlePlatforms
+              ?.filter(isKnownPlatform)
+              .map((platform) =>
+                getCnSearchRoutePlatform(route.canonicalPath, platform),
+              ),
     docType:
       page.objectType === 'openapi' ? ('openapi' as const) : ('docs' as const),
     audience: ['developer', 'customer-support'],
@@ -847,7 +854,9 @@ export async function exportPublishedCnRecords({
       record.canonicalUrl &&
       !availablePlatformsByCanonicalUrl
         .get(record.canonicalUrl)
-        ?.has(record.defaultPlatform)
+        ?.has(
+          getCnSearchRoutePlatform(record.canonicalUrl, record.defaultPlatform),
+        )
     )
       throw new Error(
         `Default platform ${record.defaultPlatform} has no indexed content: ${record.canonicalUrl}`,

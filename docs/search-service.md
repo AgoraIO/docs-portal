@@ -43,7 +43,7 @@ MCP 等调用方可显式传入可选参数 `pageSize`（整数 1–20），例�
 
 未选择平台时查询所有平台，选择后只查询该平台。索引准备阶段为文档入口、标题路径、正文及发布元数据相同的章节生成稳定 `distinctKey`，由 Meilisearch 在计数和分页前去重；同名但正文不同的章节分别保留。同一文档仍可命中多个不同章节，所以这不保证每批返回二十篇不同文档。
 
-中文 API Reference 的平台筛选按 SDK 发布目录标注。RTM Android 对应 `android`，RTM 客户端 C++ 对应 `client-cpp`，服务端 SDK 继续使用 `java` 和 `cpp`，也接受旧链接里的 `server-java` 和 `server-cpp`。RTC C# Windows 同时匹配 `csharp` 和 `windows`。RTC React SDK 对应 `react`，其单独发布的配套 Web SDK 对应 `web`。修改这些标注时，从对应版本重新导出并准备中文索引，使用对应站点和 API 验收后切换索引。
+中文 API Reference 的平台筛选按 SDK 发布目录标注。RTM Android 对应 `android`，RTM 客户端的 C++ API、指南和适用的 FAQ 对应 `client-cpp`，指南链接仍使用发布路由中的 `/cpp`，服务端 SDK 继续使用 `java` 和 `cpp`，也接受旧链接里的 `server-java` 和 `server-cpp`。RTC C# Windows 同时匹配 `csharp` 和 `windows`。RTC React SDK 对应 `react`，其单独发布的配套 Web SDK 对应 `web`。修改这些标注时，从对应版本重新导出并准备中文索引，使用对应站点和 API 验收后切换索引。
 
 平台文档的默认值仍来自同次静态构建的 `body.platformTabs.defaultPlatform`，保留 `defaultPlatform`、`isDefaultPlatform` 字段用于发布校验，不再用默认平台缩小搜索范围。结果按 canonical 文档聚合，卡片入口和章节链接保留实际命中平台；跨页加载使用相同的章节身份去重。
 

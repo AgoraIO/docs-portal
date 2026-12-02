@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { selectPlatformMarkdown } from '../../test/platform-markdown';
 import { addAccordionHeadingsToTocText } from '../mdx/accordion-toc';
 import { exportPublishedCnRecords } from './cn-records.server';
 import { queryCnSearch } from './cn-search.server';
@@ -23,6 +24,12 @@ const rtmAndroid = '/api-reference/rtm/android/configuration';
 const rtmCpp = '/api-reference/rtm/cpp/configuration';
 const rtcCsharp = '/api-reference/rtc/csharp-windows/audio/audio-basic';
 const rtcReact = '/api-reference/rtc/react-sdk/hooks';
+const rtmFaq = '/reference/faq/product/rtm2_user_online_status';
+const rtmGuides = [
+  '/realtime-media/rtm/get-started/quick-start',
+  '/realtime-media/rtm/reference/migration-guide',
+  '/realtime-media/rtm/reference/release-notes',
+];
 
 const sdkSearchSources = [
   { url: rtmAndroid, source: rtmAndroid, title: '配置类' },
@@ -33,6 +40,7 @@ const sdkSearchSources = [
     title: '基础音频',
   },
   { url: rtcReact, source: rtcReact, title: 'Hooks' },
+  { url: rtmFaq, source: rtmFaq, title: '如何查询用户在线状态？' },
 ];
 
 describe.skipIf(!host)('CN search against Meilisearch', () => {
@@ -418,6 +426,23 @@ enableLegacyAudio 修复。
           (await readFile(path, 'utf8')).replace(/^---\n[\s\S]*?\n---\n/, ''),
       })),
     );
+    records.push(
+      ...(await exportPublishedCnRecords({
+        pages: rtmGuides.map((path) => ({
+          url: `/zh-CN${path}`,
+          title: 'RTM 技术文档',
+        })),
+        routes: rtmGuides.map((path) => ({
+          url: `/zh-CN${path}/cpp`,
+          canonicalPath: `/zh-CN${path}`,
+          markdownPath: `content/docs/zh-CN${path}.mdx`,
+          platform: 'cpp',
+          defaultPlatform: 'cpp',
+        })),
+        readMarkdown: async (path) =>
+          selectPlatformMarkdown(await readFile(path, 'utf8'), 'cpp'),
+      })),
+    );
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -500,6 +525,32 @@ enableLegacyAudio 修复。
             group.sections.some((section) => section.sectionTitle === q),
         ),
       ).toBe(included);
+    },
+  );
+
+  it.each([
+    ['RtmConfig', 'all', rtmCpp],
+    ['RtmConfig', 'api', rtmCpp],
+    ['RtmConfig', 'all', `${rtmGuides[0]}/cpp`],
+    ...rtmGuides.map((path) => ['RtmConfig', 'docs', `${path}/cpp`] as const),
+    ['C++', 'docs', `${rtmGuides[1]}/cpp`],
+    ['getUserOnlineStatus', 'faq', rtmFaq],
+    ['getUserOnlineStatus', 'all', rtmFaq],
+  ] as const)(
+    'finds %s in %s at %s only for client C++',
+    async (q, type, url) => {
+      for (const platform of ['client-cpp', 'cpp', 'server-cpp']) {
+        const result = await queryCnSearch(
+          config,
+          parseSearchApiQuery(
+            new URLSearchParams({ q, type, platform, product: 'rtm' }),
+          ),
+        );
+        expect(
+          result.groups.some((group) => group.pageUrl === url),
+          platform,
+        ).toBe(platform === 'client-cpp');
+      }
     },
   );
 
@@ -653,12 +704,25 @@ enableLegacyAudio 修复。
     expect((await search('外星通话无声未知故障怎么办')).groups).toEqual([]);
   });
   it('keeps complete product acronyms separate and does not confuse obfuscation with mixing', async () => {
-    expect((await search('rtm')).groups.map((group) => group.pageUrl)).toEqual([
-      '/realtime-media/rtm',
-    ]);
-    expect((await search('rtmp')).groups.map((group) => group.pageUrl)).toEqual(
-      ['/realtime-media/rtmp-gateway'],
+    const rtmResults = (await search('rtm')).groups.map(
+      (group) => group.pageUrl,
     );
+    expect(rtmResults[0]).toBe('/realtime-media/rtm');
+    expect(
+      rtmResults.every(
+        (url) =>
+          url === '/realtime-media/rtm' ||
+          url.startsWith('/realtime-media/rtm/'),
+      ),
+    ).toBe(true);
+    const rtmpResults = (await search('rtmp')).groups.map(
+      (group) => group.pageUrl,
+    );
+    expect(rtmpResults[0]).toBe('/realtime-media/rtmp-gateway');
+    // The real RTM quick start also documents an RTMP URL.
+    expect(rtmpResults.filter((url) => url !== `${rtmGuides[0]}/cpp`)).toEqual([
+      '/realtime-media/rtmp-gateway',
+    ]);
     expect(
       (await search('混淆')).groups
         .flatMap((group) => group.sections)
