@@ -1,4 +1,4 @@
-/* Keep a readable text measure while tables, images and code can use the canvas. */
+/* Prose and components share the same responsive document canvas. */
 :root {
   --docs-content-max: 800px;
 }
@@ -15,15 +15,15 @@
   :where(p, ul, ol, blockquote, .docs-callout):not(
     :where(table *, .not-prose, .not-prose *, p:has([data-docs-image]))
   ) {
-  max-inline-size: var(--content-max);
+  max-inline-size: 100%;
 }
 
-/* Mixed Markdown paragraphs can contain both prose and a block image.
-   Keep their text runs readable while the image retains the wide canvas. */
+/* Mixed Markdown paragraphs keep block text runs within their current
+   container, including nested lists and narrow-screen layouts. */
 .docs-body
   [data-docs-prose-run]:not(:where(table *, .not-prose, .not-prose *)) {
   display: block;
-  max-inline-size: var(--content-max);
+  max-inline-size: 100%;
   overflow-wrap: anywhere;
 }
 

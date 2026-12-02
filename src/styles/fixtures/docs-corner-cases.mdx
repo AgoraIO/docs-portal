@@ -170,3 +170,30 @@ const enabled = true;
 ![长说明图片](/corner-sample.svg)
 
 </section>
+
+<section className="docs-body" data-corner-case="width-inheritance">
+
+正文和列表都应使用当前正文画布的可用宽度，而不是停留在固定的旧阅读宽度。
+
+<Tabs defaultValue="nested-width">
+<TabsList><TabsTrigger value="nested-width">嵌套组件宽度</TabsTrigger></TabsList>
+<TabsContent value="nested-width">
+
+1. 配置项目。
+2. 添加引用。
+   1. 配置支持的架构。
+
+      ```groovy
+      android {
+          ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+      }
+      ```
+
+      :::note
+      提示框随列表项的可用空间展开，只扣除列表缩进和容器内边距。
+      :::
+
+</TabsContent>
+</Tabs>
+
+</section>

@@ -1,12 +1,24 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { cleanup } from '@testing-library/react';
+import postcss from 'postcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderDocsMdx } from '@/test/render-docs-mdx';
 
 afterEach(cleanup);
 
 describe('documentation layout corner fixtures', () => {
+  it('lets prose and mixed image text use their containing block width', async () => {
+    const css = postcss.parse(
+      await readFile('src/styles/docs-layout.css', 'utf8'),
+    );
+    const limits: string[] = [];
+    css.walkDecls('max-inline-size', (declaration) => {
+      limits.push(declaration.value);
+    });
+    expect(limits).toEqual(['100%', '100%']);
+  });
+
   for (const locale of ['zh-CN', 'en'] as const) {
     // This integration fixture includes cold production MDX/Shiki startup.
     it(`uses the production body and preserves image prose in ${locale}`, async () => {
@@ -32,7 +44,13 @@ describe('documentation layout corner fixtures', () => {
       };
       expect(
         result.container.querySelectorAll('[data-corner-case]'),
-      ).toHaveLength(12);
+      ).toHaveLength(13);
+      expect(
+        node('width-inheritance').querySelector('li li figure.shiki'),
+      ).not.toBeNull();
+      expect(
+        node('width-inheritance').querySelector('li li .docs-callout'),
+      ).not.toBeNull();
       expect(
         node('platform-prose').querySelector('[data-platform-panel]'),
       ).toHaveClass('docs-body');
