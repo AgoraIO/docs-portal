@@ -58,3 +58,10 @@ Synthetic gzip sizes are offline diagnostics, not measured CDN delivery. The fra
 - Independent human reading/interaction acceptance and release-owner decision: **pending**. Portal maintainers own test-baseline triage and the extra intermittent visibility assertion; SDK/API owners own semantic approval. No release debt is implicitly accepted by this record.
 
 All screenshots, raw reports, test logs and fixture response files stay in ignored `.agent/artifacts/`. No QA images or hosted screenshot links belong in the PR.
+
+
+## Local UI refinement — 2026-12-02
+
+The platform label and switch action are now one trigger. Following the legacy selector, opening shows the complete current product's SDK list with icons, stable ordering, selected check and internal scrolling; search, repeated panel headings and counts were removed. RESTful API is a separate bottom entrance. Long names remain complete. Reviewed member destinations and explicit overview labels preserve the earlier navigation contract.
+
+The same anchored menu works on desktop and within the mobile navigation modal. Selecting a destination closes both menus; choosing the already-selected platform closes without changing the page. All 38 targeted UI/request/reading integration tests passed; TypeScript and focused Biome checks also passed. Chrome checks at 1280×900 and 390×844 confirm all 17 RTC catalog entries remain present, no menu input/header/count, bounded popup geometry, no phone document overflow and actual mobile navigation to Web. Evidence stays under ignored `.agent/artifacts/api-sidebar-design/legacy-style-*`. This UI evidence does not replace the release gates above.
