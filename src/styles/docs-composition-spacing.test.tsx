@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 describe('composition spacing production-registry fixture', () => {
   for (const locale of ['zh-CN', 'en'] as const) {
+    // This integration fixture includes cold production MDX/Shiki startup.
     it(`preserves semantic containers for ${locale}`, async () => {
       const rendered = await renderDocsMdx(
         await readFile(fixture, 'utf8'),
@@ -85,6 +86,6 @@ describe('composition spacing production-registry fixture', () => {
         resolve(output, `fixture-${locale}.html`),
         `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>组合间距契约样例 · ${locale}</title><link rel="stylesheet" href="/src/styles/${css}?direct"><body style="margin:0"><header style="padding:16px;background:var(--background);color:var(--foreground)">组合间距契约样例（不是已发布文档） · ${locale}</header><article lang="${locale}" style="max-width:800px;margin:24px auto;padding:0 20px"><div class="prose max-w-none"><div class="docs-body">${rendered.container.innerHTML}</div></div></article></body></html>`,
       );
-    });
+    }, 20_000);
   }
 });

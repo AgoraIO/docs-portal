@@ -21,7 +21,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   ):has(
     + :is(
         .docs-table-container,
@@ -37,8 +37,7 @@
         .docs-code-tabs,
         .fd-steps
       ),
-    + p > [data-docs-image],
-    + p > a > [data-docs-image]
+    + p [data-docs-image]
   ) {
   margin-block-end: 0;
 }
@@ -57,7 +56,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   )
   + :is(
     .docs-table-container,
@@ -72,7 +71,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   ) {
   margin-block-start: var(--docs-space-related);
 }
@@ -94,8 +93,7 @@
         .docs-code-tabs,
         .fd-steps
       ),
-    + p > [data-docs-image],
-    + p > a > [data-docs-image]
+    + p [data-docs-image]
   )
   > .docs-table-container {
   margin-block-end: 0;
@@ -115,7 +113,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   )
   + :is([data-parameter-list], [data-api-returns])
   > .docs-table-container {
@@ -312,7 +310,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   )
   + :is(p, [data-docs-image])
   :where([data-docs-image], img) {
@@ -335,8 +333,7 @@
         .docs-code-tabs,
         .fd-steps
       ),
-    + p > [data-docs-image],
-    + p > a > [data-docs-image]
+    + p [data-docs-image]
   )
   :where([data-docs-image], img) {
   margin-block-end: 0;
@@ -369,7 +366,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   ):has(+ [data-docs-related-gap]:is([id], [name])) {
   margin-block-end: 0;
 }
@@ -388,7 +385,7 @@
     [data-mdx-tabs-root],
     .docs-code-tabs,
     .fd-steps,
-    p:has(> [data-docs-image], > a > [data-docs-image])
+    p:has([data-docs-image])
   ) {
   margin-block-start: var(--docs-space-related);
 }

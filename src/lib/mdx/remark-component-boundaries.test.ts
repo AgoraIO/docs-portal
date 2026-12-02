@@ -17,6 +17,26 @@ const table =
 
 describe('anchor-transparent component boundaries', () => {
   it.each(['cn', 'global'] as const)(
+    'keeps prose spacing through empty aliases in %s',
+    async (region) => {
+      const result = await compiled(
+        'First paragraph.\n\n<a id="paragraph-target" />\n\nSecond paragraph.\n\n<a id="list-target" />\n\n- Item\n\n<a id="after-list" />\n\nAfter the list.\n\n## Section\n\n<a id="section-target" />\n\nSection prose.',
+        region,
+      );
+      expect(result).toContain('data-docs-prose-gap="paragraph"');
+      expect(result.match(/data-docs-prose-gap="list"/g)).toHaveLength(2);
+      expect(result).toContain('data-docs-prose-gap="heading-2"');
+      for (const id of [
+        'paragraph-target',
+        'list-target',
+        'after-list',
+        'section-target',
+      ]) {
+        expect(result).toContain(`id="${id}"`);
+      }
+    },
+  );
+  it.each(['cn', 'global'] as const)(
     'preserves any number of anchor IDs between native tables in %s',
     async (region) => {
       const anchors = Array.from(
@@ -51,6 +71,15 @@ describe('anchor-transparent component boundaries', () => {
     expect(result).not.toContain('data-docs-related-gap');
     expect(result).toContain('href="/related"');
     expect(result).toContain('Related');
+  });
+
+  it('keeps real links and explicit non-prose headings as prose boundaries', async () => {
+    for (const source of [
+      'First.\n\n<a id="real-link" href="/related">Related</a>\n\nSecond.',
+      '<h2 className="not-prose">Widget</h2>\n\n<a id="widget-alias" />\n\nParagraph.',
+    ]) {
+      expect(await compiled(source)).not.toContain('data-docs-prose-gap');
+    }
   });
 
   it('classifies an image and table structurally without changing their contents', async () => {
