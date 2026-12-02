@@ -47,7 +47,7 @@ const demoResources: Record<string, DemoResource[]> = {
   ],
   'zh-CN/reference/demo/chat-uikit-vue.mdx': [
     {
-      href: 'http://webim.shengwang.cn/login/?redirect=/chat',
+      href: 'https://webim.shengwang.cn/login/?redirect=/chat',
       resourceId: 'chat-uikit-vue',
       label: '即时通讯 IM Web Demo',
       target: 'home',

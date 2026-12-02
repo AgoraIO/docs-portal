@@ -352,3 +352,26 @@ it('resolves nested REST product context and explicit platform without assuming 
     }).platform,
   ).toBe(null);
 });
+
+it('records a demo card activation without requiring a destination pageview', () => {
+  const { measurement, events } = fixture();
+  measurement.demoCardClicked({
+    resourceId: 'rtm-demo.shengwang.cn',
+    rank: 3,
+    external: true,
+  });
+  expect(
+    events.filter((event) => event.name === 'docs_demo_card_clicked'),
+  ).toEqual([
+    {
+      name: 'docs_demo_card_clicked',
+      properties: expect.objectContaining({
+        resource_id: 'rtm-demo.shengwang.cn',
+        resource_type: 'demo',
+        result_rank: 3,
+        target_kind: 'external',
+        surface: 'demo_gallery',
+      }),
+    },
+  ]);
+});

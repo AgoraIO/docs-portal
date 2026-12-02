@@ -65,12 +65,14 @@ import {
   TabsList as UiTabsList,
   TabsTrigger as UiTabsTrigger,
 } from '@/components/ui/tabs';
+import { getDocsMeasurement } from '@/lib/analytics/measurement';
 import { cn } from '@/lib/cn';
 import {
   DOCS_HASH_TARGET_EVENT,
   findDocsHeadingForHash,
 } from '@/lib/docs-hash';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
+import { useDemoLaunchTime } from './use-demo-launch-time';
 
 const SdksCatalog = lazy(() =>
   import('./SdksCatalog').then((module) => ({
@@ -1269,6 +1271,21 @@ function SolutionCard({
   );
 }
 
+function trackDemoCardClick(href: string, rank: number) {
+  const measurement = getDocsMeasurement();
+  if (!measurement) return;
+  const url = new URL(href, window.location.origin);
+  const external = url.origin !== window.location.origin;
+  const path = url.pathname.replace(/\/$/, '');
+  measurement.demoCardClicked({
+    resourceId: external
+      ? url.host + path
+      : path.replace(/^\/(?:zh-CN\/)?reference\/demo\//, ''),
+    rank,
+    external,
+  });
+}
+
 export function DemoGallery({
   allPlatformsLabel,
   allProductsLabel,
@@ -1294,7 +1311,10 @@ export function DemoGallery({
   clearFiltersLabel: string;
   emptyMessage: string;
   items: DemoCatalogItem[];
-  firstWeekSpotlight?: { href: string; startsAt: string; label: string };
+  firstWeekSpotlight?: { href: string; label: string } & (
+    | { startsAt: string; launchId?: never }
+    | { startsAt?: never; launchId: string }
+  );
   newTabLabel?: string;
   platformFilterLabel: string;
   platformLabel: string;
@@ -1312,7 +1332,8 @@ export function DemoGallery({
   const [activePlatform, setActivePlatform] = useState(allPlatformsLabel);
   const deferredQuery = useDeferredValue(query);
 
-  const startsAt = Date.parse(firstWeekSpotlight?.startsAt ?? '');
+  const deployedAt = useDemoLaunchTime(firstWeekSpotlight?.launchId);
+  const startsAt = Date.parse(firstWeekSpotlight?.startsAt ?? deployedAt ?? '');
   const [inFirstWeek, setInFirstWeek] = useState(false);
   useEffect(() => {
     if (!Number.isFinite(startsAt)) {
@@ -1472,11 +1493,16 @@ export function DemoGallery({
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {displayedItems.map((item) => (
+          {displayedItems.map((item, index) => (
             <a
               className="group relative overflow-hidden docs-card-surface docs-card-interactive"
               href={item.href}
               key={item.href}
+              onClick={() => trackDemoCardClick(item.href, index + 1)}
+              onAuxClick={(event) => {
+                if (event.button === 1)
+                  trackDemoCardClick(item.href, index + 1);
+              }}
               rel={
                 isExternalHref(item.href) ? 'noopener noreferrer' : undefined
               }
