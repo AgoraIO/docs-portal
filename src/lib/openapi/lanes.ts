@@ -10,6 +10,7 @@ export type OpenApiLaneOperation = {
 export type OpenApiLane = {
   id: string;
   locales?: readonly AppLocale[];
+  sidebarPages?: Partial<Record<AppLocale, readonly string[]>>;
   parentUrl: Record<AppLocale, string>;
   publicSourceUrl: Record<AppLocale, string>;
   routePrefix: string;
@@ -68,6 +69,11 @@ function zhCnOpenApiLane(input: ZhCnOpenApiLaneInput): OpenApiLane {
 export const OPENAPI_LANES = [
   {
     id: 'convoai',
+    sidebarPages: {
+      'zh-CN': [
+        '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+      ],
+    },
     parentUrl: {
       en: '/en/api-reference/api-ref/conversational-ai',
       'zh-CN': '/zh-CN/api-reference/api-ref/conversational-ai',
@@ -1885,7 +1891,8 @@ export function findOpenApiLaneByUrl(
         lane.tab === tab &&
         getOpenApiLaneLocales(lane).includes(locale) &&
         (activePath === lane.parentUrl[locale] ||
-          activePath.startsWith(`${lane.parentUrl[locale]}/`)),
+          activePath.startsWith(`${lane.parentUrl[locale]}/`) ||
+          lane.sidebarPages?.[locale]?.includes(activePath)),
     )
     .sort(
       (left, right) =>

@@ -5,6 +5,7 @@ import {
 import { getApiReferenceProductSectionId } from './api-reference-navigation';
 import { isSamePathOrDescendant } from './docs-routing';
 import type { DocsBreadcrumbItem } from './docs-tree';
+import { findOpenApiLaneByUrl } from './openapi/lanes';
 
 const ZH_CN_API_REFERENCE_INDEX_URL = '/zh-CN/api-reference/api';
 const ZH_CN_API_REFERENCE_ENTRIES = zhCNApiReferenceCards.all;
@@ -53,10 +54,14 @@ export function resolveZhCnApiReferenceBreadcrumb({
 export function resolveZhCnApiReferenceEntry(
   activePath: string,
 ): ApiReferenceCardEntry | undefined {
+  const lane = findOpenApiLaneByUrl('zh-CN', 'api-reference', activePath);
+  const entryPath = lane?.sidebarPages?.['zh-CN']?.includes(activePath)
+    ? lane.parentUrl['zh-CN']
+    : activePath;
   return ZH_CN_API_REFERENCE_ENTRIES.map((entry, index) => ({
     entry,
     index,
-    score: scoreEntryMatch(activePath, entry),
+    score: scoreEntryMatch(entryPath, entry),
   }))
     .filter((candidate) => candidate.score >= 0)
     .sort(
