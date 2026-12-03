@@ -96,6 +96,21 @@ export const faqProducts = [
 export const faqItems: FaqItem[] = [
   {
     category: 'integration-issues',
+    href: '/en/api-reference/faq/integration/cocoapods_problems',
+    platforms: ['All Platforms', 'iOS', 'macOS'],
+    products: [
+      'All Products',
+      'Video Calling',
+      'Voice Calling',
+      'Interactive Live Streaming',
+      'Broadcast Streaming',
+    ],
+    summary:
+      'Configure the Agora CocoaPods source, refresh source indexes, and check SDK versions and sources in Podfile.lock.',
+    title: "Why can't CocoaPods install the required RTC SDK version?",
+  },
+  {
+    category: 'integration-issues',
     href: '/en/api-reference/faq/integration/empty_deviceId',
     platforms: ['All Platforms', 'Web'],
     products: [

@@ -857,6 +857,8 @@ RTC SDK provides optional extension dynamic libraries. The name of the extension
 
 #### Delete extensions when integrating using CocoaPods
 
+Make sure that your `Podfile` includes the Agora CocoaPods source, as described in [Install the SDK](/en/realtime-media/rtc/get-started-sdk/ios#install-the-sdk-1).
+
 When integrating the iOS or macOS SDK through CocoaPods, use the `subspecs` field in the Podfile to specify the dynamic libraries you need to integrate. This excludes extensions you do not need. For details about the corresponding relationship between dynamic libraries and `subspecs` field, see [subspecs field](#integrating-extensions-into-your-project-1).
 
 Refer to the following samples to use all, none, or some extensions:
@@ -904,7 +906,7 @@ end
 </CodeBlockTabs>
 
 :::info
-When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.0', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
+When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.1', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
 :::
 ## Reference
 
@@ -1640,6 +1642,8 @@ RTC SDK provides optional extension dynamic libraries. The name of the extension
 
 #### Delete extensions when integrating using CocoaPods
 
+Make sure that your `Podfile` includes the Agora CocoaPods source, as described in [Install the SDK](/en/realtime-media/rtc/get-started-sdk/macos#install-the-sdk-2).
+
 When integrating the iOS or macOS SDK through CocoaPods, use the `subspecs` field in the Podfile to specify the dynamic libraries you need to integrate. This excludes extensions you do not need. For details about the corresponding relationship between dynamic libraries and `subspecs` field, see [subspecs field](#integrating-extensions-into-your-project-2).
 
 Refer to the following samples to use all, none, or some extensions:
@@ -1687,7 +1691,7 @@ end
 </CodeBlockTabs>
 
 :::info
-When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.0', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
+When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.1', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
 :::
 ## Reference
 
