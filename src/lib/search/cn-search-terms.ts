@@ -1,3 +1,5 @@
+import { cnRtcCppPlatform } from './cn-search-platforms';
+
 // Meilisearch tokenizes the punctuation in C++/C# away. Use the same whole
 // language terms in queries and indexed metadata; never change display text.
 export function normalizeCnSearchLanguageTerms(value: string) {
@@ -14,7 +16,9 @@ export function getCnSearchLanguageTerms(
   return ['csharp', 'cplusplus'].filter(
     (term) =>
       new RegExp(`\\b${term}\\b`, 'i').test(normalized) ||
-      platforms.includes(term === 'cplusplus' ? 'cpp' : term),
+      (term === 'cplusplus'
+        ? platforms.includes('cpp') || platforms.includes(cnRtcCppPlatform)
+        : platforms.includes(term)),
   );
 }
 
