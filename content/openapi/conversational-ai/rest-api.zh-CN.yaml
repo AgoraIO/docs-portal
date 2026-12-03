@@ -112,13 +112,6 @@ paths:
                             > [!CAUTION]
                             > 启用 RTM 服务前需要确保 Token 同时具备 RTC 和 RTM 权限。智能体加入 RTM 频道会复用 `token` 字段配置的 Token。你可以参考 [FAQ](/zh-CN/reference/faq/integration/rtc_rtm_token) 了解如何生成同时具备 RTC 和 RTM 权限的 Token。
                           default: false
-                        enable_sal:
-                          type: boolean
-                          description: |-
-                            是否启用选择性注意力锁定（Selective Attention Locking, SAL）功能。启用后，在 `sal` 字段中完成相关设置，智能体即可识别用户的声纹特征，有效区分不同说话者，屏蔽 95% 的环境人声、噪声。
-                            > [!NOTE]
-                            > 该功能目前处于 Beta 阶段。
-                          default: false
                         enable_tools:
                           type: boolean
                           description: |-
@@ -567,33 +560,6 @@ paths:
                                 关闭打断功能后的处理策略，支持以下值：
                                 - `"append"`：追加模式，人声不打断智能体。智能体会在当前交互结束后处理刚才收到的人声请求。
                                 - `"ignore"`：忽略模式，智能体忽略人声请求。如果智能体正在说话或思考中途收到人声，智能体会直接忽略并丢弃人声请求，不存入上下文。
-                    sal:
-                      type: object
-                      description: |-
-                        选择性注意力锁定（Selective Attention Locking, SAL）配置。
-                        > [!NOTE]
-                        > 该功能目前处于 Beta 阶段。
-                      properties:
-                        sal_mode: 
-                          type: string
-                          description: |-
-                            选择性注意力锁定模式，支持以下选项：
-                            - `"locking"`：（默认）主讲人锁定模式。智能体锁定主讲人，屏蔽 95% 的环境人声、噪声。该模式可通过两种方式启用：
-                              - 无感识别：用户在对话初期大声、清晰地说话，智能体即可自动将用户识别为主讲人。
-                              - 预注册：创建智能体时，通过 `sample_urls` 字段预注册一名主讲人的声纹 URL，智能体将根据预注册的声纹 URL 锁定主讲人。
-                            - `"recognition"`：声纹识别模式。你可以通过 `sample_urls` 字段预注册声纹 URL，目前仅支持单声纹注册。智能体将识别不同的说话人并抑制其他背景人声和环境噪音。识别到的说话人身份会通过 `metadata` 字段里的 `vpids` 字段标识并发送给 LLM，你需要将 `llm.vendor` 设置为 `"custom"`，并参考[自定义大模型](/zh-CN/ai/build/custom-model-integration/custom-llm)了解如何让 LLM 处理说话人信息。
-                          default: "locking"
-                        sample_urls:
-                          type: object
-                          description: |-
-                            注册声纹 URL，为键值对形式，键为注册的声纹名称，值为对应说话者的声纹 URL 下载地址。
-                            > [!CAUTION]
-                            > - 传入的声纹名称不可设置为 `"unknown"`，这是一个保留关键字，用于标识未知说话人。
-                            > - 对于注册的声纹，需满足以下条件：
-                            >   - 数量: 每个任务请求的注册声纹URL数量，目前仅支持单声纹，数量为 1 个。
-                            >   - 大小: 单个声纹文件不得超过 2 MB。
-                            >   - 时长：时长为 10 到 15 秒, 其中有效音频不小于 8 秒（不能有太多静音段）。
-                            >   - 格式: 必须为 16k 采样率、16bit 位深、单声道的 PCM 音频文件，文件名后缀必须为 `.pcm`。
                     labels:
                       type: object
                       description: |-
@@ -989,7 +955,6 @@ paths:
                     idle_timeout: 180
                     advanced_features:
                       enable_rtm: true
-                      enable_sal: true
                       enable_tools: true
                     asr:
                       language: zh-CN
@@ -1090,10 +1055,6 @@ paths:
                           - 你好
                           - 在吗
                           - hello
-                    sal:
-                      sal_mode: locking
-                      sample_urls:
-                        speaker1: 'https://example.com/voiceprint1.pcm'
                     labels:
                       campaign_id: spring_2025
                       customer_group: vip
@@ -1854,7 +1815,7 @@ paths:
                           description: |-
                             算法处理时延，单位为毫秒。
                             - 仅当 `llm.vendor = custom`，`contents[].role = user` 且存在实际语音输入时返回。
-                            - 表示音频从用户设备麦克风采集后，经过降噪、背景人声消除、声纹锁定等算法处理引入的总延迟，可用于进一步对齐云录制原始音频的时间戳。
+                            - 表示音频从用户设备麦克风采集后，经过降噪、背景人声消除等算法处理引入的总延迟，可用于进一步对齐云录制原始音频的时间戳。
               #           tool_calls:
               #             type: array
               #             description: 工具调用信息。仅在 `role` 为 `assistant`，且本次消息触发了工具调用时返回。包含以下字段：

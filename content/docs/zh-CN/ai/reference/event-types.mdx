@@ -199,7 +199,7 @@ description: "查看对话式 AI 引擎的事件类型，了解关键概念、�
 - `speech_end_ms`：用户说话或 TTS 播报完成或被打断，单位为毫秒（Unix 时间戳）。
 - `speech_algorithmic_delay`：算法处理时延，单位为毫秒。
   - 仅当 `contents[].role = user` 且存在实际语音输入时返回。
-  - 表示音频从用户设备麦克风采集后，经过降噪、背景人声消除、声纹锁定等算法处理引入的总延迟，可用于进一步对齐云录制原始音频的时间戳。
+  - 表示音频从用户设备麦克风采集后，经过降噪、背景人声消除等算法处理引入的总延迟，可用于进一步对齐云录制原始音频的时间戳。
 :::info[信息]
 `speech_start_ms`、`speech_end_ms` 和 `speech_algorithmic_delay` 仅在 `llm.vendor = custom` 的 `103` agent history 事件中返回。
 :::

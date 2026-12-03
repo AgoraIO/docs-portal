@@ -152,7 +152,6 @@ Agent(
     instructions: Optional[str] = None,
     turn_detection: Optional[TurnDetectionConfig] = None,
     interruption: Optional[InterruptionConfig] = None,
-    sal: Optional[SalConfig] = None,
     advanced_features: Optional[Dict[str, Any]] = None,
     parameters: Optional[SessionParams] = None,
     greeting: Optional[str] = None,
@@ -173,7 +172,6 @@ Agent(
 | `instructions` | `Optional[str]` | `None` | LLM 系统提示词 |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | `None` | 语音活动检测配置 |
 | `interruption` | `Optional[InterruptionConfig]` | `None` | 统一打断控制配置 |
-| `sal` | `Optional[SalConfig]` | `None` | 选择性注意力锁定配置 |
 | `advanced_features` | `Optional[Dict[str, Any]]` | `None` | 高级特性，例如 `{'enable_rtm': True}` |
 | `parameters` | `Optional[SessionParams]` | `None` | 额外的会话参数 |
 | `greeting` | `Optional[str]` | `None` | 智能体入会后自动播报的问候语 |
@@ -268,7 +266,6 @@ with_greeting(greeting: str) -> Agent
 
 | 方法 | 参数类型 | 说明 |
 |---|---|---|
-| `with_sal(config)` | `SalConfig` | 设置选择性注意力锁定配置 |
 | `with_advanced_features(features)` | `Dict[str, Any]` | 设置高级特性 |
 | `with_tools(enabled)` | `bool` | 启用或禁用 MCP 和自定义工具调用 |
 | `with_parameters(parameters)` | `SessionParams` | 设置会话参数。`parameters.audio_scenario` 可设为 `default`、`chorus` 或 `aiserver`；未设置时，SDK 会自动补成 `chorus` |
@@ -360,7 +357,6 @@ to_properties(
 | `avatar` | `Optional[Dict[str, Any]]` | 数字人配置字典 |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | 轮次检测配置 |
 | `interruption` | `Optional[InterruptionConfig]` | 统一打断控制配置 |
-| `sal` | `Optional[SalConfig]` | SAL 配置 |
 | `advanced_features` | `Optional[Dict[str, Any]]` | 高级特性 |
 | `parameters` | `Optional[SessionParams]` | 会话参数 |
 | `geofence` | `Optional[GeofenceConfig]` | 区域访问限制配置 |
