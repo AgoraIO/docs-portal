@@ -57,7 +57,7 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 - 声网项目对应的 App 证书，详见[获取 App 证书](/zh-CN/realtime-media/rtmp-gateway/build/enable-service#获取-app-证书)。
 - 声网频道名称 `channelName`。
 - 主播在声网频道内使用的用户 ID（`uid`）。
-- 推流码的有效时长 `expiresAfter`（秒）。
+- 推流码的有效时长 `expiresAfter`（秒），填 `0` 表示永久有效。建议根据业务需求设置合理的有效时长。
 - （可选）关联的流配置模板 `template`，详见[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
 #### 绑定 App ID 的推流码（推荐）
@@ -65,6 +65,10 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 `sk001` 格式使用 AES-128-GCM 加密，并通过附加认证数据绑定 App ID，防止推流码跨项目使用。推流码本身不包含 App ID。
 
 以下示例提供 Node.js 和 Python 两种实现。将占位符替换为项目参数，`expiresAfter` 为有效时长，单位为秒。
+
+:::caution[注意]
+以下代码仅用于演示如何生成推流码（Stream Key）。用于生产环境前，请根据业务需求补充参数校验。
+:::
 
 - Node.js：使用 16 或更高版本，无额外依赖。保存为 `app.cjs` 后运行 `node app.cjs`。
 - Python：使用 3.10 或更高版本，安装 `cryptography`：
@@ -86,7 +90,7 @@ const appId = "<your_app_id>"; // 声网项目的 App ID
 const appCertificate = "<your_app_certificate>"; // 该项目的 App 证书
 const channelName = "<your_channel_name>"; // 声网频道名称
 const uid = "<your_host_uid>"; // 频道内主播的 UID
-const expiresAfter = 86400; // 有效时长，单位为秒
+const expiresAfter = 86400; // 有效时长，单位为秒；设为 0 表示永久有效
 // const template = "<your_template_id>"; // 可选的流配置模板
 const template = "";
 
@@ -119,7 +123,12 @@ function generateStreamKey({
   template = "",
 }) {
   const certificate = Buffer.from(appCertificate, "hex");
-  const expiresAt = Math.floor(Date.now() / 1000) + Number(expiresAfter);
+  let expiresAt;
+  if (expiresAfter === 0) {
+    expiresAt = 0;
+  } else {
+    expiresAt = Math.floor(Date.now() / 1000) + expiresAfter;
+  }
 
   // 明文包含到期时间和推流参数
   const plaintext = Buffer.concat([
@@ -168,7 +177,7 @@ app_id = "<your_app_id>"  # 声网项目的 App ID
 app_certificate = "<your_app_certificate>"  # 对应的 App 证书
 channel_name = "<your_channel_name>"  # 声网频道名称
 uid = "<your_host_uid>"  # 主播用户 ID
-expires_after = 86400  # 有效时长，单位为秒
+expires_after = 86400  # 有效时长，单位为秒；设为 0 表示永久有效
 # template = "<your_template_id>"  # 可选的流配置模板
 template = ""
 
@@ -203,7 +212,11 @@ def generate_stream_key(
     template: str = "",
 ) -> str:
     certificate = bytes.fromhex(app_certificate)
-    expires_at = int(time.time()) + int(expires_after)
+    expires_after = int(expires_after)
+    if expires_after == 0:
+        expires_at = 0
+    else:
+        expires_at = int(time.time()) + expires_after
 
     # 明文包含到期时间和推流参数
     plaintext = (
