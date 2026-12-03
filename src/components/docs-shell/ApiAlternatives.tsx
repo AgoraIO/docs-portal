@@ -39,6 +39,7 @@ import {
   apiPartitionLoader,
   resolveApiAlternatives,
 } from '@/lib/api-correspondence/client';
+import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-navigation';
 import type { ApiPageContext } from '@/lib/api-correspondence/types';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
 import { cn } from '@/lib/cn';
@@ -52,6 +53,7 @@ import {
 type Result = ReturnType<typeof resolveApiAlternatives>;
 type State =
   | { kind: 'overview' }
+  | { kind: 'unconfirmed'; anchor: string }
   | { kind: 'loading'; anchor: string }
   | { kind: 'ready'; anchor: string; result: Result }
   | { kind: 'error'; anchor: string; incompatible: boolean };
@@ -62,6 +64,9 @@ export function ApiAlternatives({
   children,
   platforms = [],
   currentPlatform,
+  pageNavigation,
+  platformVersions,
+  sourceUrl,
 }: {
   context?: ApiPageContext;
   mode: 'desktop' | 'mobile';
@@ -69,20 +74,31 @@ export function ApiAlternatives({
   children?: ReactNode;
   platforms?: ApiReferenceCardEntry[];
   currentPlatform?: string;
+  pageNavigation?: ApiPageNavigationContext;
+  platformVersions?: Record<string, string>;
+  sourceUrl?: string;
 }) {
   const store = useApiReadingStore();
   const fallbackStore = useMemo(
     () => store ?? createApiReadingStore(),
     [store],
   );
+  const sourceIdentity = context
+    ? `${context.url}|${context.sourcePath}|${context.hasReviewedAlternatives}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`
+    : platforms.find((entry) => entry.platform === currentPlatform)?.href;
+  const sourceKey = `${sourceUrl}|${sourceIdentity}|${pageNavigation?.sourceUrl}|${pageNavigation?.contentRevision}|${pageNavigation?.sourceFingerprint}|${pageNavigation?.state}|${JSON.stringify(platformVersions ?? {})}`;
   return (context && store) || platforms.length ? (
     <ApiAlternativesControl
+      key={sourceKey}
+      sourceKey={sourceKey}
       context={context}
       store={store ?? fallbackStore}
       mode={mode}
       onSelectPath={onSelectPath}
       platforms={platforms}
       currentPlatform={currentPlatform}
+      pageNavigation={pageNavigation}
+      platformVersions={platformVersions}
     >
       {children}
     </ApiAlternativesControl>
@@ -98,7 +114,11 @@ function ApiAlternativesControl({
   children,
   platforms,
   currentPlatform,
+  pageNavigation,
+  platformVersions,
+  sourceKey,
 }: {
+  sourceKey: string;
   context?: ApiPageContext;
   store: ApiReadingStore;
   mode: 'desktop' | 'mobile';
@@ -106,6 +126,8 @@ function ApiAlternativesControl({
   children?: ReactNode;
   platforms: ApiReferenceCardEntry[];
   currentPlatform?: string;
+  pageNavigation?: ApiPageNavigationContext;
+  platformVersions?: Record<string, string>;
 }) {
   const reading = useSyncExternalStore(
     store.subscribe,
@@ -117,9 +139,26 @@ function ApiAlternativesControl({
   // A new open generation also distinguishes same-key retries and late failures.
   const generation = useRef(0);
   const isOpen = useRef(false);
-  const sourceKey = context
-    ? `${context.url}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`
-    : platforms.find((entry) => entry.platform === currentPlatform)?.href;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeIfHidden = () => {
+      if (triggerRef.current?.getClientRects().length) return;
+      isOpen.current = false;
+      generation.current++;
+      setOpen(false);
+    };
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(closeIfHidden);
+    if (triggerRef.current) observer?.observe(triggerRef.current);
+    window.addEventListener('resize', closeIfHidden);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', closeIfHidden);
+    };
+  }, [open]);
   // Reset the opened-for snapshot whenever the source identity changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: source identity invalidates the whole request lifecycle.
   useEffect(() => {
@@ -159,12 +198,19 @@ function ApiAlternativesControl({
       return;
     }
     const current = store.readNow();
-    if (current.status === 'initializing' && !platforms.length) return;
+    if (
+      current.status === 'initializing' &&
+      (!platforms.length ||
+        (context && context.hasReviewedAlternatives !== false))
+    )
+      return;
     isOpen.current = true;
     setOpen(true);
-    if (context && current.status === 'ready' && current.member)
-      void lookup(current.member);
-    else setState({ kind: 'overview' });
+    if (context && current.status === 'ready' && current.member) {
+      if (context.hasReviewedAlternatives === false)
+        setState({ kind: 'unconfirmed', anchor: current.member });
+      else void lookup(current.member);
+    } else setState({ kind: 'overview' });
   }
   function navigate() {
     isOpen.current = false;
@@ -186,9 +232,14 @@ function ApiAlternativesControl({
         : '浏览其他平台 API';
   const trigger = (
     <Button
+      ref={triggerRef}
       variant="ghost"
       size="sm"
-      disabled={!platforms.length && reading.status === 'initializing'}
+      disabled={
+        reading.status === 'initializing' &&
+        (!platforms.length ||
+          (!!context && context.hasReviewedAlternatives !== false))
+      }
       className={cn(
         'h-auto min-h-8 w-fit max-w-full justify-start gap-1.5 whitespace-normal px-0 py-1 text-xs font-medium text-muted-foreground',
         children && '-ml-1.5 px-1.5 text-left',
@@ -281,6 +332,12 @@ function ApiAlternativesControl({
           ) : null}
         </>
       ) : null}
+      {state.kind === 'unconfirmed' ? (
+        <p className="px-3 py-4 text-sm text-muted-foreground">
+          暂无已确认的对应文档。对应关系尚未确认，不代表其他 SDK
+          一定没有此能力。
+        </p>
+      ) : null}
       {state.kind === 'overview' ? (
         <p className="px-3 py-4 text-sm leading-6 text-muted-foreground">
           当前阅读位置没有确定的 API
@@ -312,6 +369,32 @@ function ApiAlternativesControl({
       </footer>
     </>
   );
+  const catalogFeedback =
+    state.kind === 'error' ? (
+      <div
+        role="alert"
+        className="flex items-start gap-2 px-3 pt-3 text-xs leading-5 text-muted-foreground"
+      >
+        <span>
+          {state.incompatible
+            ? '文档与对应数据版本不一致，请刷新页面。'
+            : '对应 API 暂时无法加载，仍可切换平台页面。'}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            if (state.incompatible) window.location.reload();
+            else if (context) {
+              apiPartitionLoader.clear(context);
+              void lookup(state.anchor);
+            }
+          }}
+        >
+          {state.incompatible ? '刷新页面' : '重试'}
+        </Button>
+      </div>
+    ) : null;
   const platformContent = platforms.length ? (
     <>
       {state.kind === 'loading' ? (
@@ -319,37 +402,32 @@ function ApiAlternativesControl({
           正在查找 {title} 的对应 API…
         </p>
       ) : null}
-      {state.kind === 'error' ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 px-3 pt-3 text-xs leading-5 text-muted-foreground"
+      {pageNavigation && pageNavigation.state !== 'ready' ? (
+        <p
+          role="status"
+          className="px-3 py-2 text-xs leading-5 text-muted-foreground"
         >
-          <span>
-            {state.incompatible
-              ? '文档与对应数据版本不一致，请刷新页面。'
-              : '对应 API 暂时无法加载，仍可选择平台概览。'}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (state.incompatible) window.location.reload();
-              else if (context) {
-                apiPartitionLoader.clear(context);
-                void lookup(state.anchor);
-              }
-            }}
-          >
-            {state.incompatible ? '刷新页面' : '重试'}
-          </Button>
-        </div>
+          {pageNavigation.state === 'incompatible'
+            ? '页面切换数据已过期，请刷新页面。以下入口为各平台当前版概览。'
+            : '当前页不在当前版本的页面对应范围内。以下入口为各平台当前版概览。'}
+        </p>
       ) : null}
       <ApiPlatformList
         platforms={platforms}
         currentPlatform={currentPlatform}
+        pageNavigation={pageNavigation}
+        platformVersions={platformVersions}
         mode={mode}
         result={state.kind === 'ready' ? state.result : undefined}
         onSelect={navigate}
+        feedback={catalogFeedback}
+        pendingCatalogs={
+          state.kind === 'loading'
+            ? platforms
+                .filter((entry) => entry.apiType === 'client-api')
+                .map((entry) => entry.href)
+            : []
+        }
       />
     </>
   ) : (

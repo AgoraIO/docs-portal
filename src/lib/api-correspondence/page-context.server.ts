@@ -7,6 +7,7 @@ import { API_CORRESPONDENCE_SCHEMA } from './types';
 export function getApiPageContext(
   url: string,
   metadata: unknown,
+  sourcePath?: string,
 ): ApiPageContext | undefined {
   const manifest = generated as ApiManifest;
   const page = resolveCurrentRtcApiScope(url);
@@ -29,6 +30,10 @@ export function getApiPageContext(
     return undefined;
   return {
     schemaVersion: API_CORRESPONDENCE_SCHEMA,
+    ...(sourcePath ? { sourcePath } : {}),
+    ...(manifest.reviewedSourcePages
+      ? { hasReviewedAlternatives: manifest.reviewedSourcePages.includes(url) }
+      : {}),
     contentRevision: manifest.contentRevision,
     partitionUrl: manifest.partitionUrl,
     url,

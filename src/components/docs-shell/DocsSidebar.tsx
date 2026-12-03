@@ -103,6 +103,7 @@ export function DocsSidebar({
             <div>
               {header ? (
                 <DocsSidebarHeaderBlock
+                  sourceUrl={activePath}
                   header={header}
                   locale={locale}
                   mode="desktop"
