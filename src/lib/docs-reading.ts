@@ -19,6 +19,7 @@ export type ReadingHeading = {
   bottom: number;
 };
 export type DocsReadingFrame = {
+  contentPath?: string;
   headings: ReadingHeading[];
   apiRoots: { id: string; top: number }[];
   body: HTMLElement | null;
@@ -133,6 +134,10 @@ export function readDocsReadingFrame(): DocsReadingFrame {
     '[role="dialog"][data-state="open"]',
   );
   return {
+    contentPath:
+      body?.getAttribute('data-docs-content-path') ??
+      body?.querySelector<HTMLElement>('[data-docs-content-path]')?.dataset
+        .docsContentPath,
     apiRoots: roots.map((element) => ({
       id: element.id,
       top: element.getBoundingClientRect().top,
@@ -193,6 +198,8 @@ export function subscribeDocsReading(listener: Listener) {
         'hidden',
         'aria-hidden',
         'data-toc-hidden',
+        'data-docs-content-path',
+        'data-docs-path',
         'inert',
         'data-state',
         'id',

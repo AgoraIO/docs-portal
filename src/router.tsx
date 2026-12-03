@@ -1,7 +1,12 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { NotFound } from '@/components/not-found';
 import { getCnPublicRouteRewrite } from '@/lib/cn-public-routing';
-import { DOCS_MAIN_SCROLL_RESTORATION_SELECTOR } from '@/lib/docs-scroll-restoration';
+import { cancelDocsHashScroll } from '@/lib/docs-hash';
+import {
+  DOCS_MAIN_SCROLL_RESTORATION_SELECTOR,
+  installDocsScrollRestoration,
+  resumeDocsHistoryScrollAfterRender,
+} from '@/lib/docs-scroll-restoration';
 import {
   normalizeInitialPlatformLocation,
   type PlatformQueryIndex,
@@ -22,7 +27,7 @@ export function getRouter() {
   const chinese = DOCS_REGION === 'cn';
   if (chinese && platformQueryIndex)
     normalizeInitialPlatformLocation(platformQueryIndex);
-  return createTanStackRouter({
+  const router = createTanStackRouter({
     routeTree,
     ...(chinese
       ? {
@@ -36,4 +41,9 @@ export function getRouter() {
     scrollToTopSelectors: [DOCS_MAIN_SCROLL_RESTORATION_SELECTOR],
     defaultNotFoundComponent: NotFound,
   });
+  if (typeof window !== 'undefined') {
+    installDocsScrollRestoration(router.history, cancelDocsHashScroll);
+    router.subscribe('onRendered', resumeDocsHistoryScrollAfterRender);
+  }
+  return router;
 }

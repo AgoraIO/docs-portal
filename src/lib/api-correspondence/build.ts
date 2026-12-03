@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { reviewedApiSourcePages } from './reviewed-pages';
 import {
   API_CORRESPONDENCE_SCHEMA,
   type ApiInstance,
@@ -196,6 +197,7 @@ export function buildApiCorrespondence(
     contentRevision,
     partitionUrl: `/__static/api-correspondence/rtc-current.${contentRevision}.json`,
     scopes,
+    reviewedSourcePages: reviewedApiSourcePages(partition),
   };
   const coverage = {
     pages: pages.length,

@@ -3,6 +3,7 @@ import type { Root } from 'mdast';
 import type { VFile } from 'vfile';
 import { extractRtcApiMembers } from '../api-correspondence/extract';
 import { isCurrentRtcApiSource } from '../api-correspondence/scopes.server';
+import { normalizeApiSourceForFingerprint } from '../api-correspondence/source-fingerprint';
 import { API_CORRESPONDENCE_SCHEMA } from '../api-correspondence/types';
 
 /** Export reading metadata from the actual rendered-heading compilation pass. */
@@ -39,7 +40,7 @@ export function remarkRtcApiMembers() {
     const metadata = extractRtcApiMembers(tree, single);
     const fingerprint = createHash('sha256')
       .update(JSON.stringify(frontmatter ?? {}))
-      .update(String(file.value))
+      .update(normalizeApiSourceForFingerprint(file.value))
       .update(JSON.stringify(metadata))
       .digest('hex');
     const data = file.data as Record<string, unknown>;

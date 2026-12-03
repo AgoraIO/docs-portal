@@ -10,11 +10,13 @@ import {
   inferDocsPageType,
 } from './analytics/docs-page-type';
 import { getApiPageContext } from './api-correspondence/page-context.server';
+import { getApiPageNavigation } from './api-correspondence/page-navigation.server';
 import { resolveCurrentRtcApiScope } from './api-correspondence/scopes.server';
 import {
   resolveZhCnApiReferenceBreadcrumb,
   resolveZhCnApiReferenceEntry,
 } from './api-reference-breadcrumb';
+import { getApiReferencePlatformVersions } from './api-reference-platform-versions.server';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { resolveDocVersion } from './doc-versions';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
@@ -962,14 +964,30 @@ export async function loadDocsPagePayload(
       : (navScope?.sidebarRoot ?? pageTree);
 
   let apiContext: ReturnType<typeof getApiPageContext>;
+  let apiPageNavigation: ReturnType<typeof getApiPageNavigation>;
   if (
-    resolveCurrentRtcApiScope(page.url, page.path) &&
+    apiReferenceEntry?.apiType === 'client-api' &&
+    body.kind === 'mdx' &&
     'load' in page.data &&
     typeof page.data.load === 'function'
   ) {
     const compiled = await page.data.load();
-    apiContext = getApiPageContext(page.url, compiled._exports?.rtcApiMembers);
+    apiPageNavigation = getApiPageNavigation(
+      page.url,
+      page.path,
+      compiled._exports?.apiPageMetadata,
+    );
+    if (resolveCurrentRtcApiScope(page.url, page.path))
+      apiContext = getApiPageContext(
+        page.url,
+        compiled._exports?.rtcApiMembers,
+        page.path,
+      );
   }
+
+  const platformVersions = apiReferenceEntry
+    ? getApiReferencePlatformVersions(apiReferenceEntry.productId)
+    : undefined;
 
   const apiPayload = {
     activePath: page.url,
@@ -1039,6 +1057,10 @@ export async function loadDocsPagePayload(
         ? {
             ...resolvedSidebarHeader,
             ...(apiContext ? { apiContext } : {}),
+            ...(apiPageNavigation ? { apiPageNavigation } : {}),
+            ...(platformVersions && Object.keys(platformVersions).length
+              ? { platformVersions }
+              : {}),
             productTitle: apiReferenceEntry.product,
             platform: {
               id: apiReferenceEntry.platformId,

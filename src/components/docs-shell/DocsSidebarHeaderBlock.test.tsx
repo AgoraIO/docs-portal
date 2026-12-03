@@ -103,6 +103,28 @@ describe.each(['desktop', 'mobile'] as const)(
       expect(screen.queryByText(`Product · ${label}`)).toBeNull();
     });
 
+    it('shows SDK versions from a REST page without member or page correspondence data', async () => {
+      renderHeader({
+        title: 'RESTful API',
+        productTitle: '对话式 AI 引擎',
+        platform: { id: 'restful-api', label: 'RESTful API' },
+        platformVersions: {
+          '/zh-CN/api-reference/conversational-ai/android/overview': 'v2.11.0',
+          '/zh-CN/api-reference/conversational-ai/ios/overview': 'v2.11.0',
+          '/zh-CN/api-reference/conversational-ai/web/overview': 'v2.11.0',
+        },
+      });
+      fireEvent.click(
+        screen.getByRole('button', { name: /RESTful API.*切换平台/ }),
+      );
+      for (const sdk of ['Android', 'iOS', 'Web']) {
+        const link = await screen.findByRole('link', {
+          name: `${sdk} 概览 · v2.11.0`,
+        });
+        expect(within(link).getByText('v2.11.0')).toBeVisible();
+      }
+    });
+
     it('allows a platform control to replace the static platform label', () => {
       const onPlatformSelect = vi.fn();
       renderHeader(

@@ -294,6 +294,10 @@ export function DocsContent({
 
   const article = (
     <article
+      data-docs-path={activePath}
+      data-docs-expected-content-path={
+        resolvedBody?.kind === 'mdx' ? resolvedBody.contentPath : undefined
+      }
       lang={currentLocale}
       data-docs-home={isHomePage ? 'true' : undefined}
       className={cn(

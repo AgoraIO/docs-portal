@@ -8,6 +8,7 @@ import { getCodeLanguageLabel } from '../code/label';
 import { codeHighlightOptions, codeLanguageAliases } from '../code/options';
 import { remarkPlatformContent } from '../platforms/remark-platform-content';
 import { directiveCalloutTypes } from './directive-callouts';
+import { remarkApiPageMetadata } from './remark-api-page-metadata';
 import { remarkLiteralDirectives } from './remark-literal-directives';
 import { remarkMergedTables } from './remark-merged-tables';
 import { remarkNormalizeLegacyHeadingAnchors } from './remark-normalize-legacy-heading-anchors';
@@ -123,7 +124,11 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
       [remarkTableSlots, { exportSlotAnchors: chinese }],
       ...plugins,
       ...(chinese
-        ? [remarkNormalizeLegacyHeadingAnchors, remarkRtcApiMembers]
+        ? [
+            remarkNormalizeLegacyHeadingAnchors,
+            remarkApiPageMetadata,
+            remarkRtcApiMembers,
+          ]
         : []),
     ],
   });

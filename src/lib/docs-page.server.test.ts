@@ -4821,6 +4821,11 @@ Web body
       title: '实时消息 RTM · RESTful API',
       productTitle: '实时消息 RTM',
       platform: { id: 'restful-api', label: 'RESTful API' },
+      platformVersions: expect.objectContaining({
+        '/zh-CN/api-reference/rtm/android/configuration': 'v2.3.1',
+        '/zh-CN/api-reference/rtm/flutter/configuration': 'v2.2.6',
+        '/zh-CN/api-reference/rtm/web/configuration': 'v2.3.0',
+      }),
     });
     expect(payload.breadcrumb).toEqual([
       {

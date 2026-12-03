@@ -1,12 +1,14 @@
 'use client';
 
 import { Link } from '@tanstack/react-router';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, LoaderCircleIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import {
   getPlatformIconSrc,
   isMonochromePlatformIcon,
 } from '@/components/docs-overview/platform-icon-src';
 import type { resolveApiAlternatives } from '@/lib/api-correspondence/client';
+import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-navigation';
 import { toPublicApiUrl } from '@/lib/api-correspondence/types';
 import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
@@ -19,23 +21,28 @@ export function ApiPlatformList({
   currentPlatform,
   result,
   mode,
+  pageNavigation,
+  platformVersions,
+  pendingCatalogs = [],
+  feedback,
   onSelect,
 }: {
   platforms: ApiReferenceCardEntry[];
   currentPlatform?: string;
   result?: Result;
   mode: 'desktop' | 'mobile';
+  pageNavigation?: ApiPageNavigationContext;
+  platformVersions?: Record<string, string>;
+  pendingCatalogs?: string[];
+  feedback?: ReactNode;
   onSelect: () => void;
 }) {
   function renderEntry(entry: ApiReferenceCardEntry) {
     const current = entry.platform === currentPlatform;
-    const targets = result
-      ? [...result.exact, ...result.related].filter(
-          (target) =>
-            resolveZhCnApiReferenceEntry(target.member.url)?.href ===
-            entry.href,
-        )
-      : [];
+    const matchesCatalog = (target: Result['exact'][number]) =>
+      resolveZhCnApiReferenceEntry(target.member.url)?.href === entry.href;
+    const exactTargets = result?.exact.filter(matchesCatalog) ?? [];
+    const relatedTargets = result?.related.filter(matchesCatalog) ?? [];
     const icon = getPlatformIconSrc(entry.platformId);
     const identity = (detail?: string) => (
       <>
@@ -44,16 +51,14 @@ export function ApiPlatformList({
           src={icon}
           referrerPolicy="no-referrer"
           className={cn(
-            'size-4 shrink-0 transition-[filter,opacity]',
-            !current &&
-              'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 group-focus-visible:grayscale-0 group-focus-visible:opacity-100',
+            'size-4 shrink-0',
             isMonochromePlatformIcon(icon) && 'dark:invert',
           )}
         />
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span>{entry.platform}</span>
           {detail ? (
-            <span className="block text-xs leading-5 text-muted-foreground">
+            <span className="block text-xs font-normal text-muted-foreground">
               {detail}
             </span>
           ) : null}
@@ -80,35 +85,91 @@ export function ApiPlatformList({
           <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
         </button>
       );
-    if (targets.length)
+    if (pendingCatalogs.includes(entry.href))
+      return (
+        <button
+          key={entry.href}
+          type="button"
+          disabled
+          aria-busy="true"
+          title="正在确认对应 API，请稍候"
+          className={cn(rowClass, 'w-full cursor-wait text-left')}
+        >
+          {identity()}
+          <LoaderCircleIcon
+            aria-hidden="true"
+            className="size-3 shrink-0 animate-spin"
+          />
+          <span className="sr-only">正在确认对应 API</span>
+          <span className="text-xs text-muted-foreground">
+            {platformVersions?.[entry.href] ??
+              pageNavigation?.targets[entry.href]?.version}
+          </span>
+        </button>
+      );
+    const renderMember = (target: Result['exact'][number]) => (
+      <Link
+        key={target.target}
+        to={target.href.split('#')[0]}
+        hash={target.member.anchor}
+        params={{}}
+        search={{}}
+        preload={false}
+        onClick={onSelect}
+        title={`${target.member.name} · ${target.member.version}${target.difference ? ` · ${target.difference}` : ''}`}
+        className="flex flex-col rounded-md hover:bg-accent"
+      >
+        <span className={rowClass}>
+          {identity(target.member.name)}
+          <span className="sr-only">
+            {target.relation === 'exact' ? '对应 API' : '相关 API'} ·{' '}
+          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {target.member.version}
+          </span>
+        </span>
+        {target.difference ? (
+          <span className="pr-3 pb-2 pl-9 text-xs leading-5 text-muted-foreground">
+            {target.difference}
+          </span>
+        ) : null}
+      </Link>
+    );
+    if (exactTargets.length)
       return (
         <div key={entry.href}>
-          {targets.map((target) => (
-            <Link
-              key={target.target}
-              to={target.href.split('#')[0]}
-              hash={target.member.anchor}
-              params={{}}
-              search={{}}
-              preload={false}
-              onClick={onSelect}
-              className="flex flex-col rounded-md hover:bg-accent"
-            >
-              <span className={rowClass}>
-                {identity(target.member.name)}
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {target.relation === 'exact' ? '对应 API' : '相关 API'}
-                  {' · '}
-                  {target.member.version}
-                </span>
+          {exactTargets.map(renderMember)}
+          {relatedTargets.map(renderMember)}
+        </div>
+      );
+    const pageTarget =
+      pageNavigation?.state === 'ready'
+        ? pageNavigation.targets[entry.href]
+        : undefined;
+    if (pageTarget)
+      return (
+        <div key={entry.href}>
+          <Link
+            to={toPublicApiUrl(pageTarget.url)}
+            hash=""
+            params={{}}
+            search={{}}
+            preload={false}
+            onClick={onSelect}
+            title={`${pageTarget.title}${pageTarget.version ? ` · ${pageTarget.version}` : ''}`}
+            className={cn(rowClass, 'hover:bg-accent')}
+          >
+            {identity()}
+            <span className="sr-only">
+              对应页{pageTarget.version ? ' · ' : ''}
+            </span>
+            {pageTarget.version ? (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {pageTarget.version}
               </span>
-              {target.difference ? (
-                <span className="pr-3 pb-2 pl-9 text-xs leading-5 text-muted-foreground">
-                  {target.difference}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+            ) : null}
+          </Link>
+          {relatedTargets.map(renderMember)}
         </div>
       );
     if (/^https?:\/\//.test(entry.href))
@@ -127,21 +188,34 @@ export function ApiPlatformList({
           </span>
         </a>
       );
+    const overviewVersion =
+      platformVersions?.[entry.href] ??
+      pageNavigation?.overviews[entry.href]?.version;
     return (
-      <Link
-        key={entry.href}
-        to={toPublicApiUrl(entry.href)}
-        params={{}}
-        search={{}}
-        preload={false}
-        onClick={onSelect}
-        className={cn(rowClass, 'hover:bg-accent')}
-      >
-        {identity()}
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {entry.apiType === 'client-api' ? '概览' : 'API 参考'}
-        </span>
-      </Link>
+      <div key={entry.href}>
+        <Link
+          to={toPublicApiUrl(entry.href)}
+          hash=""
+          params={{}}
+          search={{}}
+          preload={false}
+          onClick={onSelect}
+          title={`${entry.platform}${entry.apiType === 'client-api' ? '平台概览' : ' API 参考'}${overviewVersion ? ` · ${overviewVersion}` : ''}`}
+          className={cn(rowClass, 'hover:bg-accent')}
+        >
+          {identity()}
+          <span className="sr-only">
+            {entry.apiType === 'client-api' ? '概览' : 'API 参考'}
+            {overviewVersion ? ' · ' : ''}
+          </span>
+          {overviewVersion ? (
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {overviewVersion}
+            </span>
+          ) : null}
+        </Link>
+        {relatedTargets.map(renderMember)}
+      </div>
     );
   }
   const sdkPlatforms = platforms.filter(
@@ -155,6 +229,7 @@ export function ApiPlatformList({
       {sdkPlatforms.length ? (
         <div className="min-h-0 max-h-[min(500px,65dvh)] flex-1 overflow-y-auto overscroll-contain p-1">
           {sdkPlatforms.map(renderEntry)}
+          {feedback}
         </div>
       ) : null}
       {otherReferences.length ? (
@@ -165,6 +240,7 @@ export function ApiPlatformList({
           )}
         >
           {otherReferences.map(renderEntry)}
+          {!sdkPlatforms.length ? feedback : null}
         </div>
       ) : null}
     </>

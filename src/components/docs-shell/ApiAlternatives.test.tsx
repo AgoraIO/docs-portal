@@ -13,7 +13,10 @@ import {
   apiPartitionLoader,
 } from '@/lib/api-correspondence/client';
 import type { ApiReadingState } from '@/lib/api-correspondence/reading';
-import { correspondenceFixture } from '@/lib/api-correspondence/test-fixtures';
+import {
+  correspondenceFixture,
+  pageNavigationFixture,
+} from '@/lib/api-correspondence/test-fixtures';
 import type { ApiPartition } from '@/lib/api-correspondence/types';
 import { zhCNApiReferenceCards } from '@/lib/api-reference-cards-data.zh-cn';
 import { ApiAlternatives } from './ApiAlternatives';
@@ -286,6 +289,7 @@ describe('complete product platform selector', () => {
     vi.spyOn(apiPartitionLoader, 'load').mockResolvedValue(fixture.partition);
     renderCatalog(fixture.context);
     openCatalog();
+    await screen.findByRole('link', { name: 'Android 概览' });
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Electron for 统信 OS 概览' }),
@@ -309,7 +313,7 @@ describe('complete product platform selector', () => {
       expect(screen.queryByRole('status')).not.toBeInTheDocument(),
     );
   });
-  it('keeps the legacy selector compact and separates service API entrances', () => {
+  it('keeps the legacy selector compact and separates service API entrances', async () => {
     vi.spyOn(apiPartitionLoader, 'load').mockResolvedValue(
       correspondenceFixture('pending').partition,
     );
@@ -320,7 +324,7 @@ describe('complete product platform selector', () => {
       screen.queryByRole('heading', { name: '切换平台' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('17 个平台与接口')).not.toBeInTheDocument();
-    const sdkLink = screen.getByRole('link', { name: 'Android 概览' });
+    const sdkLink = await screen.findByRole('link', { name: 'Android 概览' });
     const restLink = screen.getByRole('link', { name: 'RESTful API API 参考' });
     expect(sdkLink.parentElement).not.toBe(restLink.parentElement);
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
@@ -347,7 +351,10 @@ describe('complete product platform selector', () => {
   it('keeps all platform entrances available while the API reader initializes', () => {
     reading.current = { status: 'initializing' };
     const load = vi.spyOn(apiPartitionLoader, 'load');
-    renderCatalog();
+    renderCatalog({
+      ...correspondenceFixture('pending').context,
+      hasReviewedAlternatives: false,
+    });
     openCatalog();
     expect(screen.getByRole('link', { name: 'Flutter 概览' })).toBeVisible();
     expect(load).not.toHaveBeenCalled();
@@ -423,8 +430,302 @@ describe('complete product platform selector', () => {
     renderCatalog();
     openCatalog();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '仍可选择平台概览',
+      '仍可切换平台页面',
     );
     expect(screen.getByRole('link', { name: 'Android 概览' })).toBeVisible();
   });
+});
+
+describe('member, corresponding page and overview hierarchy', () => {
+  const platforms = zhCNApiReferenceCards.all.filter(
+    (entry) => entry.productId === 'rtc',
+  );
+  function renderPage(
+    sourcePlatform = 'macos',
+    member?: ReturnType<typeof correspondenceFixture>,
+  ) {
+    const fixture = pageNavigationFixture(
+      sourcePlatform,
+      member ? 'network' : 'publishnsubscribe',
+    );
+    const label =
+      sourcePlatform === 'macos'
+        ? 'macOS'
+        : sourcePlatform === 'android'
+          ? 'Android'
+          : 'C++ (全平台)';
+    const props = {
+      context: member?.context,
+      pageNavigation: fixture.context,
+      platforms,
+      currentPlatform: label,
+      mode: 'desktop' as const,
+      onSelectPath: vi.fn(),
+    };
+    return {
+      ...fixture,
+      props,
+      ...render(
+        <ApiAlternatives {...props}>
+          <span>{label}</span>
+        </ApiAlternatives>,
+      ),
+    };
+  }
+  function openPage(label: string) {
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: (name) => name.startsWith(label) && name.includes('切换平台'),
+      }),
+    );
+  }
+  it('switches macOS publish/subscribe to the verified Android page without requiring member data', () => {
+    const load = vi.spyOn(apiPartitionLoader, 'load');
+    renderPage();
+    openPage('macOS');
+    const target = screen.getByRole('link', {
+      name: 'Android 对应页 · v4.7.1',
+    });
+    expect(target).toHaveAttribute(
+      'href',
+      '/api-reference/rtc/android/publishnsubscribe',
+    );
+    expect(target).toHaveAttribute('title', '发布和订阅 · v4.7.1');
+    expect(
+      screen.queryByRole('link', { name: /Android 概览/ }),
+    ).not.toBeInTheDocument();
+    expect(load).not.toHaveBeenCalled();
+  });
+  it('switches back to the macOS page and shows the different target version', () => {
+    renderPage('android');
+    openPage('Android');
+    expect(
+      screen.getByRole('link', { name: 'macOS 对应页 · v4.7.0' }),
+    ).toHaveAttribute('href', '/api-reference/rtc/macos/publishnsubscribe');
+  });
+  it('uses an explicitly versioned overview only when there is no corresponding page', () => {
+    renderPage();
+    openPage('macOS');
+    expect(
+      screen.getByRole('link', { name: 'Web 概览 · v4.24.10' }),
+    ).toHaveAttribute('href', '/api-reference/rtc/web/overview');
+  });
+  it('retains corresponding-page navigation when member relationships are unconfirmed or unavailable', async () => {
+    const member = correspondenceFixture('pending');
+    vi.spyOn(apiPartitionLoader, 'load').mockResolvedValue(member.partition);
+    renderPage('cpp-all-platforms', member);
+    openPage('C++');
+    expect(
+      await screen.findByRole('link', { name: 'Android 对应页 · v4.7.1' }),
+    ).toHaveAttribute('href', '/api-reference/rtc/android/network');
+    await waitFor(() =>
+      expect(screen.queryByRole('status')).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Android 对应页 · v4.7.1' }),
+    ).toBeVisible();
+  });
+  it('prioritizes an approved exact member destination over the corresponding category', async () => {
+    const member = correspondenceFixture();
+    vi.spyOn(apiPartitionLoader, 'load').mockResolvedValue(member.partition);
+    renderPage('cpp-all-platforms', member);
+    openPage('C++');
+    const target = await screen.findByRole('link', {
+      name: /Android score 对应 API.*v4.7.1/,
+    });
+    expect(target).toHaveAttribute(
+      'href',
+      '/api-reference/rtc/android/network#api_engine_score',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Android 对应页 · v4.7.1' }),
+    ).not.toBeInTheDocument();
+  });
+  it('keeps related APIs supplementary rather than silently replacing a corresponding page', async () => {
+    const member = correspondenceFixture();
+    member.partition.relations[0].relation = 'related';
+    member.partition.relations[0].difference =
+      'Different execution mode; inspect callback behavior.';
+    vi.spyOn(apiPartitionLoader, 'load').mockResolvedValue(member.partition);
+    renderPage('cpp-all-platforms', member);
+    openPage('C++');
+    expect(
+      await screen.findByRole('link', { name: /Android score 相关 API/ }),
+    ).toHaveTextContent('Different execution mode');
+    expect(
+      await screen.findByRole('link', { name: 'Android 对应页 · v4.7.1' }),
+    ).toHaveAttribute('href', '/api-reference/rtc/android/network');
+  });
+  it('withholds stale page targets and explicitly offers current-version overviews', () => {
+    const fixture = pageNavigationFixture();
+    render(
+      <ApiAlternatives
+        platforms={platforms}
+        currentPlatform="macOS"
+        pageNavigation={{ ...fixture.context, state: 'incompatible' }}
+        mode="desktop"
+        onSelectPath={vi.fn()}
+      >
+        <span>macOS</span>
+      </ApiAlternatives>,
+    );
+    openPage('macOS');
+    expect(screen.getByRole('status')).toHaveTextContent('数据已过期');
+    expect(
+      screen.queryByRole('link', { name: /Android 对应页/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Android 概览 · v4.7.1' }),
+    ).toHaveAttribute('href', '/api-reference/rtc/android/rtc-api-overview');
+  });
+  it('closes on page correspondence revision changes and ignores an earlier member request', async () => {
+    const pending = deferred(),
+      member = correspondenceFixture();
+    vi.spyOn(apiPartitionLoader, 'load').mockReturnValue(pending.promise);
+    const fixture = renderPage('cpp-all-platforms', member);
+    openPage('C++');
+    fixture.rerender(
+      <ApiAlternatives
+        {...fixture.props}
+        pageNavigation={{ ...fixture.context, contentRevision: 'd'.repeat(64) }}
+      >
+        <span>C++ (全平台)</span>
+      </ApiAlternatives>,
+    );
+    await act(async () => pending.resolve(member.partition));
+    expect(
+      screen.queryByRole('dialog', { name: '切换平台' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+it('closes a REST platform menu when history moves between same-product endpoints', async () => {
+  const platforms = zhCNApiReferenceCards.all.filter(
+    (entry) => entry.productId === 'conversational-ai',
+  );
+  const props = {
+    platforms,
+    currentPlatform: 'RESTful API',
+    mode: 'desktop' as const,
+    onSelectPath: vi.fn(),
+  };
+  const view = render(
+    <ApiAlternatives
+      {...props}
+      sourceUrl="/zh-CN/api-reference/api-ref/conversational-ai/join"
+    >
+      <span>RESTful API</span>
+    </ApiAlternatives>,
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: /RESTful API.*切换平台/ }),
+  );
+  expect(await screen.findByRole('dialog', { name: '切换平台' })).toBeVisible();
+  view.rerender(
+    <ApiAlternatives
+      {...props}
+      sourceUrl="/zh-CN/api-reference/api-ref/conversational-ai/leave"
+    >
+      <span>RESTful API</span>
+    </ApiAlternatives>,
+  );
+  expect(
+    screen.queryByRole('dialog', { name: '切换平台' }),
+  ).not.toBeInTheDocument();
+});
+
+it('does not navigate to a category when a fast selection precedes an approved member response', async () => {
+  const pending = deferred(),
+    member = correspondenceFixture(),
+    page = pageNavigationFixture('cpp-all-platforms', 'network');
+  vi.spyOn(apiPartitionLoader, 'load').mockReturnValue(pending.promise);
+  const onSelectPath = vi.fn();
+  render(
+    <ApiAlternatives
+      context={member.context}
+      platforms={zhCNApiReferenceCards.all.filter((e) => e.productId === 'rtc')}
+      pageNavigation={page.context}
+      currentPlatform="C++ (全平台)"
+      mode="desktop"
+      onSelectPath={onSelectPath}
+    >
+      <span>C++ (全平台)</span>
+    </ApiAlternatives>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /C\+\+.*切换平台/ }));
+  const android = screen.getByText('Android').closest('a,button');
+  if (!android) throw Error('No Android choice');
+  fireEvent.click(android);
+  expect(onSelectPath).not.toHaveBeenCalled();
+  await act(async () => pending.resolve(member.partition));
+  fireEvent.click(
+    await screen.findByRole('link', { name: /Android score 对应 API/ }),
+  );
+  expect(onSelectPath).toHaveBeenCalledOnce();
+});
+
+it('skips member lookup when the published manifest confirms no reviewed alternatives', () => {
+  const f = correspondenceFixture('pending');
+  const load = vi.spyOn(apiPartitionLoader, 'load');
+  render(
+    <ApiAlternatives
+      context={{ ...f.context, hasReviewedAlternatives: false }}
+      platforms={zhCNApiReferenceCards.all.filter((e) => e.productId === 'rtc')}
+      currentPlatform="C++ (全平台)"
+      mode="desktop"
+      onSelectPath={vi.fn()}
+    >
+      <span>C++ (全平台)</span>
+    </ApiAlternatives>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /C\+\+.*切换平台/ }));
+  expect(screen.getByRole('link', { name: 'Android 概览' })).toBeVisible();
+  expect(load).not.toHaveBeenCalled();
+});
+
+it('cannot offer a premature category while a reviewed source reader still initializes', () => {
+  reading.current = { status: 'initializing' };
+  const f = correspondenceFixture();
+  const load = vi.spyOn(apiPartitionLoader, 'load');
+  render(
+    <ApiAlternatives
+      context={{ ...f.context, hasReviewedAlternatives: true }}
+      platforms={zhCNApiReferenceCards.all.filter((e) => e.productId === 'rtc')}
+      currentPlatform="C++ (全平台)"
+      mode="desktop"
+      onSelectPath={vi.fn()}
+    >
+      <span>C++ (全平台)</span>
+    </ApiAlternatives>,
+  );
+  const trigger = screen.getByRole('button', { name: /C\+\+.*切换平台/ });
+  expect(trigger).toBeDisabled();
+  fireEvent.click(trigger);
+  expect(
+    screen.queryByRole('link', { name: /Android/ }),
+  ).not.toBeInTheDocument();
+  expect(load).not.toHaveBeenCalled();
+});
+
+it('closes a desktop portal when a responsive resize hides its trigger', () => {
+  render(
+    <ApiAlternatives
+      platforms={zhCNApiReferenceCards.all.filter((e) => e.productId === 'rtc')}
+      currentPlatform="Android"
+      mode="desktop"
+      onSelectPath={vi.fn()}
+    >
+      <span>Android</span>
+    </ApiAlternatives>,
+  );
+  const trigger = screen.getByRole('button', { name: /Android.*切换平台/ });
+  fireEvent.click(trigger);
+  expect(screen.getByRole('dialog', { name: '切换平台' })).toBeInTheDocument();
+  vi.spyOn(trigger, 'getClientRects').mockReturnValue(
+    [] as unknown as DOMRectList,
+  );
+  fireEvent(window, new Event('resize'));
+  expect(
+    screen.queryByRole('dialog', { name: '切换平台' }),
+  ).not.toBeInTheDocument();
 });
