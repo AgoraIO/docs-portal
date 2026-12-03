@@ -4,7 +4,7 @@ title: "发送消息"
 
 ## 接口描述
 
-`Publish` 接口用于向指定的消息频道发送消息，或向指定用户发送点对点消息。
+`Publish` 接口用于向指定的消息频道发送消息，或向指定用户发送消息。
 
 :::warning[注意]
 - 消息负载限制在 32 KB 以内，否则发送会失败。
@@ -50,7 +50,7 @@ POST https://api.sd-rtn.com/rtm/v2/publish/{:appId}/userId/{:userId}/channelType
 频道类型：
 
 - `message`：消息频道，向指定频道发送消息。
-- `user`：用户频道，向指定用户发送点对点消息。此时 `channelName` 填写接收方的 RTM 用户 ID。
+- `user`：用户频道，向指定用户发送消息。此时 `channelName` 填写接收方的 RTM 用户 ID。
 
 </Slot>
 
@@ -95,8 +95,6 @@ POST https://api.sd-rtn.com/rtm/v2/publish/{:appId}/userId/{:userId}/channelType
 </Slot>
 
 ## 基本用法
-
-### 向消息频道发送消息
 
 ```shell tab="cURL" tabGroup="language"
 curl -L 'https://api.sd-rtn.com/rtm/v2/publish/{appId}/userId/Tony/channelType/message/channel/chatroom?storeInHistory=true&customType=image' \
@@ -143,18 +141,6 @@ axios.request(config)
 .catch((error) => {
   console.log(error);
 });
-```
-
-### 向指定用户发送点对点消息
-
-以下示例向 RTM 用户 ID 为 `Bob` 的用户发送点对点消息。将 `channelType` 设为 `user`，并将 `channelName` 设为接收方的 RTM 用户 ID `Bob`。
-
-```shell
-curl -L 'https://api.sd-rtn.com/rtm/v2/publish/{appId}/userId/Tony/channelType/user/channel/Bob' \
--H 'Content-Type: application/json' \
--H 'Accept: application/json' \
--H 'Authorization: agora token=007xxxxx' \
--d '{"message":"Hello, Bob!"}'
 ```
 
 ## 返回值
