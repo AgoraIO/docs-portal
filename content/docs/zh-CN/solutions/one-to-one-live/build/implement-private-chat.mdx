@@ -1,15 +1,15 @@
 ---
-title: 发送第一条私聊消息
-description: 在现有 1v1 通话工程中复用 IM 连接，验证单聊文本收发、会话已读回执和未读数更新。
+title: 实现私聊消息收发
+description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、会话已读回执和未读数更新。
 ---
 
-私聊是 1v1 私密房的可选能力。本文在已有通话工程中增加文本消息收发，并验证会话已读处理。
+私聊是 1v1 私密房的可选能力，可供用户在通话前后进行文字交流。本文介绍如何在已有工程中复用 IM 连接，实现文本消息收发、会话已读回执和未读数更新。
 
-## 1. 准备工程与账号
+## 1. 确认接入条件
 
 <PlatformStructured platform="android">
 
-按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)完成依赖安装与 SDK 初始化，复用其中的 IM 客户端和登录逻辑。已有自定义 IM 信令工程也可复用已初始化的 IM 客户端。
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有客户端；依赖安装与初始化可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)。
 
 本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息监听，登录成功后再发送消息。
 
@@ -17,7 +17,7 @@ description: 在现有 1v1 通话工程中复用 IM 连接，验证单聊文本�
 
 <PlatformStructured platform="ios">
 
-按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)完成依赖安装与 SDK 初始化，复用其中的 IM 客户端和登录逻辑。已有自定义 IM 信令工程也可复用已初始化的 IM 客户端。
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有客户端；依赖安装与初始化可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)。
 
 本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息代理，登录成功后再发送消息。
 
@@ -25,13 +25,13 @@ description: 在现有 1v1 通话工程中复用 IM 连接，验证单聊文本�
 
 <PlatformStructured platform="web">
 
-复用[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)的 React 工程和依赖，本文继续使用 `easemob-chat-uikit@3.0.3`。IM 客户端从 `rootStore` 获取，`Chat` 组件使用同一连接完成消息收发与展示。
+本文在使用 `easemob-chat-uikit@3.0.3` 的 React 工程中增加 `Chat` 组件，复用现有 `Provider` 创建的 IM 连接。IM 客户端从 `rootStore` 获取；依赖安装及登录可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)。
 
 </PlatformStructured>
 
 在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 的目标用户为 `bob`，B 的目标用户为 `alice`，不要填写 RTC UID。
 
-## 2. 增加消息收发
+## 2. 接入消息收发
 
 <PlatformStructured platform="android">
 
@@ -171,55 +171,44 @@ final class PrivateChat: NSObject, EMChatManagerDelegate {
 
 <PlatformStructured platform="web">
 
-用下面的代码替换工程中的 `src/App.tsx`。`Provider` 完成 IM 登录后，选择目标单聊会话，由 `Chat` 显示输入框和消息列表：
+新建 `PrivateChat.tsx`，封装私聊组件。现有 `Provider` 完成 IM 登录后，组件选择目标单聊会话，并显示消息列表和输入框：
 
 ```tsx
 import React from 'react';
 import { observer } from 'mobx-react-lite';
-import { Chat, Provider, rootStore } from 'easemob-chat-uikit';
+import { Chat, rootStore } from 'easemob-chat-uikit';
 import 'easemob-chat-uikit/style.css';
 
-const config = {
-  appId: 'YOUR_IM_APP_ID',
-  userId: 'alice',
-  token: 'ALICE_IM_USER_TOKEN',
-  peerUserId: 'bob',
-};
+interface PrivateChatProps {
+  peerUserId: string;
+}
 
-const PrivateChat = observer(function PrivateChat() {
+export const PrivateChat = observer(function PrivateChat({ peerUserId }: PrivateChatProps) {
   const { client, loginState } = rootStore;
 
   React.useEffect(() => {
     if (!loginState || !client) return;
     rootStore.conversationStore.setCurrentCvs({
       chatType: 'singleChat',
-      conversationId: config.peerUserId,
+      conversationId: peerUserId,
     });
-  }, [client, loginState]);
+  }, [client, loginState, peerUserId]);
 
   if (!loginState) return <p>正在登录 IM</p>;
   return <div style={{ height: 600 }}>
-    <p>当前用户：{config.userId}，聊天对象：{config.peerUserId}</p>
+    <p>聊天对象：{peerUserId}</p>
     <Chat useCallkit={false} />
   </div>;
 });
-
-export default function App() {
-  return <Provider initConfig={{
-    appId: config.appId, userId: config.userId, token: config.token,
-  }}>
-    <PrivateChat />
-  </Provider>;
-}
 ```
 
-在 B 端替换 `userId`、`token` 和 `peerUserId`，两端运行 `npm run dev`。A 在输入框发送“你好，可以视频聊聊吗？”，B 的消息列表应展示该文本；B 也可回复。
+在现有 `Provider` 内渲染 `<PrivateChat peerUserId="bob" />`，沿用原有通话组件。B 端传入 `alice`，两端继续使用各自的 IM 用户和 Token。
 
-本例是单独验证私聊的入口。将私聊加入已有通话页面时，在同一个 `Provider` 内增加 `Chat`，沿用已有 `rootStore` 和 `CallKit` 实例。
+在输入框发送“你好，可以视频聊聊吗？”，检查对方的消息列表，并回复文本。私聊组件与 `CallKit` 共用同一个 `rootStore` 和 IM 连接。
 
 </PlatformStructured>
 
-## 3. 验证会话已读
+## 3. 处理会话已读与未读数
 
 接收消息与阅读消息是两个动作。用户进入对应会话并实际阅读后，再更新已读状态；在后台收到消息时不自动标记为已读。
 
@@ -247,11 +236,11 @@ export default function App() {
 
 </PlatformStructured>
 
-## 验证结果
+## 检查集成结果
 
 - 两端均登录成功，文本只投递到配置的目标用户。
 - 发送方可确认发送结果，接收方能看到同一条文本并回复。
 - 接收方阅读消息后更新本地未读状态；会话已读回执与本地红点分别验证。
 - 离开并重新进入消息页面后，消息监听不重复触发。
 
-私聊验证完成后，继续接入[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)或[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。
+完成消息收发与已读处理后，可按业务需要接入[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)或[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。
