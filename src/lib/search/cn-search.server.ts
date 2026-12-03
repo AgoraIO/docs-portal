@@ -102,8 +102,8 @@ export async function queryCnSearch(
         filter.push(
           languageQuery || categoryProducts
             ? navigationLanguage &&
-              ((selected === 'csharp' && navigationLanguage === 'csharp') ||
-                (selected === 'cpp' && navigationLanguage === 'cplusplus'))
+              selected === 'csharp' &&
+              navigationLanguage === 'csharp'
               ? `(${exact} OR languageEntryTerms = ${JSON.stringify(navigationLanguage)})`
               : `(${exact})`
             : `(${exact} OR platform NOT EXISTS OR platform IS EMPTY)`,

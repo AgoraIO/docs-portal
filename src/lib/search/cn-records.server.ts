@@ -15,6 +15,11 @@ import {
   normalizeCnProductList,
 } from './cn-products';
 import { isPublicCnSearchUrl } from './cn-search-page';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
+import {
+  getCnSearchRoutePlatform,
+  getCnSearchSdkPlatforms,
+} from './cn-search-sdk-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -25,6 +30,11 @@ import {
   stripSearchComponentTags,
   stripSearchProseMarkers,
 } from './search-prose';
+
+const rtcCppScope = `/zh-CN/api-reference/rtc/${cnRtcCppPlatform}`;
+// This publication carries the legacy Windows API watermarks and overloads.
+// Source: https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark
+const rtcCppWatermark = `${rtcCppScope}/video/video-prenpro/watermark`;
 
 function getRouteMetadata(route: PublishedDocsRoute) {
   const card = zhCNApiReferenceCards.all.find(
@@ -42,6 +52,16 @@ function getRouteMetadata(route: PublishedDocsRoute) {
     scopePlatforms.size === 1 ? [...scopePlatforms][0] : undefined;
   const product =
     card?.productId ?? getCnSearchPathProduct(route.canonicalPath);
+  if (scope === rtcCppScope && !route.platform) {
+    return {
+      product: normalizeCnProduct(product),
+      platforms:
+        route.canonicalPath === rtcCppWatermark
+          ? [cnRtcCppPlatform, 'windows']
+          : [cnRtcCppPlatform],
+      version: route.version,
+    };
+  }
   const platform =
     route.platform ??
     (card?.platformId && isKnownPlatform(card.platformId)
@@ -52,8 +72,8 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [route.platform]
-      : [
+      ? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)]
+      : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
               platform,
@@ -62,7 +82,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
               Boolean(value),
             ),
           ),
-        ],
+        ]),
     version: route.version,
   };
 }
@@ -409,7 +429,11 @@ export function extractPublishedCnSections(
         ? routeMetadata.platforms
         : page.objectType === 'openapi'
           ? ['restful']
-          : page.titlePlatforms?.filter(isKnownPlatform),
+          : page.titlePlatforms
+              ?.filter(isKnownPlatform)
+              .map((platform) =>
+                getCnSearchRoutePlatform(route.canonicalPath, platform),
+              ),
     docType:
       page.objectType === 'openapi' ? ('openapi' as const) : ('docs' as const),
     audience: ['developer', 'customer-support'],
@@ -815,7 +839,12 @@ export async function exportPublishedCnRecords({
     const platforms =
       availablePlatformsByCanonicalUrl.get(record.canonicalUrl) ?? new Set();
     for (const platform of record.platform) {
-      if (isKnownPlatform(platform)) platforms.add(platform);
+      if (
+        isKnownPlatform(platform) ||
+        platform === cnRtcCppPlatform ||
+        platform === cnClientCppPlatform
+      )
+        platforms.add(platform);
     }
     availablePlatformsByCanonicalUrl.set(record.canonicalUrl, platforms);
   }
@@ -825,7 +854,9 @@ export async function exportPublishedCnRecords({
       record.canonicalUrl &&
       !availablePlatformsByCanonicalUrl
         .get(record.canonicalUrl)
-        ?.has(record.defaultPlatform)
+        ?.has(
+          getCnSearchRoutePlatform(record.canonicalUrl, record.defaultPlatform),
+        )
     )
       throw new Error(
         `Default platform ${record.defaultPlatform} has no indexed content: ${record.canonicalUrl}`,
@@ -839,11 +870,14 @@ export async function exportPublishedCnRecords({
         ? availablePlatformsByCanonicalUrl.get(record.canonicalUrl)
         : undefined;
       const availablePlatforms = platforms
-        ? [...platforms].sort(
-            (a, b) =>
-              platformRegistry[a as keyof typeof platformRegistry].order -
-              platformRegistry[b as keyof typeof platformRegistry].order,
-          )
+        ? [...platforms].sort((a, b) => {
+            const order = (platform: string) =>
+              platform === cnRtcCppPlatform || platform === cnClientCppPlatform
+                ? platformRegistry.cpp.order
+                : platformRegistry[platform as keyof typeof platformRegistry]
+                    .order;
+            return order(a) - order(b);
+          })
         : record.availablePlatforms;
       const section = availablePlatforms?.length
         ? { ...record, availablePlatforms }

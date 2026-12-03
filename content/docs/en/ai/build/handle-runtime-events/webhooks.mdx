@@ -10,7 +10,7 @@ Use this page when you need durable backend records for monitoring, alerting, or
 
 ## Understand the tech
 
-Using Agora Console, you subscribe to specific events for your project and configure the URL of the webhook endpoint that receives them. Agora sends event notifications to that endpoint whenever the subscribed events occur. Your server verifies the request signature, processes the JSON payload, and returns `200 OK` to confirm receipt.
+In [Agora Console Webhooks](https://console.agora.io/webhooks), you subscribe to specific events for your project and configure the URL of the webhook endpoint that receives them. Agora sends event notifications to that endpoint whenever the subscribed events occur. Your server verifies the request signature, processes the JSON payload, and returns `200 OK` to confirm receipt.
 
 ## Common uses
 
@@ -34,13 +34,15 @@ Before you begin, make sure you have:
 
 To enable Agora notifications for Conversational AI:
 
-1. Sign in to the [Agora Console](https://console.agora.io).
-2. Open **Projects** and locate the target project.
-3. Open the **Notifications** configuration area for the project.
-4. Select the Conversational AI event types you want to subscribe to.
-5. Enter the HTTPS callback URL of your receiving server.
-6. Save the generated **Secret**. You need it for signature verification.
-7. Run the console-side health check and confirm your server responds with `200 OK`.
+1. Go to [console.agora.io/webhooks](https://console.agora.io/webhooks), then select **New Webhook**.
+2. For **Product**, select **Conversational AI Engine**.
+3. Copy the **Signing secret**, and store it securely on your server. You need it for [signature verification](#signature-verification).
+4. For **Region**, select the region of your receiving server.
+5. In **Receiving URL**, enter the HTTPS URL of your endpoint.
+6. Under **Subscribe to events**, select the events that you want to receive. You must select at least one. See [Conversational AI event types](#conversational-ai-event-types).
+7. Optional: If your server is behind a firewall, select **IP whitelist**, then add the IP addresses of the Agora Notifications server to your firewall's allowed list. To get these addresses, call the [IP address query API](/en/realtime-media/cloud-recording/build/handle-events/receive-notifications#ip-address-query-api).
+8. Select **Run health check** to confirm that your endpoint is reachable and responds with `200 OK`.
+9. Select **Save**.
 
 ### Recommended webhook endpoint settings
 
@@ -91,8 +93,10 @@ Agora can notify your server of the following Conversational AI events:
 | `101` | Agent joined a channel |
 | `102` | Agent left a channel |
 | `103` | Dialogue history notification |
+| `104` | Agent RTC token about to expire |
 | `110` | Agent error |
 | `111` | Agent performance metrics |
+| `112` | Dialogue turn data after the session ends |
 | `201` | Incoming call status change |
 | `202` | Outgoing call status change |
 
@@ -102,7 +106,7 @@ For payload details, see [Notification event types](../../reference/event-types)
 
 To communicate securely between Agora and your webhook, Agora uses signatures for identity verification:
 
-1. When you configure notifications in Agora Console, Agora generates a secret for your project.
+1. When you create a webhook in Agora Console, Agora generates a signing secret for your project.
 2. When sending a notification, Agora generates `Agora-Signature` and `Agora-Signature-V2` values using HMAC/SHA1 and HMAC/SHA256.
 3. When your server receives the callback, verify one of those signatures against the raw request body.
 
