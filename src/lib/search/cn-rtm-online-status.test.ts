@@ -42,7 +42,7 @@ describe('RTM online-status FAQ discovery', () => {
       'android',
       'ios',
       'swift',
-      'cpp',
+      'client-cpp',
       'harmonyos',
     ]);
   });

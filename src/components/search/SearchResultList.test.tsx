@@ -100,6 +100,87 @@ describe('SearchResultList', () => {
     },
   );
 
+  it.each([
+    { platform: undefined, expected: 'android', title: '实现收发消息' },
+    {
+      platform: 'client-cpp',
+      expected: 'cpp#initialize',
+      title: '创建并初始化 RTM',
+    },
+  ])(
+    'keeps the RTM guide entrance in both search surfaces with platform $platform',
+    async ({ platform, expected, title }) => {
+      const canonical = '/realtime-media/rtm/get-started/quick-start';
+      // Search can return a C++ hit without a corresponding Android section.
+      const groups = [
+        {
+          ...group,
+          pageUrl: canonical,
+          title: '实现收发消息',
+          product: 'rtm',
+          platform: platform ? ['client-cpp'] : ['android', 'client-cpp'],
+          sections: [
+            {
+              ...group.sections[0],
+              canonicalUrl: canonical,
+              defaultPlatform: 'android',
+              url: `${canonical}/cpp#initialize`,
+              pageTitle: '实现收发消息',
+              sectionTitle: '创建并初始化 RTM',
+              platform: ['client-cpp'],
+              highlights: {
+                ...group.sections[0].highlights,
+                sectionTitle: [
+                  { text: '创建并初始化 RTM', highlighted: false },
+                ],
+              },
+            },
+          ],
+        },
+      ];
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          groups,
+          totalHits: 1,
+          totalPages: 1,
+          page: 1,
+          facets: {},
+        }),
+      );
+      try {
+        const query = 'IRtmClient';
+        const quick = await createCnDocsSearchClient({ platform }).search(
+          query,
+        );
+        const { container } = render(
+          <SearchResultList
+            groups={groups}
+            query={query}
+            platform={platform}
+            productLabel={() => '实时消息'}
+          />,
+        );
+        expect(quick[0].url).toBe(`${canonical}/${expected}`);
+        expect(screen.getByRole('link', { name: title })).toHaveAttribute(
+          'href',
+          quick[0].url,
+        );
+        const matches = container.querySelector('details');
+        if (platform) {
+          expect(matches).not.toBeInTheDocument();
+        } else {
+          expect(matches).toHaveTextContent('另 1 个命中章节');
+          expect(matches?.querySelector('a')).toHaveAttribute(
+            'href',
+            `${canonical}/cpp#initialize`,
+          );
+        }
+      } finally {
+        fetchMock.mockRestore();
+      }
+    },
+  );
+
   it('shows API members in the same order and with the same destinations as quick search', async () => {
     const groups = [
       {
