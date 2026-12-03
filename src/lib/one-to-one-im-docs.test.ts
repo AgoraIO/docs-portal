@@ -9,6 +9,7 @@ const root = '/zh-CN/solutions/one-to-one-live';
 
 const guidePlatforms = [
   ['get-started/quick-start', ['android', 'ios', 'web']],
+  ['get-started/send-first-message', ['android', 'ios', 'web']],
   ['build/integrate-callkit', ['android', 'ios', 'web']],
   ['build/setup-and-access', ['android', 'ios', 'web', 'harmonyos']],
   ['build/implement-im-signaling', ['android', 'ios', 'web', 'harmonyos']],
@@ -62,6 +63,7 @@ describe('IM one-to-one solution publication', () => {
   it.each([
     '',
     '/get-started/quick-start',
+    '/get-started/send-first-message',
     '/build/setup-and-access',
     '/build/integrate-callkit',
     '/build/implement-im-signaling',

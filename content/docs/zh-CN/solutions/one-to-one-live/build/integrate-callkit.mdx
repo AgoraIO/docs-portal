@@ -11,7 +11,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 | 阶段 | CallKit 与业务侧的操作 |
 | --- | --- |
-| 初始化 | 业务侧初始化 IM 与 CallKit，并登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
+| 初始化 | 业务侧依次初始化 IM SDK、初始化 CallKit，再登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
 | 发起 | 客户端通过业务入口检查呼叫资格后调用组件。生产权限由应用服务端按其授权模型执行。 |
 | 邀请 | CallKit 经 IM 投递呼叫信令，接收端组件展示来电页。离线来电走配置好的推送链路。 |
 | 接听 | 用户通过组件接听；CallKit 为各自参与者获取凭证、加入 RTC 频道并处理媒体。 |
@@ -26,23 +26,27 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)安装组件、配置权限并完成 IM 登录。本页沿用该示例的组件实例，由 CallKit 管理 RTC 凭证、UID 映射及媒体连接。
 
-如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见对应平台的凭证管理文档：
-
 <PlatformStructured platform="android">
 
-[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+先初始化 IM SDK，再初始化 CallKit，最后登录 IM。
+
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
+先初始化 IM SDK，再初始化 CallKit，最后登录 IM。
+
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-[RTC 凭证管理](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
+沿用快速开始中的 `Provider`，从 `rootStore` 获取 IM 客户端并传入 `CallKit`。
+
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
 
 </PlatformStructured>
 

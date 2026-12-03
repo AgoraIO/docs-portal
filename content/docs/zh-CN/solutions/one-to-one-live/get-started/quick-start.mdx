@@ -75,7 +75,7 @@ npm install easemob-chat-uikit@3.0.3 mobx@6.13.7 mobx-react-lite@4.1.0
 
 <PlatformStructured platform="android">
 
-新建 `DemoApp.kt`，在进程中初始化一次 IM 与 CallKit。将 `YOUR_IM_APP_ID` 替换为项目 App ID。
+按“初始化 IM SDK → 初始化 CallKit → 登录 IM”的顺序接入。新建 `DemoApp.kt`，在进程中初始化一次 IM 与 CallKit。将 `YOUR_IM_APP_ID` 替换为项目 App ID。
 
 ```kotlin
 package com.example.onetoone
@@ -190,7 +190,7 @@ class MainActivity : AppCompatActivity() {
 
 <PlatformStructured platform="ios">
 
-本例在初始控制器首次创建时初始化一次 SDK；已有工程可以将同一段初始化移到 AppDelegate。替换当前用户、Token、目标用户和 App ID 后运行：
+按“初始化 IM SDK → 初始化 CallKit → 登录 IM”的顺序接入。本例在初始控制器首次创建时初始化一次 SDK；已有工程可以将同一段初始化移到 AppDelegate。替换当前用户、Token、目标用户和 App ID 后运行：
 
 ```swift
 import UIKit
@@ -277,12 +277,12 @@ final class ViewController: UIViewController {
 
 <PlatformStructured platform="web">
 
-`Provider` 根据 `initConfig` 登录 IM。`observer` 使按钮随登录状态更新；`callRef` 保留在处理呼叫的组件内部。替换四个配置值后运行：
+`Provider` 根据 `initConfig` 登录 IM，`CallKit` 使用从 `rootStore` 获取的同一个 IM 客户端。`observer` 使按钮随登录状态更新；`callRef` 保留在处理呼叫的组件内部。替换四个配置值后运行：
 
 ```tsx
 import React from 'react';
 import { observer } from 'mobx-react-lite';
-import { CallKit, Provider, RootContext } from 'easemob-chat-uikit';
+import { CallKit, Provider, rootStore } from 'easemob-chat-uikit';
 import type { CallKitRef } from 'easemob-chat-uikit';
 import 'easemob-chat-uikit/style.css';
 
@@ -294,7 +294,7 @@ const config = {
 };
 
 const CallPanel = observer(function CallPanel() {
-  const { client, rootStore } = React.useContext(RootContext);
+  const { client } = rootStore;
   const callRef = React.useRef<CallKitRef>(null);
   const [result, setResult] = React.useState('');
 
@@ -354,5 +354,7 @@ npm run dev
 | 对方没有来电 | 对方是否显示登录成功，目标是否为其 IM 用户 ID；先保持两端前台在线。 |
 | 能振铃但无法入会 | 项目 RTC 能力是否开通，默认 RTC 凭证是否可取得。 |
 | 已入会但无音视频 | 采集权限、设备占用以及媒体播放状态。 |
+
+需要私聊时，可继续[发送第一条私聊消息](/zh-CN/solutions/one-to-one-live/get-started/send-first-message)。
 
 完成后，按[CallKit 集成](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)接入业务回调与通话记录，再配置[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
