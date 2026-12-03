@@ -138,6 +138,7 @@
   margin-block: var(--docs-space-contained);
 }
 
+/* Custom UI owns its internal rhythm, including first/last-child edges. */
 .docs-body
   :is(
     td,
@@ -150,7 +151,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :where(
     p,
     ul,
@@ -189,7 +190,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :where(
     p,
     blockquote,
@@ -219,7 +220,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :where(
     p,
     blockquote,
@@ -248,7 +249,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :where(ul, ol, dl):not([data-parameter-possible-values]):not(
     :where(:not(:is(a, span[id]):empty) ~ *)
   ) {
@@ -267,7 +268,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :where(ul, ol, dl):not([data-parameter-possible-values]):not(
     :has(~ :not(:is(a, span[id]):empty))
   ) {
@@ -287,7 +288,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout,
     [role="region"]
-  )
+  ):not(:where(.not-prose, .not-prose *))
   :where(
     p > [data-docs-image],
     p > a > [data-docs-image],
@@ -444,7 +445,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :is(ul, ol):not([data-parameter-possible-values]):not(
     :where(:not(:is(a, span[id]):empty) ~ *)
   )
@@ -464,7 +465,7 @@
     [data-mdx-tabs-root] > [role="tabpanel"],
     .docs-callout > div:last-child > div,
     [role="region"] .prose-no-margin
-  )
+  ):not(:where(.not-prose, .not-prose *))
   > :is(ul, ol):not([data-parameter-possible-values]):not(
     :has(~ :not(:is(a, span[id]):empty))
   )

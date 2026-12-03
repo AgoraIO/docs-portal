@@ -1,6 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { cleanup } from '@testing-library/react';
+import { load } from 'cheerio';
+import postcss from 'postcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderDocsMdx } from '@/test/render-docs-mdx';
 
@@ -18,7 +20,7 @@ describe('composition spacing production-registry fixture', () => {
         locale,
       );
       const cases = rendered.container.querySelectorAll('[data-spacing-case]');
-      expect(cases).toHaveLength(39);
+      expect(cases).toHaveLength(41);
       const node = (id: string) => {
         const element = rendered.container.querySelector(
           `[data-spacing-case="${id}"]`,
@@ -36,6 +38,12 @@ describe('composition spacing production-registry fixture', () => {
       expect(node('leading-section').querySelectorAll('h2')).toHaveLength(2);
       expect(node('nested-table').querySelector('li table')).not.toBeNull();
       expect(node('rich-cell').querySelector('td ul')).not.toBeNull();
+      expect(
+        node('nested-not-prose').querySelectorAll('.not-prose p'),
+      ).toHaveLength(9);
+      expect(
+        node('nested-not-prose-edges').querySelector('.not-prose td > ul'),
+      ).not.toBeNull();
       expect(
         node('rich-cell').querySelector('td [data-docs-image]'),
       ).not.toBeNull();
@@ -88,4 +96,61 @@ describe('composition spacing production-registry fixture', () => {
       );
     }, 20_000);
   }
+});
+
+// Match the real selectors with Cheerio: happy-dom cannot parse these
+// relational selectors. Chrome QA additionally checks computed margins.
+it('keeps nested not-prose content outside composition margin rules', async () => {
+  const $ = load(`<div class="docs-body">
+    <div class="not-prose"><table><tbody><tr><td>
+      <p>First</p><p>Middle</p><p>Last</p><ul><li>First</li><li>Last</li></ul>
+      <p><img data-docs-image src="/sample.svg" alt="Custom image"></p>
+    </td></tr></tbody></table></div>
+    <table><tbody><tr><td class="not-prose">
+      <p>First</p><p>Middle</p><p>Last</p>
+    </td><td><div class="prose-no-margin not-prose">
+      <p>First</p><p>Middle</p><p>Last</p>
+    </div></td></tr></tbody></table>
+    <div class="not-prose"><div class="fd-step"><p>Custom step</p></div>
+      <div data-parameter-description><p>Custom parameter</p></div>
+      <div data-api-return-description><p>Custom return</p></div>
+      <div data-mdx-tabs-root><div role="tabpanel"><p>Custom tab</p></div></div>
+      <div class="docs-callout"><div><div><p>Custom callout</p></div></div></div>
+      <div role="region"><div class="prose-no-margin"><p>Custom accordion</p></div></div>
+    </div>
+    <table><tbody><tr><td data-prose-control><p>First</p><p>Middle</p><p>Last</p></td></tr></tbody></table>
+  </div>`);
+  const css = postcss.parse(
+    await readFile('src/styles/docs-composition-spacing.css', 'utf8'),
+  );
+  const protectedNodes = $(
+    '.not-prose p, .not-prose ul, .not-prose li, .not-prose img',
+  );
+  const matchingRules: string[] = [];
+  css.walkRules((rule) => {
+    if (
+      !rule.nodes.some(
+        (node) => node.type === 'decl' && node.prop.startsWith('margin-block'),
+      )
+    )
+      return;
+    if (protectedNodes.filter(rule.selector).length > 0)
+      matchingRules.push(rule.selector);
+  });
+  expect(matchingRules).toEqual([]);
+  const control = $('[data-prose-control] > p:nth-child(2)');
+  let contained = false;
+  css.walkRules((rule) => {
+    if (
+      control.is(rule.selector) &&
+      rule.nodes.some(
+        (node) =>
+          node.type === 'decl' &&
+          node.prop === 'margin-block' &&
+          node.value === 'var(--docs-space-contained)',
+      )
+    )
+      contained = true;
+  });
+  expect(contained).toBe(true);
 });
