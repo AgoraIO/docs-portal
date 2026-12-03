@@ -497,6 +497,9 @@ Take the following steps to set up your screen sharing project:
 When integrating the Agora RTC SDK through CocoaPods, you need to add the following content in the `Podfile` file to specify the integration of the screen sharing dynamic library `AgoraReplayKitExtension.xcframework`. Refer to the following sample code:
 
 ```ruby
+source 'https://cdn.cocoapods.org/'
+source 'https://download.agora.io/cocoapods/'
+
 platform :ios, '9.0'
 target 'Your App' do
 # Integration of only base libraries and screen sharing dynamic libraries
@@ -2162,6 +2165,9 @@ Take the following steps to set up your screen sharing project:
 * If you use **Cocoapods**, add the following content to the `Podfile` file to add a dependency for your screen sharing extension. Replace `ScreenSharing` with the target name of your screen sharing extension:
 
   ``` ruby
+  source 'https://cdn.cocoapods.org/'
+  source 'https://download.agora.io/cocoapods/'
+
   target 'ScreenSharing' do
     # Change the version to match the SDK dependency in the node_modules/react-native-agora/react-native-agora.podspec file
     pod 'AgoraRtcEngine_iOS', 'version'

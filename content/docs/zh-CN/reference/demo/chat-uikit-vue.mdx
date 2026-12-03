@@ -1,0 +1,36 @@
+---
+title: 即时通讯 IM Web Demo
+description: 在浏览器中在线体验文字、图片、语音、视频等消息收发，支持好友单聊和群组聊天。
+---
+
+这个 Web Demo 基于即时通讯 IM SDK 和 Vue 3 UIKit 构建。你可以在两个浏览器中分别登录一个用户，一边发送消息，一边查看和回复。
+
+<Cards>
+  <Card title="立即体验" href="https://webim.shengwang.cn/login/?redirect=/chat" />
+  <Card title="Demo 源码" href="https://github.com/Easemob-Community/shengwang-demo-vue3" />
+</Cards>
+
+## 准备开发者登录凭证
+
+1. 登录[声网控制台](https://console.shengwang.cn/)，选择或创建一个通用项目，在**全部产品 > 即时通讯 IM** 中开通服务。
+2. 打开项目总览，从**项目信息**中复制 32 位 App ID。
+3. 在已开通 IM 的项目中，进入**即时通讯 IM > 运营管理 > 用户**，点击**创建 IM 用户**。为两个测试用户分别设置项目内唯一的用户 ID，例如 `demo_a` 和 `demo_b`。登录 Demo 时填写这里设置的 ID。
+4. 在用户列表中，分别点击两个用户对应的**更多 > 查看 Token**，复制各自的临时用户 Token（有效期为 24 小时）。
+
+## 在两个浏览器中登录
+
+1. 在第一个浏览器中打开 Demo，在**配置应用**中填入 App ID，点击**应用配置**。
+2. 页面刷新后，在**登录账号**中输入第一个用户的 ID 和对应的临时用户 Token，点击**立即登录**。
+3. 在另一个浏览器中打开 Demo。App ID 配置保存在当前浏览器，因此需要再次应用**同一个 App ID**，然后用第二个用户的 ID 和 Token 登录。
+
+<DocsImage alt="开发者体验模式登录页：左侧依次配置 App ID 和登录账号，右侧说明如何获取凭证" src="/img/demo/chat-uikit-vue-login.webp" displayWidth="560px" />
+
+## 体验单聊和群聊
+
+- **单聊**：两个用户在通讯录中互相添加好友。成为好友后，用第一个用户打开与对方的会话并发送消息，再到第二个浏览器查看并回复。
+- **群聊**：用第一个用户创建群组，邀请第二个用户加入。两人进入同一个群聊后，分别发送一条消息，确认双方都能收到。
+
+## 参考信息
+
+- [开通即时通讯 IM 服务](https://im.shengwang.cn/docs/product/enable_im.html)：查看声网控制台的项目配置、用户管理和临时 Token 获取步骤。
+- [用户注册与登录](https://im.shengwang.cn/docs/product/product_user_registration_login.html)：查看创建 IM 用户、设置用户 ID 和获取用户 Token 的说明。

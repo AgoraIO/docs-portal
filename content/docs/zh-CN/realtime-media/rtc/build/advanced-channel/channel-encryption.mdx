@@ -22,9 +22,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -33,7 +33,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -46,44 +46,62 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
    1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
 
-   2. 将盐从 Base64 转换成 `uint8_t`。
+   2. 将盐从 Base64 解码为 32 字节的 `byte[]`，并确认盐不全为 0。
 
    3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/android/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
    以下示例代码展示了该逻辑的实现过程：
 
    ```java
-   import java.util.Base64;
+   import android.util.Base64;
    import io.agora.rtc2.RtcEngine;
    import io.agora.rtc2.internal.EncryptionConfig;
 
-   class Example
-   {
-       public bool enableEncryption(RtcEngine engine) {
-           if(engine == null)
+   class MediaEncryption {
+       // engine 已初始化；密钥和 Base64 盐由业务服务端下发。
+       public static boolean enableMediaEncryption(
+               RtcEngine engine, String encryptionKey, String saltBase64) {
+           if (engine == null || encryptionKey == null || encryptionKey.isEmpty()
+                   || saltBase64 == null) {
                return false;
-           // 从服务端获取 Base64 编码的盐
-           String encryptionKdfSaltBase64 = Server.getEncryptionKdfSaltBase64();
-           // 从服务端获取 String 型的密钥
-           String encryptionSecret = Server.getEncryptionSecret();
-           if(encryptionKdfSaltBase64 == null || encryptionSecret == null)
-               return false;
+           }
 
-           // 将 Base64 编码的盐转换成 uint8_t
-           byte[] encryptionKdfSalt = Base64.getDecoder().decode(encryptionKdfSaltBase64);
-           // 创建一个 EncryptionConfig 实例
+           String encoded = saltBase64.trim();
+           if (!encoded.matches("[A-Za-z0-9+/]{43}=")) {
+               return false;
+           }
+           final byte[] salt;
+           try {
+               salt = Base64.decode(encoded, Base64.DEFAULT);
+           } catch (IllegalArgumentException error) {
+               return false;
+           }
+           if (salt.length != 32
+                   || !Base64.encodeToString(salt, Base64.NO_WRAP).equals(encoded)) {
+               return false;
+           }
+           boolean hasNonZeroByte = false;
+           for (byte value : salt) {
+               if (value != 0) {
+                   hasNonZeroByte = true;
+                   break;
+               }
+           }
+           if (!hasNonZeroByte) {
+               return false;
+           }
+
            EncryptionConfig config = new EncryptionConfig();
-           // 将加密模式设置为 AES_128_GCM2
            config.encryptionMode = EncryptionConfig.EncryptionMode.AES_128_GCM2;
-           config.encryptionKey = encryptionSecret;
-           System.arraycopy(encryptionKdfSalt, 0, config.encryptionKdfSalt, 0, config.encryptionKdfSalt.length);
-           int result = engine.enableEncryption(true, config);
-           return (result == 0);
+           config.encryptionKey = encryptionKey;
+           System.arraycopy(salt, 0, config.encryptionKdfSalt, 0, salt.length);
+           // 在加入频道前调用。
+           return engine.enableEncryption(true, config) == 0;
        }
    }
    ```
@@ -101,7 +119,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -125,9 +143,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -136,7 +154,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -147,57 +165,68 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 2. 实现客户端逻辑：
 
-   1. 根据以下步骤，手动为你的项目添加加密库：
+   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
 
-      1. 将 SDK 包中的 `AgoraRtcCryptoLoader.framework` 复制到你的项目文件夹中。
-      2. 打开 Xcode（此处以 Xcode 11.0 为例），进入 **TARGETS > Project Name > General > Frameworks, Libraries, and Embedded Content** 菜单。
-      3. 点击 **+** 和 **Add Other...**，添加 `AgoraRtcCryptoLoader.framework`。
-      4. 为确保动态库的签名和 App 的签名一致，将动态库的 **Embed** 属性设置为 **Embed & Sign**。
+   2. 将盐从 Base64 解码为 32 字节的 `Data`。
 
-      :::warning[注意]
-      根据 Apple 的要求，App 的 **Extension** 不包含动态库。如果要将 SDK 集成到 **Extension** 里的动态库中，需要将文件状态改为 **Do Not Embed**。
-      :::
-
-      :::info[信息]
-      更多集成方式，详见[其他集成方式](#othermethods)。
-      :::
-
-   2. 在 `ViewController.swift` 文件中添加以下代码，导入 `AgoraRtcCryptoLoader` 库：
-
-      ```swift
-      import AgoraRtcCryptoLoader
-      ```
-
-   3. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
-
-   4. 将盐从 Base64 转换成 `uint8_t`。
-
-   5. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/ios/network#api_irtcengine_enableencryption)，设置 `AgoraEncryptionModeAES128GCM2` 或 `AgoraEncryptionModeAES256GCM2` 加密模式，并将密钥和盐传入 SDK。
+   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/ios/network#api_irtcengine_enableencryption)，设置 `AgoraEncryptionModeAES128GCM2` 或 `AgoraEncryptionModeAES256GCM2` 加密模式，并将密钥和盐传入 SDK。
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
-   以下示例代码展示了该逻辑的实现过程：
+   将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。示例对无效输入抛出参数错误，SDK 调用结果通过返回值传递：
 
    ```swift
-   func getEncryptionSaltFromServer() -> Data {
-      // 将 Base64 编码的盐转换成 uint8_t
-      return "EncryptionKdfSaltInBase64Strings".data(using: .utf8)!
+   import Foundation
+   import AgoraRtcKit
+
+   enum MediaEncryptionError: Error {
+       case invalidKey
+       case invalidSalt
    }
 
-   // 创建一个 AgoraEncryptionConfig 实例
-   let config = AgoraEncryptionConfig()
-   // 将加密模式设置为 AgoraEncryptionModeAES128GCM2
-   config.encryptionMode = .AES128GCM2
-   // 从服务端获取 Base64 编码的盐
-   config.encryptionKdfSalt = getEncryptionKdfSaltBase64FromServer()
-   // 从服务端获取 String 型的密钥
-   config.encryptionKey = getEncryptionKeyFromServer()
-   let ret = agoraKit.enableEncryption(true, encryptionConfig: config)
-   if ret != 0 {
-      self.showAlert(title: "Error", message: "enableEncryption call failed: \(ret), please check your params")
+   func enableMediaEncryption(
+       engine: AgoraRtcEngineKit,
+       encryptionKey: String,
+       saltBase64: String
+   ) throws -> Int {
+       guard !encryptionKey.isEmpty else {
+           throw MediaEncryptionError.invalidKey
+       }
+       let encoded = saltBase64.trimmingCharacters(in: .whitespacesAndNewlines)
+       guard let salt = Data(base64Encoded: encoded),
+             salt.count == 32,
+             salt.contains(where: { $0 != 0 }) else {
+           throw MediaEncryptionError.invalidSalt
+       }
+
+       let config = AgoraEncryptionConfig()
+       config.encryptionMode = .AES128GCM2
+       config.encryptionKey = encryptionKey
+       config.encryptionKdfSalt = salt
+       // 在加入频道前调用，返回 SDK 的调用结果。
+       return Int(engine.enableEncryption(true, encryptionConfig: config))
+   }
+   ```
+
+   `enableMediaEncryption` 是本示例封装的辅助函数。参数校验失败时会抛出 `MediaEncryptionError`；校验通过后才调用 SDK，并返回 SDK 的结果。返回 `0` 后继续加入频道，返回负数或抛出异常时先处理错误：
+
+   ```swift
+   do {
+       let result = try enableMediaEncryption(
+           engine: engine,
+           encryptionKey: encryptionKey,
+           saltBase64: saltBase64
+       )
+       if result == 0 {
+           // 继续执行项目中已有的加入频道逻辑。
+       } else {
+           print("SDK 加密配置失败，错误码：\(result)")
+       }
+   } catch {
+       print("示例输入校验失败：\(error)")
    }
    ```
 
@@ -213,30 +242,38 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 </Cards>
 
 <a id="othermethods"></a>
-### 通过 CocoaPods 集成加密库
+<a id="通过-cocoapods-集成加密库"></a>
 
-根据以下步骤，通过 CocoaPods 集成加密库：
+### 通过 CocoaPods 集成 SDK
 
-1. 安装 CocoaPods。安装指南请参考 [Getting Started with CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started)。
+如已按快速开始完成 SDK 集成，可跳过本节的安装步骤，直接配置媒体流加密。以下以 v4.7.0 Full SDK 为例，该版本无需单独安装或导入 `AgoraRtcCryptoLoader`；示例版本号不表示启用加密必须升级或降级到该版本。
 
-2. 在终端，打开项目路径，运行 `pod init` 命令，在项目文件夹中创建 `Podfile`。
+1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
 
-3. 打开 `Podfile`，删除所有内容后，输入以下内容。注意将 `Your App` 替换为你的 Target 名称，并将 `version` 替换成你需要集成的 SDK 版本。
+2. 在 `Podfile` 顶部添加声网 CocoaPods CDN 源，保留项目已有的源配置。以下示例将公共源放在声网源前面。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
+
+   以下以 v4.7.0 Full SDK 为例。将 `Your App` 替换为你的 Target 名称，并根据[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes/ios)选择需要集成的版本。v4.6.0 及之后版本使用 `ShengwangRtcEngine_iOS`；之前版本的包名和集成方式，详见[实现音视频互动（iOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
 
    ```ruby
-   # platform :ios, '9.0'
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.shengwang.cn/cocoapods/'
+
    target 'Your App' do
-     pod 'AgoraRtcEngine_iOS_Crypto', '~> version
+     pod 'ShengwangRtcEngine_iOS', '4.7.0'
    end
    ```
 
-4. 回到终端，运行 `pod install` 命令，安装声网 SDK。SDK 安装成功后，终端会显示 `Pod installation complete!`，你可以在项目文件夹中看到 `xcworkspace` 文件。
+   `Podfile` 中的平台版本应与工程的 **iOS Deployment Target** 保持一致，且不低于所选 SDK 版本支持的最低版本。
 
-5. 打开 Xcode 中生成的 `xcworkspace` 文件。
+3. 在 `Podfile` 所在目录执行 `pod install --repo-update`，安装 SDK。
+
+4. 安装成功后，通过 Xcode 打开生成的 `.xcworkspace` 文件进行后续操作。
+
+手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（iOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -260,9 +297,9 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -271,7 +308,7 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -282,57 +319,68 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 2. 实现客户端逻辑：
 
-   1. 根据以下步骤，手动为你的项目添加加密库：
+   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
 
-      1. 将 SDK 包中的 `AgoraRtcCryptoLoader.framework` 复制到你的项目文件夹中。
-      2. 打开 Xcode（此处以 Xcode 11.0 为例），进入 **TARGETS > Project Name > General > Frameworks, Libraries, and Embedded Content** 菜单。
-      3. 点击 **+** 和 **Add Other...**，添加 `AgoraRtcCryptoLoader.framework`。
-      4. 为确保动态库的签名和 App 的签名一致，将动态库的 **Embed** 属性设置为 **Embed & Sign**。
+   2. 将盐从 Base64 解码为 32 字节的 `Data`。
 
-      :::warning[注意]
-      根据 Apple 的要求，App 的 **Extension** 不包含动态库。如果要将 SDK 集成到 **Extension** 里的动态库中，需要将文件状态改为 **Do Not Embed**。
-      :::
-
-      :::info[信息]
-      更多集成方式，详见[其他集成方式](#othermethods)。
-      :::
-
-   2. 在 `ViewController.swift` 文件中添加以下代码，导入 `AgoraRtcCryptoLoader` 库：
-
-      ```swift
-      import AgoraRtcCryptoLoader
-      ```
-
-   3. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
-
-   4. 将盐从 Base64 转换成 `uint8_t`。
-
-   5. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/macos/network#api_irtcengine_enableencryption)，设置 `AgoraEncryptionModeAES128GCM2` 或 `AgoraEncryptionModeAES256GCM2` 加密模式，并将密钥和盐传入 SDK。
+   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/macos/network#api_irtcengine_enableencryption)，设置 `AgoraEncryptionModeAES128GCM2` 或 `AgoraEncryptionModeAES256GCM2` 加密模式，并将密钥和盐传入 SDK。
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
-   以下示例代码展示了该逻辑的实现过程：
+   将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。示例对无效输入抛出参数错误，SDK 调用结果通过返回值传递：
 
    ```swift
-   func getEncryptionSaltFromServer() -> Data {
-      // 将 Base64 编码的盐转换成 uint8_t
-      return "EncryptionKdfSaltInBase64Strings".data(using: .utf8)!
+   import Foundation
+   import AgoraRtcKit
+
+   enum MediaEncryptionError: Error {
+       case invalidKey
+       case invalidSalt
    }
 
-   // 创建一个 AgoraEncryptionConfig 实例
-   let config = AgoraEncryptionConfig()
-   // 将加密模式设置为 AgoraEncryptionModeAES128GCM2
-   config.encryptionMode = .AES128GCM2
-   // 从服务端获取 Base64 编码的盐
-   config.encryptionKdfSalt = getEncryptionKdfSaltBase64FromServer()
-   // 从服务端获取 String 型的密钥
-   config.encryptionKey = getEncryptionKeyFromServer()
-   let ret = agoraKit.enableEncryption(true, encryptionConfig: config)
-   if ret != 0 {
-      self.showAlert(title: "Error", message: "enableEncryption call failed: \(ret), please check your params")
+   func enableMediaEncryption(
+       engine: AgoraRtcEngineKit,
+       encryptionKey: String,
+       saltBase64: String
+   ) throws -> Int {
+       guard !encryptionKey.isEmpty else {
+           throw MediaEncryptionError.invalidKey
+       }
+       let encoded = saltBase64.trimmingCharacters(in: .whitespacesAndNewlines)
+       guard let salt = Data(base64Encoded: encoded),
+             salt.count == 32,
+             salt.contains(where: { $0 != 0 }) else {
+           throw MediaEncryptionError.invalidSalt
+       }
+
+       let config = AgoraEncryptionConfig()
+       config.encryptionMode = .AES128GCM2
+       config.encryptionKey = encryptionKey
+       config.encryptionKdfSalt = salt
+       // 在加入频道前调用，返回 SDK 的调用结果。
+       return Int(engine.enableEncryption(true, encryptionConfig: config))
+   }
+   ```
+
+   `enableMediaEncryption` 是本示例封装的辅助函数。参数校验失败时会抛出 `MediaEncryptionError`；校验通过后才调用 SDK，并返回 SDK 的结果。返回 `0` 后继续加入频道，返回负数或抛出异常时先处理错误：
+
+   ```swift
+   do {
+       let result = try enableMediaEncryption(
+           engine: engine,
+           encryptionKey: encryptionKey,
+           saltBase64: saltBase64
+       )
+       if result == 0 {
+           // 继续执行项目中已有的加入频道逻辑。
+       } else {
+           print("SDK 加密配置失败，错误码：\(result)")
+       }
+   } catch {
+       print("示例输入校验失败：\(error)")
    }
    ```
 
@@ -347,30 +395,38 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 </Cards>
 
 <a id="othermethods"></a>
-### 通过 CocoaPods 集成加密库
+<a id="通过-cocoapods-集成加密库-1"></a>
 
-根据以下步骤，通过 CocoaPods 集成加密库：
+### 通过 CocoaPods 集成 SDK
 
-1. 安装 CocoaPods。安装指南请参考 [Getting Started with CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started)。
+如已按快速开始完成 SDK 集成，可跳过本节的安装步骤，直接配置媒体流加密。以下以 v4.7.0 Full SDK 为例，该版本无需单独安装或导入 `AgoraRtcCryptoLoader`；示例版本号不表示启用加密必须升级或降级到该版本。
 
-2. 在终端，打开项目路径，运行 `pod init` 命令，在项目文件夹中创建 `Podfile`。
+1. 在终端进入项目根目录。如果项目尚无 `Podfile`，运行 `pod init` 创建该文件。
 
-3. 打开 `Podfile`，删除所有内容后，输入以下内容。注意将 `Your App` 替换为你的 Target 名称，并将 `version` 替换成你需要集成的 SDK 版本。
+2. 在 `Podfile` 顶部添加声网 CocoaPods CDN 源，保留项目已有的源配置。以下示例将公共源放在声网源前面。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
+
+   以下以 v4.7.0 Full SDK 为例。将 `Your App` 替换为你的 Target 名称，并根据[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes/macos)选择需要集成的版本。v4.6.0 及之后版本使用 `ShengwangRtcEngine_macOS`；之前版本的包名和集成方式，详见[实现音视频互动（macOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)。
 
    ```ruby
-   # platform :ios, '9.0'
+   source 'https://cdn.cocoapods.org/'
+   source 'https://download.shengwang.cn/cocoapods/'
+
    target 'Your App' do
-     pod 'AgoraRtcEngine_iOS_Crypto', '~> version
+     pod 'ShengwangRtcEngine_macOS', '4.7.0'
    end
    ```
 
-4. 回到终端，运行 `pod install` 命令，安装声网 SDK。SDK 安装成功后，终端会显示 `Pod installation complete!`，你可以在项目文件夹中看到 `xcworkspace` 文件。
+   `Podfile` 中的平台版本应与工程的 **macOS Deployment Target** 保持一致，且不低于所选 SDK 版本支持的最低版本。
 
-5. 打开 Xcode 中生成的 `xcworkspace` 文件。
+3. 在 `Podfile` 所在目录执行 `pod install --repo-update`，安装 SDK。
+
+4. 安装成功后，通过 Xcode 打开生成的 `.xcworkspace` 文件进行后续操作。
+
+手动集成和 Swift Package Manager 集成步骤，详见[实现音视频互动（macOS）](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)。
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -401,15 +457,15 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 如果你选择除 `"aes-128-gcm2"` 和 `"aes-256-gcm2"` 之外的加密模式，只需设置密钥。为加强安全性，声网建议将加密模式设为 `"aes-128-gcm2"` 或 `"aes-256-gcm2"`，并设置密钥和盐。
 
-参考以下步骤分别生成并设置密钥和盐。
+由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐，再参考以下步骤完成配置。
 
 :::warning[注意]
-同一频道内所有用户必须使用相同的加密模式、密钥和盐值。
+同一频道内所有用户必须使用相同的加密模式、密钥字符串和盐。请为新的通话生成新的一组密钥和盐，并在各参与端加入频道前完成设置。
 :::
 
 ### 生成并设置密钥
 
-1. 参考以下命令在服务端通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+1. 参考以下命令在服务端生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串：
 
     ```shell
     # 随机生成一个密钥
@@ -418,11 +474,11 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
     9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
     ```
 
-2. Web 客户端从服务端获取 Hex 编码的密钥，并在调用 `setEncryptionConfig` 时传入 SDK。
+2. Web 客户端将服务端下发的密钥字符串原样传入 `setEncryptionConfig`。上述命令输出的 Hex 字符串已由 ASCII 字符组成，无需按字节解码；与 Native 端互通时，两端使用同一个字符串。Web SDK 要求密钥为 ASCII 字符串，长度不超过 62 个字符。
 
 ### 生成并设置盐
 
-1. 参考以下命令在服务端通过 OpenSSL 生成 Base64 编码、32 字节的盐。你也可以参考声网在 GitHub 上提供的 [C++ 示例代码](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcChannelEncryptionSaltSample.cpp)在服务端生成 byte array 型的盐，然后转换成 Base64 编码。
+1. 参考以下命令在服务端生成 32 字节随机盐，并使用 Base64 编码传输。命令输出 44 个 Base64 字符，解码后为 32 字节。你也可以参考声网在 GitHub 上提供的 [C++ 示例代码](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcChannelEncryptionSaltSample.cpp)在服务端生成 byte array 型的盐，然后转换成 Base64 编码。
 
    ```shell
    # Generate a random salt (32 bytes) in the Base64 format
@@ -432,47 +488,41 @@ description: "了解实时互动 RTC 在不同平台上的媒体流加密方式�
 
 2. Web 客户端从服务端获取 Base64 编码的盐。
 
-3. Web 客户端将盐从 Base64 转换成 Uint8Array，并在调用 `setEncryptionConfig` 时传入 SDK。
+3. Web 客户端将盐从 Base64 解码为 32 字节的 `Uint8Array`，确认盐不全为 0，然后在调用 `setEncryptionConfig` 时传入 SDK。
 
 ## 示例代码
 
-以下示例代码中的 `client` 是指通过 `AgoraRTC.createClient` 创建的本地客户端对象。
+以下示例代码中的 `client` 是指通过 `AgoraRTC.createClient` 创建的本地客户端对象。将客户端、服务端下发的密钥字符串和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用。
 
 ```javascript
-// 声明一个工具函数，用于将 Base64 转换成 Uint8Array
-function base64ToUint8Array(base64Str: string): Uint8Array {
-  const raw = window.atob(base64Str);
-  const result = new Uint8Array(new ArrayBuffer(raw.length));
-
-  for (let i = 0; i < raw.length; i += 1) {
-    result[i] = raw.charCodeAt(i);
+function base64ToUint8Array(saltBase64) {
+  const encoded = saltBase64.trim();
+  const raw = window.atob(encoded);
+  const salt = Uint8Array.from(raw, (character) => character.charCodeAt(0));
+  if (
+    salt.length !== 32 ||
+    window.btoa(raw) !== encoded ||
+    !salt.some((value) => value !== 0)
+  ) {
+    throw new Error("盐必须是有效的 Base64 编码，解码后为 32 字节且不全为 0");
   }
-
-  return result;
+  return salt;
 }
 
-// 声明一个工具函数，用于将 Hex 转换成 ASCII
-function hex2ascii(hexx) {
-    const hex = hexx.toString();//force conversion
-    let str = '';
-    for (let i = 0; i < hex.length; i += 2)
-        str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
-    return str;
+function enableMediaEncryption(client, encryptionKey, saltBase64) {
+  if (typeof encryptionKey !== "string" || encryptionKey.length === 0 ||
+      encryptionKey.length > 62 || !/^[\x20-\x7e]+$/.test(encryptionKey)) {
+    throw new Error("本示例的密钥必须为 1 至 62 个可打印 ASCII 字符");
+  }
+  const salt = base64ToUint8Array(saltBase64);
+  // 原样传入服务端下发的密钥字符串，与 Native 端保持一致。
+  client.setEncryptionConfig("aes-128-gcm2", encryptionKey, salt);
 }
-
-async function getSecretAndSalt() {
-// 假设 getSecretAndSaltFromServer 返回从服务器拿到的密钥和盐值 ["dba643c8ba6b6dc738df43d9fd624293b4b12d87a60f518253bd10ba98c48453", "X5w9T+50kzxVOnkJKiY/lUk82/bES2kATOt3vBuGEDw="]
-  let [secret, salt] = await getSecretAndSaltFromServer();
-  salt = base64ToUint8Array(salt);
-  secret = hex2ascii(secret);
-  return [secret, salt];
-}
-
-let [secret, salt] = await getSecretAndSalt();
-
-// 设置加密方案为 aes-256-gcm2，并传入 secret 和 salt
-client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 ```
+
+示例辅助函数会在输入校验失败时抛出异常，`setEncryptionConfig` 的参数错误也可能抛出异常；只有配置成功后才继续加入频道。`setEncryptionConfig` 没有成功返回码，调用未抛异常也不表示已验证与远端的加密配置一致。
+
+订阅过程中若触发 [`crypt-error`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_crypt_error)，请核对发送端与接收端的加密模式、密钥字符串和盐。
 
 ## 开发注意事项
 
@@ -502,9 +552,9 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制（hex）字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -513,7 +563,7 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -524,75 +574,72 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 2. 实现客户端逻辑：
 
-   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
+   1. 从服务端获取 `std::string` 型的密钥和 Base64 编码的盐。
 
-   2. 将盐从 Base64 转换成 `uint8_t`。
+   2. 将盐从 Base64 解码为 32 字节的字节数组，并确认盐不全为 0。
 
    3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/cpp-all-platforms/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
    以下示例代码展示了该逻辑的实现过程：
 
-    ```cpp
-    #include <boost/algorithm/string/trim.hpp>
-    #include <boost/archive/iterators/base64_from_binary.hpp>
-    #include <boost/archive/iterators/binary_from_base64.hpp>
-    #include <boost/archive/iterators/transform_width.hpp>
-    #include <boost/range/algorithm/copy.hpp>
+   ```cpp
+   #include <algorithm>
+   #include <array>
+   #include <cstdint>
+   #include <string>
+   #include "IAgoraRtcEngine.h"
 
-    namespace detail {
-    using Base64FromBinary = boost::archive::iterators::base64_from_binary<
-        boost::archive::iterators::transform_width<const char*, 6, 8>>;
+   // 仅解码本指南使用的 32 字节盐：标准 Base64 为 44 个字符，以一个 = 结尾。
+   bool decodeSalt32(const std::string& base64, std::array<std::uint8_t, 32>& salt) {
+       const auto first = base64.find_first_not_of(" \t\r\n");
+       if (first == std::string::npos) return false;
+       const auto last = base64.find_last_not_of(" \t\r\n");
+       const std::string encoded = base64.substr(first, last - first + 1);
+       if (encoded.size() != 44 || encoded.back() != '=') return false;
+       const std::string alphabet =
+           "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+       std::uint32_t accumulator = 0;
+       int bits = 0;
+       std::size_t written = 0;
+       for (std::size_t i = 0; i + 1 < encoded.size(); ++i) {
+           const auto value = alphabet.find(encoded[i]);
+           if (value == std::string::npos) return false;
+           accumulator = (accumulator << 6) | static_cast<std::uint32_t>(value);
+           bits += 6;
+           if (bits >= 8) {
+               bits -= 8;
+               if (written >= salt.size()) return false;
+               salt[written++] = static_cast<std::uint8_t>(accumulator >> bits);
+           }
+       }
+       // 校验最后一个 Base64 字符的填充位，并拒绝全零盐。
+       return written == salt.size() && (accumulator & 3u) == 0 &&
+           std::any_of(salt.begin(), salt.end(), [](std::uint8_t value) { return value != 0; });
+   }
 
-    using BinaryFromBase64 = boost::archive::iterators::transform_width<
-        boost::archive::iterators::binary_from_base64<std::string::const_iterator>,
-        8, 6>;
-    }
+   // engine 已初始化；密钥和 Base64 盐由业务服务端下发。
+   int enableMediaEncryption(agora::rtc::IRtcEngine* engine,
+                             const std::string& encryptionKey,
+                             const std::string& saltBase64) {
+       std::array<std::uint8_t, 32> salt{};
+       if (!engine || encryptionKey.empty() || !decodeSalt32(saltBase64, salt)) {
+           return -2; // 示例输入参数无效，不调用 SDK。
+       }
+       agora::rtc::EncryptionConfig config;
+       config.encryptionMode = agora::rtc::AES_128_GCM2;
+       config.encryptionKey = encryptionKey.c_str();
+       std::copy(salt.begin(), salt.end(), config.encryptionKdfSalt);
+       // 在加入频道前调用。
+       return engine->enableEncryption(true, config);
+   }
+   ```
 
-    void decodeBase64(const std::string& encoded, std::vector<uint8_t>& out) {
-        auto unpadded = encoded;
-
-        const auto num_padded = std::count(begin(encoded), end(encoded), '=');
-        std::replace(begin(unpadded), end(unpadded), '=', 'A');  // A_64 == \0
-
-        std::string decoded{
-            detail::BinaryFromBase64{begin(unpadded)},
-            detail::BinaryFromBase64{begin(unpadded) + unpadded.length()}};
-
-        decoded.erase(end(decoded) - num_padded, end(decoded));
-        std::copy(begin(decoded), end(decoded), out.begin());
-    }
-    // 请在调用 initialize 初始化 rtcEngine 后再调用该方法
-    int enableEncryption() {
-        std::string secret;
-        std::string kdfSaltBase64;
-        std::vector<uint8_t> kdfSalt;
-        for (int i = 0; i < 32; ++i) {
-            kdfSalt.push_back(0);
-        }
-        if (!getSecretAndSaltFromSever(secret, kdfSaltBase64)) return -1;
-        if (rtcEngine && decodeBase64(kdfSaltBase64, kdfSalt)) {
-            // 创建一个 EncryptionConfig 实例
-            agora::rtc::EncryptionConfig config;
-            // 将加密模式设置为 AES_128_GCM2
-            config.encryptionMode = AES_128_GCM2;
-            // 设置密钥
-            config.encryptionKey = secret.c_str();
-            // 设置盐
-            memcpy(config.encryptionKdfSalt, kdfSalt.data(),
-                sizeof(config.encryptionKdfSalt));
-            // 开启内置加密
-            return rtcEngine->enableEncryption(true, config);
-        }
-        return -1;
-    }
-    ```
-
-   上述示例代码中使用到了第三方库 Boost，你可以前往 [boostorg](https://archives.boost.io/release/) 官网下载。
+   示例中的 `decodeSalt32` 仅用于解码本指南使用的 32 字节盐，不需要额外安装 Base64 解码库。
 
 ## 参考信息
 
@@ -607,7 +654,7 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -619,7 +666,7 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 ## 技术原理
 
-下图描述了启用媒体流加密后的数据传输流程。声网推荐使用 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并设置密钥和盐。
+下图描述了启用媒体流加密后的数据传输流程。声网推荐使用 `Aes128Gcm2` 或 `Aes256Gcm2` 加密模式，并设置密钥和盐。
 
 ![加密传输流程](https://web-cdn.agora.io/docs-portal/img/rtc/encryption.png)
 
@@ -627,13 +674,19 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 在进行操作之前，请确保你已经在项目中实现了基本的实时音视频功能。详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+示例使用 `base64-js` 解码盐。在项目目录中安装依赖：
+
+```bash
+npm install base64-js
+```
+
 ## 实现方法
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -642,7 +695,7 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -653,43 +706,55 @@ client.setEncryptionConfig("aes-256-gcm2", secret, salt);
 
 2. 实现客户端逻辑：
 
-   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
+   1. 从服务端获取 `string` 型的密钥和 Base64 编码的盐。
 
-   2. 将盐从 Base64 转换成 `uint8_t`。
+   2. 将盐从 Base64 解码，并转换为 32 字节的 `number[]`，确认盐不全为 0。
 
-   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/electron/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
+   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/electron/network#api_irtcengine_enableencryption) 设置 `Aes128Gcm2` 或 `Aes256Gcm2` 加密模式，并将密钥和盐传入 SDK。
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
-以下示例代码展示了该逻辑的实现过程：
+以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用：
 
 ```typescript
-// 开启内置加密
-enableEncryption = () => {
-  // 内置加密模式为 Aes128Xts
-  const encryptionMode = EncryptionMode.Aes128Xts;
-  // 内置加密密钥
-  const encryptionKey = '';
-  // 盐
-  const encryptionKdfSalt = new Array(32).fill(1, 0, 32);
+import { EncryptionMode, IRtcEngine } from "agora-electron-sdk";
+import { fromByteArray, toByteArray } from "base64-js";
+
+function enableMediaEncryption(
+  rtcEngine: IRtcEngine,
+  encryptionKey: string,
+  saltBase64: string
+): number {
   if (!encryptionKey) {
-    this.error("encryptionKey is invalid");
-    return;
+    throw new Error("密钥不能为空");
   }
-  rtcEngine.enableEncryption(true, {
-    encryptionMode,
+  const encoded = saltBase64.trim();
+  const salt = toByteArray(encoded);
+  if (
+    salt.length !== 32 ||
+    fromByteArray(salt) !== encoded ||
+    !salt.some((value) => value !== 0)
+  ) {
+    throw new Error("盐必须是有效的 Base64 编码，解码后为 32 字节且不全为 0");
+  }
+
+  // SDK 的盐类型是 number[]，不要直接传入 Uint8Array。
+  const encryptionKdfSalt = Array.from(salt);
+  return rtcEngine.enableEncryption(true, {
+    encryptionMode: EncryptionMode.Aes128Gcm2,
     encryptionKey,
     encryptionKdfSalt,
   });
-};
+}
 
-// 关闭内置加密
-disableEncryption = () => {
-  rtcEngine.enableEncryption(false, {});
-};
+function disableMediaEncryption(rtcEngine: IRtcEngine): number {
+  return rtcEngine.enableEncryption(false, {
+    encryptionMode: EncryptionMode.Aes128Gcm2,
+  });
+}
 ```
 
 ## 参考信息
@@ -699,13 +764,13 @@ disableEncryption = () => {
 声网提供了开源的媒体流加密示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">Encryption</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/tree/main/example/src/renderer/examples/advanced/Encryption/Encryption.tsx" />
+  <Card title={<RepositoryCardTitle provider="gitee">Encryption</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/advanced/Encryption/Encryption.tsx" />
   <Card title={<RepositoryCardTitle provider="github">Encryption</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/advanced/Encryption/Encryption.tsx" />
 </Cards>
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
@@ -729,9 +794,9 @@ disableEncryption = () => {
 
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -740,7 +805,7 @@ disableEncryption = () => {
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -751,36 +816,57 @@ disableEncryption = () => {
 
 2. 实现客户端逻辑：
 
-   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
+   1. 从服务端获取 `string` 型的密钥和 Base64 编码的盐。
 
-   2. 将盐从 Base64 转换成 `uint8_t`。
+   2. 将盐从 Base64 解码为 32 字节的 `byte[]`，并确认盐不全为 0。
 
    3. 加入频道前，调用 [`EnableEncryption`](/zh-CN/api-reference/rtc/unity/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
 
    :::warning[注意]
    - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-   - 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+   - 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
    :::
 
-   以下示例代码展示了该逻辑的实现过程：
+   以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `MediaEncryption.EnableMediaEncryption`，并在加入频道前调用：
 
-    ```csharp
-    // 从服务器传输得到的密钥
-    string secret;
-    //从服务传输得到的 32 位的盐
-    byte[] kdfSal;
-    // 设置加密模式
-    ENCRYPTION_MODE EncrytionMode = ENCRYPTION_MODE.AES_128_GCM2;
-    var config = new EncryptionConfig
-    {
-        encryptionMode = EncrytionMode,
-        encryptionKey = secret,
-        encryptionKdfSalt = kdfSal
-    };
-    // 开启加密。请在初始化引擎后再调用该方法
-    var nRet= RtcEngine.EnableEncryption(true, config);
-    Debug.Log("EnableEncryption: " + nRet);
-    ```
+   ```csharp
+   using System;
+   using Agora.Rtc;
+
+   public static class MediaEncryption
+   {
+       // rtcEngine 已初始化；密钥和 Base64 盐由业务服务端下发。
+       public static int EnableMediaEncryption(
+           IRtcEngine rtcEngine, string encryptionKey, string saltBase64)
+       {
+           if (rtcEngine == null)
+               throw new ArgumentNullException(nameof(rtcEngine));
+           if (string.IsNullOrEmpty(encryptionKey))
+               throw new ArgumentException("密钥不能为空", nameof(encryptionKey));
+
+           byte[] salt = Convert.FromBase64String(saltBase64);
+           if (salt.Length != 32 || !Array.Exists(salt, value => value != 0))
+               throw new ArgumentException("盐必须为 32 字节且不全为 0", nameof(saltBase64));
+
+           var config = new EncryptionConfig
+           {
+               encryptionMode = ENCRYPTION_MODE.AES_128_GCM2,
+               encryptionKey = encryptionKey,
+               encryptionKdfSalt = salt
+           };
+           // 在加入频道前调用，返回 SDK 的调用结果。
+           return rtcEngine.EnableEncryption(true, config);
+       }
+
+       public static int DisableMediaEncryption(IRtcEngine rtcEngine)
+       {
+           return rtcEngine.EnableEncryption(false, new EncryptionConfig
+           {
+               encryptionMode = ENCRYPTION_MODE.AES_128_GCM2
+           });
+       }
+   }
+   ```
 
 ## 参考信息
 
@@ -795,11 +881,127 @@ disableEncryption = () => {
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="react-native">
+
+媒体流加密是指通过由 App 开发者控制的唯一的密钥和[盐](https://en.wikipedia.org/wiki/Salt_(cryptography))为 App 中的音视频流加密。声网提供媒体流加密功能以确保传输过程中数据的保密性，建议你根据实际的业务场景合理应用。
+
+本文介绍如何在你的 App 中添加声网内置媒体流加密。
+
+## 技术原理
+
+下图描述了启用媒体流加密后的数据传输流程。声网推荐使用 `Aes128Gcm2` 或 `Aes256Gcm2` 加密模式，并设置密钥和盐。
+
+![加密传输流程](https://web-cdn.agora.io/docs-portal/img/rtc/encryption.png)
+
+## 前提条件
+
+在进行操作之前，请确保你已经在项目中实现了基本的实时音视频功能。详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+
+示例使用 `base64-js` 解码盐。在项目目录中安装依赖：
+
+```bash
+npm install base64-js
+```
+
+## 实现方法
+
+参考如下步骤，为你的 App 添加内置媒体流加密功能：
+
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
+
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
+
+      ```shell
+      # 随机生成一个密钥
+      openssl rand -hex 16
+      # 示例输出
+      9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
+      ```
+
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
+
+      ```shell
+      # 随机生成一个 Base64 编码、32 字节的盐
+      openssl rand -base64 32
+      # 示例输出
+      X5w9T+50kzxVOnkJKiY/lUk82/bES2kATOt3vBuGEDw=
+      ```
+
+2. 实现客户端逻辑：
+
+   1. 从服务端获取 `string` 型的密钥和 Base64 编码的盐。
+
+   2. 将盐从 Base64 解码，并转换为 32 字节的 `number[]`，确认盐不全为 0。
+
+   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/react-native/network#api_irtcengine_enableencryption) 设置 `Aes128Gcm2` 或 `Aes256Gcm2` 加密模式，并将密钥和盐传入 SDK。
+
+:::warning[注意]
+- 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
+:::
+
+以下示例代码展示了该逻辑的实现过程。将已初始化的引擎、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用：
+
+```typescript
+import { EncryptionMode, IRtcEngine } from "react-native-agora";
+import { fromByteArray, toByteArray } from "base64-js";
+
+function enableMediaEncryption(
+  rtcEngine: IRtcEngine,
+  encryptionKey: string,
+  saltBase64: string
+): number {
+  if (!encryptionKey) {
+    throw new Error("密钥不能为空");
+  }
+  const encoded = saltBase64.trim();
+  const salt = toByteArray(encoded);
+  if (
+    salt.length !== 32 ||
+    fromByteArray(salt) !== encoded ||
+    !salt.some((value) => value !== 0)
+  ) {
+    throw new Error("盐必须是有效的 Base64 编码，解码后为 32 字节且不全为 0");
+  }
+
+  // SDK 的盐类型是 number[]，不要直接传入 Uint8Array。
+  const encryptionKdfSalt = Array.from(salt);
+  return rtcEngine.enableEncryption(true, {
+    encryptionMode: EncryptionMode.Aes128Gcm2,
+    encryptionKey,
+    encryptionKdfSalt,
+  });
+}
+
+function disableMediaEncryption(rtcEngine: IRtcEngine): number {
+  return rtcEngine.enableEncryption(false, {
+    encryptionMode: EncryptionMode.Aes128Gcm2,
+  });
+}
+```
+
+## 参考信息
+
+### 示例项目
+
+声网提供了开源的媒体流加密示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">Encryption</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/blob/main/example/src/examples/advanced/Encryption/Encryption.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">Encryption</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/examples/legacy/src/examples/advanced/Encryption/Encryption.tsx" />
+</Cards>
+
+### 注意事项
+
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
 
 媒体流加密是指通过由 App 开发者控制的唯一的密钥和[盐](https://en.wikipedia.org/wiki/Salt_(cryptography))为 App 中的音视频流加密。声网提供媒体流加密功能以确保传输过程中数据的保密性，建议你根据实际的业务场景合理应用。
 
@@ -817,11 +1019,13 @@ disableEncryption = () => {
 
 ## 实现方法
 
+<a id="单连接场景"></a>
+
 参考如下步骤，为你的 App 添加内置媒体流加密功能：
 
-1. 在你的服务端生成一个密钥和盐。
+1. 由业务服务端为同一次通话生成并向各参与端下发同一组密钥和盐。
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成一个 16 字节的随机值，并以 16 进制 (hex) 字符串形式输出，作为密钥使用：
+   - 在你的服务端，参考以下命令生成 16 字节随机数，并将输出的 32 个 Hex 字符作为密钥字符串。客户端直接使用该字符串，无需将其解码为原始字节：
 
       ```shell
       # 随机生成一个密钥
@@ -830,7 +1034,7 @@ disableEncryption = () => {
       9f3c7a1e5b8d4c2a6e0f91b7d4a2c8e5
       ```
 
-   - 在你的服务端，参考以下命令，通过 OpenSSL 随机生成 Base64 编码、32 字节的盐：
+   - 在你的服务端生成 32 字节随机盐，并使用 Base64 编码传输。以下命令输出 44 个 Base64 字符；客户端解码后得到 32 字节盐，再传入 SDK：
 
       ```shell
       # 随机生成一个 Base64 编码、32 字节的盐
@@ -841,44 +1045,69 @@ disableEncryption = () => {
 
 2. 实现客户端逻辑：
 
-   1. 从服务端获取 `String` 型的密钥和 Base64 编码的盐。
+   1. 从服务端获取 `string` 型的密钥和 Base64 编码的盐。
 
-   2. 将盐从 Base64 转换成 `uint8_t`。
+   2. 将盐从 Base64 解码为 `Uint8Array`，再通过其 `buffer` 属性获取 `ArrayBuffer`，用于设置 `encryptionKdfSalt`。
 
-   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/react-native/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
+   3. 加入频道前，调用 [`enableEncryption`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengine_enableencryption) 设置 `AES_128_GCM2` 或 `AES_256_GCM2` 加密模式，并将密钥和盐传入 SDK。
 
 :::warning[注意]
 - 同一频道内所有用户必须使用相同的加密模式、密钥和盐。否则，可能会出现黑屏或音频丢失等未定义行为。
-- 为确保安全性，声网建议在每次启用媒体流加密前使用新的密钥和盐。
+- 为确保安全性，声网建议为每次新的通话生成新的一组密钥和盐。同一次通话的各参与端使用同一组配置，并在加入频道前完成设置。
 :::
 
 以下示例代码展示了该逻辑的实现过程：
 
-```typescript
-// 开启内置加密
-enableEncryption = () => {
-  // 内置加密模式为 Aes128Xts
-  const encryptionMode = EncryptionMode.Aes128Xts;
-  // 内置加密密钥
-  const encryptionKey = '';
-  // 盐
-  const encryptionKdfSalt = new Array(32).fill(1, 0, 32);
-  if (!encryptionKey) {
-    this.error("encryptionKey is invalid");
-    return;
-  }
-  rtcEngine.enableEncryption(true, {
-    encryptionMode,
-    encryptionKey,
-    encryptionKdfSalt,
-  });
-};
+将已初始化的 `RtcEngine` 实例、服务端下发的密钥和 Base64 编码的盐传入 `enableMediaEncryption`，并在加入频道前调用该函数。
 
-// 关闭内置加密
-disableEncryption = () => {
-  rtcEngine.enableEncryption(false, {});
-};
+```arkts
+import util from "@ohos.util";
+import { EncryptionConfig, EncryptionMode, RtcEngine } from "@shengwang/rtc-full";
+
+function enableMediaEncryption(
+    rtcEngine: RtcEngine,
+    encryptionKey: string,
+    encryptionKdfSaltBase64: string
+): number {
+    // 将服务端下发的 Base64 编码的盐解码为 Uint8Array
+    if (!encryptionKey) {
+        throw new Error("密钥不能为空");
+    }
+    const base64Helper = new util.Base64Helper();
+    const encryptionKdfSalt = base64Helper.decodeSync(encryptionKdfSaltBase64.trim());
+    if (encryptionKdfSalt.length !== 32 ||
+        !encryptionKdfSalt.some((value: number) => value !== 0)) {
+        throw new Error("盐必须为 32 字节且不全为 0");
+    }
+
+    const encryptionConfig = new EncryptionConfig();
+    encryptionConfig.encryptionMode = EncryptionMode.AES_128_GCM2;
+    encryptionConfig.encryptionKey = encryptionKey;
+    // encryptionKdfSalt 为 32 字节的 Uint8Array，其 buffer 为 ArrayBuffer
+    encryptionConfig.encryptionKdfSalt = encryptionKdfSalt.buffer as ArrayBuffer;
+
+    return rtcEngine.enableEncryption(true, encryptionConfig);
+}
 ```
+
+`enableMediaEncryption` 是本示例封装的辅助函数。输入校验或 Base64 解码失败时会抛出异常，此时尚未调用 SDK；校验通过后，该函数返回 SDK `enableEncryption` 的调用结果：`0` 表示成功，负数表示失败。请在业务代码中捕获异常并检查返回值，仅在配置成功后继续加入频道。
+
+关闭加密时，将 `enabled` 设置为 `false`。用户离开频道后，SDK 会自动关闭加密；再次加入前需要重新调用 `enableEncryption`。
+
+使用上述 API 时，还需注意：
+
+- 如需启用媒体流加密，请在加入频道前调用 `enableEncryption`。
+- `AES_128_GCM2` 和 `AES_256_GCM2` 需要设置有效的 32 字节盐，盐不能全部为 0。
+- 开启内置加密后，不能使用旁路推流功能。
+- 直接调用 SDK 时，密钥为空或加密参数无效会返回错误码；本示例会先校验密钥和盐。请分别处理示例校验异常和 SDK 返回码。
+
+<a id="api-参考"></a>
+
+相关 API：[`enableEncryption`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengine_enableencryption)、[`EncryptionConfig`](/zh-CN/api-reference/rtc/harmonyos/class-encryptionconfig)、[`EncryptionMode`](/zh-CN/api-reference/rtc/harmonyos/enum-encryptionmode)。
+
+<a id="多连接场景"></a>
+
+多连接场景下，如需针对指定的 `RtcConnection` 单独配置媒体流加密，请参考 [`enableEncryptionEx`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengineex_enableencryptionex) 的参数和调用时机。
 
 ## 参考信息
 
@@ -887,102 +1116,12 @@ disableEncryption = () => {
 声网提供了开源的媒体流加密示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">Encryption</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/tree/main/example/src/examples/advanced/Encryption/Encryption.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">Encryption</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/examples/legacy/src/examples/advanced/Encryption/Encryption.tsx" />
+  <Card title={<RepositoryCardTitle provider="gitee">ChannelEncryption</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/blob/main/HarmonyOS/APIExample/entry/src/main/ets/pages/advance/ChannelEncryption.ets" />
+  <Card title={<RepositoryCardTitle provider="github">ChannelEncryption</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/blob/main/HarmonyOS/APIExample/entry/src/main/ets/pages/advance/ChannelEncryption.ets" />
 </Cards>
 
 ### 注意事项
 
-如需与 Web 平台的音视频 SDK 互通，你还需要将本文提到的 `String` 型密钥从 Hex 编码格式转换成 ASCII 编码格式。
-
-</PlatformStructured>
-
-<PlatformStructured platform="harmonyos">
-
-媒体流加密可以使用由你的服务端生成并管理的密钥和盐保护音视频流。本文介绍如何在 HarmonyOS 项目中启用单连接和多连接的内置加密。
-
-## 技术原理
-
-同一频道内的用户必须使用相同的加密模式和密钥，否则可能出现黑屏、无声或其他未定义行为。建议使用 `AES_128_GCM2` 或 `AES_256_GCM2`，并为每次启用加密生成新的密钥和盐。
-
-## 前提条件
-
-在进行操作之前，请确保你的项目已经实现基本的实时音视频功能，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
-
-在服务端生成密钥和盐，并通过安全的业务接口下发给客户端：
-
-- `encryptionKey` 为字符串类型。
-- `encryptionKdfSalt` 为 32 字节的 `ArrayBuffer`。
-- 不要在客户端代码中硬编码生产环境的密钥和盐。
-
-## 单连接场景
-
-在加入频道前创建 `EncryptionConfig`，设置加密模式、密钥和盐，然后调用 `enableEncryption`：
-
-```typescript
-import { EncryptionConfig, EncryptionMode } from "AgoraRtcSdk";
-
-const encryptionKey = "your-key-from-server";
-// 示例仅用于展示类型。生产环境应替换为服务端下发的 32 字节盐。
-const encryptionKdfSalt = new Uint8Array(32).fill(1).buffer;
-
-const encryptionConfig = new EncryptionConfig();
-encryptionConfig.encryptionMode = EncryptionMode.AES_128_GCM2;
-encryptionConfig.encryptionKey = encryptionKey;
-encryptionConfig.encryptionKdfSalt = encryptionKdfSalt;
-
-// 在加入频道前调用
-const result = this.rtcEngine?.enableEncryption(true, encryptionConfig);
-if (result !== undefined && result !== 0) {
-    Logger.error(TAG, `enableEncryption failed: ${result}`);
-}
-```
-
-关闭加密时，将 `enabled` 设置为 `false`。用户离开频道后，SDK 会自动关闭该频道的加密；再次加入前需要重新调用 `enableEncryption`。
-
-## 多连接场景
-
-如果同一个 `RtcEngine` 实例通过多个 `RtcConnection` 加入频道，需要针对每个连接调用 `enableEncryptionEx`，并传入对应的 `RtcConnection`：
-
-```typescript
-import { EncryptionConfig, EncryptionMode, RtcConnection } from "AgoraRtcSdk";
-
-const connection = new RtcConnection("your-channel", 0);
-const encryptionConfig = new EncryptionConfig();
-encryptionConfig.encryptionMode = EncryptionMode.AES_128_GCM2;
-encryptionConfig.encryptionKey = "your-key-from-server";
-// 生产环境应替换为该连接对应的服务端下发盐。
-encryptionConfig.encryptionKdfSalt = new Uint8Array(32).fill(1).buffer;
-
-// 在该连接加入频道前调用
-const result = this.rtcEngine?.enableEncryptionEx(
-    true,
-    encryptionConfig,
-    connection
-);
-if (result !== undefined && result !== 0) {
-    Logger.error(TAG, `enableEncryptionEx failed: ${result}`);
-}
-```
-
-`enableEncryptionEx` 的加密配置作用于传入的连接。多个连接不能依赖一个全局配置；你需要为每个连接明确配置，并确保同一频道内的所有用户使用一致的加密模式和密钥。
-
-## 注意事项
-
-- 必须在加入频道前调用 `enableEncryption` 或 `enableEncryptionEx`。
-- `AES_128_GCM2` 和 `AES_256_GCM2` 需要设置有效的 32 字节盐，盐不能全部为 0。
-- 开启内置加密后，不能使用旁路推流功能。
-- 如果密钥为空或加密参数无效，SDK 会返回错误码。请检查服务端下发的数据和 `EncryptionConfig` 字段。
-- 需要关闭加密时，使用与开启时相同的连接粒度调用对应方法。
-
-## 参考信息
-
-### API 参考
-
-- [`enableEncryption`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengine_enableencryption)
-- [`enableEncryptionEx`](/zh-CN/api-reference/rtc/harmonyos/network#api_irtcengineex_enableencryptionex)
-- [`EncryptionConfig`](/zh-CN/api-reference/rtc/harmonyos/class-encryptionconfig)
-- [`EncryptionMode`](/zh-CN/api-reference/rtc/harmonyos/enum-encryptionmode)
-- [`RtcConnection`](/zh-CN/api-reference/rtc/harmonyos/class-rtcconnection)
+本文命令输出的 Hex 密钥本身就是 ASCII 字符串。与 Web 平台互通时，各端原样使用服务端下发的同一个密钥字符串，并使用相同的加密模式和 Base64 解码后的 32 字节盐。Web 端的配置方式，详见 [Web 平台示例](/zh-CN/realtime-media/rtc/build/advanced-channel/channel-encryption/web#示例代码)。
 
 </PlatformStructured>

@@ -189,6 +189,23 @@ export function createDocsMeasurement(options: Options) {
   return {
     current,
     searchIsCurrent,
+    demoCardClicked({
+      resourceId,
+      rank,
+      external,
+    }: {
+      resourceId: string;
+      rank: number;
+      external: boolean;
+    }) {
+      send('docs_demo_card_clicked', current(), {
+        resource_type: 'demo',
+        resource_id: resourceId,
+        result_rank: rank,
+        target_kind: external ? 'external' : 'internal',
+        surface: 'demo_gallery',
+      });
+    },
     peek: () => journey,
     touch() {
       if (journey && options.now() - journey.active < idleMs) {
