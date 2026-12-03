@@ -241,7 +241,6 @@ agent := agentkit.NewAgent(client,
 | `WithTurnDetectionConfig(td)` | `*TurnDetectionConfig` | 级联流程的 turn detection 配置。使用 `Config.StartOfSpeech` 和 `Config.EndOfSpeech` 配置 SOS/EOS 检测；打断行为使用 interruption 配置 |
 | `WithInterruptionConfig(interruption)` | `*InterruptionConfig` | 使用顶层 `interruption` 对象进行统一打断控制 |
 | `WithGreetingConfigs(configs)` | `*LlmGreetingConfigs` | 设置 `llm.greeting_configs`，包括 v2.7 的 `interruptable` |
-| `WithSalConfig(sal)` | `*SalConfig` | 语音分析配置 |
 | `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | 高级特性开关，例如 `EnableAivad` |
 | `WithTools(enabled)` | `bool` | 启用或关闭 MCP 和自定义工具调用 |
 | `WithParameters(params)` | `*SessionParams` | 附加会话参数 |
@@ -306,7 +305,6 @@ func (a *Agent) WithTurnDetection(td *TurnDetectionConfig) *Agent
 | `WithInstructions(instructions)` | `string` | 覆盖 LLM 系统提示词 |
 | `WithGreeting(greeting)` | `string` | 覆盖问候语 |
 | `WithName(name)` | `string` | 覆盖智能体名称 |
-| `WithSal(sal)` | `*SalConfig` | 设置 SAL 配置 |
 | `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | 设置高级特性 |
 | `WithTools(enabled)` | `bool` | 启用或关闭 MCP 和自定义工具调用 |
 | `WithParameters(params)` | `*SessionParams` | 设置会话参数 |
@@ -383,7 +381,6 @@ type ToPropertiesOptions struct {
 | `TurnDetection()` | `*TurnDetectionConfig` | Turn detection 配置 |
 | `Interruption()` | `*InterruptionConfig` | 打断配置 |
 | `GreetingConfigs()` | `*LlmGreetingConfigs` | 问候语播放配置 |
-| `Sal()` | `*SalConfig` | SAL 配置 |
 | `AdvancedFeatures()` | `*AdvancedFeatures` | 高级特性 |
 | `Parameters()` | `*SessionParams` | 会话参数 |
 | `Geofence()` | `*GeofenceConfig` | Geofence 配置 |
@@ -1328,7 +1325,6 @@ option.AreaCN // Chinese Mainland (east + north)
 | 别名 | 底层类型 |
 |---|---|
 | `TurnDetectionConfig` | `Agora.StartAgentsRequestPropertiesTurnDetection` |
-| `SalConfig` | `Agora.StartAgentsRequestPropertiesSal` |
 | `AdvancedFeatures` | `Agora.StartAgentsRequestPropertiesAdvancedFeatures` |
 | `SessionParams` | `Agora.StartAgentsRequestPropertiesParameters` |
 | `GeofenceConfig` | `Agora.StartAgentsRequestPropertiesGeofence` |

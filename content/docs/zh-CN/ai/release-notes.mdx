@@ -834,10 +834,6 @@ v2.13 起，显式指定第三方 ASR vendor 但未配置 `properties.asr.params
 
 该版本为 [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)接口新增 `parameters.farewell_config` 字段，用于设置智能体优雅退出功能。开启后，调用 [POST 停止对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/leave)接口让智能体退出频道时，会确保智能体处于静默状态后再离开频道。
 
-#### 有感声纹识别 (Beta)
-
-该版本为选择性注意力锁定功能新增有感声纹识别模式，你可以在开始与智能体互动前，注册并上传最多 1 个声纹，后续互动期间，智能体将通过声纹识别用户身份，并抑制其他背景人声和环境噪音，确保对话专注度。如需体验有感声纹识别功能，请[联系技术支持](https://ticket.shengwang.cn)。
-
 #### 关键词打断模式
 
 该版本为 [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)接口的 `turn_detection.interrupt_mode` 字段新增 `"keyword"` 选项，用于将智能体打断模式为关键词打断模式，你可以在 `turn_detection.interrupt_keywords` 字段中设置打断关键词。启用后，智能体听到列表中的关键词后会打断智能体当前行为。
@@ -898,10 +894,6 @@ v2.13 起，显式指定第三方 ASR vendor 但未配置 `properties.asr.params
 :::warning[注意]
 开启数字人功能将产生 RTC 视频通话费用，详见 [RTC 计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy)。
 :::
-
-#### 无感声纹识别
-
-选择性注意力锁定新增无感声纹识别功能，该功能赋予 AI 精准识别用户声纹特征的能力，有效区分不同说话者。用户只需在对话初期大声、清晰地说话，即可提升 AI 对声音的锁定效果。无感声纹识别不仅可以智能屏蔽 95% 的环境人声、噪声，对 AI 对话更准确、高效，同时也适用于多人与 AI 对话的场景，实现更加多元化的对话式 AI 响应与服务。如需体验选择性注意力锁定功能，请[联系技术支持](https://ticket.shengwang.cn)。
 
 #### 发送图片消息（Beta）
 
