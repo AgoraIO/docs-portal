@@ -152,7 +152,7 @@ describe('SearchResultList', () => {
         const quick = await createCnDocsSearchClient({ platform }).search(
           query,
         );
-        render(
+        const { container } = render(
           <SearchResultList
             groups={groups}
             query={query}
@@ -165,6 +165,16 @@ describe('SearchResultList', () => {
           'href',
           quick[0].url,
         );
+        const matches = container.querySelector('details');
+        if (platform) {
+          expect(matches).not.toBeInTheDocument();
+        } else {
+          expect(matches).toHaveTextContent('另 1 个命中章节');
+          expect(matches?.querySelector('a')).toHaveAttribute(
+            'href',
+            `${canonical}/cpp#initialize`,
+          );
+        }
       } finally {
         fetchMock.mockRestore();
       }

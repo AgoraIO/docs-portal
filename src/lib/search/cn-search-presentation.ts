@@ -67,7 +67,10 @@ export function getCnSearchResultEntries(
         ) + 1,
       otherSections: api
         ? []
-        : group.sections.filter((section) => section.id !== hit.id),
+        : group.sections.filter(
+            // A synthesized entrance keeps the source hit's ID but links to a different URL.
+            (section) => section.id !== hit.id || section.url !== hit.url,
+          ),
     }));
   });
   const rank = (entry: CnSearchResultEntry) =>
