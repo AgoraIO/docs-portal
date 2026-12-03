@@ -47,6 +47,22 @@ export function deriveInstallCommand(
       }
       return null;
     }
+    case 'download.agora.io': {
+      // Agora Maven repository: /maven/<group path>/<artifact>/<version>/<file>
+      if (segments[0] === 'maven' && segments.length >= 5) {
+        const groupEnd = segments.length - 3;
+        const group = segments.slice(1, groupEnd).join('.');
+        const artifact = segments[groupEnd];
+        const mavenVersion = segments[groupEnd + 1];
+        if (group && segments[groupEnd + 2].startsWith(`${artifact}-`)) {
+          return {
+            tool: 'Gradle',
+            command: `implementation '${group}:${artifact}:${mavenVersion}'`,
+          };
+        }
+      }
+      return null;
+    }
     case 'pub.dev': {
       // /packages/<name>[/versions/<version>]
       if (segments[0] === 'packages' && segments[1]) {

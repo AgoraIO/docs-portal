@@ -143,7 +143,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_VOICE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/voice-sdk/4.7.1/aar',
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.1/voice-sdk-4.7.1.pom',
           },
           {
             id: '4.7.0-voice-sdk-android',
@@ -151,7 +151,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_VOICE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/voice-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.0/voice-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-voice-sdk-android',
@@ -350,7 +350,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/full-sdk/4.7.1/aar',
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.1/full-sdk-4.7.1.pom',
           },
           {
             id: '4.7.1-video-sdk-android-lite',
@@ -358,7 +358,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_LITE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/lite-sdk/4.7.1/aar',
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.1/lite-sdk-4.7.1.pom',
           },
           {
             id: '4.7.0-video-sdk-android',
@@ -366,7 +366,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_FULL.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/full-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.0/full-sdk-4.7.0.pom',
           },
           {
             id: '4.7.0-video-sdk-android-lite',
@@ -374,7 +374,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_LITE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/lite-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.0/lite-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-video-sdk-android',
