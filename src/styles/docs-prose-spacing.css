@@ -1,4 +1,8 @@
 /* Basic prose rhythm. Component frames keep their own padding and spacing. */
+:root {
+  --docs-space-paragraph: 0.5rem;
+}
+
 article:not([data-docs-home]) > .prose[data-static-docs-body] {
   padding-block-start: 0.5rem;
 }
@@ -18,13 +22,13 @@ article:not([data-docs-home]) > .prose[data-static-docs-body] {
   > :where(p:not(.not-prose)):has(+ p:not(.not-prose)):not(
     :has([data-docs-image], + p [data-docs-image])
   ) {
-  margin-block-end: 1rem;
+  margin-block-end: var(--docs-space-paragraph);
 }
 
 .docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
   > :where(p:not(.not-prose):not(:has([data-docs-image])))
   + :where(p:not(.not-prose):not(:has([data-docs-image]))) {
-  margin-block-start: 1rem;
+  margin-block-start: var(--docs-space-paragraph);
 }
 
 .docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
@@ -110,7 +114,7 @@ article:not([data-docs-home]) > .prose[data-static-docs-body] {
 .docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
   > :is(a, span)[data-docs-prose-gap="paragraph"]
   + p:not(:where(.not-prose)) {
-  margin-block-start: 1rem;
+  margin-block-start: var(--docs-space-paragraph);
 }
 
 .docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))

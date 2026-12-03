@@ -20,7 +20,7 @@ describe('composition spacing production-registry fixture', () => {
         locale,
       );
       const cases = rendered.container.querySelectorAll('[data-spacing-case]');
-      expect(cases).toHaveLength(41);
+      expect(cases).toHaveLength(43);
       const node = (id: string) => {
         const element = rendered.container.querySelector(
           `[data-spacing-case="${id}"]`,
@@ -29,6 +29,14 @@ describe('composition spacing production-registry fixture', () => {
         return element;
       };
       expect(node('prose-pairs').querySelectorAll('p')).toHaveLength(3);
+      for (const id of [
+        'anchored-prose-paragraphs',
+        'anchored-list-paragraphs',
+      ]) {
+        expect(
+          node(id).querySelectorAll('[data-docs-prose-gap="paragraph"]'),
+        ).toHaveLength(2);
+      }
       expect(
         node('section-rhythm').querySelectorAll('h2, h3, h4'),
       ).toHaveLength(3);
