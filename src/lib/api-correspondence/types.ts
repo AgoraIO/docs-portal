@@ -39,6 +39,8 @@ export type ApiScope = {
   overview: string;
 };
 export type ApiPageContext = {
+  hasReviewedAlternatives?: boolean;
+  sourcePath?: string;
   schemaVersion: typeof API_CORRESPONDENCE_SCHEMA;
   contentRevision: string;
   partitionUrl: string;
@@ -108,6 +110,7 @@ export type ApiPartition = {
   relations: ApiRelation[];
 };
 export type ApiManifest = {
+  reviewedSourcePages?: string[];
   schemaVersion: typeof API_CORRESPONDENCE_SCHEMA;
   contentRevision: string;
   partitionUrl: string;

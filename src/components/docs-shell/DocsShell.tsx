@@ -876,6 +876,7 @@ function MobileSidebar({
             </p>
             {sidebarHeader ? (
               <DocsSidebarHeaderBlock
+                sourceUrl={activePath}
                 header={sidebarHeader}
                 locale={currentLocale}
                 mode="mobile"

@@ -71,6 +71,20 @@ describe('actual nullable API reading context', () => {
       status: 'initializing',
     });
   });
+  it('does not claim a new SDK member while an older body with identical headings remains visible', () => {
+    const { context, frame } = fixture([-200, 50, 400]);
+    context.sourcePath =
+      'zh-CN/api-reference/rtc/android/(current)/network.mdx';
+    frame.contentPath = 'zh-CN/api-reference/rtc/ios/(current)/network.mdx';
+    expect(resolveReadingApi(context, frame)).toEqual({
+      status: 'initializing',
+    });
+    frame.contentPath = context.sourcePath;
+    expect(resolveReadingApi(context, frame)).toEqual({
+      status: 'ready',
+      member: 'api_engine_score',
+    });
+  });
   it('retains the member through parameters and returns without trusting a stale hash', () => {
     const { context, frame } = fixture([-200, 50, 400]);
     window.history.replaceState({}, '', '/#unrelated-old-api');

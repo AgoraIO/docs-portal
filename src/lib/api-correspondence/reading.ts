@@ -10,7 +10,12 @@ export function resolveReadingApi(
   context: ApiPageContext,
   frame: DocsReadingFrame,
 ): ApiReadingState {
-  if (frame.positioning || !frame.body) return { status: 'initializing' };
+  if (
+    frame.positioning ||
+    !frame.body ||
+    (context.sourcePath && frame.contentPath !== context.sourcePath)
+  )
+    return { status: 'initializing' };
   const actual = frame.headings.filter((heading) => heading.inBody);
   if (
     actual.length !== context.headings.length ||

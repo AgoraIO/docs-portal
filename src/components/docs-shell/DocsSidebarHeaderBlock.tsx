@@ -21,6 +21,7 @@ export function DocsSidebarHeaderBlock({
   mode,
   onSelectPath,
   platformControl,
+  sourceUrl,
 }: {
   className?: string;
   header: DocsSidebarHeader;
@@ -29,6 +30,7 @@ export function DocsSidebarHeaderBlock({
   onSelectPath: () => void;
   /** Replaces the platform label with a platform selector when available. */
   platformControl?: ReactNode;
+  sourceUrl?: string;
 }) {
   const versionSwitcher = header.versionSwitcher;
   const hasPlatformContext = Boolean(header.platform || platformControl);
@@ -87,7 +89,10 @@ export function DocsSidebarHeaderBlock({
         </span>
         {platformControl ?? (
           <ApiAlternatives
+            sourceUrl={sourceUrl}
             context={header.apiContext}
+            pageNavigation={header.apiPageNavigation}
+            platformVersions={header.platformVersions}
             mode={mode}
             onSelectPath={onSelectPath}
             platforms={platforms}

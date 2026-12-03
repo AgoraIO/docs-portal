@@ -52,6 +52,20 @@ describe('lazy revisioned correspondence data', () => {
     await expect(loader.load(f.context)).resolves.toEqual(f.partition);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  it('bounds stalled requests and allows a fresh retry after timeout', async () => {
+    const f = correspondenceFixture();
+    const fetcher = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce(response(f.partition));
+    const loader = createApiPartitionLoader(fetcher, 10);
+    await expect(loader.load(f.context)).rejects.toMatchObject({
+      kind: 'unavailable',
+    });
+    expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
+    await expect(loader.load(f.context)).resolves.toEqual(f.partition);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it('rejects a newer index used against an older open document, including changed page evidence', async () => {
     const f = correspondenceFixture(),
       loader = createApiPartitionLoader(

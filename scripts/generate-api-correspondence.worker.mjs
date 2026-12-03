@@ -10,6 +10,10 @@ import {
 } from '../src/lib/api-correspondence/scopes.server.ts';
 import { buildApiCorrespondence } from '../src/lib/api-correspondence/build.ts';
 import { collectPublishedRtcMembers } from '../src/lib/api-correspondence/inventory.ts';
+import { collectPublishedApiPages } from '../src/lib/api-correspondence/page-navigation-inventory.ts';
+import { buildApiPageNavigation } from '../src/lib/api-correspondence/page-navigation-build.ts';
+import { resolveZhCnApiReferenceEntry } from '../src/lib/api-reference-breadcrumb.ts';
+import { resolveCnSdkPublication } from '../src/lib/search/cn-sdk-publication.server.ts';
 import { API_CORRESPONDENCE_SCHEMA } from '../src/lib/api-correspondence/types.ts';
 
 async function readJson(filename, fallback) {
@@ -44,6 +48,49 @@ export async function generateApiCorrespondence({ check = false } = {}) {
     getContentDocsPrerenderPaths().filter((url) =>
       isPublishedDocsPath(url, 'cn'),
     ),
+  );
+  const navigationSources = canonicalSource
+    .getPages('zh-CN')
+    .filter(
+      (page) =>
+        planned.has(page.url) &&
+        resolveZhCnApiReferenceEntry(page.url)?.apiType === 'client-api' &&
+        resolveCnSdkPublication(page.url).searchable,
+    );
+  const navigation = await collectPublishedApiPages(
+    navigationSources,
+    async (url) => {
+      const segments = url.split('/').filter(Boolean);
+      return loadDocsPagePayload(segments[0], segments[1], segments.slice(2));
+    },
+    resolveZhCnApiReferenceEntry,
+    resolveCnSdkPublication,
+    (count) => {
+      if (count % 200 === 0)
+        console.log(
+          `[api-page-navigation] verified ${count} current published pages`,
+        );
+    },
+  );
+  const navigationIndex = buildApiPageNavigation(navigation.pages);
+  const navigationPath = path.join(
+    root,
+    'src/generated/api-page-navigation.json',
+  );
+  await writeJson(path.join(reportRoot, 'page-navigation.json'), {
+    revision: navigationIndex.contentRevision,
+    pages: navigation.pages.length,
+    excluded: navigation.excluded,
+  });
+  if (check) {
+    const actual = await readJson(navigationPath, null);
+    if (JSON.stringify(actual) !== JSON.stringify(navigationIndex))
+      throw new Error(
+        'API page navigation index is stale. Run bun run api:correspondence:generate',
+      );
+  } else await writeJson(navigationPath, navigationIndex, true);
+  console.log(
+    `[api-page-navigation] ${navigation.pages.length} verified published pages; ${navigation.excluded.length} excluded`,
   );
   const sourcePages = canonicalSource
     .getPages('zh-CN')

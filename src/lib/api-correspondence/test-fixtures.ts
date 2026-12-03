@@ -1,4 +1,9 @@
 import { buildApiCorrespondence, type InventoryPage } from './build';
+import {
+  type PublishedApiPage,
+  resolveApiPageNavigation,
+} from './page-navigation';
+import { buildApiPageNavigation } from './page-navigation-build';
 import type { ApiPageContext, ApiScope, RelationReview } from './types';
 
 export const fixtureScopes: ApiScope[] = [
@@ -118,4 +123,43 @@ export function correspondenceFixture(
     scopes: fixtureScopes,
   };
   return { ...result, context, pages };
+}
+
+/** Structural page navigation fixture; supplies no semantic member approval. */
+export function pageNavigationFixture(
+  sourcePlatform = 'macos',
+  slug = 'publishnsubscribe',
+) {
+  const makePage = (platform: string, pageSlug = slug): PublishedApiPage => ({
+    url: `/zh-CN/api-reference/rtc/${platform}/${pageSlug}`,
+    sourcePath: `zh-CN/api-reference/rtc/${platform}/(current)/${pageSlug}.mdx`,
+    productId: 'rtc',
+    catalogHref: `/zh-CN/api-reference/rtc/${platform}/${platform === 'web' ? 'overview' : 'rtc-api-overview'}`,
+    routeKey: pageSlug,
+    documentId: platform === 'web' ? undefined : `toc_${slug}`,
+    title: slug === 'publishnsubscribe' ? '发布和订阅' : '网络及其他',
+    version:
+      platform === 'android'
+        ? 'v4.7.1'
+        : platform === 'web'
+          ? 'v4.24.10'
+          : 'v4.7.0',
+    fingerprint: (platform === 'android' ? 'b' : 'a').repeat(64),
+  });
+  const source = makePage(sourcePlatform);
+  const target = makePage(sourcePlatform === 'android' ? 'macos' : 'android');
+  const web = makePage('web', 'overview');
+  const index = buildApiPageNavigation([source, target, web]);
+  const context = resolveApiPageNavigation(
+    index,
+    source.url,
+    source.sourcePath,
+    {
+      schemaVersion: 1,
+      sourcePath: source.sourcePath,
+      fingerprint: source.fingerprint,
+      documentId: source.documentId,
+    },
+  );
+  return { index, context, source, target };
 }

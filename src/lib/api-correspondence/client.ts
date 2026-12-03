@@ -149,6 +149,7 @@ export function assertApiCompatibility(
 /** Cached asset data is independent of a particular panel's open/request state. */
 export function createApiPartitionLoader(
   fetcher: typeof fetch = (...args) => fetch(...args),
+  timeoutMs = 8000,
 ) {
   const cache = new Map<string, Promise<ApiPartition>>();
   function clear(context: ApiPageContext) {
@@ -163,11 +164,14 @@ export function createApiPartitionLoader(
       );
     let promise = cache.get(context.partitionUrl);
     if (!promise) {
-      const current = (async () => {
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const request = (async () => {
         let response: Response;
         try {
           response = await fetcher(context.partitionUrl, {
             headers: { Accept: 'application/json' },
+            signal: controller.signal,
           });
         } catch {
           throw new ApiLookupError(
@@ -196,6 +200,20 @@ export function createApiPartitionLoader(
           );
         }
       })();
+      const current = Promise.race([
+        request,
+        new Promise<ApiPartition>((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(
+              new ApiLookupError(
+                'unavailable',
+                'Correspondence request timed out',
+              ),
+            );
+          }, timeoutMs);
+        }),
+      ]).finally(() => clearTimeout(timer));
       promise = current;
       cache.set(context.partitionUrl, current);
       current.catch(() => {
