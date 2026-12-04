@@ -84,21 +84,16 @@ facets so Algolia Public MCP can expose platform-aware documentation search.
 
 ## English search quality monitoring
 
-The English search pull request workflow runs independently of Vercel on
-changes to search or English publication sources, including PRs with stacked
-base branches. Its offline job checks candidate records against authored URLs,
-current titles, platform sections and exact filter values. It also exercises
-the search client on additional names, versions and codes drawn from the
-candidate publication. The live replay separately checks client behavior against
-the current hosted indexes. Cases block the PR by default. Cases marked as
-requiring new index fields run against the hosted release candidate before promotion.
+The English search pull request workflow checks changes to search and English
+publication sources, including PRs with stacked base branches. It uses the
+checked-out documents, the committed SDK catalog and local test doubles for
+search responses. The tests check the exported URLs, titles, platform sections,
+filter values, client ranking and search-dialog navigation. They run on forks
+and same-repository PRs without Algolia credentials.
 
-For same-repository PRs, the live job starts the candidate portal and opens
-the first result in Chromium. Set repository variables `VITE_ALGOLIA_APP_ID`
-and `VITE_ALGOLIA_SEARCH_API_KEY` to the published search-only credentials to
-run this job for forks. The offline candidate check runs on forks without secrets.
-A failed case fails its GitHub job. Repository merge rules determine which
-checks must pass before a PR can merge.
+The production publisher runs the full query replay against a temporary
+Algolia index before promotion. The production monitor checks real browser
+clicks against the deployed portal.
 
 The production monitor runs daily at 01:17 UTC, after a Global search sync,
 and on manual dispatch. It checks out the latest release whose index publication

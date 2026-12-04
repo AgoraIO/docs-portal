@@ -49,7 +49,7 @@ function stepIndex(steps: WorkflowStep[], name: string): number {
 }
 
 describe('Vercel deployment workflow', () => {
-  it('checks English search on stacked PRs independently of Vercel preview', async () => {
+  it('checks English search on stacked PRs using repository data', async () => {
     const workflow = load(
       await readFile('.github/workflows/english-search-pr.yml', 'utf8'),
     ) as {
@@ -57,21 +57,17 @@ describe('Vercel deployment workflow', () => {
       jobs: Record<string, { steps: WorkflowStep[] }>;
     };
     expect(workflow.on.pull_request.branches).toBeUndefined();
-    const hosted = workflow.jobs.hosted.steps;
-    const replay = hosted.find((step) =>
-      step.run?.includes('--gate=preview-blockers'),
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+    const tests = steps.find((step) => step.run?.includes('vitest run'));
+    expect(tests?.run).toContain('golden-search-*.test.ts');
+    expect(tests?.run).toContain('DocsSearchDialog.test.tsx');
+    expect(tests?.['continue-on-error']).toBeUndefined();
+    expect(JSON.stringify(workflow.jobs)).not.toMatch(
+      /ALGOLIA_[A-Z_]*(?:KEY|APP_ID)|search:(?:sync|replay)|replay-algolia-search\.ts|check-english-search-ui\.ts/,
     );
-    const browser = hosted.find((step) =>
-      step.run?.includes('check-english-search-ui.ts'),
+    expect(JSON.stringify(await previewSteps())).not.toMatch(
+      /search:(?:sync|replay)|gh workflow run global-search\.yml/,
     );
-    expect(replay).toBeDefined();
-    expect(browser).toBeDefined();
-    for (const step of [replay, browser])
-      expect(step?.['continue-on-error']).toBeUndefined();
-    expect(JSON.stringify(workflow)).not.toMatch(
-      /ALGOLIA_ADMIN_API_KEY|bun run search:sync/,
-    );
-    expect(JSON.stringify(await previewSteps())).not.toContain('search:replay');
   });
 
   it('uses the last confirmed publication, including a sync followed by a failing replay', async () => {
