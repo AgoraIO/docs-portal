@@ -74,6 +74,7 @@ export function buildPublishedCnSearchSettings() {
       'content',
     ],
     sortableAttributes: [
+      'releaseHeadingRanks',
       'languageEntryRank',
       'entrySeq',
       'productSeq',
@@ -100,7 +101,7 @@ export function buildPublishedCnSearchSettings() {
       'taskKinds',
       'signedCodes',
       'signedLiterals',
-      'releaseVersions',
+      'versionMentions',
       'canonicalUrl',
       'languageEntryTerms',
       'aliases',

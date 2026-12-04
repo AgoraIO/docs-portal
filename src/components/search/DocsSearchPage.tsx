@@ -20,6 +20,7 @@ import { SearchBrowseFilters } from '@/components/search/SearchBrowseFilters';
 import { SearchInput } from '@/components/search/SearchInput';
 import { SearchResultList } from '@/components/search/SearchResultList';
 import { SearchTypeTabs } from '@/components/search/SearchTypeTabs';
+import { SignedNumberSearchHint } from '@/components/search/SignedNumberSearchHint';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -658,6 +659,7 @@ function DocsSearchPageContent({
           aria-busy={status === 'loading'}
           className="search-page-results-section"
         >
+          <SignedNumberSearchHint query={state.q} />
           {status === 'loading' && !data && (
             <div
               aria-label="正在加载搜索结果"

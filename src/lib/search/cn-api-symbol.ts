@@ -38,6 +38,14 @@ export function normalizeCnApiSymbol(
   return symbol.toLowerCase();
 }
 
+// A user can enter a generated name as separate words. Keep this inferred
+// spelling distinct from a literal section title.
+export function joinCnApiSymbolWords(query: string): string | undefined {
+  return /^[a-zA-Z]\w*(?:\s+[a-zA-Z]\w*)+$/.test(query)
+    ? normalizeCnApiSymbol(query.replace(/\s+/g, ''))
+    : undefined;
+}
+
 // Doxygen and AppleDoc name a declaration page after the declared type and
 // title it "<qualified name><kind label> <reference label>". The kind label is
 // localized generator output, so it is not interpreted. The page is a

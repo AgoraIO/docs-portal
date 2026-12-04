@@ -11,7 +11,12 @@ import {
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
-import { getCnReleaseHeadingVersion } from './cn-release-version';
+import {
+  cnReleaseRankKey,
+  getCnReleaseHeadingVersion,
+  getCnVersionText,
+  matchCnVersionMentions,
+} from './cn-release-version';
 import { getCnSearchFamily } from './cn-search-family';
 import {
   cnQuickStartNames,
@@ -228,9 +233,18 @@ export function buildCnSearchDocument(
     .map(([alias]) => alias);
   // The engine reads "v4" as one word, so a release is also indexed without
   // the prefix. The canonical spelling covers every enclosing release label;
-  // releaseVersions names only the release that this section's own heading
-  // publishes. The displayed heading keeps its source spelling.
+  // only the release published by this heading gets a sort key.
   const releaseVersion = getCnReleaseHeadingVersion(record);
+  const versionMentions = new Set(
+    Array.from(
+      matchCnVersionMentions(
+        getCnVersionText(`${record.sectionTitle}\n\n${record.content}`),
+      ),
+      (match) => match[1].toLowerCase(),
+    ),
+  );
+  if (releaseVersion) versionMentions.add(releaseVersion);
+
   const versionAliases = [
     ...new Set([
       ...record.headingPath.flatMap(
@@ -324,7 +338,12 @@ export function buildCnSearchDocument(
   return {
     ...record,
     ...signedFields,
-    ...(releaseVersion ? { releaseVersions: [releaseVersion] } : {}),
+    ...(versionMentions.size ? { versionMentions: [...versionMentions] } : {}),
+    ...(releaseVersion
+      ? {
+          releaseHeadingRanks: { [cnReleaseRankKey(releaseVersion)]: 1 },
+        }
+      : {}),
     ...(family === 'faq'
       ? { diagnosticTitleCodes: titleCodes(record.sectionTitle) }
       : {}),

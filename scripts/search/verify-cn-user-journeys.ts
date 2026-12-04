@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
+import { normalizeCnReleaseVersion } from '../../src/lib/search/cn-release-version';
 import { getCnSearchHitLabels } from '../../src/lib/search/cn-search-context';
 import { getCnSearchFamily } from '../../src/lib/search/cn-search-family';
 import type { CnSearchPageResponse } from '../../src/lib/search/cn-search-page';
@@ -87,8 +88,12 @@ async function visibleEntries(query: Query) {
 }
 
 for (const { path, fragment, ...query } of cases) {
-  const first = (await visibleEntries(query)).entries[0];
+  const { entries, groups } = await visibleEntries(query);
+  const first = entries[0];
+  const expectedFamily = getCnSearchFamily({ pageUrl: path, docType: 'docs' });
   const ok =
+    Boolean(groups[0]) &&
+    getCnSearchFamily(groups[0]) === expectedFamily &&
     first?.url.split('#')[0] === path &&
     (!fragment || first.url === `${path}#${fragment}`);
   if (!ok) failures++;
@@ -176,13 +181,66 @@ if (values.records) {
     pinnedReleases: ['4.4.151', '2026.11.13'],
     isPlatform: isCnSearchPlatform,
   });
+  // A release heading can rank first even if the service lost every API
+  // reference to that version. Probe both spellings in the API category.
+  const versions = new Set(
+    [...cases, ...derived.map(({ query }) => query)]
+      .map(({ q }) => normalizeCnReleaseVersion(q))
+      .filter((v) => v !== undefined),
+  );
+  const mentioned = new Set<string>();
+  for (const record of records) {
+    if (
+      getCnSearchFamily({ pageUrl: record.url, docType: record.docType }) !==
+        'api' ||
+      !/v?\d+\.\d+/i.test(record.content)
+    )
+      continue;
+    visit(
+      parser.parse(record.content),
+      ['text', 'code', 'inlineCode'],
+      (node) => {
+        if (
+          node.type !== 'text' &&
+          node.type !== 'code' &&
+          node.type !== 'inlineCode'
+        )
+          return;
+        for (const word of node.value.split(/[\s，。；："'()（）`]+/u)) {
+          const version = normalizeCnReleaseVersion(word);
+          if (version && versions.has(version)) mentioned.add(version);
+        }
+      },
+    );
+  }
+  for (const version of mentioned) {
+    for (const q of [version, 'v' + version]) {
+      const { groups } = await search({ q, type: 'api' });
+      const first = groups[0]?.sections[0];
+      if (
+        !first?.highlights.content.some(
+          (part) =>
+            part.highlighted &&
+            normalizeCnReleaseVersion(part.text) === version,
+        )
+      ) {
+        failures++;
+        console.error('Missing visible API version reference', {
+          q,
+          url: first?.url,
+        });
+      }
+    }
+  }
+  console.log(
+    `Checked API body references in both spellings for ${mentioned.size} tested releases`,
+  );
   const kinds: JourneyCase['kind'][] = [
     'release',
     'outline',
     'overload',
     'member',
     'subsection',
-    'phrase',
   ];
   for (const kind of kinds)
     assert.ok(
@@ -191,8 +249,15 @@ if (values.records) {
     );
   let derivedFailures = 0;
   for (const journey of derived) {
-    const { entries } = await visibleEntries(journey.query);
+    const { entries, groups } = await visibleEntries(journey.query);
     const problems = checkJourneyCase(journey, entries);
+    if (
+      journey.kind === 'phrase' &&
+      (!groups[0] || getCnSearchFamily(groups[0]) !== 'docs')
+    )
+      problems.push(
+        'The search service placed an inferred API name before the literal guide heading',
+      );
     for (const q of journey.sameAs ?? []) {
       const other = (await visibleEntries({ ...journey.query, q })).entries[0];
       if (other?.url !== entries[0]?.url || other?.title !== entries[0]?.title)

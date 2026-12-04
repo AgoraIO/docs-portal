@@ -99,7 +99,7 @@ describe('held-out Chinese search journeys', () => {
       [
         record(url, ['Concepts', 'Stream Key']),
         record(`${url}-rotation`, ['Concepts', 'Stream Key Rotation']),
-        record(apiUrl, ['Credentials', 'streamKey'], android),
+        record(apiUrl, ['Credentials', 'streamKey() [1/2]'], android),
       ],
       {},
     );

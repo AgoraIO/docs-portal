@@ -248,6 +248,26 @@ describe('Chinese search query intent', () => {
     ).toBe('api');
   });
 
+  it('requires a visible leading symbol before promoting an inferred spelling', () => {
+    const direct = { family: 'api' as const, title: 'resetDevice [2/2]' };
+    const mention = { family: 'api' as const, title: 'resetVideo' };
+    expect(getCnSearchFamilyOrder('reset device', [mention, direct])[0]).toBe(
+      'docs',
+    );
+    expect(getCnSearchFamilyOrder('reset device', [direct, mention])[0]).toBe(
+      'api',
+    );
+  });
+
+  it('keeps a platform word when it belongs to the leading API symbol', () => {
+    expect(
+      getCnSearchFamilyOrder('open web socket', [
+        { family: 'api', title: 'openWebSocket' },
+        { family: 'docs', title: 'Connect to a socket' },
+      ])[0],
+    ).toBe('api');
+  });
+
   it('recognizes rendered highlight markup without depending on the transport layer', () => {
     expect(
       getCnSearchFamilyOrder('joinChannel', [

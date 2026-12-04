@@ -1,5 +1,5 @@
 import { platformRegistry } from '../platforms/registry';
-import { normalizeCnApiSymbol } from './cn-api-symbol';
+import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
 import { diagnosticQuery, matchesDiagnosticTitle } from './cn-diagnostic-codes';
 import {
   getCnSearchProductGroups,
@@ -302,18 +302,23 @@ export function getCnSearchFamilyOrder(
   }
   // Joining separate words is an inference. Preserve a leading guide heading
   // that already matches the user's spelling before trying an API symbol.
-  const splitIdentifier = /^[a-zA-Z]\w*(?:\s+[a-zA-Z]\w*)+$/.test(resolved);
-  if (splitIdentifier) {
+  const joined = joinCnApiSymbolWords(resolved);
+  let identifier = joined ?? normalizeCnApiSymbol(resolved);
+  if (joined) {
+    // The first match in each category is its leading hit. Promote an
+    // inferred symbol only when the API's first result is that symbol.
     const guide = matches.find(({ family }) => family === 'docs');
+    const api = matches.find(({ family }) => family === 'api');
+    const leading = api && normalizeCnApiSymbol(api.title, api.url);
     if (
-      guide &&
-      normalizeSearchText(guide.title) === normalizeSearchText(resolved)
+      (guide &&
+        normalizeSearchText(guide.title) === normalizeSearchText(resolved)) ||
+      !leading ||
+      (leading !== joined && leading !== joinCnApiSymbolWords(query))
     )
       return cnSearchFamilies;
+    identifier = leading;
   }
-  const identifier = normalizeCnApiSymbol(
-    splitIdentifier ? resolved.replace(/\s+/g, '') : resolved,
-  );
   const productTerm = getCnSearchProductGroups().some(({ options }) =>
     options.some(({ value, label }) =>
       [value, ...(label.match(/[A-Za-z][A-Za-z\d_-]*/g) ?? [])].some(

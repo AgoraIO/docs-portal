@@ -122,6 +122,79 @@ describe('CN search result ranking across views', () => {
     }
   });
 
+  it('keeps the matching heading when a different default-platform section mentions it', async () => {
+    const root = '/realtime-media/example/reference/releases';
+    const direct = {
+      ...section(`${root}/web#release`, '7.8.1'),
+      sectionTitle: 'v7.8.1',
+      headingPath: ['Release notes', 'v7.8.1'],
+    };
+    const mention = {
+      ...section(`${root}/android#other`, 'Introduced in 7.8.1'),
+      sectionTitle: 'v8.0.0',
+      headingPath: ['Release notes', 'v8.0.0'],
+      platform: ['android'],
+    };
+    engine(
+      [direct, mention].map((hit) => ({
+        ...hit,
+        canonicalUrl: root,
+        defaultPlatform: 'android',
+      })),
+    );
+    const response = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: '7.8.1' }),
+    );
+    expect(getCnSearchResultEntries(response.groups, '7.8.1')[0].hit.url).toBe(
+      direct.url,
+    );
+  });
+
+  it('puts the API name that justifies a category promotion on its first card', async () => {
+    const root = '/api-reference/rtc/web/channel';
+    const direct = {
+      ...section(`${root}#reset-device`),
+      sectionTitle: 'resetDevice [1/2]',
+    };
+    const mention = {
+      ...section(`${root}#reset-options`),
+      sectionTitle: 'resetDeviceOptions',
+    };
+    engine([
+      mention,
+      direct,
+      section('/realtime-media/rtc/guide#configuration'),
+    ]);
+    const response = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'reset device' }),
+    );
+    expect(response.groups[0].sections[0].url).toBe(direct.url);
+    expect(
+      getCnSearchResultEntries(response.groups, 'reset device')[0].hit.url,
+    ).toBe(direct.url);
+  });
+
+  it('shows a named definition before later partial-word matches in its body', async () => {
+    const url = '/api-reference/rtc/web/status#stale-key';
+    const content = 'STALE_KEY\n70：密钥已过期。\n重新生成 Key。';
+    const hit = {
+      ...section(url, content),
+      sectionTitle: 'STALE_KEY',
+      _formatted: { content: '…重新生成 <mark>Key</mark>。' },
+    };
+    engine([hit]);
+    const result = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'STALE_KEY', type: 'api' }),
+    );
+    const snippet = result.groups[0].sections[0].highlights.content
+      .map((part) => part.text)
+      .join('');
+    expect(snippet).toContain('70：密钥已过期');
+  });
+
   it('keeps the actual section and platform when the default has no matching section', async () => {
     const canonicalUrl = '/realtime-media/rtm/get-started/quick-start';
     const matchedUrl = `${canonicalUrl}/cpp#initialize`;

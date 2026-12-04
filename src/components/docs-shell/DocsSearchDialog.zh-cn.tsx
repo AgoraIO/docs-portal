@@ -11,6 +11,7 @@ import {
 } from '@/components/docs-shell/SearchFilterDropdown';
 import { SearchKeyboardHints } from '@/components/docs-shell/SearchKeyboardHints';
 import { CnSearchResultContent } from '@/components/search/CnSearchResultContent';
+import { SignedNumberSearchHint } from '@/components/search/SignedNumberSearchHint';
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
@@ -793,6 +794,7 @@ export function DocsSearchDialog({
             />
           </div>
         ) : null}
+        {isCn && <SignedNumberSearchHint query={draftSearch} />}
         <CommandList
           ref={resultsContainer}
           className="max-h-[min(620px,70vh)]"

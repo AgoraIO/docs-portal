@@ -1,5 +1,7 @@
+import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
 import {
   diagnosticQuery,
+  isSignedDiagnosticCode,
   signedDefinitions,
   signedLiterals,
 } from './cn-diagnostic-codes';
@@ -11,7 +13,12 @@ import {
   normalizeCnProductFacets,
   normalizeCnProductList,
 } from './cn-products';
-import { normalizeCnReleaseVersion } from './cn-release-version';
+import {
+  cnReleaseRankKey,
+  getCnVersionText,
+  matchCnVersionMentions,
+  normalizeCnReleaseVersion,
+} from './cn-release-version';
 import {
   type CnSearchFamily,
   cnSearchFamilies,
@@ -123,9 +130,8 @@ export async function queryCnSearch(
   // the index stores. Guides open the headings that publish this release.
   const releaseVersion = normalizeCnReleaseVersion(task.query);
   const query = releaseVersion ?? task.query;
-  const diagnostic = diagnosticQuery(query);
-  const signedCodes =
-    diagnostic?.codes.filter((code) => /^-\d+$/.test(code)) ?? [];
+  const diagnostic = releaseVersion ? undefined : diagnosticQuery(query);
+  const signedCodes = diagnostic?.codes.filter(isSignedDiagnosticCode) ?? [];
   // The label identifies the meaning of an ambiguous word. Search the word
   // itself within the labeled sections so snippets also locate other
   // wordings of the term (代码被混淆, 字段混淆).
@@ -156,8 +162,8 @@ export async function queryCnSearch(
       ].join(' ');
     }
     if (restriction) return restriction.word;
-    // A phrase keeps release components adjacent and in the same order.
-    if (releaseVersion || exactProductName) return JSON.stringify(query);
+    if (releaseVersion) return '';
+    if (exactProductName) return JSON.stringify(query);
     if (exactGuide && family === 'docs' && identifier)
       return JSON.stringify(identifier);
     return query;
@@ -176,8 +182,8 @@ export async function queryCnSearch(
       ...filter,
       ...signedCodes.map((code) => `${signedField} = ${JSON.stringify(code)}`),
       ...(family ? [familyFilter(family)] : []),
-      ...(exactGuide && releaseVersion && family === 'docs'
-        ? [`releaseVersions = ${JSON.stringify(releaseVersion)}`]
+      ...(releaseVersion
+        ? [`versionMentions = ${JSON.stringify(releaseVersion)}`]
         : []),
       ...(sdkNavigation && family === 'docs'
         ? ['taskKinds = "sdk-entry"']
@@ -197,6 +203,15 @@ export async function queryCnSearch(
     highlightPostTag: '</mark>',
     attributesToCrop: ['content', 'summary'],
     cropLength: 65,
+    // An exact heading has this sparse sort key; a body mention has no key.
+    // The engine ranks both in one result set before distinct and pagination.
+    ...(releaseVersion
+      ? {
+          sort: [
+            `releaseHeadingRanks.${cnReleaseRankKey(releaseVersion)}:desc`,
+          ],
+        }
+      : {}),
     ...(navigationLanguage ? { sort: ['languageEntryRank:asc'] } : {}),
   });
   const host = config.host.replace(/\/$/, '');
@@ -257,15 +272,15 @@ export async function queryCnSearch(
     responses.every((response) => response.totalHits === 0)
   )
     responses = await retrieve('signedLiterals');
-  // When an exact guide symbol or published release heading has no matches,
-  // keep the same scope and allow ordinary mentions in the guide text.
+  // If an exact guide symbol has no matches, allow ordinary mentions in the same scope.
   const docsIndex = overview
     ? cnSearchFamilies.indexOf('docs')
     : state.type === 'docs'
       ? 0
       : -1;
   if (
-    (releaseVersion || (identifier && !exactProductName)) &&
+    identifier &&
+    !exactProductName &&
     docsIndex >= 0 &&
     responses[docsIndex].totalHits === 0
   ) {
@@ -281,12 +296,18 @@ export async function queryCnSearch(
     : state.type === 'api'
       ? responses[0]
       : undefined;
-  if (identifier && apiResponse && !grouped) {
-    apiResponse.hits.sort(
-      (a, b) =>
-        Number(b.sectionTitle === identifier) -
-        Number(a.sectionTitle === identifier),
-    );
+  const joined = joinCnApiSymbolWords(query);
+  if ((identifier || joined) && apiResponse && !grouped) {
+    const asTyped = joinCnApiSymbolWords(state.q);
+    const nameRank = (hit: EngineResponse['hits'][number]) => {
+      if (!joined) return Number(hit.sectionTitle === identifier);
+      const name = normalizeCnApiSymbol(hit.sectionTitle, hit.url);
+      // A platform word can be part of a method name. Prefer the complete
+      // input when it names a real symbol in the selected platform.
+      if (name && name === asTyped) return 2;
+      return Number(name === joined);
+    };
+    apiResponse.hits.sort((a, b) => nameRank(b) - nameRank(a));
   }
   const facetDistribution: SearchFacets = {};
   for (const item of responses) {
@@ -327,8 +348,15 @@ export async function queryCnSearch(
         ...hit,
         _formatted: {
           ...hit._formatted,
+          ...(releaseVersion
+            ? {
+                sectionTitle:
+                  formatVersionMatch(hit.sectionTitle, releaseVersion) ??
+                  hit.sectionTitle,
+              }
+            : {}),
           content: cleanSearchSnippet(
-            getMatchedSnippet(hit, query, signedCodes),
+            getMatchedSnippet(hit, query, signedCodes, releaseVersion),
           ),
         },
       }),
@@ -356,7 +384,7 @@ export async function queryCnSearch(
       )
     : {};
   const familyOrder = getCnSearchFamilyOrder(
-    query,
+    normalizeMeilisearchQuery(state.q),
     normalizedHits.map((hit) => ({
       family: getCnSearchFamily({ pageUrl: hit.url, docType: hit.docType }),
       title: hit.sectionTitle,
@@ -364,6 +392,7 @@ export async function queryCnSearch(
       languageEntryTerms: hit.languageEntryTerms,
       languageEntryRank: hit.languageEntryRank,
     })),
+    state.platform,
   );
   const groups = groupSearchSections(normalizedHits, {
     platformFiltered: Boolean(platform) || Boolean(navigationLanguage),
@@ -404,11 +433,31 @@ function buildProductFilter(product: string) {
   return `(${clauses.join(' OR ')})`;
 }
 
+// Version lookup is filter-only, so the engine does not format text matches.
+function formatVersionMatch(text: string, version: string, crop = false) {
+  for (const match of matchCnVersionMentions(text)) {
+    if (match[1].toLowerCase() !== version) continue;
+    const end = match.index + match[0].length;
+    const from = crop ? Math.max(0, match.index - 32) : 0;
+    const to = crop ? Math.min(text.length, end + 175) : text.length;
+    return `${from ? '…' : ''}${text.slice(from, match.index)}<mark>${match[0]}</mark>${text.slice(end, to)}${to < text.length ? '…' : ''}`;
+  }
+}
 function getMatchedSnippet(
   hit: EngineResponse['hits'][number],
   query: string,
   signedCodes: readonly string[],
+  releaseVersion?: string,
 ) {
+  if (releaseVersion) {
+    const text = getCnVersionText(
+      hit.content.startsWith(hit.sectionTitle)
+        ? hit.content
+        : `${hit.sectionTitle}\n\n${hit.content}`,
+    );
+    const excerpt = formatVersionMatch(text, releaseVersion, true);
+    if (excerpt) return excerpt;
+  }
   if (signedCodes.length) {
     for (const extract of [signedDefinitions, signedLiterals]) {
       for (const { token, line, start } of extract(
@@ -431,6 +480,23 @@ function getMatchedSnippet(
   // A generated catalog can contain hundreds of names. Show the matching
   // passage before the two-line preview is clamped, retaining source delimiters.
   const literal = query.trim().toLowerCase();
+  // A complete member name already matches the first line. Keep its definition
+  // beside it instead of jumping to a later token in the same name.
+  if (
+    normalizeCnApiSymbol(query) &&
+    hit.sectionTitle.toLowerCase() === literal &&
+    hit.content.startsWith(hit.sectionTitle + '\n')
+  ) {
+    return (
+      '<mark>' +
+      hit.sectionTitle +
+      '</mark> ' +
+      cleanSearchSnippet(hit.content.slice(hit.sectionTitle.length)).slice(
+        0,
+        200,
+      )
+    );
+  }
   const formatted = summary?.includes('<mark>')
     ? summary
     : content?.includes('<mark>')

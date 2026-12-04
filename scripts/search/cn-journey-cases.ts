@@ -1,3 +1,7 @@
+import {
+  joinCnApiSymbolWords,
+  normalizeCnApiSymbol,
+} from '../../src/lib/search/cn-api-symbol';
 import { toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 
 // Held-out search journeys taken from the exported records of one build. The
@@ -233,23 +237,19 @@ export function deriveCnJourneyCases(
   // Check every such heading; its literal spelling must open one of its definitions.
   const memberNames = new Set(
     records
-      .filter(
-        (record) =>
-          page(record).startsWith('/api-reference/') &&
-          record.url.includes('#'),
-      )
-      .map((record) => record.sectionTitle.toLowerCase()),
+      .filter((record) => page(record).startsWith('/api-reference/'))
+      .map((record) => normalizeCnApiSymbol(record.sectionTitle, record.url))
+      .filter((name) => name !== undefined),
   );
   const phraseCases = groupBy(records, (record) => {
     const path = page(record);
-    const title = record.sectionTitle;
     if (
       path.startsWith('/api-reference/') ||
-      path.startsWith('/reference/faq/') ||
-      !/^[a-z][a-z0-9]*(?: +[a-z][a-z0-9]*)+$/i.test(title)
+      path.startsWith('/reference/faq/')
     )
       return;
-    if (memberNames.has(title.replace(/ +/g, '').toLowerCase())) return title;
+    const joined = joinCnApiSymbolWords(record.sectionTitle);
+    if (joined && memberNames.has(joined)) return record.sectionTitle;
   }).map(
     ([q, group]): JourneyCase => ({
       kind: 'phrase',

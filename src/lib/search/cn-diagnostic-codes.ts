@@ -111,6 +111,10 @@ export function titleCodes(title: string) {
   return [...codes];
 }
 
+export function isSignedDiagnosticCode(code: string) {
+  return /^-\d+$/.test(code);
+}
+
 export function diagnosticQuery(query: string) {
   const text = query.trim().replace(/^"(.*)"$/, '$1');
   const codes = [...new Set(text.match(diagnosticToken) ?? [])];
@@ -121,7 +125,7 @@ export function diagnosticQuery(query: string) {
     rest.replace(diagnosticWords, ' ').match(/[\p{L}\p{N}_]+/gu) ?? [];
   if (
     qualifiers.length &&
-    !codes.some((code) => /^-\d+$/.test(code)) &&
+    !codes.some(isSignedDiagnosticCode) &&
     rest === rest.replace(diagnosticWords, ' ')
   )
     return;
