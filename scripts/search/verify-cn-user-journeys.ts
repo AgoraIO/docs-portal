@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { visit } from 'unist-util-visit';
 import { getCnSearchHitLabels } from '../../src/lib/search/cn-search-context';
 import { getCnSearchFamily } from '../../src/lib/search/cn-search-family';
 import type { CnSearchPageResponse } from '../../src/lib/search/cn-search-page';
@@ -69,7 +72,7 @@ async function visibleEntries(query: Query) {
         query.platform,
       ),
     )
-    .map(({ hit, group }): VisibleEntry => {
+    .map(({ hit, group, otherSections }): VisibleEntry => {
       const version = hit.version ?? group.version;
       return {
         url: toCnPublicSearchUrl(hit.url),
@@ -77,6 +80,7 @@ async function visibleEntries(query: Query) {
         platform: hit.platform,
         version,
         labels: getCnSearchHitLabels(hit.url, hit.platform, version),
+        sections: otherSections.map((other) => toCnPublicSearchUrl(other.url)),
       };
     });
   return { entries, totalHits, groups };
@@ -118,8 +122,53 @@ for (const q of ['-5', '"-5"', '-987654321']) {
 }
 
 if (values.records) {
-  const records: JourneyRecord[] = JSON.parse(
-    await readFile(values.records, 'utf8'),
+  const records: (JourneyRecord & {
+    content: string;
+    docType: 'docs' | 'openapi';
+  })[] = JSON.parse(await readFile(values.records, 'utf8'));
+  // Enumerate published numeric tokens independently of how the index classifies
+  // a definition. Markdown code blocks are examples, not source expectations.
+  const parser = unified().use(remarkParse);
+  const signedByFamily = new Map<string, Set<string>>();
+  for (const record of records) {
+    if (!/-\d/.test(record.content)) continue;
+    const family = getCnSearchFamily({
+      pageUrl: record.url,
+      docType: record.docType,
+    });
+    const numbers = signedByFamily.get(family) ?? new Set<string>();
+    visit(parser.parse(record.content), ['text', 'inlineCode'], (node) => {
+      if (node.type !== 'text' && node.type !== 'inlineCode') return;
+      for (const m of node.value.matchAll(
+        /(?:^|[\s|（(])(-\d+)(?=$|[\s|:：）)])/g,
+      ))
+        numbers.add(m[1]);
+    });
+    signedByFamily.set(family, numbers);
+  }
+  let signedChecks = 0;
+  for (const [type, numbers] of signedByFamily) {
+    for (const q of numbers) {
+      const { groups } = await search({ q, type });
+      const first = groups[0]?.sections[0];
+      if (
+        !first?.highlights.content.some(
+          (part) => part.highlighted && part.text === q,
+        )
+      ) {
+        failures++;
+        console.error('Missing exact signed result', {
+          q,
+          type,
+          url: first?.url,
+        });
+      }
+      signedChecks++;
+    }
+  }
+  assert.ok(signedChecks > 0, 'No published signed values to check');
+  console.log(
+    `Checked ${signedChecks} distinct published signed values across search categories`,
   );
   const derived = deriveCnJourneyCases(records, {
     // Releases that an earlier one-sided rule lost: a heading without the
@@ -132,6 +181,7 @@ if (values.records) {
     'outline',
     'overload',
     'member',
+    'subsection',
   ];
   for (const kind of kinds)
     assert.ok(

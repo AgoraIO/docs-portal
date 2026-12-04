@@ -20,6 +20,7 @@ const record = (
 });
 const notes = '/realtime-media/local-server-recording/reference/release-notes';
 const api = '/api-reference/rtc/android/channel';
+const ios = '/api-reference/rtc/ios/channel';
 const android = { platform: ['android'], version: '4.7.1' };
 const records: JourneyRecord[] = [
   ...['4.4.151 版', '4.4.150 版', '4.3.9 版'].map((title, index) =>
@@ -54,6 +55,19 @@ const records: JourneyRecord[] = [
   // Published twice for the same platform: not a unique member.
   record(`${api}#setclientrole`, ['频道相关', 'setClientRole'], android),
   record(`${api}-ex#setclientrole`, ['多频道', 'setClientRole'], android),
+  // Objective-C methods: only the multi-argument one is a subsection journey.
+  ...[
+    ['setClientRole:'],
+    ['setClientRole:', '参数'],
+    ['setClientRole:options:'],
+    ['setClientRole:options:', '参数'],
+    ['setClientRole:options:', '返回值'],
+  ].map((path, index) =>
+    record(`${ios}#s${index}`, ['频道相关', ...path], {
+      platform: ['ios'],
+      version: '4.7.1',
+    }),
+  ),
 ];
 const derive = () =>
   deriveCnJourneyCases(records, { pinnedReleases: ['4.4.151'] });
@@ -177,5 +191,62 @@ describe('held-out journey checks', () => {
         overloadEntry(1),
       ]),
     ).toEqual(['labels ["Android"] omit version 4.7.1']);
+  });
+});
+
+describe('Objective-C subsection journeys', () => {
+  const journey = derive().find(({ kind }) => kind === 'subsection');
+  if (!journey) throw new Error('missing subsection journey');
+  const ios471 = { platform: ['ios'], version: '4.7.1', labels: ['iOS 4.7.1'] };
+  const owner = 'setClientRole:options:';
+
+  it('searches the selector and expects its sections under the method name', () => {
+    expect(journey.query).toEqual({
+      q: owner,
+      product: 'rtc',
+      platform: 'ios',
+      type: 'api',
+    });
+    expect(journey.owner?.url).toBe(`${ios}#s2`);
+    expect(journey.targets.map(({ url, title }) => [url, title])).toEqual([
+      [`${ios}#s3`, `${owner} · 参数`],
+      [`${ios}#s4`, `${owner} · 返回值`],
+    ]);
+  });
+
+  it('accepts sections inside the method entry or titled with the method', () => {
+    expect(
+      checkJourneyCase(journey, [
+        visible(`${ios}#s2`, owner, { ...ios471, sections: [`${ios}#s3`] }),
+      ]),
+    ).toEqual([]);
+    expect(
+      checkJourneyCase(journey, [
+        visible(`${ios}#s4`, `${owner} · 返回值`, {
+          ...ios471,
+          sections: [`${ios}#s3`],
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('rejects a section without its method, in another entry, or missing', () => {
+    expect(
+      checkJourneyCase(journey, [
+        visible(`${ios}#s2`, owner, ios471),
+        visible(`${ios}#s3`, '参数', ios471),
+      ]),
+    ).toEqual([`title "参数" is not "${owner} · 参数"`]);
+    expect(
+      checkJourneyCase(journey, [
+        visible(`${ios}#s0`, 'setClientRole:', {
+          ...ios471,
+          sections: [`${ios}#s3`],
+        }),
+      ]),
+    ).toEqual([`${ios}#s3 is shown inside "setClientRole:" (${ios}#s0)`]);
+    expect(
+      checkJourneyCase(journey, [visible(`${ios}#s2`, owner, ios471)]),
+    ).toEqual([`no section of ${ios}#s2 is visible on page one`]);
   });
 });

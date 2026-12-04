@@ -99,6 +99,7 @@ export function buildPublishedCnSearchSettings() {
     filterableAttributes: [
       'taskKinds',
       'signedCodes',
+      'signedLiterals',
       'releaseVersions',
       'canonicalUrl',
       'languageEntryTerms',

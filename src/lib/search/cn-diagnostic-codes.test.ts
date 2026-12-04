@@ -3,6 +3,7 @@ import {
   diagnosticQuery,
   matchesDiagnosticTitle,
   signedDefinitions,
+  signedLiterals,
   titleCodes,
 } from './cn-diagnostic-codes';
 import { buildPublishedCnSearchSettings } from './meilisearch-settings';
@@ -42,6 +43,34 @@ describe('published diagnostic evidence', () => {
     for (const m of matches)
       expect(m.line.slice(m.start, m.start + m.token.length)).toBe(m.token);
     expect(matches[4].start).toBe(matches[4].line.lastIndexOf('-21'));
+  });
+  it('reads signed declarations in cells with generated column names', () => {
+    const text =
+      '| 名称 | 内容 |\n| --- | --- |\n| NEW_ERROR | -814: failure |\n| NEW_WARNING | -815 |';
+    expect([...signedDefinitions(text)].map(({ token }) => token)).toEqual([
+      '-814',
+      '-815',
+    ]);
+  });
+  it('uses the owning diagnostic chapter when both generated column labels and symbol spelling vary', () => {
+    const table =
+      '| 标识 | 说明 | 数字 |\n| --- | --- | --- |\n| offline | 没有连接 | -817 |';
+    expect(
+      [...signedDefinitions(table, ['连接', '错误码'])].map(
+        ({ token }) => token,
+      ),
+    ).toEqual(['-817']);
+    expect([...signedDefinitions(table, ['温度'])]).toEqual([]);
+  });
+  it('can recover exact mentions independently of their wording and formatting', () => {
+    const text = '示例 -904 和 -905。 -904.8 2-903 +906 905\n~~~\n-907\n~~~';
+    expect([...signedLiterals(text)].map(({ token }) => token)).toEqual([
+      '-904',
+      '-905',
+    ]);
+    expect(diagnosticQuery('recordState -904')?.qualifiers).toEqual([
+      'recordState',
+    ]);
   });
   it('keeps signed values filter-only, outside the searchable vocabulary', () => {
     const settings = buildPublishedCnSearchSettings();

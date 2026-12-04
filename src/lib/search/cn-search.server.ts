@@ -1,4 +1,8 @@
-import { diagnosticQuery, signedDefinitions } from './cn-diagnostic-codes';
+import {
+  diagnosticQuery,
+  signedDefinitions,
+  signedLiterals,
+} from './cn-diagnostic-codes';
 import { isCnProductNamePrefixOfAnotherProduct } from './cn-product-labels';
 import {
   getCnProductAliases,
@@ -122,8 +126,6 @@ export async function queryCnSearch(
   const diagnostic = diagnosticQuery(query);
   const signedCodes =
     diagnostic?.codes.filter((code) => /^-\d+$/.test(code)) ?? [];
-  for (const code of signedCodes)
-    filter.push(`signedCodes = ${JSON.stringify(code)}`);
   // The label identifies the meaning of an ambiguous word. Search the word
   // itself within the labeled sections so snippets also locate other
   // wordings of the term (代码被混淆, 字段混淆).
@@ -160,7 +162,11 @@ export async function queryCnSearch(
       return JSON.stringify(identifier);
     return query;
   }
-  const makeQuery = (family?: CnSearchFamily, exactGuide = true) => ({
+  const makeQuery = (
+    family?: CnSearchFamily,
+    exactGuide = true,
+    signedField: 'signedCodes' | 'signedLiterals' = 'signedCodes',
+  ) => ({
     ...(task.quickStart && family === 'docs'
       ? { distinct: 'canonicalUrl' }
       : {}),
@@ -168,6 +174,7 @@ export async function queryCnSearch(
     matchingStrategy: 'all',
     filter: [
       ...filter,
+      ...signedCodes.map((code) => `${signedField} = ${JSON.stringify(code)}`),
       ...(family ? [familyFilter(family)] : []),
       ...(exactGuide && releaseVersion && family === 'docs'
         ? [`releaseVersions = ${JSON.stringify(releaseVersion)}`]
@@ -214,27 +221,42 @@ export async function queryCnSearch(
     Number.isSafeInteger(item.totalHits) &&
     Number.isSafeInteger(item.totalPages) &&
     Number.isSafeInteger(item.page);
-  const responses: EngineResponse[] = overview
-    ? (
-        await post(`${host}/multi-search`, {
-          queries: cnSearchFamilies.map((family) => ({
-            indexUid: config.indexUid,
-            ...makeQuery(family),
-          })),
-        })
-      ).results
-    : [
-        await post(
-          indexSearch,
-          makeQuery(state.type === 'all' ? undefined : state.type),
-        ),
-      ];
+  async function retrieve(field: 'signedCodes' | 'signedLiterals') {
+    const responses: EngineResponse[] = overview
+      ? (
+          await post(`${host}/multi-search`, {
+            queries: cnSearchFamilies.map((family) => ({
+              indexUid: config.indexUid,
+              ...makeQuery(family, true, field),
+            })),
+          })
+        ).results
+      : [
+          await post(
+            indexSearch,
+            makeQuery(
+              state.type === 'all' ? undefined : state.type,
+              true,
+              field,
+            ),
+          ),
+        ];
+    if (
+      !Array.isArray(responses) ||
+      (overview && responses.length !== cnSearchFamilies.length) ||
+      !responses.every(valid)
+    )
+      throw new Error('Invalid search response');
+    return responses;
+  }
+  // Prefer documented definitions throughout the selected scope. If no
+  // definition matches, return exact signed mentions from visible text.
+  let responses = await retrieve('signedCodes');
   if (
-    !Array.isArray(responses) ||
-    (overview && responses.length !== cnSearchFamilies.length) ||
-    !responses.every(valid)
+    signedCodes.length &&
+    responses.every((response) => response.totalHits === 0)
   )
-    throw new Error('Invalid search response');
+    responses = await retrieve('signedLiterals');
   // When an exact guide symbol or published release heading has no matches,
   // keep the same scope and allow ordinary mentions in the guide text.
   const docsIndex = overview
@@ -388,15 +410,20 @@ function getMatchedSnippet(
   signedCodes: readonly string[],
 ) {
   if (signedCodes.length) {
-    for (const { token, line, start } of signedDefinitions(hit.content)) {
-      if (!signedCodes.includes(token)) continue;
-      const from = Math.max(0, start - 32);
-      return (
-        (from ? '…' : '') +
-        line.slice(from, start) +
-        `<mark>${token}</mark>` +
-        line.slice(start + token.length, start + token.length + 180)
-      );
+    for (const extract of [signedDefinitions, signedLiterals]) {
+      for (const { token, line, start } of extract(
+        hit.content,
+        hit.headingPath,
+      )) {
+        if (!signedCodes.includes(token)) continue;
+        const from = Math.max(0, start - 32);
+        return (
+          (from ? '…' : '') +
+          line.slice(from, start) +
+          `<mark>${token}</mark>` +
+          line.slice(start + token.length, start + token.length + 180)
+        );
+      }
     }
   }
   const summary = hit._formatted?.summary ?? hit.summary;

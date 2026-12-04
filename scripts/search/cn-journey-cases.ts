@@ -18,18 +18,28 @@ export type JourneyTarget = Pick<
   'url' | 'platform' | 'version'
 > & { title: string };
 export type JourneyCase = {
-  kind: 'release' | 'outline' | 'overload' | 'member';
+  kind: 'release' | 'outline' | 'overload' | 'member' | 'subsection';
   query: { q: string; product?: string; platform?: string; type?: string };
   // release, member: the first visible result is one of these sections.
   // outline, overload: every one of these sections is visible on page one.
+  // subsection: sections of the owner method. Each visible one is shown as
+  // "owner · title" or inside the entry of the owner or of another subsection.
   targets: JourneyTarget[];
+  owner?: JourneyTarget;
   // Other spellings that must open the same first destination.
   sameAs?: string[];
 };
-export type VisibleEntry = JourneyTarget & { labels: string[] };
+// sections: the other sections that the entry shows inside it.
+export type VisibleEntry = JourneyTarget & {
+  labels: string[];
+  sections?: string[];
+};
 
 const leadingNumbers = /^\s*v?(\d+(?:\.\d+)+(?:-[a-z\d]+(?:\.[a-z\d]+)*)?)/i;
 const overload = /^([A-Za-z_]\w*) \[\d+\/\d+\]$/;
+// An Objective-C method with two or more arguments, as RTC and AppleDoc
+// publish it: "setClientRole:options:", "– initWithUUID:roomToken:uid:".
+const selector = /^(?:[-–+] )?(?:[A-Za-z_]\w*:){2,}$/;
 const page = (record: JourneyRecord) =>
   toCnPublicSearchUrl(record.url).split('#')[0];
 // Release histories are published on release routes: .../release-notes,
@@ -123,14 +133,17 @@ export function deriveCnJourneyCases(
     }),
   );
 
+  const apiRecords = records.filter(
+    (record) =>
+      /^\/api-reference\//.test(page(record)) &&
+      record.product &&
+      record.platform?.length === 1 &&
+      isPlatform(record.platform[0]),
+  );
   // API names that one product and platform publish on one page only.
   const names = groupBy(
-    records.filter(
-      (record) =>
-        /^\/api-reference\/(?!api-ref\/)/.test(page(record)) &&
-        record.product &&
-        record.platform?.length === 1 &&
-        isPlatform(record.platform[0]),
+    apiRecords.filter(
+      (record) => !page(record).startsWith('/api-reference/api-ref/'),
     ),
     (record) =>
       JSON.stringify([
@@ -180,7 +193,49 @@ export function deriveCnJourneyCases(
     8,
   ).map(([, group]) => apiCase('member', group));
 
-  return [...releaseCases, ...outlineCases, ...overloadCases, ...memberCases];
+  // One multi-argument Objective-C method per SDK reference. A reader searches
+  // the selector, and the sections under its heading keep the method name.
+  const ownerKey = (record: JourneyRecord, path: string[]) =>
+    JSON.stringify([page(record), record.product, record.platform, path]);
+  const owners = new Map(
+    apiRecords
+      .filter((record) => selector.test(record.sectionTitle))
+      .map((record) => [ownerKey(record, record.headingPath), record]),
+  );
+  const subsectionCases = groupBy(
+    groupBy(apiRecords, (record) => {
+      const parent = record.headingPath.at(-2) ?? '';
+      return selector.test(parent) && !record.sectionTitle.includes(':')
+        ? ownerKey(record, record.headingPath.slice(0, -1))
+        : undefined;
+    }).filter(([key]) => owners.has(key)),
+    ([, group]) => page(group[0]).split('/').slice(0, 4).join('/'),
+  ).map(([, methods]): JourneyCase => {
+    const [key, group] = methods[Math.floor(methods.length / 2)];
+    const owner = owners.get(key) as JourneyRecord;
+    return {
+      kind: 'subsection',
+      query: {
+        q: owner.sectionTitle.replace(/^[-–+] /, ''),
+        product: owner.product,
+        platform: owner.platform?.[0],
+        type: 'api',
+      },
+      owner: target(owner),
+      targets: group.map((record) => ({
+        ...target(record),
+        title: `${owner.sectionTitle} · ${record.sectionTitle}`,
+      })),
+    };
+  });
+
+  return [
+    ...releaseCases,
+    ...outlineCases,
+    ...overloadCases,
+    ...memberCases,
+    ...subsectionCases,
+  ];
 }
 
 /** Why a visible result does not show the published section; empty when it does. */
@@ -225,6 +280,25 @@ export function checkJourneyCase(
       : [
           `first visible result ${first?.url ?? 'none'} is not a published destination such as ${journey.targets[0].url}`,
         ];
+  }
+  if (journey.kind === 'subsection') {
+    const shown = journey.targets.flatMap((expected) => {
+      const entry = entries.find(
+        ({ url, sections }) =>
+          url === expected.url || sections?.includes(expected.url),
+      );
+      return entry ? [{ entry, expected }] : [];
+    });
+    if (!shown.length)
+      return [`no section of ${journey.owner?.url} is visible on page one`];
+    return shown.flatMap(({ entry, expected }) => {
+      const holder = [journey.owner, ...journey.targets].find(
+        (item) => item?.url === entry.url,
+      );
+      return holder
+        ? describeMismatch(entry, holder)
+        : [`${expected.url} is shown inside "${entry.title}" (${entry.url})`];
+    });
   }
   return journey.targets.flatMap((expected) => {
     const matches = entries.filter(({ url }) => url === expected.url);

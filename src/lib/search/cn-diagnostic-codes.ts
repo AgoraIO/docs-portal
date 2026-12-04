@@ -1,9 +1,7 @@
 // Search records preserve rendered Markdown table rows, lists and declaration text.
 // Capture the value and its source line together so snippets use the same evidence.
-export function* signedDefinitions(content: string) {
+function* visibleLines(content: string) {
   let fence = '';
-  let valueColumns: number[] = [];
-  let previousRow: string[] = [];
   for (const line of content.split('\n')) {
     const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
     if (marker) {
@@ -11,28 +9,67 @@ export function* signedDefinitions(content: string) {
       else if (marker.startsWith(fence)) fence = '';
       continue;
     }
-    if (fence) continue;
+    if (!fence) yield line;
+  }
+}
+
+// The fallback preserves an exact signed integer seen in a document. Full-text
+// tokenization alone cannot distinguish a negative value from the unsigned one.
+export function* signedLiterals(content: string) {
+  for (const line of visibleLines(content)) {
+    for (const match of line.matchAll(/(?<![\w.+-])-\d+(?![\w]|[.-]\d)/g))
+      yield { token: match[0], line, start: match.index };
+  }
+}
+
+const valueHeader =
+  /错误码|错误代码|返回码|返回值|状态码|取值|枚举值|error\s*code|return\s*(?:code|value)|status\s*code|^(?:code|value|值)$/i;
+
+export function* signedDefinitions(
+  content: string,
+  headings: readonly string[] = [],
+) {
+  // A numeric column below a published diagnostic heading keeps its meaning
+  // across SDK languages, even if the generator renames both the column and the enum.
+  const diagnosticSection = headings.some((heading) =>
+    /错误码|返回码|返回值|状态码|\b(?:errors?|(?:return|status|error) codes?|return values?)\b/i.test(
+      heading,
+    ),
+  );
+  let valueColumns: number[] = [];
+  let previousRow: string[] = [];
+  for (const line of visibleLines(content)) {
     if (line.trimStart().startsWith('|')) {
       const cells = [...line.matchAll(/\|((?:\\.|[^\\|])*)/g)];
       if (line.trimEnd().endsWith('|')) cells.pop();
       const values = cells.map((cell) => cell[1].trim());
       if (values.length && values.every((cell) => /^:?-{2,}:?$/.test(cell))) {
         valueColumns = previousRow.flatMap((header, i) =>
-          /错误码|错误代码|返回码|返回值|状态码|取值|枚举值|error\s*code|return\s*(?:code|value)|status\s*code|^(?:code|value|值)$/i.test(
-            header,
-          )
-            ? [i]
-            : [],
+          valueHeader.test(header) ? [i] : [],
         );
       } else {
-        for (const i of valueColumns) {
-          const token = values[i]?.match(/^`?(-\d+)`?$/)?.[1];
-          if (token)
-            yield {
-              token,
-              line,
-              start: cells[i].index + cells[i][0].indexOf(token),
-            };
+        // SDK reference tables pair a numeric value with an enum constant.
+        // This also identifies the value when a generator changes its column label.
+        const hasConstant = values.some((cell) =>
+          /^`?[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+`?$/.test(cell),
+        );
+        for (const [i, cell] of values.entries()) {
+          const match = cell.match(/^`?(-\d+)`?\s*([:：]|$)/);
+          if (
+            !match ||
+            !(
+              match[2] ||
+              diagnosticSection ||
+              hasConstant ||
+              valueColumns.includes(i)
+            )
+          )
+            continue;
+          yield {
+            token: match[1],
+            line,
+            start: cells[i].index + cells[i][0].indexOf(match[1]),
+          };
         }
       }
       previousRow = values;
@@ -82,7 +119,12 @@ export function diagnosticQuery(query: string) {
   // Keep additional qualifiers (such as a method name) when searching FAQ titles.
   const qualifiers =
     rest.replace(diagnosticWords, ' ').match(/[\p{L}\p{N}_]+/gu) ?? [];
-  if (qualifiers.length && rest === rest.replace(diagnosticWords, ' ')) return;
+  if (
+    qualifiers.length &&
+    !codes.some((code) => /^-\d+$/.test(code)) &&
+    rest === rest.replace(diagnosticWords, ' ')
+  )
+    return;
   return { codes, qualifiers };
 }
 

@@ -101,6 +101,21 @@ describe.skipIf(!host)('CN search against Meilisearch', () => {
       },
       {
         ...section,
+        id: 'signed-prose',
+        url: `${base}/status#example`,
+        canonicalUrl: base + '/status',
+        content:
+          'matchState received -78431 together with -78432 during playback.',
+      },
+      {
+        ...section,
+        id: 'unsigned-prose',
+        url: `${base}/unsigned#example`,
+        canonicalUrl: base + '/unsigned',
+        content: 'matchState received 78431 and -784310 during playback.',
+      },
+      {
+        ...section,
         id: 'diagnostic-faq',
         url: uploadFaq,
         canonicalUrl: uploadFaq,
@@ -497,7 +512,9 @@ enableLegacyAudio 修复。
     );
 
   it('retrieves a documented table value and highlights its source without matching internal metadata words', async () => {
-    const sections = (await search('错误码 -78432')).groups.flatMap((g) => g.sections);
+    const sections = (await search('错误码 -78432')).groups.flatMap(
+      (g) => g.sections,
+    );
     expect(sections.map((s) => s.url)).toEqual([
       '/realtime-media/rtc/reference/diagnostics',
     ]);
@@ -507,6 +524,22 @@ enableLegacyAudio 修复。
     });
     const ordinary = (await search('signed')).groups.flatMap((g) => g.sections);
     expect(ordinary.some((s) => s.id === sections[0].id)).toBe(false);
+  });
+
+  it('falls back to exact signed mentions within the selected scope when no definition matches', async () => {
+    for (const type of ['docs', 'all']) {
+      const result = await queryCnSearch(
+        config,
+        parseSearchPageState({ q: 'matchState -78431', type }),
+      );
+      const hits = result.groups.flatMap((g) => g.sections);
+      expect(hits.map((hit) => hit.url)).toEqual([`${base}/status#example`]);
+      expect(hits[0].highlights.content).toContainEqual({
+        text: '-78431',
+        highlighted: true,
+      });
+    }
+    expect((await search('-78431', 1, 'ios')).totalHits).toBe(0);
   });
 
   it.each(['451', '错误码 451', 'upload 返回 451'])(

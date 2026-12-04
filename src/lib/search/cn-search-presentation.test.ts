@@ -186,6 +186,98 @@ describe('CN search result ranking across views', () => {
       );
     },
   );
+  // Objective-C members are named by their full selector. Published heading
+  // paths from the RTC iOS and Whiteboard iOS references.
+  it.each([
+    [
+      '/api-reference/rtc/ios/channel',
+      ['频道相关'],
+      'setClientRole:',
+      'setClientRole:options:',
+      ['参数', '调用时机', '相关回调'],
+    ],
+    [
+      '/api-reference/rtc/macos/play/audio-effect-file',
+      ['音效文件播放'],
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:',
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:startPos:',
+      ['调用时机', '参数', '相关回调'],
+    ],
+    [
+      '/api-reference/whiteboard/whiteboard-sdk/ios/classes/white-sdk',
+      ['WhiteSDK Class Reference', '成员'],
+      '– initWithWhiteBoardView:config:commonCallbackDelegate:',
+      '– initWithWhiteBoardView:config:commonCallbackDelegate:pcmDataDelegate:',
+      ['返回', '参数'],
+    ],
+  ])(
+    'shows the owning selector and keeps the selectors of %s apart',
+    async (page, parents, shorter, longer, titles) => {
+      // Only subsections match; the member headings themselves are not hits.
+      const hits = [shorter, longer].flatMap((member, m) =>
+        titles.map((title, i) => ({
+          ...section(`${page}#${m}-${i}`),
+          canonicalUrl: page,
+          platform: ['ios'],
+          sectionTitle: title,
+          headingPath: [...parents, member, title],
+        })),
+      );
+      engine(hits);
+      const result = await queryCnSearch(
+        config,
+        parseSearchPageState({ q: '参数', type: 'api' }),
+      );
+      const entries = getCnSearchResultEntries(result.groups, '参数');
+      expect(
+        entries.map(({ hit, otherSections }) => [
+          hit.highlights.sectionTitle.map((part) => part.text).join(''),
+          hit.url,
+          ...otherSections.map((other) => other.url),
+        ]),
+      ).toEqual(
+        [shorter, longer].map((member, m) => [
+          `${member} · ${titles[0]}`,
+          ...titles.map((_, i) => `${page}#${m}-${i}`),
+        ]),
+      );
+    },
+  );
+
+  it('folds subsections into a matched selector without merging the next selector', async () => {
+    const page = '/api-reference/rtc/ios/channel';
+    const path = (...titles: string[]) => ['频道相关', ...titles];
+    engine(
+      [
+        path('setClientRole:options:'),
+        path('setClientRole:options:', '调用时机'),
+        path('setClientRole:'),
+        path('setClientRole:', '参数'),
+      ].map((headingPath, i) => ({
+        ...section(`${page}#s${i}`),
+        canonicalUrl: page,
+        platform: ['ios'],
+        sectionTitle: headingPath.at(-1) ?? '',
+        headingPath,
+      })),
+    );
+    const result = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'setClientRole', type: 'api' }),
+    );
+    expect(
+      getCnSearchResultEntries(result.groups, 'setClientRole').map(
+        ({ hit, otherSections }) => [
+          hit.highlights.sectionTitle.map((part) => part.text).join(''),
+          ...otherSections.map((other) => other.url),
+        ],
+      ),
+    ).toEqual([
+      ['setClientRole:options:', `${page}#s1`],
+      ['setClientRole:', `${page}#s3`],
+    ]);
+  });
+
   it('keeps distinct anchors for named parameters shared by several methods', async () => {
     const page = '/api-reference/rtc/csharp-windows/video/screencapture';
     const urls = ['captureparams', 'captureparams-1'].map(

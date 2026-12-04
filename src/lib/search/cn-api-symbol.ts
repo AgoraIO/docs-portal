@@ -2,6 +2,12 @@
 // or a rendered overload suffix. Prose and partial names are not symbols.
 // Pass the section URL when it is known: a generated declaration page is
 // recognized from its route, not from the wording of its title.
+//
+// A member is an identifier or an Objective-C selector. A selector names a
+// method by all of its "keyword:" parts, so "setClientRole:" and
+// "setClientRole:options:" are different methods. AppleDoc prefixes a member
+// with "–" (instance) or "+" (class); the marker is not part of the name. The
+// final colon is dropped, so a one-part selector keeps its identifier form.
 export function normalizeCnApiSymbol(
   value: string,
   url?: string,
@@ -12,11 +18,14 @@ export function normalizeCnApiSymbol(
     .trim()
     .replace(/\s*\[\d+\/\d+\]$/, '')
     .replace(/\(\)$/, '')
-    .replace(/:$/, '')
+    .replace(/^[-–+]\s+(?=[A-Za-z_$][\w$]*(?::(?:[A-Za-z_$][\w$]*:)*)?$)/, '')
     .trim();
-  const symbol = /^[A-Za-z_$][\w$]*$/.test(title)
-    ? title
-    : getDeclaredSymbol(title, url);
+  if (/^(?:[A-Za-z_$][\w$]*:){2,}$/.test(title))
+    return title.slice(0, -1).toLowerCase();
+  const name = title.replace(/:$/, '');
+  const symbol = /^[A-Za-z_$][\w$]*$/.test(name)
+    ? name
+    : getDeclaredSymbol(name, url);
   if (!symbol) return undefined;
   // Reference generators also emit one-word documentation headings beneath
   // members. Those headings are not evidence of an API with that name.

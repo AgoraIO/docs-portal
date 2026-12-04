@@ -13,6 +13,76 @@ describe('Chinese API symbol recognition', () => {
     expect(normalizeCnApiSymbol(title)).toBe(symbol);
   });
 
+  // Objective-C member headings as RTC and Whiteboard publish them. A selector
+  // keeps every keyword, so methods that share a prefix stay distinct.
+  it.each([
+    ['setClientRole:', 'setclientrole'],
+    ['setClientRole:options:', 'setclientrole:options'],
+    [
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:',
+      'playeffect:filepath:loopcount:pitch:pan:gain:publish',
+    ],
+    [
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:startPos:',
+      'playeffect:filepath:loopcount:pitch:pan:gain:publish:startpos',
+    ],
+    [
+      'rtcEngine:remoteAudioStateChangedOfUid:state:reason:elapsed:',
+      'rtcengine:remoteaudiostatechangedofuid:state:reason:elapsed',
+    ],
+    ['<mark>setClientRole</mark>:options:', 'setclientrole:options'],
+    ['`initWithSize:frameRate:`', 'initwithsize:framerate'],
+    // AppleDoc marks instance (–) and class (+) methods.
+    ['– initWithUUID:roomToken:uid:', 'initwithuuid:roomtoken:uid'],
+    [
+      '– initWithUUID:roomToken:uid:userPayload:',
+      'initwithuuid:roomtoken:uid:userpayload',
+    ],
+    ['+ createSlideApp:scenes:title:', 'createslideapp:scenes:title'],
+    ['– isPlayable:result:', 'isplayable:result'],
+    ['– receiveCommand:', 'receivecommand'],
+    ['- receiveCommand:', 'receivecommand'],
+    ['– undo', 'undo'],
+    ['+ version', 'version'],
+  ])('reads the Objective-C member %s', (title, symbol) => {
+    expect(normalizeCnApiSymbol(title)).toBe(symbol);
+  });
+
+  it('keeps one-part and multi-part selectors of a method distinct', () => {
+    const names = [
+      'setClientRole:',
+      'setClientRole:options:',
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:',
+      'playEffect:filePath:loopCount:pitch:pan:gain:publish:startPos:',
+    ].map((title) => normalizeCnApiSymbol(title));
+    expect(new Set(names).size).toBe(names.length);
+    // Query and heading spellings of one selector agree.
+    expect(normalizeCnApiSymbol('SETCLIENTROLE:OPTIONS:')).toBe(names[1]);
+  });
+
+  it.each([
+    // Doxygen alphabetical index headings.
+    '- a -',
+    '- _ -',
+    // Prose with a colon is not a selector.
+    'RTSA C API 参考: 全局定义',
+    '弃用：',
+    'insertDocs：结构化参数',
+    '方式一：使用 CDN 添加 SDK',
+    'mode:auto',
+    'setClientRole:options',
+    '10:30:',
+    'https://example.com:',
+    // Qualified names are not Objective-C selectors.
+    'std::',
+    'agora::rtc::',
+    // A leading minus is an exclusion in a query, not an AppleDoc marker.
+    '-joinChannel',
+    '+',
+  ])('does not read %s as an Objective-C member', (title) => {
+    expect(normalizeCnApiSymbol(title)).toBeUndefined();
+  });
+
   // Published titles and routes of generated declaration pages. The kind
   // labels differ by generator and language; none of them is listed in code.
   it.each([

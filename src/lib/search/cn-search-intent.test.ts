@@ -261,6 +261,36 @@ describe('Chinese search query intent', () => {
       ).toEqual(['api', 'docs', 'faq']);
     },
   );
+  it.each([
+    ['setClientRole:options:', 'setClientRole:options:'],
+    ['setclientrole:OPTIONS:', 'setClientRole:options:'],
+    ['initWithUUID:roomToken:uid:', '– initWithUUID:roomToken:uid:'],
+  ])(
+    'shows an exact Objective-C selector %s before guide mentions',
+    (q, title) => {
+      expect(
+        getCnSearchFamilyOrder(q, [
+          { family: 'docs', title: '设置用户角色' },
+          { family: 'api', title: `<mark>${title}</mark>` },
+        ]),
+      ).toEqual(['api', 'docs', 'faq']);
+    },
+  );
+  it('does not match a selector to a different selector of the same method', () => {
+    for (const [q, title] of [
+      ['setClientRole:options:', 'setClientRole:'],
+      [
+        'playEffect:filePath:loopCount:pitch:pan:gain:publish:',
+        'playEffect:filePath:loopCount:pitch:pan:gain:publish:startPos:',
+      ],
+    ])
+      expect(getCnSearchFamilyOrder(q, [{ family: 'api', title }])).toEqual([
+        'docs',
+        'api',
+        'faq',
+      ]);
+  });
+
   it('does not infer an API from English, a prefix or a product name', () => {
     for (const q of [
       'channel',

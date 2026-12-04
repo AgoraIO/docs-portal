@@ -1,5 +1,9 @@
 import { normalizeCnApiSymbol } from './cn-api-symbol';
-import { signedDefinitions, titleCodes } from './cn-diagnostic-codes';
+import {
+  signedDefinitions,
+  signedLiterals,
+  titleCodes,
+} from './cn-diagnostic-codes';
 import { getCnProductLabel } from './cn-product-labels';
 import {
   getCnSearchPathProduct,
@@ -301,16 +305,25 @@ export function buildCnSearchDocument(
     languageEntryRank < 1000
       ? getCnSearchLanguageTerms(record.sectionTitle, record.platform)
       : [];
-  const signedCodes = record.content.includes('-')
-    ? [
-        ...new Set(
-          Array.from(signedDefinitions(record.content), ({ token }) => token),
+  const signedFields: { signedCodes?: string[]; signedLiterals?: string[] } =
+    {};
+  if (record.content.includes('-')) {
+    for (const [field, extract] of [
+      ['signedCodes', signedDefinitions],
+      ['signedLiterals', signedLiterals],
+    ] as const) {
+      const values = new Set(
+        Array.from(
+          extract(record.content, record.headingPath),
+          ({ token }) => token,
         ),
-      ]
-    : [];
+      );
+      if (values.size) signedFields[field] = [...values];
+    }
+  }
   return {
     ...record,
-    ...(signedCodes.length ? { signedCodes } : {}),
+    ...signedFields,
     ...(releaseVersion ? { releaseVersions: [releaseVersion] } : {}),
     ...(family === 'faq'
       ? { diagnosticTitleCodes: titleCodes(record.sectionTitle) }
