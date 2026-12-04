@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { selectPlatformMarkdown } from '../test/platform-markdown';
 import { loadDocsPagePayload } from './docs-page.server';
 import { getContentDocsPrerenderPaths } from './prerender-content-routes';
 import { createPublishedDocsRoutes } from './published-docs-routes';
@@ -1567,26 +1568,41 @@ describe('zh-CN product IA standard', { timeout: 30_000 }, () => {
     }
   });
 
-  it('keeps the RTM network configuration chapters in order', () => {
-    const pagePath = getContentPagePathForUrl(
-      '/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration',
-    );
+  it.each([
+    'android',
+    'ios',
+    'web',
+    'harmonyos',
+    'unity',
+    'flutter',
+    'cpp',
+    'swift',
+  ] as const)(
+    'keeps the RTM %s network configuration chapters in order',
+    (sdk) => {
+      const pagePath = getContentPagePathForUrl(
+        '/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration',
+      );
 
-    expect(pagePath).not.toBeNull();
-    if (!pagePath) {
-      return;
-    }
+      expect(pagePath).not.toBeNull();
+      if (!pagePath) {
+        return;
+      }
 
-    const headings = (
-      readFileSync(pagePath, 'utf8').match(/^## .+$/gm) ?? []
-    ).map((heading) => heading.slice(3));
-    expect(headings).toEqual([
-      '连接协议配置',
-      'Cloud Proxy 设置',
-      'Proxy 设置',
-      '防火墙白名单设置',
-    ]);
-  });
+      const markdown = selectPlatformMarkdown(
+        readFileSync(pagePath, 'utf8'),
+        sdk,
+      );
+      const headings = (markdown.match(/^## .+$/gm) ?? []).map((heading) =>
+        heading.slice(3),
+      );
+      expect(headings).toEqual([
+        ...(sdk === 'web' || sdk === 'unity' ? [] : ['连接协议配置']),
+        sdk === 'web' ? 'Cloud Proxy 设置' : 'Proxy 设置',
+        '防火墙白名单设置',
+      ]);
+    },
+  );
 
   it('serves canonical speech-to-text build and reference pages', async () => {
     const buildResult = await loadDocsPagePayload('zh-CN', 'realtime-media', [
