@@ -9,6 +9,9 @@ const records = JSON.parse(await readFile(recordsPath, 'utf8'));
 const indexedPages = new Set(records.map(record => toCnPublicSearchUrl(record.url).split('#')[0]));
 const faqMissing = zhCnFaqItems.filter(item => !indexedPages.has(toCnPublicSearchUrl(item.href)));
 const queries = [
+  { q: 'adaptNone', product: 'rtc', platform: 'flutter', type: 'api', target: '/api-reference/rtc/flutter/enum-qualityadaptindication#adaptnone', maxRank: 1 },
+  { q: 'qualityAdaptIndication', product: 'rtc', targetPattern: /^\/api-reference\/rtc\/[^/]+\/class-localvideostats#qualityadaptindication$/i },
+  ...['csharp', 'windows'].map(platform => ({ q: 'CLIENT_ROLE_TYPE', product: 'rtc', platform, type: 'api', target: '/api-reference/rtc/csharp-windows/enum-clientroletype', maxRank: 1 })),
   { q: 'manualSOS', target: '/zh-CN/api-reference/conversational-ai/web/conversationalaiapi#manualsos' },
   { q: 'manualSOS', platform: 'ios', target: '/zh-CN/api-reference/conversational-ai/ios/conversationalaiapi#manualsos' },
   { q: 'removeHandler', platform: 'android', target: '/zh-CN/api-reference/conversational-ai/android/iconversationalaiapi#removehandler' },
@@ -41,15 +44,15 @@ for (const query of queries) {
   const response = await fetch(`${base}/api/search?${params}`, { signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(`Search API HTTP ${response.status}`);
   const data = await response.json();
-  const hits = data.groups.flatMap(group => group.sections);
-  const matches = hit => query.target ? toCnPublicSearchUrl(hit.url) === toCnPublicSearchUrl(query.target) : query.prefix ? toCnPublicSearchUrl(hit.url).startsWith(toCnPublicSearchUrl(query.prefix)) : true;
+  const hits = data.groups.flatMap(group => group.sections).sort((a, b) => a.resultRank - b.resultRank);
+  const matches = hit => query.target ? toCnPublicSearchUrl(hit.url) === toCnPublicSearchUrl(query.target) : query.targetPattern ? query.targetPattern.test(toCnPublicSearchUrl(hit.url)) : query.prefix ? toCnPublicSearchUrl(hit.url).startsWith(toCnPublicSearchUrl(query.prefix)) : true;
   const rank = hits.findIndex(matches) + 1 || null;
   const violations = hits.filter(hit =>
     hit.locale !== 'zh-CN' || hit.hidden !== false || hit.status !== 'published' ||
     (query.platform && !hit.platform?.includes(query.platform)) ||
     (query.product && hit.product !== query.product && !hit.products?.includes(query.product)) ||
     (query.version && hit.version !== query.version) ||
-    (query.type && hit.docType !== query.type));
+    (query.type === 'api' ? !toCnPublicSearchUrl(hit.url).startsWith('/api-reference/') : query.type && hit.docType !== query.type));
   const result = {
     query, totalHits: data.totalHits, firstPageSectionCount: hits.length, rank,
     passed: query.observe ? null : hits.length > 0 && violations.length === 0 && rank !== null && rank <= (query.maxRank ?? 10),

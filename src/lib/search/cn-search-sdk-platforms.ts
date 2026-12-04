@@ -35,10 +35,4 @@ export function getCnSearchSdkPlatforms(path: string) {
     ?.platforms;
 }
 
-export function getCnSearchRoutePlatform(path: string, platform: string) {
-  // RTM guides use cpp in the published URLs for the client SDK.
-  return platform === 'cpp' &&
-    isSamePathOrDescendant(path, '/zh-CN/realtime-media/rtm')
-    ? cnClientCppPlatform
-    : platform;
-}
+export { getCnSearchRoutePlatform } from './cn-route-platform.mjs';

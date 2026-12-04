@@ -1274,3 +1274,57 @@ enableAutoReceive 配置。
     expect(records[0]).toMatchObject(expected);
   });
 });
+
+it('exports exact field names and enum values with their public anchors', async () => {
+  const definitions = [
+    [
+      'flutter/enum-qualityadaptindication',
+      'QualityAdaptIndication',
+      'adaptNone',
+    ],
+    [
+      'cpp-all-platforms/class-localvideostats',
+      'LocalVideoStats',
+      'qualityAdaptIndication',
+    ],
+    [
+      'csharp-windows/enum-clientroletype',
+      'CLIENT_ROLE_TYPE',
+      'CLIENT_ROLE_AUDIENCE',
+    ],
+  ];
+  for (const [path, title, name] of definitions) {
+    const url = `/api-reference/rtc/${path}`;
+    const anchor = name.toLowerCase();
+    const rows = await exportPublishedCnRecords({
+      routes: [{ url, canonicalPath: url, markdownPath: `${url}.md` }],
+      pages: [{ url, title, description: '定义说明。' }],
+      readMarkdown: async () =>
+        `# ${title}\n\n## 定义 [#values]\n\n- [One](/one)\n- [Two](/two)`,
+      readRenderedHtml:
+        async () => `<article data-static-docs-body><h2 id="values">定义</h2>
+        <table><tr data-parameter-item><th scope="row"><a id="${anchor}"></a><code>${name}</code></th>
+        <td data-parameter-description>取值说明。</td></tr></table></article>`,
+    });
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        url: `${url}#${anchor}`,
+        sectionTitle: name,
+        headingPath: [title, name],
+        summary: '取值说明。',
+      }),
+    );
+    expect(rows.find((row) => row.url.endsWith('#values'))?.summary).toMatch(
+      /One\s+Two/,
+    );
+    if (title === 'CLIENT_ROLE_TYPE') {
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          url,
+          sectionTitle: title,
+          platform: ['csharp', 'windows'],
+        }),
+      );
+    }
+  }
+});

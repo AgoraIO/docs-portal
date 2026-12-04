@@ -280,7 +280,7 @@ function proseText(node: Root | RootContent, keepInlineCode = false): string {
   if ('children' in node)
     return node.children
       .map((child) => proseText(child, keepInlineCode))
-      .join('');
+      .join(node.type === 'list' || node.type === 'listItem' ? '\n' : '');
   return 'value' in node ? node.value : '';
 }
 
@@ -600,6 +600,38 @@ export function extractPublishedCnSections(
   flush();
   if (renderedHtml)
     resolveRenderedSearchAnchors(records, renderedHtml, componentSourceById);
+  if (renderedHtml && tab === 'api-reference') {
+    const $ = renderedHtml;
+    for (const item of $(
+      '[data-static-docs-body] [data-parameter-item]',
+    ).toArray()) {
+      if ($(item).closest('[hidden][data-platform-panel]').length) continue;
+      const row = $(item).clone();
+      row.find('[data-parameter-item]').remove();
+      const identity = row
+        .find('th[scope="row"], [data-parameter-main]')
+        .first();
+      const label = identity.length ? identity : row;
+      const anchor = label.children('a[id]').first().attr('id');
+      const name = label.find('code').first().text().trim().replace(/\?$/, '');
+      if (!anchor || !name) continue;
+      const summary = row
+        .find('[data-parameter-description]')
+        .first()
+        .text()
+        .trim();
+      records.push({
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::heading:${anchor}`,
+        url: `${route.url}#${anchor}`,
+        sectionTitle: name,
+        content: [name, summary].filter(Boolean).join('\n'),
+        summary,
+        headingPath: [page.title, name],
+      });
+    }
+  }
   const unique = new Map<string, SearchSection>();
   for (const record of records) {
     const existing = unique.get(record.id);
