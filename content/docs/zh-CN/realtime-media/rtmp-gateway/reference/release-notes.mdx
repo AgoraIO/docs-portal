@@ -1,0 +1,60 @@
+---
+title: 更新记录
+description: 查看 RTMP 网关的功能更新、配置变更和集成参考。
+---
+
+本页记录 Media Gateway 的功能版本更新。版本日期不代表各区域的首次开放时间，实际可用功能以项目开通配置为准。
+
+<Accordions type="multiple" openFirst>
+
+<Accordion title="2026.10.29" id="20261029" headingLevel={2} value="20261029">
+
+### 新增功能
+
+- **WHIP 推流**：支持通过 WHIP 接入 H.264、H.265、AV1 视频和 Opus 音频。配置方式见[使用 WHIP 推流](../build/whip-streaming)。
+- **AV1 视频转码**：流配置模板的视频转码输出在 H.264、VP8 之外增加 AV1。输入与输出编码范围见[输入格式与转码输出](../#输入格式与转码输出)。
+- **G.711 音频输入**：RTMP 和 RTMPS 支持 G.711 A-law、u-law，适用于安防摄像头、硬件编码器等来源。网关可将其映射为 PCMA、PCMU，无需额外配置转码模板。
+- **条件转码**：根据源流码率、帧率、B 帧等属性配置表达式，按条件决定是否转码。见[配置自适应转码](../build/enable-adaptive-transcoding)。
+- **自定义域名和 TLS 证书**：通过 REST API 申请或导入证书并绑定 RTMPS 域名。见[配置 RTMPS 域名与证书](../build/rtmps-streaming)。
+- **主备双推**：两条推流码绑定相同的频道和用户 ID，通过主、备域名同时推流，在主流断开或质量下降时切换。见[配置主备双推](../build/enable-dual-stream-ha)。
+- **全球推流码**：创建和撤销可跨区域使用的推流码。见[使用全球推流码](../build/global-streaming-keys)。
+- **新版本地推流码**：支持以 `sk001` 开头并绑定 App ID 的本地推流码，防止跨项目使用。见[本地生成推流码](../get-started/use-gateway#本地生成推流码)。
+
+</Accordion>
+
+<Accordion title="2025.5.28" id="2025528" headingLevel={2} value="2025528">
+
+### 新增功能
+
+- **超级画质**：支持在视频转码中配置 Super Quality。见[配置超级画质](../build/super-quality)。
+- **自适应码率（ABR）**：流配置模板支持生成多个视频质量层。见[自适应码率（Beta）](../build/enable-adaptive-bitrate)。
+- **SRT 推流**：支持 H.264、H.265 视频和 AAC、Opus 音频。见[使用 SRT 推流](../build/srt-streaming)。
+
+### 改进
+
+- 支持按 VID 配置 NCS 回调逻辑及 `live_profile_updated` 事件所需的 profile 字段。
+- `live_stream_connected` 事件增加当前流的转码配置。
+- `live_stream_disconnected` 事件增加输入、输出累计字节数，可结合开始和结束时间计算平均码率。
+
+事件说明见[RTMP 网关事件类型](./ncs-events)。
+
+</Accordion>
+
+<Accordion title="2024.8.21" id="2024821" headingLevel={2} value="2024821">
+
+- 增加备用接入域名，用于提高推流服务可用性。当前域名配置见[推流服务器域名切换](../build/rtmp-domain-switch)。
+- 增加 `mode` 转码模式字段，扩展 `width`、`height`、`fps` 的转码配置方式。
+
+</Accordion>
+
+<Accordion title="2024.6.21" id="2024621" headingLevel={2} value="2024621">
+
+Media Gateway 正式发布，提供以下功能：
+
+- 将媒体流推送至声网 SD-RTN™。
+- 支持 RTMP、SRT 推流协议，以及 H.264/H.265 视频编码和 AAC 音频编码。
+- 自定义视频转码分辨率、帧率和码率。
+
+</Accordion>
+
+</Accordions>

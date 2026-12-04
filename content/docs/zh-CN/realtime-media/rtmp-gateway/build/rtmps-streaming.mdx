@@ -1,0 +1,102 @@
+---
+title: 配置 RTMPS 域名与证书
+description: 申请或导入 TLS 证书，绑定自定义域名，并通过 RTMPS 推流。
+---
+
+使用自定义域名进行 RTMPS 推流前，需要为该域名绑定 TLS 证书。网关根据客户端 TLS 握手中的服务器名称指示（SNI）选择证书。
+
+本文介绍申请或导入证书、查询证书状态、绑定域名和配置推流地址的步骤。
+
+## 前提条件
+
+- 已[开通服务](./enable-service)，并完成 [HTTP 鉴权](./http-auth)。
+- 已准备自定义推流域名，以及用于推流的[推流码](../get-started/use-gateway#获取推流码)。
+- 导入已有证书时，已准备 PEM 格式的证书、私钥和证书链。
+
+以下示例中的 `region`、`appId`、`certificateId` 和认证凭据需要替换为实际值。API 调用和私钥处理应在服务端完成。
+
+## 获取证书
+
+可选择以下一种方式：
+
+| 方式 | `action` | 说明 |
+| --- | --- | --- |
+| 申请声网签发的证书 | `request` | 提交域名，由声网签发和管理证书。 |
+| 导入已有证书 | `import` | 提交证书、私钥和证书链。 |
+
+### 申请证书
+
+```bash
+curl --request POST \
+  --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/certificates \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Basic <credentials>' \
+  --data '{
+    "settings": {
+      "action": "request",
+      "domainName": "live.example.com",
+      "subjectAlternativeNames": ["live.example.com"]
+    }
+  }'
+```
+
+### 导入证书
+
+将 PEM 证书、私钥和证书链分别进行 Base64 编码后提交：
+
+```bash
+curl --request POST \
+  --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/certificates \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Basic <credentials>' \
+  --data '{
+    "settings": {
+      "action": "import",
+      "certificate": "<Base64-encoded PEM leaf certificate>",
+      "privateKey": "<Base64-encoded PEM private key>",
+      "certificateChain": "<Base64-encoded PEM certificate chain>"
+    }
+  }'
+```
+
+### 查询证书状态
+
+```bash
+curl --request GET \
+  --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/certificates/${certificateId} \
+  --header 'Authorization: Basic <credentials>'
+```
+
+申请的证书初始状态为 `PENDING`，完成签发后变为 `ISSUED`。导入的证书通过证书、私钥和证书链匹配校验后变为 `ISSUED`。只有 `ISSUED` 状态的证书可以绑定到域名。
+
+## 绑定域名
+
+证书处于 `ISSUED` 状态后，调用域名接口，在 `settings.certificateID` 字段中填写证书 ID：
+
+```bash
+curl --request POST \
+  --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/alias-domains \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Basic <credentials>' \
+  --data '{
+    "settings": {
+      "domain": "live.example.com",
+      "certificateID": "<certificate ID>",
+      "domainType": 0
+    }
+  }'
+```
+
+`domainType` 为 `0` 时表示主域名，为 `1` 时表示备域名。单路推流使用 `0`；需要持续主备保护时，参考[配置主备双推](./enable-dual-stream-ha)。
+
+证书的主题备用名称（SAN）需覆盖绑定的域名。例如，`*.example.com` 可匹配 `live.example.com`，不能匹配 `stream.live.example.com`。
+
+## 配置推流客户端
+
+域名和证书配置需要数分钟传播。配置生效后，在推流软件中使用以下地址，并替换应用路径和推流码：
+
+```text
+rtmps://live.example.com/{app}/{streamKey}
+```
+
+客户端 TLS 握手需发送正确的 SNI 域名；未发送时，网关会使用默认 TLS 证书。开始推流后，在目标 RTC 频道验证音视频播放。连接失败时，使用已配置的同区域主、备自定义域名重试。退避重试步骤见[连接失败时重试](./rtmp-domain-switch#连接失败时重试)。

@@ -18,15 +18,17 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 ## 获取服务器域名
 
-在服务器一栏填写推流域名，格式为 `{推流域名}/live`。可以使用声网统一域名，也可以绑定自己的域名。
+在服务器一栏填写推流域名，格式为 `rtmp://{推流域名}/live`。可以使用声网统一域名，也可以绑定自己的域名。
 
-- 如果使用声网的域名，则需要填入 `rtls-ingress-prod-{region}.agoramdn.com/live`，其中的 `{region}` 字段需要根据实际区域填写，支持的区域如下：
+- 如果使用声网的域名，则需要填入 `rtmp://rtls-ingress-prod-{region}.agoramdn.com/live`，其中的 `{region}` 字段需要根据实际区域填写，支持的区域如下：
     - `cn`：中国大陆
     - `ap`：除中国大陆以外的亚洲区域
     - `na`：北美
     - `eu`：欧洲
 
 - 如果使用自己的域名，请[联系声网技术支持](https://ticket.shengwang.cn)进行配置，配置成功后方可使用。
+
+主域名连接失败时，可按[推流服务器域名切换](../build/rtmp-domain-switch)使用同区域的备用入口重试。
 
 ## 获取推流码
 
@@ -39,9 +41,11 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 
 你可以通过调用[创建推流码 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-streaming-key) 创建并获取推流码。
 
+跨区域接入时，可使用[全球推流码](../build/global-streaming-keys)。自定义 RTMPS 域名与证书的管理方式见[配置 RTMPS 域名与证书](../build/rtmps-streaming)。
+
 ### 本地生成推流码
 
-本节介绍如何在本地生成推流码。
+本地推流码有两种格式：推荐使用绑定 App ID 的 `sk001` 格式；不绑定 App ID 的旧格式仅用于兼容已有集成。旧格式能否使用取决于项目配置，接入前请向技术支持确认。生成代码应在服务端运行，避免在客户端暴露 App 证书。
 
 :::warning[注意]
 开始前请确保已[联系技术支持](https://ticket.shengwang.cn)成功绑定用户域名。
@@ -52,14 +56,205 @@ description: "了解如何快速接入 RTMP 网关，完成环境准备、参数
 - 声网项目的 App ID，详见[获取 App ID](/zh-CN/realtime-media/rtmp-gateway/build/enable-service#获取-app-id)。
 - 声网项目对应的 App 证书，详见[获取 App 证书](/zh-CN/realtime-media/rtmp-gateway/build/enable-service#获取-app-证书)。
 - 声网频道名称 `channelName`。
-- 声网频道内主播的 `uid`。
-- 推流码的有效时长 `expiresAfter`（秒）。
+- 主播在声网频道内使用的用户 ID（`uid`）。
+- 推流码的有效时长 `expiresAfter`（秒），填 `0` 表示永久有效。建议根据业务需求设置合理的有效时长。
 - （可选）关联的流配置模板 `template`，详见[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
-以下的 Node.js 示例代码，演示了如何本地生成推流码：
+#### 绑定 App ID 的推流码（推荐）
+
+`sk001` 格式使用 AES-128-GCM 加密，并通过附加认证数据绑定 App ID，防止推流码跨项目使用。推流码本身不包含 App ID。
+
+以下示例提供 Node.js 和 Python 两种实现。将占位符替换为项目参数，`expiresAfter` 为有效时长，单位为秒。
+
+:::caution[注意]
+以下代码仅用于演示如何生成推流码（Stream Key）。用于生产环境前，请根据业务需求补充参数校验。
+:::
+
+- Node.js：使用 16 或更高版本，无额外依赖。保存为 `app.cjs` 后运行 `node app.cjs`。
+- Python：使用 3.10 或更高版本，安装 `cryptography`：
+
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install cryptography
+  ```
+
+```javascript tab="Node.js" tabGroup="stream-key-language"
+const crypto = require("crypto");
+
+const PREFIX = "sk001";
+const AAD_LABEL = Buffer.from("MGSK001", "ascii");
+
+// 替换为你的项目参数
+const appId = "<your_app_id>"; // 声网项目的 App ID
+const appCertificate = "<your_app_certificate>"; // 该项目的 App 证书
+const channelName = "<your_channel_name>"; // 声网频道名称
+const uid = "<your_host_uid>"; // 频道内主播的 UID
+const expiresAfter = 86400; // 有效时长，单位为秒；设为 0 表示永久有效
+// const template = "<your_template_id>"; // 可选的流配置模板
+const template = "";
+
+// 将非负整数编码为无符号变长整数
+function encodeUvarint(value) {
+  let remaining = BigInt(value);
+  const bytes = [];
+  do {
+    let byte = Number(remaining & 0x7fn);
+    remaining >>= 7n;
+    if (remaining !== 0n) byte |= 0x80;
+    bytes.push(byte);
+  } while (remaining !== 0n);
+  return Buffer.from(bytes);
+}
+
+// 使用字节长度和 UTF-8 内容编码字符串
+function encodeField(value) {
+  const bytes = Buffer.from(value, "utf8");
+  if (bytes.length > 255) throw new Error("field is too long");
+  return Buffer.concat([encodeUvarint(bytes.length), bytes]);
+}
+
+function generateStreamKey({
+  appId,
+  appCertificate,
+  channelName,
+  uid,
+  expiresAfter,
+  template = "",
+}) {
+  const certificate = Buffer.from(appCertificate, "hex");
+  let expiresAt;
+  if (expiresAfter === 0) {
+    expiresAt = 0;
+  } else {
+    expiresAt = Math.floor(Date.now() / 1000) + expiresAfter;
+  }
+
+  // 明文包含到期时间和推流参数
+  const plaintext = Buffer.concat([
+    encodeUvarint(expiresAt),
+    encodeField(channelName),
+    encodeField(uid),
+    encodeField(template),
+  ]);
+
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-128-gcm", certificate, nonce);
+
+  // 通过附加认证数据绑定 App ID，推流码中不存储 App ID
+  const aad = Buffer.concat([AAD_LABEL, Buffer.from(appId, "hex")]);
+  cipher.setAAD(aad);
+
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const payload = Buffer.concat([nonce, ciphertext, cipher.getAuthTag()]);
+
+  // 使用无填充的 Base64url 编码
+  return PREFIX + payload.toString("base64url");
+}
+
+console.log(generateStreamKey({
+  appId,
+  appCertificate,
+  channelName,
+  uid,
+  expiresAfter,
+  template,
+}));
+```
+
+```python tab="Python" tabGroup="stream-key-language"
+import base64
+import os
+import time
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+PREFIX = "sk001"
+AAD_LABEL = b"MGSK001"
+
+# 替换为你的项目参数
+app_id = "<your_app_id>"  # 声网项目的 App ID
+app_certificate = "<your_app_certificate>"  # 对应的 App 证书
+channel_name = "<your_channel_name>"  # 声网频道名称
+uid = "<your_host_uid>"  # 主播用户 ID
+expires_after = 86400  # 有效时长，单位为秒；设为 0 表示永久有效
+# template = "<your_template_id>"  # 可选的流配置模板
+template = ""
+
+
+# 将非负整数编码为无符号变长整数
+def encode_uvarint(value: int) -> bytes:
+    result = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if value:
+            byte |= 0x80
+        result.append(byte)
+        if not value:
+            return bytes(result)
+
+
+# 使用字节长度和 UTF-8 内容编码字符串
+def encode_field(value: str) -> bytes:
+    raw = value.encode("utf-8")
+    if len(raw) > 255:
+        raise ValueError("field is too long")
+    return encode_uvarint(len(raw)) + raw
+
+
+def generate_stream_key(
+    app_id: str,
+    app_certificate: str,
+    channel_name: str,
+    uid: str,
+    expires_after: int,
+    template: str = "",
+) -> str:
+    certificate = bytes.fromhex(app_certificate)
+    expires_after = int(expires_after)
+    if expires_after == 0:
+        expires_at = 0
+    else:
+        expires_at = int(time.time()) + expires_after
+
+    # 明文包含到期时间和推流参数
+    plaintext = (
+        encode_uvarint(expires_at)
+        + encode_field(channel_name)
+        + encode_field(uid)
+        + encode_field(template)
+    )
+
+    nonce = os.urandom(12)
+
+    # 通过附加认证数据绑定 App ID，推流码中不存储 App ID
+    aad = AAD_LABEL + bytes.fromhex(app_id.lower())
+    encrypted = AESGCM(certificate).encrypt(nonce, plaintext, aad)
+
+    # 使用无填充的 Base64url 编码
+    payload = nonce + encrypted
+    return PREFIX + base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
+
+
+print(generate_stream_key(
+    app_id=app_id,
+    app_certificate=app_certificate,
+    channel_name=channel_name,
+    uid=uid,
+    expires_after=expires_after,
+    template=template,
+))
+```
+
+生成结果以 `sk001` 开头，可填入 OBS 的推流码字段。推流时仍需使用已为该项目绑定的域名。
+
+#### 不绑定 App ID 的推流码（兼容旧集成）
+
+以下 AES-CTR + MsgPack 示例仅在项目允许旧格式时使用。新集成优先使用上述 `sk001` 格式。
 
 :::warning[注意]
-以下示例代码依赖 `msgpack-lite` 模块。如果你还没有安装，可在项目根目录执行 `npm install msgpack-lite`，然后运行 `node app.js`。
+以下示例代码依赖 `msgpack-lite` 模块。如果你还没有安装，可在项目根目录执行 `npm install msgpack-lite`，将代码保存为 `legacy.cjs`，然后运行 `node legacy.cjs`。
 :::
 
 ```javascript
@@ -67,15 +262,15 @@ const crypto = require('crypto');
 const msgpack = require('msgpack-lite');
  
 // 你的声网项目的 App ID 对应的 App 证书
-appcert = ""
+const appcert = "<your_app_certificate>";
 // 声网频道名称
-channel = "";
+const channel = "<your_channel_name>";
 // 声网频道内的主播 uid
-uid = "";
+const uid = "<your_host_uid>";
 // 推流码的有效时长（秒）
-expiresAfter = 86400;
+const expiresAfter = 86400;
 // 关联的流配置模板，如果不确定有什么用，请保持注释状态
-// templateId = "720p";
+// const templateId = "720p";
  
 const expiresAt = Math.floor(Date.now() / 1000) + expiresAfter;
  
@@ -110,25 +305,28 @@ console.log(`streamkey is ${streamkey}`);
 
 ## 与 Web 端互通推荐配置
 
-在和 Web 端互通的场景中，默认不开启转码的情况下，为保证 Web 端观众有最好的体验，请确保推流软件使用如下编码参数：
+在和 Web 端互通且未开启视频转码的场景中，建议使用以下 OBS x264 配置。1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60，如无必要，配置为 30 即可。
 
-- 关键帧间隔（GOP）：`2s`
-- 视频配置（Profile）：`baseline`
-- x264 选项：`threads=4`
-- 帧率（FPS）：1080P 分辨率时，帧率不超过 30；1080P 以下分辨率时，帧率不超过 60（如无必要，配置 30 即可）。
+1. 在**设置** > **输出** > **直播**页面，将输出模式设为**高级**，选择 **x264** 编码器，按下表配置编码参数。
 
-以 OBS 推流软件为例，请按照下图进行配置：
+   | OBS 设置 | 推荐值 |
+   | --- | --- |
+   | 码率控制（Rate Control） | `CBR` |
+   | 关键帧间隔（Keyframe Interval） | `2 s` |
+   | 视频配置（Profile） | `high` |
+   | x264 选项（x264 Options） | `bframes=0` |
+   | 调优（Tune，低延迟场景） | `zerolatency` |
 
-1. 在**设置** > **输出** > **直播**页面，配置视频 Profile、关键帧间隔和 x264 选项。
-
-![OBS 输出设置示意图](https://web-cdn.agora.io/doc-cms/uploads/1725420793319-obs-thread4.png)
+   `bframes=0` 显式关闭 B 帧，仅将 Profile 设为 `high` 不会关闭 B 帧。低延迟场景下，需要选择 `zerolatency` 以减少编码延迟。
 
 2. 在**设置** > **视频**页面，配置常用帧率。
 
-![OBS 视频帧率设置示意图](https://web-cdn.agora.io/docs-portal/img/rtmp-gateway/obs-2.png)
+   ![OBS 视频帧率设置示意图](https://web-cdn.agora.io/docs-portal/img/rtmp-gateway/obs-2.png)
 
 ## 下一步
 
-完成配置后，你就可以将 RTMP 或 SRT 协议的流推到声网频道中，这些流会以主播的身份被发布到对应的频道内。
+完成上述 OBS 配置后，即可通过 RTMP 推流。需要使用其他协议时，参考[使用 SRT 推流](../build/srt-streaming)或[使用 WHIP 推流](../build/whip-streaming)。这些流会以主播身份发布到目标声网频道内。
 
-默认情况下，RTMP 网关收到推送过来的流后，不会对其中的视频流做转码处理，而是直接发布到声网频道内。如果你希望网关对流做转码处理，可以使用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template) 来实现相关功能。
+为兼容 WebRTC 观众端播放，通过 RTMP、RTMPS 或 SRT 推流时，默认视频不转码，音频转码；通过 WHIP 推流时，输入音频已采用 Opus 编码，默认音频和视频均不转码。
+
+通过[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)可设置转码参数。需要让观众端根据网络状况自动切换视频质量时，继续参考[自适应码率（Beta）](../build/enable-adaptive-bitrate)。
