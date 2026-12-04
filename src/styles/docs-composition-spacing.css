@@ -125,7 +125,7 @@
 .docs-body
   li:not(:where(.not-prose, .not-prose *))
   > :where(
-    p,
+    p:not(.not-prose),
     blockquote,
     figure.shiki,
     .docs-table-container,
@@ -179,7 +179,7 @@
     [role="region"] .prose-no-margin
   ):not(:where(.not-prose, .not-prose *))
   > :where(
-    p,
+    p:not(.not-prose),
     ul,
     ol,
     dl,
@@ -218,7 +218,7 @@
     [role="region"] .prose-no-margin
   ):not(:where(.not-prose, .not-prose *))
   > :where(
-    p,
+    p:not(.not-prose),
     blockquote,
     figure.shiki,
     .docs-table-container,
@@ -248,7 +248,7 @@
     [role="region"] .prose-no-margin
   ):not(:where(.not-prose, .not-prose *))
   > :where(
-    p,
+    p:not(.not-prose),
     blockquote,
     figure.shiki,
     .docs-table-container,
@@ -319,7 +319,7 @@
     p > [data-docs-image],
     p > a > [data-docs-image],
     [data-docs-image] > img
-  ) {
+  ):not(:where(.not-prose, .not-prose *)) {
   margin-block: 0;
 }
 

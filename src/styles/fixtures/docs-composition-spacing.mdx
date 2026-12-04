@@ -1,3 +1,31 @@
+<style>{`.not-prose-boundary-image [data-review-image] { margin-block: 8px; }`}</style>
+
+<section className="docs-body" data-spacing-case="direct-not-prose-paragraphs">
+<table><tbody><tr><td>
+<p className="not-prose my-2">自定义表格首段。</p>
+<p className="not-prose">自定义表格中段。</p>
+<p className="not-prose my-2">自定义表格末段。</p>
+</td></tr></tbody></table>
+<ul><li>
+<p className="not-prose my-2">自定义列表首段。</p>
+<p className="not-prose">自定义列表中段。</p>
+<p className="not-prose my-2">自定义列表末段。</p>
+</li></ul>
+</section>
+
+<section className="docs-body" data-spacing-case="nested-not-prose-image">
+
+:::note[普通提示中的自定义图片]
+普通提示正文。
+
+<div className="not-prose not-prose-boundary-image">
+<p><span>自定义界面图片。</span><img data-docs-image data-review-image src="/.agent/artifacts/docs-spacing-v2/sample.svg" alt="自定义图片" /></p>
+<p><span>自定义界面图片按钮。</span><button type="button" data-docs-image data-review-image><img src="/.agent/artifacts/docs-spacing-v2/sample.svg" alt="自定义图片按钮" /></button></p>
+</div>
+:::
+
+</section>
+
 <section className="docs-body" data-spacing-case="paragraph-control">
 
 普通正文第一段。普通段落之间使用 8px 间距。

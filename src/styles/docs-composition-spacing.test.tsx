@@ -20,7 +20,7 @@ describe('composition spacing production-registry fixture', () => {
         locale,
       );
       const cases = rendered.container.querySelectorAll('[data-spacing-case]');
-      expect(cases).toHaveLength(43);
+      expect(cases).toHaveLength(45);
       const node = (id: string) => {
         const element = rendered.container.querySelector(
           `[data-spacing-case="${id}"]`,
@@ -52,6 +52,14 @@ describe('composition spacing production-registry fixture', () => {
       expect(
         node('nested-not-prose-edges').querySelector('.not-prose td > ul'),
       ).not.toBeNull();
+      expect(
+        node('direct-not-prose-paragraphs').querySelectorAll('p.not-prose'),
+      ).toHaveLength(6);
+      expect(
+        node('nested-not-prose-image').querySelectorAll(
+          '.docs-callout .not-prose [data-review-image]',
+        ),
+      ).toHaveLength(2);
       expect(
         node('rich-cell').querySelector('td [data-docs-image]'),
       ).not.toBeNull();
@@ -162,3 +170,47 @@ it('keeps nested not-prose content outside composition margin rules', async () =
   });
   expect(contained).toBe(true);
 });
+
+for (const { name, html, selector } of [
+  {
+    name: 'preserves paragraph-level not-prose resets in tables and lists',
+    html: `<div class="docs-body"><table><tbody><tr><td>
+      <p class="not-prose">First</p><p class="not-prose">Middle</p><p class="not-prose">Last</p>
+    </td></tr></tbody></table><ul><li>
+      <p class="not-prose">First</p><p class="not-prose">Middle</p><p class="not-prose">Last</p>
+    </li></ul></div>`,
+    selector: 'p.not-prose',
+  },
+  {
+    name: 'keeps callout image resets outside nested not-prose subtrees',
+    html: `<div class="docs-body"><div class="docs-callout"><div><div>
+      <div class="not-prose"><p><span>Custom UI</span>
+        <img data-docs-image src="sample.svg" />
+        <button data-docs-image><img src="sample.svg" /></button>
+      </p></div>
+      <p><button data-docs-image data-image-control><img src="sample.svg" /></button></p>
+    </div></div></div></div>`,
+    selector: '.not-prose [data-docs-image], .not-prose img',
+  },
+]) {
+  it(name, async () => {
+    const $ = load(html);
+    const css = postcss.parse(
+      await readFile('src/styles/docs-composition-spacing.css', 'utf8'),
+    );
+    const leaks: string[] = [];
+    const controlRules: string[] = [];
+    css.walkRules((rule) => {
+      const margins = rule.nodes.filter(
+        (node) => node.type === 'decl' && node.prop.startsWith('margin-block'),
+      );
+      if (!margins.length) return;
+      if ($(selector).filter(rule.selector).length) leaks.push(rule.selector);
+      if ($('[data-image-control]').is(rule.selector))
+        controlRules.push(rule.selector);
+    });
+    expect(leaks).toEqual([]);
+    if ($('[data-image-control]').length)
+      expect(controlRules).not.toHaveLength(0);
+  });
+}
