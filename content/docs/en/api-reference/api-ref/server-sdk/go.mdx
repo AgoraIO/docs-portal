@@ -1571,7 +1571,9 @@ Panics if `APIKey` or `Model` is empty.
 |---|---|---|---|---|
 | `APIKey` | `string` | Yes | — | Google AI API key |
 | `Model` | `string` | Yes | — | Gemini Live model identifier |
-| `ThinkingLevel` | `string` | No | — | Reasoning budget (`"low"`, `"medium"`, or `"high"`), supported only by `"models/gemini-3.8-live-extended-thinking"` |
+| `ThinkingLevel` | `string` | No | — | Reasoning budget (`"low"`, `"medium"`, or `"high"`), supported by `"models/gemini-3.8-live-extended-thinking"` and `"gemini-4-live"` |
+| `TranslateTo` | `string` | No | — | Target language code for `"gemini-4-live-translate"`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
+| `EchoTargetLanguage` | `*bool` | No | — | Whether `"gemini-4-live-translate"` repeats speech already in the target language |
 | `URL` | `string` | No | — | Custom WebSocket URL |
 | `Instructions` | `string` | No | — | System instruction |
 | `Voice` | `string` | No | — | Voice name |
