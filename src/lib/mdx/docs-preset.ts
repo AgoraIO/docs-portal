@@ -8,10 +8,12 @@ import { getCodeLanguageLabel } from '../code/label';
 import { codeHighlightOptions, codeLanguageAliases } from '../code/options';
 import { remarkPlatformContent } from '../platforms/remark-platform-content';
 import { directiveCalloutTypes } from './directive-callouts';
+import { remarkApiPageMetadata } from './remark-api-page-metadata';
 import { remarkLiteralDirectives } from './remark-literal-directives';
 import { remarkMergedTables } from './remark-merged-tables';
 import { remarkNormalizeLegacyHeadingAnchors } from './remark-normalize-legacy-heading-anchors';
 import { remarkOmitMdxComments } from './remark-omit-mdx-comments';
+import { remarkRtcApiMembers } from './remark-rtc-api-members';
 import { remarkTableSlots } from './remark-table-slots';
 
 export function createDocsMdxOptions(region: 'cn' | 'global') {
@@ -121,7 +123,13 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
       ...(chinese ? [remarkMergedTables] : []),
       [remarkTableSlots, { exportSlotAnchors: chinese }],
       ...plugins,
-      ...(chinese ? [remarkNormalizeLegacyHeadingAnchors] : []),
+      ...(chinese
+        ? [
+            remarkNormalizeLegacyHeadingAnchors,
+            remarkApiPageMetadata,
+            remarkRtcApiMembers,
+          ]
+        : []),
     ],
   });
 }

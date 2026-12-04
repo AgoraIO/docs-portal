@@ -37,8 +37,6 @@ import {
 import { cn } from '@/lib/cn';
 import { isCnPublicDocsPath } from '@/lib/cn-public-routing';
 import {
-  findDocsHeadingForHash,
-  getActiveDocsScrollContainer,
   getDocsHashHref,
   scrollDocsHashTargetAfterLayout,
   syncDocsHashTargetFromLocation,
@@ -49,7 +47,8 @@ import {
 } from '@/lib/docs-last-updated';
 import type { DocsLayoutMode } from '@/lib/docs-layout';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
-import { filterDocsToc, getDocsHeadingTitle } from '@/lib/docs-toc';
+import { subscribeDocsReading } from '@/lib/docs-reading';
+import { filterDocsToc } from '@/lib/docs-toc';
 import type { DocsBreadcrumbItem } from '@/lib/docs-tree';
 import {
   type AppLocale,
@@ -78,7 +77,6 @@ import { DocsCopyMenu } from './docs-copy-menu';
 import { getDocsSourceLinks } from './docs-source-links';
 
 const DOCS_ARTICLE_RETURN_STORAGE_KEY = 'docs-portal:article-return:v1';
-const TOC_ACTIVE_OFFSET = 96;
 const TOC_VISIBLE_INTERSECTION_THRESHOLD = 4;
 const ARTICLE_RETURN_MAX_AGE_MS = 30 * 60 * 1000;
 
@@ -297,6 +295,10 @@ export function DocsContent({
 
   const article = (
     <article
+      data-docs-path={activePath}
+      data-docs-expected-content-path={
+        resolvedBody?.kind === 'mdx' ? resolvedBody.contentPath : undefined
+      }
       lang={currentLocale}
       data-docs-home={isHomePage ? 'true' : undefined}
       className={cn(
@@ -1052,123 +1054,89 @@ export function DocsTableOfContents({
     [currentLocale],
   );
 
-  useEffect(() => {
-    let frame = 0;
-    const updateDerivedItems = () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
+  useEffect(
+    () =>
+      subscribeDocsReading((frame) => {
+        const unique = new Map<string, (typeof frame.headings)[number]>();
+        for (const heading of frame.headings) {
+          if (!heading.visible) continue;
+          const previous = unique.get(heading.id);
+          if (!previous || (heading.hasLayout && !previous.hasLayout))
+            unique.set(heading.id, heading);
+        }
+        const next = [...unique.values()]
+          .filter(
+            (heading) => heading.depth >= 2 && heading.id && heading.visible,
+          )
+          .map((heading) => ({
+            depth: heading.element.hasAttribute('data-accordion-value')
+              ? Math.min(heading.depth + 1, 4)
+              : heading.depth,
+            title: heading.title,
+            url: `#${heading.id}`,
+          }))
+          .filter((item) => item.title.length > 0);
+        setDerivedItems((previous) =>
+          previous.length === next.length &&
+          previous.every(
+            (item, index) =>
+              item.url === next[index].url &&
+              item.title === next[index].title &&
+              item.depth === next[index].depth,
+          )
+            ? previous
+            : next,
+        );
+      }),
+    [],
+  );
 
-      frame = window.requestAnimationFrame(() => {
-        setDerivedItems(getVisibleArticleHeadingItems());
-      });
-    };
-    const observer = new MutationObserver(updateDerivedItems);
-
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ['hidden', 'aria-hidden', 'inert', 'data-state'],
-      childList: true,
-      subtree: true,
-    });
-    updateDerivedItems();
-
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      observer.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (items.length === 0) {
-      return;
-    }
-
-    let frame = 0;
-    const updateActiveUrl = () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      frame = requestAnimationFrame(() => {
-        const scrollContainer = getActiveDocsScrollContainer();
-        const boundary =
-          (scrollContainer?.getBoundingClientRect().top ?? 0) +
-          TOC_ACTIVE_OFFSET;
-        const viewportRect = getScrollViewportRect(scrollContainer);
+  useEffect(
+    () =>
+      subscribeDocsReading((frame) => {
+        if (items.length === 0) return;
         const headings = items.map((item) => {
-          const heading = findDocsHeadingForHash(item.url);
-
-          return heading && isHeadingActiveForToc(heading) ? heading : null;
+          const matches = frame.headings.filter(
+            (heading) => heading.id === item.url.slice(1) && heading.active,
+          );
+          return matches.find((heading) => heading.hasLayout) ?? matches[0];
         });
-        const firstActiveHeadingIndex = headings.findIndex(Boolean);
+        const first = headings.findIndex(Boolean);
         let nextActiveUrl =
-          firstActiveHeadingIndex >= 0
-            ? (items[firstActiveHeadingIndex]?.url ?? '')
+          first >= 0
+            ? items[first].url
             : locale === 'zh-CN'
               ? ''
               : (items[0]?.url ?? '');
         const nextVisibleUrls = new Set<string>();
-
         for (const [index, item] of items.entries()) {
           const heading = headings[index];
-
-          if (!heading) {
-            continue;
-          }
-
-          const sectionTop = heading.getBoundingClientRect().top;
-          const sectionBottom = getSectionBottomForItem(index, headings, items);
-
+          if (!heading) continue;
+          const nextBoundary = headings
+            .slice(index + 1)
+            .find(
+              (next, offset) =>
+                next && items[index + offset + 1].depth <= item.depth,
+            );
+          const bottom = nextBoundary?.top ?? frame.bodyBottom;
           if (
-            sectionBottom - viewportRect.top >
-              TOC_VISIBLE_INTERSECTION_THRESHOLD &&
-            viewportRect.bottom - sectionTop >
+            bottom - frame.viewportTop > TOC_VISIBLE_INTERSECTION_THRESHOLD &&
+            frame.viewportBottom - heading.top >
               TOC_VISIBLE_INTERSECTION_THRESHOLD
-          ) {
+          )
             nextVisibleUrls.add(item.url);
-          }
-
-          if (sectionTop <= boundary) {
-            nextActiveUrl = item.url;
-          }
+          if (heading.top <= frame.tocBoundary) nextActiveUrl = item.url;
         }
-
         setPrimaryActiveUrl(nextActiveUrl);
-        setVisibleUrls(nextVisibleUrls);
-      });
-    };
-
-    const scrollContainer = getActiveDocsScrollContainer();
-    const observer = new MutationObserver(updateActiveUrl);
-
-    scrollContainer?.addEventListener('scroll', updateActiveUrl, {
-      passive: true,
-    });
-    window.addEventListener('scroll', updateActiveUrl, { passive: true });
-    window.addEventListener('resize', updateActiveUrl);
-    observer.observe(document.body, {
-      attributeFilter: ['data-state'],
-      attributes: true,
-      childList: true,
-      subtree: true,
-    });
-    updateActiveUrl();
-
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      scrollContainer?.removeEventListener('scroll', updateActiveUrl);
-      window.removeEventListener('scroll', updateActiveUrl);
-      window.removeEventListener('resize', updateActiveUrl);
-      observer.disconnect();
-    };
-  }, [items, locale]);
+        setVisibleUrls((previous) =>
+          previous.size === nextVisibleUrls.size &&
+          [...previous].every((url) => nextVisibleUrls.has(url))
+            ? previous
+            : nextVisibleUrls,
+        );
+      }),
+    [items, locale],
+  );
 
   const linkItems =
     items.length > 0 ? (
@@ -1265,13 +1233,21 @@ function TocLinks({
 }) {
   const activeRailLinkRef = useRef<HTMLAnchorElement | null>(null);
   const [shareHrefs, setShareHrefs] = useState<Record<string, string>>({});
-  useEffect(() => {
-    setShareHrefs(
-      Object.fromEntries(
-        items.map((item) => [item.url, getDocsHashHref(item.url)]),
-      ),
-    );
-  }, [items]);
+  useEffect(
+    () =>
+      subscribeDocsReading(() => {
+        const next = Object.fromEntries(
+          items.map((item) => [item.url, getDocsHashHref(item.url)]),
+        );
+        setShareHrefs((previous) =>
+          Object.keys(previous).length === Object.keys(next).length &&
+          Object.entries(next).every(([key, value]) => previous[key] === value)
+            ? previous
+            : next,
+        );
+      }),
+    [items],
+  );
   const scrollActiveLinkIntoView = useCallback(() => {
     if (variant !== 'rail') {
       return;
@@ -1369,118 +1345,4 @@ function TocLinks({
       })}
     </nav>
   );
-}
-
-function getVisibleArticleHeadingItems(): TOCItemType[] {
-  const article = document.querySelector('article');
-
-  if (!article) {
-    return [];
-  }
-
-  return Array.from(
-    article.querySelectorAll<HTMLHeadingElement>('h2, h3, h4, h5, h6'),
-  )
-    .filter((heading) => heading.id && !isHiddenFromToc(heading))
-    .map((heading) => {
-      const headingDepth = Number(heading.tagName.slice(1));
-
-      return {
-        depth: heading.hasAttribute('data-accordion-value')
-          ? Math.min(headingDepth + 1, 4)
-          : headingDepth,
-        title: getDocsHeadingTitle(heading),
-        url: `#${heading.id}`,
-      };
-    })
-    .filter((item) => item.title.length > 0);
-}
-
-function isHeadingActiveForToc(heading: HTMLElement) {
-  return (
-    !heading.hasAttribute('data-accordion-value') ||
-    isOpenAccordionHeading(heading)
-  );
-}
-
-function isOpenAccordionHeading(heading: HTMLElement) {
-  if (!heading.hasAttribute('data-accordion-value')) {
-    return false;
-  }
-
-  return (
-    heading.parentElement
-      ?.closest('[data-state]')
-      ?.getAttribute('data-state') === 'open'
-  );
-}
-
-function isHiddenFromToc(element: HTMLElement) {
-  for (
-    let current: HTMLElement | null = element;
-    current;
-    current = current.parentElement
-  ) {
-    if (
-      current.hidden ||
-      current.getAttribute('aria-hidden') === 'true' ||
-      current.getAttribute('data-toc-hidden') === 'true' ||
-      current.hasAttribute('inert') ||
-      (current.getAttribute('role') === 'tabpanel' &&
-        current.getAttribute('data-state') === 'inactive') ||
-      ((current.getAttribute('role') === 'region' ||
-        current.tagName === 'SECTION') &&
-        current.getAttribute('data-state') === 'closed')
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function getScrollViewportRect(scrollContainer: HTMLElement | null) {
-  if (scrollContainer) {
-    const rect = scrollContainer.getBoundingClientRect();
-
-    return {
-      bottom: rect.bottom,
-      top: rect.top,
-    };
-  }
-
-  return {
-    bottom: window.innerHeight,
-    top: 0,
-  };
-}
-
-function getSectionBottomForItem(
-  itemIndex: number,
-  headings: Array<HTMLElement | null>,
-  items: TOCItemType[],
-) {
-  const currentItem = items[itemIndex];
-
-  for (let index = itemIndex + 1; index < items.length; index += 1) {
-    const nextHeading = headings[index];
-    const nextItem = items[index];
-
-    if (nextHeading && nextItem.depth <= currentItem.depth) {
-      return nextHeading.getBoundingClientRect().top;
-    }
-  }
-
-  return (
-    headings[itemIndex]?.closest('.prose, article')?.getBoundingClientRect()
-      .bottom ?? document.body.getBoundingClientRect().bottom
-  );
-}
-
-function requestAnimationFrame(callback: FrameRequestCallback) {
-  if (typeof window.requestAnimationFrame === 'function') {
-    return window.requestAnimationFrame(callback);
-  }
-
-  return window.setTimeout(() => callback(window.performance.now()), 0);
 }
