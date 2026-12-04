@@ -27,15 +27,13 @@ const API_QUERY_MODIFIER_TERMS = new Set([
   'property',
 ]);
 
+// The hosted SDK index uses these binding-specific names for the root engine.
+// Keep its existing group keys stable without rewriting the retrieval query.
 const ROOT_CLIENT_ALIASES = new Set([
   'irtcengine',
   'agorartcenginekit',
   'rtcengine',
   'iagorartcclient',
-]);
-
-const API_RETRIEVAL_QUERY_ALIASES = new Map([
-  ['rtcengine', 'AgoraRtcEngineKit'],
 ]);
 
 const API_IDENTIFIER_SEGMENT = '[A-Za-z][A-Za-z\\d_]*';
@@ -63,7 +61,7 @@ const KNOWN_PLATFORM_IDENTITIES = new Set(
     .filter(Boolean),
 );
 
-function isKnownPlatformIdentity(value: string) {
+export function isKnownPlatformIdentity(value: string) {
   const compactIdentity = compactSearchText(value);
   return (
     KNOWN_PLATFORM_IDENTITIES.has(normalizeSearchPlatform(compactIdentity)) ||
@@ -78,6 +76,13 @@ export function isApiQueryIdentityCandidate(value: string) {
   const firstSegment =
     normalizedValue.split(API_IDENTIFIER_DELIMITER_SPLIT_PATTERN)[0] ?? '';
 
+  // An explicit native namespace or member call distinguishes a qualifier
+  // from a plain product/platform query such as "iOS".
+  if (
+    firstSegment !== normalizedValue &&
+    (/::|->/.test(normalizedValue) || normalizedValue.endsWith('()'))
+  )
+    return true;
   return [normalizedValue, firstSegment].every(
     (candidate) =>
       !isKnownPlatformIdentity(candidate) && !isKnownProductIdentity(candidate),
@@ -113,18 +118,16 @@ export function isApiSymbol(query: string) {
     API_QUALIFIED_IDENTIFIER_PATTERN.test(identifier) &&
     API_IDENTIFIER_DELIMITER_PATTERN.test(identifier);
   const hasCallSyntax = compact.endsWith('()');
-  const hasApiPunctuation =
-    (hasCallSyntax ? isIdentifier : isDelimitedIdentifier) &&
-    (hasCamelBoundary || hasPascalBoundary);
-
-  const isEnumConstant = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/u.test(
-    identifier.split(API_IDENTIFIER_DELIMITER_SPLIT_PATTERN).at(-1) ?? '',
-  );
+  if (!API_QUALIFIED_IDENTIFIER_PATTERN.test(identifier)) return false;
+  const last =
+    identifier.split(API_IDENTIFIER_DELIMITER_SPLIT_PATTERN).at(-1) ?? '';
+  const isEnumConstant = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/u.test(last);
   return (
-    hasApiPunctuation ||
+    (hasCallSyntax && (isIdentifier || isDelimitedIdentifier)) ||
+    (isDelimitedIdentifier && /::|->/u.test(identifier)) ||
     hasCamelBoundary ||
     hasPascalBoundary ||
-    (isEnumConstant && API_QUALIFIED_IDENTIFIER_PATTERN.test(identifier))
+    isEnumConstant
   );
 }
 
@@ -156,15 +159,9 @@ export function parseApiQueryIdentity(
   const canonicalTarget = canonicalizeApiSymbol(target);
   return {
     canonicalTarget,
-    retrievalQuery:
-      API_RETRIEVAL_QUERY_ALIASES.get(canonicalTarget) ??
-      target.replace(/\(\)$/u, ''),
+    retrievalQuery: target.replace(/\(\)$/u, ''),
     target,
   };
-}
-
-export function getApiRetrievalQuery(query: string) {
-  return parseApiQueryIdentity(query)?.retrievalQuery ?? query;
 }
 
 export function getApiIdentityMatch(

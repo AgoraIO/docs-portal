@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { getAlgoliaSearchNavigation } from './algolia-search-source.server';
+import { getAlgoliaSearchPublication } from './algolia-search-source.server';
 
 it('builds English navigation without parsing unpublished Chinese metadata', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'algolia-navigation-'));
@@ -18,8 +18,9 @@ it('builds English navigation without parsing unpublished Chinese metadata', asy
       path.join(docs, 'zh-CN/meta.json'),
       '{"title":"one","title":"two"}',
     );
-    using cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
-    const navigation = await getAlgoliaSearchNavigation(['en']);
+    using _cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
+    const { navigationByLocale: navigation } =
+      await getAlgoliaSearchPublication(['en']);
     expect([...navigation.keys()]).toEqual(['en']);
     expect(navigation.get('en')?.has('/en/guide/hello')).toBe(true);
   } finally {
