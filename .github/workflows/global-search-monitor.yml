@@ -11,16 +11,75 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  live-index-replay:
+  publication:
     if: github.repository == 'AgoraIO/docs-portal'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+      replay: ${{ steps.capabilities.outputs.replay }}
+      audit: ${{ steps.capabilities.outputs.audit }}
+      browser: ${{ steps.capabilities.outputs.browser }}
+      catalog: ${{ steps.capabilities.outputs.catalog }}
+    steps:
+      - name: Select the revision from the completed production search sync
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The swap may succeed and a subsequent replay may fail. Check the publishing step itself.
+          latest=''
+          page=1
+          while [[ -z "$latest" ]]; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/global-search.yml/runs?branch=release%2Fprod&event=workflow_dispatch&status=completed&per_page=25&page=$page" --jq '.workflow_runs[] | [.id,.head_sha] | @tsv')
+            [[ -n "$runs" ]] || break
+            while read -r id sha; do
+              swapped=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?filter=latest" --jq 'any(.jobs[].steps[]?; .name == "Sync Algolia search index" and .conclusion == "success")')
+              if [[ "$swapped" == true ]]; then latest=$sha; break; fi
+            done <<< "$runs"
+            page=$((page + 1))
+          done
+          if [[ -z "$latest" ]]; then
+            echo '::error::No completed Global search sync has a confirmed index publication.'
+            echo 'No completed Global search sync has a confirmed index publication.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ -n "$TRIGGER_SHA" && "$TRIGGER_SHA" != "$latest" ]]; then
+            echo "This run did not publish the current index. See its production sync step." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "sha=$latest" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7.0.1
+        if: steps.release.outputs.sha != ''
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+      - name: Read the checks shipped in this publication
+        id: capabilities
+        if: steps.release.outputs.sha != ''
+        run: |
+          monitor=.github/workflows/global-search-monitor.yml
+          if [[ ! -f "$monitor" ]]; then
+            echo "This publication predates the English search monitor." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo 'replay=true' >> "$GITHUB_OUTPUT"
+          echo 'browser=true' >> "$GITHUB_OUTPUT"
+          # Older releases supported replay/browser checks before the publication audit shipped.
+          if [[ -f scripts/search/check-english-index.ts ]]; then echo 'audit=true' >> "$GITHUB_OUTPUT"; fi
+          if [[ -f scripts/search/refresh-english-sdk-catalog.ts ]]; then echo 'catalog=true' >> "$GITHUB_OUTPUT"; fi
+
+  live-index-replay:
+    needs: publication
+    if: needs.publication.outputs.replay == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: release/prod
+          ref: ${{ needs.publication.outputs.sha }}
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -37,16 +96,12 @@ jobs:
         run: bun run search:replay -- --out=global-search-replay.json
 
       - name: Verify the deployed English document index against its release
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.publication.outputs.audit == 'true' }}
         env:
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
           ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
         run: bun scripts/search/check-english-index.ts
-
-      - name: Compare the English SDK catalog to the published reference
-        if: ${{ !cancelled() }}
-        run: bun scripts/search/refresh-english-sdk-catalog.ts --check
 
       - name: Summarize search quality
         if: ${{ !cancelled() && hashFiles('global-search-replay.json') != '' }}
@@ -63,13 +118,14 @@ jobs:
           if-no-files-found: error
 
   deployed-search-dialog:
-    if: github.repository == 'AgoraIO/docs-portal'
+    needs: publication
+    if: needs.publication.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: release/prod
+          ref: ${{ needs.publication.outputs.sha }}
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -99,3 +155,23 @@ jobs:
           path: global-search-ui.json
           retention-days: 30
           if-no-files-found: error
+
+  published-sdk-catalog:
+    needs: publication
+    if: needs.publication.outputs.catalog == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.publication.outputs.sha }}
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Compare the English SDK catalog to the published reference
+        env:
+          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
+          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+        run: bun scripts/search/refresh-english-sdk-catalog.ts --check --hosted-sample

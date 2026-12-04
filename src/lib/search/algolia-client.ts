@@ -2,7 +2,6 @@ import { liteClient } from 'algoliasearch/lite';
 import type { SearchClient } from 'fumadocs-core/search/client';
 import {
   getApiIdentityMatch,
-  getApiRetrievalQuery,
   isKnownPlatformIdentity,
   parseApiQueryIdentity,
 } from './api-query-identity';
@@ -13,12 +12,12 @@ import {
 } from './api-result-normalizer';
 import {
   englishNumericQuery,
-  getEnglishProductOverview,
-  getRelatedOverview,
+  normalizeOverviewName,
   rankEnglishDocs,
 } from './english-docs-ranking';
+import { SDK_PRODUCTS_BY_DOCS_PRODUCT } from './english-sdk-scope';
 import { isKnownProductIdentity } from './search-domain-terms';
-import { classifySearchIntent, getDocsRetrievalQuery } from './search-intent';
+import { classifySearchIntent } from './search-intent';
 import {
   normalizeSearchPlatform,
   normalizeSearchText,
@@ -339,74 +338,102 @@ async function searchWithRankingV2({
 }: RankingV2SearchInput): Promise<FederatedUiSearchResult[]> {
   const intent = classifySearchIntent(query);
   const apiScopeSelected = isExplicitApiReferenceScope(scope);
-  const parsedApiIdentity = parseApiQueryIdentity(query);
-  const apiIdentity =
-    !apiScopeSelected && intent.intent === 'api-task'
-      ? undefined
-      : parsedApiIdentity;
+  const apiIdentity = parseApiQueryIdentity(query);
   const canSearchApi = Boolean(
     apiReferenceIndexName && supportsApiReferenceScope(scope),
   );
-  const retrievalQuery = intent.matchedPhrase ?? query;
   const apiRequested = canSearchApi ? apiReferenceIndexName : undefined;
   const number = locale === 'en' ? englishNumericQuery(query) : undefined;
-  const docsQuery =
-    number?.version ??
-    (number?.code && (scope || number.signedCode?.startsWith('-'))
-      ? 'error code ' + number.signedCode
-      : getDocsRetrievalQuery(retrievalQuery));
   const docsRequest = buildDocsSearchRequest({
     indexName,
     locale,
     platform,
-    query: docsQuery,
+    query,
     scope,
   });
   const apiRequest = apiRequested
     ? buildApiSearchRequest({
         apiReferenceIndexName: apiRequested,
         platform,
-        query: intent.matchedPhrase
-          ? getApiRetrievalQuery(intent.matchedPhrase)
-          : (apiIdentity?.retrievalQuery ?? retrievalQuery),
+        query: apiIdentity?.retrievalQuery ?? intent.matchedPhrase ?? query,
         scope,
       })
     : undefined;
-  const overview = locale === 'en' ? getRelatedOverview(intent) : undefined;
-  const overviewRequest = overview
-    ? {
-        ...docsRequest,
-        query: overview,
-        restrictSearchableAttributes: ['title'],
-      }
-    : undefined;
-  const codeRequest =
-    number?.code && scope?.field === 'product' && scope.value === 'rtc'
+  // The main text query is always sent. The additional lookup can promote a
+  // published, exact identity without rewriting or suppressing ordinary results.
+  const lookupOverview =
+    locale === 'en' &&
+    !number &&
+    !apiIdentity &&
+    intent.intent !== 'api-task' &&
+    !apiScopeSelected &&
+    /^[\p{L}][\p{L}\p{N}\s-]*$/u.test(query.trim());
+  const queryName = normalizeOverviewName(query);
+  const facet = number?.version
+    ? 'release_versions'
+    : number?.signedCode && (number.explicitCode || scope?.field === 'product')
+      ? 'error_codes'
+      : undefined;
+  const value = number?.version ?? number?.signedCode;
+  const evidenceRequest =
+    facet && value
       ? {
           ...docsRequest,
+          // The export has one facet record per destination. Do not collapse
+          // different platform sections on the same page during disambiguation.
+          distinct: false,
+          hitsPerPage: 2,
           query: '',
           filters:
-            docsRequest.filters + ' AND rtc_error_codes:"' + number.code + '"',
-          hitsPerPage: 1,
+            docsRequest.filters + ' AND ' + facet + ':' + JSON.stringify(value),
         }
-      : undefined;
+      : lookupOverview
+        ? {
+            ...docsRequest,
+            ...(intent.intent === 'task'
+              ? {
+                  queryType: 'prefixAll' as const,
+                  optionalWords: intent.terms,
+                  filters: docsRequest.filters + ' AND is_overview:true',
+                }
+              : {
+                  query: '',
+                  filters:
+                    docsRequest.filters +
+                    ' AND overview_names:' +
+                    JSON.stringify(queryName),
+                }),
+          }
+        : undefined;
+  const primaryRequests = apiRequest
+    ? [docsRequest, apiRequest]
+    : [docsRequest];
   let searchResponse: unknown;
+  let evidenceResult: Record<string, unknown> | undefined;
   let multiRequestRejected = false;
   try {
-    searchResponse = await client.searchForHits({
-      requests: [
-        docsRequest,
-        ...(apiRequest ? [apiRequest] : []),
-        ...(overviewRequest ? [overviewRequest] : []),
-        ...(codeRequest ? [codeRequest] : []),
-      ],
-    });
+    if (evidenceRequest) {
+      try {
+        searchResponse = await client.searchForHits({
+          requests: [...primaryRequests, evidenceRequest],
+        });
+        evidenceResult = getResultAt(searchResponse, primaryRequests.length);
+      } catch {
+        // The client can deploy before the index schema. Retry both primary sources.
+        searchResponse = await client.searchForHits({
+          requests: primaryRequests,
+        });
+      }
+    } else {
+      searchResponse = await client.searchForHits({
+        requests: primaryRequests,
+      });
+    }
   } catch (error) {
-    if (!apiRequest && !overviewRequest) {
+    if (!apiRequest) {
       setStatus({ api: 'not-requested', docs: 'error' });
       throw error;
     }
-
     multiRequestRejected = true;
     try {
       searchResponse = await client.searchForHits({ requests: [docsRequest] });
@@ -415,7 +442,6 @@ async function searchWithRankingV2({
       throw docsError;
     }
   }
-
   const docsResult = getResultAt(searchResponse, 0);
   const docsHits = getResultHits(docsResult);
   const docsSucceeded = docsHits !== undefined;
@@ -456,146 +482,145 @@ async function searchWithRankingV2({
   });
   const rankedDocs =
     locale === 'en' ? rankEnglishDocs(docsCandidates, intent) : docsCandidates;
-  if (overview && !multiRequestRejected) {
-    const hits =
-      getResultHits(getResultAt(searchResponse, apiRequest ? 2 : 1)) ?? [];
-    const match = hits.find(
-      (hit) =>
-        isRecord(hit) &&
-        typeof hit.title === 'string' &&
-        normalizeSearchText(hit.title) === normalizeSearchText(overview),
+  const evidence = getResultHits(evidenceResult) ?? [];
+  const overviewHits = evidence
+    .filter(isRecord)
+    .filter((hit) => hit.is_overview === true);
+  const aliasesOf = (hit: Record<string, unknown>) =>
+    getStringArray(hit.overview_names) ?? [];
+  // A maintained product name identifies its navigation home. For a former
+  // name, a published route with that spelling is stronger evidence than an
+  // indirect alias. This also preserves existing reference deep links.
+  function overviewPriority(hit: Record<string, unknown>) {
+    const name = normalizeOverviewName(getString(hit.title) ?? '').replace(
+      / overview$/,
+      '',
     );
-    const publishedOverview = getEnglishProductOverview(intent);
-    const existing =
-      publishedOverview &&
-      rankedDocs.find(
-        (doc) => doc.url.split('#')[0] === publishedOverview.path,
-      );
-    const related =
-      existing || mapDocsHitForFederatedSearch(match, intent, apiSucceeded);
-    if (related) {
-      const path = related.url.split('#')[0];
-      const position = rankedDocs.findIndex(
-        (doc) => doc.url.split('#')[0] === path,
-      );
-      const preferred =
-        publishedOverview || intent.intent === 'product' ? 0 : 1;
-      if (publishedOverview && publishedOverview.path === path)
-        related.url = path;
-      if (position < 0 || position > preferred) {
-        if (position >= 0) rankedDocs.splice(position, 1);
-        rankedDocs.splice(preferred, 0, related);
-      }
-    }
+    const home = hit.is_product_home === true;
+    if (name === queryName) return home ? 4 : 3;
+    const slug = getString(hit.url)?.split('/').filter(Boolean).at(-1) ?? '';
+    if (normalizeOverviewName(slug) === queryName) return 2;
+    return Number(home);
   }
-  if (codeRequest && !multiRequestRejected) {
-    const code = getResultHits(
-      getResultAt(searchResponse, apiRequest ? 2 : 1),
-    )?.[0];
-    const target = mapDocsHitForFederatedSearch(code, intent, apiSucceeded);
-    if (target) {
-      const samePage = rankedDocs.findIndex(
-        (doc) => doc.url.split('#')[0] === target.url.split('#')[0],
-      );
-      if (samePage >= 0) rankedDocs.splice(samePage, 1);
-      rankedDocs.unshift(target);
-    }
+  const overview = overviewHits
+    .filter((hit) => aliasesOf(hit).includes(queryName))
+    .sort((a, b) => overviewPriority(b) - overviewPriority(a))[0];
+  // A task may refer to a product overview even when another page is a better first result.
+  const related =
+    !overview &&
+    intent.intent === 'task' &&
+    overviewHits.find(
+      (hit) =>
+        aliasesOf(hit).some((name) =>
+          (' ' + queryName + ' ').includes(' ' + name + ' '),
+        ) ||
+        allSearchTermsMatch(
+          [getString(hit.description), getString(hit.content)],
+          intent.terms,
+        ),
+    );
+  const single = evidence.length === 1 ? evidence[0] : undefined;
+  const fact =
+    facet &&
+    value &&
+    isRecord(single) &&
+    (typeof evidenceResult?.nbHits !== 'number' ||
+      evidenceResult.nbHits === 1) &&
+    getStringArray(single[facet])?.includes(value)
+      ? single
+      : undefined;
+  const promotion = mapDocsHitForFederatedSearch(
+    fact || overview || related,
+    intent,
+    false,
+  );
+  if (promotion) {
+    if (overview || related) promotion.url = promotion.url.split('#')[0];
+    const pagePath = promotion.url.split('#')[0];
+    const previous = rankedDocs.findIndex(
+      (doc) => doc.url.split('#')[0] === pagePath,
+    );
+    if (previous >= 0) rankedDocs.splice(previous, 1);
+    rankedDocs.splice(related ? 1 : 0, 0, promotion);
   }
-  // Measure literal matches independently of intent classification and admission.
+
   const literalQuery = normalizeSearchText(query);
   const rawExactHitKeys = new Set<string | undefined>();
   const checkSdk =
     locale === 'en' &&
-    apiSucceeded &&
-    supportsApiReferenceScope(scope) &&
-    ['unknown', 'api-symbol'].includes(intent.intent) &&
+    Boolean(apiRequest) &&
+    !number &&
+    !overview &&
     !isKnownPlatformIdentity(query) &&
-    !isKnownProductIdentity(query);
+    !isKnownProductIdentity(query) &&
+    (Boolean(apiIdentity) ||
+      intent.intent === 'unknown' ||
+      apiScopeSelected ||
+      Boolean(platform));
+  // A missing cached deployment chunk must not discard successful hosted results.
   const published = checkSdk
-    ? await import('./english-sdk-destinations')
+    ? await import('./english-sdk-destinations').catch(() => undefined)
     : undefined;
-  const remote = apiHits ?? [];
-  const supplemental =
-    published?.publishedEnglishSdkHits(query, platform, scope) ?? [];
-  // Preserve a direct member's case-sensitive identity when another platform
-  // uses the same letters for a type (qualityAdaptIndication / QualityAdaptIndication).
-  const exactRemote = remote.some(
-    (hit) =>
-      isRecord(hit) &&
-      [
-        hit.title,
-        hit.symbol,
-        getHierarchyValue(hit, 'lvl2'),
-        getHierarchyValue(hit, 'lvl1'),
-      ].includes(query),
-  );
-  const additional = supplemental.filter(
-    (hit) => !exactRemote || hit.title === query,
-  );
-  const inputs = [...additional, ...remote];
-  function equivalentMethod(symbol: string) {
-    if (
-      !checkSdk ||
-      !/^[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*$/i.test(query.trim())
+  const known = await published
+    ?.publishedEnglishSdkHits(query, platform, scope)
+    .catch(() => undefined);
+  const definitions = known ?? [];
+  const verifiedUrls = new Set(definitions.map((hit) => hit.url));
+  const inputs = [...definitions, ...(apiHits ?? [])];
+  const normalizedApiEntries = (
+    await Promise.all(
+      inputs.map(async (hit, index) => {
+        const normalized = normalizeApiHit(hit, intent);
+        if (
+          index >= definitions.length &&
+          isRecord(hit) &&
+          [
+            hit.symbol,
+            hit.title,
+            getHierarchyValue(hit, 'lvl1'),
+            getHierarchyValue(hit, 'lvl2'),
+          ].some(
+            (field) =>
+              typeof field === 'string' &&
+              normalizeSearchText(field) === literalQuery,
+          )
+        ) {
+          rawExactHitKeys.add(normalized?.canonicalKey);
+        }
+        const exactMatch = normalized
+          ? getApiIdentityMatch(getApiIdentityFields(normalized), apiIdentity)
+          : undefined;
+        if (
+          !normalized ||
+          (!admitApiHit(normalized, intent, apiScopeSelected) &&
+            !exactMatch?.titleExactMatch &&
+            !exactMatch?.aliasesExactMatch &&
+            !verifiedUrls.has(normalized.url))
+        ) {
+          return [];
+        }
+        const direct = await published
+          ?.englishAppleMemberUrl(
+            normalized.url,
+            normalized.symbol,
+            definitions,
+          )
+          .catch(() => undefined);
+        if (direct && direct !== normalized.url) {
+          normalized.url = direct;
+          for (const key of Object.keys(normalized.platformUrls))
+            normalized.platformUrls[key] = direct;
+        }
+        return [{ hit, normalized }];
+      }),
     )
-      return false;
-    const method = symbol
-      .replace(/^◆\s*/, '')
-      .replace(/(?:\(\)| \[\d+\/\d+\])$/, '');
-    return (
-      /(?:[a-z][A-Z]|[A-Z]_)/.test(method) &&
-      method.toLowerCase() === query.replace(/\s+/g, '').toLowerCase()
-    );
-  }
-  const normalizedApiEntries = inputs.flatMap((hit, index) => {
-    const normalized = normalizeApiHit(hit, intent);
-    if (
-      index >= additional.length &&
-      isRecord(hit) &&
-      [
-        hit.symbol,
-        hit.title,
-        getHierarchyValue(hit, 'lvl1'),
-        getHierarchyValue(hit, 'lvl2'),
-      ].some(
-        (field) =>
-          typeof field === 'string' &&
-          (normalizeSearchText(field) === literalQuery ||
-            equivalentMethod(field)),
-      )
-    ) {
-      rawExactHitKeys.add(normalized?.canonicalKey);
-    }
-    const exactMatch = normalized
-      ? getApiIdentityMatch(getApiIdentityFields(normalized), apiIdentity)
-      : undefined;
-    if (
-      !normalized ||
-      (!admitApiHit(normalized, intent, apiScopeSelected) &&
-        !exactMatch?.titleExactMatch &&
-        !exactMatch?.aliasesExactMatch &&
-        !equivalentMethod(normalized.symbol))
-    ) {
-      return [];
-    }
-    const direct = published?.englishAppleMemberUrl(
-      normalized.url,
-      normalized.symbol,
-    );
-    if (direct && direct !== normalized.url) {
-      normalized.url = direct;
-      for (const key of Object.keys(normalized.platformUrls))
-        normalized.platformUrls[key] = direct;
-    }
-    return [{ hit, normalized }];
-  });
+  ).flat();
   const apiHitByResultId = new Map(
     normalizedApiEntries.map(({ hit, normalized }) => [normalized.id, hit]),
   );
   const apiCandidates = aggregateApiResults(
     normalizedApiEntries.map(({ normalized }) => normalized),
-    platform ??
-      (additional.some((hit) => hit.platform === 'cpp') ? 'cpp' : undefined),
+    platform,
   ).map((result): FederatedUiSearchResult => {
     const allMajorTermsMatch = allTermsMatch(
       [result.displayTitle, result.symbol],
@@ -619,7 +644,7 @@ async function searchWithRankingV2({
       // A bare task such as "renew token" can name the SDK member exactly.
       // Keep decorated requests and partial member names in their usual order.
       aliasesExactMatch:
-        equivalentMethod(result.symbol) ||
+        verifiedUrls.has(result.url) ||
         exactMatch.aliasesExactMatch ||
         (intent.intent === 'api-task' &&
           hasExactJoinedSearchAlias(
@@ -650,12 +675,13 @@ async function searchWithRankingV2({
     };
   });
 
-  if (checkSdk)
-    apiCandidates.sort(
-      (a, b) =>
-        Number(Boolean(b.aliasesExactMatch || b.titleExactMatch)) -
-        Number(Boolean(a.aliasesExactMatch || a.titleExactMatch)),
-    );
+  // Preserve the order within equally strong publication/remote matches.
+  if (checkSdk) {
+    const rank = (hit: FederatedUiSearchResult) =>
+      Number(verifiedUrls.has(hit.url)) * 2 +
+      Number(Boolean(hit.titleExactMatch || hit.aliasesExactMatch));
+    apiCandidates.sort((a, b) => rank(b) - rank(a));
+  }
   const apiFirst =
     apiScopeSelected ||
     apiCandidates.some(
@@ -668,11 +694,9 @@ async function searchWithRankingV2({
     ? [...apiSection, ...docsSection]
     : [...docsSection, ...apiSection];
   setStatus({
-    ...(additional.length
+    ...(verifiedUrls.size
       ? {
-          publishedSdkFirst: additional.some(
-            (hit) => hit.url === ordered[0]?.url,
-          ),
+          publishedSdkFirst: verifiedUrls.has(ordered[0]?.url),
         }
       : {}),
     ...(rawExactHitKeys.size
@@ -682,7 +706,7 @@ async function searchWithRankingV2({
           ),
         }
       : {}),
-    ...(published ? { publishedSdkMatches: additional.length } : {}),
+    ...(known ? { publishedSdkMatches: verifiedUrls.size } : {}),
     apiRetrievedCount: apiHits?.length,
     api: !apiRequest
       ? 'not-requested'
@@ -754,6 +778,8 @@ function buildDocsSearchRequest({
     indexName,
     query,
     distinct: 1,
+    ignorePlurals: ['en'],
+    queryLanguages: ['en'],
     minWordSizefor1Typo: 5,
     typoTolerance: 'min' as const,
     filters: buildFilters({ locale, platform, scope }),
@@ -767,6 +793,11 @@ function buildDocsSearchRequest({
     snippetEllipsisText: '…',
     attributesToRetrieve: [
       'objectID',
+      'is_overview',
+      'is_product_home',
+      'overview_names',
+      'release_versions',
+      'error_codes',
       'title',
       'description',
       'section',
@@ -981,19 +1012,6 @@ function buildFilters({
     .join(' AND ');
 }
 
-const API_REFERENCE_PRODUCTS_BY_DOCS_PRODUCT: Record<string, string[]> = {
-  'flexible-classroom': ['flexible-classroom-sdk'],
-  im: ['chat-sdk'],
-  iot: ['iot-sdk'],
-  'on-premise-recording': ['on-premise-recording-sdk'],
-  rtc: ['video-sdk', 'voice-sdk'],
-  'rtc-server-sdk': ['server-gateway-sdk'],
-  rtm: ['signaling-sdk'],
-  video: ['video-sdk'],
-  voice: ['voice-sdk'],
-  whiteboard: ['interactive-whiteboard-sdk'],
-};
-
 const API_REFERENCE_PLATFORMS_BY_PORTAL_PLATFORM: Record<string, string[]> = {
   javascript: ['reactjs'],
   unreal: ['unreal-engine'],
@@ -1005,7 +1023,7 @@ function supportsApiReferenceScope(scope?: DocsSearchScope) {
     !scope ||
     (scope.field === 'tab' && scope.value === 'api-reference') ||
     (scope.field === 'product' &&
-      API_REFERENCE_PRODUCTS_BY_DOCS_PRODUCT[scope.value] !== undefined)
+      SDK_PRODUCTS_BY_DOCS_PRODUCT[scope.value] !== undefined)
   );
 }
 
@@ -1018,7 +1036,7 @@ function buildApiReferenceFilters({
 }) {
   const apiProducts =
     scope?.field === 'product'
-      ? API_REFERENCE_PRODUCTS_BY_DOCS_PRODUCT[scope.value]
+      ? SDK_PRODUCTS_BY_DOCS_PRODUCT[scope.value]
       : undefined;
   const apiPlatforms = platform
     ? (API_REFERENCE_PLATFORMS_BY_PORTAL_PLATFORM[platform] ?? [platform])
@@ -1034,7 +1052,11 @@ function buildApiReferenceFilters({
     .join(' AND ');
 }
 
-function buildFacetFilter(field: string, values: string[], quote: boolean) {
+function buildFacetFilter(
+  field: string,
+  values: readonly string[],
+  quote: boolean,
+) {
   const filters = values.map(
     (value) => `${field}:${quote ? `"${value}"` : value}`,
   );

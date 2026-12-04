@@ -4,6 +4,7 @@ import { loader, multiple } from 'fumadocs-core/source';
 import * as yaml from 'js-yaml';
 import { docsMetaSchema } from '../docs-meta-schema';
 import { buildDocPath, parseSourceSlugs } from '../docs-routing';
+import { getProductScopes, getTabSummaries } from '../docs-tree';
 import type { AppLocale } from '../i18n/i18n-config';
 import {
   createLocalizedOpenApiSource,
@@ -27,19 +28,34 @@ type StaticDocsPageData = {
   title?: string;
 };
 
-export async function getAlgoliaSearchNavigation(
+export async function getAlgoliaSearchPublication(
   locales: readonly AppLocale[],
 ) {
   const source = await createAlgoliaSearchSource(locales);
 
-  return new Map(
+  const publishedUrls = new Set<string>();
+  const englishScopes: { label: string; id: string; root: string }[] = [];
+  const navigationByLocale = new Map(
     locales.map((locale) => {
       const pages = source.getPages(locale);
+      for (const page of pages) publishedUrls.add(page.url);
       const pageTree = filterPlatformGroupPanelNodes(
         source.getPageTree(locale),
         getPlatformGroupPanelUrls(pages),
       );
 
+      if (locale === 'en') {
+        const tabs = getTabSummaries(pageTree);
+        for (const { label, group, scope } of getProductScopes(pageTree)) {
+          const parents = tabs.filter((tab) => tab.title === group);
+          if (scope.field === 'product' && parents.length !== 1) continue;
+          const root =
+            scope.field === 'tab'
+              ? `/en/${scope.value}`
+              : `/en/${parents[0].id}/${scope.value}`;
+          englishScopes.push({ root, label, id: scope.value });
+        }
+      }
       return [
         locale,
         extendPlatformGroupPanelSearchNavigation(
@@ -49,6 +65,7 @@ export async function getAlgoliaSearchNavigation(
       ] as const;
     }),
   );
+  return { navigationByLocale, publishedUrls, englishScopes };
 }
 
 async function createAlgoliaSearchSource(locales: readonly AppLocale[]) {

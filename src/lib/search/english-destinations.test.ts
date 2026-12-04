@@ -43,25 +43,29 @@ describe('English publication destinations', () => {
   it('indexes standalone error-code cells in the owning section', () => {
     const objects = pageObjects('error-codes');
     for (const code of ['5', '109']) {
-      const matches = objects.filter((row) =>
-        row.rtc_error_codes?.includes(code),
-      );
+      const matches = objects.filter((row) => row.error_codes?.includes(code));
       expect(matches.map((r) => r.section_id)).toEqual(['common-error-codes']);
     }
   });
-  it('limits verified platform candidates to the requested product and platform', () => {
-    const flutter = publishedEnglishSdkHits('adaptUpBandwidth', 'flutter', rtc);
+  it('limits verified platform candidates to the requested product and platform', async () => {
+    const flutter = await publishedEnglishSdkHits(
+      'adaptUpBandwidth',
+      'flutter',
+      rtc,
+    );
     expect(flutter.map((hit) => hit.url)).toEqual([
       root +
         'video-sdk/flutter/6.x/API/enum_qualityadaptindication.html#:~:text=adaptUpBandwidth',
+      root +
+        'voice-sdk/flutter/6.x/API/enum_qualityadaptindication.html#:~:text=adaptUpBandwidth',
     ]);
     expect(
-      publishedEnglishSdkHits('adaptUpBandwidth', 'flutter', {
+      await publishedEnglishSdkHits('adaptUpBandwidth', 'flutter', {
         field: 'product',
         value: 'im',
       }),
     ).toEqual([]);
-    const windows = publishedEnglishSdkHits(
+    const windows = await publishedEnglishSdkHits(
       'addVideoWatermark',
       'windows',
       rtc,
@@ -77,16 +81,16 @@ describe('English publication destinations', () => {
       ),
     ).toBe(true);
   });
-  it('only replaces AppleDoc page anchors that the published class actually declares', () => {
+  it('only replaces AppleDoc page anchors that the published class actually declares', async () => {
     for (const product of ['voice-sdk', 'video-sdk']) {
       const url =
         root +
         product +
         '/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content';
-      expect(englishAppleMemberUrl(url, 'qualityAdaptIndication')).toBe(
+      expect(await englishAppleMemberUrl(url, 'qualityAdaptIndication')).toBe(
         url.replace('#content', '#//api/name/qualityAdaptIndication'),
       );
-      expect(englishAppleMemberUrl(url, 'missingProperty')).toBe(url);
+      expect(await englishAppleMemberUrl(url, 'missingProperty')).toBe(url);
     }
   });
 });

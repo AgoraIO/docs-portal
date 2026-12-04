@@ -137,7 +137,7 @@ describe('buildAlgoliaOpenApiRecord', () => {
     const record = buildAlgoliaOpenApiRecord({
       breadcrumbs,
       content: 'Start an agent.',
-      laneId: 'conversational-ai',
+      product: 'ai',
       locale: 'en',
       method: 'post',
       operationId: 'start-agent',

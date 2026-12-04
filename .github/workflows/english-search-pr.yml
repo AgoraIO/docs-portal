@@ -1,0 +1,110 @@
+name: English search pull request checks
+
+on:
+  pull_request:
+    paths:
+      - 'src/lib/search/**'
+      - '!src/lib/search/cn-*'
+      - 'src/lib/docs-search*'
+      - 'src/lib/docs-tree*'
+      - 'src/lib/docs-routing*'
+      - 'src/lib/docs-meta-schema*'
+      - 'src/lib/shared.ts'
+      - 'src/lib/site-region.ts'
+      - 'src/lib/i18n/**'
+      - 'vercel*.json'
+      - 'src/lib/platforms/**'
+      - 'src/lib/openapi/**'
+      - 'src/lib/mdx/**'
+      - 'src/lib/legacy-sitemap/**'
+      - 'src/lib/analytics/posthog*'
+      - 'src/components/docs-shell/DocsSearchDialog.tsx'
+      - 'src/components/mdx/PlatformTabsGroup.tsx'
+      - 'src/components/docs-overview/sdk-downloads-data.ts'
+      - 'scripts/search/**'
+      - '!scripts/search/*-cn*'
+      - 'scripts/*algolia*'
+      - 'scripts/check-english-search-ui.ts'
+      - 'scripts/vercel-deploy-workflow.test.ts'
+      - 'source.config.ts'
+      - 'vite.config.ts'
+      - 'content/docs/en/**'
+      - 'content/openapi/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/*search*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: english-search-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    name: English candidate publication and ranking
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.0
+      - run: bun install --frozen-lockfile
+      - name: Check the candidate export, ranking and regression checks
+        run: >-
+          bunx vitest run src/lib/search/algolia-*.test.ts
+          src/lib/search/search-intent.test.ts src/lib/search/api-query-identity.test.ts
+          src/lib/search/english-*.test.ts src/lib/search/golden-search-*.test.ts
+          scripts/search/english-*.test.ts scripts/search/check-english-index.test.ts scripts/vercel-deploy-workflow.test.ts
+
+  hosted:
+    name: English search replay and browser clicks
+    # Public repository variables also allow fork PRs to use the published search-only credentials.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository || (vars.VITE_ALGOLIA_APP_ID != '' && vars.VITE_ALGOLIA_SEARCH_API_KEY != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      VITE_ALGOLIA_APP_ID: ${{ vars.VITE_ALGOLIA_APP_ID || secrets.VITE_ALGOLIA_APP_ID }}
+      VITE_ALGOLIA_SEARCH_API_KEY: ${{ vars.VITE_ALGOLIA_SEARCH_API_KEY || secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+      VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+      VITE_SEARCH_RANKING_V2: 'true'
+      VITE_DOCS_REGION: global
+      VITE_DEPLOY_ENVIRONMENT: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.0
+      - run: bun install --frozen-lockfile
+      - name: Replay compatible cases against published indexes
+        run: bun run search:replay -- --gate=preview-blockers --out=english-search-replay.json
+      - name: Check search destinations in the candidate portal
+        if: ${{ !cancelled() }}
+        env:
+          SEARCH_UI_ORIGIN: http://127.0.0.1:4173
+          SEARCH_UI_GATE: preview-blockers
+          SEARCH_UI_REPORT: english-search-browser.json
+        run: |
+          bunx playwright-core install --with-deps chromium
+          bun run dev --host 127.0.0.1 --port 4173 --strictPort >"$RUNNER_TEMP/english-search-vite.log" 2>&1 &
+          portal=$!
+          trap 'kill "$portal" 2>/dev/null || true' EXIT
+          curl --retry 45 --retry-all-errors --retry-delay 2 --max-time 60 -fsS "$SEARCH_UI_ORIGIN/en/introduction" -o /dev/null
+          bun scripts/check-english-search-ui.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: english-search-pr-evidence
+          path: |
+            english-search-replay.json
+            english-search-browser.json
+          retention-days: 14

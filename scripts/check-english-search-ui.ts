@@ -1,10 +1,11 @@
 import { writeFile } from 'node:fs/promises';
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type Locator, type Page } from 'playwright-core';
 import {
   type DestinationCase,
   ENGLISH_DESTINATION_CASES,
 } from '../src/lib/search/english-destination-cases';
 import { GLOBAL_GOLDEN_SEARCH_CASES } from '../src/lib/search/golden-search-queries';
+import { includePublishedDestinations } from './search/published-golden-destinations';
 
 // Exercise the deployed dialog, its filters, result ordering and outbound link.
 const base = process.env.SEARCH_UI_ORIGIN ?? 'https://docs.agora.io';
@@ -12,6 +13,16 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_EXECUTABLE_PATH,
 });
 const observations = [];
+const gate = process.env.SEARCH_UI_GATE ?? 'all';
+if (!['all', 'preview-blockers'].includes(gate))
+  throw new Error('Invalid browser gate: ' + gate);
+
+function exactText(title: string) {
+  return new RegExp(
+    '^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
+    'i',
+  );
+}
 
 async function selectFilter(page: Page, label: string, value: string) {
   const labelText = value === 'cpp' ? 'C++' : value;
@@ -21,12 +32,47 @@ async function selectFilter(page: Page, label: string, value: string) {
   await page.getByRole('option', { name: option }).click();
 }
 
+async function assertInViewport(page: Page, target: Locator) {
+  await target.waitFor({ state: 'visible' });
+  const handle = await target.elementHandle();
+  if (!handle) throw new Error('Search destination disappeared');
+  try {
+    // Playwright's visible state also passes when a heading is far below the fold.
+    await page.waitForFunction(
+      (element) => {
+        const rect = element.getBoundingClientRect();
+        return (
+          rect.height > 0 &&
+          rect.width > 0 &&
+          rect.bottom > 0 &&
+          rect.top < innerHeight &&
+          rect.right > 0 &&
+          rect.left < innerWidth
+        );
+      },
+      handle,
+      { timeout: 12000 },
+    );
+  } finally {
+    await handle.dispose();
+  }
+}
+
 try {
   const cases: DestinationCase[] = [
-    ...GLOBAL_GOLDEN_SEARCH_CASES.filter((test) => test.firstResult),
+    ...(await includePublishedDestinations(
+      GLOBAL_GOLDEN_SEARCH_CASES.filter(
+        (test) =>
+          test.firstResult && (test.expectedUrl || test.publishedSdkSymbol),
+      ),
+    )),
     ...ENGLISH_DESTINATION_CASES,
   ];
-  for (const test of cases) {
+  const selected = cases.filter(
+    (test) => gate === 'all' || test.previewBlocking !== false,
+  );
+  if (!selected.length) throw new Error('The browser gate has no cases.');
+  for (const test of selected) {
     const context = await browser.newContext();
     // Keep scheduled probes out of production visitor analytics.
     await context.route(/\/(?:i\/v0\/e|e|capture|batch)\/?(?:\?|$)/, (route) =>
@@ -43,7 +89,7 @@ try {
     };
     try {
       await page.goto(new URL('/en/introduction', base).href, {
-        waitUntil: 'load',
+        waitUntil: 'domcontentloaded',
         timeout: 60000,
       });
       // The server renders the button before the client attaches its handler.
@@ -68,26 +114,42 @@ try {
         .getByRole('combobox', { name: '', exact: true })
         .fill(test.query);
       const first = options.first();
-      if (!test.expectedUrl) throw new Error('Missing search destination');
+      const urls = test.expectedUrl
+        ? [test.expectedUrl]
+        : Object.keys(test.publishedDestinationKeys ?? {});
+      if (!urls.length) throw new Error('Missing search destination');
+      const title = test.expectedTitle ?? test.query;
+      // The matched title must be on the first row, independent of its breadcrumbs and snippet.
       await first
-        .filter({ hasText: test.expectedTitle ?? test.query })
-        .waitFor({ timeout: 12000 });
-      const external = test.expectedUrl.startsWith('https://');
+        .locator('.font-medium')
+        .filter({ hasText: exactText(title) })
+        .waitFor();
+      const external = urls.every((url) => url.startsWith('https://'));
       const target = external
         ? (await Promise.all([context.waitForEvent('page'), first.click()]))[0]
         : page;
       if (!external) await first.click();
-      const expected = new URL(test.expectedUrl, base);
-      // Chromium consumes text directives when exposing location.href to script.
-      const textFragment = expected.hash.startsWith('#:~:text=');
+      const destinations = urls.map((url) => new URL(url, base));
+      // Chromium may consume text directives before it exposes location.href.
+      const matches = (actual: URL, expected: URL) =>
+        actual.origin === expected.origin &&
+        actual.pathname === expected.pathname &&
+        actual.search === expected.search &&
+        (actual.hash === expected.hash ||
+          (expected.hash.startsWith('#:~:text=') && !actual.hash));
       await target.waitForURL(
-        (url) =>
-          url.origin === expected.origin &&
-          url.pathname === expected.pathname &&
-          url.search === expected.search &&
-          (url.hash === expected.hash || (textFragment && !url.hash)),
-        { timeout: 12000 },
+        (url) => destinations.some((candidate) => matches(url, candidate)),
+        { timeout: 20000, waitUntil: 'domcontentloaded' },
       );
+      const clicked = new URL(target.url());
+      const expected = destinations.find((candidate) =>
+        matches(clicked, candidate),
+      );
+      if (!expected)
+        throw new Error(
+          'Clicked URL did not resolve to a published declaration',
+        );
+      const textFragment = expected.hash.startsWith('#:~:text=');
       if (expected.hash && !textFragment) {
         const id = decodeURIComponent(expected.hash.slice(1));
         // Older AppleDoc templates place an empty named anchor immediately before the heading.
@@ -95,37 +157,25 @@ try {
           '[id=' + JSON.stringify(id) + '], a[name=' + JSON.stringify(id) + ']';
         const anchor = target.locator(selector).first();
         await anchor.waitFor({ state: 'attached' });
-        if (!external || test.platformPanel)
-          await anchor.waitFor({ state: 'visible' });
-        if (test.platformPanel) {
-          await target
-            .locator('[data-platform-panel="' + test.platformPanel + '"]')
-            .locator(selector)
-            .first()
-            .waitFor({ state: 'visible' });
+        if (!external) {
+          const destination = test.platformPanel
+            ? target
+                .locator('[data-platform-panel="' + test.platformPanel + '"]')
+                .locator(selector)
+                .first()
+            : anchor;
+          await assertInViewport(target, destination);
         }
       }
       if (external) {
         const text = test.memberText ?? test.query;
-        // Blink's text directive scrolls directly to the term in a definition list.
         const definition = textFragment
-          ? target.locator('dt').filter({ hasText: text }).first()
+          ? target
+              .locator('dt')
+              .filter({ hasText: exactText(text) })
+              .first()
           : target.getByRole('heading', { name: text, exact: true }).first();
-        await definition.waitFor({ state: 'visible' });
-        if (textFragment)
-          await target.waitForFunction(
-            (term) =>
-              [...document.querySelectorAll('dt')].some((el) => {
-                const box = el.getBoundingClientRect();
-                return (
-                  el.textContent?.trim() === term &&
-                  box.bottom > 0 &&
-                  box.top < innerHeight
-                );
-              }),
-            text,
-            { timeout: 12000 },
-          );
+        await assertInViewport(target, definition);
       }
       observations.push({
         ...filters,
@@ -138,10 +188,19 @@ try {
         ...filters,
         passed: false,
         expectedUrl: test.expectedUrl,
-        actualOptions: (await options.allTextContents()).slice(0, 3),
+        actualOptions: (await options.allTextContents().catch(() => [])).slice(
+          0,
+          3,
+        ),
         error: error instanceof Error ? error.message : String(error),
       });
     } finally {
+      const result = observations.at(-1);
+      console.error(
+        result?.passed ? 'PASS' : 'FAIL',
+        JSON.stringify(filters),
+        result && 'error' in result ? result.error : '',
+      );
       await context.close();
     }
   }

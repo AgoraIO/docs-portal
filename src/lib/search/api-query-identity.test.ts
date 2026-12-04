@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   canonicalizeApiSymbol,
   getApiIdentityMatch,
-  getApiRetrievalQuery,
   parseApiQueryIdentity,
 } from './api-query-identity';
 
@@ -26,7 +25,7 @@ describe('API query identity', () => {
     expect(parseApiQueryIdentity('how to use RtcEngine class')).toEqual({
       target: 'RtcEngine',
       canonicalTarget: 'rtcengine',
-      retrievalQuery: 'AgoraRtcEngineKit',
+      retrievalQuery: 'RtcEngine',
     });
   });
 
@@ -53,7 +52,6 @@ describe('API query identity', () => {
     'does not treat product or platform query %s as API identity context',
     (query) => {
       expect(parseApiQueryIdentity(query)).toBeUndefined();
-      expect(getApiRetrievalQuery(query)).toBe(query);
     },
   );
 
@@ -119,13 +117,13 @@ describe('API query identity', () => {
   });
 
   it.each([
-    ['RtcEngine', 'AgoraRtcEngineKit'],
-    ['RtcEngine class', 'AgoraRtcEngineKit'],
+    ['RtcEngine', 'RtcEngine'],
+    ['RtcEngine class', 'RtcEngine'],
     ['joinChannel', 'joinChannel'],
     ['setAudioProfile()', 'setAudioProfile'],
-    ['RTC engine', 'RTC engine'],
-  ])('rewrites the exact API retrieval query %s to %s', (query, expected) => {
-    expect(getApiRetrievalQuery(query)).toBe(expected);
+    ['RTC engine', undefined],
+  ] as const)('extracts the SDK identifier for %s', (query, expected) => {
+    expect(parseApiQueryIdentity(query)?.retrievalQuery).toBe(expected);
   });
 
   it('distinguishes direct and alias exact API matches', () => {

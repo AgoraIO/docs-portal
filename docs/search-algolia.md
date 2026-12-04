@@ -56,11 +56,22 @@ Docs and SDK API indexes:
 bun run search:replay -- --out=global-search-replay.json
 ```
 
-The command uses the same client-side credentials and V2 search path as the
-portal. Production requires all 69 cases to pass after sync. Preview reports the
-same cases and gates on the 15 marked with `previewBlocking`. Checks that require
-a newly published index run as release gates. The optional JSON output is suitable for retaining as rollout
-evidence.
+The sync creates a separate `<docs-index>_tmp_<uuid>` index for each run. It
+copies the live settings, rules and synonyms when the live index exists. It then
+applies the release settings and waits for every record batch. The sync compares
+every candidate record and the total count with the release export. It also runs
+every regression query through the portal's English client against the candidate
+docs index and the existing SDK index. Both checks must pass before the sync
+moves the candidate to the live index name. Failed pre-publication checks clean
+up the candidate. The workflow also records a live replay after a sync failure
+so the two reports identify which index produced a failed result.
+
+The indexing credential needs `settings`, `editSettings`, `addObject` and
+`deleteIndex` access for the docs index and its temporary index pattern.
+The validation credential needs `search` on the temporary pattern and the SDK
+index. By default the workflow uses `VITE_ALGOLIA_SEARCH_API_KEY`. Sites with
+an index-restricted browser credential can supply a separate CI search-only
+secret, `ALGOLIA_CANDIDATE_SEARCH_API_KEY`. See the [Algolia index operation reference](https://www.algolia.com/doc/libraries/sdk/methods/search/operation-index).
 
 The local sync skips indexing when `VITE_ALGOLIA_APP_ID` or
 `ALGOLIA_ADMIN_API_KEY` is missing. The production search workflow reports
@@ -73,26 +84,51 @@ facets so Algolia Public MCP can expose platform-aware documentation search.
 
 ## English search quality monitoring
 
-The English search quality monitor runs daily at 01:17 UTC, after the Global
-production search workflow finishes, and on manual dispatch. Its two independent
-GitHub Actions checks use read-only searches.
+The English search pull request workflow runs independently of Vercel on
+changes to search or English publication sources, including PRs with stacked
+base branches. Its offline job checks candidate records against authored URLs,
+current titles, platform sections and exact filter values. It also exercises
+the search client on additional names, versions and codes drawn from the
+candidate publication. The live replay separately checks client behavior against
+the current hosted indexes. Cases block the PR by default. Cases marked as
+requiring new index fields run against the hosted release candidate before promotion.
 
-- The live index replay checks the approved English queries and destination regressions. Preview gates the cases that run against the existing index. The release gate also requires the new section routes and exact numeric error-code facets after indexing.
-- The browser opens each expected first result. It checks the active platform's visible section, the named AppleDoc field, or the SDK enum value in view. Some reference templates provide no member ID. Those links use a browser text fragment and still open the parent definition in browsers without text-fragment support.
-- The index audit compares all expected English objects with their server copies, including their title, section, platform, and content. The scheduled job consumes the production release branch.
-- The SDK catalog check compares the checked-in data with the live Video SDK enum sitemap, the Android and C++ engine references, and the published iOS 3.x class lists for Video and Voice SDK. The Windows method filter reads the shipped native Windows SDK header with Windows preprocessor definitions. Run `bun scripts/search/refresh-english-sdk-catalog.ts` to refresh the snapshot and review its diff.
+For same-repository PRs, the live job starts the candidate portal and opens
+the first result in Chromium. Set repository variables `VITE_ALGOLIA_APP_ID`
+and `VITE_ALGOLIA_SEARCH_API_KEY` to the published search-only credentials to
+run this job for forks. The offline candidate check runs on forks without secrets.
+A failed case fails its GitHub job. Repository merge rules determine which
+checks must pass before a PR can merge.
 
-A failed check marks the Actions run red. Each job retains its JSON evidence
-for 30 days. Open the failed job to distinguish a missing result, ranking change,
-wrong destination, or unavailable service. The release workflow also records
-replay evidence after an index sync failure. It still reports the sync failure.
+The production monitor runs daily at 01:17 UTC, after a Global search sync,
+and on manual dispatch. It checks out the latest release whose index publication
+step succeeded, including releases that failed a later check. Older workflow
+completions do not replace the current publication. The monitor summary
+identifies releases that predate a check. The monitor fails when no release
+has a confirmed index publication.
 
+- The search replay checks query context, rank, result kind, visible title and
+  destination. Cases for unfiltered SDK members accept documented definitions
+  on supported platforms. Cases that specify a platform assert the selected destination.
+- The browser checks the first displayed title and the URL reached by an actual
+  click. An expected SDK member or section heading must enter the viewport.
+  For platform-specific documents the heading must belong to the active panel.
+- The index audit compares the exact hosted object count and all serialized
+  fields on every expected ID. It detects missing, stale and surplus records.
+- SDK publication drift has its own job. It compares the generated catalog
+  with upstream definitions and the published Windows distribution. Run
+  `bun scripts/search/refresh-english-sdk-catalog.ts` to refresh the snapshot.
+
+The search replay and browser jobs retain JSON evidence for 30 days.
 For a local browser check, install Chromium with
 `bunx playwright-core install chromium`, then run
-`bun scripts/check-english-search-ui.ts`. Set `SEARCH_UI_ORIGIN` to test a
-candidate portal configured with the live search-only key.
+`bun scripts/check-english-search-ui.ts`. Set `SEARCH_UI_ORIGIN` to a candidate
+configured for English Algolia search. Set `SEARCH_UI_GATE=preview-blockers`
+to exercise only destinations supported by the existing hosted index.
 
-The document sync logs the settings task ID before waiting and the swap task ID after publication. If a task times out, check its status in Algolia before rerunning the workflow.
+The sync logs the temporary index name and each task ID before waiting. If the
+move request times out, check the move status in Algolia before retrying. The
+sync leaves an in-flight move's source available for that check.
 
 ### Actual search attempts
 
@@ -128,7 +164,7 @@ For a nonzero numerator, group failed attempts by `product_scope` and
 with `api_available = true` and `api_retrieved_count = 0`, inspect crawler
 coverage and platform filters before investigating client ranking.
 
-For searches that check the published SDK catalog, `published_sdk_matches` counts eligible definition records after scope and case checks. Where the count is positive, `published_sdk_first` reports whether the first displayed URL matches one of them. Count unique `query_attempt_id` values and use only attempts with a positive count as the denominator. This distinguishes a source-backed definition from an unrelated same-name result.
+For searches that check the published SDK catalog, `published_sdk_matches` counts matching published definitions for the requested scope independently of the final result list. Where the count is positive, `published_sdk_first` reports whether the first displayed URL corresponds to a matching definition. Count unique `query_attempt_id` values and use only attempts with a positive count as the denominator. This distinguishes a source-backed definition from an unrelated same-name result.
 
 ## MCP
 
