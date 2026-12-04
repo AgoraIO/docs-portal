@@ -217,6 +217,7 @@ export function DocsContent({
     useTrackDocsArticleLinkNavigation({ sourceTitle, currentPageKey });
   // A single crumb that just repeats the page title (the H1 right below) adds no
   // wayfinding — suppress it. Multi-item breadcrumbs always render.
+  const isDemoGallery = contentPath === 'zh-CN/reference/demo/index.mdx';
   const showBreadcrumb =
     breadcrumb.length > 1 ||
     (breadcrumb.length === 1 && breadcrumb[0].title !== displayTitle);
@@ -328,7 +329,7 @@ export function DocsContent({
               </span>
             </a>
           ) : null}
-          {showBreadcrumb ? (
+          {showBreadcrumb && !isDemoGallery ? (
             <nav aria-label="Breadcrumb" className="min-w-0">
               <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-[color:var(--ink-4)]">
                 {breadcrumb.map((item, index) => {
@@ -412,7 +413,7 @@ export function DocsContent({
                   </time>
                 </p>
               )}
-              {description ? (
+              {description && !isDemoGallery ? (
                 <p className="mt-3 max-w-2xl text-[17.5px] leading-[1.55] text-[color:var(--ink-3)] [overflow-wrap:anywhere]">
                   {description}
                 </p>

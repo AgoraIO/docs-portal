@@ -657,14 +657,14 @@ enableAutoReceive 配置。
     });
     expect(section?.content).toContain('client.manualSOS()');
   });
-  it('keeps both a maintained language label and the routed Android applicability', () => {
+  it('uses Android applicability for the RTM Java client publication', () => {
     const url = '/zh-CN/api-reference/rtm/android/configuration';
     const records = extractPublishedCnSections(
       { url, canonicalPath: url, markdownPath: `${url}.md` },
       { url, title: '初始配置' },
       '# 初始配置\n\n配置 RTM 客户端。',
     );
-    expect(records[0].platform).toEqual(['java', 'android']);
+    expect(records[0].platform).toEqual(['android']);
   });
   it('uses published title applicability instead of platform words mentioned in the body', () => {
     const url = '/zh-CN/realtime-media/rtc/build/video/multi-user-video';
@@ -1158,6 +1158,47 @@ enableAutoReceive 配置。
     });
   });
 
+  it('keeps the RTM guide route and validates its published C++ default', async () => {
+    const canonical = '/zh-CN/realtime-media/rtm/get-started/quick-start';
+    const route = {
+      canonicalPath: canonical,
+      url: `${canonical}/cpp`,
+      markdownPath: `${canonical}/cpp.md`,
+      platform: 'cpp',
+      defaultPlatform: 'cpp',
+    } as const;
+    const input = {
+      pages: [{ url: canonical, title: '快速开始' }],
+      readMarkdown: async () => '# 快速开始\n\n## RtmConfig\n\n说明。',
+    };
+
+    const records = await exportPublishedCnRecords({
+      ...input,
+      routes: [route],
+    });
+    expect(records[0]).toMatchObject({
+      canonicalUrl: '/realtime-media/rtm/get-started/quick-start',
+      url: '/realtime-media/rtm/get-started/quick-start/cpp',
+      platform: ['client-cpp'],
+      availablePlatforms: ['client-cpp'],
+      defaultPlatform: 'cpp',
+      isDefaultPlatform: true,
+    });
+    await expect(
+      exportPublishedCnRecords({
+        ...input,
+        routes: [
+          {
+            ...route,
+            url: `${canonical}/android`,
+            markdownPath: `${canonical}/android.md`,
+            platform: 'android',
+          },
+        ],
+      }),
+    ).rejects.toThrow('Default platform cpp has no indexed content');
+  });
+
   it('does not export records whose only product is Danmaku', async () => {
     const url = '/zh-CN/realtime-media/danmaku/reference/response-code';
     const records = await exportPublishedCnRecords({
@@ -1176,23 +1217,43 @@ enableAutoReceive 配置。
     ],
     [
       '/zh-CN/api-reference/rtc/csharp-windows/rtc-api-overview',
-      { product: 'rtc', platform: ['csharp'] },
+      { product: 'rtc', platform: ['csharp', 'windows'] },
     ],
     [
       '/zh-CN/api-reference/rtc/react-sdk/overview',
-      { product: 'rtc', platform: ['web'] },
+      { product: 'rtc', platform: ['react'] },
     ],
     [
       '/zh-CN/api-reference/rtc/csharp-windows/audio/audio-basic',
-      { product: 'rtc', platform: ['csharp'] },
+      { product: 'rtc', platform: ['csharp', 'windows'] },
     ],
     [
       '/zh-CN/api-reference/rtc/react-sdk/hooks',
-      { product: 'rtc', platform: ['web'] },
+      { product: 'rtc', platform: ['react'] },
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      { product: 'rtc', platform: ['cpp'] },
+      { product: 'rtc', platform: ['cpp-all-platforms'] },
+    ],
+    [
+      '/zh-CN/api-reference/rtc/react-sdk/web-sdk/overview',
+      { product: 'rtc', platform: ['web'] },
+    ],
+    [
+      '/zh-CN/api-reference/rtm/android/configuration',
+      { product: 'rtm', platform: ['android'] },
+    ],
+    [
+      '/zh-CN/api-reference/rtm/cpp/configuration',
+      { product: 'rtm', platform: ['client-cpp'] },
+    ],
+    [
+      '/zh-CN/api-reference/rtc-server-sdk/java/overview',
+      { product: 'rtc-server-sdk', platform: ['java'] },
+    ],
+    [
+      '/zh-CN/api-reference/local-server-recording/cpp/api-overview',
+      { product: 'local-server-recording', platform: ['cpp'] },
     ],
     [
       '/zh-CN/api-reference/rtc/android/channel',
@@ -1212,4 +1273,94 @@ enableAutoReceive 配置。
 
     expect(records[0]).toMatchObject(expected);
   });
+});
+
+it('exports exact field names and enum values with their public anchors', async () => {
+  const definitions = [
+    [
+      'flutter/enum-qualityadaptindication',
+      'QualityAdaptIndication',
+      'adaptNone',
+    ],
+    [
+      'cpp-all-platforms/class-localvideostats',
+      'LocalVideoStats',
+      'qualityAdaptIndication',
+    ],
+    [
+      'csharp-windows/enum-clientroletype',
+      'CLIENT_ROLE_TYPE',
+      'CLIENT_ROLE_AUDIENCE',
+    ],
+  ];
+  for (const [path, title, name] of definitions) {
+    const url = `/api-reference/rtc/${path}`;
+    const anchor = name.toLowerCase();
+    const rows = await exportPublishedCnRecords({
+      routes: [{ url, canonicalPath: url, markdownPath: `${url}.md` }],
+      pages: [{ url, title, description: '定义说明。' }],
+      readMarkdown: async () =>
+        `# ${title}\n\n## 定义 [#values]\n\n- [One](/one)\n- [Two](/two)`,
+      readRenderedHtml:
+        async () => `<article data-static-docs-body><h2 id="values">定义</h2>
+        <table><tr data-parameter-item><th scope="row"><a id="${anchor}"></a><code>${name}</code></th>
+        <td data-parameter-description>取值说明。</td></tr></table></article>`,
+    });
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        url: `${url}#${anchor}`,
+        sectionTitle: name,
+        headingPath: [title, name],
+        summary: '取值说明。',
+      }),
+    );
+    expect(rows.find((row) => row.url.endsWith('#values'))?.summary).toMatch(
+      /One\s+Two/,
+    );
+    if (title === 'CLIENT_ROLE_TYPE') {
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          url,
+          sectionTitle: title,
+          platform: ['csharp', 'windows'],
+        }),
+      );
+    }
+  }
+});
+
+it('uses a unique parameter alias and keeps ambiguous names on their enclosing section', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [route],
+    pages: [page],
+    readMarkdown: async () =>
+      '# RTC API\n\n## Options [#options]\n\nSee options.',
+    readRenderedHtml:
+      async () => `<article data-static-docs-body><h2 id="options">Options</h2>
+      <table><tr data-parameter-item><th scope="row"><a id="options"></a><a id="safe-alias"></a><code>sampleRate</code></th></tr>
+      <tr data-parameter-item><th scope="row"><a id="options"></a><code>sampleType</code></th></tr></table></article>`,
+  });
+  expect(records.find((r) => r.url.endsWith('#safe-alias'))?.sectionTitle).toBe(
+    'sampleRate',
+  );
+  expect(records.find((r) => r.url.endsWith('#options'))).toMatchObject({
+    sectionTitle: 'Options',
+    content: expect.stringContaining('sampleType'),
+  });
+});
+
+it('indexes a visible SDK definition when the body contains only legacy anchors', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [{ ...route, searchableSdkPage: true }],
+    pages: [{ ...page, description: '音乐资源列表的详细信息。' }],
+    readMarkdown: async () => '# MusicCollection\n\n<a id="prototype"></a>',
+    readRenderedHtml: async () =>
+      '<article><p>音乐资源列表的详细信息。</p><div data-static-docs-body><a id="prototype"></a></div></article>',
+  });
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      sectionTitle: page.title,
+      content: '音乐资源列表的详细信息。',
+    }),
+  );
 });

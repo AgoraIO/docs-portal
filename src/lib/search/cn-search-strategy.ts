@@ -5,6 +5,7 @@ import {
   normalizeCnProductList,
 } from './cn-products';
 import { getCnSearchFamily } from './cn-search-family';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import { getCnSearchLanguageTerms } from './cn-search-terms';
 import { toCnPublicSearchUrl } from './cn-search-urls.mjs';
 import type { SearchSection } from './kb-record';
@@ -69,6 +70,8 @@ const productAliases: Record<string, string> = {
   'art-class': 'online-art-teaching',
 };
 const platformAliases: Record<string, string> = {
+  [cnRtcCppPlatform]: 'cpp',
+  [cnClientCppPlatform]: 'cpp',
   javascript: 'web',
   'unreal-cpp': 'unreal',
   'unreal-blueprint': 'blueprint',

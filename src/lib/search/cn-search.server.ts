@@ -102,8 +102,8 @@ export async function queryCnSearch(
         filter.push(
           languageQuery || categoryProducts
             ? navigationLanguage &&
-              ((selected === 'csharp' && navigationLanguage === 'csharp') ||
-                (selected === 'cpp' && navigationLanguage === 'cplusplus'))
+              selected === 'csharp' &&
+              navigationLanguage === 'csharp'
               ? `(${exact} OR languageEntryTerms = ${JSON.stringify(navigationLanguage)})`
               : `(${exact})`
             : `(${exact} OR platform NOT EXISTS OR platform IS EMPTY)`,
@@ -238,6 +238,21 @@ export async function queryCnSearch(
     )
       throw new Error('Invalid search response');
     responses[docsIndex] = item;
+  }
+  // The engine folds case, so a field such as qualityAdaptIndication ties
+  // with the enum QualityAdaptIndication. Prefer the spelling the user typed
+  // inside the same results page, preserving pagination and other rankings.
+  const apiResponse = overview
+    ? responses[cnSearchFamilies.indexOf('api')]
+    : state.type === 'api'
+      ? responses[0]
+      : undefined;
+  if (identifier && apiResponse && !grouped) {
+    apiResponse.hits.sort(
+      (a, b) =>
+        Number(b.sectionTitle === identifier) -
+        Number(a.sectionTitle === identifier),
+    );
   }
   const facetDistribution: SearchFacets = {};
   for (const item of responses) {

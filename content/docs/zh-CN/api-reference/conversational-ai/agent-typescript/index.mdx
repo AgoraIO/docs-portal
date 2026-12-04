@@ -135,7 +135,6 @@ new Agent<TTSSampleRate extends number = number>(options?: AgentOptions)
 | `maxHistory` | `number` | `undefined` | 已废弃。请改用 LLM 服务商的 `maxHistory` |
 | `turnDetection` | `TurnDetectionConfig` | `undefined` | 语音活动检测设置 |
 | `interruption` | `InterruptionConfig` | `undefined` | 统一的打断控制设置 |
-| `sal` | `SalConfig` | `undefined` | 选择性注意力锁定配置 |
 | `avatar` | `AvatarConfig` | `undefined` | 数字人配置（推荐使用 `withAvatar()` 以获得类型安全） |
 | `advancedFeatures` | `AdvancedFeatures` | `undefined` | 启用 AI-VAD 等高级特性 |
 | `parameters` | `SessionParams` | `undefined` | 会话参数，包括静默与结束语配置 |
@@ -230,7 +229,6 @@ withGreeting(greeting: string): Agent<TTSSampleRate>
 
 | 方法 | 参数类型 | 说明 |
 |---|---|---|
-| `withSal(config)` | `SalConfig` | 设置选择性注意力锁定配置 |
 | `withAdvancedFeatures(features)` | `AdvancedFeatures` | 设置高级特性 |
 | `withTools(enabled)` | `boolean` | 启用或关闭 MCP 和自定义工具调用 |
 | `withParameters(parameters)` | `SessionParams` | 设置会话参数 |
@@ -300,7 +298,6 @@ const session = agent.createSession({
 | `avatar` | `AvatarConfig \| undefined` | 数字人配置 |
 | `turnDetection` | `TurnDetectionConfig \| undefined` | 轮次检测配置 |
 | `interruption` | `InterruptionConfig \| undefined` | 打断配置 |
-| `sal` | `SalConfig \| undefined` | SAL 配置 |
 | `advancedFeatures` | `AdvancedFeatures \| undefined` | 高级特性配置 |
 | `parameters` | `SessionParams \| undefined` | 会话参数 |
 | `geofence` | `GeofenceConfig \| undefined` | Geofence 配置 |

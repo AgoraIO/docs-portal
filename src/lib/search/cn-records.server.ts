@@ -15,6 +15,11 @@ import {
   normalizeCnProductList,
 } from './cn-products';
 import { isPublicCnSearchUrl } from './cn-search-page';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
+import {
+  getCnSearchRoutePlatform,
+  getCnSearchSdkPlatforms,
+} from './cn-search-sdk-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -25,6 +30,11 @@ import {
   stripSearchComponentTags,
   stripSearchProseMarkers,
 } from './search-prose';
+
+const rtcCppScope = `/zh-CN/api-reference/rtc/${cnRtcCppPlatform}`;
+// This publication carries the legacy Windows API watermarks and overloads.
+// Source: https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark
+const rtcCppWatermark = `${rtcCppScope}/video/video-prenpro/watermark`;
 
 function getRouteMetadata(route: PublishedDocsRoute) {
   const card = zhCNApiReferenceCards.all.find(
@@ -42,6 +52,16 @@ function getRouteMetadata(route: PublishedDocsRoute) {
     scopePlatforms.size === 1 ? [...scopePlatforms][0] : undefined;
   const product =
     card?.productId ?? getCnSearchPathProduct(route.canonicalPath);
+  if (scope === rtcCppScope && !route.platform) {
+    return {
+      product: normalizeCnProduct(product),
+      platforms:
+        route.canonicalPath === rtcCppWatermark
+          ? [cnRtcCppPlatform, 'windows']
+          : [cnRtcCppPlatform],
+      version: route.version,
+    };
+  }
   const platform =
     route.platform ??
     (card?.platformId && isKnownPlatform(card.platformId)
@@ -52,8 +72,8 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [route.platform]
-      : [
+      ? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)]
+      : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
               platform,
@@ -62,7 +82,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
               Boolean(value),
             ),
           ),
-        ],
+        ]),
     version: route.version,
   };
 }
@@ -260,7 +280,7 @@ function proseText(node: Root | RootContent, keepInlineCode = false): string {
   if ('children' in node)
     return node.children
       .map((child) => proseText(child, keepInlineCode))
-      .join('');
+      .join(node.type === 'list' || node.type === 'listItem' ? '\n' : '');
   return 'value' in node ? node.value : '';
 }
 
@@ -409,7 +429,11 @@ export function extractPublishedCnSections(
         ? routeMetadata.platforms
         : page.objectType === 'openapi'
           ? ['restful']
-          : page.titlePlatforms?.filter(isKnownPlatform),
+          : page.titlePlatforms
+              ?.filter(isKnownPlatform)
+              .map((platform) =>
+                getCnSearchRoutePlatform(route.canonicalPath, platform),
+              ),
     docType:
       page.objectType === 'openapi' ? ('openapi' as const) : ('docs' as const),
     audience: ['developer', 'customer-support'],
@@ -458,8 +482,18 @@ export function extractPublishedCnSections(
   }
   // API reference chapters keep their symbol entries; guide pages also need a
   // title entry when their maintained body begins directly with a section.
+  const visibleSdkDescription =
+    route.searchableSdkPage &&
+    page.description &&
+    renderedHtml &&
+    renderedHtml('article p')
+      .toArray()
+      .some(
+        (element) =>
+          renderedHtml(element).text().trim() === page.description?.trim(),
+      );
   const pageIntroduction =
-    firstProse || hasComponentContent
+    firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
         !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
@@ -576,6 +610,61 @@ export function extractPublishedCnSections(
   flush();
   if (renderedHtml)
     resolveRenderedSearchAnchors(records, renderedHtml, componentSourceById);
+  if (renderedHtml && tab === 'api-reference') {
+    const $ = renderedHtml;
+    const ids = new Map<string, number>();
+    $('[id]').each((_, el) => {
+      const id = $(el).attr('id');
+      if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
+    });
+    const owners = new Map(
+      records.map((record) => [record.url.split('#')[1] ?? '', record]),
+    );
+    let owner = owners.get('');
+    for (const item of $('[data-static-docs-body]')
+      .find('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id],[data-parameter-item]')
+      .toArray()) {
+      if ($(item).closest('[hidden][data-platform-panel]').length) continue;
+      if (!$(item).is('[data-parameter-item]')) {
+        owner = owners.get($(item).attr('id') ?? '') ?? owner;
+        continue;
+      }
+      const row = $(item).clone();
+      row.find('[data-parameter-item]').remove();
+      const identity = row
+        .find('th[scope="row"], [data-parameter-main]')
+        .first();
+      const label = identity.length ? identity : row;
+      const anchor = label
+        .children('a[id]')
+        .map((_, el) => $(el).attr('id'))
+        .get()
+        .find((id) => ids.get(id) === 1);
+      const name = label.find('code').first().text().trim().replace(/\?$/, '');
+      if (!name) continue;
+      if (!anchor) {
+        // Multiple elements can share a legacy ID. Keep the name on its owning section.
+        if (owner && !owner.content.includes(name))
+          owner.content += `\n${name}`;
+        continue;
+      }
+      const summary = row
+        .find('[data-parameter-description]')
+        .first()
+        .text()
+        .trim();
+      records.push({
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::heading:${anchor}`,
+        url: `${route.url}#${anchor}`,
+        sectionTitle: name,
+        content: [name, summary].filter(Boolean).join('\n'),
+        summary,
+        headingPath: [page.title, name],
+      });
+    }
+  }
   const unique = new Map<string, SearchSection>();
   for (const record of records) {
     const existing = unique.get(record.id);
@@ -815,7 +904,12 @@ export async function exportPublishedCnRecords({
     const platforms =
       availablePlatformsByCanonicalUrl.get(record.canonicalUrl) ?? new Set();
     for (const platform of record.platform) {
-      if (isKnownPlatform(platform)) platforms.add(platform);
+      if (
+        isKnownPlatform(platform) ||
+        platform === cnRtcCppPlatform ||
+        platform === cnClientCppPlatform
+      )
+        platforms.add(platform);
     }
     availablePlatformsByCanonicalUrl.set(record.canonicalUrl, platforms);
   }
@@ -825,7 +919,9 @@ export async function exportPublishedCnRecords({
       record.canonicalUrl &&
       !availablePlatformsByCanonicalUrl
         .get(record.canonicalUrl)
-        ?.has(record.defaultPlatform)
+        ?.has(
+          getCnSearchRoutePlatform(record.canonicalUrl, record.defaultPlatform),
+        )
     )
       throw new Error(
         `Default platform ${record.defaultPlatform} has no indexed content: ${record.canonicalUrl}`,
@@ -839,11 +935,14 @@ export async function exportPublishedCnRecords({
         ? availablePlatformsByCanonicalUrl.get(record.canonicalUrl)
         : undefined;
       const availablePlatforms = platforms
-        ? [...platforms].sort(
-            (a, b) =>
-              platformRegistry[a as keyof typeof platformRegistry].order -
-              platformRegistry[b as keyof typeof platformRegistry].order,
-          )
+        ? [...platforms].sort((a, b) => {
+            const order = (platform: string) =>
+              platform === cnRtcCppPlatform || platform === cnClientCppPlatform
+                ? platformRegistry.cpp.order
+                : platformRegistry[platform as keyof typeof platformRegistry]
+                    .order;
+            return order(a) - order(b);
+          })
         : record.availablePlatforms;
       const section = availablePlatforms?.length
         ? { ...record, availablePlatforms }

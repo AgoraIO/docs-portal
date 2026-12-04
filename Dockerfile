@@ -51,6 +51,7 @@ RUN bun run postinstall && bun run build
 FROM nginx:1.30.6-alpine AS runtime
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 docker/40-demo-launches.sh /docker-entrypoint.d/40-demo-launches.sh
 COPY --from=builder /app/dist/client /usr/share/nginx/html
 
 EXPOSE 80

@@ -22,26 +22,23 @@ The term elastic means the trunk scales automatically with call volume; the same
 To import a phone number from your SIP trunk:
 
 1. In the navigation sidebar, select **Phone Numbers**.
-
-    ![Phone numbers list](https://assets-docs.agora.io/images/console/phone-numbers.png)
-
 2. Select **Add Phone Number**.
+3. In the **Add Phone Number** dialog, fill in the following:
 
-    ![Import phone number](https://assets-docs.agora.io/images/console/add-phone-number.png)
+    - **Phone Number**: Enter the phone number in E.164 format, for example, `+14155552671`.
+    - **Vendor**: Select **SIP Trunk**.
+    - **Display Name**: Enter a name that helps you identify this number.
+    - **SIP Trunk Address**: Enter your SIP trunk domain, for example, `sip.example.com`.
+    - **Transport Protocol**: Select **TLS** if Secure Trunking is enabled in your SIP trunk. Otherwise, select **TCP** or **UDP**.
+    - **SIP Trunk Username** and **SIP Trunk Password**: Optional. Enter the credentials if your SIP trunk requires authentication.
 
-3. Fill in the required information:
+4. Select **Add Phone Number**.
 
-   - **Phone Number**: Enter the phone number in E.164 format (for example, `+1234567890`).
-   - **Vendor**: Select `SIP Trunk` (currently the only supported vendor).
-   - **Display Name**: Enter a descriptive name to help you identify this number.
-   - **SIP Trunk Address**: Enter your SIP Trunk domain.
-   - **Transport Protocol**: Select the protocol for SIP communication. Choose **TLS** if Secure Trunking is enabled in your SIP trunk, otherwise choose **TCP** or **UDP**.   
-   - **SIP Trunk Username**: Enter your SIP Trunk username.
-   - **SIP Trunk Password**: Enter your SIP Trunk password.
+    <img alt="Add Phone Number dialog" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/add-phone-number.png" width="500" />
 
-4. Select **Add Phone Number** to import the phone number.
+The number appears in the **Phone Numbers** list with its display name, SIP trunk address, and associated agent. You can now use it for inbound and outbound calls. To answer inbound calls with the number, [associate it with an agent](inbound).
 
-Your imported phone number is now available for use in inbound and outbound calls.
+![Phone Numbers list](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/phone-numbers.png)
 
 ## Manage imported numbers
 
@@ -50,19 +47,17 @@ Your imported phone number is now available for use in inbound and outbound call
 To update the configuration of an imported phone number:
 
 1. In the navigation sidebar, select **Phone Numbers**.
-2. Locate the phone number you want to edit.
-3. From the **Action** menu, select **Edit**.
-4. Update the phone number details as needed.
-5. Select **Save** to apply your changes.
+2. For the number you want to edit, select **...**, then select **Edit**. The **Edit phone number** panel opens.
+3. Under **Phone number details**, update the display name, SIP trunk address, credentials, or transport protocol as needed. To change how the number handles inbound calls, see [Handle inbound calls](inbound#assign-the-number-to-an-agent).
+4. Select **Save changes**.
 
 ### Delete a phone number
 
 To remove an imported phone number:
 
 1. In the navigation sidebar, select **Phone Numbers**.
-2. Locate the phone number you want to delete.
-3. From the **Action** menu, select **Delete**.
-4. Confirm the deletion.
+2. For the number you want to delete, select **...**, then select **Delete**.
+3. Confirm the deletion.
 
 :::caution[Caution]
 Deleting a phone number removes it from all agents and campaigns that use it. Ensure no active inbound agents or outbound campaigns depend on this number before deleting.

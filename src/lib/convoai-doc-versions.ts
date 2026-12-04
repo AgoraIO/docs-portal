@@ -17,6 +17,8 @@ function guideTopics(paths: readonly string[]) {
       'personalize-conversations',
     'studio/build/integrations': 'studio-mcp-servers',
     'studio/build/mcp-servers': 'studio-mcp-servers',
+    'studio/build/model-credentials': 'studio-credentials',
+    'studio/build/secrets': 'studio-credentials',
     'studio/deploy/inbound': 'studio-deploy-inbound',
     'studio/deploy/deploy-inbound': 'studio-deploy-inbound',
     'studio/observe/analytics': 'studio-agent-overview',

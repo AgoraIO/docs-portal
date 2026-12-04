@@ -40,6 +40,31 @@ Starting from v4.5.0, both RTC SDK and Signaling SDK v2.2.0 and later include th
 
 <Accordions type="multiple" openFirst>
 
+<Accordion title="v4.7.1" id="v471-android" headingLevel={3} value="v471-android">
+
+Released on December 1, 2026.
+
+:::info
+
+This version of the SDK uses v1.3.16 of the `libaosl.so` library.
+
+:::
+
+#### New features
+
+* **Metadata support for locally transcoded video**
+
+    This release adds support for sending metadata with locally transcoded video streams, allowing you to attach custom application data. For the transcoded output stream, the SDK requests the metadata through the [`onReadyToSendMetadata`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_imetadataobserver.html#callback_imetadataobserver_onreadytosendmetadata) callback with `sourceType` set to `VIDEO_SOURCE_TRANSCODED`.
+
+#### Issues fixed
+
+This release fixes the following issues:
+
+- The `onEncodedVideoFrameReceived` callback stopped firing after `stopRecording` was called to stop local recording.
+- The app could occasionally crash in certain initialization scenarios when using both the RTC SDK and the Signaling SDK.
+
+</Accordion>
+
 <Accordion title="v4.7.0" id="v470-1" headingLevel={3} value="v470-1">
 
 Released on September 30, 2026.
@@ -345,10 +370,10 @@ For details on deprecated and deleted APIs in each version, see the [API Sunset 
 
 - **Added domain whitelist**
 
-   If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `mdomainLimit` to `true` in `RtcEngineConfig`), add the following domains to the whitelist to ensure uninterrupted communication:
+   If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `mDomainLimit` to `true` in `RtcEngineConfig`), add the following domains to the whitelist to ensure uninterrupted communication:
 
-   - `*.rtnsvc.com`
-   - `*.realtimemesh.com`
+   - `*.rtesvc.com`
+   - `*.sdrtnsvc.com`
 
 #### New features
 
@@ -2024,6 +2049,10 @@ You can call the `setRemoteDefaultVideoStreamType` method to choose the video st
 
 <PlatformStructured platform="ios">
 
+:::caution
+Before integrating the SDK through CocoaPods, configure the Agora CocoaPods CDN source at the top of your `Podfile` and keep your existing sources. See [Install the SDK](/en/realtime-media/rtc/get-started-sdk/ios#install-the-sdk-1).
+:::
+
 This page provides the release notes for the RTC SDK release streams used by Video Calling.
 
 - [RTC SDK](#rtc-sdk)
@@ -2058,6 +2087,32 @@ Starting from v4.5.0, both RTC SDK and Signaling SDK v2.2.0 and later include th
 ### Versions
 
 <Accordions type="multiple" openFirst>
+
+<Accordion title="v4.7.1" id="v471-ios" headingLevel={3} value="v471-ios">
+
+Released on December 1, 2026.
+
+:::info
+
+This version of the SDK uses v1.3.16 of the `aosl.xcframework` library.
+
+:::
+
+#### New features
+
+* **Metadata support for locally transcoded video**
+
+    This release adds support for sending metadata with locally transcoded video streams, allowing you to attach custom application data. For the transcoded output stream, the SDK requests the metadata through the [`readyToSendMetadataAtTimestamp:sourceType:`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agoramediametadatadatasource/readytosendmetadata(attimestamp:sourcetype:)) callback with `sourceType` set to `AgoraVideoSourceTypeTransCoded`.
+
+#### Issues fixed
+
+This release fixes the following issues:
+
+- The `onEncodedVideoFrameReceived:length:info:channelId:uid:` callback stopped firing after `stopRecording` was called to stop local recording.
+- On iPhone 16 series devices running iOS 27.x, system compatibility issues could cause the sending bitrate to exceed the configured bitrate when inputting video data in BGRA format.
+- When debugging an app with Xcode, initializing the RTC engine could occasionally trigger a Main Thread Checker warning.
+
+</Accordion>
 
 <Accordion title="v4.7.0" id="v470-2" headingLevel={3} value="v470-2">
 
@@ -2326,8 +2381,8 @@ For details on deprecated and deleted APIs in each version, see the [API Sunset 
 
    If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `domainLimit` in `AgoraRtcEngineConfig` to `YES`), add the following domains to the whitelist to ensure uninterrupted communication:
 
-   - `*.rtnsvc.com`
-   - `*.realtimemesh.com`
+   - `*.rtesvc.com`
+   - `*.sdrtnsvc.com`
 
 - **Default log path change**
 
@@ -4384,6 +4439,10 @@ This release adds `voicePitch` in `AgoraRtcAudioVolumeInfo` of `reportAudioVolum
 
 <PlatformStructured platform="macos">
 
+:::caution
+Before integrating the SDK through CocoaPods, configure the Agora CocoaPods CDN source at the top of your `Podfile` and keep your existing sources. See [Install the SDK](/en/realtime-media/rtc/get-started-sdk/macos#install-the-sdk-2).
+:::
+
 This page provides the release notes for the RTC SDK release streams used by Video Calling.
 
 - [RTC SDK](#rtc-sdk)
@@ -4599,8 +4658,8 @@ For details on deprecated and deleted APIs in each version, see the [API Sunset 
 
    If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `domainLimit` in `AgoraRtcEngineConfig` to `YES`), add the following domains to the whitelist to ensure uninterrupted communication:
 
-   - `*.rtnsvc.com`
-   - `*.realtimemesh.com`
+   - `*.rtesvc.com`
+   - `*.sdrtnsvc.com`
 
 #### New features
 
@@ -8962,10 +9021,10 @@ For details on deprecated and deleted APIs in each version, see the [API Sunset 
 
 - **Added domain whitelist**
 
-   If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `domainLimit` to `true` in `RtcEngineConfig`), add the following domains to the whitelist to ensure uninterrupted communication:
+   If you have upgraded from a previous SDK version to v4.6.0 and are using the domain whitelist feature (set `domainLimit` to `true` in `RtcEngineContext`), add the following domains to the whitelist to ensure uninterrupted communication:
 
-   - `*.rtnsvc.com`
-   - `*.realtimemesh.com`
+   - `*.rtesvc.com`
+   - `*.sdrtnsvc.com`
 
 #### New features
 
@@ -10734,10 +10793,10 @@ This release introduces the following compatibility changes:
 
 - **New domains required for domain whitelist**
 
-    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineConfig` set to `true`), add the following domains to the whitelist to ensure uninterrupted communication:
+    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineContext` set to `true`), add the following domains to the whitelist to ensure uninterrupted communication:
 
-    - `*.rtnsvc.com`
-    - `*.realtimemesh.com`
+    - `*.rtesvc.com`
+    - `*.sdrtnsvc.com`
 
 - **Removal of `uid` from `EncodedVideoFrameInfo` struct**
 
@@ -12417,10 +12476,10 @@ This release introduces the following compatibility changes:
 
 - **New domains required for domain whitelist**
 
-    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineConfig` set to `true`), add the following domains to ensure uninterrupted communication:
+    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineContext` set to `true`), add the following domains to ensure uninterrupted communication:
 
-    - `*.rtnsvc.com`
-    - `*.realtimemesh.com`
+    - `*.rtesvc.com`
+    - `*.sdrtnsvc.com`
 
 - **Removal of `uid` from `EncodedVideoFrameInfo` struct**
 
@@ -14477,10 +14536,10 @@ This release introduces the following compatibility changes:
 
 - **New domains required for domain whitelist**
 
-    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineConfig` set to `true`), add the following domains to ensure uninterrupted communication:
+    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineContext` set to `true`), add the following domains to ensure uninterrupted communication:
 
-    - `*.rtnsvc.com`
-    - `*.realtimemesh.com`
+    - `*.rtesvc.com`
+    - `*.sdrtnsvc.com`
 
 - **Removal of `uid` from `EncodedVideoFrameInfo` struct**
 
@@ -16267,10 +16326,10 @@ This release introduces the following compatibility changes:
 
 - **New domains required for domain whitelist**
 
-    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineConfig` set to `true`), add the following domains to ensure uninterrupted communication:
+    If you upgrade from a previous version and use the domain whitelist feature (`domainLimit` in `RtcEngineContext` set to `true`), add the following domains to ensure uninterrupted communication:
 
-    - `*.rtnsvc.com`
-    - `*.realtimemesh.com`
+    - `*.rtesvc.com`
+    - `*.sdrtnsvc.com`
 
 - **Removal of `uid` from `EncodedVideoFrameInfo` struct**
 

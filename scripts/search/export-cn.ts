@@ -11,6 +11,8 @@ import {
   toCnPublicSearchUrl,
 } from '../../src/lib/search/cn-search-urls.mjs';
 
+import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+
 const { values } = parseArgs({
   options: {
     public: { type: 'string', default: 'dist/client' },
@@ -42,27 +44,47 @@ const routes: PublishedDocsRoute[] = (
 const canonicalUrls = new Set(
   routes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
 );
+const pages = new Map<string, SearchEntry>(
+  (await readJson('docs-search/zh-CN.json'))
+    .filter((page: SearchEntry) =>
+      canonicalUrls.has(toCnPublicSearchUrl(page.url)),
+    )
+    .map((page: SearchEntry) => [toCnPublicSearchUrl(page.url), page]),
+);
+const linkedPages = await findLinkedSdkPages(publicRoot, routes, pages.keys());
+const searchRoutes = routes.filter(
+  (route) =>
+    pages.has(toCnPublicSearchUrl(route.canonicalPath)) ||
+    linkedPages.has(toCnPublicSearchUrl(route.url)),
+);
+const pageUrls = new Set(
+  searchRoutes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
+);
 const records = await exportPublishedCnRecords({
-  routes,
+  routes: searchRoutes,
   pages: await Promise.all(
-    (await readJson('docs-search/zh-CN.json'))
-      .filter((page: SearchEntry) =>
-        canonicalUrls.has(toCnPublicSearchUrl(page.url)),
-      )
-      .map(async (page: SearchEntry) => {
-        const [locale, tab, ...slugSegments] = toCnContentSearchUrl(page.url)
-          .split('/')
-          .filter(Boolean);
-        const payloadPath = getStaticDocsPayloadPath({
-          locale,
-          tab,
-          slugSegments,
-        });
-        const payload = await readJson(
-          payloadPath.replace(/^\/__static\//, ''),
-        );
-        return { ...page, titlePlatforms: payload.titlePlatforms };
-      }),
+    Array.from(pageUrls, async (url) => {
+      const page = pages.get(url);
+      const [locale, tab, ...slugSegments] = toCnContentSearchUrl(url)
+        .split('/')
+        .filter(Boolean);
+      const payloadPath = getStaticDocsPayloadPath({
+        locale,
+        tab,
+        slugSegments,
+      });
+      const payload = await readJson(payloadPath.replace(/^\/__static\//, ''));
+      return {
+        ...page,
+        url: page?.url ?? url,
+        title: page?.title ?? payload.title,
+        description: page?.description ?? payload.description,
+        objectType:
+          page?.objectType ??
+          (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
+        titlePlatforms: payload.titlePlatforms,
+      };
+    }),
   ),
   readMarkdown: (markdownPath) => {
     const file = path.resolve(publicRoot, `.${markdownPath}`);

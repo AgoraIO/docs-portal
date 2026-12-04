@@ -71,7 +71,7 @@ it('keeps the legacy catalog stable across loading, facets and selected aliases'
   );
 });
 
-it('matches the complete legacy search platform catalog in screenshot order', () => {
+it('keeps the platform catalog ordered and gives RTC client C++ its own option', () => {
   expect(getCnSearchPlatforms().map(getCnSearchPlatformLabel)).toEqual([
     '控制台',
     'Android',
@@ -80,6 +80,8 @@ it('matches the complete legacy search platform catalog in screenshot order', ()
     'JavaScript',
     'Windows',
     'HarmonyOS',
+    'C++（全平台）',
+    '客户端 C++',
     '服务端 C++',
     'C',
     '服务端 Java',

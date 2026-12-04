@@ -122,6 +122,32 @@ describe('CN search result ranking across views', () => {
     }
   });
 
+  it('keeps the only matched section alongside a synthesized default entrance', async () => {
+    const canonicalUrl = '/realtime-media/rtm/get-started/quick-start';
+    const matchedUrl = `${canonicalUrl}/cpp#initialize`;
+    const q = 'RtmDemo 对象实例';
+    engine([
+      {
+        ...section(matchedUrl, q),
+        canonicalUrl,
+        product: 'rtm',
+        platform: ['client-cpp'],
+        defaultPlatform: 'android',
+      },
+    ]);
+    const result = await queryCnSearch(
+      config,
+      parseSearchPageState({ q, type: 'docs' }),
+    );
+    const [entry] = getCnSearchResultEntries(result.groups, q);
+    expect(entry.hit.url).toBe(`${canonicalUrl}/android`);
+    expect(entry.otherSections.map(({ url }) => url)).toEqual([matchedUrl]);
+
+    const [filtered] = getCnSearchResultEntries(result.groups, q, 'client-cpp');
+    expect(filtered.hit.url).toBe(matchedUrl);
+    expect(filtered.otherSections).toEqual([]);
+  });
+
   it('appends a later API section without inserting it ahead of earlier results when loading more', async () => {
     engine([
       section('/api-reference/rtc/web/first#one'),

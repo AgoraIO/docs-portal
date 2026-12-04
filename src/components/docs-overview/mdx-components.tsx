@@ -65,12 +65,14 @@ import {
   TabsList as UiTabsList,
   TabsTrigger as UiTabsTrigger,
 } from '@/components/ui/tabs';
+import { getDocsMeasurement } from '@/lib/analytics/measurement';
 import { cn } from '@/lib/cn';
 import {
   DOCS_HASH_TARGET_EVENT,
   findDocsHeadingForHash,
 } from '@/lib/docs-hash';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
+import { useDemoLaunchTime } from './use-demo-launch-time';
 
 const SdksCatalog = lazy(() =>
   import('./SdksCatalog').then((module) => ({
@@ -1269,6 +1271,21 @@ function SolutionCard({
   );
 }
 
+function trackDemoCardClick(href: string, rank: number) {
+  const measurement = getDocsMeasurement();
+  if (!measurement) return;
+  const url = new URL(href, window.location.origin);
+  const external = url.origin !== window.location.origin;
+  const path = url.pathname.replace(/\/$/, '');
+  measurement.demoCardClicked({
+    resourceId: external
+      ? url.host + path
+      : path.replace(/^\/(?:zh-CN\/)?reference\/demo\//, ''),
+    rank,
+    external,
+  });
+}
+
 export function DemoGallery({
   allPlatformsLabel,
   allProductsLabel,
@@ -1276,6 +1293,7 @@ export function DemoGallery({
   clearFiltersLabel,
   emptyMessage,
   items,
+  firstWeekSpotlight,
   newTabLabel = 'Open in a new tab',
   platformFilterLabel,
   platformLabel,
@@ -1293,6 +1311,10 @@ export function DemoGallery({
   clearFiltersLabel: string;
   emptyMessage: string;
   items: DemoCatalogItem[];
+  firstWeekSpotlight?: { href: string; label: string } & (
+    | { startsAt: string; launchId?: never }
+    | { startsAt?: never; launchId: string }
+  );
   newTabLabel?: string;
   platformFilterLabel: string;
   platformLabel: string;
@@ -1310,6 +1332,27 @@ export function DemoGallery({
   const [activePlatform, setActivePlatform] = useState(allPlatformsLabel);
   const deferredQuery = useDeferredValue(query);
 
+  const deployedAt = useDemoLaunchTime(firstWeekSpotlight?.launchId);
+  const startsAt = Date.parse(firstWeekSpotlight?.startsAt ?? deployedAt ?? '');
+  const [inFirstWeek, setInFirstWeek] = useState(false);
+  useEffect(() => {
+    if (!Number.isFinite(startsAt)) {
+      setInFirstWeek(false);
+      return;
+    }
+    const expiresAt = startsAt + 7 * 24 * 60 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const now = Date.now();
+      setInFirstWeek(now >= startsAt && now < expiresAt);
+      if (now < expiresAt) {
+        const next = now < startsAt ? startsAt : expiresAt;
+        timer = setTimeout(refresh, Math.min(next - now, 2_147_483_647));
+      }
+    }
+    refresh();
+    return () => clearTimeout(timer);
+  }, [startsAt]);
   const tags = useMemo(
     () => [
       allTagsLabel,
@@ -1378,6 +1421,13 @@ export function DemoGallery({
     items,
   ]);
 
+  const spotlight = inFirstWeek
+    ? filteredItems.find((item) => item.href === firstWeekSpotlight?.href)
+    : undefined;
+  const displayedItems = spotlight
+    ? [spotlight, ...filteredItems.filter((item) => item !== spotlight)]
+    : filteredItems;
+
   const hasActiveFilters =
     query.length > 0 ||
     activeTag !== allTagsLabel ||
@@ -1442,12 +1492,17 @@ export function DemoGallery({
           {emptyMessage}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {filteredItems.map((item) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {displayedItems.map((item, index) => (
             <a
               className="group relative overflow-hidden docs-card-surface docs-card-interactive"
               href={item.href}
               key={item.href}
+              onClick={() => trackDemoCardClick(item.href, index + 1)}
+              onAuxClick={(event) => {
+                if (event.button === 1)
+                  trackDemoCardClick(item.href, index + 1);
+              }}
               rel={
                 isExternalHref(item.href) ? 'noopener noreferrer' : undefined
               }
@@ -1480,9 +1535,16 @@ export function DemoGallery({
                 )}
               </span>
               <div className="p-5">
-                <h2 className="m-0 text-base font-semibold text-foreground">
-                  {item.title}
-                </h2>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="m-0 text-base font-semibold text-foreground">
+                    {item.title}
+                  </h2>
+                  {item === spotlight && (
+                    <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">
+                      {firstWeekSpotlight?.label}
+                    </span>
+                  )}
+                </div>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   {item.description}
                 </p>
