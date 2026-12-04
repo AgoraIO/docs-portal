@@ -7,8 +7,20 @@ export type GoldenSearchCase = {
   expectedTitle?: string;
   expectedCanonicalKey?: string;
   expectedUrl?: string;
+  acceptedMemberAnchor?: string;
+  product?: string;
+  platform?: string;
+  firstResult?: boolean;
   previewBlocking?: boolean;
 };
+
+export function matchesGoldenDestination(test: GoldenSearchCase, url: string) {
+  if (url === test.expectedUrl) return true;
+  if (!test.expectedUrl || !test.acceptedMemberAnchor) return false;
+  return (
+    url === `${test.expectedUrl.split('#')[0]}#${test.acceptedMemberAnchor}`
+  );
+}
 
 export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
@@ -245,6 +257,46 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     expectedKind: 'guide',
     expectedTitle: 'Agora CLI',
     expectedUrl: '/en/introduction/agora-cli',
+  },
+  {
+    query: 'CLIENT_ROLE_TYPE',
+    product: 'rtc',
+    platform: 'windows',
+    expectedIntent: 'api-symbol',
+    expectedKind: 'sdk-symbol',
+    expectedTitle: 'CLIENT_ROLE_TYPE',
+    expectedCanonicalKey: 'video-sdk|rtcapidatatype|clientroletype|member',
+    expectedUrl:
+      'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title29',
+    firstResult: true,
+    previewBlocking: true,
+  },
+  {
+    query: 'CHANNEL_PROFILE_TYPE',
+    product: 'rtc',
+    platform: 'windows',
+    expectedIntent: 'api-symbol',
+    expectedKind: 'sdk-symbol',
+    expectedTitle: 'CHANNEL_PROFILE_TYPE',
+    expectedCanonicalKey: 'video-sdk|rtcapidatatype|channelprofiletype|member',
+    expectedUrl:
+      'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title28',
+    firstResult: true,
+    previewBlocking: true,
+  },
+  {
+    query: 'qualityAdaptIndication',
+    product: 'rtc',
+    expectedIntent: 'api-symbol',
+    expectedKind: 'sdk-symbol',
+    expectedTitle: 'qualityAdaptIndication',
+    expectedCanonicalKey:
+      'video-sdk|agorartclocalvideostats|qualityadaptindication|member',
+    expectedUrl:
+      'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+    acceptedMemberAnchor: '//api/name/qualityAdaptIndication',
+    firstResult: true,
+    previewBlocking: true,
   },
   {
     query: 'joinChannel',

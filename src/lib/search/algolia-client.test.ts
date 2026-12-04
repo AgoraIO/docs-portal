@@ -497,6 +497,30 @@ describe('createAlgoliaDocsClient', () => {
       });
     }
 
+    it('reports an exact raw SDK title suppressed from the displayed candidates', async () => {
+      vi.mocked(liteClient).mockReturnValue({
+        searchForHits: vi.fn().mockResolvedValue({
+          results: [
+            { hits: [] },
+            {
+              hits: [
+                apiHit({
+                  hierarchy: { lvl1: 'quality' },
+                  url: 'https://api-ref.agora.io/en/video-sdk/web/quality',
+                }),
+              ],
+            },
+          ],
+        }),
+      } as never);
+      const client = createClient();
+      await client.search('quality');
+      expect(client.getLastStatus()).toMatchObject({
+        apiRetrievedCount: 1,
+        apiExactHitRetained: false,
+      });
+    });
+
     function docsHit(
       overrides: Record<string, unknown> = {},
     ): Record<string, unknown> {
@@ -574,6 +598,7 @@ describe('createAlgoliaDocsClient', () => {
         title: 'Voice agent quickstart',
       });
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
       });
@@ -626,6 +651,8 @@ describe('createAlgoliaDocsClient', () => {
         title: '<mark>joinChannel</mark>',
       });
       expect(client.getLastStatus()).toEqual({
+        apiExactHitRetained: true,
+        apiRetrievedCount: 1,
         api: 'success',
         docs: 'success',
       });
@@ -1399,6 +1426,7 @@ describe('createAlgoliaDocsClient', () => {
       await expect(client.search('renew token')).resolves.toEqual([]);
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 1,
         api: 'success',
         docs: 'success',
       });
@@ -1849,6 +1877,7 @@ describe('createAlgoliaDocsClient', () => {
 
       await expect(client.search('renew token')).resolves.toEqual([]);
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 1,
         api: 'success',
         docs: 'success',
       });
@@ -1904,6 +1933,7 @@ describe('createAlgoliaDocsClient', () => {
       expect(results).toHaveLength(1);
       expect(results[0]).toMatchObject({ id: 'guide' });
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
       });
@@ -1988,6 +2018,7 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
       });
@@ -2013,6 +2044,7 @@ describe('createAlgoliaDocsClient', () => {
       const oldSearch = client.search('voice agent quickstart');
       await expect(client.search('screen sharing')).resolves.toHaveLength(1);
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
       });
@@ -2023,6 +2055,7 @@ describe('createAlgoliaDocsClient', () => {
       rejectOldDocsRetry?.(oldDocsError);
       await expect(oldSearch).rejects.toBe(oldDocsError);
       expect(client.getLastStatus()).toEqual({
+        apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
       });

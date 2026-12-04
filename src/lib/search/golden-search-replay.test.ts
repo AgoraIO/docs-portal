@@ -51,6 +51,65 @@ describe('replayGoldenSearchCases', () => {
     ]);
   });
 
+  it('accepts a direct member anchor on the expected class page', async () => {
+    const field = {
+      ...sdkCase,
+      firstResult: true,
+      expectedUrl: 'https://example.com/Stats.html#content',
+      acceptedMemberAnchor: '//api/name/field',
+    };
+    const search = async (url: string) =>
+      replayGoldenSearchCases([field], async () => [
+        {
+          url,
+          title: field.expectedTitle,
+          canonicalKey: field.expectedCanonicalKey,
+          recordKind: field.expectedKind,
+        },
+      ]);
+    expect(
+      (await search('https://example.com/Stats.html#//api/name/field')).passed,
+    ).toBe(1);
+    expect(
+      (await search('https://example.com/Stats.html#unrelated')).passed,
+    ).toBe(0);
+    expect(
+      (await search('https://example.com/Other.html#//api/name/field')).passed,
+    ).toBe(0);
+  });
+
+  it('requires the top visible destination for a filtered incident query', async () => {
+    const incident = {
+      ...sdkCase,
+      firstResult: true,
+      product: 'rtc',
+      platform: 'windows',
+    };
+    const expected = {
+      title: sdkCase.expectedTitle,
+      url: sdkCase.expectedUrl,
+      recordKind: 'sdk-symbol',
+      canonicalKey: sdkCase.expectedCanonicalKey,
+    };
+    const other = {
+      ...expected,
+      url: '/other',
+      platformUrls: { android: sdkCase.expectedUrl },
+    };
+    const search = vi.fn(async () => [other, expected]);
+    const report = await replayGoldenSearchCases([incident], search);
+    expect(search).toHaveBeenCalledWith(incident.query, incident);
+    expect(report.cases[0]).toMatchObject({
+      passed: false,
+      product: 'rtc',
+      platform: 'windows',
+    });
+    expect(
+      (await replayGoldenSearchCases([incident], async () => [expected]))
+        .passed,
+    ).toBe(1);
+  });
+
   it('reports the observed top three when the live target is missing', async () => {
     const report = await replayGoldenSearchCases(
       cases.slice(0, 1),

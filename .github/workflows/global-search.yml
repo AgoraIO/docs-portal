@@ -49,6 +49,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Sync Algolia search index
+        id: sync
         env:
           VITE_DOCS_REGION: global
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
@@ -60,12 +61,16 @@ jobs:
           bun run search:sync
 
       - name: Replay Global search golden queries
+        if: ${{ !cancelled() && (steps.sync.outcome == 'success' || steps.sync.outcome == 'failure') }}
         env:
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
           VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
           VITE_SEARCH_RANKING_V2: 'true'
-        run: bun run search:replay -- --out=global-search-replay.json --wait-for-index
+        run: |
+          args=(--out=global-search-replay.json)
+          if [[ "${{ steps.sync.outcome }}" == success ]]; then args+=(--wait-for-index); fi
+          bun run search:replay -- "${args[@]}"
 
       - name: Upload Global search replay evidence
         if: always()

@@ -343,6 +343,8 @@ describe('PostHog analytics', () => {
     captureDocsSearchCompleted({
       apiAvailable: true,
       apiResultCount: 2,
+      apiRetrievedCount: 14,
+      apiExactHitRetained: true,
       docsResultCount: 4,
       latencyMs: 180,
       locale: 'en',
@@ -367,6 +369,8 @@ describe('PostHog analytics', () => {
       expect.objectContaining({
         api_available: true,
         api_result_count: 2,
+        api_retrieved_count: 14,
+        api_exact_hit_retained: true,
         docs_result_count: 4,
         latency_ms: 180,
         query_attempt_id: 'attempt-1',
