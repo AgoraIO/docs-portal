@@ -12,9 +12,9 @@ The following Gemini Live models are supported:
 
 | Model | Description |
 | --- | --- |
+| `gemini-4-live` | Gemini 4 model. Optionally, set a reasoning budget with `thinking_level`. |
 | `models/gemini-3.8-live` | General-purpose model. |
 | `models/gemini-3.8-live-extended-thinking` | Model with an adjustable reasoning budget. Use it when the conversation benefits from additional reasoning, and set the budget with `thinking_level`. |
-| `gemini-4-live` | Gemini 4 model. Optionally, set a reasoning budget with `thinking_level`. |
 
 Unlike the Gemini 3.8 models, `gemini-4-live` has no `models/` prefix and no separate extended-thinking model.
 
@@ -216,7 +216,7 @@ The following examples show the supported configurations for Google Gemini Live.
   </Parameter>
   <Parameter name="params" type="object" required={true}>
      Configuration object for the Gemini Live model.
-    <Parameter name="model" type="string" required={true} possibleValues="models/gemini-3.8-live, models/gemini-3.8-live-extended-thinking, gemini-4-live">
+    <Parameter name="model" type="string" required={true} possibleValues="gemini-4-live, models/gemini-3.8-live, models/gemini-3.8-live-extended-thinking">
       The Gemini Live model identifier. Set to `models/gemini-3.8-live-extended-thinking` to enable Extended Thinking, or to `gemini-4-live` to use Gemini 4. See [Supported models](#supported-models) for all available options.
     </Parameter>
     <Parameter name="thinking_level" type="string" required={false} possibleValues="low, medium, high">
