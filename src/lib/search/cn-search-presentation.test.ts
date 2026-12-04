@@ -122,7 +122,7 @@ describe('CN search result ranking across views', () => {
     }
   });
 
-  it('keeps the only matched section alongside a synthesized default entrance', async () => {
+  it('keeps the actual section and platform when the default has no matching section', async () => {
     const canonicalUrl = '/realtime-media/rtm/get-started/quick-start';
     const matchedUrl = `${canonicalUrl}/cpp#initialize`;
     const q = 'RtmDemo 对象实例';
@@ -140,14 +140,64 @@ describe('CN search result ranking across views', () => {
       parseSearchPageState({ q, type: 'docs' }),
     );
     const [entry] = getCnSearchResultEntries(result.groups, q);
-    expect(entry.hit.url).toBe(`${canonicalUrl}/android`);
-    expect(entry.otherSections.map(({ url }) => url)).toEqual([matchedUrl]);
+    expect(entry.hit.url).toBe(matchedUrl);
+    expect(entry.hit.platform).toEqual(['client-cpp']);
+    expect(entry.otherSections).toEqual([]);
 
     const [filtered] = getCnSearchResultEntries(result.groups, q, 'client-cpp');
     expect(filtered.hit.url).toBe(matchedUrl);
     expect(filtered.otherSections).toEqual([]);
   });
 
+  it('groups generic child hits by their published method and overload', async () => {
+    const url = '/api-reference/rtc/windows/video';
+    const hits = ['one', 'two', 'three', 'four'].map((id, i) => ({
+      ...section(url + '#' + id),
+      sectionTitle: i % 2 ? '返回值' : '参数',
+      headingPath: [
+        'Video',
+        i < 2 ? 'setVideo [1/2]' : 'setVideo [2/2]',
+        i % 2 ? '返回值' : '参数',
+      ],
+    }));
+    engine(hits);
+    const data = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'video', type: 'api' }),
+    );
+    const entries = getCnSearchResultEntries(data.groups, 'video');
+    expect(
+      entries.map(({ hit, otherSections }) => [
+        hit.url,
+        ...otherSections.map((x) => x.url),
+      ]),
+    ).toEqual([
+      [url + '#one', url + '#two'],
+      [url + '#three', url + '#four'],
+    ]);
+    expect(entries[0].hit.highlights.sectionTitle[0].text).toContain(
+      'setVideo [1/2]',
+    );
+  });
+  it('preserves word boundaries and shows the matched passage from a long catalog', async () => {
+    const names = Array.from({ length: 120 }, (_, i) => 'Enum' + i);
+    engine([
+      {
+        ...section('/api-reference/rtc/flutter/types#enums', names.join('\n')),
+        summary: 'Enum0Enum1Enum2',
+        sectionTitle: 'Enums',
+      } as SearchHit,
+    ]);
+    const data = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'Enum112', type: 'api' }),
+    );
+    const snippet = data.groups[0].sections[0].highlights.content;
+    expect(snippet).toContainEqual({ text: 'Enum112', highlighted: true });
+    expect(snippet.map((part) => part.text).join('')).toMatch(
+      /Enum111 Enum112 Enum113/,
+    );
+  });
   it('appends a later API section without inserting it ahead of earlier results when loading more', async () => {
     engine([
       section('/api-reference/rtc/web/first#one'),

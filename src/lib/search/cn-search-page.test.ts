@@ -702,7 +702,7 @@ describe('full CN search adapter', () => {
       sectionTitle: '实时消息 RTM 概览',
     };
     expect(buildCnSearchDocument(entry)).toMatchObject({
-      productTitle: '实时消息 RTM',
+      productTitle: ['实时消息 RTM', '实时消息'],
       productCode: ['RTM'],
     });
     expect(

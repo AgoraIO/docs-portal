@@ -1,4 +1,4 @@
-import { isKnownPlatform } from '../platforms/registry';
+import { normalizeCnApiSymbol } from './cn-api-symbol';
 import { getCnSearchFamily } from './cn-search-family';
 import {
   getCnSearchFamilyOrder,
@@ -38,9 +38,8 @@ export type CnSearchResultEntry = {
   otherSections: SearchHit[];
 };
 
-// Both surfaces show API members separately and one default-platform entrance
-// per guide/FAQ. Grouping must not move a later API section ahead of an earlier
-// hit from another page (including after loading more).
+// Both surfaces preserve the matched destination. Group related child sections
+// without moving a later match ahead of an earlier hit from another page.
 export function getCnSearchResultEntries(
   groups: SearchPageGroup[],
   query: string,
@@ -56,22 +55,54 @@ export function getCnSearchResultEntries(
     const hits = api
       ? group.sections
       : [getDocumentEntry(group, selectedPlatform, language)];
-    return hits.map((hit) => ({
-      key: `${getSearchPageGroupKey(group)}\0${hit.id}`,
-      group,
-      hit,
-      sectionRank:
-        Math.max(
-          0,
-          group.sections.findIndex((section) => section.id === hit.id),
-        ) + 1,
-      otherSections: api
-        ? []
-        : group.sections.filter(
-            // A synthesized entrance keeps the source hit's ID but links to a different URL.
-            (section) => section.id !== hit.id || section.url !== hit.url,
-          ),
-    }));
+    const entries: CnSearchResultEntry[] = [];
+    const members = new Map<string, CnSearchResultEntry>();
+    for (const section of hits) {
+      const path = section.headingPath;
+      const generic =
+        api &&
+        /^(?:详情|详细描述|参数|返回值|适用场景|调用时机|注意事项|示例代码|parameters|returns|details)$/i.test(
+          section.sectionTitle,
+        );
+      const owner = generic && path.length >= 2 ? path.at(-2) : undefined;
+      const member = api && normalizeCnApiSymbol(owner ?? section.sectionTitle);
+      const key = JSON.stringify([
+        section.url.split('#')[0],
+        owner ? path.slice(0, -1) : path,
+      ]);
+      const sibling = member && members.get(key);
+      if (sibling) {
+        sibling.otherSections.push(section);
+        continue;
+      }
+      // Keep separate overloads, platforms and versions. Every link and snippet
+      // still identifies an actual indexed section, including expanded matches.
+      const hit =
+        owner && normalizeCnApiSymbol(owner)
+          ? {
+              ...section,
+              highlights: {
+                ...section.highlights,
+                sectionTitle: [
+                  { text: owner + ' · ', highlighted: false },
+                  ...section.highlights.sectionTitle,
+                ],
+              },
+            }
+          : section;
+      const entry = {
+        key: `${getSearchPageGroupKey(group)}\0${section.id}`,
+        group,
+        hit,
+        sectionRank: group.sections.indexOf(section) + 1,
+        otherSections: api
+          ? []
+          : group.sections.filter((item) => item.id !== section.id),
+      };
+      if (member) members.set(key, entry);
+      entries.push(entry);
+    }
+    return entries;
   });
   const rank = (entry: CnSearchResultEntry) =>
     (getCnSearchFamily(entry.group) === 'api'
@@ -92,40 +123,17 @@ function getDocumentEntry(
   const first = group.sections[0];
   const canonical = first.canonicalUrl?.split(/[?#]/, 1)[0];
   const defaultPlatform = first.defaultPlatform;
-  // Published variants use canonical/platform routes. Search filter IDs can
-  // differ from the published platform segment (for example client-cpp and cpp).
-  const pathname = first.url.split(/[?#]/, 1)[0];
-  const separator = pathname.lastIndexOf('/');
-  const hasPlatformRoute =
-    pathname.slice(0, separator) === canonical &&
-    isKnownPlatform(pathname.slice(separator + 1));
-  if (
-    selectedPlatform ||
-    (language && first.languageEntryTerms?.includes(language)) ||
-    !canonical ||
-    !defaultPlatform ||
-    !isKnownPlatform(defaultPlatform) ||
-    !hasPlatformRoute
-  )
-    return { ...first, platform: group.platform };
-
+  if (selectedPlatform || language || !canonical || !defaultPlatform)
+    return first;
   const defaultUrl = `${canonical}/${defaultPlatform}`;
-  const match = group.sections.find(
-    (section) => section.url.split('#', 1)[0] === defaultUrl,
+  // Prefer a default entrance only among real hits with comparable title evidence.
+  // In particular, never attach a snippet or a fragment to a different platform.
+  return (
+    group.sections.find(
+      (section) =>
+        section.url.split('#', 1)[0] === defaultUrl &&
+        (!first.highlights.sectionTitle.some((part) => part.highlighted) ||
+          section.highlights.sectionTitle.some((part) => part.highlighted)),
+    ) ?? first
   );
-  if (match) return { ...match, platform: group.platform };
-
-  // A non-default section's fragment may not exist on the default platform.
-  // Use the document entrance and title instead of inventing that anchor.
-  return {
-    ...first,
-    url: defaultUrl,
-    sectionTitle: group.title,
-    headingPath: [group.title],
-    platform: group.platform,
-    highlights: {
-      ...first.highlights,
-      sectionTitle: [{ text: group.title, highlighted: false }],
-    },
-  };
 }

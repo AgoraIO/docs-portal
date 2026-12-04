@@ -40,7 +40,8 @@ const canonicalUrls = new Set(routes.map(route => route.canonicalPath));
 // Navigation can target the shared page or an existing rendered platform route.
 // Do not infer publication of hidden sibling routes from a concrete entry.
 const navigationWithoutRoutes = [...navigationUrls].filter(url => !canonicalUrls.has(url) && !routesByUrl.has(url));
-const isNavigated = route => navigationUrls.has(route.url) || navigationUrls.has(route.canonicalPath);
+// Version metadata comes from the maintained SDK publication, independently of link discovery.
+const isEligible = route => navigationUrls.has(route.url) || navigationUrls.has(route.canonicalPath) || Boolean(route.searchableSdkPage && route.version);
 // 已审查的无正文入口：目录由组件渲染，三个 C# 页面只有空锚点。
 // 新增无记录页面必须单独审查，不能自动当作同类豁免。
 const nonTextPages = new Set([
@@ -66,39 +67,28 @@ for (const record of records) {
   if (!pages.has(url)) pages.set(url, []);
   pages.get(url).push(record);
 }
-// Reviewed generated declarations that publish only a title. Recheck the
-// rendered body so these entries become mandatory when the docs gain content.
-const reviewedEmptySdkPages = [
-  '/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1common-1-1-common',
-  '/api-reference/rtc-server-sdk/cpp/classagora-1-1-optional',
-  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal',
-  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal-1-1swappable-impl',
-  '/api-reference/rtc-server-sdk/cpp/namespacestd',
-  '/api-reference/rtc-server-sdk/cpp/structagora-1-1in-place-t',
-  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-assignable',
-  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-constructible',
-  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-assignable',
-  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-constructible',
-  '/api-reference/rtc-server-sdk/java/namespaceio-1-1agora-1-1rtc',
-];
-for (const url of reviewedEmptySdkPages) {
-  const route = routesByUrl.get(url);
-  if (!route || pages.has(url)) continue;
+// Some published generated declarations have an empty body. Inspect it again
+// every build so adding searchable content removes the exemption automatically.
+for (const route of routes) {
+  if (!route.searchableSdkPage || !route.version || !published.has(route.url) || pages.has(route.url)) continue;
   const $ = load(await readFile(path.join(htmlRoot, route.buildUrl, 'index.html'), 'utf8'));
   const body = $('[data-static-docs-body]');
   if (body.length && !body.text().trim() && !body.find('pre,code,table,img,a[href],audio,video').length)
-    nonTextPages.add(url);
+    nonTextPages.add(route.url);
 }
 const exclusions = { notPublished: [], notNavigation: [], canonicalReplacedByVariants: [], excludedProducts: [], eligibleWithoutRecords: [] };
 for (const route of routes) {
   if (pages.has(route.url)) continue;
   const category = !published.has(route.url) ? 'notPublished'
-    : !isNavigated(route) ? 'notNavigation'
+    : !isEligible(route) ? 'notNavigation'
     : !route.platform && variantCanonical.has(route.canonicalPath) ? 'canonicalReplacedByVariants'
     : isExcludedCnProduct(getCnSearchPathProduct(route.canonicalPath)) ? 'excludedProducts'
     : 'eligibleWithoutRecords';
   exclusions[category].push(route.url);
 }
+// Report reachable public pages outside the guide navigation policy separately.
+const outsideNavigation = new Set(exclusions.notNavigation);
+const linkedOutsideSearch = new Map();
 const findings = {
   missingHtml: [], unknownRoutes: [], invalidIndexedAnchors: [], brokenTocTargets: [],
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
@@ -118,6 +108,20 @@ for (const [url, rows] of pages) {
   catch (error) { if (error.code !== 'ENOENT') throw error; findings.missingHtml.push(url); continue; }
   checkedPages++;
   const $ = load(html);
+  const destinations = new Set();
+  for (const anchor of $('[data-static-docs-body] a[href]').toArray()) {
+    if ($(anchor).closest('[hidden], [aria-hidden="true"]').length) continue;
+    const href = $(anchor).attr('href');
+    const target = href && URL.parse(href, 'https://docs.shengwang.cn' + url);
+    if (!target || target.origin !== 'https://docs.shengwang.cn') continue;
+    const dest = toCnPublicSearchUrl(target.pathname).replace(/\/$/, '');
+    if (outsideNavigation.has(dest) && !isExcludedCnProduct(getCnSearchPathProduct(dest))) destinations.add(dest);
+  }
+  for (const dest of destinations) {
+    const previous = linkedOutsideSearch.get(dest) ?? { url: dest, sources: [] };
+    previous.sources.push(url);
+    linkedOutsideSearch.set(dest, previous);
+  }
   const ids = new Map();
   $('[id]').each((_, element) => {
     const id = $(element).attr('id');
@@ -129,7 +133,7 @@ for (const [url, rows] of pages) {
   for (const record of rows) {
     // Retained SDK history may have valid routes/HTML while the same build's
     // publication policy deliberately omits it from the searchable snapshot.
-    if (!isNavigated(route)) {
+    if (!isEligible(route)) {
       findings.nonSearchableRecords.push(toCnPublicSearchUrl(record.url));
     }
     const products = record.products ?? (record.product ? [record.product] : []);
@@ -209,6 +213,7 @@ const report = {
     findings: Object.fromEntries(Object.entries(findings).map(([k, v]) => [k, v.length])),
   },
   exclusions, findings,
+  linkedOutsideSearch: [...linkedOutsideSearch.values()].sort((a, b) => a.url.localeCompare(b.url)),
   limitations: [
     'Navigation exclusions are contractual; reasons require content/meta review, not automatic defect classification.',
     'Missing metadata is not automatically an error. Version check uses published route.version, not source meta.json.',

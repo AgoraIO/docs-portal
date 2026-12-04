@@ -101,7 +101,11 @@ describe('SearchResultList', () => {
   );
 
   it.each([
-    { platform: undefined, expected: 'android', title: '实现收发消息' },
+    {
+      platform: undefined,
+      expected: 'cpp#initialize',
+      title: '创建并初始化 RTM',
+    },
     {
       platform: 'client-cpp',
       expected: 'cpp#initialize',
@@ -166,15 +170,7 @@ describe('SearchResultList', () => {
           quick[0].url,
         );
         const matches = container.querySelector('details');
-        if (platform) {
-          expect(matches).not.toBeInTheDocument();
-        } else {
-          expect(matches).toHaveTextContent('另 1 个命中章节');
-          expect(matches?.querySelector('a')).toHaveAttribute(
-            'href',
-            `${canonical}/cpp#initialize`,
-          );
-        }
+        expect(matches).not.toBeInTheDocument();
       } finally {
         fetchMock.mockRestore();
       }
@@ -311,6 +307,13 @@ describe('SearchResultList', () => {
               '/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartcclient',
             title: 'Interface IAgoraRTCClient',
             platform: ['web'],
+            sections: [
+              {
+                ...group.sections[0],
+                url: '/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartcclient',
+                version: '4.22.0',
+              },
+            ],
             version: '4.22.0',
           },
           {
@@ -319,14 +322,23 @@ describe('SearchResultList', () => {
             pageUrl: '/api-reference/rtc/web/interfaces/iagorartcclient',
             title: 'Interface IAgoraRTCClient',
             platform: ['web'],
+            sections: [
+              {
+                ...group.sections[0],
+                url: '/api-reference/rtc/web/interfaces/iagorartcclient',
+                version: '4.24.9',
+              },
+            ],
             version: '4.24.9',
           },
         ]}
         productLabel={() => '实时互动 RTC'}
       />,
     );
-    expect(screen.getByText('React SDK 配套 Web SDK')).toBeInTheDocument();
-    expect(screen.getByText('Web SDK')).toBeInTheDocument();
+    expect(
+      screen.getByText('React SDK 配套 Web SDK 4.22.0'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Web SDK 4.24.9')).toBeInTheDocument();
     expect(screen.queryByText('4.22.0')).not.toBeInTheDocument();
     expect(screen.queryByText('4.24.9')).not.toBeInTheDocument();
   });
@@ -349,8 +361,8 @@ describe('SearchResultList', () => {
       '/zh-CN/realtime-media/rtc/build/token-authentication/android#token',
     );
     expect(screen.getByText('Android')).toBeInTheDocument();
-    expect(screen.getByText('iOS')).toBeInTheDocument();
-    expect(screen.getByText('JavaScript')).toBeInTheDocument();
+    expect(screen.queryByText('iOS')).not.toBeInTheDocument();
+    expect(screen.queryByText('JavaScript')).not.toBeInTheDocument();
   });
 
   it('links platform-filtered results to the selected platform URL', () => {

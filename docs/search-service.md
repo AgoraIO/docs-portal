@@ -70,7 +70,11 @@ bun run search:prepare:cn --revision="$RELEASE_SHA"
 bun run search:promote:cn --revision="$RELEASE_SHA"
 ```
 
-`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集决定收录范围，排除隐藏文档和重定向别名。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 按端点页面收录，因为它的可读 Markdown 栏目与交互页面锚点不同。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
+`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集确定常规指南与 FAQ 的收录范围。中文 SDK 的收录规则见下文。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 按端点页面收录，因为它的可读 Markdown 栏目与交互页面锚点不同。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
+
+中文 SDK 使用站点地图和当前 SDK 发布元数据确定收录范围。即使发布页没有侧栏入口或正文入链，导出和覆盖检查也会处理该页。检查读取渲染正文来识别空声明，并报告常规指南中指向检索范围外页面的链接。每个报告条目保留来源页，便于区分历史资料与仍在使用的指南。
+
+使用 `bun scripts/search/verify-cn-user-journeys.ts --origin=https://docs.shengwang.cn` 复测已部署的中文搜索。也可以将 `--origin` 设为连接候选索引的本地服务。检查根据弹窗与完整搜索页共用的展示逻辑核对首条可点击结果的路径、字段锚点以及带负号的错误码。中文发布包的 CI 使用独立 Meilisearch 实例执行同一检查。
 
 `prepare` 在上传前校验所有记录，使用确定的章节 ID，设置检索/筛选字段，批量上传到独立临时索引并等待任务成功，再校验数量。默认回执为 `dist/search/cn-release.json`；`--records` 和 `--receipt` 可改路径。回执包含提交号、派生记录与检索设置的共同摘要、数量、索引名和上一次发布标记，不包含密钥。需要把 records 和 receipt 与同一次提交的静态站作为发布产物保存。
 

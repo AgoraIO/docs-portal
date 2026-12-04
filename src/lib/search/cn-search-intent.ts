@@ -201,6 +201,15 @@ export function getCnSearchFamilyOrder(
   }>,
   platform?: string,
 ): readonly CnSearchFamily[] {
+  const resolved = resolveCnSearchQuery(query, platform).query;
+  if (
+    /^\d+$/.test(resolved) &&
+    matches.some(
+      ({ family, title }) =>
+        family === 'faq' && title.match(/^\s*(\d+)\s*[:：]/)?.[1] === resolved,
+    )
+  )
+    return ['faq', 'docs', 'api'];
   if (
     /^(?:无声|听不到(?:对方)?声音|黑屏|视频卡顿|音频卡顿|ERR_INVALID_TOKEN|Token\s*错误)$/i.test(
       resolveCnSearchQuery(query, platform).query,
@@ -224,8 +233,11 @@ export function getCnSearchFamilyOrder(
     return [...cnSearchFamilies].sort((a, b) => rank(a) - rank(b));
   }
   // Preserve guide-first discovery for ordinary words; prioritize a matching code identifier.
+  // Accept spaces only when an indexed API title corroborates the joined spelling.
   const identifier = normalizeCnApiSymbol(
-    resolveCnSearchQuery(query, platform).query,
+    /^[a-zA-Z]\w*(?:\s+[a-zA-Z]\w*)+$/.test(resolved)
+      ? resolved.replace(/\s+/g, '')
+      : resolved,
   );
   const productTerm = getCnSearchProductGroups().some(({ options }) =>
     options.some(({ value, label }) =>

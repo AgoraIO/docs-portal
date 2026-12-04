@@ -49,9 +49,9 @@ import {
 } from '@/lib/search/cn-product-labels';
 import { createCnDocsSearchClient } from '@/lib/search/cn-search-client';
 import {
+  getCnSearchHitLabels,
   getCnSearchPlatformLabel,
   getCnSearchPlatforms,
-  getCnSearchSdkLabel,
 } from '@/lib/search/cn-search-context';
 import {
   type CnSearchFamily,
@@ -1096,7 +1096,6 @@ function searchResultToEntry(
   const breadcrumbs = getStringArray(result.breadcrumbs);
   const platforms = getStringArray(result.platform);
   const objectType = getString(result.objectType);
-  const sdkLabel = isCn ? getCnSearchSdkLabel(result.url) : undefined;
   const familyOrder = getStringArray(result.familyOrder);
 
   const snippet =
@@ -1130,11 +1129,9 @@ function searchResultToEntry(
       isCn
         ? getCnProductLabel(getString(result.product), productScopes)
         : undefined,
-      ...(sdkLabel
-        ? [sdkLabel]
-        : isCn
-          ? (platforms ?? []).map(getCnSearchPlatformLabel)
-          : formatPlatformContext(platforms ?? [])),
+      ...(isCn
+        ? getCnSearchHitLabels(result.url, platforms, getString(result.version))
+        : formatPlatformContext(platforms ?? [])),
     ]),
     description: isCn ? snippet : truncateSearchSnippet(snippet),
     id: getString(result.id),

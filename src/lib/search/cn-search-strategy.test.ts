@@ -17,6 +17,14 @@ const section: SearchSection = {
   hidden: false,
 };
 describe('CN guide heading relevance', () => {
+  it('indexes signed value definitions without matching decimals, ranges or unsigned codes', () => {
+    const doc = buildCnSearchDocument({
+      ...section,
+      content:
+        '返回值\n-12：请求被拒绝。\nERR_BUSY（-7）：资源忙。\n12：成功。\n-1.2：温度。\n3-5：范围。',
+    });
+    expect(doc.aliases).toEqual(['signed-code:-12', 'signed-code:-7']);
+  });
   it('indexes real API mentions in usage and examples above reference lists, independent of the method name', () => {
     const symbols = new Set([
       'joinchannel',

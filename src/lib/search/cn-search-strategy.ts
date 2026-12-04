@@ -1,5 +1,7 @@
 import { normalizeCnApiSymbol } from './cn-api-symbol';
+import { getCnProductLabel } from './cn-product-labels';
 import {
+  getCnSearchPathProduct,
   isExcludedCnProduct,
   normalizeCnProduct,
   normalizeCnProductList,
@@ -213,7 +215,9 @@ export function buildCnSearchDocument(
   const productEntry =
     /^\/(?:realtime-media|solutions|api-reference\/api-ref)\/[^/]+$/.test(
       publicUrl,
-    );
+    ) ||
+    (product === 'conversational-ai' &&
+      publicUrl === '/ai/overview/product-overview');
   const entryTitle = productEntry
     ? record.pageTitle.replace(/概览$/, '')
     : record.pageTitle;
@@ -239,6 +243,13 @@ export function buildCnSearchDocument(
   const aliases = [
     ...(record.aliases ?? []),
     ...versionAliases,
+    ...Array.from(
+      record.content.matchAll(
+        /(?:^|[（(\n])[ \t]*(-\d+)[ \t]*(?:[）)][ \t]*)?[:：]/gm,
+      ),
+      ([, code]) => `signed-code:${code}`,
+    ),
+
     ...(codeObfuscation ? ['代码混淆'] : []),
     ...(quickStart && pageEntry ? ['快速开始', '快速入门', '接入教程'] : []),
     ...(record.sectionTitle.includes('收发消息') ? ['发送消息'] : []),
@@ -296,7 +307,14 @@ export function buildCnSearchDocument(
       : [];
   return {
     ...record,
-    taskKinds: quickStart && pageEntry ? ['quick-start'] : [],
+    taskKinds: [
+      ...(quickStart && pageEntry ? ['quick-start'] : []),
+      ...(record.platform?.length &&
+      languageEntryRank < 1000 &&
+      family === 'docs'
+        ? ['sdk-entry']
+        : []),
+    ],
     ...(usageSymbols.length
       ? example
         ? { guideExampleSymbols: usageSymbols }
@@ -329,7 +347,14 @@ export function buildCnSearchDocument(
     // Separate complete acronyms so RTM and the RTMP prefix share equal word positions.
     ...(pageEntry && productEntry
       ? {
-          productTitle: entryTitle.trim(),
+          productTitle: [
+            ...new Set([
+              entryTitle.trim(),
+              ...(product && !api
+                ? [getCnProductLabel(getCnSearchPathProduct(publicUrl), [])]
+                : []),
+            ]),
+          ],
           productCode: entryTitle.match(/\b[A-Z][A-Z\d]+\b/g) ?? [],
         }
       : {}),

@@ -18,16 +18,34 @@ const companionReferences = [
   },
 ];
 
-export function getCnSearchSdkLabel(url: string): string | undefined {
+export function getCnSearchHitLabels(
+  url: string,
+  platforms: string[] = [],
+  version?: string,
+): string[] {
   const path = toCnContentSearchUrl(url.split(/[?#]/, 1)[0]);
+  const platformLabels = platforms.map(getCnSearchPlatformLabel);
+  const guide = path.match(
+    /^\/zh-CN\/realtime-media\/whiteboard\/(fastboard-sdk|whiteboard-sdk)(?:\/|$)/,
+  );
+  if (guide)
+    return [
+      guide[1] === 'fastboard-sdk' ? 'Fastboard SDK' : 'Whiteboard SDK',
+      ...platformLabels,
+    ];
   const companion = companionReferences.find(({ scope }) =>
     isSamePathOrDescendant(path, scope),
   );
-  if (companion) return companion.label;
   const entry = resolveZhCnApiReferenceEntry(path);
-  if (!entry || entry.apiType === 'restful-api') return undefined;
-  const label = entry.sourceLabel || entry.platform;
-  return /SDK/i.test(label) ? label : `${label} SDK`;
+  const sdk =
+    companion?.label ??
+    (entry && entry.apiType !== 'restful-api'
+      ? entry.sourceLabel || entry.platform
+      : undefined);
+  if (!sdk) return platformLabels;
+  return [
+    [/SDK/i.test(sdk) ? sdk : `${sdk} SDK`, version].filter(Boolean).join(' '),
+  ];
 }
 
 export function getCnSearchPlatforms(

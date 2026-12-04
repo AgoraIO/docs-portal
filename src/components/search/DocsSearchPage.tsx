@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -155,6 +156,52 @@ function DocsSearchPageContent({
     new WeakMap<CnSearchPageResponse, ResultsSnapshot>(),
   );
   const resultsContainer = useRef<HTMLElement>(null);
+  const appendStart = useRef<{
+    ids: Set<string>;
+    criteria: string;
+    page: number;
+  } | null>(null);
+  const appendCriteria = JSON.stringify([
+    state.q,
+    state.product,
+    state.platform,
+    state.type,
+    state.page,
+  ]);
+  useLayoutEffect(() => {
+    const pending = appendStart.current;
+    if (!pending) {
+      // Full-document result links can return before the asynchronous list has
+      // regained its height. Restore this entry after its final page is present.
+      const saved = window.history.state?.cnSearchScroll;
+      if (
+        saved?.url === window.location.href &&
+        Number.isFinite(saved.y) &&
+        status === 'loaded' &&
+        data?.page === saved.page
+      ) {
+        const { cnSearchScroll: _saved, ...rest } = window.history.state;
+        window.history.replaceState(rest, '');
+        window.scrollTo({ top: saved.y, behavior: 'instant' });
+      }
+      return;
+    }
+    if (pending.criteria !== appendCriteria) {
+      appendStart.current = null;
+      return;
+    }
+    if (!data || status !== 'loaded' || data.page !== pending.page) return;
+    appendStart.current = null;
+    const next = Array.from(
+      resultsContainer.current?.querySelectorAll<HTMLElement>(
+        '[data-search-result-id]',
+      ) ?? [],
+    ).find((element) => !pending.ids.has(element.dataset.searchResultId ?? ''));
+    if (next) {
+      next.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      next.scrollIntoView?.({ block: 'start' });
+    }
+  }, [appendCriteria, data, status]);
   const failure = useRef<
     | { search: SearchSnapshot; requestId?: string; details?: SearchFailure }
     | undefined
@@ -436,6 +483,19 @@ function DocsSearchPageContent({
             event.ctrlKey ||
             event.metaKey ||
             event.shiftKey;
+          if (!newTab && !event.altKey) {
+            window.history.replaceState(
+              {
+                ...window.history.state,
+                cnSearchScroll: {
+                  url: window.location.href,
+                  y: window.scrollY,
+                  page: data.page,
+                },
+              },
+              '',
+            );
+          }
           const href = selectDocsResult(
             resultSnapshots.current.get(data),
             {
@@ -687,6 +747,19 @@ function DocsSearchPageContent({
                               loaded: undefined,
                             });
                           } else {
+                            appendStart.current = {
+                              ids: new Set(
+                                Array.from(
+                                  resultsContainer.current?.querySelectorAll<HTMLElement>(
+                                    '[data-search-result-id]',
+                                  ) ?? [],
+                                  (element) =>
+                                    element.dataset.searchResultId ?? '',
+                                ),
+                              ),
+                              criteria: appendCriteria,
+                              page: currentPage + 1,
+                            };
                             setProgress({
                               key: stateKey,
                               page: currentPage + 1,

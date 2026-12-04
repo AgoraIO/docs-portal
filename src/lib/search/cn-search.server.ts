@@ -64,6 +64,7 @@ export async function queryCnSearch(
   );
   const platform = intent.platform;
   const task = resolveCnSearchTask(intent.query, state.product);
+  const sdkNavigation = Boolean(platform) && /^sdk$/i.test(task.query);
   const languageQuery = getCnSearchLanguageTerms(state.q).length > 0;
   const navigationLanguage = getCnSearchNavigationLanguage(state.q);
   const filter = ['locale = "zh-CN"', 'hidden = false', 'status = "published"'];
@@ -100,7 +101,7 @@ export async function queryCnSearch(
         // A language-qualified SDK search needs explicit applicability. Other
         // searches retain shared setup/billing guides until their metadata is audited.
         filter.push(
-          languageQuery || categoryProducts
+          languageQuery || categoryProducts || sdkNavigation
             ? navigationLanguage &&
               selected === 'csharp' &&
               navigationLanguage === 'csharp'
@@ -111,7 +112,14 @@ export async function queryCnSearch(
       } else filter.push(`${field} = ${value}`);
     }
   }
-  const query = task.query;
+  const version = task.query.match(/^v?(\d+\.\d+\.\d+(?:-[a-z\d.-]+)?)$/i);
+  const query = version ? `v${version[1]}` : task.query;
+  const signedCode = query
+    .match(/^(?:(-\d+)|"(-\d+)")$/)
+    ?.slice(1)
+    .find(Boolean);
+  if (signedCode)
+    filter.push(`aliases = ${JSON.stringify(`signed-code:${signedCode}`)}`);
   const codeObfuscation = query === '代码混淆';
   // The derived alias identifies the technical meaning. Search the original
   // word within those sections so snippets also locate 代码被混淆 / 字段混淆.
@@ -131,17 +139,22 @@ export async function queryCnSearch(
     ...(task.quickStart && family === 'docs'
       ? { distinct: 'canonicalUrl' }
       : {}),
-    q: codeObfuscation
-      ? '混淆'
-      : acronym
-        ? `"${query}"`
-        : family === 'docs' && identifier
-          ? `"${identifier}"`
-          : query,
+    q: signedCode
+      ? ''
+      : codeObfuscation
+        ? '混淆'
+        : acronym
+          ? `"${query}"`
+          : family === 'docs' && identifier
+            ? `"${identifier}"`
+            : query,
     matchingStrategy: 'all',
     filter: [
       ...filter,
       ...(family ? [familyFilter(family)] : []),
+      ...(sdkNavigation && family === 'docs'
+        ? ['taskKinds = "sdk-entry"']
+        : []),
       ...(task.quickStart && family === 'docs'
         ? ['taskKinds = "quick-start"']
         : []),
@@ -294,9 +307,7 @@ export async function queryCnSearch(
         _formatted: {
           ...hit._formatted,
           content: cleanSearchSnippet(
-            hit.summary?.trim()
-              ? (hit._formatted?.summary ?? hit.summary)
-              : (hit._formatted?.content ?? hit.content),
+            getMatchedSnippet(hit, query, signedCode),
           ),
         },
       }),
@@ -369,4 +380,64 @@ function buildProductFilter(product: string) {
     `products = ${JSON.stringify(value)}`,
   ]);
   return `(${clauses.join(' OR ')})`;
+}
+
+function getMatchedSnippet(
+  hit: EngineResponse['hits'][number],
+  query: string,
+  signedCode?: string,
+) {
+  if (signedCode) {
+    const line = hit.content
+      .split('\n')
+      .find((text) =>
+        new RegExp(`(?:^|[（(])\\s*${signedCode}\\s*[）)]?\\s*[:：]`).test(
+          text,
+        ),
+      );
+    if (line)
+      return line
+        .replace(signedCode, `<mark>${signedCode}</mark>`)
+        .slice(0, 300);
+  }
+  const summary = hit._formatted?.summary ?? hit.summary;
+  const content = hit._formatted?.content;
+  // A generated catalog can contain hundreds of names. Show the matching
+  // passage before the two-line preview is clamped, retaining source delimiters.
+  const literal = query.trim().toLowerCase();
+  const formatted = summary?.includes('<mark>')
+    ? summary
+    : content?.includes('<mark>')
+      ? content
+      : undefined;
+  if (
+    formatted &&
+    !(
+      hit.summary?.includes('\n') && hit.summary.toLowerCase().includes(literal)
+    )
+  ) {
+    // Strip code fences before cropping. A partial fence header is unreadable.
+    const cleaned = cleanSearchSnippet(formatted);
+    const match = cleaned.indexOf('<mark>');
+    if (match >= 0)
+      return match > 48 ? '…' + cleaned.slice(match - 32) : cleaned;
+  }
+  if (literal && !signedCode) {
+    for (const source of [hit.summary, hit.content]) {
+      const offset = source?.toLowerCase().indexOf(literal) ?? -1;
+      if (!source || offset < 0) continue;
+      const start = Math.max(0, offset - 32);
+      const end = offset + literal.length;
+      return (
+        (start ? '…' : '') +
+        source.slice(start, offset) +
+        '<mark>' +
+        source.slice(offset, end) +
+        '</mark>' +
+        source.slice(end, end + 175) +
+        (end + 175 < source.length ? '…' : '')
+      );
+    }
+  }
+  return summary?.trim() || content || hit.content;
 }

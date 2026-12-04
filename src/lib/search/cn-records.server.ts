@@ -496,7 +496,8 @@ export function extractPublishedCnSections(
     firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
-        !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
+        (route.searchableSdkPage ||
+          !toCnPublicSearchUrl(route.url).startsWith('/api-reference/'))
           ? firstProse.slice(0, 700)
           : '')
       : '';

@@ -3,6 +3,7 @@ name: CN search release bundle
 # This workflow produces a gated bundle. The external CN deployment pipeline
 # consumes it and serializes prepare -> deploy -> promote; this job has no keys.
 on:
+  workflow_dispatch:
   push:
     branches: [codex/cn-newdoc-html-api-migration]
   pull_request:
@@ -40,6 +41,13 @@ jobs:
     runs-on: ubuntu-latest
     # Full CN payload, client/SSR, prerender and export exceed 45m on this runner.
     timeout-minutes: 90
+    services:
+      search:
+        image: getmeili/meilisearch:v1.12.8
+        ports:
+          - 127.0.0.1:7700:7700
+        env:
+          MEILI_NO_ANALYTICS: 'true'
     outputs:
       artifact: cn-search-${{ steps.revision.outputs.sha }}
     steps:
@@ -63,6 +71,22 @@ jobs:
         env:
           RELEASE_SHA: ${{ steps.revision.outputs.sha }}
         run: bun run search:release:cn bundle --revision="$RELEASE_SHA"
+      - name: Verify Chinese search destinations against the sealed snapshot
+        env:
+          MEILI_HOST: http://127.0.0.1:7700
+          MEILI_INDEX_UID: cn_ci
+          MEILI_WRITE_API_KEY: local-ci
+          MEILI_SEARCH_API_KEY: local-ci
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+        run: |
+          receipt="$RUNNER_TEMP/cn-ci-index.json"
+          bun scripts/search/sync-cn.ts prepare --revision="$RELEASE_SHA" --receipt="$receipt"
+          export MEILI_INDEX_UID="$(jq -er .stagedUid "$receipt")"
+          NITRO_PORT=3100 PORT=3100 node .output/server/index.mjs &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 'http://127.0.0.1:3100/api/search?q=RTC' --output /dev/null
+          bun scripts/search/verify-cn-user-journeys.ts --origin=http://127.0.0.1:3100
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cn-search-${{ steps.revision.outputs.sha }}
