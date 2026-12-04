@@ -4,7 +4,7 @@ import { structure } from 'fumadocs-core/mdx-plugins';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
 import type { DocumentRecord } from 'fumadocs-core/search/algolia';
 import * as yaml from 'js-yaml';
-import type { Root } from 'mdast';
+import type { Heading, Root } from 'mdast';
 import remarkDirective from 'remark-directive';
 import remarkMdx from 'remark-mdx';
 import { visit } from 'unist-util-visit';
@@ -25,6 +25,7 @@ import {
 } from '../openapi/lanes';
 import { buildOpenApiSchemaTree } from '../openapi/schema-tree';
 import { getOpenApiOperations } from '../openapi/source.server';
+import { isKnownPlatform } from '../platforms/registry';
 import { getPublishedDocsLocales } from '../site-region';
 import { getAlgoliaSearchNavigation } from './algolia-search-source.server';
 import { getComponentSearchText } from './component-search-text';
@@ -48,6 +49,7 @@ type AlgoliaExtraData = {
 
 export type AlgoliaDocsRecord = DocumentRecord & {
   extra_data: AlgoliaExtraData;
+  sectionPlatforms?: Record<string, string>;
 };
 
 type AlgoliaContentDocsPage = {
@@ -131,7 +133,7 @@ export function buildAlgoliaContentDocsRecords(
     }
 
     const title = page.title ?? route.slugSegments.at(-1) ?? page.url;
-    const { contents, headings } = extractDocSearchContent(
+    const { contents, headings, sectionPlatforms } = extractDocSearchContent(
       page.content,
       route.locale,
     );
@@ -144,6 +146,7 @@ export function buildAlgoliaContentDocsRecords(
     return [
       {
         _id: `docs:${page.url}`,
+        sectionPlatforms,
         breadcrumbs,
         description: page.description,
         extra_data: {
@@ -252,19 +255,38 @@ export function extractDocSearchContent(
   markdown: string,
   locale: AppLocale = 'en',
 ) {
-  const plugins = markdown.includes('<Accordion')
-    ? [
-        remarkMdx,
-        remarkDirective,
-        remarkLiteralDirectives,
-        locale === 'en'
-          ? remarkGlobalAccordionHeadings
-          : remarkAccordionHeadings,
-        remarkSearchTableCells,
-      ]
-    : [remarkDirective, remarkLiteralDirectives, remarkSearchTableCells];
+  const structuredPlatforms =
+    locale === 'en' && markdown.includes('<PlatformStructured');
+  const ownedHeadings = new Map<Heading, string>();
+  const plugins =
+    markdown.includes('<Accordion') || structuredPlatforms
+      ? [
+          remarkMdx,
+          remarkDirective,
+          remarkLiteralDirectives,
+          locale === 'en'
+            ? remarkGlobalAccordionHeadings
+            : remarkAccordionHeadings,
+          remarkSearchTableCells,
+        ]
+      : [remarkDirective, remarkLiteralDirectives, remarkSearchTableCells];
   if (locale === 'en' && markdown.includes('<Card'))
     plugins.push(remarkSearchCards);
+  // Retain the heading nodes until Fumadocs assigns its globally unique IDs.
+  if (structuredPlatforms)
+    plugins.push(() => (tree: Root) => {
+      visit(tree, 'mdxJsxFlowElement', (node) => {
+        if (node.name !== 'PlatformStructured') return;
+        const attr = node.attributes.find(
+          (a) => a.type === 'mdxJsxAttribute' && a.name === 'platform',
+        );
+        const key = attr?.type === 'mdxJsxAttribute' ? attr.value : undefined;
+        if (typeof key !== 'string' || !isKnownPlatform(key)) return;
+        visit(node, 'heading', (heading) => {
+          ownedHeadings.set(heading, key);
+        });
+      });
+    });
   const extracted = structure(markdown, plugins, {
     types: STRUCTURE_CONTENT_TYPES,
   });
@@ -299,7 +321,12 @@ export function extractDocSearchContent(
     ),
   );
 
-  return { contents, headings: extracted.headings };
+  const sectionPlatforms: Record<string, string> = {};
+  for (const [heading, platform] of ownedHeadings) {
+    const id = heading.data?.hProperties?.id;
+    if (typeof id === 'string') sectionPlatforms[id] = platform;
+  }
+  return { contents, headings: extracted.headings, sectionPlatforms };
 }
 
 // Reduce inline Markdown to readable, searchable plain text, keeping every

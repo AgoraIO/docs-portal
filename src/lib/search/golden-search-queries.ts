@@ -293,8 +293,7 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     expectedCanonicalKey:
       'video-sdk|agorartclocalvideostats|qualityadaptindication|member',
     expectedUrl:
-      'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
-    acceptedMemberAnchor: '//api/name/qualityAdaptIndication',
+      'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#//api/name/qualityAdaptIndication',
     firstResult: true,
     previewBlocking: true,
   },

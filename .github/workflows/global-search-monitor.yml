@@ -16,9 +16,11 @@ jobs:
   live-index-replay:
     if: github.repository == 'AgoraIO/docs-portal'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: release/prod
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -33,6 +35,18 @@ jobs:
           VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
           VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
         run: bun run search:replay -- --out=global-search-replay.json
+
+      - name: Verify the deployed English document index against its release
+        if: ${{ !cancelled() }}
+        env:
+          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
+          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+        run: bun scripts/search/check-english-index.ts
+
+      - name: Compare the English SDK catalog to the published reference
+        if: ${{ !cancelled() }}
+        run: bun scripts/search/refresh-english-sdk-catalog.ts --check
 
       - name: Summarize search quality
         if: ${{ !cancelled() && hashFiles('global-search-replay.json') != '' }}
@@ -54,6 +68,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: release/prod
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4

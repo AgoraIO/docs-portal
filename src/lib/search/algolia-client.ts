@@ -3,6 +3,7 @@ import type { SearchClient } from 'fumadocs-core/search/client';
 import {
   getApiIdentityMatch,
   getApiRetrievalQuery,
+  isKnownPlatformIdentity,
   parseApiQueryIdentity,
 } from './api-query-identity';
 import {
@@ -10,7 +11,13 @@ import {
   aggregateApiResults,
   normalizeApiHit,
 } from './api-result-normalizer';
-import { getRelatedOverview, rankEnglishDocs } from './english-docs-ranking';
+import {
+  englishNumericQuery,
+  getEnglishProductOverview,
+  getRelatedOverview,
+  rankEnglishDocs,
+} from './english-docs-ranking';
+import { isKnownProductIdentity } from './search-domain-terms';
 import { classifySearchIntent, getDocsRetrievalQuery } from './search-intent';
 import {
   normalizeSearchPlatform,
@@ -34,6 +41,8 @@ type AlgoliaDocsHit = Record<string, unknown> & {
 };
 
 export type AlgoliaSearchStatus = {
+  publishedSdkMatches?: number;
+  publishedSdkFirst?: boolean;
   apiRetrievedCount?: number;
   apiExactHitRetained?: boolean;
   docs: 'success' | 'error';
@@ -340,11 +349,17 @@ async function searchWithRankingV2({
   );
   const retrievalQuery = intent.matchedPhrase ?? query;
   const apiRequested = canSearchApi ? apiReferenceIndexName : undefined;
+  const number = locale === 'en' ? englishNumericQuery(query) : undefined;
+  const docsQuery =
+    number?.version ??
+    (number?.code && (scope || number.signedCode?.startsWith('-'))
+      ? 'error code ' + number.signedCode
+      : getDocsRetrievalQuery(retrievalQuery));
   const docsRequest = buildDocsSearchRequest({
     indexName,
     locale,
     platform,
-    query: getDocsRetrievalQuery(retrievalQuery),
+    query: docsQuery,
     scope,
   });
   const apiRequest = apiRequested
@@ -365,6 +380,16 @@ async function searchWithRankingV2({
         restrictSearchableAttributes: ['title'],
       }
     : undefined;
+  const codeRequest =
+    number?.code && scope?.field === 'product' && scope.value === 'rtc'
+      ? {
+          ...docsRequest,
+          query: '',
+          filters:
+            docsRequest.filters + ' AND rtc_error_codes:"' + number.code + '"',
+          hitsPerPage: 1,
+        }
+      : undefined;
   let searchResponse: unknown;
   let multiRequestRejected = false;
   try {
@@ -373,6 +398,7 @@ async function searchWithRankingV2({
         docsRequest,
         ...(apiRequest ? [apiRequest] : []),
         ...(overviewRequest ? [overviewRequest] : []),
+        ...(codeRequest ? [codeRequest] : []),
       ],
     });
   } catch (error) {
@@ -439,25 +465,92 @@ async function searchWithRankingV2({
         typeof hit.title === 'string' &&
         normalizeSearchText(hit.title) === normalizeSearchText(overview),
     );
-    const related = mapDocsHitForFederatedSearch(match, intent, apiSucceeded);
-    if (related) {
-      const position = rankedDocs.findIndex(
-        (doc) => doc.url.split('#')[0] === related.url.split('#')[0],
+    const publishedOverview = getEnglishProductOverview(intent);
+    const existing =
+      publishedOverview &&
+      rankedDocs.find(
+        (doc) => doc.url.split('#')[0] === publishedOverview.path,
       );
-      const preferred = intent.intent === 'product' ? 0 : 1;
-      if (position < 0) rankedDocs.splice(preferred, 0, related);
-      else if (position > preferred) {
-        const [existing] = rankedDocs.splice(position, 1);
-        rankedDocs.splice(preferred, 0, existing);
+    const related =
+      existing || mapDocsHitForFederatedSearch(match, intent, apiSucceeded);
+    if (related) {
+      const path = related.url.split('#')[0];
+      const position = rankedDocs.findIndex(
+        (doc) => doc.url.split('#')[0] === path,
+      );
+      const preferred =
+        publishedOverview || intent.intent === 'product' ? 0 : 1;
+      if (publishedOverview && publishedOverview.path === path)
+        related.url = path;
+      if (position < 0 || position > preferred) {
+        if (position >= 0) rankedDocs.splice(position, 1);
+        rankedDocs.splice(preferred, 0, related);
       }
+    }
+  }
+  if (codeRequest && !multiRequestRejected) {
+    const code = getResultHits(
+      getResultAt(searchResponse, apiRequest ? 2 : 1),
+    )?.[0];
+    const target = mapDocsHitForFederatedSearch(code, intent, apiSucceeded);
+    if (target) {
+      const samePage = rankedDocs.findIndex(
+        (doc) => doc.url.split('#')[0] === target.url.split('#')[0],
+      );
+      if (samePage >= 0) rankedDocs.splice(samePage, 1);
+      rankedDocs.unshift(target);
     }
   }
   // Measure literal matches independently of intent classification and admission.
   const literalQuery = normalizeSearchText(query);
   const rawExactHitKeys = new Set<string | undefined>();
-  const normalizedApiEntries = (apiHits ?? []).flatMap((hit) => {
+  const checkSdk =
+    locale === 'en' &&
+    apiSucceeded &&
+    supportsApiReferenceScope(scope) &&
+    ['unknown', 'api-symbol'].includes(intent.intent) &&
+    !isKnownPlatformIdentity(query) &&
+    !isKnownProductIdentity(query);
+  const published = checkSdk
+    ? await import('./english-sdk-destinations')
+    : undefined;
+  const remote = apiHits ?? [];
+  const supplemental =
+    published?.publishedEnglishSdkHits(query, platform, scope) ?? [];
+  // Preserve a direct member's case-sensitive identity when another platform
+  // uses the same letters for a type (qualityAdaptIndication / QualityAdaptIndication).
+  const exactRemote = remote.some(
+    (hit) =>
+      isRecord(hit) &&
+      [
+        hit.title,
+        hit.symbol,
+        getHierarchyValue(hit, 'lvl2'),
+        getHierarchyValue(hit, 'lvl1'),
+      ].includes(query),
+  );
+  const additional = supplemental.filter(
+    (hit) => !exactRemote || hit.title === query,
+  );
+  const inputs = [...additional, ...remote];
+  function equivalentMethod(symbol: string) {
+    if (
+      !checkSdk ||
+      !/^[a-z][a-z0-9_]*(?: [a-z][a-z0-9_]*)*$/i.test(query.trim())
+    )
+      return false;
+    const method = symbol
+      .replace(/^◆\s*/, '')
+      .replace(/(?:\(\)| \[\d+\/\d+\])$/, '');
+    return (
+      /(?:[a-z][A-Z]|[A-Z]_)/.test(method) &&
+      method.toLowerCase() === query.replace(/\s+/g, '').toLowerCase()
+    );
+  }
+  const normalizedApiEntries = inputs.flatMap((hit, index) => {
     const normalized = normalizeApiHit(hit, intent);
     if (
+      index >= additional.length &&
       isRecord(hit) &&
       [
         hit.symbol,
@@ -467,7 +560,8 @@ async function searchWithRankingV2({
       ].some(
         (field) =>
           typeof field === 'string' &&
-          normalizeSearchText(field) === literalQuery,
+          (normalizeSearchText(field) === literalQuery ||
+            equivalentMethod(field)),
       )
     ) {
       rawExactHitKeys.add(normalized?.canonicalKey);
@@ -479,9 +573,19 @@ async function searchWithRankingV2({
       !normalized ||
       (!admitApiHit(normalized, intent, apiScopeSelected) &&
         !exactMatch?.titleExactMatch &&
-        !exactMatch?.aliasesExactMatch)
+        !exactMatch?.aliasesExactMatch &&
+        !equivalentMethod(normalized.symbol))
     ) {
       return [];
+    }
+    const direct = published?.englishAppleMemberUrl(
+      normalized.url,
+      normalized.symbol,
+    );
+    if (direct && direct !== normalized.url) {
+      normalized.url = direct;
+      for (const key of Object.keys(normalized.platformUrls))
+        normalized.platformUrls[key] = direct;
     }
     return [{ hit, normalized }];
   });
@@ -490,7 +594,8 @@ async function searchWithRankingV2({
   );
   const apiCandidates = aggregateApiResults(
     normalizedApiEntries.map(({ normalized }) => normalized),
-    platform,
+    platform ??
+      (additional.some((hit) => hit.platform === 'cpp') ? 'cpp' : undefined),
   ).map((result): FederatedUiSearchResult => {
     const allMajorTermsMatch = allTermsMatch(
       [result.displayTitle, result.symbol],
@@ -514,6 +619,7 @@ async function searchWithRankingV2({
       // A bare task such as "renew token" can name the SDK member exactly.
       // Keep decorated requests and partial member names in their usual order.
       aliasesExactMatch:
+        equivalentMethod(result.symbol) ||
         exactMatch.aliasesExactMatch ||
         (intent.intent === 'api-task' &&
           hasExactJoinedSearchAlias(
@@ -544,6 +650,12 @@ async function searchWithRankingV2({
     };
   });
 
+  if (checkSdk)
+    apiCandidates.sort(
+      (a, b) =>
+        Number(Boolean(b.aliasesExactMatch || b.titleExactMatch)) -
+        Number(Boolean(a.aliasesExactMatch || a.titleExactMatch)),
+    );
   const apiFirst =
     apiScopeSelected ||
     apiCandidates.some(
@@ -552,7 +664,17 @@ async function searchWithRankingV2({
     );
   const docsSection = rankedDocs.slice(0, 10);
   const apiSection = apiCandidates.slice(0, 10);
+  const ordered = apiFirst
+    ? [...apiSection, ...docsSection]
+    : [...docsSection, ...apiSection];
   setStatus({
+    ...(additional.length
+      ? {
+          publishedSdkFirst: additional.some(
+            (hit) => hit.url === ordered[0]?.url,
+          ),
+        }
+      : {}),
     ...(rawExactHitKeys.size
       ? {
           apiExactHitRetained: apiSection.some((hit) =>
@@ -560,6 +682,7 @@ async function searchWithRankingV2({
           ),
         }
       : {}),
+    ...(published ? { publishedSdkMatches: additional.length } : {}),
     apiRetrievedCount: apiHits?.length,
     api: !apiRequest
       ? 'not-requested'
@@ -571,9 +694,7 @@ async function searchWithRankingV2({
     docs: 'success',
   });
 
-  return apiFirst
-    ? [...apiSection, ...docsSection]
-    : [...docsSection, ...apiSection];
+  return ordered;
 }
 
 function getApiIdentityFields(result: {

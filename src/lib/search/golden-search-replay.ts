@@ -7,6 +7,7 @@ import { normalizeSearchText } from './search-normalization';
 export type GoldenReplayResult = {
   canonicalKey?: string;
   platformUrls?: Record<string, string>;
+  platform?: string[];
   recordKind?: string;
   title: string;
   url: string;
@@ -61,6 +62,12 @@ function containsExpectedUrl(
   const comparableExpectedUrl = comparableUrl(expectedUrl);
   return (
     comparableUrl(result.url) === comparableExpectedUrl ||
+    (expectedUrl.startsWith('/en/') &&
+      !expectedUrl.includes('#') &&
+      result.platform?.some(
+        (platform) =>
+          comparableUrl(result.url) === comparableExpectedUrl + '/' + platform,
+      )) ||
     Object.values(result.platformUrls ?? {}).some(
       (url) => comparableUrl(url) === comparableExpectedUrl,
     )

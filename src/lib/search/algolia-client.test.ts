@@ -651,6 +651,7 @@ describe('createAlgoliaDocsClient', () => {
         title: '<mark>joinChannel</mark>',
       });
       expect(client.getLastStatus()).toEqual({
+        publishedSdkMatches: 0,
         apiExactHitRetained: true,
         apiRetrievedCount: 1,
         api: 'success',
@@ -1933,6 +1934,7 @@ describe('createAlgoliaDocsClient', () => {
       expect(results).toHaveLength(1);
       expect(results[0]).toMatchObject({ id: 'guide' });
       expect(client.getLastStatus()).toEqual({
+        publishedSdkMatches: 0,
         apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',

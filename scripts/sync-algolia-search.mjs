@@ -1,8 +1,8 @@
 import { algoliasearch } from 'algoliasearch';
-import { updateDocuments } from 'fumadocs-core/search/algolia';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
 import { shouldSyncAlgoliaSearch } from '../src/lib/search/search-provider.ts';
 import { DOCS_REGION } from '../src/lib/site-region.ts';
+import { englishIndexObjects } from './search/english-index-objects.ts';
 
 const appId = process.env.VITE_ALGOLIA_APP_ID;
 const adminApiKey = process.env.ALGOLIA_ADMIN_API_KEY;
@@ -28,48 +28,74 @@ if (!appId || !adminApiKey) {
 const client = algoliasearch(appId, adminApiKey);
 const records = await getAlgoliaDocsRecords();
 
-const { taskID } = await client.setSettings({
+const desired = {
+  attributesToSnippet: [],
+  attributeForDistinct: 'page_id',
+  attributesForFaceting: [
+    'filterOnly(locale)',
+    'filterOnly(rtc_error_codes)',
+    'searchable(product)',
+    'searchable(platform)',
+    'filterOnly(tab)',
+    'filterOnly(objectType)',
+    'filterOnly(category)',
+  ],
+  attributesToRetrieve: [
+    'objectID',
+    'title',
+    'description',
+    'section',
+    'content',
+    'url',
+    'section_id',
+    'rtc_error_codes',
+    'breadcrumbs',
+    'locale',
+    'product',
+    'platform',
+    'tab',
+    'objectType',
+    'category',
+  ],
+  searchableAttributes: [
+    'unordered(title)',
+    'unordered(section)',
+    'unordered(description)',
+    'unordered(content)',
+    'unordered(product)',
+    'unordered(platform)',
+  ],
+};
+// Avoid queueing an identical settings task on each content-only release.
+let current;
+try {
+  current = await client.getSettings({ indexName });
+} catch (error) {
+  if (error.status !== 404) throw error;
+}
+if (
+  Object.entries(desired).some(
+    ([field, value]) =>
+      JSON.stringify(current?.[field]) !== JSON.stringify(value),
+  )
+) {
+  const { taskID } = await client.setSettings({
+    indexName,
+    indexSettings: desired,
+  });
+  console.log(`Waiting for Algolia settings task ${indexName}/${taskID}.`);
+  await client.waitForTask({ indexName, taskID, maxRetries: 800 });
+}
+const objects = records.flatMap(englishIndexObjects);
+if (!objects.length)
+  throw new Error('Refusing an empty English documents replacement');
+const { moveOperationResponse } = await client.replaceAllObjects({
   indexName,
-  indexSettings: {
-    attributesToSnippet: [],
-    attributeForDistinct: 'page_id',
-    attributesForFaceting: [
-      'filterOnly(locale)',
-      'searchable(product)',
-      'searchable(platform)',
-      'filterOnly(tab)',
-      'filterOnly(objectType)',
-      'filterOnly(category)',
-    ],
-    attributesToRetrieve: [
-      'objectID',
-      'title',
-      'description',
-      'section',
-      'content',
-      'url',
-      'section_id',
-      'breadcrumbs',
-      'locale',
-      'product',
-      'platform',
-      'tab',
-      'objectType',
-      'category',
-    ],
-    searchableAttributes: [
-      'unordered(title)',
-      'unordered(section)',
-      'unordered(description)',
-      'unordered(content)',
-      'unordered(product)',
-      'unordered(platform)',
-    ],
-  },
+  objects,
+  maxRetries: 800,
 });
-
-// replaceAllObjects copies these settings to its temporary index and waits for the swap.
-await client.waitForTask({ indexName, taskID });
-await updateDocuments(client, indexName, records);
+console.log(
+  `Published ${objects.length} objects in swap task ${moveOperationResponse.taskID}.`,
+);
 
 console.log(`Synced ${records.length} records to Algolia index ${indexName}.`);

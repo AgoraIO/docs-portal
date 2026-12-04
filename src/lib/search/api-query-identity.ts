@@ -63,7 +63,7 @@ const KNOWN_PLATFORM_IDENTITIES = new Set(
     .filter(Boolean),
 );
 
-function isKnownPlatformIdentity(value: string) {
+export function isKnownPlatformIdentity(value: string) {
   const compactIdentity = compactSearchText(value);
   return (
     KNOWN_PLATFORM_IDENTITIES.has(normalizeSearchPlatform(compactIdentity)) ||

@@ -186,7 +186,7 @@ const API_CORPUS: readonly ApiCorpusEntry[] = [
         label: 'Ios',
         platform: 'ios',
         version: '3.x',
-        url: 'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+        url: 'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#//api/name/qualityAdaptIndication',
       },
     ],
     queries: ['qualityAdaptIndication'],
@@ -387,7 +387,7 @@ const STABLE_WEB_NETWORK_QUALITY_URL =
 const EXTERNALLY_VERIFIED_SDK_URL_ALLOWLIST = new Set([
   'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title29',
   'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title28',
-  'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+  'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#//api/name/qualityAdaptIndication',
 
   'https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#ariaid-title78',
   'https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)?language=objc#app-main',
@@ -610,6 +610,8 @@ function createGoldenClient({
           'cloud recording start': 'Cloud Recording overview',
           'transcribe audio': 'Speech-to-Text overview',
           'interactive live streaming': 'RTC overview',
+          'video calling': 'RTC overview',
+          'conversational AI': 'Voice Agent Overview',
           'broadcast streaming': 'RTC overview',
         };
         const overview = relatedTitles[query];

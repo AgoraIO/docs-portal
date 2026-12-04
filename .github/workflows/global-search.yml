@@ -60,6 +60,14 @@ jobs:
           : "${ALGOLIA_ADMIN_API_KEY:?Missing Algolia indexing key}"
           bun run search:sync
 
+      - name: Verify published English records
+        if: steps.sync.outcome == 'success'
+        env:
+          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
+          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+        run: bun scripts/search/check-english-index.ts
+
       - name: Replay Global search golden queries
         if: ${{ !cancelled() && (steps.sync.outcome == 'success' || steps.sync.outcome == 'failure') }}
         env:

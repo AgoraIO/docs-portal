@@ -175,6 +175,8 @@ function GlobalDocsSearchDialog({
       query,
       requestId,
       apiAvailable,
+      publishedSdkFirst,
+      publishedSdkMatches,
       apiRetrievedCount,
       apiExactHitRetained,
       resultCount,
@@ -182,6 +184,8 @@ function GlobalDocsSearchDialog({
       status,
     }: {
       apiAvailable?: boolean;
+      publishedSdkFirst?: boolean;
+      publishedSdkMatches?: number;
       apiRetrievedCount?: number;
       apiExactHitRetained?: boolean;
       query: string;
@@ -215,6 +219,8 @@ function GlobalDocsSearchDialog({
 
       captureDocsSearchCompleted({
         apiAvailable,
+        publishedSdkFirst,
+        publishedSdkMatches,
         apiRetrievedCount,
         apiExactHitRetained,
         apiResultCount: Array.isArray(results) ? apiResultCount : undefined,
@@ -309,6 +315,8 @@ function GlobalDocsSearchDialog({
 
           if (completionStatus) {
             captureLatestCompletedSearch({
+              publishedSdkFirst: searchStatus?.publishedSdkFirst,
+              publishedSdkMatches: searchStatus?.publishedSdkMatches,
               apiRetrievedCount: searchStatus?.apiRetrievedCount,
               apiExactHitRetained: searchStatus?.apiExactHitRetained,
               apiAvailable:
@@ -458,21 +466,23 @@ function GlobalDocsSearchDialog({
   const isBusy = isLoading || debouncePending || pendingRequests > 0;
   const platformOptions = useMemo(
     () =>
-      (Object.keys(platformRegistry) as PlatformKey[]).filter((platform) =>
-        [
-          'web',
-          'android',
-          'ios',
-          'javascript',
-          'flutter',
-          'react-native',
-          'windows',
-          'macos',
-          'electron',
-          'unity',
-        ].includes(platform),
+      (Object.keys(platformRegistry) as PlatformKey[]).filter(
+        (platform) =>
+          [
+            'web',
+            'android',
+            'ios',
+            'javascript',
+            'flutter',
+            'react-native',
+            'windows',
+            'macos',
+            'electron',
+            'unity',
+          ].includes(platform) ||
+          (searchLocale === 'en' && platform === 'cpp'),
       ),
-    [],
+    [searchLocale],
   );
 
   const productFilterGroups = useMemo<FilterGroup[]>(

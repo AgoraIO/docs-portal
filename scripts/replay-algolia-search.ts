@@ -1,4 +1,5 @@
 import { createAlgoliaDocsClient } from '../src/lib/search/algolia-client';
+import { ENGLISH_DESTINATION_CASES } from '../src/lib/search/english-destination-cases';
 import { GLOBAL_GOLDEN_SEARCH_CASES } from '../src/lib/search/golden-search-queries';
 import {
   type GoldenReplayResult,
@@ -46,7 +47,7 @@ if (process.argv.includes('--wait-for-index')) {
 }
 const client = createAlgoliaDocsClient(config);
 const report = await replayGoldenSearchCases(
-  GLOBAL_GOLDEN_SEARCH_CASES,
+  [...GLOBAL_GOLDEN_SEARCH_CASES, ...ENGLISH_DESTINATION_CASES],
   async (query, { platform, product }) => {
     const scoped =
       platform || product
