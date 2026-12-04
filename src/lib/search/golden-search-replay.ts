@@ -1,4 +1,7 @@
-import type { GoldenSearchCase } from './golden-search-queries';
+import {
+  type GoldenSearchCase,
+  matchesGoldenDestination,
+} from './golden-search-queries';
 import { normalizeSearchText } from './search-normalization';
 
 export type GoldenReplayResult = {
@@ -99,7 +102,7 @@ export async function replayGoldenSearchCases(
                 (!goldenCase.expectedCanonicalKey ||
                   result.canonicalKey === goldenCase.expectedCanonicalKey) &&
                 (goldenCase.firstResult
-                  ? result.url === goldenCase.expectedUrl
+                  ? matchesGoldenDestination(goldenCase, result.url)
                   : containsExpectedUrl(result, goldenCase.expectedUrl)) &&
                 (!goldenCase.expectedTitle ||
                   normalizeSearchText(result.title).includes(

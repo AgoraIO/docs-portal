@@ -86,6 +86,8 @@ GitHub Actions checks use read-only searches.
   It searches for two enums under RTC and Windows, and one field under RTC
   across platforms. Each case requires the first option to open the expected
   SDK URL with a working anchor and a heading containing the definition name.
+  The iOS field check also accepts the direct field anchor when the index supplies it.
+  The browser blocks analytics capture requests from these automated visits.
 
 A failed check marks the Actions run red. Each job retains its JSON evidence
 for 30 days. Open the failed job to distinguish a missing result, ranking change,
@@ -118,6 +120,7 @@ SELECT toDate(timestamp) AS day,
 FROM events
 WHERE event = 'docs_search_completed'
   AND properties.docs_locale = 'en'
+  AND properties.$host = 'docs.agora.io'
   AND properties.search_provider = 'algolia'
   AND properties.api_exact_hit_retained IS NOT NULL
   AND timestamp >= now() - INTERVAL 14 DAY

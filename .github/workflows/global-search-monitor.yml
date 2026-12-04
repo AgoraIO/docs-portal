@@ -38,6 +38,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('global-search-replay.json') != '' }}
         run: |
           jq -r '"Golden queries: \(.passed)/\(.total) passed.", (.cases[] | select(.passed == false) | "- \(.query) (expected \(.expectedTitle // .expectedKind))")' global-search-replay.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.cases[] | select(.passed == false) | "::error title=English index replay failed · \(.query)::Expected \(.expectedTitle // .expectedKind). See the replay artifact for results and filters."' global-search-replay.json
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -73,6 +74,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('global-search-ui.json') != '' }}
         run: |
           jq -r '.[] | "- \(.query) — \(if .passed then "passed" else "failed" end)"' global-search-ui.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[] | select(.passed == false) | "::error title=English browser check failed · \(.query)::Expected \(.expectedUrl). See the browser artifact for the observed options."' global-search-ui.json
 
       - uses: actions/upload-artifact@v4
         if: always()

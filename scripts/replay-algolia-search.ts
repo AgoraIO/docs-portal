@@ -11,8 +11,8 @@ import { waitForEnglishSearch } from './wait-for-english-search';
 const appId = process.env.VITE_ALGOLIA_APP_ID;
 const searchApiKey = process.env.VITE_ALGOLIA_SEARCH_API_KEY;
 const indexName =
-  process.env.VITE_ALGOLIA_INDEX_NAME ??
-  process.env.ALGOLIA_INDEX_NAME ??
+  process.env.VITE_ALGOLIA_INDEX_NAME ||
+  process.env.ALGOLIA_INDEX_NAME ||
   'docs_portal_en';
 const apiReferenceIndexName =
   process.env.VITE_ALGOLIA_API_REFERENCE_INDEX_NAME ?? 'agora_APIRefSearch';

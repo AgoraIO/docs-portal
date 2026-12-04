@@ -1,6 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright-core';
-import { GLOBAL_GOLDEN_SEARCH_CASES } from '../src/lib/search/golden-search-queries';
+import {
+  GLOBAL_GOLDEN_SEARCH_CASES,
+  matchesGoldenDestination,
+} from '../src/lib/search/golden-search-queries';
 
 // Exercise the deployed dialog, its filters, result ordering and outbound link.
 const base = process.env.SEARCH_UI_ORIGIN ?? 'https://docs.agora.io';
@@ -20,6 +23,10 @@ try {
     (test) => test.firstResult,
   )) {
     const context = await browser.newContext();
+    // Keep scheduled probes out of production visitor analytics.
+    await context.route(/\/(?:i\/v0\/e|e|capture|batch)\/?(?:\?|$)/, (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.continue(),
+    );
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     const dialog = page.getByRole('dialog', { name: 'Search docs' });
@@ -63,14 +70,17 @@ try {
       ]);
       if (!test.expectedUrl)
         throw new Error('Missing expected SDK destination');
-      await target.waitForURL(test.expectedUrl, {
-        timeout: 12000,
-        waitUntil: 'domcontentloaded',
-      });
-      const anchor = new URL(test.expectedUrl).hash.slice(1);
+      await target.waitForURL(
+        (url) => matchesGoldenDestination(test, url.href),
+        {
+          timeout: 12000,
+          waitUntil: 'domcontentloaded',
+        },
+      );
+      const anchor = new URL(target.url()).hash.slice(1);
       if (anchor)
         await target
-          .locator(`[id="${anchor}"]`)
+          .locator(`[id="${anchor}"], a[name="${anchor}"]`)
           .first()
           .waitFor({ state: 'attached', timeout: 10000 });
       // Some generated pages link to #content at the top of the class. Check

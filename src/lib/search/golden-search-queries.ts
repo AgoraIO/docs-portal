@@ -7,11 +7,20 @@ export type GoldenSearchCase = {
   expectedTitle?: string;
   expectedCanonicalKey?: string;
   expectedUrl?: string;
+  acceptedMemberAnchor?: string;
   product?: string;
   platform?: string;
   firstResult?: boolean;
   previewBlocking?: boolean;
 };
+
+export function matchesGoldenDestination(test: GoldenSearchCase, url: string) {
+  if (url === test.expectedUrl) return true;
+  if (!test.expectedUrl || !test.acceptedMemberAnchor) return false;
+  return (
+    url === `${test.expectedUrl.split('#')[0]}#${test.acceptedMemberAnchor}`
+  );
+}
 
 export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
@@ -285,6 +294,7 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
       'video-sdk|agorartclocalvideostats|qualityadaptindication|member',
     expectedUrl:
       'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+    acceptedMemberAnchor: '//api/name/qualityAdaptIndication',
     firstResult: true,
     previewBlocking: true,
   },

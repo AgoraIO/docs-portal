@@ -51,6 +51,33 @@ describe('replayGoldenSearchCases', () => {
     ]);
   });
 
+  it('accepts a direct member anchor on the expected class page', async () => {
+    const field = {
+      ...sdkCase,
+      firstResult: true,
+      expectedUrl: 'https://example.com/Stats.html#content',
+      acceptedMemberAnchor: '//api/name/field',
+    };
+    const search = async (url: string) =>
+      replayGoldenSearchCases([field], async () => [
+        {
+          url,
+          title: field.expectedTitle,
+          canonicalKey: field.expectedCanonicalKey,
+          recordKind: field.expectedKind,
+        },
+      ]);
+    expect(
+      (await search('https://example.com/Stats.html#//api/name/field')).passed,
+    ).toBe(1);
+    expect(
+      (await search('https://example.com/Stats.html#unrelated')).passed,
+    ).toBe(0);
+    expect(
+      (await search('https://example.com/Other.html#//api/name/field')).passed,
+    ).toBe(0);
+  });
+
   it('requires the top visible destination for a filtered incident query', async () => {
     const incident = {
       ...sdkCase,
