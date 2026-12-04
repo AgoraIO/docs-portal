@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1080" role="img" aria-labelledby="title desc">
+<title id="title">1v1 私密房整体技术架构</title>
+<desc id="desc">两种可选接入方式。CallKit 方式由组件管理通话界面、呼叫信令和 RTC 调用；自定义 IM 信令方式由业务代码实现。主叫与被叫各自使用 IM SDK 连接 IM 收发消息和呼叫信令，使用 RTC SDK 连接 RTC 传输音视频，并通过业务接口访问业务服务端。CallKit 默认 RTC 凭证由 IM SDK 获取；自定义方式的 RTC 凭证由业务服务端提供。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="context-stroke"/></marker><marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 Z" fill="context-stroke"/></marker></defs>
+<rect x="0" y="0" width="960" height="1080" rx="0" fill="#fff" stroke="none" stroke-width="1.5"/>
+<g font-family="system-ui, -apple-system, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="28" y="40" font-size="28" fill="#17253d" font-weight="700" text-anchor="start">1v1 私密房整体技术架构</text>
+<text x="28" y="74" font-size="19" fill="#52627c" font-weight="400" text-anchor="start">按业务需要选择一种接入方式，主叫与被叫使用兼容的呼叫协议</text>
+<rect x="20" y="102" width="920" height="432" rx="16" fill="#f8fafc" stroke="#d9e2ee" stroke-width="1.5"/>
+<text x="44" y="138" font-size="24" fill="#17253d" font-weight="650" text-anchor="start">CallKit（推荐）</text>
+<rect x="44" y="190" width="564" height="230" rx="12" fill="#fff" stroke="#bac9dc" stroke-width="1.5"/>
+<text x="62" y="220" font-size="21" fill="#17253d" font-weight="600" text-anchor="start">客户端（主叫 / 被叫）</text>
+<rect x="60" y="236" width="532" height="168" rx="10" fill="#f4f8ff" stroke="#176ac5" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="78" y="266" font-size="21" fill="#17253d" font-weight="600" text-anchor="start">CallKit 管理范围</text>
+<text x="78" y="297" font-size="19" fill="#52627c" font-weight="400" text-anchor="start">通话界面 · 呼叫信令 · 状态管理</text>
+<rect x="84" y="318" width="204" height="62" rx="9" fill="#eaf3ff" stroke="#8bb8e9" stroke-width="1.5"/>
+<text x="186" y="357" font-size="23" fill="#176ac5" font-weight="650" text-anchor="middle">IM SDK</text>
+<rect x="356" y="318" width="204" height="62" rx="9" fill="#f3edfc" stroke="#b7a0d7" stroke-width="1.5"/>
+<text x="458" y="357" font-size="23" fill="#7653b6" font-weight="650" text-anchor="middle">RTC SDK</text>
+<path d="M186,380 L186,454" fill="none" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<path d="M458,380 L458,454" fill="none" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<rect x="84" y="454" width="204" height="62" rx="9" fill="#eaf3ff" stroke="#8bb8e9" stroke-width="1.5"/>
+<text x="186" y="481" font-size="23" fill="#176ac5" font-weight="650" text-anchor="middle">IM</text>
+<text x="186" y="504" font-size="18" fill="#52627c" font-weight="400" text-anchor="middle">消息与呼叫信令</text>
+<rect x="356" y="454" width="204" height="62" rx="9" fill="#f3edfc" stroke="#b7a0d7" stroke-width="1.5"/>
+<text x="458" y="481" font-size="23" fill="#7653b6" font-weight="650" text-anchor="middle">RTC</text>
+<text x="458" y="504" font-size="18" fill="#52627c" font-weight="400" text-anchor="middle">音视频传输</text>
+<rect x="668" y="190" width="246" height="192" rx="12" fill="#edf8f4" stroke="#8dc5b5" stroke-width="1.5"/>
+<text x="791" y="225" font-size="23" fill="#146b56" font-weight="650" text-anchor="middle">业务服务端</text>
+<text x="791" y="258" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">业务账号与 IM 用户</text>
+<text x="791" y="289" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">生成 IM User Token</text>
+<text x="791" y="320" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">业务权限校验</text>
+<text x="791" y="351" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">通话记录</text>
+<path d="M550,190 L550,166 L791,166 L791,190" fill="none" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<text x="668" y="155" font-size="18" fill="#00896f" font-weight="400" text-anchor="middle">业务接口（HTTPS）</text>
+<path d="M288,359 L356,359" fill="none" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)" stroke-dasharray="6 5"/>
+<text x="322" y="342" font-size="16" fill="#176ac5" font-weight="400" text-anchor="middle">RTC 凭证</text>
+<text x="668" y="434" font-size="18" fill="#52627c" font-weight="400" text-anchor="start">RTC 凭证由 IM SDK 获取</text>
+<rect x="20" y="556" width="920" height="432" rx="16" fill="#f8fafc" stroke="#d9e2ee" stroke-width="1.5"/>
+<text x="44" y="592" font-size="24" fill="#17253d" font-weight="650" text-anchor="start">自定义 IM 信令方式</text>
+<rect x="44" y="644" width="564" height="230" rx="12" fill="#fff" stroke="#bac9dc" stroke-width="1.5"/>
+<text x="62" y="674" font-size="21" fill="#17253d" font-weight="600" text-anchor="start">客户端（主叫 / 被叫）</text>
+<rect x="60" y="690" width="532" height="168" rx="10" fill="#f7f8fa" stroke="#64748b" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="78" y="720" font-size="21" fill="#17253d" font-weight="600" text-anchor="start">业务代码管理范围</text>
+<text x="78" y="751" font-size="19" fill="#52627c" font-weight="400" text-anchor="start">通话界面 · 呼叫协议 · 状态管理</text>
+<rect x="84" y="772" width="204" height="62" rx="9" fill="#eaf3ff" stroke="#8bb8e9" stroke-width="1.5"/>
+<text x="186" y="811" font-size="23" fill="#176ac5" font-weight="650" text-anchor="middle">IM SDK</text>
+<rect x="356" y="772" width="204" height="62" rx="9" fill="#f3edfc" stroke="#b7a0d7" stroke-width="1.5"/>
+<text x="458" y="811" font-size="23" fill="#7653b6" font-weight="650" text-anchor="middle">RTC SDK</text>
+<path d="M186,834 L186,908" fill="none" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<path d="M458,834 L458,908" fill="none" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<rect x="84" y="908" width="204" height="62" rx="9" fill="#eaf3ff" stroke="#8bb8e9" stroke-width="1.5"/>
+<text x="186" y="935" font-size="23" fill="#176ac5" font-weight="650" text-anchor="middle">IM</text>
+<text x="186" y="958" font-size="18" fill="#52627c" font-weight="400" text-anchor="middle">消息与呼叫信令</text>
+<rect x="356" y="908" width="204" height="62" rx="9" fill="#f3edfc" stroke="#b7a0d7" stroke-width="1.5"/>
+<text x="458" y="935" font-size="23" fill="#7653b6" font-weight="650" text-anchor="middle">RTC</text>
+<text x="458" y="958" font-size="18" fill="#52627c" font-weight="400" text-anchor="middle">音视频传输</text>
+<rect x="668" y="644" width="246" height="216" rx="12" fill="#edf8f4" stroke="#8dc5b5" stroke-width="1.5"/>
+<text x="791" y="679" font-size="23" fill="#146b56" font-weight="650" text-anchor="middle">业务服务端</text>
+<text x="791" y="712" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">业务账号与 IM 用户</text>
+<text x="791" y="740" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">生成 IM User Token</text>
+<text x="791" y="768" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">生成 RTC Token</text>
+<text x="791" y="796" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">UID 与 IM 用户 ID 映射</text>
+<text x="791" y="824" font-size="19" fill="#345e54" font-weight="400" text-anchor="middle">呼叫状态与通话记录</text>
+<path d="M550,644 L550,620 L791,620 L791,644" fill="none" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow-start)"/>
+<text x="668" y="609" font-size="18" fill="#00896f" font-weight="400" text-anchor="middle">业务接口（HTTPS）</text>
+<path d="M668,805 L560,805" fill="none" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)" stroke-dasharray="6 5"/>
+<text x="612" y="794" font-size="17" fill="#00896f" font-weight="400" text-anchor="middle">RTC 凭证</text>
+<text x="668" y="888" font-size="18" fill="#52627c" font-weight="400" text-anchor="start">RTC 凭证由业务服务端提供</text>
+<text x="28" y="1022" font-size="18" fill="#52627c" font-weight="400" text-anchor="start">虚线框表示客户端通话逻辑与 SDK 调用的管理范围</text>
+<text x="28" y="1056" font-size="18" fill="#52627c" font-weight="400" text-anchor="start">蓝：IM 消息与信令　　紫：RTC 音视频　　绿：业务接口与凭证</text>
+</g></svg>
