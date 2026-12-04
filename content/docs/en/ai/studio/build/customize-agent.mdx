@@ -87,7 +87,7 @@ The panel also shows the model's parameters, such as **Temperature** for an LLM.
 
 ## Advanced
 
-Use this tab to configure turn detection, speech detection, interruption, selective attention locking, filler words, voice format, silent reminders, conversation history, and data retention.
+Use this tab to configure turn detection, speech detection, interruption, filler words, voice format, silent reminders, conversation history, and data retention.
 
 The top of the tab shows the agent's project and App ID. To copy the App ID for API requests, select the copy icon.
 
@@ -135,17 +135,6 @@ Controls how users interrupt the agent while it is speaking. Use the toggle to e
 - **Interruption trigger**: Select one of the following:
   - **Speech detected**: The agent stops speaking when it detects the user's speech.
   - **Keywords**: The agent stops speaking only when the user says one of the **Trigger keywords**. Separate words or phrases with commas, for example `stop, hold on`.
-
-### Selective attention locking (SAL)
-
-Helps the agent focus on the right voice while filtering out background conversations and noise.
-
-- **SAL Mode**: Select one of the following:
-  - **locking**: Speaker lock. The agent locks onto the speaker and blocks other background voices and noise. Without a voiceprint, the agent locks onto the user who speaks clearly at the start of the conversation. With a **Voiceprint URL**, it locks onto the registered speaker.
-  - **recognition**: Voiceprint recognition. The agent identifies the speaker registered in **Voiceprint URL** and suppresses other voices and noise.
-- **Voiceprint URL**: URL to a voiceprint audio file of the speaker. Supported format: 16kHz, 16-bit, mono PCM. Maximum size: 2 MB.
-
-![Selective Attention Locking settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/selective-attention-locking.png)
 
 ### Filler words
 

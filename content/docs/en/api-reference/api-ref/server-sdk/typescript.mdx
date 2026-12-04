@@ -138,7 +138,6 @@ new Agent(options: AgentOptions)
 | `greetingConfigs` | `LlmGreetingConfigs` | `undefined` | Deprecated. Set `greetingConfigs` on the LLM vendor instead |
 | `turnDetection` | `TurnDetectionConfig` | `undefined` | Voice activity detection settings |
 | `interruption` | `InterruptionConfig` | `undefined` | Unified interruption control settings |
-| `sal` | `SalConfig` | `undefined` | Selective Attention Locking configuration |
 | `avatar` | `AvatarConfig` | `undefined` | Avatar configuration |
 | `advancedFeatures` | `AdvancedFeatures` | `undefined` | Enable MLLM mode, AI-VAD, and other advanced features |
 | `parameters` | `SessionParamsInput` | `undefined` | Session parameters including silence and farewell config |
@@ -252,7 +251,6 @@ The following methods follow the same pattern — each returns a new `Agent` ins
 
 | Method | Parameter type | Description |
 |---|---|---|
-| `withSal(config)` | `SalConfig` | Set Selective Attention Locking configuration |
 | `withAdvancedFeatures(features)` | `AdvancedFeatures` | Set advanced features |
 | `withTools(enabled = true)` | `boolean` | Enable or disable MCP tool and custom tool invocation |
 | `withParameters(parameters)` | `SessionParamsInput` | Set session parameters |
@@ -320,7 +318,6 @@ Read-only properties available on any `Agent` instance.
 | `avatar` | `AvatarConfig \| undefined` | Avatar configuration |
 | `turnDetection` | `TurnDetectionConfig \| undefined` | Turn detection configuration |
 | `interruption` | `InterruptionConfig \| undefined` | Interruption configuration |
-| `sal` | `SalConfig \| undefined` | SAL configuration |
 | `advancedFeatures` | `AdvancedFeatures \| undefined` | Advanced features |
 | `parameters` | `SessionParams \| undefined` | Session parameters |
 | `geofence` | `GeofenceConfig \| undefined` | Geofence configuration |
