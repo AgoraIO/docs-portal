@@ -1093,8 +1093,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Proxy connection**
-    Configure a Proxy connection to a server you provide to help users connect from restricted networks.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -1142,6 +1142,34 @@ Available area codes:
 | `RtmAreaCode.in` | India |
 | `RtmAreaCode.cn` | Mainland China |
 | `RtmAreaCode.glob` | Global (default) |
+
+### Cloud Proxy configuration
+
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```typescript
+import {
+  createAgoraRtmClient,
+  RtmConfig,
+  RtmProxyConfig,
+  RtmProxyType,
+} from 'agora-react-native-rtm';
+
+async function startRtm(appId: string, userId: string, token: string) {
+  const config = new RtmConfig({
+    appId,
+    userId,
+    proxyConfig: new RtmProxyConfig({ proxyType: RtmProxyType.cloudTcp }),
+  });
+  const client = createAgoraRtmClient(config);
+  await client.login({ token });
+  return client;
+}
+```
+
+This example uses the separately released `agora-react-native-rtm` 2.3.1 package.
 
 ### Proxy configuration [#proxy-configuration-5]
 

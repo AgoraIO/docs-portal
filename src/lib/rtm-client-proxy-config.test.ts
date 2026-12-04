@@ -87,7 +87,8 @@ describe('English RTM proxy guidance: CN PR #1590 parity', () => {
     const markdown = selectPlatformMarkdown(english, sdk);
     const cloud = section(markdown, '### Cloud Proxy configuration');
     const proxy = section(markdown, '### Proxy configuration');
-    const hasCloudExample = Boolean(sourcePlatforms[sdk]);
+    const hasCloudExample =
+      Boolean(sourcePlatforms[sdk]) || sdk === 'react-native';
     expect(Boolean(cloud)).toBe(hasCloudExample);
     expect(markdown.includes('cloudProxy: true')).toBe(sdk === 'web');
     expect(markdown.includes('Since v2.3.0')).toBe(sdk === 'web');
@@ -103,6 +104,22 @@ describe('English RTM proxy guidance: CN PR #1590 parity', () => {
       );
     }
     if (sdk === 'flutter') expect(cloud).toContain('`agora_rtm` 2.2.6');
+  });
+
+  it('uses the supplied React Native SDK 2.3.1 configuration and login example', () => {
+    const cloud = section(
+      selectPlatformMarkdown(english, 'react-native'),
+      '### Cloud Proxy configuration',
+    );
+    expect(examples(cloud).map((example) => example.language)).toEqual([
+      'typescript',
+    ]);
+    expect(cloud).toContain("from 'agora-react-native-rtm'");
+    expect(cloud).toContain(
+      'new RtmProxyConfig({ proxyType: RtmProxyType.cloudTcp })',
+    );
+    expect(cloud).toContain('await client.login({ token });');
+    expect(cloud).toContain('`agora-react-native-rtm` 2.3.1');
   });
 
   it.each(Object.keys(sourcePlatforms) as PlatformKey[])(
