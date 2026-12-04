@@ -3,6 +3,19 @@ title: SDK、示例与 API
 description: 查找声网 IM、CallKit、RTC 的官方集成指南、示例项目与 API。
 ---
 
+## SDK 版本
+
+下表列出本方案示例使用的组件和 SDK 版本。CallKit 示例通过组件引入 IM 和 RTC；使用自定义 IM 信令方式时，需要分别集成 IM 和 RTC SDK。
+
+| 平台 | CallKit 示例 | 自定义 IM 信令示例 |
+| --- | --- | --- |
+| Android | `io.hyphenate:chat-call-kit:4.26.0`，依赖 IM `4.26.0`、RTC lite `4.6.0` | IM `4.26.0`、RTC lite `4.6.0` |
+| iOS | EaseCallUIKit `4.26.1`（SPM），依赖 IM `4.26.0`、RTC `4.6.2` | IM `4.26.0`、RTC `4.6.2` |
+| Web | `easemob-chat-uikit@3.0.3` | IM `easemob-websdk@4.16.0`、RTC `agora-rtc-sdk-ng@4.24.10` |
+| HarmonyOS | — | IM `@easemob/chatsdk@1.16.0`、RTC `4.6.3` |
+
+开发环境与集成步骤请参考[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)。
+
 ## CallKit
 
 选择目标平台的集成指南或示例，完成基本通话后，再根据业务需要集成用户资料、离线来电和通话记录。

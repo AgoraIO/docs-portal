@@ -1,35 +1,30 @@
 ---
 title: 平台支持
-description: 了解 CallKit 和自定义 IM 信令方式两种 1v1 私密房接入方式的平台与运行环境。
+description: 1v1 私密房支持的平台、操作系统版本和浏览器要求。
 ---
+
+1v1 私密房支持 Android、iOS、Web 和 HarmonyOS。不同接入方式支持的平台及系统版本如下。
+
+## 支持平台与系统版本
 
 | 平台 | CallKit | 自定义 IM 信令方式 |
 | --- | --- | --- |
-| Android | 支持，默认推荐 | 支持 |
-| iOS | 支持，默认推荐 | 支持 |
-| Web | 支持，使用 React 组件 | 支持 |
-| HarmonyOS | 本方案不提供此接入方式 | 支持 |
+| Android | Android 7.0（API 24）及以上 | Android 5.0（API 21）及以上 |
+| iOS | iOS 15.0 及以上 | iOS 12.0 及以上 |
+| Web | 支持，详见[浏览器要求](#浏览器要求) | 支持，详见[浏览器要求](#浏览器要求) |
+| HarmonyOS | 暂不支持 | HarmonyOS API 12 及以上 |
 
-两种方式均支持离线来电。通知展示、后台运行和锁屏来电的具体效果取决于平台能力、系统权限及推送配置。Web 页面关闭后的通知需要由业务侧另行实现，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)。
+上表对应[本方案示例使用的 SDK 版本](/zh-CN/solutions/one-to-one-live/reference/resources#sdk-版本)。选用其他版本时，请同时确认 IM 和 RTC SDK 的运行环境要求。
 
-## 环境与版本
+## 浏览器要求
 
-下表列出本方案示例使用的 SDK 版本和依赖要求。集成到已有工程时，请先检查 SDK 版本是否兼容。CallKit 示例采用默认凭证方式。
+Web 端需要浏览器同时支持 IM SDK 和基于 WebRTC 的 RTC SDK。建议使用最新稳定版本的 Chrome、Firefox、Safari 或 Edge。各浏览器支持的操作系统、音视频能力和已知限制，详见[浏览器兼容性和已知问题](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
 
-| 接入方式 | 组件 / SDK 版本 | 环境与依赖 |
-| --- | --- | --- |
-| Android CallKit | `io.hyphenate:chat-call-kit:4.26.0` | 最低 API 24；依赖 IM `4.26.0`、RTC lite `4.6.0`。官方快速开始使用 JDK 17、Gradle 8.13。 |
-| iOS CallKit | EaseCallUIKit `4.26.1`，SPM | 示例使用 Xcode 16+、Swift 5 语言模式，部署目标 iOS 15+；依赖 IM `4.26.0`、RTC `4.6.2`。 |
-| Web CallKit | `easemob-chat-uikit@3.0.3` | React 18 / 19；示例使用 MobX `6.13.7`、mobx-react-lite `4.1.0`。新建 Vite 工程使用 Node.js 22.12+。 |
-| 自定义 IM 信令方式 · Android | IM `4.26.0`、RTC lite `4.6.0` | 可使用与 CallKit 相同版本的 IM 和 RTC SDK，界面和呼叫控制由业务实现。 |
-| 自定义 IM 信令方式 · iOS | IM `4.26.0`、RTC `4.6.2` | 直接集成 IM 与 RTC SDK，使用对应的原生媒体与消息接口。 |
-| 自定义 IM 信令方式 · Web | IM `easemob-websdk@4.16.0`、RTC `agora-rtc-sdk-ng@4.24.10` | HTTPS 或 localhost；直接管理 IM 连接与 RTC 客户端，不复用 CallKit 组件的客户端实例。 |
-| 自定义 IM 信令方式 · HarmonyOS | IM `@easemob/chatsdk@1.16.0`、RTC `4.6.3` | IM SDK 要求 API 12+；使用 RTC `4.6.3` 对应的 API，按集成文档配置 HAR 和 XComponent。 |
+- 生产环境需使用 HTTPS，本地开发可使用 localhost。
+- 语音通话需要麦克风权限；视频通话还需要摄像头权限。
 
-各组件和 SDK 的版本信息请参考：[Android POM](https://repo.maven.apache.org/maven2/io/hyphenate/chat-call-kit/4.26.0/chat-call-kit-4.26.0.pom)、[iOS 4.26.1 Package.swift](https://github.com/easemob/easemob-callkit-iOS/blob/4.26.1/Package.swift)、[Web npm 包](https://www.npmjs.com/package/easemob-chat-uikit/v/3.0.3)、[HarmonyOS IM 包](https://ohpm.openharmony.cn/#/cn/detail/@easemob%2Fchatsdk)。
+## 跨平台通话
 
-各平台 SDK 下载、集成、权限配置及 API 参考详见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
+通话双方需要采用兼容的呼叫协议。CallKit 与自定义 IM 信令方式的呼叫协议不能直接互通，具体差异请参考[接入方式对比](/zh-CN/solutions/one-to-one-live#接入方式对比)。
 
-## 跨端互通
-
-通话双方必须采用兼容的呼叫协议，使用同一个 RTC 项目和频道，并分别获取各自 RTC UID 对应的 Token。CallKit 与自定义 IM 信令方式的呼叫协议不能直接互通。需要支持 HarmonyOS 的业务，可以在各平台统一采用自定义 IM 信令方式，并验证不同平台之间的通话。
+SDK 安装、开发工具及权限配置要求，请参考[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)。
