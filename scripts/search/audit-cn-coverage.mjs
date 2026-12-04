@@ -42,18 +42,13 @@ const canonicalUrls = new Set(routes.map(route => route.canonicalPath));
 const navigationWithoutRoutes = [...navigationUrls].filter(url => !canonicalUrls.has(url) && !routesByUrl.has(url));
 // Version metadata comes from the maintained SDK publication, independently of link discovery.
 const isEligible = route => navigationUrls.has(route.url) || navigationUrls.has(route.canonicalPath) || Boolean(route.searchableSdkPage && route.version);
-// 已审查的无正文入口：目录由组件渲染，三个 C# 页面只有空锚点。
-// 新增无记录页面必须单独审查，不能自动当作同类豁免。
-const nonTextPages = new Set([
-  '/zh-CN/api-reference/api',
-  '/zh-CN/api-reference/rtc/csharp-windows/device-management/mobile-camera',
-  '/zh-CN/api-reference/rtc/csharp-windows/play/rhythmplayer',
-  '/zh-CN/api-reference/rtc/csharp-windows/video/video-prenpro/face-detection',
-  '/zh-CN/reference/faq', '/zh-CN/reference/faq/account',
-  '/zh-CN/reference/faq/integration', '/zh-CN/reference/faq/other',
-  '/zh-CN/reference/faq/product', '/zh-CN/reference/faq/quality',
-  '/zh-CN/reference/sdks',
-].map(toCnPublicSearchUrl));
+// These maintained components render directories of links. Exempt a directory
+// only when its source consists entirely of the component and its frontmatter.
+// Adding guide text to the same page makes coverage mandatory on the next build.
+const catalogOnly = /^<(?:ApiReferenceCards|FaqLanding|FaqCategory|SdksCatalog)\b[^<>]*\/\s*>$/;
+const nonTextPages = new Set(navigation.filter(({ content }) =>
+  typeof content === 'string' && catalogOnly.test(content.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\s|$)/, '').trim())
+).map(({ url }) => toCnPublicSearchUrl(url)));
 const sitemap = load(await readFile(path.join(htmlRoot, 'sitemap.xml'), 'utf8'), { xmlMode: true });
 const published = new Set(sitemap('loc').map((_, e) => toCnPublicSearchUrl(new URL(sitemap(e).text()).pathname)).get());
 const linkedSdkPages = await findLinkedSdkPages(htmlRoot,

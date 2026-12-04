@@ -47,7 +47,7 @@ MCP 等调用方可显式传入可选参数 `pageSize`（整数 1–20），例�
 
 平台文档的默认值仍来自同次静态构建的 `body.platformTabs.defaultPlatform`，保留 `defaultPlatform`、`isDefaultPlatform` 字段用于发布校验，不再用默认平台缩小搜索范围。结果按 canonical 文档聚合，卡片入口和章节链接保留实际命中平台；跨页加载使用相同的章节身份去重。
 
-组合查询要求所有查询词参与匹配，避免无匹配时悄悄丢弃末尾的 API 名称。`headingPath` 与正文共同参与检索，支持“版本号＋功能/API”；索引准备时从标题中的带 `v` 点分版本标签生成无前缀别名，兼容两种写法，原显示标题和已有别名保留。发布历史中的版本由真实标题层级保留在章节祖先路径中，不与 API 文档快照的 `version` 字段混用。
+组合查询要求所有查询词参与匹配，避免无匹配时悄悄丢弃末尾的 API 名称。`headingPath` 与正文共同参与检索，支持“版本号＋功能/API”；索引与查询共用版本规范化规则。带 `v` 和不带 `v` 的输入匹配同一个已发布版本，结果使用原始标题。发布历史中的版本由真实标题层级保留在章节祖先路径中，不与 API 文档快照的 `version` 字段混用。
 
 `GET /api/health` 返回 `{ "status": "ok" }`，用于进程存活检查，不表示 Meilisearch 可用。未配置或不可用的搜索服务会在搜索界面显示错误和重试入口。
 
@@ -78,7 +78,7 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 
 版本查找只把两类标题当作版本：发版说明路由（路径中有 `release` 或 `release-*` 一段）上的版本标题，以及与该页发布元数据 `version` 相同的标题。其他以数字开头的标题按普通文本检索。
 
-中文发布包的 CI（`cn-search-bundle.yml`）使用独立 Meilisearch 实例执行同一检查，不使用密钥，也不部署。PR 是否需要构建由 `scripts/search/cn-gate-scope.mjs` 中的唯一路径清单决定；新增会影响中文构建的目录时只改这份清单。
+中文发布包的 CI（`cn-search-bundle.yml`）在隔离的 Meilisearch 实例上执行同一检查。工作流的 `scope` 步骤用 Git 比对 PR 变更和中文构建的输入路径，命中时构建并验证候选包。
 
 `prepare` 在上传前校验所有记录，使用确定的章节 ID，设置检索/筛选字段，批量上传到独立临时索引并等待任务成功，再校验数量。默认回执为 `dist/search/cn-release.json`；`--records` 和 `--receipt` 可改路径。回执包含提交号、派生记录与检索设置的共同摘要、数量、索引名和上一次发布标记，不包含密钥。需要把 records 和 receipt 与同一次提交的静态站作为发布产物保存。
 
@@ -97,7 +97,7 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 
 本地真实引擎回归：启动隔离的 Meilisearch 后，运行 `MEILI_INTEGRATION_URL=http://127.0.0.1:7700 bun run test src/lib/search/cn-search.integration.test.ts`；需要鉴权时另传 `MEILI_INTEGRATION_KEY`。测试只允许回环地址，创建并清理独立临时索引，覆盖非默认平台召回、平台筛选、分页前去重、同名不同正文以及版本与标识符组合查询。
 
-覆盖审计命令：`node scripts/search/audit-cn-coverage.mjs --records=dist/search/cn-records.json`。它同时检查导航到发布路由的覆盖，新增无记录页必须审查；现有组件目录和 C# 空壳页面的具体豁免列在脚本中。部署输入和完整发布检查见 [中文搜索部署交接](./cn-search-deployment-handoff.md)。
+覆盖审计命令：`node scripts/search/audit-cn-coverage.mjs --records=dist/search/cn-records.json`。它同时检查导航到发布路由的覆盖，新增无记录页必须审查；审计逐次检查目录组件源码和 SDK 渲染正文。目录页新增指南文字或空 SDK 声明新增正文后，须有对应搜索记录。部署输入和完整发布检查见 [中文搜索部署交接](./cn-search-deployment-handoff.md)。
 
 `promote` 校验回执、目标服务和提交号，通过 Meilisearch 的原子交换激活。它会先保存交换任务 ID，再等待成功；使用同一回执重试会恢复等待或报告已激活，不会再次交换。索引里有一个仅供 Job 使用的内部发布标记，公开查询始终排除它。完整快照替换使删除的页面自然退出搜索。
 

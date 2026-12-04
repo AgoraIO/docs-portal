@@ -7,8 +7,7 @@ on:
   push:
     branches: [codex/cn-newdoc-html-api-migration]
   # No secrets are used, so a pull request from a fork runs the same gate.
-  # There is no path filter here: the scope job decides from the single list
-  # in scripts/search/cn-gate-scope.mjs.
+  # The scope job below selects changes that affect the Chinese build.
   pull_request:
     branches: [main, codex/cn-newdoc-html-api-migration]
   workflow_call:
@@ -26,8 +25,6 @@ permissions:
   contents: read
 
 jobs:
-  # A pull request builds the full Chinese site only when it changes a path
-  # listed in scripts/search/cn-gate-scope.mjs. Other events always build.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5

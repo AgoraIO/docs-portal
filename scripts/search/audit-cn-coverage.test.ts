@@ -19,6 +19,8 @@ it('rejects retained SDK history in an index snapshot even when its HTML and anc
   const current = '/zh-CN/api-reference/rtc/android/channel';
   const history = '/zh-CN/api-reference/rtc/android/4.6.0/channel';
   const unlinked = '/zh-CN/api-reference/rtc/android/enum-unlinked';
+  const catalog = '/zh-CN/reference/new-directory';
+  const guide = '/zh-CN/reference/faq/account';
   await mkdir(path.join(root, '__static/docs-search'), { recursive: true });
   await writeFile(
     path.join(root, '__static/docs-routes.json'),
@@ -32,13 +34,25 @@ it('rejects retained SDK history in an index snapshot even when its HTML and anc
       },
       // Retained history stays readable but is not an active publication.
       { url: history, canonicalPath: history },
+      { url: catalog, canonicalPath: catalog },
+      { url: guide, canonicalPath: guide },
     ]),
   );
   await writeFile(
     path.join(root, '__static/docs-search/zh-CN.json'),
-    JSON.stringify([{ url: current }]),
+    JSON.stringify([
+      { url: current },
+      {
+        url: catalog,
+        content: '---\ntitle: 新目录\n---\n<FaqLanding locale="zh-CN" />\n',
+      },
+      {
+        url: guide,
+        content: '<FaqCategory category="account" />\n\n新增正文。',
+      },
+    ]),
   );
-  for (const url of [current, history, unlinked]) {
+  for (const url of [current, history, unlinked, catalog, guide]) {
     await mkdir(path.join(root, url), { recursive: true });
     await writeFile(
       path.join(root, url, 'index.html'),
@@ -47,7 +61,7 @@ it('rejects retained SDK history in an index snapshot even when its HTML and anc
   }
   await writeFile(
     path.join(root, 'sitemap.xml'),
-    `<urlset>${[current, history, unlinked].map((url) => `<url><loc>https://docs.example${url}</loc></url>`).join('')}</urlset>`,
+    `<urlset>${[current, history, unlinked, catalog, guide].map((url) => `<url><loc>https://docs.example${url}</loc></url>`).join('')}</urlset>`,
   );
   await writeFile(
     path.join(root, 'records.json'),
@@ -80,6 +94,7 @@ it('rejects retained SDK history in an index snapshot even when its HTML and anc
   ]);
   expect(report.coverageExceptions.unexpectedEligibleWithoutRecords).toEqual([
     unlinked.replace('/zh-CN', ''),
+    guide.replace('/zh-CN', ''),
   ]);
   expect(report.findings.missingHtml).toEqual([]);
   expect(report.findings.invalidIndexedAnchors).toEqual([]);
