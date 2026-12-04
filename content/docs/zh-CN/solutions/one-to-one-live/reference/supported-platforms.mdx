@@ -10,26 +10,26 @@ description: 了解 CallKit 和自定义 IM 信令方式两种 1v1 私密房接�
 | Web | 支持，使用 React 组件 | 支持 |
 | HarmonyOS | 本方案不提供此接入方式 | 支持 |
 
-两种方式均包含离线推送（离线来电）。实际通知、后台和锁屏行为按[各平台推送能力](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)接入，不能将移动端的后台唤起能力直接套用于已关闭的 Web 页面。
+两种方式均支持离线来电。通知展示、后台运行和锁屏来电的具体效果取决于平台能力、系统权限及推送配置。Web 页面关闭后的通知需要由业务侧另行实现，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls#按平台配置推送)。
 
 ## 环境与版本
 
-下表列出本文示例采用的版本与包声明依赖。已有工程先确认依赖冲突，再选择对应路径。CallKit 示例采用默认凭证方式。
+下表列出本方案示例使用的 SDK 版本和依赖要求。集成到已有工程时，请先检查 SDK 版本是否兼容。CallKit 示例采用默认凭证方式。
 
-| 示例路径 | 组件 / SDK 版本 | 环境与依赖 |
+| 接入方式 | 组件 / SDK 版本 | 环境与依赖 |
 | --- | --- | --- |
-| Android CallKit | `io.hyphenate:chat-call-kit:4.26.0` | 最低 API 24；包声明依赖 IM `4.26.0`、RTC lite `4.6.0`。官方快速开始使用 JDK 17、Gradle 8.13。 |
-| iOS CallKit | EaseCallUIKit `4.26.1`，SPM | 示例使用 Xcode 16+、Swift 5 语言模式，部署目标 iOS 15+；包固定 IM `4.26.0`、RTC `4.6.2`。 |
+| Android CallKit | `io.hyphenate:chat-call-kit:4.26.0` | 最低 API 24；依赖 IM `4.26.0`、RTC lite `4.6.0`。官方快速开始使用 JDK 17、Gradle 8.13。 |
+| iOS CallKit | EaseCallUIKit `4.26.1`，SPM | 示例使用 Xcode 16+、Swift 5 语言模式，部署目标 iOS 15+；依赖 IM `4.26.0`、RTC `4.6.2`。 |
 | Web CallKit | `easemob-chat-uikit@3.0.3` | React 18 / 19；示例使用 MobX `6.13.7`、mobx-react-lite `4.1.0`。新建 Vite 工程使用 Node.js 22.12+。 |
-| 自定义 IM 信令方式 · Web | IM `easemob-websdk@4.16.0`、RTC `agora-rtc-sdk-ng@4.24.10` | HTTPS 或 localhost；直接管理 IM 连接与 RTC client，不复用 CallKit 组件的客户端实例。 |
-| 自定义 IM 信令方式 · Android | IM `4.26.0`、RTC lite `4.6.0` | 可使用与上方组件包声明相同的 SDK 依赖，界面和呼叫控制由业务实现。 |
+| 自定义 IM 信令方式 · Android | IM `4.26.0`、RTC lite `4.6.0` | 可使用与 CallKit 相同版本的 IM 和 RTC SDK，界面和呼叫控制由业务实现。 |
 | 自定义 IM 信令方式 · iOS | IM `4.26.0`、RTC `4.6.2` | 直接集成 IM 与 RTC SDK，使用对应的原生媒体与消息接口。 |
-| 自定义 IM 信令方式 · HarmonyOS | IM `@easemob/chatsdk@1.16.0`、RTC `4.6.3` | IM 包要求 API 12+；RTC API 对应本站 `v4.6.3`，按导入指南准备 HAR 与 XComponent。 |
+| 自定义 IM 信令方式 · Web | IM `easemob-websdk@4.16.0`、RTC `agora-rtc-sdk-ng@4.24.10` | HTTPS 或 localhost；直接管理 IM 连接与 RTC 客户端，不复用 CallKit 组件的客户端实例。 |
+| 自定义 IM 信令方式 · HarmonyOS | IM `@easemob/chatsdk@1.16.0`、RTC `4.6.3` | IM SDK 要求 API 12+；使用 RTC `4.6.3` 对应的 API，按集成文档配置 HAR 和 XComponent。 |
 
-版本依据：[Android POM](https://repo.maven.apache.org/maven2/io/hyphenate/chat-call-kit/4.26.0/chat-call-kit-4.26.0.pom)、[iOS 4.26.1 Package.swift](https://github.com/easemob/easemob-callkit-iOS/blob/4.26.1/Package.swift)、[Web npm 包](https://www.npmjs.com/package/easemob-chat-uikit/v/3.0.3)、[HarmonyOS IM 包](https://ohpm.openharmony.cn/#/cn/detail/@easemob%2Fchatsdk)。
+各组件和 SDK 的版本信息请参考：[Android POM](https://repo.maven.apache.org/maven2/io/hyphenate/chat-call-kit/4.26.0/chat-call-kit-4.26.0.pom)、[iOS 4.26.1 Package.swift](https://github.com/easemob/easemob-callkit-iOS/blob/4.26.1/Package.swift)、[Web npm 包](https://www.npmjs.com/package/easemob-chat-uikit/v/3.0.3)、[HarmonyOS IM 包](https://ohpm.openharmony.cn/#/cn/detail/@easemob%2Fchatsdk)。
 
-各端 SDK 下载、导入、权限与 API 入口见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
+各平台 SDK 下载、集成、权限配置及 API 参考详见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
 
 ## 跨端互通
 
-需要通话的两端必须使用兼容的呼叫协议、相同的 RTC 项目与频道，并使用各自 UID 对应的凭证。CallKit 与业务自定义 IM 信令均使用 IM 传输，但内部协议不因此自动兼容。包含 HarmonyOS 的业务可统一设计四端自定义呼叫协议，并验证各端组合。
+通话双方必须采用兼容的呼叫协议，使用同一个 RTC 项目和频道，并分别获取各自 RTC UID 对应的 Token。CallKit 与自定义 IM 信令方式的呼叫协议不能直接互通。需要支持 HarmonyOS 的业务，可以在各平台统一采用自定义 IM 信令方式，并验证不同平台之间的通话。

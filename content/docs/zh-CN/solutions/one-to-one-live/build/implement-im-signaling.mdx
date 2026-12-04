@@ -5,33 +5,33 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 
 需要自行实现呼叫流程或通话界面时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
 
-开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，配置媒体权限。RTC 初始化与媒体接入按下面的步骤完成。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端入会凭证；呼叫界面、状态机和定时器由业务侧实现。
+开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，配置媒体权限。RTC 初始化与媒体接入按下面的步骤完成。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端加入频道所需的凭证；呼叫界面、状态机和定时器由业务侧实现。
 
 ## 通话流程
 
 ![IM 消息邀请、业务服务端状态管理与 RTC 媒体通话时序](/img/one-to-one-live/im-signaling-sequence.svg)
 
 1. 主叫请求业务服务端创建呼叫，获得 `callId`、频道、本端 UID 与 RTC Token。
-2. 主叫通过 IM 发送邀请，被叫在线时展示来电；离线时走[推送流程](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
-3. 被叫点击接听，服务端原子校验呼叫仍有效，返回被叫自己的凭证。被叫发送 `call_accept`，随后开始本端入会，无需等待主叫 ACK。
-4. 主叫收到 `call_accept` 后校验状态，开始入会并回传 ACK。双方使用同一 RTC App ID 和频道，各自使用自己的 UID 与 Token。
-5. 两端等待远端媒体就绪后展示通话内容。ACK 仅表示信令收到，不表示媒体已接通。
-6. 挂断、取消、拒绝或超时后，及时执行本地清理、幂等结束业务状态并通知对端；资源释放不等待 ACK。
+2. 主叫通过 IM 发送邀请，被叫在线时展示来电；离线时通过推送通知提醒，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+3. 被叫点击接听，服务端检查呼叫状态并确定接听设备后，返回该设备的 RTC 凭证。被叫发送 `call_accept`，随后开始本端加入频道，无需等待主叫 ACK。
+4. 主叫收到 `call_accept` 后校验状态，开始加入频道并回传 ACK。双方使用同一 RTC App ID 和频道，各自使用自己的 UID 与 Token。
+5. 两端等待远端音视频就绪后展示通话内容。ACK 仅表示信令收到，不表示媒体已接通。
+6. 挂断、取消、拒绝或超时后，及时释放本地资源、更新服务端呼叫状态并通知对方；资源释放不等待 ACK。
 
 ## 业务接口约定
 
-请求、响应、状态转移、设备接听权和错误处理采用[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)。先实现该约定或对齐已有后台，再接入下列客户端步骤。
+请求、响应、状态转换、多设备接听和错误处理可参考[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)。先实现示例中的业务接口或调整现有服务端接口，再按以下步骤集成客户端。
 
 以下接口为应用自行实现的示例，路径可根据业务调整。所有接口必须校验登录用户是否为该通话参与者，不能仅凭客户端传入的 `callId` 或 UID 授权。
 
 | 业务接口示例 | 请求与响应 | 服务端处理 |
 | --- | --- | --- |
-| `POST /call/create` | 请求目标用户和媒体类型；返回 `callId`、`appId`、`channel`、主叫 `uid`、`rtcToken`、邀请过期时间。 | 校验关系、黑名单、额度、频次和忙碌状态；生成唯一呼叫标识并占用必要的用户锁。支持离线来电时，不因 IM 不在线直接拒绝。 |
+| `POST /call/create` | 请求目标用户和媒体类型；返回 `callId`、`appId`、`channel`、主叫 `uid`、`rtcToken`、邀请过期时间。 | 校验关系、黑名单、额度、频次和忙碌状态；生成唯一呼叫标识，并将参与者标记为忙碌。支持离线来电时，不因 IM 不在线直接拒绝。 |
 | `GET /call/{callId}` | 返回当前用户有权查看的呼叫状态、参与者、媒体类型及过期时间。 | 供来电展示、推送点击、重连与信令恢复校验；不泄露对端凭证。 |
-| `POST /call/{callId}/accept` | 请求接听；返回同频道、被叫自己的 UID 与 Token。 | 原子裁决接听、取消与超时；多设备接听只允许一个设备获胜。对已结束或不匹配的呼叫返回明确业务错误。 |
-| `POST /call/{callId}/heartbeat` | 上报本端存活与当前阶段。 | 为仍有效的占用续期；振铃和入会阶段也需超时回收，不能只依赖接通后的心跳。 |
+| `POST /call/{callId}/accept` | 请求接听；返回同频道、被叫自己的 UID 与 Token。 | 以原子操作检查并更新呼叫状态，处理接听、取消与超时的并发请求；同一呼叫只允许一台设备接听。对已结束或不匹配的呼叫返回明确业务错误。 |
+| `POST /call/{callId}/heartbeat` | 上报本端运行状态与当前呼叫阶段。 | 收到有效心跳后更新超时时间；振铃、加入频道和通话阶段均需处理超时。 |
 | `POST /call/{callId}/rtc-token/renew` | 返回当前用户、频道与 UID 对应的新 Token。 | 校验通话状态与用户授权，不再为已结束的呼叫生成 RTC Token。 |
-| `POST /call/{callId}/end` | 上报拒绝、取消、超时、挂断或异常及观测时间。 | 幂等写入终态、释放锁并保存记录；迟到消息不能重新打开已结束呼叫。 |
+| `POST /call/{callId}/end` | 上报拒绝、取消、超时、挂断或异常及观测时间。 | 避免重复处理同一结束请求，清除用户的忙碌状态并保存记录；迟到消息不能重新打开已结束呼叫。 |
 
 ## 信令消息约定
 
@@ -40,15 +40,15 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 | 消息 | IM 类型 | 处理 |
 | --- | --- | --- |
 | 呼叫邀请 | 文本或可保存的自定义消息 | 扩展包含 `callId`、`channel`、`media`，可携带协议版本和过期时间；不携带 RTC Token。 |
-| `call_accept` | CMD 透传 | 被叫在服务端 accept 成功后发送，主叫验证状态再入会。 |
-| `call_reject` | CMD 透传 | 拒绝邀请，不加入 RTC 频道，并写服务端终态。 |
-| `call_cancel` | CMD 透传 | 主叫取消或振铃超时，关闭对端来电页。 |
+| `call_accept` | CMD 透传 | 被叫在服务端 accept 成功后发送，主叫验证状态再加入频道。 |
+| `call_reject` | CMD 透传 | 拒绝邀请，不加入 RTC 频道，并在服务端保存结束状态。 |
+| `call_cancel` | CMD 透传 | 主叫取消或振铃超时，关闭对端来电页面。 |
 | `call_end` | CMD 透传 | 已接通呼叫结束，对端执行本地清理。 |
 | `call_ack` | CMD 透传 | 扩展携带 `callId`、指向原事件的 `ackFor` 及对应 `stage`，例如 `accept`、`reject`、`cancel`、`end`，仅确认信令接收。 |
 
-每条邀请和 CMD 都携带 `protocol`、`callId`、`eventId` 和服务端 `revision`。重发保留原 `eventId`，按 `callId + eventId` 去重。CMD 不保存、不参与漫游，不能作为持久化状态源。收到重复 action 时，应再次确认接收，但不能重复入会或重复结束。重连后从服务端查询最新状态，补偿未收到的接听、取消或结束通知。
+每条邀请和 CMD 都携带 `protocol`、`callId`、`eventId` 和服务端 `revision`。重发保留原 `eventId`，按 `callId + eventId` 去重。CMD 不保存、不参与漫游，呼叫的最新状态应保存在业务服务端。收到重复 action 时，应再次确认接收，但不能重复加入频道或重复结束。重连后从服务端查询最新状态，恢复未收到的接听、取消或结束操作对应的状态。
 
-忙线可以由 create / accept 的业务错误反馈，并同步其他设备的界面。采用客户端忙线通知时，也需定义明确 action 与终态处理，不能仅关闭本地页面。
+忙线可以由 create / accept 的业务错误反馈，并同步其他设备的界面。采用客户端忙线通知时，也需定义对应的 `action`，并在服务端更新呼叫状态。
 
 ## 1. 初始化 RTC 与媒体视图
 
@@ -56,7 +56,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 
 <PlatformStructured platform="android">
 
-初始化回调、启用视频模块并绑定本地视图，再调用后面的预览与入会步骤：
+初始化回调、启用视频模块并绑定本地视图，再调用后面的预览与加入频道步骤：
 
 ```kotlin
 lateinit var rtc: RtcEngine
@@ -79,7 +79,7 @@ if (isVideoCall) {
 }
 ```
 
-在 `onRemoteAudioStateChanged` 和 `onFirstRemoteVideoFrame` 中记录远端媒体就绪；通过 `onJoinChannelSuccess` 记录本端入会。入会回调与首帧分别处理。
+在 `onRemoteAudioStateChanged` 和 `onFirstRemoteVideoFrame` 中记录远端音视频就绪；通过 `onJoinChannelSuccess` 记录本端加入频道。加入频道回调与首帧分别处理。
 
 </PlatformStructured>
 
@@ -162,7 +162,7 @@ if (isVideoCall) {
 }
 ```
 
-在远端媒体状态和首帧回调中更新就绪状态。SDK 导入、XComponent 及权限配置见 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)，IM 登录见[登录指南](https://im.shengwang.cn/docs/v4/harmonyos/login.html)。
+在远端媒体状态和首帧回调中更新就绪状态。SDK 集成、XComponent 和权限配置请参考 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)，IM 登录步骤请参考[登录指南](https://im.shengwang.cn/docs/v4/harmonyos/login.html)。
 
 </PlatformStructured>
 
@@ -232,7 +232,7 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 
 </PlatformStructured>
 
-被叫收到邀请后，先校验发送者、协议字段、邀请有效期及 `/call/{callId}` 返回状态，再展示来电页。普通聊天文本不能仅因为带有一个 `callId` 字段就直接驱动入会。
+被叫收到邀请后，先校验发送者、协议字段、邀请有效期及 `/call/{callId}` 返回状态，再展示来电页面。只有通过上述校验的呼叫邀请才能触发后续接听流程。
 
 在等待来电前注册消息监听，分别处理邀请和 CMD：
 
@@ -261,9 +261,9 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 </PlatformStructured>
 ## 3. 接听、拒绝或取消
 
-被叫点击接听后先请求业务 accept 接口，成功取得自己的凭证，再发送 `call_accept` 并开始本端入会；服务端若判定已取消、超时或其他设备已接听，则关闭来电界面，不入会。
+被叫点击接听后先请求业务 accept 接口，成功取得自己的凭证，再发送 `call_accept` 并开始本端加入频道；服务端若判定已取消、超时或其他设备已接听，则关闭来电界面，不加入频道。
 
-发送 CMD 的各端片段如下。`action` 由实际动作确定，`callId` 来自已校验的呼叫，`revision` 取最新服务端快照，`eventId` 在本次动作重发期间保持不变。
+发送 CMD 的各端片段如下。`action` 由实际动作确定，`callId` 来自已校验的呼叫，`revision` 取服务端返回的最新状态，`eventId` 在本次动作重发期间保持不变。
 
 <PlatformStructured platform="android">
 
@@ -324,7 +324,7 @@ if (cmd) ChatClient.getInstance().chatManager()?.sendMessage(cmd);
 
 ## 4. 加入 RTC 并发布媒体
 
-主叫验证接听通知后使用 create 的返回值，被叫使用 accept 的返回值。`params` 表示当前端自己的入会参数；以下代码中的 RTC 引擎已初始化，媒体权限已获得，远端事件监听已注册。按 `callId` 保护入会操作，避免重复邀请或重试导致重复 join。
+主叫验证接听通知后使用 create 的返回值，被叫使用 accept 的返回值。`params` 表示当前端自己的加入频道所需参数；以下代码中的 RTC 引擎已初始化，媒体权限已获得，远端事件监听已注册。按 `callId` 判断当前呼叫是否已经加入频道，避免重复邀请或重试导致多次调用加入频道的方法。
 
 <PlatformStructured platform="android">
 
@@ -341,7 +341,7 @@ if (isVideoCall) rtc.startPreview()
 rtc.joinChannel(params.rtcToken, params.channel, params.uid, options)
 ```
 
-`onUserJoined` 用于绑定远端画面；视频首帧或相应媒体状态确认后再标记媒体就绪。不能仅以远端用户加入事件认定视频已经显示。
+`onUserJoined` 用于绑定远端画面；视频首帧或相应媒体状态确认后再标记音视频就绪。不能仅以远端用户加入事件认定视频已经显示。
 
 </PlatformStructured>
 
@@ -360,13 +360,13 @@ rtc.joinChannel(byToken: params.rtcToken, channelId: params.channel,
                 uid: UInt(params.uid), mediaOptions: options)
 ```
 
-在本端入会、远端用户加入和媒体就绪回调中分别更新对应状态；远端加入回调本身不能替代视频首帧确认。
+在本端加入频道、远端用户加入和音视频就绪回调中分别更新对应状态；远端加入回调本身不能替代视频首帧确认。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-本地采集全部成功后再入会并发布。任一步骤失败时关闭已创建的轨道、离会，并将错误交给业务层记录为 `join-failed`：
+本地采集全部成功后再加入频道并发布。任一步骤失败时关闭已创建的轨道、离开频道，并将错误交给业务层记录为 `join-failed`：
 
 ```javascript title="rtc-controller.js"
 export async function joinCall(params, isVideoCall) {
@@ -410,7 +410,7 @@ export async function joinCall(params, isVideoCall) {
 }
 ```
 
-采集或入会尚未完成时挂断会使本次操作失效；迟到的轨道会立即关闭，不再发布。下一通需等待上一通清理完成。业务页面从 `rtc-controller.js` 导入 `joinCall`、`endCall` 和 `mediaReady`。调用方在 create 或 accept 成功后执行 `joinCall(params, media === 'video')`；捕获失败后调用业务 end 接口并通知对端。资源清理由 `endCall` 先完成，不等待业务请求。
+采集或加入频道尚未完成时挂断会使本次操作失效；如果采集在通话结束后才完成，应立即关闭新创建的轨道。下一通需等待上一通清理完成。业务页面从 `rtc-controller.js` 导入 `joinCall`、`endCall` 和 `mediaReady`。调用方在 create 或 accept 成功后执行 `joinCall(params, media === 'video')`；捕获失败后调用业务 end 接口并通知对端。资源清理由 `endCall` 先完成，不等待业务请求。
 
 </PlatformStructured>
 
@@ -428,29 +428,29 @@ if (isVideoCall) rtc.startPreview();
 rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options);
 ```
 
-在远端用户加入时，通过 `setupRemoteVideo` 将远端用户绑定到视频画布。收到媒体就绪或视频首帧事件后，更新通话界面。
+在远端用户加入时，通过 `setupRemoteVideo` 将远端用户绑定到视频画布。收到音视频就绪或视频首帧事件后，更新通话界面。
 
 </PlatformStructured>
 
 ## 5. 维护状态与 Token
 
-按[参考协议](/zh-CN/solutions/one-to-one-live/build/call-protocol#状态与合法转移)维护 `ringing`、`connecting`、`connected`、`ended` 状态，并对每次转移校验当前状态与参与者。终态不可被迟到 accept 或邀请消息覆盖。
+按[参考协议](/zh-CN/solutions/one-to-one-live/build/call-protocol#状态与合法转移)维护 `ringing`、`connecting`、`connected`、`ended` 状态，并对每次转移校验当前状态与参与者。结束状态不可被迟到 accept 或邀请消息覆盖。
 
-可采用以下初始策略，再根据业务时延和网络验证结果调整。这些是业务示例参数，不是 SDK 固定限制：
+可采用以下初始策略，再根据业务时延和网络验证结果调整。下表仅列出本示例的业务配置：
 
 | 策略 | 示例值 | 处理 |
 | --- | --- | --- |
 | 振铃超时 | 30 秒 | 主叫取消、服务端结束，通知被叫关闭来电。 |
-| ACK 重试 | 3 秒未确认，最多重试 2 次 | 去重执行，重复消息仍应回复 ACK；耗尽后查询服务端状态。 |
-| 接听后入会超时 | 10 秒 | 结束失败呼叫，清理已创建的媒体资源。 |
-| 业务心跳 | 每 15 秒 | 服务端结合阶段和超时回收占用，处理客户端异常退出。 |
+| ACK 重试 | 3 秒未确认，最多重试 2 次 | 去重执行，重复消息仍应回复 ACK；达到重试次数上限后查询服务端状态。 |
+| 接听后加入频道超时 | 10 秒 | 结束失败呼叫，清理已创建的媒体资源。 |
+| 业务心跳 | 每 15 秒 | 服务端按当前阶段检查超时；客户端异常退出后，结束呼叫并清除用户的忙碌状态。 |
 | 断线恢复窗口 | 30 秒 | 显示重连状态，超过窗口后结束并记录异常。 |
 
-RTC Token 即将过期时请求业务 renew 接口，再调用当前引擎的 `renewToken`，保持 App ID、频道及 UID 不变。监听点和媒体就绪事件见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。IM Token 独立使用 IM SDK 的刷新机制。
+RTC Token 即将过期时请求业务 renew 接口，再调用当前引擎的 `renewToken`，保持 App ID、频道及 UID 不变。监听点和音视频就绪事件见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。IM User Token 则通过 IM SDK 的 Token 更新机制处理。
 
 ## 6. 结束与资源释放
 
-本地挂断时记录结束意图，发送结束通知并请求服务端幂等结束；同步执行本地离会和资源清理，不等待对端 ACK 或网络上报成功。网络操作失败应可重试，不得阻止停止采集。收到远端结束后执行同一清理逻辑并确认接收，不循环回发结束消息。
+本地挂断时，发送结束通知并请求服务端结束呼叫，同时离开频道并释放本地资源，不等待对端 ACK 或网络上报成功。网络操作失败应可重试，不得阻止停止采集。收到远端结束后执行同一清理逻辑并确认接收，不循环回发结束消息。
 
 <PlatformStructured platform="android">
 
@@ -473,7 +473,7 @@ rtc.leaveChannel(nil)
 
 <PlatformStructured platform="web">
 
-先关闭本地采集，再异步离会。重复结束时本地轨道数组为空，不会再次关闭同一轨道：
+先关闭本地采集，再异步离开频道。重复结束时本地轨道数组为空，不会再次关闭同一轨道：
 
 ```javascript title="rtc-controller.js"
 let leaving = null;
@@ -502,6 +502,6 @@ rtc.leaveChannel();
 
 </PlatformStructured>
 
-未入会的拒接、取消和超时路径只清理当前呼叫的界面、任务和预览资源。异常退出由业务服务端超时兜底，释放主被叫占用并保留结束原因。
+尚未加入频道时发生拒接、取消或超时，只需清理当前呼叫的界面、任务和预览资源。客户端异常退出时，业务服务端应在超时后结束呼叫，清除双方的忙碌状态并保存结束原因。
 
 继续完成[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)、[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)，并验证信令丢失、重复、乱序和接听 / 取消竞争。

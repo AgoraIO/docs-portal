@@ -9,7 +9,7 @@ description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、�
 
 <PlatformStructured platform="android">
 
-在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有客户端；依赖安装与初始化可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)。
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有 IM 客户端，SDK 安装和初始化步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)。
 
 本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息监听，登录成功后再发送消息。
 
@@ -17,7 +17,7 @@ description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、�
 
 <PlatformStructured platform="ios">
 
-在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有客户端；依赖安装与初始化可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)。
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有 IM 客户端，SDK 安装和初始化步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)。
 
 本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息代理，登录成功后再发送消息。
 
@@ -25,11 +25,11 @@ description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、�
 
 <PlatformStructured platform="web">
 
-本文在使用 `easemob-chat-uikit@3.0.3` 的 React 工程中增加 `Chat` 组件，复用现有 `Provider` 创建的 IM 连接。IM 客户端从 `rootStore` 获取；依赖安装及登录可参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)。
+本文在使用 `easemob-chat-uikit@3.0.3` 的 React 工程中增加 `Chat` 组件，复用现有 `Provider` 创建的 IM 连接。从 `rootStore` 获取 IM 客户端。SDK 安装和登录步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)。
 
 </PlatformStructured>
 
-在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 的目标用户为 `bob`，B 的目标用户为 `alice`，不要填写 RTC UID。
+在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 的目标用户为 `bob`，B 的目标用户为 `alice`，呼叫和聊天使用 IM 用户 ID，RTC UID 仅用于音视频频道。
 
 ## 2. 接入消息收发
 
@@ -97,7 +97,7 @@ class PrivateChat(private val peerUserId: String) {
 
 在 `MainActivity` 中声明成员属性 `private lateinit var privateChat: PrivateChat`。IM SDK 初始化后，在 `onCreate` 中赋值 `privateChat = PrivateChat("bob")`，并在登录前调用 `privateChat.start()`。登录成功后，将发送按钮绑定到 `privateChat.sendText("你好，可以视频聊聊吗？")`。B 端将目标改为 `alice`。
 
-界面销毁时调用 `privateChat.stop()`，只移除本页监听，不关闭整个应用共用的 IM 连接。示例输出到 Logcat；在回调中更新界面时切回主线程。
+界面销毁时调用 `privateChat.stop()`，移除当前页面的消息监听，保留应用共用的 IM 连接。示例输出到 Logcat；在回调中更新界面时切回主线程。
 
 </PlatformStructured>
 
@@ -222,7 +222,7 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 
 <PlatformStructured platform="ios">
 
-在会话页面已展示消息后调用 `markRead()`，检查控制台中本地未读数为 `0`。`ackConversationRead(_:completion:)` 发送会话已读回执，`markAllMessages(asRead:)` 更新本地未读状态。示例显式传入 `completion: nil`；需要处理回执发送结果时，在该回调中接收错误。
+在会话页面已展示消息后调用 `markRead()`，检查控制台中本地未读数为 `0`。`ackConversationRead(_:completion:)` 发送会话已读回执，`markAllMessages(asRead:)` 更新本地未读状态。示例通过 `completion: nil` 省略回执结果处理。如果需要确认回执是否发送成功，可在 `completion` 回调中处理错误。
 
 接口与回调详见[会话已读回执](https://im.shengwang.cn/docs/v4/ios/conversation_receipt.html)、[接收消息](https://im.shengwang.cn/docs/v4/ios/message_receive.html)及[发送消息](https://im.shengwang.cn/docs/v4/ios/message_send.html)。
 
@@ -230,9 +230,9 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 
 <PlatformStructured platform="web">
 
-本例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息级已读回执由组件按其能力处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
+本例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息已读回执由组件处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
 
-组件集成见 [React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
+组件的集成步骤请参考[React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
 
 </PlatformStructured>
 

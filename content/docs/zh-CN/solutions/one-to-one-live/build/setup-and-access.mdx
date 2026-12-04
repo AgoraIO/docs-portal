@@ -3,7 +3,7 @@ title: 接入准备
 description: 按接入方式准备开发环境、项目、测试账号和凭证，并了解上线前的服务端要求。
 ---
 
-本文列出开始集成 1v1 私密房前需要准备的环境、项目、账号和凭证。建议先完成两个前台客户端之间的通话，再接入离线来电、私聊和业务通话记录。
+本文介绍集成 1v1 私密房前需要准备的开发环境、项目、账号和凭证。建议先完成两个前台客户端之间的通话，再接入离线来电、私聊和业务通话记录。
 
 ## 1. 确认接入方式
 
@@ -73,21 +73,21 @@ SDK 版本及依赖要求详见[平台支持](/zh-CN/solutions/one-to-one-live/r
 
 <PlatformStructured platform="android">
 
-- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/android/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/android/product_overview.html)完成配置。首次开通后，服务约需 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
 - **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并获取在服务端生成 RTC Token 所需的 App 证书（App Certificate）。具体步骤请参考[RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/android)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/ios/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/ios/product_overview.html)完成配置。首次开通后，服务约需 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
 - **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并获取在服务端生成 RTC Token 所需的 App 证书（App Certificate）。具体步骤请参考[RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)。
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/web/product_overview.html)完成配置。首次开通后预留约 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
+- **CallKit：** 在同一项目开通 RTC，按 [CallKit 产品介绍](https://im.shengwang.cn/docs/callkit/web/product_overview.html)完成配置。首次开通后，服务约需 15 分钟生效。组件通过 IM SDK 获取 RTC 凭证与用户映射。
 - **自定义 IM 信令方式：** 确认用于音视频通话的 RTC 项目已开通服务，记录其 RTC App ID，并获取在服务端生成 RTC Token 所需的 App 证书（App Certificate）。具体步骤请参考[RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/web)。
 
 </PlatformStructured>
@@ -143,11 +143,11 @@ App 证书和用于调用 IM REST API 的 IM App Token 仅保存在服务端。�
 
 <PlatformStructured platform="harmonyos">
 
-本平台的首次通话也需要自定义呼叫流程及相应服务端能力，可在后续接入时参照下述协议实现。
+请先在业务服务端实现呼叫状态管理和 RTC Token 生成，再集成客户端呼叫功能。相关接口可参考下述协议。
 
 </PlatformStructured>
 
-**自定义 IM 信令方式：** 开始集成客户端呼叫功能前，你需要在业务服务端管理呼叫状态、提供加入 RTC 频道所需的参数，并处理呼叫结束事件。[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)提供了接口、状态流转、超时回收和多设备接听的一套实现约定，可与已有业务后台对齐。接口路径和状态字段由业务侧定义。
+**自定义 IM 信令方式：** 开始集成客户端呼叫功能前，你需要在业务服务端管理呼叫状态、提供加入 RTC 频道所需的参数，并处理呼叫结束事件。[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)提供了业务接口、状态转换、超时处理和多设备接听的实现示例，你可以根据已有服务端调整。接口路径和状态字段由业务侧定义。
 
 ## 6. 开始集成
 
@@ -158,7 +158,7 @@ App 证书和用于调用 IM REST API 的 IM App Token 仅保存在服务端。�
 - **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)安装组件、配置权限并完成通话。
 - **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/android)完成呼叫协议和媒体集成。
 
-私聊是可选能力，可在通话跑通后按 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/android)单独集成。
+私聊是可选能力，可在完成通话接入后参考 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/android)单独集成。
 
 </PlatformStructured>
 
@@ -167,7 +167,7 @@ App 证书和用于调用 IM REST API 的 IM App Token 仅保存在服务端。�
 - **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)安装组件、配置权限并完成通话。
 - **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/ios)完成呼叫协议和媒体集成。
 
-私聊是可选能力，可在通话跑通后按 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/ios)单独集成。
+私聊是可选能力，可在完成通话接入后参考 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/ios)单独集成。
 
 </PlatformStructured>
 
@@ -176,7 +176,7 @@ App 证书和用于调用 IM REST API 的 IM App Token 仅保存在服务端。�
 - **CallKit：** 按[跑通第一通视频通话](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)安装组件、配置权限并完成通话。
 - **自定义 IM 信令方式：** 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/web)完成呼叫协议和媒体集成。
 
-私聊是可选能力，可在通话跑通后按 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/web)单独集成。
+私聊是可选能力，可在完成通话接入后参考 [实现私聊消息收发](/zh-CN/solutions/one-to-one-live/build/implement-private-chat/web)单独集成。
 
 </PlatformStructured>
 
@@ -184,6 +184,6 @@ App 证书和用于调用 IM REST API 的 IM App Token 仅保存在服务端。�
 
 按[自定义 IM 信令方式接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling/harmonyos)完成呼叫协议和媒体集成。
 
-私聊是可选能力，可在通话跑通后按 [IM 消息指南](https://im.shengwang.cn/docs/v4/harmonyos/message_send.html)单独集成。
+私聊是可选能力，可在完成通话接入后参考 [IM 消息指南](https://im.shengwang.cn/docs/v4/harmonyos/message_send.html)单独集成。
 
 </PlatformStructured>

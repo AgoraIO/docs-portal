@@ -12,15 +12,15 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 | 阶段 | CallKit 与业务侧的操作 |
 | --- | --- |
 | 初始化 | 业务侧依次初始化 IM SDK、初始化 CallKit，再登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
-| 发起 | 客户端通过业务入口检查呼叫资格后调用组件。生产权限由应用服务端按其授权模型执行。 |
-| 邀请 | CallKit 经 IM 投递呼叫信令，接收端组件展示来电页。离线来电走配置好的推送链路。 |
+| 发起 | 客户端完成呼叫资格校验后调用组件。业务服务端负责检查黑名单、账号状态、额度和呼叫频次等规则。 |
+| 邀请 | CallKit 通过 IM 发送呼叫信令，被叫端的组件显示来电页面。被叫离线时，通过已配置的推送服务发送来电通知。 |
 | 接听 | 用户通过组件接听；CallKit 为各自参与者获取凭证、加入 RTC 频道并处理媒体。 |
 | 通话 | 组件维护通话状态，业务层结合组件回调更新界面和记录。 |
-| 结束 | 组件发送结束信令、离会并释放资源；业务层根据结束回调记录结果。 |
+| 结束 | 组件发送结束信令、离开频道并释放资源；业务层根据结束回调记录结果。 |
 
 图中展示默认凭证方式：组件通过 IM SDK 获取 RTC 凭证，业务服务端按需处理呼叫资格校验与通话记录。
 
-业务层不要同时运行第二套 IM 呼叫协议，也不要在 CallKit 已管理的通话中重复调用 RTC 入会或离会。需要完全自行管理流程时，选择[自定义 IM 信令方式](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+使用 CallKit 时，由组件处理呼叫信令和 RTC 频道操作，业务代码无需重复发送呼叫信令或调用加入、离开频道的方法。需要完全自行管理流程时，选择[自定义 IM 信令方式](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
 
 ## 1. 初始化与登录
 
@@ -52,7 +52,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 ## 2. 发起与接听
 
-IM 登录成功后，在呼叫入口先完成业务服务端校验，再调用对应平台方法。目标用户使用 IM userId，不能传 RTC UID。
+IM 登录成功后，在呼叫入口先完成业务服务端校验，再调用对应平台方法。呼叫目标应使用对方的 IM 用户 ID。
 
 <PlatformStructured platform="android">
 
@@ -100,7 +100,7 @@ CallKitClient.callKitListener = listener
 - `onEndCallWithReason`：从 `reason` 和 `callInfo` 读取结束原因与通话信息，上报业务服务端。
 - `onCallError`：记录 `errorType`、`errorCode` 和 `description`，并提示用户。
 
-回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)。
+回调的详细说明请参考[CallKit API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)。
 
 </PlatformStructured>
 
@@ -131,7 +131,7 @@ final class CallResults {
 - `didUpdateCallEndReason(reason:info:)`：从 `reason` 和 `info` 读取结束原因与通话信息，上报业务服务端。
 - `didOccurError(error:)`：记录 `error` 中的错误信息，并提示用户。
 
-回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html)。
+回调的详细说明请参考[CallKit API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html)。
 
 在 App 或控制器的成员属性中保存一个 `CallResults` 实例，业务模块释放时会移除监听。将示例中的输出替换为[业务记录上报](/zh-CN/solutions/one-to-one-live/build/call-records)，需要更新界面时切回主线程。
 
@@ -157,23 +157,23 @@ final class CallResults {
 - `onEndCallWithReason(reason, callInfo)`：读取结束原因和 `callInfo.callId`、`channel`、`duration` 等通话信息，写入业务记录。
 - `onCallError(error)`：记录错误信息，并提示用户。
 
-回调说明见 [CallKit API](https://im.shengwang.cn/docs/callkit/web/api_overview.html)。
+回调的详细说明请参考[CallKit API](https://im.shengwang.cn/docs/callkit/web/api_overview.html)。
 
 </PlatformStructured>
 
-保存主被叫、媒体类型、组件呼叫标识、媒体就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
+保存主被叫、媒体类型、组件呼叫标识、音视频就绪时间、结束时间和结束原因，按[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)处理重复上报。用户在其他设备接听时，只关闭本设备的来电界面，不能据此将整通呼叫标为已结束。
 
 ## 4. 处理异常与资源释放
 
-IM 登录凭证失效时，业务服务端校验当前用户后生成新的 IM User Token，客户端按 IM SDK 的登录与续期接口更新。通话异常通过组件错误回调记录并提示用户，网络中断和离线通知的处理见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+IM 登录凭证失效时，业务服务端校验当前用户后生成新的 IM User Token，客户端按 IM SDK 的登录与续期接口更新。通话异常通过组件的错误回调记录日志并提示用户，网络中断和离线通知的处理方式详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
 
-CallKit 管理其持有的 RTC 引擎、频道和媒体资源。通话结束时由组件离会并释放资源，业务层处理通话结果并移除自行注册的监听，不直接销毁组件持有的 RTC 引擎。业务服务端对缺失结束上报的记录设置超时回收策略。
+CallKit 管理其持有的 RTC 引擎、频道和媒体资源。通话结束时由组件离开频道并释放资源，业务层处理通话结果并移除自行注册的监听，不直接销毁组件持有的 RTC 引擎。如果业务服务端未收到通话结束上报，应在超时后更新记录并结束相关业务处理。
 
-## 验证清单
+## 检查集成结果
 
-- 正常视频 / 语音呼叫、接听、双端媒体可用和双方挂断。
+- 正常视频 / 语音呼叫、接听、双方音视频播放正常和双方挂断。
 - 被叫拒绝、忙线、主叫取消、无人接听和权限被拒绝。
 - 推送后接听、点击已失效的来电通知、其他设备已接听。
-- Token 续期、短时断网、超时结束与连续两通资源回收。
+- Token 续期、短时断网、超时结束与连续两次通话后的资源释放。
 
-平台文档、示例及 API 入口见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。
+各平台的集成文档、示例项目和 API 参考详见[SDK、示例与 API](/zh-CN/solutions/one-to-one-live/reference/resources)。

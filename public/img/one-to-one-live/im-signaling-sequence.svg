@@ -22,7 +22,7 @@
 <text x="1155" y="125" text-anchor="middle" font-size="21" font-weight="600">声网 RTC</text>
 <line x1="1155" y1="144" x2="1155" y2="1696" stroke="#c8d4e4" stroke-dasharray="6 6"/>
 <rect x="22" y="163" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
-<text x="40" y="190" font-size="18">前置：双方注册 IM / RTC 监听并完成 IM 登录；业务服务端维护状态</text>
+<text x="40" y="190" font-size="18">开始前：双方注册 IM / RTC 监听并完成 IM 登录；业务服务端维护状态</text>
 <text x="245.0" y="241" text-anchor="middle" font-size="17" fill="#00896f">POST /call/create：校验业务权限并创建呼叫</text>
 <line x1="115" y1="251" x2="375" y2="251" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="245.0" y="307" text-anchor="middle" font-size="17" fill="#00896f">callId、频道、主叫 UID 与本端 Token</text>
@@ -40,32 +40,32 @@
 <text x="375.0" y="703" text-anchor="middle" font-size="17" fill="#176ac5">接听通知</text>
 <line x1="635" y1="713" x2="115" y2="713" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
 <rect x="22" y="757" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
-<text x="40" y="784" font-size="18">被叫发送 accept 后开始入会；主叫校验 accept 后入会，均不等待 ACK</text>
-<text x="1025.0" y="835" text-anchor="middle" font-size="17" fill="#7653b6">被叫 join / 发布本地媒体</text>
+<text x="40" y="784" font-size="18">被叫发送 accept 后开始加入频道；主叫校验 accept 后加入频道，均不等待 ACK</text>
+<text x="1025.0" y="835" text-anchor="middle" font-size="17" fill="#7653b6">被叫加入频道并发布音视频</text>
 <line x1="895" y1="845" x2="1155" y2="845" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="635.0" y="901" text-anchor="middle" font-size="17" fill="#7653b6">主叫 join / 发布本地媒体</text>
+<text x="635.0" y="901" text-anchor="middle" font-size="17" fill="#7653b6">主叫加入频道并发布音视频</text>
 <line x1="115" y1="911" x2="1155" y2="911" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="375.0" y="967" text-anchor="middle" font-size="17" fill="#176ac5">call_ack(stage=accept)，独立于媒体流程</text>
 <line x1="115" y1="977" x2="635" y2="977" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="765.0" y="1033" text-anchor="middle" font-size="17" fill="#176ac5">接收确认，停止对应重试</text>
 <line x1="635" y1="1043" x2="895" y2="1043" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="635.0" y="1099" text-anchor="middle" font-size="17" fill="#7653b6">远端媒体就绪后更新画面 / 计时</text>
+<text x="635.0" y="1099" text-anchor="middle" font-size="17" fill="#7653b6">远端音视频就绪后更新画面 / 计时</text>
 <line x1="1155" y1="1109" x2="115" y2="1109" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="1025.0" y="1165" text-anchor="middle" font-size="17" fill="#7653b6">远端媒体就绪后更新画面 / 计时</text>
+<text x="1025.0" y="1165" text-anchor="middle" font-size="17" fill="#7653b6">远端音视频就绪后更新画面 / 计时</text>
 <line x1="1155" y1="1175" x2="895" y2="1175" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
 <rect x="22" y="1219" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
-<text x="40" y="1246" font-size="18">业务心跳、状态查询与 Token 续期；服务端负责超时回收</text>
+<text x="40" y="1246" font-size="18">业务心跳、状态查询与 Token 续期；服务端处理呼叫超时</text>
 <rect x="22" y="1285" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
-<text x="40" y="1312" font-size="18">挂断时立即清理本地资源；结束上报、对端通知和重试不阻塞离会</text>
-<text x="635.0" y="1363" text-anchor="middle" font-size="17" fill="#7653b6">leave / 停止采集，释放本地资源</text>
+<text x="40" y="1312" font-size="18">挂断时立即清理本地资源；结束上报、对端通知和重试不阻塞离开频道</text>
+<text x="635.0" y="1363" text-anchor="middle" font-size="17" fill="#7653b6">离开频道、停止采集并释放资源</text>
 <line x1="115" y1="1373" x2="1155" y2="1373" stroke="#7653b6" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="245.0" y="1429" text-anchor="middle" font-size="17" fill="#00896f">POST /call/{callId}/end：幂等终态</text>
+<text x="245.0" y="1429" text-anchor="middle" font-size="17" fill="#00896f">POST /call/{callId}/end：保存结束状态，避免重复处理</text>
 <line x1="115" y1="1439" x2="375" y2="1439" stroke="#00896f" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="375.0" y="1495" text-anchor="middle" font-size="17" fill="#176ac5">CMD call_end</text>
 <line x1="115" y1="1505" x2="635" y2="1505" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
 <text x="765.0" y="1561" text-anchor="middle" font-size="17" fill="#176ac5">对端清理资源、上报结束并确认接收</text>
 <line x1="635" y1="1571" x2="895" y2="1571" stroke="#176ac5" stroke-width="2.5" marker-end="url(#arrow)"/>
 <rect x="22" y="1615" width="1226" height="42" rx="7" fill="#fff6eb" stroke="#e8c194"/>
-<text x="40" y="1642" font-size="18">拒绝 / 取消 / 超时：不入会，关闭来电页并写终态；迟到邀请与 accept 不能重开呼叫</text>
+<text x="40" y="1642" font-size="18">拒绝 / 取消 / 超时：不加入频道，关闭来电页面并写结束状态；迟到邀请与 accept 不再恢复呼叫</text>
 </g>
 </svg>

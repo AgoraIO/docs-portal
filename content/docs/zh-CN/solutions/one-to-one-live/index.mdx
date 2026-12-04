@@ -7,10 +7,9 @@ description: 使用声网 IM 与 RTC 构建一对一私聊和音视频通话。
 
 1v1 私密房用于实现两名用户之间的语音或视频通话。本方案提供 CallKit 和自定义 IM 信令方式两种接入方式，默认推荐使用 CallKit 组件快速接入。
 
-自定义 IM 信令方式是指由业务侧通过声网 IM 消息实现邀请、接听、拒绝、取消和挂断等呼叫信令，并使用声网 RTC SDK 传输音视频。呼叫流程、状态管理和通话界面由业务侧自行实现。两种方式的区别见[接入方案](#接入方案)。
+自定义 IM 信令方式是指由业务代码通过声网 IM 消息实现邀请、接听、拒绝、取消和挂断等呼叫信令，并使用声网 RTC SDK 传输音视频。呼叫流程、状态管理和通话界面由业务侧自行实现。两种方式的区别详见[接入方案](#接入方案)。
 
 用户可以先通过单聊沟通再发起通话，也可以直接从匹配列表发起呼叫。匹配、推荐、礼物、收费，以及账号授权和黑名单等业务逻辑，需由你的应用自行实现。
-
 
 ## 开始构建
 
@@ -18,7 +17,7 @@ description: 使用声网 IM 与 RTC 构建一对一私聊和音视频通话。
   <Card title="快速开始" href="/zh-CN/solutions/one-to-one-live/get-started/quick-start" description="在两个客户端登录不同账号，完成一通 CallKit 视频通话。" />
   <Card title="接入准备" href="/zh-CN/solutions/one-to-one-live/build/setup-and-access" description="准备 IM 和 RTC 项目、用户、凭证与业务服务端。" />
   <Card title="离线来电与异常处理" href="/zh-CN/solutions/one-to-one-live/build/offline-calls" description="处理离线邀请、过期通知、多端接听和断线恢复。" />
-  <Card title="通话记录与时长" href="/zh-CN/solutions/one-to-one-live/build/call-records" description="区分已接听、媒体就绪和结束结果，保存一致的通话记录。" />
+  <Card title="通话记录与时长" href="/zh-CN/solutions/one-to-one-live/build/call-records" description="区分已接听、音视频就绪和结束结果，保存一致的通话记录。" />
 </Cards>
 
 ## 核心概念
@@ -27,9 +26,9 @@ description: 使用声网 IM 与 RTC 构建一对一私聊和音视频通话。
 | --- | --- | --- |
 | IM 单聊会话 | 保存两个人之间的聊天消息和通话结果消息。 | 可跨多次通话持续存在，结束通话无需关闭聊天会话。 |
 | 业务呼叫记录 | 保存一次呼叫的主被叫、阶段、时间和结果。 | 从发起邀请到结束；未接听、拒接和取消也可保留记录。 |
-| RTC 频道 | 让双方发布、订阅音视频。 | 本文自定义 IM 信令示例为每次呼叫分配频道；结束时双方离会。 |
+| RTC 频道 | 让双方发布、订阅音视频。 | 本文自定义 IM 信令示例为每次呼叫分配频道；通话结束后，双方离开频道。 |
 
-IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户。两者的映射方式和 RTC 凭证的获取方式，取决于所选的接入路径。
+IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户。两者的映射方式和 RTC 凭证的获取方式，取决于所选的接入方式。
 
 ## 技术架构
 
@@ -37,20 +36,18 @@ IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户�
 | --- | --- |
 | 声网 IM | 用户登录、单聊消息、呼叫信令投递、离线消息与推送链路。 |
 | 声网 RTC | 音视频采集、发布、订阅、渲染和网络适应。 |
-| CallKit | 在 IM 与 RTC 之上提供呼叫流程、通话状态管理和通话界面。使用此方式时由组件管理 RTC 入会与离会。 |
-| 业务服务端 | 管理业务身份与 IM 用户，按需处理业务权限和通话记录。不同接入路径下的额外职责见[接入方式对比](#接入方式对比)。 |
-
+| CallKit | 在 IM 与 RTC 之上提供呼叫流程、通话状态管理和通话界面。组件负责加入和离开 RTC 频道，并管理音视频资源。 |
+| 业务服务端 | 管理业务身份与 IM 用户，按需处理业务权限和通话记录。两种接入方式的服务端职责详见[接入方式对比](#接入方式对比)。 |
 
 ## 业务流程
 
 1. 用户登录业务账号，获取自己的 IM User Token，并登录 IM。
 2. 在匹配列表选择用户，或先进入单聊会话交流。推荐与匹配规则由业务侧实现。
-3. 通过 CallKit 或 IM 消息发送呼叫邀请。被叫在线时展示来电，离线时通过推送提醒。
-4. 被叫接听后，双方使用各自的 RTC 凭证进入同一频道，发布与订阅媒体。
-5. 根据远端媒体就绪事件展示音视频；挂断时结束呼叫、离会、停止采集并保存通话记录。
+3. 通过 CallKit 或 IM 消息发送呼叫邀请。被叫在线时显示来电页面，离线时通过推送通知提醒。
+4. 被叫接听后，双方使用各自的 RTC 凭证加入同一频道，发布与订阅媒体。
+5. 根据远端音视频就绪事件展示音视频；挂断时结束呼叫，离开 RTC 频道、停止音视频采集并保存通话记录。
 
-黑名单、业务额度和呼叫频次等校验由业务服务端完成。IM 当前不在线不能单独作为拒绝离线呼叫的依据。
-
+黑名单、业务额度和呼叫频次等校验由业务服务端完成。如果需要支持离线来电，即使对方未登录 IM，也应允许发送邀请并通过推送通知提醒对方。
 
 ## 选择接入方案
 
@@ -68,27 +65,26 @@ IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户�
 | 对比项 | CallKit（推荐） | 自定义 IM 信令方式 |
 | --- | --- | --- |
 | 支持平台 | Android、iOS、Web | Android、iOS、Web、HarmonyOS |
-| 呼叫标识与频道 | 由组件维护 | 由业务服务端生成 callId 和频道，并维护呼叫状态 |
+| 呼叫标识与频道 | 由组件维护 | 由业务服务端生成 `callId` 和频道，并维护呼叫状态 |
 | 呼叫信令与状态 | 由组件管理 | 由业务侧定义协议、状态机、确认、重试与恢复机制 |
 | RTC Token 与 UID 映射 | 组件通过 IM SDK 获取 | 业务服务端生成 RTC Token 并维护 UID 映射 |
 | RTC 生命周期 | 由组件管理 | 由业务侧管理引擎、频道、媒体轨道和资源释放 |
 | 通话界面 | 使用组件提供的来电和通话界面，可在组件能力范围内定制 | 由业务侧自行实现 |
-| 离线来电 | 移动端需接入 IM 或组件推送；Web 页面关闭后的通知需业务侧补充 | 移动端需配置 IM 推送，业务侧需校验邀请有效性并处理通知路由；Web 通知需业务侧补充 |
-| 业务服务端需要实现 | 管理业务账号与 IM 用户、生成 IM User Token；可按需增加业务校验和记录 | 额外实现呼叫的创建、接听、结束、状态查询、占用与超时回收 |
+| 离线来电 | 移动端需接入 IM 或组件推送；Web 页面关闭后的通知需业务侧补充 | 移动端需配置 IM 推送，业务侧需校验邀请有效性并处理通知点击后的页面跳转；Web 通知需业务侧补充 |
+| 业务服务端需要实现 | 管理业务账号与 IM 用户、生成 IM User Token；可按需增加业务校验和记录 | 实现呼叫创建、接听、结束和状态查询，维护用户忙碌状态并处理超时 |
 | 适用需求 | 使用现有组件完成一对一通话 | 需要自定义呼叫流程、界面，或需要支持 HarmonyOS |
 
 如果已有业务的 RTC 与 IM 分属不同项目，可通过 CallKit 的自定义 RTC Provider 对接原有 RTC 项目，详见[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
 :::caution
 - **离线来电：** 两种方式都支持离线来电，但推送提醒、后台唤起和锁屏来电的具体表现受平台、权限及推送配置影响，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
-- **统一信令路线：** 媒体层都基于 RTC，但呼叫信令不会自动互通。同一应用的所有端应使用同一条信令路线，自定义 IM 信令请勿与 CallKit 内部信令混用。若中途切换路线，两种 `callId` 应分别保存，不要合并。
+- **跨平台通话：** 需要互相通话的客户端应采用相同且兼容的呼叫协议。CallKit 与自定义 IM 信令方式虽然都使用 RTC 传输音视频，但两种呼叫协议不能直接互通。
 :::
-
 
 ## 下一步
 
 1. 阅读[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，准备好项目、两个测试账号及对应环境。
-2. 按所选路径继续：
+2. 按所选接入方式继续：
    - **使用 CallKit：** 按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)用默认凭证完成首次通话，再阅读 [CallKit 集成](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)，接入业务回调并处理通话结果。
    - **使用自定义 IM 信令方式或需要支持 HarmonyOS：** 按 [自定义 IM 信令方式](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling) 和[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)实现通话。
-3. 首次通话跑通后，阅读[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)和[通话记录](/zh-CN/solutions/one-to-one-live/build/call-records)，补全相关能力。
+3. 完成首次通话后，阅读[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)和[通话记录](/zh-CN/solutions/one-to-one-live/build/call-records)，补全相关能力。

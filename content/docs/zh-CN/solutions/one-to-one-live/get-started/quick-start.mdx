@@ -7,7 +7,7 @@ description: 使用 CallKit 完成首次通话，涵盖 SDK 集成、IM 登录�
 
 ## 1. 准备两个测试账号
 
-按[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)创建项目、开通 IM 与 RTC 能力，并准备以下值。此时先获取账号与 Token，SDK 登录在后面的代码中完成。
+按[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)创建项目、开通 IM 与 RTC 服务，并获取以下参数。SDK 初始化和登录将在第 3 步完成。
 
 | 配置 | 客户端 A | 客户端 B |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ description: 使用 CallKit 完成首次通话，涵盖 SDK 集成、IM 登录�
 implementation("io.hyphenate:chat-call-kit:4.26.0")
 ```
 
-该发布包依赖 IM `4.26.0` 与 RTC lite `4.6.0`，由 Gradle 解析。保留工程原有的 AppCompat 与 Activity 依赖，不再重复引入其他版本的 IM / RTC 包。
+CallKit 依赖 IM `4.26.0` 与 RTC lite `4.6.0`，Gradle 会自动下载这些依赖。保留工程原有的 AppCompat 与 Activity 依赖，避免引入多个版本的 IM 或 RTC SDK。
 
 在 `AndroidManifest.xml` 的 `manifest` 下声明前台通话使用的权限：
 
@@ -50,7 +50,7 @@ implementation("io.hyphenate:chat-call-kit:4.26.0")
 https://github.com/easemob/easemob-callkit-iOS
 ```
 
-选择 **Exact Version：4.26.1**，将 **EaseCallUIKit** 添加到 App Target。该 SPM 版本的官方配置依赖 IM `4.26.0` 与 RTC `4.6.2`，由 SPM 解析。
+选择 **Exact Version：4.26.1**，将 **EaseCallUIKit** 添加到 App Target。该版本依赖 IM `4.26.0` 与 RTC `4.6.2`，SPM 会自动下载这些依赖。
 
 在 Target 的 Info 中增加 `Privacy - Camera Usage Description` 和 `Privacy - Microphone Usage Description`，写明摄像头与麦克风用途。保留 `Main.storyboard` 的初始控制器 `ViewController`，用下面的代码替换 `ViewController.swift`，无需创建 IBOutlet。
 
@@ -67,7 +67,7 @@ npm install
 npm install easemob-chat-uikit@3.0.3 mobx@6.13.7 mobx-react-lite@4.1.0
 ```
 
-用下面的代码替换 `src/App.tsx`。CallKit 使用 `Provider` 内的 IM 客户端，组件包已包含所需通信实现。开发环境使用 localhost，部署时使用 HTTPS。
+用下面的代码替换 `src/App.tsx`。CallKit 使用 `Provider` 内的 IM 客户端，UIKit 已包含所需的 IM 连接实现。开发环境使用 localhost，部署时使用 HTTPS。
 
 </PlatformStructured>
 
@@ -342,18 +342,18 @@ npm run dev
 ## 4. 发起、接听与挂断
 
 1. 两端都点击登录或等待组件登录，确认显示各自的“IM 登录成功”。
-2. A 端发起视频呼叫，B 端应出现组件来电页。
-3. B 端通过组件接听，检查双方能听到声音并看到远端画面。接听信令成功与远端媒体可用分别验证。
-4. 在组件通话页挂断，确认双方退出通话界面。再次发起一通电话，检查摄像头、麦克风和呼叫状态正常恢复。
+2. A 端发起视频呼叫，B 端应出现组件来电页面。
+3. B 端通过组件接听，检查双方能听到声音并看到远端画面。接听成功后，还需确认远端音视频播放正常。
+4. 在组件通话页挂断，确认双方退出通话界面。再次发起通话，检查摄像头、麦克风和呼叫状态正常恢复。
 
-## 排查首通电话失败
+## 排查首次通话失败
 
-| 现象 | 检查 |
+| 问题 | 排查方法 |
 | --- | --- |
-| 无法登录 IM | 当前用户 ID、Token 所属项目、有效期和账号状态。 |
+| 无法登录 IM | 检查用户 ID、Token 所属项目及有效期，以及账号状态。 |
 | 对方没有来电 | 对方是否显示登录成功，目标是否为其 IM 用户 ID；先保持两端前台在线。 |
-| 能振铃但无法入会 | 项目 RTC 能力是否开通，默认 RTC 凭证是否可取得。 |
-| 已入会但无音视频 | 采集权限、设备占用以及媒体播放状态。 |
+| 能振铃但无法加入频道 | 检查项目是否已开通 RTC，以及组件是否成功获取 RTC 凭证。 |
+| 已加入频道但无音视频 | 检查摄像头和麦克风权限、设备是否被其他应用占用，以及远端音视频播放状态。 |
 
 ## 下一步
 
