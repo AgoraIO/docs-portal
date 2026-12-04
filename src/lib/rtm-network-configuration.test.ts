@@ -47,9 +47,8 @@ describe('RTM network configuration platform fidelity', () => {
     (sdk) => {
       const markdown = selectPlatformMarkdown(source, sdk);
       const isWeb = sdk === 'web';
-      expect(markdown).toContain('声网提供');
-      expect(markdown).toContain('客户自行提供');
-      expect(markdown).toContain('Unity 暂不支持 Cloud Proxy');
+      if (sdk !== 'unity') expect(markdown).toContain('声网提供');
+      if (!isWeb) expect(markdown).toContain('客户自行提供');
       expect(markdown.includes('## Cloud Proxy 设置')).toBe(sdk !== 'unity');
       expect(markdown.includes('cloudProxy: true')).toBe(isWeb);
       if (cloudProxySettings[sdk]) {

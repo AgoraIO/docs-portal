@@ -3,15 +3,6 @@ title: "网络配置"
 description: "了解实时消息 RTM 的连接协议、声网 Cloud Proxy、客户自建 Proxy 和防火墙配置。"
 ---
 
-RTM 提供两种代理配置，服务提供方和适用平台如下：
-
-| 代理方式 | 服务提供方 | 适用平台 |
-| --- | --- | --- |
-| Cloud Proxy | 声网提供 | Web 和 Native SDK（Unity 除外） |
-| Proxy | 客户自行提供 | Native SDK，Web 不支持 |
-
-Unity 暂不支持 Cloud Proxy。
-
 <a id="protocol"></a>
 
 <PlatformStructured platform="android">
@@ -220,8 +211,6 @@ Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客
 
 以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
 
-以下示例适用于 iOS / macOS。
-
 ```objc
 #import <AgoraRtmKit/AgoraRtmClientKit.h>
 
@@ -401,8 +390,6 @@ IRtmClient* startRtm(const char* appId, const char* userId, const char* token,
 Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
 
 以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
-
-以下示例适用于 iOS / macOS。
 
 ```swift
 import AgoraRtmKit
