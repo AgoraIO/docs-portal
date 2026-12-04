@@ -5,7 +5,7 @@ description: 使用声网 IM 与 RTC 构建一对一私聊和音视频通话。
 
 ## 概述
 
-1v1 私密房用于实现两名用户之间的语音或视频通话。本方案提供 CallKit 和自定义 IM 信令方式两种接入方式，默认推荐使用 CallKit 组件快速接入。
+1v1 私密房用于实现两名用户之间的语音或视频通话。本方案提供 CallKit 和自定义 IM 信令方式两种接入方式。
 
 自定义 IM 信令方式是指由业务代码通过声网 IM 消息实现邀请、接听、拒绝、取消和挂断等呼叫信令，并使用声网 RTC SDK 传输音视频。呼叫流程、状态管理和通话界面由业务侧自行实现。两种方式的区别详见[接入方案](#接入方案)。
 
@@ -45,18 +45,18 @@ IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户�
 
 ## 选择接入方案
 
-本方案提供 CallKit 和自定义 IM 信令方式两种接入方式，默认推荐 CallKit。
+默认推荐使用 CallKit 组件接入。需要自行实现呼叫流程和通话界面，或需要支持 HarmonyOS 时，可选择自定义 IM 信令方式。
 
 ### 接入方案
 
 <Cards>
-  <Card title="CallKit（推荐）" href="/zh-CN/solutions/one-to-one-live/build/integrate-callkit" description="使用组件提供的呼叫信令、通话状态管理和界面，支持 Android、iOS、Web。" />
+  <Card title="CallKit" href="/zh-CN/solutions/one-to-one-live/build/integrate-callkit" description="使用组件提供的呼叫信令、通话状态管理和界面，支持 Android、iOS、Web。" />
   <Card title="自定义 IM 信令方式" href="/zh-CN/solutions/one-to-one-live/build/implement-im-signaling" description="通过 IM 消息实现呼叫协议，支持 Android、iOS、Web、HarmonyOS。" />
 </Cards>
 
 ### 接入方式对比
 
-| 对比项 | CallKit（推荐） | 自定义 IM 信令方式 |
+| 对比项 | CallKit | 自定义 IM 信令方式 |
 | --- | --- | --- |
 | 支持平台 | Android、iOS、Web | Android、iOS、Web、HarmonyOS |
 | 呼叫标识与频道 | 由组件维护 | 由业务服务端生成 `callId` 和频道，并维护呼叫状态 |
