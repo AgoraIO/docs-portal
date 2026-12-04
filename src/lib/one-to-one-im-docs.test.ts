@@ -71,7 +71,7 @@ describe('IM one-to-one solution publication', () => {
     '/build/offline-calls',
     '/build/call-records',
     '/reference/supported-platforms',
-    '/reference/resources',
+    '/reference/downloads',
   ])(
     'publishes the new guide %s in the collection and prerender inventory',
     (path) => {
