@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { load } from 'cheerio';
+import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+import { getCnSearchRoutePlatform } from '../../src/lib/search/cn-route-platform.mjs';
 import { isPublicCnSearchUrl, toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 import { getCnSearchPathProduct, isExcludedCnProduct } from '../../src/lib/search/cn-product-policy.mjs';
 
@@ -53,12 +55,39 @@ const nonTextPages = new Set([
 ].map(toCnPublicSearchUrl));
 const sitemap = load(await readFile(path.join(htmlRoot, 'sitemap.xml'), 'utf8'), { xmlMode: true });
 const published = new Set(sitemap('loc').map((_, e) => toCnPublicSearchUrl(new URL(sitemap(e).text()).pathname)).get());
+const linkedSdkPages = await findLinkedSdkPages(htmlRoot,
+  routes.filter(route => published.has(route.url)).map(route => ({...route, url: route.buildUrl})),
+  navigationUrls);
+for (const url of linkedSdkPages) navigationUrls.add(url);
 const variantCanonical = new Set(routes.filter(r => r.platform).map(r => r.canonicalPath));
 const pages = new Map();
 for (const record of records) {
   const url = toCnPublicSearchUrl(record.url).split(/[?#]/)[0];
   if (!pages.has(url)) pages.set(url, []);
   pages.get(url).push(record);
+}
+// Reviewed generated declarations that publish only a title. Recheck the
+// rendered body so these entries become mandatory when the docs gain content.
+const reviewedEmptySdkPages = [
+  '/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1common-1-1-common',
+  '/api-reference/rtc-server-sdk/cpp/classagora-1-1-optional',
+  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal',
+  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal-1-1swappable-impl',
+  '/api-reference/rtc-server-sdk/cpp/namespacestd',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1in-place-t',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-assignable',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-constructible',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-assignable',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-constructible',
+  '/api-reference/rtc-server-sdk/java/namespaceio-1-1agora-1-1rtc',
+];
+for (const url of reviewedEmptySdkPages) {
+  const route = routesByUrl.get(url);
+  if (!route || pages.has(url)) continue;
+  const $ = load(await readFile(path.join(htmlRoot, route.buildUrl, 'index.html'), 'utf8'));
+  const body = $('[data-static-docs-body]');
+  if (body.length && !body.text().trim() && !body.find('pre,code,table,img,a[href],audio,video').length)
+    nonTextPages.add(url);
 }
 const exclusions = { notPublished: [], notNavigation: [], canonicalReplacedByVariants: [], excludedProducts: [], eligibleWithoutRecords: [] };
 for (const route of routes) {
@@ -74,7 +103,7 @@ const findings = {
   missingHtml: [], unknownRoutes: [], invalidIndexedAnchors: [], brokenTocTargets: [],
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
   wrongPanelAnchors: [], duplicateIdsAcrossPanels: [], routeVersionMismatch: [],
-  excludedProductRecords: [], nonSearchableRecords: [],
+  excludedProductRecords: [], nonSearchableRecords: [], missingSdkMembers: [],
 };
 let fragments = 0;
 let tocAnchors = 0;
@@ -108,8 +137,8 @@ for (const [url, rows] of pages) {
       (products.length > 0 && products.every(isExcludedCnProduct))) {
       findings.excludedProductRecords.push(record.url);
     }
-    if (route.platform && (record.platform?.length !== 1 || record.platform[0] !== route.platform)) {
-      findings.platformMetadataMismatch.push({ url: record.url, expected: route.platform, actual: record.platform });
+    if (route.platform && (record.platform?.length !== 1 || record.platform[0] !== getCnSearchRoutePlatform(route.canonicalPath, route.platform))) {
+      findings.platformMetadataMismatch.push({ url: record.url, expected: getCnSearchRoutePlatform(route.canonicalPath, route.platform), actual: record.platform });
     }
     if (route.version && record.version !== route.version) findings.routeVersionMismatch.push(record.url);
     const fragment = record.url.includes('#') ? decodeURIComponent(record.url.split('#')[1]) : undefined;
@@ -124,6 +153,25 @@ for (const [url, rows] of pages) {
       }
       if (scopes.includes(route.platform) && scopes.some(p => p !== 'outside-panel' && p !== route.platform)) {
         findings.duplicateIdsAcrossPanels.push(record.url);
+      }
+    }
+  }
+  // Check the rendered destination independently of the Markdown/record generator.
+  if (url.startsWith('/api-reference/')) {
+    const titlesByAnchor = new Map(rows.map(record => [record.url.split('#')[1], record.sectionTitle]));
+    const checkedRows = new Set();
+    for (const anchor of $('[data-static-docs-body] [data-parameter-item] a[id]').toArray()) {
+      if ($(anchor).closest('[hidden][data-platform-panel]').length) continue;
+      const item = $(anchor).closest('[data-parameter-item]');
+      const parent = $(anchor).parent();
+      if (!(parent.is('th[scope="row"], [data-parameter-main]') || parent.is(item))) continue;
+      if (checkedRows.has(item[0])) continue;
+      checkedRows.add(item[0]);
+      const name = parent.find('code').first().text().trim().replace(/\?$/, '');
+      const destinations = parent.children('a[id]').map((_, el) => $(el).attr('id')).get()
+        .filter(id => ids.get(id)?.length === 1);
+      if (name && destinations.length && !destinations.some(id => titlesByAnchor.get(id) === name)) {
+        findings.missingSdkMembers.push({ url: `${url}#${destinations[0]}`, name });
       }
     }
   }
@@ -154,7 +202,7 @@ const report = {
     cnRoutes: routes.length, publishedCnRoutes: routes.filter(r => published.has(r.url)).length,
     canonicalScopes: new Set([...pages.keys()].map(u => routesByUrl.get(u)?.canonicalPath).filter(Boolean)).size,
     platformVariantPages: routes.filter(r => r.platform && pages.has(r.url)).length,
-    checkedPages, fragments, tocAnchors,
+    checkedPages, fragments, tocAnchors, linkedSdkPages: linkedSdkPages.size,
     missingPlatformRecords: records.filter(r => !r.platform?.length).length,
     missingVersionRecords: records.filter(r => !r.version).length,
     exclusions: Object.fromEntries(Object.entries(exclusions).map(([k, v]) => [k, v.length])),
@@ -178,5 +226,5 @@ console.log(`Coverage report: ${values.out}`);
 if (report.counts.uniqueIds !== records.length || [
   'missingHtml', 'unknownRoutes', 'invalidIndexedAnchors', 'genuineMissingToc',
   'platformMetadataMismatch', 'wrongPanelAnchors', 'routeVersionMismatch',
-  'excludedProductRecords', 'nonSearchableRecords',
+  'excludedProductRecords', 'nonSearchableRecords', 'missingSdkMembers',
 ].some(key => findings[key].length) || navigationWithoutRoutes.length || report.coverageExceptions.unexpectedEligibleWithoutRecords.length) process.exitCode = 1;

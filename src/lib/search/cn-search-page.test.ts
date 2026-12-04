@@ -1053,3 +1053,33 @@ it.each([
     expect(body.filter).not.toContain('platform NOT EXISTS');
   },
 );
+
+it('ranks an exactly spelled field before the PascalCase type on the same API results page', async () => {
+  const q = 'qualityAdaptIndication';
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json({
+      hits: [
+        { ...hit, sectionTitle: 'QualityAdaptIndication' },
+        {
+          ...hit,
+          id: 'field',
+          sourceId: 'field',
+          sectionTitle: q,
+          url: hit.url.replace('#token', '#field'),
+        },
+      ],
+      totalHits: 2,
+      totalPages: 1,
+      page: 1,
+    }),
+  );
+  const result = await queryCnSearch(
+    config,
+    parseSearchPageState({ q, type: 'api' }),
+  );
+  expect(
+    result.groups
+      .flatMap((group) => group.sections)
+      .find((section) => section.resultRank === 1)?.sectionTitle,
+  ).toBe(q);
+});

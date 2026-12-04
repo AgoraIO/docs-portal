@@ -185,6 +185,12 @@ export async function generateStaticDocsPayload() {
       platformPages,
       versionByCanonicalPath: versionByPageUrl,
     });
+  for (const route of machineReadableRoutes) {
+    if (route.canonicalPath.startsWith('/zh-CN/api-reference/') &&
+        resolveCnSdkPublication(route.canonicalPath).searchable) {
+      route.searchableSdkPage = true;
+    }
+  }
   await writeStaticDocsRouteManifests({
     directory: path.dirname(routesManifestPath),
     machineReadableRoutes: MACHINE_READABLE_LOCALE === 'en' ? prerenderRoutes : machineReadableRoutes,

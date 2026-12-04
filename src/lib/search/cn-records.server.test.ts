@@ -1274,3 +1274,93 @@ enableAutoReceive 配置。
     expect(records[0]).toMatchObject(expected);
   });
 });
+
+it('exports exact field names and enum values with their public anchors', async () => {
+  const definitions = [
+    [
+      'flutter/enum-qualityadaptindication',
+      'QualityAdaptIndication',
+      'adaptNone',
+    ],
+    [
+      'cpp-all-platforms/class-localvideostats',
+      'LocalVideoStats',
+      'qualityAdaptIndication',
+    ],
+    [
+      'csharp-windows/enum-clientroletype',
+      'CLIENT_ROLE_TYPE',
+      'CLIENT_ROLE_AUDIENCE',
+    ],
+  ];
+  for (const [path, title, name] of definitions) {
+    const url = `/api-reference/rtc/${path}`;
+    const anchor = name.toLowerCase();
+    const rows = await exportPublishedCnRecords({
+      routes: [{ url, canonicalPath: url, markdownPath: `${url}.md` }],
+      pages: [{ url, title, description: '定义说明。' }],
+      readMarkdown: async () =>
+        `# ${title}\n\n## 定义 [#values]\n\n- [One](/one)\n- [Two](/two)`,
+      readRenderedHtml:
+        async () => `<article data-static-docs-body><h2 id="values">定义</h2>
+        <table><tr data-parameter-item><th scope="row"><a id="${anchor}"></a><code>${name}</code></th>
+        <td data-parameter-description>取值说明。</td></tr></table></article>`,
+    });
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        url: `${url}#${anchor}`,
+        sectionTitle: name,
+        headingPath: [title, name],
+        summary: '取值说明。',
+      }),
+    );
+    expect(rows.find((row) => row.url.endsWith('#values'))?.summary).toMatch(
+      /One\s+Two/,
+    );
+    if (title === 'CLIENT_ROLE_TYPE') {
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          url,
+          sectionTitle: title,
+          platform: ['csharp', 'windows'],
+        }),
+      );
+    }
+  }
+});
+
+it('uses a unique parameter alias and keeps ambiguous names on their enclosing section', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [route],
+    pages: [page],
+    readMarkdown: async () =>
+      '# RTC API\n\n## Options [#options]\n\nSee options.',
+    readRenderedHtml:
+      async () => `<article data-static-docs-body><h2 id="options">Options</h2>
+      <table><tr data-parameter-item><th scope="row"><a id="options"></a><a id="safe-alias"></a><code>sampleRate</code></th></tr>
+      <tr data-parameter-item><th scope="row"><a id="options"></a><code>sampleType</code></th></tr></table></article>`,
+  });
+  expect(records.find((r) => r.url.endsWith('#safe-alias'))?.sectionTitle).toBe(
+    'sampleRate',
+  );
+  expect(records.find((r) => r.url.endsWith('#options'))).toMatchObject({
+    sectionTitle: 'Options',
+    content: expect.stringContaining('sampleType'),
+  });
+});
+
+it('indexes a visible SDK definition when the body contains only legacy anchors', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [{ ...route, searchableSdkPage: true }],
+    pages: [{ ...page, description: '音乐资源列表的详细信息。' }],
+    readMarkdown: async () => '# MusicCollection\n\n<a id="prototype"></a>',
+    readRenderedHtml: async () =>
+      '<article><p>音乐资源列表的详细信息。</p><div data-static-docs-body><a id="prototype"></a></div></article>',
+  });
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      sectionTitle: page.title,
+      content: '音乐资源列表的详细信息。',
+    }),
+  );
+});
