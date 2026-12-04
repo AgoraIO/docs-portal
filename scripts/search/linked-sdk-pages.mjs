@@ -28,8 +28,6 @@ export async function findLinkedSdkPages(htmlRoot, routes, navigationUrls) {
   const discovered = new Set();
   for (const url of queue) {
     const route = candidates.get(url);
-    const scope = url.match(/^\/api-reference\/[^/]+\/[^/]+/)?.[0];
-    if (!scope) continue;
     const file = path.resolve(htmlRoot, `.${route.url}/index.html`);
     if (!file.startsWith(path.resolve(htmlRoot) + path.sep))
       throw new Error('Invalid published HTML path');
@@ -42,12 +40,14 @@ export async function findLinkedSdkPages(htmlRoot, routes, navigationUrls) {
       const target = URL.parse(href, `https://docs.shengwang.cn${url}`);
       if (target?.origin !== 'https://docs.shengwang.cn') continue;
       const pathname = toCnPublicSearchUrl(target.pathname).replace(/\/$/, '');
-      if (!pathname.startsWith(`${scope}/`)) continue;
       const linked = candidates.get(pathname);
       if (!linked || queue.has(pathname)) continue;
-      const canonical = toCnPublicSearchUrl(linked.canonicalPath);
-      discovered.add(canonical);
-      for (const variant of byCanonical.get(canonical)) queue.add(variant);
+      // A concrete platform link only admits that route. A shared page exposes
+      // its published variants through the platform switcher.
+      for (const dest of byCanonical.get(pathname) ?? [pathname]) {
+        queue.add(dest);
+        discovered.add(dest);
+      }
     }
   }
   return discovered;

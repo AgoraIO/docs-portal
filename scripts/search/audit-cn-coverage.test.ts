@@ -341,3 +341,71 @@ async function auditProductFixture(
   );
   return { result, report: JSON.parse(await readFile(reportPath, 'utf8')) };
 }
+
+it('detects a linked SDK page missing from the index and an omitted enum value', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'sdk-search-audit-'));
+  temporaryDirectories.push(root);
+  const chapter = '/api-reference/rtc/flutter/types';
+  const detail = '/api-reference/rtc/flutter/quality';
+  const routes = [chapter, detail].map((url) => ({
+    url,
+    canonicalPath: url,
+    searchableSdkPage: true,
+  }));
+  await mkdir(path.join(root, '__static/docs-search'), { recursive: true });
+  await writeFile(
+    path.join(root, '__static/docs-routes.json'),
+    JSON.stringify(routes),
+  );
+  await writeFile(
+    path.join(root, '__static/docs-search/zh-CN.json'),
+    JSON.stringify([{ url: chapter }]),
+  );
+  await writeFile(
+    path.join(root, 'sitemap.xml'),
+    `<urlset>${routes.map((r) => `<url><loc>https://docs.example${r.url}</loc></url>`).join('')}</urlset>`,
+  );
+  await Promise.all(
+    routes.map((r) => mkdir(path.join(root, r.url), { recursive: true })),
+  );
+  await writeFile(
+    path.join(root, chapter, 'index.html'),
+    `<article data-static-docs-body><a href="${detail}">Quality</a></article>`,
+  );
+  await writeFile(
+    path.join(root, detail, 'index.html'),
+    '<article data-static-docs-body><table><tr data-parameter-item><th scope="row"><a id="adaptnone"></a><code>adaptNone</code></th></tr></table></article>',
+  );
+  for (const includeDetail of [false, true]) {
+    await writeFile(
+      path.join(root, 'records.json'),
+      JSON.stringify(
+        routes
+          .slice(0, includeDetail ? 2 : 1)
+          .map((r) => ({ id: r.url, url: r.url, locale: 'zh-CN' })),
+      ),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/search/audit-cn-coverage.mjs',
+        `--html=${root}`,
+        `--records=${root}/records.json`,
+        `--out=${root}/report.json`,
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(result.status, result.stderr).toBe(1);
+    const report = JSON.parse(
+      await readFile(path.join(root, 'report.json'), 'utf8'),
+    );
+    if (includeDetail)
+      expect(report.findings.missingSdkMembers).toEqual([
+        { url: `${detail}#adaptnone`, name: 'adaptNone' },
+      ]);
+    else
+      expect(
+        report.coverageExceptions.unexpectedEligibleWithoutRecords,
+      ).toEqual([detail]);
+  }
+});
