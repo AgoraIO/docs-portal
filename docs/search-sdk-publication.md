@@ -16,10 +16,27 @@
 
 搜索产品别名、排除名单及路由归属共用 `src/lib/search/cn-product-policy.mjs`。导出器按这份规则过滤，覆盖审计将明确排除的无记录页面列在 `exclusions.excludedProducts` 中；其他应收录页面缺记录仍阻止发布。排除产品反而混入索引时，`findings.excludedProductRecords` 也阻止验收。此规则保留既有 Danmaku 搜索排除，不表示该产品已经下线。
 
+## 平台筛选标注
+
+搜索平台由发布目录的 `meta.json` 标注，代码中没有按路径写死的平台表。
+
+- `navScope.searchPlatforms`：该 SDK 参考目录下所有页面的搜索平台，例如 RTC C# Windows 为 `["csharp", "windows"]`，RTM C++ 客户端为 `["client-cpp"]`。历史版本子目录继承同一标注。
+- `navScope.versionOverrides[].searchPlatforms`：嵌套 SDK 的搜索平台，例如 React SDK 目录为 `["react"]`，其中的 Web SDK 为 `["web"]`。
+- `navScope.searchPlatformOverrides`：单个页面的搜索平台，`path` 是相对该目录的页面路径，只对这一页生效，不影响同目录其他页面和历史版本子目录。目前只有一条：RTC C++（全平台）目录标注 `["cpp-all-platforms"]`，其中 `video/video-prenpro/watermark` 一页标注 `["cpp-all-platforms", "windows"]`。这条单页规则来自 #1560，原先写在 `cn-records.server.ts` 里，依据是该页承接了旧站 Windows API 的水印接口和重载（来源：https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark）。C++ 目录其余页面的旧站来源路径同样含 `/windows/`，但这不是把它们标为 Windows 的依据，不要据此扩大标注。
+- `navScope.searchPlatformAliases`：指南的平台路由名与搜索平台不同时的对应关系。RTM 指南目录标注 `{"cpp": "client-cpp"}`，因为 RTM 在 `/cpp` 路由发布客户端 C++ 指南，而搜索中的 `cpp` 表示服务端 C++。
+
+没有标注的目录沿用 API 入口目录和平台路由得出的平台。最深的已标注目录优先。客户端与服务端 C++ 不根据目录名推断，新增此类 SDK 时必须写明标注。标注值必须是搜索提供的平台，`cn-search-platform-scopes.test.ts` 会检查。
+
+`search:export:cn` 和覆盖审计在运行时直接读取这些 `meta.json`（`src/lib/search/cn-route-platform.mjs`），路由清单格式不变。修改标注后需要重新导出并准备中文索引。全球站的构建不读取这些标注。
+
 ## 搜索交互约定
 
 - 快捷与完整搜索共用发布目录中的平台候选；关键词或当前筛选不应移除用户下一步要选择的平台。目录读取失败时保留平台注册表作为可操作的回退，不将失败标为零命中。
-- SDK 结果复用 API 入口的维护名称，React 配套 Web SDK 与独立 Web SDK 保持区分。实际版本仅用于后台发布校验，搜索界面不展示版本标签。
+- SDK 结果的名称来自 API 入口目录（`src/lib/api-reference-cards-data.zh-cn.json`）。同一产品有多个 SDK 系列时，指南结果显示该目录中的系列名称，例如 Fastboard SDK 与 Whiteboard SDK。
+- `versionOverrides` 声明的嵌套 SDK 显示为“父 SDK 配套 子目录标题”，子目录标题取自该目录的 `meta.json`。中文站构建时 `vite.config.ts` 调用 `readCnSdkNestedPublications()` 读取这些 `meta.json` 并把嵌套 SDK 清单注入前端和服务端产物，仓库中没有需要手工维护的清单；新增 `versionOverrides` 后重新构建即可生效，缺少子目录标题会使构建失败。
+- SDK API 结果在 SDK 名称后显示适用的 SDK 版本，例如“Android SDK 4.7.0”。版本只取自索引记录的 `version` 字段，该字段来自上文的 `navScope` 发布配置。没有声明真实数字版本的记录不显示版本，界面不猜测版本。指南、发版说明、FAQ 和 RESTful API 结果不显示这个版本，因为发版说明的章节版本与 SDK 的发布版本不是同一概念。
+- API 入口目录没有登记、但记录带有发布版本的 SDK，用命中的 SDK 系列和平台名称命名，例如“Swift SDK 2.3.1”。没有发布版本的记录只显示平台，不显示 SDK 名称和版本。
+- 搜索不提供版本选择器，旧链接的 `version` 参数也不产生过滤。搜索只收录当前发布版本，所以显示的版本就是当前发布版本。
 - 不自动把正在阅读的产品、平台变成硬过滤。产品菜单按旧站的产品／解决方案清单去重，不包含导航分组或描述；文档与 API 的旧产品 ID 通过兼容别名合并过滤。REST 平台两种写法归为一个“服务端”选项。
 - 数字、负错误码与 JSON 字面量形式的关键词在原始 URL 中仍按搜索文本读取，兼容路由生成的带引号字符串链接。公开搜索忽略旧链接的版本条件，不提供版本切换或“当前发布文档”提示；最新 API 收录仍由发布配置控制。
 - 中文快捷搜索的输入状态下 Enter 进入完整搜索；主动用方向键选择结果后 Enter 打开对应章节。输入法组词期间的候选按键不触发导航。

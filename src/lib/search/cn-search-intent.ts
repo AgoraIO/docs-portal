@@ -1,6 +1,10 @@
 import { platformRegistry } from '../platforms/registry';
 import { normalizeCnApiSymbol } from './cn-api-symbol';
-import { getCnSearchProductGroups } from './cn-product-labels';
+import { diagnosticQuery, matchesDiagnosticTitle } from './cn-diagnostic-codes';
+import {
+  getCnSearchProductGroups,
+  getCnSearchProductNames,
+} from './cn-product-labels';
 import { type CnSearchFamily, cnSearchFamilies } from './cn-search-family';
 import { normalizeCnSearchPlatform } from './cn-search-platforms';
 import {
@@ -39,13 +43,95 @@ const platformPhrases = Object.entries(platformRegistry)
   )
   .sort((a, b) => b.pattern.source.length - a.pattern.source.length);
 
-// Resolve bare domain terms only. Explicit qualifiers retain their meaning
-// (e.g. "bps 混淆" or "云录制常见问题"). The UI keeps the original input.
-const bareTopicQueries = new Map([
-  ['混淆', '代码混淆'],
-  ['云录制', '云端录制'],
-  ['令牌', 'Token'],
-]);
+/**
+ * Maintained Chinese vocabulary: a term of the documents and the other
+ * wordings customers use for it. No code names an entry. For every entry:
+ * - A complete query that equals an alias is searched as `term`. Explicit
+ *   qualifiers retain their meaning ("bps 混淆", "云录制常见问题"). The UI
+ *   keeps the original input.
+ * - Without `evidence`, the engine also receives the synonym alias → term for
+ *   queries with other words.
+ * - With `evidence`, the alias has another ordinary meaning in the documents.
+ *   The index labels the sections whose text matches the evidence with `term`,
+ *   and a query for the term searches the alias inside the labeled sections.
+ * `source` says where the wording is attested.
+ */
+export type CnVocabularyEntry = {
+  term: string;
+  aliases: string[];
+  evidence?: RegExp[];
+  source: string;
+};
+export const cnVocabulary: CnVocabularyEntry[] = [
+  {
+    term: '代码混淆',
+    aliases: ['混淆'],
+    // The object that is obfuscated, or the tool the documents name.
+    // Sentences such as "bps 不要和 kbps 混淆" match neither.
+    evidence: [
+      /(?:代码|字段|属性名|类名|变量名|方法名|标识符)(?:被|的)?混淆/,
+      /\b(?:R8|ProGuard|uglify(?:-js)?)\b[^\n。]{0,80}混淆|混淆[^\n。]{0,80}\b(?:R8|ProGuard|uglify(?:-js)?)\b/i,
+    ],
+    source:
+      'Section titles "防止代码混淆" in the Android integration guides; R8/ProGuard in the RTC Android release notes; uglify-js in the Whiteboard Web release notes.',
+  },
+  {
+    term: '云端录制',
+    aliases: ['云录制'],
+    // The synonym alone is not sufficient for the complete query: the engine
+    // splits 云录制 into 云 + 录制, which also matches 云容器部署录制.
+    source:
+      'Synonym list of the legacy site (data/search.ts), see docs/agents/reports/2026-10-09-legacy-search-strategy-research.md.',
+  },
+  {
+    term: 'Token',
+    aliases: ['令牌'],
+    source: 'The documents call a Token 令牌, for example "动态令牌".',
+  },
+];
+
+/** The term that a complete query names, or the query itself. */
+function resolveCnVocabularyTerm(query: string) {
+  return (
+    cnVocabulary.find(({ aliases }) => aliases.includes(query))?.term ?? query
+  );
+}
+
+/** Engine synonyms for the aliases that have one meaning in the documents. */
+export function getCnVocabularySynonyms() {
+  return Object.fromEntries(
+    cnVocabulary
+      .filter(({ evidence }) => !evidence)
+      .flatMap(({ term, aliases }) => aliases.map((alias) => [alias, [term]])),
+  ) as Record<string, string[]>;
+}
+
+/** Aliases that need evidence. The engine must keep each one as a whole word. */
+export function getCnVocabularyAmbiguousWords() {
+  return cnVocabulary
+    .filter(({ evidence }) => evidence)
+    .flatMap(({ aliases }) => aliases);
+}
+
+/** Index side: the terms whose evidence this section text contains. */
+export function getCnVocabularyLabels(text: string) {
+  return cnVocabulary
+    .filter(({ evidence }) => evidence?.some((pattern) => pattern.test(text)))
+    .map(({ term }) => term);
+}
+
+/** Query side: restrict a query for an evidence-backed term to its sections. */
+export function getCnVocabularyRestriction(query: string) {
+  const entry = cnVocabulary.find(
+    ({ term, evidence }) => evidence && term === query,
+  );
+  return entry && { label: entry.term, word: entry.aliases[0] };
+}
+
+// Names customers use for a first-use tutorial. The first name is the query
+// sent to the engine; the index gives every name to maintained tutorials.
+export const cnQuickStartNames = ['快速开始', '快速入门', '接入教程'];
+
 function normalizeTopicQuery(query: string): string {
   // Remove question grammar, never arbitrary query words. Quoted searches keep
   // their literal meaning; negation, versions and unknown qualifiers survive.
@@ -97,39 +183,24 @@ function normalizeTopicQuery(query: string): string {
   // A trailing “怎么办” alone is not enough evidence to reinterpret an
   // unrecognized description. Retain it rather than creating incidental hits.
   if (question && !start.test(query.trim())) return query;
-  return bareTopicQueries.get(core) ?? core;
-}
-
-function normalizeConfigurationTask(query: string, product?: string) {
-  // Resolution/frame rate/bitrate are video encoder settings in RTC. Recording
-  // and screen-share qualifiers must not be rewritten into the RTC task.
-  return (!product || product === 'rtc') &&
-    /^(?:设置|配置|调整)视频(?:分辨率|帧率|码率)$/.test(query)
-    ? '设置视频编码属性'
-    : query;
+  return resolveCnVocabularyTerm(core);
 }
 
 // Only consume a product prefix when the remainder is a known task. A query
 // comparing products, or an explicit conflicting filter, retains every word.
 export function resolveCnSearchTask(query: string, selectedProduct?: string) {
-  const productNames = getCnSearchProductGroups()
-    .flatMap(({ options }) =>
-      options.flatMap(({ value, label }) => [
-        { product: value, name: label },
-        ...(['rtc', 'rtm'].includes(value)
-          ? [{ product: value, name: value }]
-          : []),
-        ...(value === 'conversational-ai'
-          ? [{ product: value, name: '对话式 AI' }]
-          : []),
-      ]),
-    )
-    .sort((a, b) => b.name.length - a.name.length);
-  const quickStart = /^(?:快速开始|快速入门|接入教程)$/;
+  const productNames = getCnSearchProductNames().sort(
+    (a, b) => b.name.length - a.name.length,
+  );
+  const quickStart = new RegExp(`^(?:${cnQuickStartNames.join('|')})$`);
   const action = /^(?:登录|登录服务|发送消息|发布消息|收发消息)$/;
   const standalone = query.trim();
   if (quickStart.test(standalone))
-    return { query: '快速开始', product: selectedProduct, quickStart: true };
+    return {
+      query: cnQuickStartNames[0],
+      product: selectedProduct,
+      quickStart: true,
+    };
   for (const { product, name } of productNames) {
     const prefix = standalone.toLowerCase().startsWith(name.toLowerCase());
     const suffix = standalone.toLowerCase().endsWith(name.toLowerCase());
@@ -140,7 +211,7 @@ export function resolveCnSearchTask(query: string, selectedProduct?: string) {
       : standalone.slice(0, -name.length).trim();
     const rest = normalizeTopicQuery(remainder);
     if (quickStart.test(rest))
-      return { query: '快速开始', product, quickStart: true };
+      return { query: cnQuickStartNames[0], product, quickStart: true };
     if (action.test(rest))
       return {
         query: /登录/.test(rest) ? '登录' : '发送消息',
@@ -149,13 +220,13 @@ export function resolveCnSearchTask(query: string, selectedProduct?: string) {
       };
     if (prefix && rest !== remainder && !/对比|区别|相比/.test(rest))
       return {
-        query: normalizeConfigurationTask(rest, product),
+        query: rest,
         product,
         quickStart: false,
       };
   }
   return {
-    query: normalizeConfigurationTask(query, selectedProduct),
+    query,
     product: selectedProduct,
     quickStart: false,
   };
@@ -196,34 +267,23 @@ export function getCnSearchFamilyOrder(
   matches: ReadonlyArray<{
     family: CnSearchFamily;
     title: string;
+    url?: string;
     languageEntryTerms?: string[];
     languageEntryRank?: number;
   }>,
   platform?: string,
 ): readonly CnSearchFamily[] {
   const resolved = resolveCnSearchQuery(query, platform).query;
-  const compact = resolved.replace(/\s+/g, '').toLowerCase();
-  const reportedStatus = /(?:错误|失败|返回|异常|状态码).*\d{3}\b/.test(
-    resolved,
+  const diagnostic = diagnosticQuery(resolved);
+  const faqEvidence = matches.some(
+    ({ family, title }) =>
+      family === 'faq' &&
+      (diagnostic
+        ? matchesDiagnosticTitle(title, diagnostic)
+        : /[\p{Script=Han}]/u.test(resolved) &&
+          normalizeTopicQuery(title) === resolved),
   );
-  if (
-    matches.some(
-      ({ family, title }) =>
-        family === 'faq' &&
-        ((/^\d+$/.test(resolved) &&
-          title.match(/^\s*(\d+)\s*[:：]/)?.[1] === resolved) ||
-          (reportedStatus &&
-            title.replace(/\s+/g, '').toLowerCase().includes(compact))),
-    )
-  )
-    return ['faq', 'docs', 'api'];
-  if (
-    /^(?:无声|听不到(?:对方)?声音|黑屏|视频卡顿|音频卡顿|ERR_INVALID_TOKEN|Token\s*错误)$/i.test(
-      resolved,
-    ) &&
-    matches.some(({ family }) => family === 'faq')
-  )
-    return ['faq', 'docs', 'api'];
+  if (faqEvidence) return ['faq', 'docs', 'api'];
   const language = getCnSearchNavigationLanguage(query);
   if (language) {
     const rank = (family: CnSearchFamily) =>
@@ -258,12 +318,10 @@ export function getCnSearchFamilyOrder(
     !productTerm &&
     // A maintained topic such as Token remains guide discovery even when an
     // API happens to have a property with that name.
-    ![...bareTopicQueries.values()].some(
-      (topic) => topic.toLowerCase() === identifier,
-    ) &&
+    !cnVocabulary.some(({ term }) => term.toLowerCase() === identifier) &&
     matches.some(
-      ({ family, title }) =>
-        family === 'api' && normalizeCnApiSymbol(title) === identifier,
+      ({ family, title, url }) =>
+        family === 'api' && normalizeCnApiSymbol(title, url) === identifier,
     )
   )
     return ['api', 'docs', 'faq'];

@@ -63,6 +63,7 @@ export function buildPublishedCnSearchSettings() {
       'guideHeading',
       'guideUsageSymbols',
       'guideExampleSymbols',
+      'diagnosticTitleCodes',
       'sectionTitle',
       'nameSplit',
       'groupNameSplit',
@@ -97,6 +98,8 @@ export function buildPublishedCnSearchSettings() {
     ],
     filterableAttributes: [
       'taskKinds',
+      'signedCodes',
+      'releaseVersions',
       'canonicalUrl',
       'languageEntryTerms',
       'aliases',

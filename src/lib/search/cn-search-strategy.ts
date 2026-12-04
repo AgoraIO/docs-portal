@@ -1,4 +1,5 @@
 import { normalizeCnApiSymbol } from './cn-api-symbol';
+import { signedDefinitions, titleCodes } from './cn-diagnostic-codes';
 import { getCnProductLabel } from './cn-product-labels';
 import {
   getCnSearchPathProduct,
@@ -6,13 +7,21 @@ import {
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
+import { getCnReleaseHeadingVersion } from './cn-release-version';
 import { getCnSearchFamily } from './cn-search-family';
+import {
+  cnQuickStartNames,
+  getCnVocabularyAmbiguousWords,
+  getCnVocabularyLabels,
+  getCnVocabularySynonyms,
+} from './cn-search-intent';
 import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import { getCnSearchLanguageTerms } from './cn-search-terms';
 import { toCnPublicSearchUrl } from './cn-search-urls.mjs';
 import type { SearchSection } from './kb-record';
 
-// 参考旧中文站的顺序，ID 使用本项目规范；未定义的产品/平台排在末尾。
+// 参考旧中文站的顺序，ID 使用本项目规范（cn-product-policy 归一后的 ID）；
+// 未定义的产品/平台排在末尾。
 const productOrder = [
   'rtc',
   'rtm',
@@ -37,7 +46,7 @@ const productOrder = [
   'smart-camera',
   'teleoperation',
   'rtc-server-sdk',
-  'online-art-teaching',
+  'art-class',
   'one-to-one-classroom',
   'small-classroom',
   'breakout-classroom',
@@ -65,12 +74,6 @@ const platformOrder = [
   'device-c',
   'restful',
 ];
-const productAliases: Record<string, string> = {
-  'agora-analytics': 'analytics',
-  'usage-analytics': 'analytics',
-  'ppt-conversion-service': 'ppt-transcoding',
-  'art-class': 'online-art-teaching',
-};
 const platformAliases: Record<string, string> = {
   [cnRtcCppPlatform]: 'cpp',
   [cnClientCppPlatform]: 'cpp',
@@ -82,7 +85,6 @@ const platformAliases: Record<string, string> = {
 export const cnSearchSynonyms: Record<string, string[]> = {
   simulcast: ['双流模式'],
   发布消息: ['发送消息'],
-  云录制: ['云端录制'],
   云端合流: ['云端转码'],
   云端合图: ['云端转码'],
   画中画: ['人像画中画', '合图'],
@@ -91,10 +93,11 @@ export const cnSearchSynonyms: Record<string, string[]> = {
   产品概述: ['概览'],
   产品概览: ['概览'],
   开启: ['开始', '开通', '启用'],
+  ...getCnVocabularySynonyms(),
 };
 export const cnTechnicalWords = [
   'simulcast',
-  '混淆',
+  ...getCnVocabularyAmbiguousWords(),
   '日志',
   '静音',
   '水印',
@@ -118,14 +121,10 @@ export const cnTechnicalWords = [
   '开通',
 ];
 
-// RTM is a product query whose prefix also names the unrelated RTMP protocol.
-// Other acronyms keep prefix discovery (e.g. RTC can find RtcConnection).
-export const cnExactProductAcronyms = ['rtm'];
-
 function sequence(
   value: string | undefined,
   order: string[],
-  aliases: Record<string, string>,
+  aliases: Record<string, string> = {},
 ) {
   const index = value ? order.indexOf(aliases[value] ?? value) : -1;
   return index < 0 ? 1000 : index + 1;
@@ -179,7 +178,7 @@ export function buildCnSearchDocuments(records: SearchSection[]) {
         'api'
       )
         return [];
-      const symbol = normalizeCnApiSymbol(record.sectionTitle);
+      const symbol = normalizeCnApiSymbol(record.sectionTitle, record.url);
       return symbol ? [symbol] : [];
     }),
   );
@@ -223,34 +222,32 @@ export function buildCnSearchDocument(
   const entryAliases = Object.entries(cnSearchSynonyms)
     .filter(([, titles]) => titles.includes(entryTitle))
     .map(([alias]) => alias);
-  // Keep displayed release labels while also accepting numeric versions:
-  // Meilisearch tokenizes a leading "v" together with the major number.
-  const versionAliases = record.headingPath
-    .map((heading) => heading.replace(/\bv(?=\d+\.\d)/gi, ''))
-    .filter((heading, index) => heading !== record.headingPath[index]);
-  // Code obfuscation can be described without the contiguous phrase 代码混淆.
-  // Require local technical evidence, rather than a page URL or an incidental
-  // mention of code elsewhere in a chapter about confusing tokens/units.
-  const obfuscationContext = `${record.sectionTitle}\n${record.content}`;
-  const codeObfuscation =
-    /(?:代码|字段|属性名|类名|变量名|方法名|标识符)(?:被|的)?混淆/.test(
-      obfuscationContext,
-    ) ||
-    /\b(?:R8|ProGuard|uglify(?:-js)?)\b[^\n。]{0,80}混淆|混淆[^\n。]{0,80}\b(?:R8|ProGuard|uglify(?:-js)?)\b/i.test(
-      obfuscationContext,
-    );
+  // The engine reads "v4" as one word, so a release is also indexed without
+  // the prefix. The canonical spelling covers every enclosing release label;
+  // releaseVersions names only the release that this section's own heading
+  // publishes. The displayed heading keeps its source spelling.
+  const releaseVersion = getCnReleaseHeadingVersion(record);
+  const versionAliases = [
+    ...new Set([
+      ...record.headingPath.flatMap(
+        (_, index) =>
+          getCnReleaseHeadingVersion({
+            ...record,
+            headingPath: record.headingPath.slice(0, index + 1),
+          }) ?? [],
+      ),
+      ...record.headingPath
+        .map((heading) => heading.replace(/\bv(?=\d+\.\d)/gi, ''))
+        .filter((heading, index) => heading !== record.headingPath[index]),
+    ]),
+  ];
   const aliases = [
     ...(record.aliases ?? []),
     ...versionAliases,
-    ...Array.from(
-      record.content.matchAll(
-        /(?:^|[（(\n])[ \t]*(-\d+)[ \t]*(?:[）)][ \t]*)?[:：]/gm,
-      ),
-      ([, code]) => `signed-code:${code}`,
-    ),
-
-    ...(codeObfuscation ? ['代码混淆'] : []),
-    ...(quickStart && pageEntry ? ['快速开始', '快速入门', '接入教程'] : []),
+    // A vocabulary term can be described without its contiguous wording.
+    // The label requires evidence in this section, not a page URL.
+    ...getCnVocabularyLabels(`${record.sectionTitle}\n${record.content}`),
+    ...(quickStart && pageEntry ? cnQuickStartNames : []),
     ...(record.sectionTitle.includes('收发消息') ? ['发送消息'] : []),
   ];
   const guideHeading =
@@ -304,8 +301,20 @@ export function buildCnSearchDocument(
     languageEntryRank < 1000
       ? getCnSearchLanguageTerms(record.sectionTitle, record.platform)
       : [];
+  const signedCodes = record.content.includes('-')
+    ? [
+        ...new Set(
+          Array.from(signedDefinitions(record.content), ({ token }) => token),
+        ),
+      ]
+    : [];
   return {
     ...record,
+    ...(signedCodes.length ? { signedCodes } : {}),
+    ...(releaseVersion ? { releaseVersions: [releaseVersion] } : {}),
+    ...(family === 'faq'
+      ? { diagnosticTitleCodes: titleCodes(record.sectionTitle) }
+      : {}),
     taskKinds: [
       ...(quickStart && pageEntry ? ['quick-start'] : []),
       ...(record.platform?.length &&
@@ -337,8 +346,10 @@ export function buildCnSearchDocument(
       ? {
           entryTitle: [
             ...entryAliases,
-            ...(quickStart ? ['快速开始'] : []),
+            ...(quickStart ? [cnQuickStartNames[0]] : []),
             entryTitle,
+            // Authored alternate titles of a guide page rank like its title.
+            ...(family === 'docs' ? (record.searchAliases ?? []) : []),
           ],
         }
       : {}),
@@ -374,9 +385,7 @@ export function buildCnSearchDocument(
       : {}),
     productSeq: Math.min(
       1000,
-      ...products.map((product) =>
-        sequence(product, productOrder, productAliases),
-      ),
+      ...products.map((product) => sequence(product, productOrder)),
     ),
     platformSeq: Math.min(
       1000,

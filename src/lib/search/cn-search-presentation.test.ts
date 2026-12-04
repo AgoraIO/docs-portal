@@ -149,36 +149,43 @@ describe('CN search result ranking across views', () => {
     expect(filtered.otherSections).toEqual([]);
   });
 
-  it('groups generic child hits by their published method and overload', async () => {
-    const url = '/api-reference/rtc/windows/video';
-    const hits = ['one', 'two', 'three', 'four'].map((id, i) => ({
-      ...section(url + '#' + id),
-      sectionTitle: i % 2 ? '返回值' : '参数',
-      headingPath: [
-        'Video',
-        i < 2 ? 'setVideo [1/2]' : 'setVideo [2/2]',
-        i % 2 ? '返回值' : '参数',
-      ],
-    }));
-    engine(hits);
-    const data = await queryCnSearch(
-      config,
-      parseSearchPageState({ q: 'video', type: 'api' }),
-    );
-    const entries = getCnSearchResultEntries(data.groups, 'video');
-    expect(
-      entries.map(({ hit, otherSections }) => [
-        hit.url,
-        ...otherSections.map((x) => x.url),
-      ]),
-    ).toEqual([
-      [url + '#one', url + '#two'],
-      [url + '#three', url + '#four'],
-    ]);
-    expect(entries[0].hit.highlights.sectionTitle[0].text).toContain(
-      'setVideo [1/2]',
-    );
-  });
+  it.each([
+    ['参数', '返回值'],
+    ['所属接口类', '触发时机'],
+    ['嵌套说明', '任意新增标题'],
+  ])(
+    'groups %s and %s by the published method and overload',
+    async (first, second) => {
+      const url = '/api-reference/rtc/windows/video';
+      const hits = ['one', 'two', 'three', 'four'].map((id, i) => ({
+        ...section(url + '#' + id),
+        sectionTitle: i % 2 ? second : first,
+        headingPath: [
+          'Video',
+          i < 2 ? 'setVideo [1/2]' : 'setVideo [2/2]',
+          i % 2 ? second : first,
+        ],
+      }));
+      engine(hits);
+      const data = await queryCnSearch(
+        config,
+        parseSearchPageState({ q: 'video', type: 'api' }),
+      );
+      const entries = getCnSearchResultEntries(data.groups, 'video');
+      expect(
+        entries.map(({ hit, otherSections }) => [
+          hit.url,
+          ...otherSections.map((x) => x.url),
+        ]),
+      ).toEqual([
+        [url + '#one', url + '#two'],
+        [url + '#three', url + '#four'],
+      ]);
+      expect(entries[0].hit.highlights.sectionTitle[0].text).toContain(
+        'setVideo [1/2]',
+      );
+    },
+  );
   it('keeps distinct anchors for named parameters shared by several methods', async () => {
     const page = '/api-reference/rtc/csharp-windows/video/screencapture';
     const urls = ['captureparams', 'captureparams-1'].map(

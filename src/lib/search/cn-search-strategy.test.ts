@@ -23,7 +23,8 @@ describe('CN guide heading relevance', () => {
       content:
         '返回值\n-12：请求被拒绝。\nERR_BUSY（-7）：资源忙。\n12：成功。\n-1.2：温度。\n3-5：范围。',
     });
-    expect(doc.aliases).toEqual(['signed-code:-12', 'signed-code:-7']);
+    expect(doc.signedCodes).toEqual(['-12', '-7']);
+    expect(doc.aliases).toBeUndefined();
   });
   it('indexes real API mentions in usage and examples above reference lists, independent of the method name', () => {
     const symbols = new Set([
@@ -122,6 +123,48 @@ describe('CN guide heading relevance', () => {
       ).toContain('quick-start');
     },
   );
+  it('orders products by canonical IDs, including legacy aliases of the same product', () => {
+    const seq = (products: string[]) =>
+      buildCnSearchDocument({ ...section, product: products[0], products })
+        .productSeq;
+    expect(seq(['rtc'])).toBe(1);
+    expect(seq(['analytics'])).toBe(10);
+    expect(seq(['agora-analytics'])).toBe(10);
+    expect(seq(['art-class'])).toBe(24);
+    expect(seq(['online-art-teaching'])).toBe(24);
+    expect(seq(['unknown-product'])).toBe(1000);
+  });
+  it('indexes authored alternate titles as titles of the guide page entry', () => {
+    const page = {
+      ...section,
+      url: '/realtime-media/cloud-recording/build/playback',
+      product: 'cloud-recording',
+      pageTitle: '同步回放',
+      sectionTitle: '同步回放',
+      headingPath: ['同步回放'],
+      searchAliases: ['回看录像'],
+    };
+    expect(buildCnSearchDocument(page).entryTitle).toEqual([
+      '同步回放',
+      '回看录像',
+    ]);
+    expect(buildCnSearchDocument(page).aliases).toBeUndefined();
+    // A section, an API page and a FAQ never take page titles from this field.
+    expect(
+      buildCnSearchDocument({
+        ...page,
+        url: `${page.url}#steps`,
+        sectionTitle: '实现步骤',
+      }),
+    ).not.toHaveProperty('entryTitle');
+    for (const url of [
+      '/api-reference/rtc/android/video',
+      '/reference/faq/quality/playback',
+    ])
+      expect(buildCnSearchDocument({ ...page, url }).entryTitle).toEqual([
+        '同步回放',
+      ]);
+  });
   it('indexes a maintained get-started tutorial as a quick start, without promoting setup or demos', () => {
     const tutorial = {
       ...section,

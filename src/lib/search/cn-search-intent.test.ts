@@ -100,16 +100,24 @@ describe('Chinese search query intent', () => {
       });
     },
   );
-  it.each(['听不到声音', '黑屏', '视频卡顿', 'ERR_INVALID_TOKEN'])(
-    'surfaces an available troubleshooting FAQ for %s',
-    (q) => {
-      expect(
-        getCnSearchFamilyOrder(q, [
-          { family: 'faq', title: '如何排查问题？' },
-        ])[0],
-      ).toBe('faq');
-    },
-  );
+  it.each([
+    ['听不到声音', '如何处理无声问题？'],
+    ['黑屏', '如何处理黑屏问题？'],
+    ['视频卡顿', '如何排查视频卡顿问题？'],
+    ['ERR_INVALID_TOKEN', '出现 ERR_INVALID_TOKEN 怎么办？'],
+    ['ERR_NEW_STATUS', '处理 ERR_NEW_STATUS'],
+    ['错误码 109', '109：Token 已过期'],
+    ['query 返回 404', '为什么调用 query 会返回 404？'],
+  ])('promotes the FAQ that identifies %s', (q, title) => {
+    expect(getCnSearchFamilyOrder(q, [{ family: 'faq', title }])[0]).toBe(
+      'faq',
+    );
+    expect(
+      getCnSearchFamilyOrder(q, [
+        { family: 'faq', title: '如何排查问题？' },
+      ])[0],
+    ).toBe('docs');
+  });
   it.each([
     ['混淆', '代码混淆', undefined],
     [' 混淆 ', '代码混淆', undefined],
@@ -314,8 +322,9 @@ describe('product-qualified tasks', () => {
     ['实时消息如何发送消息？', undefined, 'rtm', '发送消息'],
     ['怎么登录 RTM', undefined, 'rtm', '登录'],
     ['RTC 为什么视频卡顿', undefined, 'rtc', '视频卡顿'],
-    ['怎么设置视频分辨率', undefined, undefined, '设置视频编码属性'],
-    ['如何调整视频帧率', 'rtc', 'rtc', '设置视频编码属性'],
+    // The page that answers these owns its alternate titles (searchAliases).
+    ['怎么设置视频分辨率', undefined, undefined, '设置视频分辨率'],
+    ['如何调整视频帧率', 'rtc', 'rtc', '调整视频帧率'],
     [
       '怎么设置视频分辨率',
       'cloud-recording',

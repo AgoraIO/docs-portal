@@ -74,7 +74,11 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 
 中文 SDK 使用站点地图和当前 SDK 发布元数据确定收录范围。即使发布页没有侧栏入口或正文入链，导出和覆盖检查也会处理该页。检查读取渲染正文来识别空声明，并报告常规指南中指向检索范围外页面的链接。每个报告条目保留来源页，便于区分历史资料与仍在使用的指南。
 
-使用 `bun scripts/search/verify-cn-user-journeys.ts --origin=https://docs.shengwang.cn` 复测已部署的中文搜索。也可以将 `--origin` 设为连接候选索引的本地服务。检查根据弹窗与完整搜索页共用的展示逻辑核对首条可点击结果的路径、字段锚点以及带负号的错误码。中文发布包的 CI 使用独立 Meilisearch 实例执行同一检查。
+使用 `bun scripts/search/verify-cn-user-journeys.ts --origin=<搜索服务地址> --records=dist/search/cn-records.json` 检查中文搜索。检查读取弹窗与完整搜索页共用的展示逻辑，包含两组用例。第一组是 `fixtures/cn-user-journeys.json` 中的固定回归用例。第二组由 `cn-journey-cases.ts` 从 `--records` 指定的同次构建记录派生：发版说明路由上的版本标题（带 `v` 和不带 `v` 必须打开同一标题）、发版说明路由之外的编号大纲标题、同一页面的多个重载、各 SDK 的成员；期望的 URL、标题、平台和版本直接取自记录。复测已部署站点且没有对应记录时，用 `--fixtures-only` 只跑固定用例。
+
+版本查找只把两类标题当作版本：发版说明路由（路径中有 `release` 或 `release-*` 一段）上的版本标题，以及与该页发布元数据 `version` 相同的标题。其他以数字开头的标题按普通文本检索。
+
+中文发布包的 CI（`cn-search-bundle.yml`）使用独立 Meilisearch 实例执行同一检查，不使用密钥，也不部署。PR 是否需要构建由 `scripts/search/cn-gate-scope.mjs` 中的唯一路径清单决定；新增会影响中文构建的目录时只改这份清单。
 
 `prepare` 在上传前校验所有记录，使用确定的章节 ID，设置检索/筛选字段，批量上传到独立临时索引并等待任务成功，再校验数量。默认回执为 `dist/search/cn-release.json`；`--records` 和 `--receipt` 可改路径。回执包含提交号、派生记录与检索设置的共同摘要、数量、索引名和上一次发布标记，不包含密钥。需要把 records 和 receipt 与同一次提交的静态站作为发布产物保存。
 

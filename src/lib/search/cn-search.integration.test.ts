@@ -86,6 +86,30 @@ describe.skipIf(!host)('CN search against Meilisearch', () => {
         isDefaultPlatform: platform === 'android',
       })),
     ).flat();
+    const codeTable = '/realtime-media/rtc/reference/diagnostics';
+    const uploadFaq = '/reference/faq/integration/upload-status';
+    records.push(
+      {
+        ...section,
+        id: 'diagnostic-table',
+        url: codeTable,
+        canonicalUrl: codeTable,
+        pageTitle: '错误码对照表',
+        sectionTitle: '错误码对照表',
+        headingPath: ['错误码对照表'],
+        content: '| 含义 | 返回值 |\n| --- | --- |\n| 资源忙 | -78432 |',
+      },
+      {
+        ...section,
+        id: 'diagnostic-faq',
+        url: uploadFaq,
+        canonicalUrl: uploadFaq,
+        pageTitle: '为什么上传时 upload 会返回 451？',
+        sectionTitle: '为什么上传时 upload 会返回 451？',
+        headingPath: ['为什么上传时 upload 会返回 451？'],
+        content: '请求被拒绝。',
+      },
+    );
     for (const name of [
       'joinChannel',
       'renewToken',
@@ -471,6 +495,32 @@ enableLegacyAudio 修复。
       config,
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
+
+  it('retrieves a documented table value and highlights its source without matching internal metadata words', async () => {
+    const sections = (await search('错误码 -78432')).groups.flatMap((g) => g.sections);
+    expect(sections.map((s) => s.url)).toEqual([
+      '/realtime-media/rtc/reference/diagnostics',
+    ]);
+    expect(sections[0].highlights.content).toContainEqual({
+      text: '-78432',
+      highlighted: true,
+    });
+    const ordinary = (await search('signed')).groups.flatMap((g) => g.sections);
+    expect(ordinary.some((s) => s.id === sections[0].id)).toBe(false);
+  });
+
+  it.each(['451', '错误码 451', 'upload 返回 451'])(
+    'surfaces a published diagnostic FAQ for %s',
+    async (q) => {
+      const result = await queryCnSearch(
+        config,
+        parseSearchPageState({ q, type: 'all' }),
+      );
+      expect(result.groups[0].sections[0].url).toBe(
+        '/reference/faq/integration/upload-status',
+      );
+    },
+  );
 
   it.each([
     ['windows', [cppWatermark]],

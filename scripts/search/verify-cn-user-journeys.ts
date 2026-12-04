@@ -1,58 +1,108 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { getCnSearchHitLabels } from '../../src/lib/search/cn-search-context';
 import { getCnSearchFamily } from '../../src/lib/search/cn-search-family';
 import type { CnSearchPageResponse } from '../../src/lib/search/cn-search-page';
+import { isCnSearchPlatform } from '../../src/lib/search/cn-search-platforms';
 import {
   getCnSearchResponseFamilyOrder,
   getCnSearchResultEntries,
 } from '../../src/lib/search/cn-search-presentation';
+import { toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
+import {
+  checkJourneyCase,
+  deriveCnJourneyCases,
+  type JourneyCase,
+  type JourneyRecord,
+  type VisibleEntry,
+} from './cn-journey-cases';
 import cases from './fixtures/cn-user-journeys.json';
 
-// Use the public API and the projection shared by the modal and results page.
-// The route/fragment oracle is independent of the index and link-discovery code.
-const { values } = parseArgs({ options: { origin: { type: 'string' } } });
+// Query the public search API and read the results through the projection that
+// the dialog and the results page share. Two sets of journeys are checked:
+//
+// 1. Fixed journeys from fixtures/cn-user-journeys.json: known regressions.
+// 2. Held-out journeys derived from the exported records of this build. They
+//    follow the published content, and their expected destination, title,
+//    platform and version are the fields of the raw records (see
+//    cn-journey-cases.ts).
+const { values } = parseArgs({
+  options: {
+    origin: { type: 'string' },
+    // The records that the searched index was built from.
+    records: { type: 'string' },
+    // Only for a deployed site whose records are not available.
+    'fixtures-only': { type: 'boolean', default: false },
+  },
+  strict: true,
+});
 assert.ok(values.origin, 'Pass the Chinese search origin with --origin');
+assert.ok(
+  values.records || values['fixtures-only'],
+  'Pass --records=<cn-records.json> to derive held-out journeys, or --fixtures-only',
+);
 const base = new URL('/api/search', values.origin);
 let failures = 0;
-for (const { path, fragment, ...query } of cases) {
+
+type Query = { q: string; product?: string; platform?: string; type?: string };
+
+async function search(query: Query) {
   const url = new URL(base);
   for (const [name, value] of Object.entries(query))
     if (value) url.searchParams.set(name, value);
   const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
   assert.ok(response.ok, `Search HTTP ${response.status} for ${query.q}`);
-  const { groups }: CnSearchPageResponse = await response.json();
+  return (await response.json()) as CnSearchPageResponse;
+}
+
+// What a reader sees for each result, in display order: destination, title,
+// platform, version and the context labels next to the title.
+async function visibleEntries(query: Query) {
+  const { groups, totalHits } = await search(query);
   const order = getCnSearchResponseFamilyOrder(groups, query.q, query.platform);
-  const entries = order.flatMap((family) =>
-    getCnSearchResultEntries(
-      groups.filter((g) => getCnSearchFamily(g) === family),
-      query.q,
-      query.platform,
-    ),
-  );
-  const first = entries[0]?.hit;
+  const entries = order
+    .flatMap((family) =>
+      getCnSearchResultEntries(
+        groups.filter((group) => getCnSearchFamily(group) === family),
+        query.q,
+        query.platform,
+      ),
+    )
+    .map(({ hit, group }): VisibleEntry => {
+      const version = hit.version ?? group.version;
+      return {
+        url: toCnPublicSearchUrl(hit.url),
+        title: hit.highlights.sectionTitle.map((part) => part.text).join(''),
+        platform: hit.platform,
+        version,
+        labels: getCnSearchHitLabels(hit.url, hit.platform, version),
+      };
+    });
+  return { entries, totalHits, groups };
+}
+
+for (const { path, fragment, ...query } of cases) {
+  const first = (await visibleEntries(query)).entries[0];
   const ok =
     first?.url.split('#')[0] === path &&
-    (!fragment || first.url === path + '#' + fragment);
+    (!fragment || first.url === `${path}#${fragment}`);
   if (!ok) failures++;
   console.log(
     JSON.stringify({
       query,
-      expected: path + (fragment ? '#' + fragment : ''),
+      expected: path + (fragment ? `#${fragment}` : ''),
       first: first?.url ?? null,
       ok,
     }),
   );
 }
 console.log(
-  `${cases.length - failures}/${cases.length} Chinese search journeys matched the expected first destination`,
+  `${cases.length} fixed Chinese search journeys checked, ${failures} failed`,
 );
 
 for (const q of ['-5', '"-5"', '-987654321']) {
-  const url = new URL(base);
-  url.searchParams.set('q', q);
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  assert.ok(response.ok, `Search HTTP ${response.status} for ${q}`);
-  const { totalHits, groups }: CnSearchPageResponse = await response.json();
+  const { totalHits, groups } = await search({ q });
   const hits = groups.flatMap((group) => group.sections);
   const ok =
     q === '-987654321'
@@ -65,5 +115,63 @@ for (const q of ['-5', '"-5"', '-987654321']) {
         );
   if (!ok) failures++;
   console.log(JSON.stringify({ q, totalHits, signedCodeCheck: ok }));
+}
+
+if (values.records) {
+  const records: JourneyRecord[] = JSON.parse(
+    await readFile(values.records, 'utf8'),
+  );
+  const derived = deriveCnJourneyCases(records, {
+    // Releases that an earlier one-sided rule lost: a heading without the
+    // "v" prefix and a dated release.
+    pinnedReleases: ['4.4.151', '2026.11.13'],
+    isPlatform: isCnSearchPlatform,
+  });
+  const kinds: JourneyCase['kind'][] = [
+    'release',
+    'outline',
+    'overload',
+    'member',
+  ];
+  for (const kind of kinds)
+    assert.ok(
+      derived.some((journey) => journey.kind === kind),
+      `The records produced no ${kind} journey; the gate would check nothing`,
+    );
+  let derivedFailures = 0;
+  for (const journey of derived) {
+    const { entries } = await visibleEntries(journey.query);
+    const problems = checkJourneyCase(journey, entries);
+    for (const q of journey.sameAs ?? []) {
+      const other = (await visibleEntries({ ...journey.query, q })).entries[0];
+      if (other?.url !== entries[0]?.url || other?.title !== entries[0]?.title)
+        problems.push(
+          `"${q}" opens ${other?.url ?? 'nothing'}, "${journey.query.q}" opens ${entries[0]?.url ?? 'nothing'}`,
+        );
+    }
+    if (problems.length) derivedFailures++;
+    console.log(
+      JSON.stringify({
+        kind: journey.kind,
+        query: journey.query,
+        ok: problems.length === 0,
+        ...(problems.length
+          ? { problems, first: entries[0] ?? null }
+          : { first: entries[0]?.url }),
+      }),
+    );
+  }
+  // A release that nothing publishes must not be turned into unrelated hits.
+  for (const q of ['987.654.321', 'v987.654.321']) {
+    const { totalHits } = await search({ q });
+    if (totalHits !== 0) derivedFailures++;
+    console.log(
+      JSON.stringify({ q, totalHits, unpublishedRelease: totalHits === 0 }),
+    );
+  }
+  failures += derivedFailures;
+  console.log(
+    `${derived.length} held-out Chinese search journeys derived from the records, ${derivedFailures} failed`,
+  );
 }
 if (failures) process.exitCode = 1;

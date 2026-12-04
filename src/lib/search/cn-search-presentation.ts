@@ -22,6 +22,7 @@ export function getCnSearchResponseFamilyOrder(
       group.sections.map((section) => ({
         family: getCnSearchFamily(group),
         title: section.sectionTitle,
+        url: section.url,
         languageEntryTerms: section.languageEntryTerms,
         languageEntryRank: section.languageEntryRank,
       })),
@@ -59,16 +60,23 @@ export function getCnSearchResultEntries(
     const members = new Map<string, CnSearchResultEntry>();
     for (const section of hits) {
       const path = section.headingPath;
-      const generic =
-        api &&
-        /^(?:详情|详细描述|参数|返回值|适用场景|调用时机|注意事项|示例代码|parameters|returns|details)$/i.test(
-          section.sectionTitle,
-        );
-      const owner = generic && path.length >= 2 ? path.at(-2) : undefined;
-      const member = api && normalizeCnApiSymbol(owner ?? section.sectionTitle);
+      const symbol =
+        api && normalizeCnApiSymbol(section.sectionTitle, section.url);
+      const ancestors = path.slice(0, -1);
+      let ownerIndex = -1;
+      if (api && !symbol) {
+        for (let i = ancestors.length - 1; i > 0; i--) {
+          if (normalizeCnApiSymbol(ancestors[i])) {
+            ownerIndex = i;
+            break;
+          }
+        }
+      }
+      const owner = ancestors[ownerIndex];
+      const member = symbol || owner;
       const key = JSON.stringify([
         section.url.split('#')[0],
-        owner ? path.slice(0, -1) : path,
+        owner ? ancestors.slice(0, ownerIndex + 1) : path,
       ]);
       const sibling = member && members.get(key);
       // A flat parameter path can recur under several methods on the same page.
@@ -82,19 +90,18 @@ export function getCnSearchResultEntries(
       }
       // Keep separate overloads, platforms and versions. Every link and snippet
       // still identifies an actual indexed section, including expanded matches.
-      const hit =
-        owner && normalizeCnApiSymbol(owner)
-          ? {
-              ...section,
-              highlights: {
-                ...section.highlights,
-                sectionTitle: [
-                  { text: owner + ' · ', highlighted: false },
-                  ...section.highlights.sectionTitle,
-                ],
-              },
-            }
-          : section;
+      const hit = owner
+        ? {
+            ...section,
+            highlights: {
+              ...section.highlights,
+              sectionTitle: [
+                { text: owner + ' · ', highlighted: false },
+                ...section.highlights.sectionTitle,
+              ],
+            },
+          }
+        : section;
       const entry = {
         key: `${getSearchPageGroupKey(group)}\0${section.id}`,
         group,

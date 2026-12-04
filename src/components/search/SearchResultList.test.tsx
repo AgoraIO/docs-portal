@@ -336,7 +336,7 @@ describe('SearchResultList', () => {
       />,
     );
     expect(
-      screen.getByText('React SDK 配套 Web SDK 4.22.0'),
+      screen.getByText('React SDK 配套 Web SDK API 4.22.0'),
     ).toBeInTheDocument();
     expect(screen.getByText('Web SDK 4.24.9')).toBeInTheDocument();
     expect(screen.queryByText('4.22.0')).not.toBeInTheDocument();

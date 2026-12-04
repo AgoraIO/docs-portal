@@ -1,3 +1,5 @@
+import { diagnosticQuery, signedDefinitions } from './cn-diagnostic-codes';
+import { isCnProductNamePrefixOfAnotherProduct } from './cn-product-labels';
 import {
   getCnProductAliases,
   isExcludedCnProduct,
@@ -5,6 +7,7 @@ import {
   normalizeCnProductFacets,
   normalizeCnProductList,
 } from './cn-products';
+import { normalizeCnReleaseVersion } from './cn-release-version';
 import {
   type CnSearchFamily,
   cnSearchFamilies,
@@ -13,6 +16,7 @@ import {
 import {
   getCnGuideIdentifier,
   getCnSearchFamilyOrder,
+  getCnVocabularyRestriction,
   resolveCnSearchQuery,
   resolveCnSearchTask,
 } from './cn-search-intent';
@@ -24,7 +28,6 @@ import {
   type SearchFacets,
 } from './cn-search-page';
 import { getCnSearchPlatformAliases } from './cn-search-platforms';
-import { cnExactProductAcronyms } from './cn-search-strategy';
 import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
@@ -112,20 +115,23 @@ export async function queryCnSearch(
       } else filter.push(`${field} = ${value}`);
     }
   }
-  const version = task.query.match(/^v?(\d+\.\d+\.\d+(?:-[a-z\d.-]+)?)$/i);
-  const query = version ? `v${version[1]}` : task.query;
-  const signedCode = query
-    .match(/^(?:(-\d+)|"(-\d+)")$/)
-    ?.slice(1)
-    .find(Boolean);
-  if (signedCode)
-    filter.push(`aliases = ${JSON.stringify(`signed-code:${signedCode}`)}`);
-  const codeObfuscation = query === '代码混淆';
-  // The derived alias identifies the technical meaning. Search the original
-  // word within those sections so snippets also locate 代码被混淆 / 字段混淆.
-  if (codeObfuscation) filter.push('aliases = "代码混淆"');
+  // Both spellings of a release ("4.7.0", "v4.7.0") use the canonical one that
+  // the index stores. Guides open the headings that publish this release.
+  const releaseVersion = normalizeCnReleaseVersion(task.query);
+  const query = releaseVersion ?? task.query;
+  const diagnostic = diagnosticQuery(query);
+  const signedCodes =
+    diagnostic?.codes.filter((code) => /^-\d+$/.test(code)) ?? [];
+  for (const code of signedCodes)
+    filter.push(`signedCodes = ${JSON.stringify(code)}`);
+  // The label identifies the meaning of an ambiguous word. Search the word
+  // itself within the labeled sections so snippets also locate other
+  // wordings of the term (代码被混淆, 字段混淆).
+  const restriction = getCnVocabularyRestriction(query);
+  if (restriction)
+    filter.push(`aliases = ${JSON.stringify(restriction.label)}`);
   const identifier = getCnGuideIdentifier(query);
-  const acronym = cnExactProductAcronyms.includes(query.toLowerCase());
+  const exactProductName = isCnProductNamePrefixOfAnotherProduct(query);
   const grouped = state.pageSize !== undefined;
   const distinct =
     platform || navigationLanguage
@@ -135,23 +141,37 @@ export async function queryCnSearch(
     !grouped || (typeof hit[distinct] === 'string' && hit[distinct].length > 0);
   const overview = !grouped && state.type === 'all' && query.length > 0;
   const familyFilter = (family: CnSearchFamily) => `searchFamily = "${family}"`;
-  const makeQuery = (family?: CnSearchFamily) => ({
+  function engineTerms(
+    family: CnSearchFamily | undefined,
+    exactGuide: boolean,
+  ) {
+    if (diagnostic && (signedCodes.length || family === 'faq')) {
+      // Keep the words that qualify this failure; send signed numbers only as
+      // typed filters so the engine cannot treat a leading minus as exclusion.
+      return [
+        ...diagnostic.qualifiers,
+        ...diagnostic.codes.filter((code) => !signedCodes.includes(code)),
+      ].join(' ');
+    }
+    if (restriction) return restriction.word;
+    // A phrase keeps release components adjacent and in the same order.
+    if (releaseVersion || exactProductName) return JSON.stringify(query);
+    if (exactGuide && family === 'docs' && identifier)
+      return JSON.stringify(identifier);
+    return query;
+  }
+  const makeQuery = (family?: CnSearchFamily, exactGuide = true) => ({
     ...(task.quickStart && family === 'docs'
       ? { distinct: 'canonicalUrl' }
       : {}),
-    q: signedCode
-      ? ''
-      : codeObfuscation
-        ? '混淆'
-        : acronym
-          ? `"${query}"`
-          : family === 'docs' && identifier
-            ? `"${identifier}"`
-            : query,
+    q: engineTerms(family, exactGuide),
     matchingStrategy: 'all',
     filter: [
       ...filter,
       ...(family ? [familyFilter(family)] : []),
+      ...(exactGuide && releaseVersion && family === 'docs'
+        ? [`releaseVersions = ${JSON.stringify(releaseVersion)}`]
+        : []),
       ...(sdkNavigation && family === 'docs'
         ? ['taskKinds = "sdk-entry"']
         : []),
@@ -173,84 +193,63 @@ export async function queryCnSearch(
     ...(navigationLanguage ? { sort: ['languageEntryRank:asc'] } : {}),
   });
   const host = config.host.replace(/\/$/, '');
-  const response = await fetch(
-    overview
-      ? `${host}/multi-search`
-      : `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`,
-    {
+  const indexSearch = `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`;
+  async function post(url: string, body: unknown) {
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.searchOnlyKey}`,
         'Content-Type': 'application/json',
       },
       signal,
-      body: JSON.stringify(
-        overview
-          ? {
-              queries: cnSearchFamilies.map((family) => ({
-                indexUid: config.indexUid,
-                ...makeQuery(family),
-              })),
-            }
-          : makeQuery(state.type === 'all' ? undefined : state.type),
-      ),
-    },
-  );
-  if (!response.ok)
-    throw new Error(`Search unavailable (HTTP ${response.status})`);
-  const payload = await response.json();
-  const responses: EngineResponse[] = overview ? payload.results : [payload];
+      body: JSON.stringify(body),
+    });
+    if (!response.ok)
+      throw new Error(`Search unavailable (HTTP ${response.status})`);
+    return response.json();
+  }
+  const valid = (item: EngineResponse) =>
+    Array.isArray(item?.hits) &&
+    item.hits.every(hasGroupKey) &&
+    Number.isSafeInteger(item.totalHits) &&
+    Number.isSafeInteger(item.totalPages) &&
+    Number.isSafeInteger(item.page);
+  const responses: EngineResponse[] = overview
+    ? (
+        await post(`${host}/multi-search`, {
+          queries: cnSearchFamilies.map((family) => ({
+            indexUid: config.indexUid,
+            ...makeQuery(family),
+          })),
+        })
+      ).results
+    : [
+        await post(
+          indexSearch,
+          makeQuery(state.type === 'all' ? undefined : state.type),
+        ),
+      ];
   if (
     !Array.isArray(responses) ||
     (overview && responses.length !== cnSearchFamilies.length) ||
-    responses.some(
-      (item) =>
-        !item ||
-        !Array.isArray(item.hits) ||
-        !item.hits.every(hasGroupKey) ||
-        !Number.isSafeInteger(item.totalHits) ||
-        !Number.isSafeInteger(item.totalPages) ||
-        !Number.isSafeInteger(item.page),
-    )
+    !responses.every(valid)
   )
     throw new Error('Invalid search response');
-  // A complete symbol (audioScenario) is more specific than a longer helper
-  // name (AudioScenarioAPI). Keep prefix discovery if no guide has that symbol.
+  // When an exact guide symbol or published release heading has no matches,
+  // keep the same scope and allow ordinary mentions in the guide text.
   const docsIndex = overview
     ? cnSearchFamilies.indexOf('docs')
     : state.type === 'docs'
       ? 0
       : -1;
   if (
-    identifier &&
-    !acronym &&
+    (releaseVersion || (identifier && !exactProductName)) &&
     docsIndex >= 0 &&
     responses[docsIndex].totalHits === 0
   ) {
-    const fallback = await fetch(
-      `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.searchOnlyKey}`,
-          'Content-Type': 'application/json',
-        },
-        signal,
-        body: JSON.stringify({ ...makeQuery('docs'), q: query }),
-      },
-    );
-    if (!fallback.ok)
-      throw new Error(`Search unavailable (HTTP ${fallback.status})`);
-    const item: EngineResponse = await fallback.json();
-    if (
-      !Array.isArray(item?.hits) ||
-      !item.hits.every(hasGroupKey) ||
-      !Number.isSafeInteger(item.totalHits) ||
-      !Number.isSafeInteger(item.totalPages) ||
-      !Number.isSafeInteger(item.page)
-    )
-      throw new Error('Invalid search response');
-    responses[docsIndex] = item;
+    const result = await post(indexSearch, makeQuery('docs', false));
+    if (!valid(result)) throw new Error('Invalid search response');
+    responses[docsIndex] = result;
   }
   // The engine folds case, so a field such as qualityAdaptIndication ties
   // with the enum QualityAdaptIndication. Prefer the spelling the user typed
@@ -307,7 +306,7 @@ export async function queryCnSearch(
         _formatted: {
           ...hit._formatted,
           content: cleanSearchSnippet(
-            getMatchedSnippet(hit, query, signedCode),
+            getMatchedSnippet(hit, query, signedCodes),
           ),
         },
       }),
@@ -339,6 +338,7 @@ export async function queryCnSearch(
     normalizedHits.map((hit) => ({
       family: getCnSearchFamily({ pageUrl: hit.url, docType: hit.docType }),
       title: hit.sectionTitle,
+      url: hit.url,
       languageEntryTerms: hit.languageEntryTerms,
       languageEntryRank: hit.languageEntryRank,
     })),
@@ -385,20 +385,19 @@ function buildProductFilter(product: string) {
 function getMatchedSnippet(
   hit: EngineResponse['hits'][number],
   query: string,
-  signedCode?: string,
+  signedCodes: readonly string[],
 ) {
-  if (signedCode) {
-    const line = hit.content
-      .split('\n')
-      .find((text) =>
-        new RegExp(`(?:^|[（(])\\s*${signedCode}\\s*[）)]?\\s*[:：]`).test(
-          text,
-        ),
+  if (signedCodes.length) {
+    for (const { token, line, start } of signedDefinitions(hit.content)) {
+      if (!signedCodes.includes(token)) continue;
+      const from = Math.max(0, start - 32);
+      return (
+        (from ? '…' : '') +
+        line.slice(from, start) +
+        `<mark>${token}</mark>` +
+        line.slice(start + token.length, start + token.length + 180)
       );
-    if (line)
-      return line
-        .replace(signedCode, `<mark>${signedCode}</mark>`)
-        .slice(0, 300);
+    }
   }
   const summary = hit._formatted?.summary ?? hit.summary;
   const content = hit._formatted?.content;
@@ -422,7 +421,7 @@ function getMatchedSnippet(
     if (match >= 0)
       return match > 48 ? '…' + cleaned.slice(match - 32) : cleaned;
   }
-  if (literal && !signedCode) {
+  if (literal && !signedCodes.length) {
     for (const raw of [hit.summary, hit.content]) {
       if (!raw) continue;
       const source = cleanSearchSnippet(raw);
