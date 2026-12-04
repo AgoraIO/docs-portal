@@ -8,6 +8,30 @@ export type CnSdkPublicationScope = {
 
 export type CnSdkPublication = { searchable: boolean; version?: string };
 
+export type CnSdkNestedPublication = { scope: string; title: string };
+
+// A versionOverride publishes a second SDK inside another SDK's reference.
+// Its display name is the title of the folder that holds it. The build reads
+// the metadata (cn-sdk-nested-publications.server.ts) and injects this list.
+export function listCnSdkNestedPublications(
+  scopes: (CnSdkPublicationScope & { title?: string })[],
+): CnSdkNestedPublication[] {
+  const titles = new Map(
+    scopes.map(({ scopeUrl, title }) => [scopeUrl, title]),
+  );
+  return scopes
+    .flatMap(({ scopeUrl, navScope }) =>
+      (navScope?.versionOverrides ?? []).map((override) => {
+        const scope = `${scopeUrl}/${override.path}`;
+        const title = titles.get(scope);
+        if (!title)
+          throw new Error(`Nested SDK publication ${scope} needs a meta title`);
+        return { scope, title };
+      }),
+    )
+    .sort((a, b) => a.scope.localeCompare(b.scope));
+}
+
 // Version menus are the publication source of truth, not semver ordering across
 // unrelated SDKs. Keep retained local history available for reading, not search.
 export function createCnSdkPublicationPolicy(scopes: CnSdkPublicationScope[]) {

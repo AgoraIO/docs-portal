@@ -47,9 +47,13 @@ MCP 等调用方可显式传入可选参数 `pageSize`（整数 1–20），例�
 
 平台文档的默认值仍来自同次静态构建的 `body.platformTabs.defaultPlatform`，保留 `defaultPlatform`、`isDefaultPlatform` 字段用于发布校验，不再用默认平台缩小搜索范围。结果按 canonical 文档聚合，卡片入口和章节链接保留实际命中平台；跨页加载使用相同的章节身份去重。
 
-组合查询要求所有查询词参与匹配，避免无匹配时悄悄丢弃末尾的 API 名称。`headingPath` 与正文共同参与检索，支持“版本号＋功能/API”；索引准备时从标题中的带 `v` 点分版本标签生成无前缀别名，兼容两种写法，原显示标题和已有别名保留。发布历史中的版本由真实标题层级保留在章节祖先路径中，不与 API 文档快照的 `version` 字段混用。
+搜索带空格的英文名称时，优先保留与原词完整匹配的指南标题。若按照连写的名字识别 API，触发分类提前的成员应是用户看到的第一条。结果卡保留命中章节。默认平台上仅在正文提到该版本的章节不能替换直接命中的发版标题。
+
+组合查询要求所有查询词参与匹配，避免无匹配时悄悄丢弃末尾的 API 名称。`headingPath` 与正文共同参与检索，支持“版本号＋功能/API”；索引与查询共用版本规范化规则。查询词仅为版本号时，带 `v` 和不带 `v` 的写法匹配同一个已发布版本，发版标题优先，后面保留正文明确提到该完整版本的指南、API 和 FAQ。筛选和分页都在同一结果集内执行。发布历史中的版本由真实标题层级保留在章节祖先路径中，不与 API 文档快照的 `version` 字段混用。
 
 `GET /api/health` 返回 `{ "status": "ok" }`，用于进程存活检查，不表示 Meilisearch 可用。未配置或不可用的搜索服务会在搜索界面显示错误和重试入口。
+
+带负号的整数按完整值检索。完整负数外的一对英文双引号可省略。当前产品、平台和文档类型中有匹配的定义时，结果展示这些定义。没有匹配定义时，搜索读取相同范围内正文对该带符号值的引用。摘要高亮原文中的完整值。代码块中的数字不参与这一回退。
 
 ## 索引发布合约
 
@@ -70,7 +74,15 @@ bun run search:prepare:cn --revision="$RELEASE_SHA"
 bun run search:promote:cn --revision="$RELEASE_SHA"
 ```
 
-`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集决定收录范围，排除隐藏文档和重定向别名。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 按端点页面收录，因为它的可读 Markdown 栏目与交互页面锚点不同。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
+`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集确定常规指南与 FAQ 的收录范围。中文 SDK 的收录规则见下文。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 按端点页面收录，因为它的可读 Markdown 栏目与交互页面锚点不同。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
+
+中文 SDK 使用站点地图和当前 SDK 发布元数据确定收录范围。即使发布页没有侧栏入口或正文入链，导出和覆盖检查也会处理该页。检查读取渲染正文来识别空声明，并报告常规指南中指向检索范围外页面的链接。每个报告条目保留来源页，便于区分历史资料与仍在使用的指南。
+
+使用 `bun scripts/search/verify-cn-user-journeys.ts --origin=<搜索服务地址> --records=dist/search/cn-records.json` 检查中文搜索。检查读取弹窗与完整搜索页共用的展示逻辑，包含两组用例。第一组是 `fixtures/cn-user-journeys.json` 中的固定回归用例。第二组由 `cn-journey-cases.ts` 从 `--records` 指定的同次构建记录派生：发版说明路由上的版本标题（带 `v` 和不带 `v` 必须打开同一标题）、发版说明路由之外的编号大纲标题、同一页面的多个重载、各 SDK 的成员、多参数方法的子章节，以及与 API 名只差空格的文档标题；期望的 URL、标题、平台和版本直接取自记录。固定回归同时比较服务端的首个分类和界面上的首条链接。复测已部署站点且没有对应记录时，用 `--fixtures-only` 只跑固定用例。
+
+版本查找只把两类标题当作版本：发版说明路由（路径中有 `release` 或 `release-*` 一段）上的版本标题，以及与该页发布元数据 `version` 相同的标题。其他以数字开头的标题按普通文本检索。
+
+中文发布包的 CI（`cn-search-bundle.yml`）在隔离的 Meilisearch 实例上执行同一检查。工作流的 `scope` 步骤用 Git 比对 PR 变更和中文构建的输入路径，命中时构建并验证候选包。
 
 `prepare` 在上传前校验所有记录，使用确定的章节 ID，设置检索/筛选字段，批量上传到独立临时索引并等待任务成功，再校验数量。默认回执为 `dist/search/cn-release.json`；`--records` 和 `--receipt` 可改路径。回执包含提交号、派生记录与检索设置的共同摘要、数量、索引名和上一次发布标记，不包含密钥。需要把 records 和 receipt 与同一次提交的静态站作为发布产物保存。
 
@@ -89,7 +101,7 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 
 本地真实引擎回归：启动隔离的 Meilisearch 后，运行 `MEILI_INTEGRATION_URL=http://127.0.0.1:7700 bun run test src/lib/search/cn-search.integration.test.ts`；需要鉴权时另传 `MEILI_INTEGRATION_KEY`。测试只允许回环地址，创建并清理独立临时索引，覆盖非默认平台召回、平台筛选、分页前去重、同名不同正文以及版本与标识符组合查询。
 
-覆盖审计命令：`node scripts/search/audit-cn-coverage.mjs --records=dist/search/cn-records.json`。它同时检查导航到发布路由的覆盖，新增无记录页必须审查；现有组件目录和 C# 空壳页面的具体豁免列在脚本中。部署输入和完整发布检查见 [中文搜索部署交接](./cn-search-deployment-handoff.md)。
+覆盖审计命令：`node scripts/search/audit-cn-coverage.mjs --records=dist/search/cn-records.json`。它同时检查导航到发布路由的覆盖，新增无记录页必须审查；审计逐次检查目录组件源码和 SDK 渲染正文。目录页新增指南文字或空 SDK 声明新增正文后，须有对应搜索记录。部署输入和完整发布检查见 [中文搜索部署交接](./cn-search-deployment-handoff.md)。
 
 `promote` 校验回执、目标服务和提交号，通过 Meilisearch 的原子交换激活。它会先保存交换任务 ID，再等待成功；使用同一回执重试会恢复等待或报告已激活，不会再次交换。索引里有一个仅供 Job 使用的内部发布标记，公开查询始终排除它。完整快照替换使删除的页面自然退出搜索。
 

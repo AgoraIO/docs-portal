@@ -31,12 +31,14 @@ bun run search:release:cn promote --revision="$RELEASE_SHA" --origin="$FRONTEND_
 
 实际中文容器、K8s、网关和发布流程属于外部部署项目（见 [部署交接](cn-search-deployment-handoff.md)）。该项目必须把以下步骤接到真实发布入口，才能实现“每次正式发布自动更新搜索”：
 
+构建进程设置 `VITE_DOCS_REGION=cn`。导出和审计使用与构建相同的提交，因为这两步还会读取中文发布元数据。
+
 1. 调用固定版本的复用 workflow（`AgoraIO/docs-portal/.github/workflows/cn-search-bundle.yml@<可信提交>`），显式传入文档完整提交 `revision`；或在自己的受信任 runner 上直接调用 `bundle`。workflow 输出的 `artifact` 是对应发布包名称。
 2. 下载同一个发布包，并检出相同文档 SHA。串行持有覆盖整个 `prepare → 部署 → promote → 复验` 的发布锁；不取消已经开始交换的任务。锁内检查该任务仍是平台选定的待发布版本，过期任务不可覆盖新发布。GitHub 构建 workflow 的 concurrency 仅管理构建，不是部署锁。
 3. 给索引 Job 注入 `MEILI_HOST`、`MEILI_INDEX_UID`、`MEILI_WRITE_API_KEY`、`MEILI_TASK_API_KEY`，执行 `prepare`。将更新后的回执与原发布包共同保留。凭据不进入静态站或构建产物。
 4. 对明确指定的临时索引执行质量查询，覆盖产品、平台、FAQ、API/OpenAPI 和关键 SDK 方法。该质量检查仍由部署平台执行，prepare 成功不是相关性验收通过。
-5. 原样发布 `dist/client` 及整个 `.output`；API 运行时设置 `DOCS_RELEASE_REVISION` 为相同 SHA，按既有约定注入仅查询正式索引的配置，保持同域 `/api/*` 转发。
-6. 执行 `promote`，随后在正式域名复验搜索、分页、筛选和结果锚点。健康版本检查不能证明 API 的 Meilisearch 配置正确，必须执行真实查询。
+5. 将同一提交的 `dist/client` 和完整 `.output` 部署到待切流环境。设置 `DOCS_RELEASE_REVISION`，确认该环境通过同域 `/api/*` 访问新服务。若新服务依赖新增的可筛选字段，旧索引会对这些查询返回错误。应先用候选索引在此环境验收负错误码、版本和普通查询，生产流量此时仍由旧服务承接。
+6. 以待切流环境的地址执行 `promote --origin=<待切流环境地址>`。新生产服务连接交换后的稳定索引名，确认实际搜索成功后切流。在正式域名复验搜索、分页、筛选和结果锚点。若部署平台只能原地更新 API，先安排受控切换窗口。
 7. 保存旧站点、API 和交换后的旧索引映射。任一阶段失败不得将整次发布标记成功；若站点已切换而搜索未切换，部署平台应恢复上一套完整发布并复验，不把再次 promote 当作回滚。
 
 要在切换过程中也避免页面与搜索版本混用，部署平台还需实现蓝绿发布及统一切流，并处理 CDN、旧会话和客户端路由的发布归属。索引交换仅保证索引原子性，本仓库的入口不将多服务发布变成原子事务。本 PR 不代表外部接入、蓝绿发布或线上部署已经完成。

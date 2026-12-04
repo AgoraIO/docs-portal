@@ -14,12 +14,13 @@ import {
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
-import { isPublicCnSearchUrl } from './cn-search-page';
-import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
   getCnSearchRoutePlatform,
   getCnSearchSdkPlatforms,
-} from './cn-search-sdk-platforms';
+} from './cn-route-platform.mjs';
+import { getCnSearchFamily } from './cn-search-family';
+import { isPublicCnSearchUrl } from './cn-search-page';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -30,11 +31,6 @@ import {
   stripSearchComponentTags,
   stripSearchProseMarkers,
 } from './search-prose';
-
-const rtcCppScope = `/zh-CN/api-reference/rtc/${cnRtcCppPlatform}`;
-// This publication carries the legacy Windows API watermarks and overloads.
-// Source: https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark
-const rtcCppWatermark = `${rtcCppScope}/video/video-prenpro/watermark`;
 
 function getRouteMetadata(route: PublishedDocsRoute) {
   const card = zhCNApiReferenceCards.all.find(
@@ -52,16 +48,6 @@ function getRouteMetadata(route: PublishedDocsRoute) {
     scopePlatforms.size === 1 ? [...scopePlatforms][0] : undefined;
   const product =
     card?.productId ?? getCnSearchPathProduct(route.canonicalPath);
-  if (scope === rtcCppScope && !route.platform) {
-    return {
-      product: normalizeCnProduct(product),
-      platforms:
-        route.canonicalPath === rtcCppWatermark
-          ? [cnRtcCppPlatform, 'windows']
-          : [cnRtcCppPlatform],
-      version: route.version,
-    };
-  }
   const platform =
     route.platform ??
     (card?.platformId && isKnownPlatform(card.platformId)
@@ -496,7 +482,8 @@ export function extractPublishedCnSections(
     firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
-        !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
+        (route.searchableSdkPage ||
+          !toCnPublicSearchUrl(route.url).startsWith('/api-reference/'))
           ? firstProse.slice(0, 700)
           : '')
       : '';
@@ -685,11 +672,34 @@ export function extractPublishedCnSections(
   const sections = [...unique.values()];
   if (renderedHtml)
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
-  return sections.filter((section) => {
+  const published = sections.filter((section) => {
     if (!section.content.trim()) return false;
     assertValidSearchSection(section);
     return true;
   });
+  if (
+    published.length &&
+    page.searchAliases?.length &&
+    getCnSearchFamily({ pageUrl: route.url, docType: metadata.docType }) ===
+      'docs'
+  ) {
+    let entry = published.find((section) => section.url === route.url);
+    if (!entry) {
+      // A code-only guide can have searchable sections and no introduction.
+      entry = {
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::page`,
+        url: route.url,
+        sectionTitle: page.title,
+        headingPath: [page.title],
+        content: page.title,
+      };
+      published.unshift(entry);
+    }
+    entry.searchAliases = page.searchAliases;
+  }
+  return published;
 }
 
 function resolveRenderedSearchAnchors(

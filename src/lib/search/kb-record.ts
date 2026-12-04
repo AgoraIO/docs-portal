@@ -23,6 +23,8 @@ export type SearchSection = {
   status: 'published' | 'deprecated' | 'internal';
   hidden: boolean;
   aliases?: string[];
+  /** Authored alternate titles of a guide page. Only its page entry has them. */
+  searchAliases?: string[];
 };
 
 // Platform copies are equivalent only when their document, hierarchy, content,
