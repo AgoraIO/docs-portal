@@ -81,36 +81,50 @@ Algolia-managed MCP URL.
 
 ### English MCP retrieval regression (#1553)
 
-The index builder derives an integration task for published English quickstart
-pages from their owning navigation entry. It augments only the intro record;
-section text, URLs and existing object IDs remain unchanged. It does not modify
-published Markdown, Chinese Meilisearch records or the SDK API crawler index.
+The index builder derives integration tasks for published English quickstarts
+from the owning navigation entry. Only intro search records change; authored
+Markdown, section contents and existing object IDs stay intact. Chinese
+Meilisearch and the SDK crawler index are unchanged.
 
-The docs index also makes conversational question words optional. Matching those
-words still contributes to ranking; product, vendor and action terms remain
-required. This is an index default because the hosted MCP's docs tool cannot
-supply the website client's natural-language query options. Do not replace this
-with global `removeStopWords: ['en']`: it regressed short-query ranking in the
-issue-1553 replay. This default also affects website requests using the docs index,
-so retain both website and MCP regression checks.
+Keep conversational query settings on the **MCP server**, not on the shared
+website index. In Algolia Dashboard, edit the Public MCP server, open the selected
+index's **AI search settings → Custom**, and paste the contents of
+[`mcp-search-settings.json`](mcp-search-settings.json). Confirm the drawer, then
+proceed to Select tools and save the server. The JSON sets:
+
+- `optionalWords`: conversational interrogatives, auxiliaries and pronouns are
+  optional, while exact matches still contribute to ranking. Vendor, product and
+  action words stay required.
+- `minWordSizefor1Typo: 5`: four-letter words must match exactly. This removes the
+  observed pasta false positive while retaining the setup-guide control. This
+  deliberately reduces tolerance for misspelled four-letter terms; evaluate
+  identifier and acronym typo cases before production adoption.
+- `distinct: 1`: group section hits by the index's `page_id` attribute, so a single
+  page does not fill the returned result window with repeated sections.
+
+Do not enable global English stopword removal: it regressed short-query ranking.
+Disabling all typo tolerance also dropped the valid setup-guide paraphrase, so it
+is not the selected configuration.
 
 Before production rollout:
 
-1. Export and synchronize the exact reviewed commit to an isolated test index
-   using `ALGOLIA_INDEX_NAME`. Keep the SDK crawler index unchanged.
-2. Attach a test MCP to that index. The public production MCP is fixed to its
-   configured index; passing another index name to its existing tool does not
-   switch it. If the Algolia plan prevents another hosted MCP, retain direct-index
-   and temporary-adapter results as diagnostics, and leave hosted acceptance open.
+1. Synchronize the reviewed commit to an isolated index using
+   `ALGOLIA_INDEX_NAME`. Keep the SDK crawler index unchanged. Do not add the MCP
+   settings JSON to `sync-algolia-search.mjs`.
+2. Create a separate hosted Public MCP over that index and apply the JSON above.
+   A production MCP tool remains fixed to its configured index; passing another
+   index name to it does not select the test index.
 3. Send the unchanged queries `Integrate AI with Agora voice agent app` and
-   `How do I integrate Dify with my voice agent?` through the MCP search tool.
-   Require `/en/ai/get-started/quickstart` first for the former, and
+   `How do I integrate Dify with my voice agent?`. Require the official
+   `/en/ai/get-started/quickstart` first for the former and
    `/en/ai/platform/models/llm/dify` first for the latter. Open both result URLs.
-4. Replay short queries, named-vendor questions and unrelated questions, retaining
-   ranks and false positives. Passing the two incident queries alone is insufficient.
-5. Run the existing website replay separately. Its query rewriting and filtering
-   make its metrics different from raw MCP retrieval.
+4. Replay the short, vendor, paraphrase and unrelated-query controls through that
+   hosted MCP. Retain the actual resolved parameters, hits and ranks; direct
+   Algolia requests and temporary adapters do not certify hosted behavior.
+5. Run the website replay separately, since its rewriting and filtering produce
+   different metrics from raw MCP retrieval.
 
-After the reviewed commit is published, use the normal Global production search
-workflow and repeat the two queries through `https://mcp.agora.io`. A merged PR or
-successful site build alone does not update or certify the hosted search index.
+After review and release approval, publish through the normal Global site/search
+workflow, apply the reviewed MCP-only settings to the intended production server,
+and repeat the two queries through `https://mcp.agora.io`. A code merge or site
+build alone does not update or certify the hosted index and MCP configuration.
