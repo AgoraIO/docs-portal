@@ -182,6 +182,7 @@ if (values.records) {
     'overload',
     'member',
     'subsection',
+    'phrase',
   ];
   for (const kind of kinds)
     assert.ok(

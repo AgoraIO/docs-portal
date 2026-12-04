@@ -92,6 +92,27 @@ describe('held-out Chinese search journeys', () => {
     });
   });
 
+  it('derives literal guide headings that collide with an API spelling', () => {
+    const url = '/realtime-media/example/concepts#stream-key';
+    const apiUrl = `${api}#streamkey`;
+    const cases = deriveCnJourneyCases(
+      [
+        record(url, ['Concepts', 'Stream Key']),
+        record(`${url}-rotation`, ['Concepts', 'Stream Key Rotation']),
+        record(apiUrl, ['Credentials', 'streamKey'], android),
+      ],
+      {},
+    );
+    const phrases = cases.filter(({ kind }) => kind === 'phrase');
+    expect(phrases.map(({ query }) => query)).toEqual([{ q: 'Stream Key' }]);
+    expect(checkJourneyCase(phrases[0], [visible(url, 'Stream Key')])).toEqual(
+      [],
+    );
+    expect(
+      checkJourneyCase(phrases[0], [visible(apiUrl, 'streamKey')]),
+    ).toHaveLength(1);
+  });
+
   it('fails closed when a pinned release is no longer published', () => {
     expect(() =>
       deriveCnJourneyCases(records, { pinnedReleases: ['9.9.9'] }),

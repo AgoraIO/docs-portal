@@ -232,6 +232,22 @@ describe('Chinese search query intent', () => {
     expect(getCnSearchFamilyOrder(q, matches)).toEqual(['api', 'docs', 'faq']);
   });
 
+  it('prefers a literal multiword guide heading to an inferred API spelling', () => {
+    const collision = [
+      { family: 'docs' as const, title: '<mark>Stream</mark> Key' },
+      { family: 'api' as const, title: 'List active stream keys' },
+      { family: 'api' as const, title: 'streamKey' },
+    ];
+    expect(getCnSearchFamilyOrder('STREAM   key', collision)[0]).toBe('docs');
+    expect(getCnSearchFamilyOrder('streamKey', collision)[0]).toBe('api');
+    expect(
+      getCnSearchFamilyOrder('stream key', [
+        { family: 'docs', title: 'Configure Stream Key rotation' },
+        collision[2],
+      ])[0],
+    ).toBe('api');
+  });
+
   it('recognizes rendered highlight markup without depending on the transport layer', () => {
     expect(
       getCnSearchFamilyOrder('joinChannel', [

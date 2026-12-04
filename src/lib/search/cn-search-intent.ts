@@ -11,6 +11,7 @@ import {
   getCnSearchNavigationLanguage,
   normalizeCnSearchLanguageTerms,
 } from './cn-search-terms';
+import { normalizeSearchText } from './search-normalization';
 
 // Language names such as Swift/C++ do not identify one documentation runtime.
 const runtimePlatforms = new Set([
@@ -299,12 +300,19 @@ export function getCnSearchFamilyOrder(
       );
     return [...cnSearchFamilies].sort((a, b) => rank(a) - rank(b));
   }
-  // Preserve guide-first discovery for ordinary words; prioritize a matching code identifier.
-  // Accept spaces only when an indexed API title corroborates the joined spelling.
+  // Joining separate words is an inference. Preserve a leading guide heading
+  // that already matches the user's spelling before trying an API symbol.
+  const splitIdentifier = /^[a-zA-Z]\w*(?:\s+[a-zA-Z]\w*)+$/.test(resolved);
+  if (splitIdentifier) {
+    const guide = matches.find(({ family }) => family === 'docs');
+    if (
+      guide &&
+      normalizeSearchText(guide.title) === normalizeSearchText(resolved)
+    )
+      return cnSearchFamilies;
+  }
   const identifier = normalizeCnApiSymbol(
-    /^[a-zA-Z]\w*(?:\s+[a-zA-Z]\w*)+$/.test(resolved)
-      ? resolved.replace(/\s+/g, '')
-      : resolved,
+    splitIdentifier ? resolved.replace(/\s+/g, '') : resolved,
   );
   const productTerm = getCnSearchProductGroups().some(({ options }) =>
     options.some(({ value, label }) =>

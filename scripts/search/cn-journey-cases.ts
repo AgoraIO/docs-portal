@@ -18,9 +18,9 @@ export type JourneyTarget = Pick<
   'url' | 'platform' | 'version'
 > & { title: string };
 export type JourneyCase = {
-  kind: 'release' | 'outline' | 'overload' | 'member' | 'subsection';
+  kind: 'release' | 'outline' | 'overload' | 'member' | 'subsection' | 'phrase';
   query: { q: string; product?: string; platform?: string; type?: string };
-  // release, member: the first visible result is one of these sections.
+  // release, member, phrase: the first visible result is one of these sections.
   // outline, overload: every one of these sections is visible on page one.
   // subsection: sections of the owner method. Each visible one is shown as
   // "owner · title" or inside the entry of the owner or of another subsection.
@@ -229,12 +229,45 @@ export function deriveCnJourneyCases(
     };
   });
 
+  // A published guide heading and a member can differ only in word boundaries.
+  // Check every such heading; its literal spelling must open one of its definitions.
+  const memberNames = new Set(
+    records
+      .filter(
+        (record) =>
+          page(record).startsWith('/api-reference/') &&
+          record.url.includes('#'),
+      )
+      .map((record) => record.sectionTitle.toLowerCase()),
+  );
+  const phraseCases = groupBy(records, (record) => {
+    const path = page(record);
+    const title = record.sectionTitle;
+    if (
+      path.startsWith('/api-reference/') ||
+      path.startsWith('/reference/faq/') ||
+      !/^[a-z][a-z0-9]*(?: +[a-z][a-z0-9]*)+$/i.test(title)
+    )
+      return;
+    if (memberNames.has(title.replace(/ +/g, '').toLowerCase())) return title;
+  }).map(
+    ([q, group]): JourneyCase => ({
+      kind: 'phrase',
+      query: { q },
+      targets: group.map((record) => ({
+        url: toCnPublicSearchUrl(record.url),
+        title: record.sectionTitle,
+      })),
+    }),
+  );
+
   return [
     ...releaseCases,
     ...outlineCases,
     ...overloadCases,
     ...memberCases,
     ...subsectionCases,
+    ...phraseCases,
   ];
 }
 
@@ -272,7 +305,11 @@ export function checkJourneyCase(
   journey: JourneyCase,
   entries: VisibleEntry[],
 ): string[] {
-  if (journey.kind === 'release' || journey.kind === 'member') {
+  if (
+    journey.kind === 'release' ||
+    journey.kind === 'member' ||
+    journey.kind === 'phrase'
+  ) {
     const first = entries[0];
     const expected = journey.targets.find(({ url }) => url === first?.url);
     return expected
