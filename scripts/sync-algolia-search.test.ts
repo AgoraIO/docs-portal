@@ -40,6 +40,10 @@ it('waits for searchable locale settings before copying them to the replacement 
   expect(
     setSettings.mock.calls[0][0].indexSettings.attributesForFaceting,
   ).toContain('filterOnly(locale)');
+  // Conversational matching belongs to MCP configuration, not the shared website index.
+  const settings = setSettings.mock.calls[0][0].indexSettings;
+  expect(settings).not.toHaveProperty('optionalWords');
+  expect(settings).not.toHaveProperty('minWordSizefor1Typo');
   expect(updateDocuments).toHaveBeenCalledWith(
     expect.anything(),
     'test-index',

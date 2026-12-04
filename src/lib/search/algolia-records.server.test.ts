@@ -43,6 +43,85 @@ describe('buildAlgoliaContentDocsRecords', () => {
     ).toEqual(['RTC', 'Build Live Interaction', 'Voice Calling', 'Reference']);
   });
 
+  it('adds the navigation-owned task only to the quickstart intro', () => {
+    const guide = '/en/ai/get-started/quickstart';
+    const integration = '/en/ai/models/dify';
+    const content = 'Install the SDK.\n\n## Use the SDK\n\nRun the app.';
+    const records = buildAlgoliaContentDocsRecords(
+      [
+        {
+          title: 'First project',
+          url: guide,
+          description: 'Run a voice agent.',
+          content,
+        },
+        {
+          title: 'Dify',
+          url: integration,
+          description: 'Configure Dify.',
+          content,
+        },
+      ],
+      new Map([
+        [
+          'en',
+          new Map([
+            ['/en/ai', ['Voice Agent']],
+            [guide, ['Voice Agent', 'Get started']],
+            [integration, ['Voice Agent', 'Models']],
+          ]),
+        ],
+      ]),
+    );
+
+    expect(records[0].description).toBe(
+      'Run a voice agent. How do I integrate Agora Voice Agent into my app? Get started with this AI quickstart.',
+    );
+    expect(records[0].structured).toEqual(records[1].structured);
+    expect(records[1].description).toBe('Configure Dify.');
+  });
+
+  it('keeps a guide without a summary in its original section records', () => {
+    const url = '/en/realtime-media/new-product/run-example';
+    const content = 'Create a project.\n\n## Connect\n\nJoin the session.';
+    const [record] = buildAlgoliaContentDocsRecords(
+      [{ url, title: 'SDK quickstart', content }],
+      new Map([
+        ['en', new Map([[url, ['Real-Time Communications', 'New Product']]])],
+      ]),
+    );
+    expect(record.description).toBeUndefined();
+    expect(record.structured.contents).toEqual([
+      {
+        content:
+          'Create a project. How do I integrate Agora New Product into my app? Get started with this realtime media quickstart.',
+        heading: undefined,
+      },
+      { content: 'Join the session.', heading: 'connect' },
+    ]);
+  });
+
+  it('keeps a generated task separate from a heading-only guide', () => {
+    const url = '/en/realtime-media/new-product/quickstart';
+    const [record] = buildAlgoliaContentDocsRecords(
+      [
+        {
+          url,
+          title: 'Quickstart',
+          content: '## Connect\n\nJoin the session.',
+        },
+      ],
+      new Map([['en', new Map([[url, ['New Product']]])]]),
+    );
+    expect(record.structured.contents).toEqual([
+      { content: 'Join the session.', heading: 'connect' },
+      {
+        content: expect.stringContaining('integrate Agora New Product'),
+        heading: undefined,
+      },
+    ]);
+  });
+
   it('indexes hidden FAQ leaf pages with stable fallback breadcrumbs', () => {
     const records = buildAlgoliaContentDocsRecords(
       [
@@ -364,4 +443,48 @@ it('indexes visible English card labels without indexing their links or fenced e
   expect(
     contents.some(({ content }) => content.includes('/internal-slug')),
   ).toBe(false);
+});
+
+describe('quickstart task metadata boundaries', () => {
+  it('keeps Chinese quickstarts outside the English Algolia index', () => {
+    const url = '/zh-CN/realtime-media/rtc/quickstart';
+    const records = buildAlgoliaContentDocsRecords(
+      [
+        {
+          url,
+          title: 'Quickstart',
+          description: '中文快速开始。',
+          content: '原始正文。',
+        },
+      ],
+      new Map([['zh-CN', new Map([[url, ['实时音视频', '开始使用']]])]]),
+    );
+    expect(records).toEqual([]);
+  });
+
+  it('uses the owning navigation page instead of a nested section name', () => {
+    const url = '/en/ai/studio/get-started/quickstart';
+    const [record] = buildAlgoliaContentDocsRecords(
+      [
+        {
+          url,
+          title: 'Quickstart',
+          description: 'Create an agent.',
+          content: 'Run it.',
+        },
+      ],
+      new Map([
+        [
+          'en',
+          new Map([
+            ['/en/ai', ['Voice Agent']],
+            ['/en/ai/studio', ['Voice Agent', 'Agent Studio']],
+            [url, ['Voice Agent', 'Agent Studio', 'Get started']],
+          ]),
+        ],
+      ]),
+    );
+    expect(record.description).toContain('integrate Agora Agent Studio');
+    expect(record.description).not.toContain('integrate Agora Get started');
+  });
 });
