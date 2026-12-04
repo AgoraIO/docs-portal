@@ -179,6 +179,35 @@ describe('CN search result ranking across views', () => {
       'setVideo [1/2]',
     );
   });
+  it('keeps distinct anchors for named parameters shared by several methods', async () => {
+    const page = '/api-reference/rtc/csharp-windows/video/screencapture';
+    const urls = ['captureparams', 'captureparams-1'].map(
+      (id) => page + '#' + id,
+    );
+    engine(
+      urls.map((url) => ({
+        ...section(url),
+        canonicalUrl: url,
+        platform: ['csharp', 'windows'],
+        sectionTitle: 'captureParams',
+        headingPath: ['屏幕共享', 'captureParams'],
+      })),
+    );
+    const result = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: '屏幕共享', type: 'api', platform: 'csharp' }),
+    );
+    const entries = getCnSearchResultEntries(
+      result.groups,
+      '屏幕共享',
+      'csharp',
+    );
+    expect(entries.map((entry) => entry.hit.url)).toEqual(urls);
+    expect(entries.every((entry) => entry.otherSections.length === 0)).toBe(
+      true,
+    );
+  });
+
   it('preserves word boundaries and shows the matched passage from a long catalog', async () => {
     const names = Array.from({ length: 120 }, (_, i) => 'Enum' + i);
     engine([

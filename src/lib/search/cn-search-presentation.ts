@@ -71,7 +71,12 @@ export function getCnSearchResultEntries(
         owner ? path.slice(0, -1) : path,
       ]);
       const sibling = member && members.get(key);
-      if (sibling) {
+      // A flat parameter path can recur under several methods on the same page.
+      // Combine method subsections only when the hierarchy identifies an owner.
+      if (
+        sibling &&
+        (owner || sibling.hit.sectionTitle !== section.sectionTitle)
+      ) {
         sibling.otherSections.push(section);
         continue;
       }
