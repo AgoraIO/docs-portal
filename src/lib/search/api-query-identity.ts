@@ -38,7 +38,7 @@ const API_RETRIEVAL_QUERY_ALIASES = new Map([
   ['rtcengine', 'AgoraRtcEngineKit'],
 ]);
 
-const API_IDENTIFIER_SEGMENT = '[A-Za-z][A-Za-z\\d]*';
+const API_IDENTIFIER_SEGMENT = '[A-Za-z][A-Za-z\\d_]*';
 const API_IDENTIFIER_DELIMITER = '(?:\\.|::|->)';
 const API_QUALIFIED_IDENTIFIER = `${API_IDENTIFIER_SEGMENT}(?:${API_IDENTIFIER_DELIMITER}${API_IDENTIFIER_SEGMENT})*`;
 const API_IDENTIFIER_PATTERN = new RegExp(`^${API_IDENTIFIER_SEGMENT}$`, 'u');
@@ -117,7 +117,15 @@ export function isApiSymbol(query: string) {
     (hasCallSyntax ? isIdentifier : isDelimitedIdentifier) &&
     (hasCamelBoundary || hasPascalBoundary);
 
-  return hasApiPunctuation || hasCamelBoundary || hasPascalBoundary;
+  const isEnumConstant = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/u.test(
+    identifier.split(API_IDENTIFIER_DELIMITER_SPLIT_PATTERN).at(-1) ?? '',
+  );
+  return (
+    hasApiPunctuation ||
+    hasCamelBoundary ||
+    hasPascalBoundary ||
+    (isEnumConstant && API_QUALIFIED_IDENTIFIER_PATTERN.test(identifier))
+  );
 }
 
 export function parseApiQueryIdentity(

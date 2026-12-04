@@ -32,17 +32,42 @@ const config = {
   rankingV2: true,
   searchApiKey,
 };
+let readinessError: string | undefined;
 if (process.argv.includes('--wait-for-index')) {
   // Each probe needs a fresh Algolia response cache while the index propagates.
-  await waitForEnglishSearch(async (query) =>
-    createAlgoliaDocsClient(config).search(query),
-  );
+  try {
+    await waitForEnglishSearch(async (query) =>
+      createAlgoliaDocsClient(config).search(query),
+    );
+  } catch (error) {
+    readinessError = error instanceof Error ? error.message : String(error);
+    console.error(readinessError);
+  }
 }
 const client = createAlgoliaDocsClient(config);
 const report = await replayGoldenSearchCases(
   GLOBAL_GOLDEN_SEARCH_CASES,
-  async (query) =>
-    (await client.search(query)) as unknown as GoldenReplayResult[],
+  async (query, { platform, product }) => {
+    const scoped =
+      platform || product
+        ? createAlgoliaDocsClient({
+            ...config,
+            platform,
+            scope: product ? { field: 'product', value: product } : undefined,
+          })
+        : client;
+    const results = await scoped.search(query);
+    const status = scoped.getLastStatus();
+    if (status.docs !== 'success' || status.api === 'error')
+      throw new Error(
+        `Search source unavailable (docs=${status.docs}, api=${status.api})`,
+      );
+    return results as unknown as GoldenReplayResult[];
+  },
   { gateMode },
 );
-process.exitCode = await writeReplayReport(report, outputPath);
+const exitCode = await writeReplayReport(
+  { ...report, readinessError },
+  outputPath,
+);
+process.exitCode = readinessError ? 1 : exitCode;

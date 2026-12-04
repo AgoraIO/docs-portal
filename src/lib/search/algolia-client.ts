@@ -34,6 +34,8 @@ type AlgoliaDocsHit = Record<string, unknown> & {
 };
 
 export type AlgoliaSearchStatus = {
+  apiRetrievedCount?: number;
+  apiExactHitRetained?: boolean;
   docs: 'success' | 'error';
   api: 'not-requested' | 'success' | 'error';
 };
@@ -422,17 +424,6 @@ async function searchWithRankingV2({
     throw new Error(getString(docsResult?.error) ?? 'Docs search failed');
   }
 
-  setStatus({
-    api: !apiRequest
-      ? 'not-requested'
-      : multiRequestRejected
-        ? 'error'
-        : apiSucceeded
-          ? 'success'
-          : 'error',
-    docs: 'success',
-  });
-
   const docsCandidates = (docsHits ?? []).flatMap((hit) => {
     const candidate = mapDocsHitForFederatedSearch(hit, intent, apiSucceeded);
     return candidate ? [candidate] : [];
@@ -461,8 +452,26 @@ async function searchWithRankingV2({
       }
     }
   }
+  // Measure literal matches independently of intent classification and admission.
+  const literalQuery = normalizeSearchText(query);
+  const rawExactHitKeys = new Set<string | undefined>();
   const normalizedApiEntries = (apiHits ?? []).flatMap((hit) => {
     const normalized = normalizeApiHit(hit, intent);
+    if (
+      isRecord(hit) &&
+      [
+        hit.symbol,
+        hit.title,
+        getHierarchyValue(hit, 'lvl1'),
+        getHierarchyValue(hit, 'lvl2'),
+      ].some(
+        (field) =>
+          typeof field === 'string' &&
+          normalizeSearchText(field) === literalQuery,
+      )
+    ) {
+      rawExactHitKeys.add(normalized?.canonicalKey);
+    }
     const exactMatch = normalized
       ? getApiIdentityMatch(getApiIdentityFields(normalized), apiIdentity)
       : undefined;
@@ -543,6 +552,25 @@ async function searchWithRankingV2({
     );
   const docsSection = rankedDocs.slice(0, 10);
   const apiSection = apiCandidates.slice(0, 10);
+  setStatus({
+    ...(rawExactHitKeys.size
+      ? {
+          apiExactHitRetained: apiSection.some((hit) =>
+            rawExactHitKeys.has(hit.canonicalKey),
+          ),
+        }
+      : {}),
+    apiRetrievedCount: apiHits?.length,
+    api: !apiRequest
+      ? 'not-requested'
+      : multiRequestRejected
+        ? 'error'
+        : apiSucceeded
+          ? 'success'
+          : 'error',
+    docs: 'success',
+  });
+
   return apiFirst
     ? [...apiSection, ...docsSection]
     : [...docsSection, ...apiSection];

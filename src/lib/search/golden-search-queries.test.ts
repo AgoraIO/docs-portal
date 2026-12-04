@@ -13,6 +13,7 @@ import {
   type GoldenSearchCase,
 } from './golden-search-queries';
 import { classifySearchIntent, type SearchIntent } from './search-intent';
+import { normalizeSearchPlatform } from './search-normalization';
 
 vi.mock('algoliasearch/lite', () => ({
   liteClient: vi.fn(),
@@ -152,6 +153,46 @@ const NOISE_DOC_ROUTES = [
 ] as const;
 
 const API_CORPUS: readonly ApiCorpusEntry[] = [
+  {
+    kind: 'member',
+    platformHits: [
+      {
+        label: 'Windows Csharp',
+        platform: 'windows-csharp',
+        version: '3.x',
+        url: 'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title29',
+      },
+    ],
+    queries: ['CLIENT_ROLE_TYPE'],
+    symbol: 'CLIENT_ROLE_TYPE',
+  },
+  {
+    kind: 'member',
+    platformHits: [
+      {
+        label: 'Windows Csharp',
+        platform: 'windows-csharp',
+        version: '3.x',
+        url: 'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title28',
+      },
+    ],
+    queries: ['CHANNEL_PROFILE_TYPE'],
+    symbol: 'CHANNEL_PROFILE_TYPE',
+  },
+  {
+    kind: 'member',
+    platformHits: [
+      {
+        label: 'Ios',
+        platform: 'ios',
+        version: '3.x',
+        url: 'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+      },
+    ],
+    queries: ['qualityAdaptIndication'],
+    symbol: 'qualityAdaptIndication',
+  },
+
   {
     kind: 'method',
     namespace: 'RtcEngine',
@@ -344,6 +385,10 @@ const STABLE_WEB_NETWORK_QUALITY_URL =
 // Verified against the shared read-only API reference index on 2026-09-03.
 // Unit tests remain offline and keep the observed live targets explicit.
 const EXTERNALLY_VERIFIED_SDK_URL_ALLOWLIST = new Set([
+  'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title29',
+  'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title28',
+  'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
+
   'https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#ariaid-title78',
   'https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)?language=objc#app-main',
   'https://api-ref.agora.io/en/video-sdk/flutter/5.x/API/rtc_api_data_type.html#ariaid-title89',
@@ -547,14 +592,19 @@ function sourceHitsFor(
   );
 }
 
-function createGoldenClient(query: string, intent: SearchIntent) {
+function createGoldenClient({
+  query,
+  expectedIntent: intent,
+  product,
+  platform,
+}: GoldenSearchCase) {
   const searchForHits = vi
     .fn()
     .mockImplementation(
       ({
         requests,
       }: {
-        requests: Array<{ indexName: string; query: string }>;
+        requests: Array<{ indexName: string; query: string; filters: string }>;
       }) => {
         const relatedTitles: Record<string, string> = {
           'cloud recording start': 'Cloud Recording overview',
@@ -583,6 +633,14 @@ function createGoldenClient(query: string, intent: SearchIntent) {
                 ? expectedDocsRetrievalQuery(query)
                 : expectedApiRetrievalQuery(query, intent);
             expect(request.query).toBe(expectedQuery);
+            if (
+              request.indexName === 'agora_APIRefSearch' &&
+              product === 'rtc'
+            ) {
+              expect(request.filters).toContain('product:"video-sdk"');
+              if (platform === 'windows')
+                expect(request.filters).toContain('platform:windows-csharp');
+            }
             return {
               hits: sourceHitsFor(
                 query,
@@ -601,6 +659,8 @@ function createGoldenClient(query: string, intent: SearchIntent) {
     appId: 'app-id',
     indexName: 'docs_portal_en',
     locale: 'en',
+    platform,
+    scope: product ? { field: 'product', value: product } : undefined,
     rankingV2: true,
     searchApiKey: 'search-key',
   });
@@ -610,7 +670,7 @@ function expectedTopThreeResult(
   results: GoldenClientResult[],
   goldenCase: GoldenSearchCase,
 ) {
-  const topThree = results.slice(0, 3);
+  const topThree = results.slice(0, goldenCase.firstResult ? 1 : 3);
   return goldenCase.expectedCanonicalKey
     ? topThree.find(
         ({ canonicalKey }) => canonicalKey === goldenCase.expectedCanonicalKey,
@@ -630,8 +690,8 @@ function resultContainsExpectedUrl(
 }
 
 describe('Global search golden queries', () => {
-  it('contains exactly the 54 approved online cases', () => {
-    expect(GLOBAL_GOLDEN_SEARCH_CASES).toHaveLength(54);
+  it('contains exactly the 57 approved online cases', () => {
+    expect(GLOBAL_GOLDEN_SEARCH_CASES).toHaveLength(57);
   });
 
   it('covers every query with an independent real route, SDK symbol, or empty result', () => {
@@ -762,7 +822,7 @@ describe('Global search golden queries', () => {
 
     expect(fixtureSdkUrls).toEqual(REAL_SDK_TARGET_URLS);
     expect(stableClientFixture).toContain(STABLE_WEB_NETWORK_QUALITY_URL);
-    expect(EXTERNALLY_VERIFIED_SDK_URL_ALLOWLIST.size).toBe(5);
+    expect(EXTERNALLY_VERIFIED_SDK_URL_ALLOWLIST.size).toBe(8);
   });
 
   describe.each(GLOBAL_GOLDEN_SEARCH_CASES)('$query', (goldenCase) => {
@@ -787,10 +847,7 @@ describe('Global search golden queries', () => {
         ).toHaveLength(5);
       }
 
-      const client = createGoldenClient(
-        goldenCase.query,
-        goldenCase.expectedIntent,
-      );
+      const client = createGoldenClient(goldenCase);
       const results = (await client.search(
         goldenCase.query,
       )) as unknown as GoldenClientResult[];
@@ -845,7 +902,11 @@ describe('Global search golden queries', () => {
           queries.includes(goldenCase.query),
         );
         expect(new Set(expectedResult?.platform)).toEqual(
-          new Set(apiCorpusEntry?.platformHits.map(({ platform }) => platform)),
+          new Set(
+            apiCorpusEntry?.platformHits.map(({ platform }) =>
+              normalizeSearchPlatform(platform),
+            ),
+          ),
         );
       }
     });

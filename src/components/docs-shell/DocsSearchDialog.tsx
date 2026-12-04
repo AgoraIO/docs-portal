@@ -175,11 +175,15 @@ function GlobalDocsSearchDialog({
       query,
       requestId,
       apiAvailable,
+      apiRetrievedCount,
+      apiExactHitRetained,
       resultCount,
       results,
       status,
     }: {
       apiAvailable?: boolean;
+      apiRetrievedCount?: number;
+      apiExactHitRetained?: boolean;
       query: string;
       requestId: number;
       resultCount?: number;
@@ -211,6 +215,8 @@ function GlobalDocsSearchDialog({
 
       captureDocsSearchCompleted({
         apiAvailable,
+        apiRetrievedCount,
+        apiExactHitRetained,
         apiResultCount: Array.isArray(results) ? apiResultCount : undefined,
         docsResultCount: Array.isArray(results) ? docsResultCount : undefined,
         locale: searchLocale,
@@ -303,6 +309,8 @@ function GlobalDocsSearchDialog({
 
           if (completionStatus) {
             captureLatestCompletedSearch({
+              apiRetrievedCount: searchStatus?.apiRetrievedCount,
+              apiExactHitRetained: searchStatus?.apiExactHitRetained,
               apiAvailable:
                 searchStatus?.api === 'success'
                   ? true
