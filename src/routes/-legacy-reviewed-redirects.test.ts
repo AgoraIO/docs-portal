@@ -1,6 +1,7 @@
-import { isRedirect } from '@tanstack/react-router';
+import { isNotFound, isRedirect } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 import regressions from '../../scripts/fixtures/shengwang-jenkins-158-redirects.json';
+import { isRetiredCnLegacyDocsPath } from '../lib/retired-cn-docs.mjs';
 import { Route as ApiRoute } from './api-ref/$';
 import { Route as DocRoute } from './doc/$';
 
@@ -19,6 +20,10 @@ describe('reviewed legacy redirects in the application router', () => {
         loader({ params: { _splat: value } });
       } catch (error) {
         caught = error;
+      }
+      if (isRetiredCnLegacyDocsPath(source)) {
+        expect(isNotFound(caught)).toBe(true);
+        continue;
       }
       expect(isRedirect(caught)).toBe(true);
       expect(caught).toMatchObject({
