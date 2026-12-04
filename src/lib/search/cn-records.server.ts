@@ -482,8 +482,18 @@ export function extractPublishedCnSections(
   }
   // API reference chapters keep their symbol entries; guide pages also need a
   // title entry when their maintained body begins directly with a section.
+  const visibleSdkDescription =
+    route.searchableSdkPage &&
+    page.description &&
+    renderedHtml &&
+    renderedHtml('article p')
+      .toArray()
+      .some(
+        (element) =>
+          renderedHtml(element).text().trim() === page.description?.trim(),
+      );
   const pageIntroduction =
-    firstProse || hasComponentContent
+    firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
         !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
@@ -602,19 +612,42 @@ export function extractPublishedCnSections(
     resolveRenderedSearchAnchors(records, renderedHtml, componentSourceById);
   if (renderedHtml && tab === 'api-reference') {
     const $ = renderedHtml;
-    for (const item of $(
-      '[data-static-docs-body] [data-parameter-item]',
-    ).toArray()) {
+    const ids = new Map<string, number>();
+    $('[id]').each((_, el) => {
+      const id = $(el).attr('id');
+      if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
+    });
+    const owners = new Map(
+      records.map((record) => [record.url.split('#')[1] ?? '', record]),
+    );
+    let owner = owners.get('');
+    for (const item of $('[data-static-docs-body]')
+      .find('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id],[data-parameter-item]')
+      .toArray()) {
       if ($(item).closest('[hidden][data-platform-panel]').length) continue;
+      if (!$(item).is('[data-parameter-item]')) {
+        owner = owners.get($(item).attr('id') ?? '') ?? owner;
+        continue;
+      }
       const row = $(item).clone();
       row.find('[data-parameter-item]').remove();
       const identity = row
         .find('th[scope="row"], [data-parameter-main]')
         .first();
       const label = identity.length ? identity : row;
-      const anchor = label.children('a[id]').first().attr('id');
+      const anchor = label
+        .children('a[id]')
+        .map((_, el) => $(el).attr('id'))
+        .get()
+        .find((id) => ids.get(id) === 1);
       const name = label.find('code').first().text().trim().replace(/\?$/, '');
-      if (!anchor || !name) continue;
+      if (!name) continue;
+      if (!anchor) {
+        // Multiple elements can share a legacy ID. Keep the name on its owning section.
+        if (owner && !owner.content.includes(name))
+          owner.content += `\n${name}`;
+        continue;
+      }
       const summary = row
         .find('[data-parameter-description]')
         .first()

@@ -1328,3 +1328,39 @@ it('exports exact field names and enum values with their public anchors', async 
     }
   }
 });
+
+it('uses a unique parameter alias and keeps ambiguous names on their enclosing section', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [route],
+    pages: [page],
+    readMarkdown: async () =>
+      '# RTC API\n\n## Options [#options]\n\nSee options.',
+    readRenderedHtml:
+      async () => `<article data-static-docs-body><h2 id="options">Options</h2>
+      <table><tr data-parameter-item><th scope="row"><a id="options"></a><a id="safe-alias"></a><code>sampleRate</code></th></tr>
+      <tr data-parameter-item><th scope="row"><a id="options"></a><code>sampleType</code></th></tr></table></article>`,
+  });
+  expect(records.find((r) => r.url.endsWith('#safe-alias'))?.sectionTitle).toBe(
+    'sampleRate',
+  );
+  expect(records.find((r) => r.url.endsWith('#options'))).toMatchObject({
+    sectionTitle: 'Options',
+    content: expect.stringContaining('sampleType'),
+  });
+});
+
+it('indexes a visible SDK definition when the body contains only legacy anchors', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [{ ...route, searchableSdkPage: true }],
+    pages: [{ ...page, description: '音乐资源列表的详细信息。' }],
+    readMarkdown: async () => '# MusicCollection\n\n<a id="prototype"></a>',
+    readRenderedHtml: async () =>
+      '<article><p>音乐资源列表的详细信息。</p><div data-static-docs-body><a id="prototype"></a></div></article>',
+  });
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      sectionTitle: page.title,
+      content: '音乐资源列表的详细信息。',
+    }),
+  );
+});

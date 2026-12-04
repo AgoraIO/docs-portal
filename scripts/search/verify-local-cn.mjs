@@ -10,7 +10,7 @@ const indexedPages = new Set(records.map(record => toCnPublicSearchUrl(record.ur
 const faqMissing = zhCnFaqItems.filter(item => !indexedPages.has(toCnPublicSearchUrl(item.href)));
 const queries = [
   { q: 'adaptNone', product: 'rtc', platform: 'flutter', type: 'api', target: '/api-reference/rtc/flutter/enum-qualityadaptindication#adaptnone', maxRank: 1 },
-  { q: 'qualityAdaptIndication', product: 'rtc', targetPattern: /^\/api-reference\/rtc\/[^/]+\/class-localvideostats#qualityadaptindication$/i },
+  { q: 'qualityAdaptIndication', product: 'rtc', targetPattern: /^\/api-reference\/rtc\/[^/]+\/class-localvideostats#qualityadaptindication$/i, maxRank: 1 },
   ...['csharp', 'windows'].map(platform => ({ q: 'CLIENT_ROLE_TYPE', product: 'rtc', platform, type: 'api', target: '/api-reference/rtc/csharp-windows/enum-clientroletype', maxRank: 1 })),
   { q: 'manualSOS', target: '/zh-CN/api-reference/conversational-ai/web/conversationalaiapi#manualsos' },
   { q: 'manualSOS', platform: 'ios', target: '/zh-CN/api-reference/conversational-ai/ios/conversationalaiapi#manualsos' },

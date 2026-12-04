@@ -66,6 +66,29 @@ for (const record of records) {
   if (!pages.has(url)) pages.set(url, []);
   pages.get(url).push(record);
 }
+// Reviewed generated declarations that publish only a title. Recheck the
+// rendered body so these entries become mandatory when the docs gain content.
+const reviewedEmptySdkPages = [
+  '/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1common-1-1-common',
+  '/api-reference/rtc-server-sdk/cpp/classagora-1-1-optional',
+  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal',
+  '/api-reference/rtc-server-sdk/cpp/namespaceagora-1-1internal-1-1swappable-impl',
+  '/api-reference/rtc-server-sdk/cpp/namespacestd',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1in-place-t',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-assignable',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-copy-constructible',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-assignable',
+  '/api-reference/rtc-server-sdk/cpp/structagora-1-1internal-1-1-move-constructible',
+  '/api-reference/rtc-server-sdk/java/namespaceio-1-1agora-1-1rtc',
+];
+for (const url of reviewedEmptySdkPages) {
+  const route = routesByUrl.get(url);
+  if (!route || pages.has(url)) continue;
+  const $ = load(await readFile(path.join(htmlRoot, route.buildUrl, 'index.html'), 'utf8'));
+  const body = $('[data-static-docs-body]');
+  if (body.length && !body.text().trim() && !body.find('pre,code,table,img,a[href],audio,video').length)
+    nonTextPages.add(url);
+}
 const exclusions = { notPublished: [], notNavigation: [], canonicalReplacedByVariants: [], excludedProducts: [], eligibleWithoutRecords: [] };
 for (const route of routes) {
   if (pages.has(route.url)) continue;
@@ -136,15 +159,19 @@ for (const [url, rows] of pages) {
   // Check the rendered destination independently of the Markdown/record generator.
   if (url.startsWith('/api-reference/')) {
     const titlesByAnchor = new Map(rows.map(record => [record.url.split('#')[1], record.sectionTitle]));
+    const checkedRows = new Set();
     for (const anchor of $('[data-static-docs-body] [data-parameter-item] a[id]').toArray()) {
       if ($(anchor).closest('[hidden][data-platform-panel]').length) continue;
       const item = $(anchor).closest('[data-parameter-item]');
       const parent = $(anchor).parent();
       if (!(parent.is('th[scope="row"], [data-parameter-main]') || parent.is(item))) continue;
+      if (checkedRows.has(item[0])) continue;
+      checkedRows.add(item[0]);
       const name = parent.find('code').first().text().trim().replace(/\?$/, '');
-      const id = $(anchor).attr('id');
-      if (name && id && titlesByAnchor.get(id) !== name) {
-        findings.missingSdkMembers.push({ url: `${url}#${id}`, name });
+      const destinations = parent.children('a[id]').map((_, el) => $(el).attr('id')).get()
+        .filter(id => ids.get(id)?.length === 1);
+      if (name && destinations.length && !destinations.some(id => titlesByAnchor.get(id) === name)) {
+        findings.missingSdkMembers.push({ url: `${url}#${destinations[0]}`, name });
       }
     }
   }
