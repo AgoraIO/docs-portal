@@ -30,7 +30,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 | `GET /call/{callId}` | 返回当前用户有权查看的呼叫状态、参与者、媒体类型及过期时间。 | 供来电展示、推送点击、重连与信令恢复校验；不泄露对端凭证。 |
 | `POST /call/{callId}/accept` | 请求接听；返回同频道、被叫自己的 UID 与 Token。 | 原子裁决接听、取消与超时；多设备接听只允许一个设备获胜。对已结束或不匹配的呼叫返回明确业务错误。 |
 | `POST /call/{callId}/heartbeat` | 上报本端存活与当前阶段。 | 为仍有效的占用续期；振铃和入会阶段也需超时回收，不能只依赖接通后的心跳。 |
-| `POST /call/{callId}/rtc-token/renew` | 返回当前用户、频道与 UID 对应的新 Token。 | 校验通话状态与用户授权，拒绝为已结束呼叫继续签发。 |
+| `POST /call/{callId}/rtc-token/renew` | 返回当前用户、频道与 UID 对应的新 Token。 | 校验通话状态与用户授权，不再为已结束的呼叫生成 RTC Token。 |
 | `POST /call/{callId}/end` | 上报拒绝、取消、超时、挂断或异常及观测时间。 | 幂等写入终态、释放锁并保存记录；迟到消息不能重新打开已结束呼叫。 |
 
 ## 信令消息约定
@@ -52,7 +52,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 
 ## 1. 初始化 RTC 与媒体视图
 
-在通话控制模块中初始化一次 RTC，引擎 App ID 使用业务服务端签发 Token 所属项目的 App ID。页面需提供本地与远端视频视图；本例中的 `localView`、`remoteView` 或容器 ID 由通话页面创建。通话结束后释放本次媒体，应用不再使用 RTC 时再销毁引擎。`isVideoCall` 由当前呼叫的 `media` 决定；引擎只创建一次，视频模块和画布配置按每通呼叫更新，语音通话关闭视频模块。
+在通话控制模块中初始化一次 RTC，引擎使用的 App ID 应与生成 RTC Token 时使用的 App ID 一致。页面需提供本地与远端视频视图；本例中的 `localView`、`remoteView` 或容器 ID 由通话页面创建。通话结束后释放本次媒体，应用不再使用 RTC 时再销毁引擎。`isVideoCall` 由当前呼叫的 `media` 决定；引擎只创建一次，视频模块和画布配置按每通呼叫更新，语音通话关闭视频模块。
 
 <PlatformStructured platform="android">
 

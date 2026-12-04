@@ -30,7 +30,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 先初始化 IM SDK，再初始化 CallKit，最后登录 IM。
 
-如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。具体步骤请参考[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
 </PlatformStructured>
 
@@ -38,7 +38,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 先初始化 IM SDK，再初始化 CallKit，最后登录 IM。
 
-如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。具体步骤请参考[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
 
 </PlatformStructured>
 
@@ -46,7 +46,7 @@ CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令
 
 沿用快速开始中的 `Provider`，从 `rootStore` 获取 IM 客户端并传入 `CallKit`。
 
-如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。配置与续期步骤见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
+如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。具体步骤请参考[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/web/rtc_credential_management.html)。
 
 </PlatformStructured>
 
@@ -165,7 +165,7 @@ final class CallResults {
 
 ## 4. 处理异常与资源释放
 
-IM 登录凭证失效时，业务服务端校验当前用户后签发新的 IM User Token，客户端按 IM SDK 的登录与续期接口更新。通话异常通过组件错误回调记录并提示用户，网络中断和离线通知的处理见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+IM 登录凭证失效时，业务服务端校验当前用户后生成新的 IM User Token，客户端按 IM SDK 的登录与续期接口更新。通话异常通过组件错误回调记录并提示用户，网络中断和离线通知的处理见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
 
 CallKit 管理其持有的 RTC 引擎、频道和媒体资源。通话结束时由组件离会并释放资源，业务层处理通话结果并移除自行注册的监听，不直接销毁组件持有的 RTC 引擎。业务服务端对缺失结束上报的记录设置超时回收策略。
 

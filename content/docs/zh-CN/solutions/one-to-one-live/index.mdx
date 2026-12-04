@@ -70,14 +70,14 @@ IM 用户 ID 用于消息投递，RTC UID 用于在频道中标识媒体用户�
 | 支持平台 | Android、iOS、Web | Android、iOS、Web、HarmonyOS |
 | 呼叫标识与频道 | 由组件维护 | 由业务服务端生成 callId 和频道，并维护呼叫状态 |
 | 呼叫信令与状态 | 由组件管理 | 由业务侧定义协议、状态机、确认、重试与恢复机制 |
-| RTC Token 与 UID 映射 | 组件通过 IM SDK 获取 | 业务服务端签发并维护 |
+| RTC Token 与 UID 映射 | 组件通过 IM SDK 获取 | 业务服务端生成 RTC Token 并维护 UID 映射 |
 | RTC 生命周期 | 由组件管理 | 由业务侧管理引擎、频道、媒体轨道和资源释放 |
 | 通话界面 | 使用组件提供的来电和通话界面，可在组件能力范围内定制 | 由业务侧自行实现 |
 | 离线来电 | 移动端需接入 IM 或组件推送；Web 页面关闭后的通知需业务侧补充 | 移动端需配置 IM 推送，业务侧需校验邀请有效性并处理通知路由；Web 通知需业务侧补充 |
-| 业务服务端需要实现 | 业务账号与 IM 用户管理、IM User Token 签发；可按需增加业务校验和记录 | 额外实现呼叫的创建、接听、结束、状态查询、占用与超时回收 |
+| 业务服务端需要实现 | 管理业务账号与 IM 用户、生成 IM User Token；可按需增加业务校验和记录 | 额外实现呼叫的创建、接听、结束、状态查询、占用与超时回收 |
 | 适用需求 | 使用现有组件完成一对一通话 | 需要自定义呼叫流程、界面，或需要支持 HarmonyOS |
 
-如果已有业务的 RTC 与 IM 分属不同项目，可通过 CallKit 的自定义 RTC Provider 对接原有 RTC 项目，详见 [RTC 凭证管理](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
+如果已有业务的 RTC 与 IM 分属不同项目，可通过 CallKit 的自定义 RTC Provider 对接原有 RTC 项目，详见[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/android/rtc_credential_management.html)。
 
 :::caution
 - **离线来电：** 两种方式都支持离线来电，但推送提醒、后台唤起和锁屏来电的具体表现受平台、权限及推送配置影响，详见[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
