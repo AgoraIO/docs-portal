@@ -3,24 +3,24 @@ title: 使用 CallKit 实现通话
 description: 集成 CallKit，完成 IM 登录、呼叫、通话结果处理与资源管理。
 ---
 
-CallKit 是 1v1 私密房的推荐接入方式，提供基于 IM 的呼叫信令、通话状态管理和通话界面。完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)后，先按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成首次通话，再按本页接入业务回调与通话记录。
+本文介绍如何调用 CallKit 发起通话、处理结束和错误回调，以及管理通话相关资源。开始前，请完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，并按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成组件安装、初始化和 IM 登录。
 
 ## 通话流程
 
 ![CallKit 基于 IM 传递呼叫信令并管理 RTC 通话的时序](/img/one-to-one-live/callkit-im-sequence.svg)
 
-| 阶段 | CallKit 与业务侧的操作 |
+| 阶段 | 处理说明 |
 | --- | --- |
-| 初始化 | 业务侧依次初始化 IM SDK、初始化 CallKit，再登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
+| 初始化 | 你的应用依次初始化 IM SDK、初始化 CallKit，再登录 IM。RTC 凭证和 UID 映射由组件通过 IM SDK 获取。 |
 | 发起 | 客户端完成呼叫资格校验后调用组件。业务服务端负责检查黑名单、账号状态、额度和呼叫频次等规则。 |
-| 邀请 | CallKit 通过 IM 发送呼叫信令，被叫端的组件显示来电页面。被叫离线时，通过已配置的推送服务发送来电通知。 |
+| 邀请 | CallKit 通过 IM 发送呼叫信令，被叫端的组件显示来电界面。被叫离线时，通过已配置的推送服务发送来电通知。 |
 | 接听 | 用户通过组件接听；CallKit 为各自参与者获取凭证、加入 RTC 频道并处理媒体。 |
 | 通话 | 组件维护通话状态，业务层结合组件回调更新界面和记录。 |
 | 结束 | 组件发送结束信令、离开频道并释放资源；业务层根据结束回调记录结果。 |
 
 图中展示默认凭证方式：组件通过 IM SDK 获取 RTC 凭证，业务服务端按需处理呼叫资格校验与通话记录。
 
-使用 CallKit 时，由组件处理呼叫信令和 RTC 频道操作，业务代码无需重复发送呼叫信令或调用加入、离开频道的方法。需要完全自行管理流程时，选择[自定义 IM 信令方式](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
+使用 CallKit 时，由组件处理呼叫信令和 RTC 频道操作，业务代码无需重复发送呼叫信令或调用加入、离开频道的方法。需要完全自行管理流程时，选择[自定义 IM 信令接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)。
 
 ## 1. 初始化与登录
 
@@ -83,7 +83,7 @@ await callRef.current?.startSingleCall({
 
 </PlatformStructured>
 
-被叫通过组件界面接听、拒接，组件负责信令与 RTC 操作。业务校验需覆盖黑名单、封禁、业务额度和频次；不应仅因对方 IM 不在线就禁止[离线来电](/zh-CN/solutions/one-to-one-live/build/offline-calls)。
+被叫通过组件界面接听、拒接，组件负责信令与 RTC 操作。黑名单、封禁、额度和呼叫频次等业务校验通过后，不应仅因对方 IM 不在线而拒绝发起呼叫。需要离线提醒时，可按[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)配置通知服务。
 
 ## 3. 处理通话结果
 
@@ -171,9 +171,9 @@ CallKit 管理其持有的 RTC 引擎、频道和媒体资源。通话结束时�
 
 ## 检查集成结果
 
-- 正常视频 / 语音呼叫、接听、双方音视频播放正常和双方挂断。
-- 被叫拒绝、忙线、主叫取消、无人接听和权限被拒绝。
-- 推送后接听、点击已失效的来电通知、其他设备已接听。
-- Token 续期、短时断网、超时结束与连续两次通话后的资源释放。
+- 完成语音和视频呼叫、接听与挂断，确认双方音视频播放正常，通话结束后退出界面。
+- 验证拒接、忙线、取消、无人接听和权限被拒绝，确认应用收到相应结果并正确提示用户。
+- 检查结束和错误回调，确认应用能读取结束原因、呼叫标识和时长，并在异常发生时记录错误信息。
+- 验证 Token 更新、短时断网和连续两次通话，确认通话状态和资源释放正常。
 
-CallKit 组件获取方式和示例源码详见[下载](/zh-CN/solutions/one-to-one-live/reference/downloads)。
+完成基本集成后，可继续接入[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)及[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。CallKit 组件获取方式和示例源码详见[下载](/zh-CN/solutions/one-to-one-live/reference/downloads)。

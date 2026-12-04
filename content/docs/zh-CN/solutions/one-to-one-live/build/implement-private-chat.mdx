@@ -29,7 +29,7 @@ description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、�
 
 </PlatformStructured>
 
-在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 的目标用户为 `bob`，B 的目标用户为 `alice`，呼叫和聊天使用 IM 用户 ID，RTC UID 仅用于音视频频道。
+在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 端的聊天对象是 `bob`，B 端是 `alice`。聊天对象和呼叫邀请的目标都使用 IM 用户 ID；RTC UID 只在音视频频道内使用。
 
 ## 2. 接入消息收发
 
@@ -230,7 +230,7 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 
 <PlatformStructured platform="web">
 
-本例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息已读回执由组件处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
+示例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息已读回执由组件处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
 
 组件的集成步骤请参考[React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
 

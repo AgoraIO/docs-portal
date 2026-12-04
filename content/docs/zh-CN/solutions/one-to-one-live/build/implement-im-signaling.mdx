@@ -1,11 +1,18 @@
 ---
-title: 自定义 IM 信令方式接入
-description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成一对一音视频通话。
+title: 自定义 IM 信令接入
+description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成 1v1 音视频通话。
 ---
 
-需要自行实现呼叫流程或通话界面时，可以使用 IM 消息传递邀请、接听、拒绝、取消与挂断通知，由业务代码管理 RTC。希望使用现成界面和状态管理时，优先选择 [CallKit](/zh-CN/solutions/one-to-one-live/build/integrate-callkit)。
+本文介绍如何使用 IM 消息传递邀请、接听、拒绝、取消和挂断通知，并通过 RTC SDK 实现 1v1 音视频通话。
 
-开始前完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)，在两端注册 IM 消息监听并登录，配置媒体权限。RTC 初始化与媒体接入按下面的步骤完成。本文介绍呼叫协议及各端 SDK 的调用步骤。示例中的 `api` 表示业务服务端调用，`params` 表示服务端返回的本端加入频道所需的凭证；呼叫界面、状态机和定时器由业务侧实现。
+开始前请完成[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)。本文先介绍通话流程、业务接口和信令消息约定，再按步骤说明 SDK 安装、权限配置和客户端调用。
+
+示例中的标识含义如下：
+
+- `api`：对你的业务服务端的调用。
+- `params`：你的业务服务端返回的、当前客户端加入 RTC 频道所需的参数。
+
+呼叫界面、状态机和定时器由你的应用实现。
 
 ## 通话流程
 
@@ -31,7 +38,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 | `POST /call/{callId}/accept` | 请求接听；返回同频道、被叫自己的 UID 与 Token。 | 以原子操作检查并更新呼叫状态，处理接听、取消与超时的并发请求；同一呼叫只允许一台设备接听。对已结束或不匹配的呼叫返回明确业务错误。 |
 | `POST /call/{callId}/heartbeat` | 上报本端运行状态与当前呼叫阶段。 | 收到有效心跳后更新超时时间；振铃、加入频道和通话阶段均需处理超时。 |
 | `POST /call/{callId}/rtc-token/renew` | 返回当前用户、频道与 UID 对应的新 Token。 | 校验通话状态与用户授权，不再为已结束的呼叫生成 RTC Token。 |
-| `POST /call/{callId}/end` | 上报拒绝、取消、超时、挂断或异常及观测时间。 | 避免重复处理同一结束请求，清除用户的忙碌状态并保存记录；迟到消息不能重新打开已结束呼叫。 |
+| `POST /call/{callId}/end` | 上报拒绝、取消、超时、挂断或异常及观测时间。 | 避免重复处理同一结束请求，清除用户的忙碌状态并保存记录；延迟到达的消息不能重新打开已结束呼叫。 |
 
 ## 信令消息约定
 
@@ -42,7 +49,7 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 | 呼叫邀请 | 文本或可保存的自定义消息 | 扩展包含 `callId`、`channel`、`media`，可携带协议版本和过期时间；不携带 RTC Token。 |
 | `call_accept` | CMD 透传 | 被叫在服务端 accept 成功后发送，主叫验证状态再加入频道。 |
 | `call_reject` | CMD 透传 | 拒绝邀请，不加入 RTC 频道，并在服务端保存结束状态。 |
-| `call_cancel` | CMD 透传 | 主叫取消或振铃超时，关闭对端来电页面。 |
+| `call_cancel` | CMD 透传 | 主叫取消或振铃超时，关闭对端来电界面。 |
 | `call_end` | CMD 透传 | 已接通呼叫结束，对端执行本地清理。 |
 | `call_ack` | CMD 透传 | 扩展携带 `callId`、指向原事件的 `ackFor` 及对应 `stage`，例如 `accept`、`reject`、`cancel`、`end`，仅确认信令接收。 |
 
@@ -50,9 +57,127 @@ description: 使用声网 IM 消息传递呼叫信令，并通过 RTC SDK 完成
 
 忙线可以由 create / accept 的业务错误反馈，并同步其他设备的界面。采用客户端忙线通知时，也需定义对应的 `action`，并在服务端更新呼叫状态。
 
-## 1. 初始化 RTC 与媒体视图
+## 1. 安装 SDK 并配置权限
 
-在通话控制模块中初始化一次 RTC，引擎使用的 App ID 应与生成 RTC Token 时使用的 App ID 一致。页面需提供本地与远端视频视图；本例中的 `localView`、`remoteView` 或容器 ID 由通话页面创建。通话结束后释放本次媒体，应用不再使用 RTC 时再销毁引擎。`isVideoCall` 由当前呼叫的 `media` 决定；引擎只创建一次，视频模块和画布配置按每通呼叫更新，语音通话关闭视频模块。
+在两个客户端分别安装 IM 和 RTC SDK。安装完成后，先初始化 IM SDK，在登录前注册本文的消息监听，再登录 IM。RTC 引擎在第 2 步初始化。
+
+<PlatformStructured platform="android">
+
+在依赖仓库中配置 `mavenCentral()`，然后在 app 模块的 `build.gradle.kts` 中添加：
+
+```kotlin
+dependencies {
+    implementation("io.hyphenate:hyphenate-chat:4.26.0")
+    implementation("cn.shengwang.rtc:lite-sdk:4.6.0")
+}
+```
+
+在 `AndroidManifest.xml` 的 `manifest` 节点中声明权限：
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.CAMERA" />
+```
+
+语音通话需要麦克风权限，视频通话还需要摄像头权限。在 Activity 中使用 `ActivityResultContracts.RequestMultiplePermissions` 申请所需的运行时权限，检查每项授权结果。用户授权成功后再创建音视频采集资源；权限被拒绝时，提示用户并停止发起相应通话。具体步骤请参考[申请运行时权限](https://developer.android.com/training/permissions/requesting?hl=zh-cn)。
+
+IM SDK 的初始化和登录步骤请参考[初始化](https://im.shengwang.cn/docs/v4/android/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/android/login.html)，分别传入项目的 IM App ID、当前用户 ID 和 IM User Token。使用手动登录时，在 `EMOptions` 中设置 `autoLogin = false`。登录前先按[接收消息](https://im.shengwang.cn/docs/v4/android/message_receive.html)注册消息监听，邀请和 CMD 的处理见第 3 步。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+在 Xcode 中选择 **File > Add Package Dependencies**，依次添加以下依赖，并将对应的 Product 加入 App Target：
+
+| SDK | 仓库 | Exact Version | Product |
+| --- | --- | --- | --- |
+| IM SDK | [HyphenateChat_iOS](https://github.com/easemob/HyphenateChat_iOS) | `4.26.0` | `HyphenateChat` |
+| RTC SDK | [ShengwangRtcEngine_iOS](https://github.com/Shengwang-Lab/ShengwangRtcEngine_iOS) | `4.6.2` | `RtcBasic` |
+
+在 `Info.plist` 的配置字典中添加摄像头和麦克风用途说明：
+
+```xml
+<key>NSMicrophoneUsageDescription</key>
+<string>用于语音和视频通话</string>
+<key>NSCameraUsageDescription</key>
+<string>用于视频通话</string>
+```
+
+语音通话使用 `AVCaptureDevice.requestAccess(for: .audio)` 申请麦克风权限；视频通话还需使用 `AVCaptureDevice.requestAccess(for: .video)` 申请摄像头权限。检查授权结果，用户同意后再启动对应的音视频采集。
+
+IM SDK 的初始化和登录步骤请参考[初始化](https://im.shengwang.cn/docs/v4/ios/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/ios/login.html)，分别传入项目的 IM App ID、当前用户 ID 和 IM User Token。使用手动登录时，在 `EMOptions` 中设置 `isAutoLogin = false`。登录前先按[接收消息](https://im.shengwang.cn/docs/v4/ios/message_receive.html)注册消息监听，邀请和 CMD 的处理见第 3 步。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+在工程中安装 IM 和 RTC SDK：
+
+```bash
+npm install easemob-websdk@4.16.0 agora-rtc-sdk-ng@4.24.10
+```
+
+生产环境使用 HTTPS，本地开发可使用 localhost。后续示例调用 `createMicrophoneAudioTrack`、`createCameraVideoTrack` 创建本地轨道时，浏览器会请求麦克风和摄像头权限。用户授权后才能完成采集；语音通话只创建音频轨道。用户拒绝授权时，按后续示例中的错误处理逻辑释放已创建的资源。
+
+按[初始化](https://im.shengwang.cn/docs/v4/web/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/web/login.html)创建并登录 IM 连接。本文使用 `conn` 表示该连接，发送邀请和 CMD 时复用同一连接。使用 IM App ID 初始化连接，在调用 `conn.open` 前注册消息监听，再使用当前用户 ID 和 IM User Token 登录。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+在应用模块目录中安装 IM SDK：
+
+```bash
+ohpm install @easemob/chatsdk@1.16.0
+```
+
+从[下载](/zh-CN/solutions/one-to-one-live/reference/downloads)获取 RTC SDK `4.6.3` 并解压，将 `AgoraRtcSdk.har` 复制到 `entry/libs`。在 `entry/oh-package.json5` 的 `dependencies` 中添加以下依赖并同步工程：
+
+```json
+{
+  "@shengwang/rtc-full": "file:./libs/AgoraRtcSdk.har"
+}
+```
+
+在 `entry/src/main/module.json5` 的 `module` 节点中合并以下权限配置：
+
+```json
+{
+  "requestPermissions": [
+    { "name": "ohos.permission.INTERNET" },
+    {
+      "name": "ohos.permission.MICROPHONE",
+      "reason": "$string:call_microphone_reason",
+      "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
+    },
+    {
+      "name": "ohos.permission.CAMERA",
+      "reason": "$string:call_camera_reason",
+      "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
+    }
+  ]
+}
+```
+
+在 `entry/src/main/resources/base/element/string.json` 的 `string` 数组中添加用途说明：
+
+```json
+[
+  { "name": "call_microphone_reason", "value": "用于语音和视频通话" },
+  { "name": "call_camera_reason", "value": "用于视频通话" }
+]
+```
+
+如果你的 UIAbility 名称不是 `EntryAbility`，请同步修改 `abilities` 中的名称。按通话类型构造 `permissions` 数组：语音通话申请麦克风权限，视频通话还需申请摄像头权限。调用 `abilityAccessCtrl.createAtManager().requestPermissionsFromUser(context, permissions)` 申请授权，其中 `context` 为当前 UIAbility 的 `UIAbilityContext`。检查返回的 `authResults`，仅在所需权限的结果均为 `0` 时启动采集。
+
+IM SDK 的初始化和登录步骤请参考[初始化](https://im.shengwang.cn/docs/v4/harmonyos/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/harmonyos/login.html)，分别传入项目的 IM App ID、当前用户 ID 和 IM User Token。RTC 的 HAR、XComponent 及工程配置详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)。
+
+</PlatformStructured>
+
+## 2. 初始化 RTC 与媒体视图
+
+在通话控制模块中初始化一次 RTC，引擎使用的 App ID 应与生成 RTC Token 时使用的 App ID 一致。页面需提供本地与远端视频视图；示例中的 `localView`、`remoteView` 或容器 ID 由通话界面创建。通话结束后释放本次媒体，应用不再使用 RTC 时再销毁引擎。`isVideoCall` 由当前呼叫的 `media` 决定；引擎只创建一次，视频模块和画布配置按每通呼叫更新，语音通话关闭视频模块。
 
 <PlatformStructured platform="android">
 
@@ -162,11 +287,11 @@ if (isVideoCall) {
 }
 ```
 
-在远端媒体状态和首帧回调中更新就绪状态。SDK 集成、XComponent 和权限配置请参考 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)，IM 初始化和登录步骤请参考[初始化](https://im.shengwang.cn/docs/v4/harmonyos/initialization.html)和[登录指南](https://im.shengwang.cn/docs/v4/harmonyos/login.html)，RTC 接口说明请参考 [API 概览](/zh-CN/api-reference/rtc/harmonyos/rtc-api-overview)。
+在远端媒体状态和首帧回调中更新就绪状态。SDK 集成、XComponent 和权限配置请参考[RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start/harmonyos)，IM 初始化和登录步骤请参考[初始化](https://im.shengwang.cn/docs/v4/harmonyos/initialization.html)和[登录指南](https://im.shengwang.cn/docs/v4/harmonyos/login.html)，RTC 接口说明请参考[API 概览](/zh-CN/api-reference/rtc/harmonyos/rtc-api-overview)。
 
 </PlatformStructured>
 
-## 2. 发送并接收邀请
+## 3. 发送并接收邀请
 
 主叫通过 `/call/create` 获取本次通话参数，再发送 IM 邀请。下列 `call` 为接口返回值，`peerId` 为对方 IM 用户 ID，`eventId` 为本次邀请生成并在重试时复用的事件 ID。
 
@@ -232,9 +357,9 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 
 </PlatformStructured>
 
-被叫收到邀请后，先校验发送者、协议字段、邀请有效期及 `/call/{callId}` 返回状态，再展示来电页面。只有通过上述校验的呼叫邀请才能触发后续接听流程。
+被叫收到邀请后，先校验发送者、协议字段、邀请有效期及 `/call/{callId}` 返回状态，再展示来电界面。只有通过上述校验的呼叫邀请才能触发后续接听流程。
 
-在等待来电前注册消息监听，分别处理邀请和 CMD：
+IM SDK 初始化后、登录前，注册消息监听，分别处理邀请和 CMD：
 
 <PlatformStructured platform="android">
 
@@ -259,7 +384,7 @@ if (invite) ChatClient.getInstance().chatManager()?.sendMessage(invite);
 在消息监听器中通过 `onMessageReceived` 接收邀请，通过 `onCmdMessageReceived` 接收 CMD。
 
 </PlatformStructured>
-## 3. 接听、拒绝或取消
+## 4. 接听、拒绝或取消
 
 被叫点击接听后先请求业务 accept 接口，成功取得自己的凭证，再发送 `call_accept` 并开始本端加入频道；服务端若判定已取消、超时或其他设备已接听，则关闭来电界面，不加入频道。
 
@@ -322,7 +447,7 @@ if (cmd) ChatClient.getInstance().chatManager()?.sendMessage(cmd);
 
 发送 `call_ack` 时还需携带 `stage` 和指向原 `eventId` 的 `ackFor`，接收方据此停止相应动作的重发。拒接和取消要同时请求业务 end 接口，避免对端未收到 CMD 时服务端仍保留振铃状态。
 
-## 4. 加入 RTC 并发布媒体
+## 5. 加入 RTC 并发布媒体
 
 主叫验证接听通知后使用 create 的返回值，被叫使用 accept 的返回值。`params` 表示当前端自己的加入频道所需参数；以下代码中的 RTC 引擎已初始化，媒体权限已获得，远端事件监听已注册。按 `callId` 判断当前呼叫是否已经加入频道，避免重复邀请或重试导致多次调用加入频道的方法。
 
@@ -432,9 +557,9 @@ rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options)
 
 </PlatformStructured>
 
-## 5. 维护状态与 Token
+## 6. 维护状态与 Token
 
-按[参考协议](/zh-CN/solutions/one-to-one-live/build/call-protocol#状态与合法转移)维护 `ringing`、`connecting`、`connected`、`ended` 状态，并对每次转移校验当前状态与参与者。结束状态不可被迟到 accept 或邀请消息覆盖。
+按[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol#状态与流转规则)维护 `ringing`、`connecting`、`connected`、`ended` 状态，并对每次转移校验当前状态与参与者。结束状态不可被延迟到达的 accept 或邀请消息覆盖。
 
 可采用以下初始策略，再根据业务时延和网络验证结果调整。下表仅列出本示例的业务配置：
 
@@ -448,7 +573,7 @@ rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options)
 
 RTC Token 即将过期时请求业务 renew 接口，再调用当前引擎的 `renewToken`，保持 App ID、频道及 UID 不变。监听点和音视频就绪事件见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。IM User Token 则通过 IM SDK 的 Token 更新机制处理。
 
-## 6. 结束与资源释放
+## 7. 结束与资源释放
 
 本地挂断时，发送结束通知并请求服务端结束呼叫，同时离开频道并释放本地资源，不等待对端 ACK 或网络上报成功。网络操作失败应可重试，不得阻止停止采集。收到远端结束后执行同一清理逻辑并确认接收，不循环回发结束消息。
 
@@ -504,4 +629,11 @@ rtc.leaveChannel();
 
 尚未加入频道时发生拒接、取消或超时，只需清理当前呼叫的界面、任务和预览资源。客户端异常退出时，业务服务端应在超时后结束呼叫，清除双方的忙碌状态并保存结束原因。
 
-继续完成[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)、[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)，并验证信令丢失、重复、乱序和接听 / 取消竞争。
+## 检查集成结果
+
+- 两端登录成功后，可以完成邀请、接听和音视频通话，双方加入同一 RTC 频道。
+- 拒接、取消、无人接听超时和挂断能够正确更新呼叫状态，并停止采集、释放本地资源。
+- 按[参考呼叫协议](/zh-CN/solutions/one-to-one-live/build/call-protocol)验证信令丢失、重复、乱序及接听与取消并发的情况，确认不会重复加入频道或覆盖已结束的呼叫。
+- 客户端异常退出后，业务服务端能在超时后结束呼叫并清除忙碌状态，后续呼叫可正常发起。
+
+完成基础流程验证后，可继续接入[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)和[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。

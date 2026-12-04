@@ -131,8 +131,8 @@ describe('IM one-to-one solution publication', () => {
     expect(text).toContain('默认推荐');
     expect(text).toContain('HarmonyOS');
     expect(text).not.toMatch(/one-to-one-live\/(rtm|custom-signaling)/);
-    expect(await getPlatformLLMText(offline, 'web')).toContain(
-      'IM Web SDK 不提供移动端式离线推送',
-    );
+    const webOffline = await getPlatformLLMText(offline, 'web');
+    expect(webOffline).toMatch(/IM Web SDK[^。\n]*不提供[^。\n]*离线推送/);
+    expect(webOffline).toContain('业务通知');
   });
 });
