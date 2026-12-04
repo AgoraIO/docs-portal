@@ -31,6 +31,31 @@ const records = await getAlgoliaDocsRecords();
 const { taskID } = await client.setSettings({
   indexName,
   indexSettings: {
+    // Hosted MCP inherits index defaults and cannot use the portal's query rewriting.
+    // Keep matches on conversational words for ranking, but require domain terms.
+    // Removing all English stopwords regresses short queries such as "join a channel".
+    optionalWords: [
+      'how',
+      'what',
+      'where',
+      'when',
+      'why',
+      'who',
+      'which',
+      'do',
+      'does',
+      'did',
+      'can',
+      'could',
+      'would',
+      'should',
+      'i',
+      'my',
+      'we',
+      'our',
+      'you',
+      'your',
+    ],
     attributesToSnippet: [],
     attributeForDistinct: 'page_id',
     attributesForFaceting: [

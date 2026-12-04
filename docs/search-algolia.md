@@ -78,3 +78,39 @@ Create an Algolia Public MCP server in the Algolia Dashboard and expose the
 `docs_portal_en` index. If `mcp.agora.io` is required, point that
 domain at a thin HTTP proxy that forwards Streamable HTTP requests to the
 Algolia-managed MCP URL.
+
+### English MCP retrieval regression (#1553)
+
+The index builder derives an integration task for published English quickstart
+pages from their owning navigation entry. It augments only the intro record;
+section text, URLs and existing object IDs remain unchanged. It does not modify
+published Markdown, Chinese Meilisearch records or the SDK API crawler index.
+
+The docs index also makes conversational question words optional. Matching those
+words still contributes to ranking; product, vendor and action terms remain
+required. This is an index default because the hosted MCP's docs tool cannot
+supply the website client's natural-language query options. Do not replace this
+with global `removeStopWords: ['en']`: it regressed short-query ranking in the
+issue-1553 replay. This default also affects website requests using the docs index,
+so retain both website and MCP regression checks.
+
+Before production rollout:
+
+1. Export and synchronize the exact reviewed commit to an isolated test index
+   using `ALGOLIA_INDEX_NAME`. Keep the SDK crawler index unchanged.
+2. Attach a test MCP to that index. The public production MCP is fixed to its
+   configured index; passing another index name to its existing tool does not
+   switch it. If the Algolia plan prevents another hosted MCP, retain direct-index
+   and temporary-adapter results as diagnostics, and leave hosted acceptance open.
+3. Send the unchanged queries `Integrate AI with Agora voice agent app` and
+   `How do I integrate Dify with my voice agent?` through the MCP search tool.
+   Require `/en/ai/get-started/quickstart` first for the former, and
+   `/en/ai/platform/models/llm/dify` first for the latter. Open both result URLs.
+4. Replay short queries, named-vendor questions and unrelated questions, retaining
+   ranks and false positives. Passing the two incident queries alone is insufficient.
+5. Run the existing website replay separately. Its query rewriting and filtering
+   make its metrics different from raw MCP retrieval.
+
+After the reviewed commit is published, use the normal Global production search
+workflow and repeat the two queries through `https://mcp.agora.io`. A merged PR or
+successful site build alone does not update or certify the hosted search index.

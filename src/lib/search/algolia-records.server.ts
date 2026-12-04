@@ -122,8 +122,9 @@ export function buildAlgoliaContentDocsRecords(
       return [];
     }
 
+    const navigation = navigationByLocale.get(route.locale);
     const breadcrumbs =
-      navigationByLocale.get(route.locale)?.get(page.url) ??
+      navigation?.get(page.url) ??
       getHiddenSearchablePageBreadcrumbs(page.url, route);
 
     if (!breadcrumbs) {
@@ -141,11 +142,23 @@ export function buildAlgoliaContentDocsRecords(
       contents.push({ content: page.description, heading: undefined });
     }
 
+    // Fumadocs writes the page description to a single Algolia intro record.
+    // Keep the author's text first and preserve existing section object IDs.
+    let description = page.description;
+    const task = getQuickstartTask(page.url, title, route, navigation);
+    if (task) {
+      if (description) description = `${description} ${task}`;
+      else if (contents[0] && contents[0].heading === undefined)
+        contents[0].content += ` ${task}`;
+      else if (contents.length > 0)
+        contents.push({ content: task, heading: undefined });
+    }
+
     return [
       {
         _id: `docs:${page.url}`,
         breadcrumbs,
-        description: page.description,
+        description,
         extra_data: {
           category: classifySearchCategory(page.url),
           locale: route.locale,
@@ -160,6 +173,35 @@ export function buildAlgoliaContentDocsRecords(
       },
     ];
   });
+}
+
+function getQuickstartTask(
+  url: string,
+  title: string,
+  route: NonNullable<ReturnType<typeof parseDocsUrl>>,
+  navigation: ReadonlyMap<string, string[]> | undefined,
+) {
+  if (
+    route.locale !== 'en' ||
+    !/\bquick[ -]?start\b/i.test(`${title} ${route.slugSegments.at(-1)}`)
+  ) {
+    return;
+  }
+
+  const breadcrumbs = navigation?.get(url);
+  if (!breadcrumbs?.length || !navigation) return;
+
+  // Nested guides can sit under “Get started” or “Build”. Prefer the
+  // breadcrumb of the closest published landing page that owns the guide.
+  let owner = url.slice(0, url.lastIndexOf('/'));
+  let product: string | undefined;
+  while (owner && !product) {
+    product = navigation.get(owner)?.at(-1);
+    owner = owner.slice(0, owner.lastIndexOf('/'));
+  }
+  product ??= breadcrumbs.at(-1);
+  const category = route.tab === 'ai' ? 'AI' : route.tab.replaceAll('-', ' ');
+  return `How do I integrate Agora ${product} into my app? Get started with this ${category} quickstart.`;
 }
 
 function getHiddenSearchablePageBreadcrumbs(

@@ -40,6 +40,32 @@ it('waits for searchable locale settings before copying them to the replacement 
   expect(
     setSettings.mock.calls[0][0].indexSettings.attributesForFaceting,
   ).toContain('filterOnly(locale)');
+  // MCP clients inherit this index default without portal query rewriting.
+  const settings = setSettings.mock.calls[0][0].indexSettings;
+  expect(settings.optionalWords).toEqual([
+    'how',
+    'what',
+    'where',
+    'when',
+    'why',
+    'who',
+    'which',
+    'do',
+    'does',
+    'did',
+    'can',
+    'could',
+    'would',
+    'should',
+    'i',
+    'my',
+    'we',
+    'our',
+    'you',
+    'your',
+  ]);
+  expect(settings.removeStopWords).toBeUndefined();
+  expect(settings.removeWordsIfNoResults).toBeUndefined();
   expect(updateDocuments).toHaveBeenCalledWith(
     expect.anything(),
     'test-index',
