@@ -73,7 +73,7 @@ describe('searching the published English SDK declarations', () => {
   it('ranks a literal declaration ahead of other published binding aliases', async () => {
     const hits = await publishedEnglishSdkHits('FeatureType');
     expect(hits[0].title).toBe('FeatureType');
-    expect(hits.map((hit) => hit.title)).toContain('EFEATURE_TYPE');
+    expect(hits.map((hit) => hit.title)).toContain('EFeatureType');
   });
   it('only repairs query-matching remote rows when the caller has resolved publications', async () => {
     const page =
