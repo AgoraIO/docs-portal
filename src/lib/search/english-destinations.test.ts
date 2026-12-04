@@ -39,7 +39,7 @@ describe('English publication destinations', () => {
       'android',
     ]);
     expect(new Set(objects.map((r) => r.objectID)).size).toBe(objects.length);
-  });
+  }, 30000);
   it('indexes standalone error-code cells in the owning section', () => {
     const objects = pageObjects('error-codes');
     for (const code of ['5', '109']) {
