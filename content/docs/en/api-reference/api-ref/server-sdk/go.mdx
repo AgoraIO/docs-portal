@@ -263,7 +263,6 @@ agent := agentkit.NewAgent(c,
 | `WithTurnDetectionConfig(td)` | `*TurnDetectionConfig` | Cascading-flow turn detection configuration. Use `Config.StartOfSpeech` and `Config.EndOfSpeech` for SOS/EOS detection. Use interruption config for interruption behavior and MLLM vendor `TurnDetection` for MLLM turn detection |
 | `WithInterruptionConfig(interruption)` | `*InterruptionConfig` | Unified interruption control using the top-level `interruption` object |
 | `WithGreetingConfigs(configs)` | `*LlmGreetingConfigs` | Sets `llm.greeting_configs`, including v2.7 `interruptable` |
-| `WithSalConfig(sal)` | `*SalConfig` | Speech analytics configuration |
 | `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | Advanced feature flags, for example `EnableMllm`, `EnableAivad` |
 | `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
 | `WithParameters(params)` | `*SessionParams` | Additional session parameters |
@@ -350,7 +349,6 @@ The following methods follow the same pattern — each returns a new `*Agent` wi
 | `WithGreetingAudioURL(url)` | `string` | Set `llm.greeting_audio_url` |
 | `WithSessionOptOut(optOut)` | `bool` | Set `parameters.opt_out` |
 | `WithAudioScenario(audioScenario)` | `ParametersAudioScenario` | Set `parameters.audio_scenario` |
-| `WithSal(sal)` | `*SalConfig` | Set SAL configuration |
 | `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | Set advanced features |
 | `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
 | `WithParameters(params)` | `*SessionParams` | Set session parameters |
@@ -435,7 +433,6 @@ Read-only methods available on any `*Agent` instance.
 | `TurnDetection()` | `*TurnDetectionConfig` | Turn detection configuration |
 | `Interruption()` | `*InterruptionConfig` | Interruption configuration |
 | `GreetingConfigs()` | `*LlmGreetingConfigs` | Greeting playback configuration |
-| `Sal()` | `*SalConfig` | SAL configuration |
 | `AdvancedFeatures()` | `*AdvancedFeatures` | Advanced features |
 | `Parameters()` | `*SessionParams` | Session parameters |
 | `Geofence()` | `*GeofenceConfig` | Geofence configuration |
@@ -2094,7 +2091,6 @@ The `agentkit` package defines type aliases for common Fern-generated types. Use
 
 | Alias | Underlying type |
 |---|---|
-| `SalConfig` | `Agora.StartAgentsRequestPropertiesSal` |
 | `AdvancedFeatures` | `Agora.StartAgentsRequestPropertiesAdvancedFeatures` |
 | `SessionParams` | `Agora.StartAgentsRequestPropertiesParameters` |
 | `GeofenceConfig` | `Agora.StartAgentsRequestPropertiesGeofence` |

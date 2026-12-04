@@ -348,8 +348,7 @@ paths:
                     "enable_string_uid": false,
                     "idle_timeout": 180,
                     "advanced_features": {
-                      "enable_rtm": true,
-                      "enable_sal": true
+                      "enable_rtm": true
                     },
                     "asr": {
                       "language": "en-US",
@@ -446,12 +445,6 @@ paths:
                         }
                       }
                     },
-                    "sal": {
-                      "sal_mode": "locking",
-                      "sample_urls": {
-                        "speaker1": "https://example.com/voiceprint1.pcm"
-                      }
-                    },
                     "labels": {
                       "campaign_id": "spring_2025",
                       "customer_group": "vip",
@@ -519,8 +512,7 @@ paths:
                         "enable_string_uid": False,
                         "idle_timeout": 180,
                         "advanced_features": {
-                            "enable_rtm": True,
-                            "enable_sal": True
+                            "enable_rtm": True
                         },
                         "asr": {
                             "language": "en-US",
@@ -604,10 +596,6 @@ paths:
                                 }
                             }
                         },
-                        "sal": {
-                            "sal_mode": "locking",
-                            "sample_urls": { "speaker1": "https://example.com/voiceprint1.pcm" }
-                        },
                         "labels": {
                             "campaign_id": "spring_2025",
                             "customer_group": "vip",
@@ -675,7 +663,7 @@ paths:
                       remote_rtc_uids: ['67890'],
                       enable_string_uid: false,
                       idle_timeout: 180,
-                      advanced_features: {enable_rtm: true, enable_sal: true},
+                      advanced_features: {enable_rtm: true},
                       asr: {
                         language: 'en-US',
                         vendor: 'microsoft',
@@ -747,10 +735,6 @@ paths:
                             semantic_config: {silence_duration_ms: 320, max_wait_ms: 3000}
                           }
                         }
-                      },
-                      sal: {
-                        sal_mode: 'locking',
-                        sample_urls: {speaker1: 'https://example.com/voiceprint1.pcm'}
                       },
                       labels: {campaign_id: 'spring_2025', customer_group: 'vip', region: 'eastus'},
                       rtc: {
@@ -1533,13 +1517,6 @@ paths:
                                 ["How can I generate a token with both RTC and Signaling
 
                                 privileges?"](/en/api-reference/faq/integration/rtc_rtm_token).
-                        enable_sal:
-                          type: boolean
-                          default: false
-                          description: >-
-                            Enable Selective Attention Locking (SAL). When enabled, configure the
-                            `sal` field to set up speaker recognition or locking modes. See the
-                            `sal` parameter for configuration details.
                         enable_tools:
                           type: boolean
                           default: false
@@ -3653,88 +3630,6 @@ paths:
                                 - `ignore`: The agent ignores user speech. If the agent receives
                                 user speech while speaking or thinking, it discards the input
                                 without storing it in context.
-                    sal:
-                      type: object
-                      additionalProperties: true
-                      description: Selective Attention Locking (SAL) configuration. **(Beta)**
-                      properties:
-                        sal_mode:
-                          type: string
-                          default: locking
-                          enum:
-                            - locking
-                            - recognition
-                          description: >-
-                            Selective attention lock mode. Supports the following options:
-
-
-                            - `locking`: Speaker Lock Mode. The agent locks onto the speaker,
-                            blocking 95% of ambient human voices and noise. You can enable this mode
-                            in two ways:
-
-
-                            - Seamless mode: When a user speaks loudly and clearly at the beginning
-                            of a conversation, the intelligent agent automatically recognizes the
-                            user as the speaker.
-
-                            - Personalized mode: When creating an agent, a speaker's voiceprint URL
-                            is pre-registered through the `sample_urls` field. The agent then
-                            locates the speaker based on the pre-registered voiceprint.
-
-
-                            - `recognition`: Voiceprint recognition mode. You can pre-register only
-                            one voiceprint URL using the `sample_urls` field. The agent identifies
-                            different speakers and suppresses other background voices and
-                            environmental noise. The target speaker is identified through the
-                            `vpids` field in the `metadata` field and sent to the LLM. Set
-                            `llm.vendor` to "custom" and refer to [Custom
-                            LLM](/en/ai/build/custom-model-integration/custom-llm) for instructions on how to
-                            make the LLM process speaker information.
-                        sample_urls:
-                          type: object
-                          additionalProperties: true
-                          description: >-
-                            The registered voiceprint URL as a key-value pair, where the key is the
-                            voiceprint name and the value is the download URL for the speaker's
-                            voiceprint. Only one voiceprint URL is supported.
-
-                            Example:
-
-                            ```json
-
-                            {
-
-                            "speaker1": "https://example.com/speaker1.pcm"
-
-                            }
-
-                            ```
-                          x-docs-callouts:
-                            - type: info
-                              title: Note
-                              position: after-description
-                              markdown: >
-                                - Do not set the incoming voiceprint name to "unknown"; this is a
-
-                                reserved keyword used to identify unknown speakers.
-
-
-                                - For a registered voiceprint, ensure that:
-
-
-                                - Size: The voiceprint file does not exceed 2 MB.
-
-
-                                - Duration: Contains 10 to 15 seconds of audio, with at least 8
-                                seconds
-
-                                of effective audio excluding silent segments.
-
-
-                                - Format: 16kHz sampling rate, 16-bit depth, mono PCM audio file.
-                                The
-
-                                file name extension must be ".pcm".
                     labels:
                       type: object
                       additionalProperties: true
@@ -5458,8 +5353,8 @@ paths:
                           type: integer
                           description: >-
                             The total delay in milliseconds introduced by audio processing
-                            algorithms, including noise reduction, background voice suppression, and
-                            voiceprint locking, after audio is captured from the user's microphone.
+                            algorithms, including noise reduction and background voice suppression,
+                            after audio is captured from the user's microphone.
                             Use this value to align timestamps with cloud recording audio.
 
 
