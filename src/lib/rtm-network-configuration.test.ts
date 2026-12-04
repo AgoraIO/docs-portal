@@ -21,6 +21,10 @@ const platforms: PlatformKey[] = [
   'cpp',
   'swift',
 ];
+const setupSource = readFileSync(
+  'content/docs/zh-CN/realtime-media/rtm/build/rtm-initialization/application-setup.mdx',
+  'utf8',
+);
 
 describe('RTM network configuration platform fidelity', () => {
   it('exposes all eight SDK variants through the platform pipeline', () => {
@@ -71,6 +75,24 @@ describe('RTM network configuration platform fidelity', () => {
           `只需在 \`${sdk === 'ios' || sdk === 'swift' ? 'AgoraRtmClientConfig' : 'RtmConfig'}\` 中设置`,
         );
       }
+    },
+  );
+});
+
+describe('RTM application setup network referrals', () => {
+  it.each(platforms)(
+    'preserves %s applicability and SDK when linking to network settings',
+    (sdk) => {
+      const markdown = selectPlatformMarkdown(setupSource, sdk);
+      const isWeb = sdk === 'web';
+      expect(markdown.includes('## Cloud Proxy 设置')).toBe(isWeb);
+      expect(markdown.includes('## Proxy 设置')).toBe(!isWeb);
+      const networkPath = `/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration/${sdk}`;
+      expect(markdown).toContain(
+        `${networkPath}#${isWeb ? 'cloud-proxy-设置' : 'proxy-设置'}`,
+      );
+      expect(markdown).toContain(`${networkPath}#防火墙白名单设置`);
+      expect(markdown).not.toContain('network-configuration#');
     },
   );
 });

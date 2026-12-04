@@ -309,8 +309,11 @@ describe('RTM source PR #2067: scoped Web 2.3.0 migration', () => {
     expect(text).toContain('显式将 `cloudProxy` 设置为 `true`');
     expect(text).toContain('向终端用户提供开关');
     expect(
-      read(`${rtm}build/rtm-initialization/application-setup.mdx`),
-    ).toContain('network-configuration#cloud-proxy-设置');
+      platform(
+        read(`${rtm}build/rtm-initialization/application-setup.mdx`),
+        'web',
+      ),
+    ).toContain('network-configuration/web#cloud-proxy-设置');
   });
 
   it('adds both new errors in the Web error table rather than another platform', () => {
