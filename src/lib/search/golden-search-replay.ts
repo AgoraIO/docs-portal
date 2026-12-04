@@ -7,6 +7,8 @@ export type GoldenReplayResult = {
   platform?: string[];
   recordKind?: string;
   title: string;
+  section?: string;
+  snippet?: string;
   url: string;
 };
 
@@ -98,6 +100,7 @@ export async function replayGoldenSearchCases(
       const candidates = goldenCase.firstResult
         ? topThree.slice(0, 1)
         : topThree;
+      const numericText = goldenCase.expectedNumericText;
       const passed =
         goldenCase.expectedKind === 'empty'
           ? results.length === 0
@@ -106,6 +109,13 @@ export async function replayGoldenSearchCases(
                 result.recordKind === goldenCase.expectedKind &&
                 (!goldenCase.expectedPathPrefix ||
                   result.url.startsWith(goldenCase.expectedPathPrefix)) &&
+                (!numericText ||
+                  [result.title, result.section, result.snippet].some((text) =>
+                    text
+                      ?.replace(/<[^>]+>/g, '')
+                      .match(/-?\d+(?:\.\d+)*/g)
+                      ?.includes(numericText),
+                  )) &&
                 (!goldenCase.excludeErrorReference ||
                   !/\berror[\s-]+codes?\b/i.test(
                     result.title + ' ' + result.url,

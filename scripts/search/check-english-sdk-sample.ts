@@ -1,9 +1,18 @@
 import type { CheerioAPI } from 'cheerio';
-import { normalizeSearchPlatform } from '../../src/lib/search/search-normalization';
+import { canonicalizeApiSymbol } from '../../src/lib/search/api-query-identity';
+import {
+  compactSearchText,
+  normalizeSearchPlatform,
+  stripSearchMarks,
+} from '../../src/lib/search/search-normalization';
+import type { FederatedSearchResult } from '../../src/lib/search/search-result';
 
 type Sample = {
   kind: string;
+  declarationKind: 'class' | 'enum' | 'member' | 'method';
   name: string;
+  owner: string;
+  label?: string;
   query: string;
   page: string;
   fragment?: string;
@@ -22,9 +31,19 @@ export function publishedSdkExpectations(
       const fragment = $(el).attr('name');
       if (fragment) {
         const name = fragment.slice('//api/name/'.length);
+        const declaration = $(el)
+          .closest('.section-method')
+          .find('.method-declaration code')
+          .first()
+          .text()
+          .trim();
         samples.push({
           kind: 'AppleDoc member',
+          declarationKind: declaration.startsWith('@property')
+            ? 'member'
+            : 'method',
           name,
+          owner,
           query: owner + '::' + name,
           page,
           fragment,
@@ -36,14 +55,25 @@ export function publishedSdkExpectations(
   const topic = $('main article').first();
   const owner = topic.find('h1').first().text().trim();
   if (!owner) return samples;
-  samples.push({ kind: 'type', name: owner, query: owner, page, fragment: '' });
+  samples.push({
+    kind: 'type',
+    declarationKind: page.includes('/enum_') ? 'enum' : 'class',
+    name: owner,
+    owner,
+    query: owner,
+    page,
+    fragment: '',
+  });
   for (const el of topic.find('article[id]').toArray()) {
     const label = $(el).children('h2').first().text().trim();
     const name = label.replace(/ \[\d+\/\d+\]$/u, '');
     if (/^[A-Za-z_]\w*$/u.test(name))
       samples.push({
         kind: 'method',
+        declarationKind: 'method',
         name,
+        owner,
+        label,
         query: owner + '::' + name + '()',
         page,
         fragment: $(el).attr('id'),
@@ -60,7 +90,9 @@ export function publishedSdkExpectations(
     const fragment = $(el).attr('id') ?? $(el).find('[id]').first().attr('id');
     samples.push({
       kind: page.includes('/enum_') ? 'enum value' : 'field',
+      declarationKind: 'member',
       name,
+      owner,
       query: /^[A-Za-z_]\w*$/u.test(owner) ? owner + '::' + name : name,
       page,
       fragment,
@@ -80,6 +112,30 @@ function targets(raw: string, sample: Sample) {
     decodeURIComponent(url.hash.slice('#:~:text='.length).split(',-')[0]) ===
       sample.name
   );
+}
+
+// Match every displayed attribute to the same declaration that supplied the URL.
+// Preserve the published overload label in both the visible title and the key.
+function displaysDeclaration(
+  result: Partial<FederatedSearchResult> & { content?: string },
+  source: Sample,
+) {
+  if (
+    !result.url ||
+    !targets(result.url, source) ||
+    result.recordKind !== 'sdk-symbol'
+  )
+    return false;
+  const title = stripSearchMarks(result.title ?? result.content ?? '').trim();
+  const label = source.label ?? source.name;
+  if (title !== label && title !== source.owner + ' › ' + label) return false;
+  const product = source.page.split('/')[2];
+  const owner = canonicalizeApiSymbol(source.owner);
+  const identity =
+    source.kind === 'type'
+      ? [product, owner, source.declarationKind]
+      : [product, owner, compactSearchText(label), source.declarationKind];
+  return result.canonicalKey === identity.join('|');
 }
 
 type QueryProbe = {
@@ -213,18 +269,21 @@ async function checkQueryForms(samples: Sample[], hosted: boolean) {
       });
       const results = await client.search(query);
       const status = client.getLastStatus();
+      const first:
+        | (Partial<FederatedSearchResult> & { content?: string })
+        | undefined = results[0];
       const correct = ordinary
         ? !status.publishedSdkMatches
-        : expected.some((row) => results[0] && targets(results[0].url, row));
+        : first && expected.some((row) => displaysDeclaration(first, row));
       if (status.docs === 'success' && status.api === 'success' && correct)
         hostedPassed++;
       else
-        console.error(
-          'Hosted SDK query-form mismatch:',
-          query,
-          platform,
-          results[0]?.url,
-        );
+        console.error('Hosted SDK query-form mismatch:', query, platform, {
+          url: first?.url,
+          title: first?.title ?? first?.content,
+          kind: first?.recordKind,
+          canonicalKey: first?.canonicalKey,
+        });
     }
   }
   console.log(

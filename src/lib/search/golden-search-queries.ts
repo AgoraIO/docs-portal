@@ -11,6 +11,7 @@ export type GoldenSearchCase = {
   publishedDestinationKeys?: Record<string, string[]>;
   expectedPathPrefix?: string;
   excludeErrorReference?: boolean;
+  expectedNumericText?: string;
   expectedUrl?: string;
   product?: string;
   platform?: string;

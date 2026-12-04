@@ -359,9 +359,11 @@ it('rejects an error table and a wrong product guide for an ordinary number, eve
     expectedKind: 'guide',
     expectedPathPrefix: '/en/rtc/',
     excludeErrorReference: true,
+    expectedNumericText: '12345',
   } satisfies GoldenSearchCase;
   const valid = {
     title: 'Audio rates',
+    snippet: 'Use <mark>12345</mark> Hz.',
     recordKind: 'guide',
     url: '/en/rtc/audio',
   };
@@ -369,6 +371,7 @@ it('rejects an error table and a wrong product guide for an ordinary number, eve
     { ...valid, url: '/en/rtc/error-codes#sdk' },
     { ...valid, title: 'SDK error codes' },
     { ...valid, url: '/en/rtm/ports' },
+    { ...valid, snippet: 'A browser release 90.0.123450.72' },
   ]) {
     expect(
       (await replayGoldenSearchCases([entry], async () => [other, valid]))

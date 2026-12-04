@@ -25,11 +25,12 @@ function exactText(title: string) {
 }
 
 async function selectFilter(page: Page, label: string, value: string) {
-  const labelText = value === 'cpp' ? 'C++' : value;
-  const escaped = labelText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const option = new RegExp(`^${escaped}(?:\\s|$)`, 'i');
   await page.getByRole('combobox', { name: label, exact: true }).click();
-  await page.getByRole('option', { name: option }).click();
+  // The dropdown's value is its published display label followed by the filter ID.
+  // A product can be displayed as "Signaling" while its stable scope ID is "product:rtm".
+  await page
+    .locator('[role="option"][data-value$=' + JSON.stringify(' ' + value) + ']')
+    .click();
 }
 
 async function assertInViewport(page: Page, target: Locator) {
@@ -107,7 +108,8 @@ try {
           if (attempt === 2) throw error;
         }
       }
-      if (test.product) await selectFilter(page, 'All products', test.product);
+      if (test.product)
+        await selectFilter(page, 'All products', 'product:' + test.product);
       if (test.platform)
         await selectFilter(page, 'All platforms', test.platform);
       await dialog

@@ -145,6 +145,7 @@ export const ENGLISH_QUERY_PRESERVATION_CASES: GoldenSearchCase[] = [
     ? {
         expectedPathPrefix: `/en/realtime-media/${entry.product}/`,
         excludeErrorReference: true,
+        expectedNumericText: entry.query,
       }
     : {}),
   expectedKind: 'guide',
