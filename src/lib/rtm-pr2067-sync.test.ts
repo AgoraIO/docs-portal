@@ -298,12 +298,11 @@ describe('RTM source PR #2067: scoped Web 2.3.0 migration', () => {
   });
 
   it('updates the real Cloud Proxy content and preserves the setup link', () => {
-    const text = between(
+    const text = platform(
       read(
         `${rtm}build/network-and-private-deployment/network-configuration.mdx`,
       ),
-      '## Cloud Proxy 设置',
-      '## Proxy 设置',
+      'web',
     );
     expect(text).toContain('不再自动回退到 Cloud Proxy');
     expect(text).toContain('显式将 `cloudProxy` 设置为 `true`');

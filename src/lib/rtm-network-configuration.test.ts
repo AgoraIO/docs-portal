@@ -25,6 +25,15 @@ const setupSource = readFileSync(
   'content/docs/zh-CN/realtime-media/rtm/build/rtm-initialization/application-setup.mdx',
   'utf8',
 );
+const cloudProxySettings: Partial<Record<PlatformKey, string>> = {
+  android: 'proxy.setProxyType(RtmProxyType.CLOUD_TCP)',
+  ios: 'AgoraRtmProxyTypeCloudTcp',
+  web: 'cloudProxy: true',
+  harmonyos: 'RtmProxyType.CLOUD_PROXY',
+  flutter: 'RtmProxyType.cloudTcp',
+  cpp: 'RTM_PROXY_TYPE_CLOUD_TCP',
+  swift: 'proxy.proxyType = .cloudTcp',
+};
 
 describe('RTM network configuration platform fidelity', () => {
   it('exposes all eight SDK variants through the platform pipeline', () => {
@@ -34,11 +43,19 @@ describe('RTM network configuration platform fidelity', () => {
   });
 
   it.each(platforms)(
-    'keeps %s network settings in their legacy scope',
+    'keeps %s proxy services distinct and preserves its firewall rules',
     (sdk) => {
       const markdown = selectPlatformMarkdown(source, sdk);
       const isWeb = sdk === 'web';
-      expect(markdown.includes('## Cloud Proxy 设置')).toBe(isWeb);
+      expect(markdown).toContain('声网提供');
+      expect(markdown).toContain('客户自行提供');
+      expect(markdown).toContain('Unity 暂不支持 Cloud Proxy');
+      expect(markdown.includes('## Cloud Proxy 设置')).toBe(sdk !== 'unity');
+      expect(markdown.includes('cloudProxy: true')).toBe(isWeb);
+      if (cloudProxySettings[sdk]) {
+        expect(markdown).toContain('## Cloud Proxy 设置');
+        expect(markdown).toContain(cloudProxySettings[sdk]);
+      }
       expect(markdown.includes('不再自动回退到 Cloud Proxy')).toBe(isWeb);
       expect(markdown.includes('## Proxy 设置')).toBe(!isWeb);
       expect(markdown.includes('## 连接协议配置')).toBe(
@@ -67,9 +84,13 @@ describe('RTM network configuration platform fidelity', () => {
         cpp: 'cpp',
         swift: 'swift',
       };
-      expect([
-        ...new Set(languages.filter((language) => language !== 'shell')),
-      ]).toEqual([languageBySdk[sdk]]);
+      expect(
+        [
+          ...new Set(languages.filter((language) => language !== 'shell')),
+        ].sort(),
+      ).toEqual(
+        (sdk === 'android' ? ['java', 'kotlin'] : [languageBySdk[sdk]]).sort(),
+      );
       if (!isWeb && sdk !== 'unity') {
         expect(markdown).toContain(
           `只需在 \`${sdk === 'ios' || sdk === 'swift' ? 'AgoraRtmClientConfig' : 'RtmConfig'}\` 中设置`,
@@ -85,7 +106,13 @@ describe('RTM application setup network referrals', () => {
     (sdk) => {
       const markdown = selectPlatformMarkdown(setupSource, sdk);
       const isWeb = sdk === 'web';
-      expect(markdown.includes('## Cloud Proxy 设置')).toBe(isWeb);
+      expect(markdown.includes('## Cloud Proxy 设置')).toBe(sdk !== 'unity');
+      if (cloudProxySettings[sdk]) {
+        expect(markdown).toContain('## Cloud Proxy 设置');
+        expect(markdown).toContain(
+          `/network-configuration/${sdk}#cloud-proxy-设置`,
+        );
+      }
       expect(markdown.includes('## Proxy 设置')).toBe(!isWeb);
       const networkPath = `/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration/${sdk}`;
       expect(markdown).toContain(

@@ -1,7 +1,16 @@
 ---
 title: "网络配置"
-description: "了解实时消息 RTM 的连接协议、代理和防火墙配置。"
+description: "了解实时消息 RTM 的连接协议、声网 Cloud Proxy、客户自建 Proxy 和防火墙配置。"
 ---
+
+RTM 提供两种代理配置，服务提供方和适用平台如下：
+
+| 代理方式 | 服务提供方 | 适用平台 |
+| --- | --- | --- |
+| Cloud Proxy | 声网提供 | Web 和 Native SDK（Unity 除外） |
+| Proxy | 客户自行提供 | Native SDK，Web 不支持 |
+
+Unity 暂不支持 Cloud Proxy。
 
 <a id="protocol"></a>
 
@@ -139,13 +148,294 @@ SDK 不支持将两条链路同时配置为 UDP 协议。
 
 <a id="cloud-proxy-设置"></a>
 
+<PlatformStructured platform="android">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+```java tab="Java" tabGroup="rtm-cloud-proxy-android"
+import io.agora.rtm.ResultCallback;
+import io.agora.rtm.RtmClient;
+import io.agora.rtm.RtmConfig;
+import io.agora.rtm.RtmConstants.RtmProxyType;
+import io.agora.rtm.RtmProxyConfig;
+
+public final class CloudProxyExample {
+    public static RtmClient startRtm(String appId, String userId, String token,
+                                     ResultCallback<Void> loginCallback) throws Exception {
+        RtmProxyConfig proxy = new RtmProxyConfig();
+        proxy.setProxyType(RtmProxyType.CLOUD_TCP);
+
+        RtmConfig config = new RtmConfig.Builder(appId, userId)
+                .proxyConfig(proxy)
+                .build();
+
+        RtmClient client = RtmClient.create(config);
+        client.login(token, loginCallback);
+        return client;
+    }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="rtm-cloud-proxy-android"
+import io.agora.rtm.ResultCallback
+import io.agora.rtm.RtmClient
+import io.agora.rtm.RtmConfig
+import io.agora.rtm.RtmConstants.RtmProxyType
+import io.agora.rtm.RtmProxyConfig
+
+fun startRtm(
+    appId: String,
+    userId: String,
+    token: String,
+    loginCallback: ResultCallback<Void>
+): RtmClient {
+    val proxy = RtmProxyConfig().apply {
+        setProxyType(RtmProxyType.CLOUD_TCP)
+    }
+    val config = RtmConfig.Builder(appId, userId)
+        .proxyConfig(proxy)
+        .build()
+
+    return RtmClient.create(config).also { client ->
+        client.login(token, loginCallback)
+    }
+}
+```
+
+`RtmClient.create` 的异常表示初始化失败。`loginCallback` 的 `onSuccess` 和 `onFailure` 给出登录结果。
+
+Kotlin 直接调用同一套 Android Java 接口。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+以下示例适用于 iOS / macOS。
+
+```objc
+#import <AgoraRtmKit/AgoraRtmClientKit.h>
+
+AgoraRtmClientKit *StartRtm(NSString *appId, NSString *userId, NSString *token) {
+    AgoraRtmClientConfig *config = [[AgoraRtmClientConfig alloc] initWithAppId:appId
+                                                                      userId:userId];
+    AgoraRtmProxyConfig *proxy = [[AgoraRtmProxyConfig alloc] init];
+    proxy.proxyType = AgoraRtmProxyTypeCloudTcp;
+    config.proxyConfig = proxy;
+
+    NSError *error = nil;
+    AgoraRtmClientKit *client = [[AgoraRtmClientKit alloc] initWithConfig:config
+                                                               delegate:nil
+                                                                  error:&error];
+    if (!client) {
+        NSLog(@"RTM create failed: %@", error);
+        return nil;
+    }
+
+    [client loginByToken:token completion:^(AgoraRtmCommonResponse *response,
+                                            AgoraRtmErrorInfo *errorInfo) {
+        if (errorInfo) {
+            NSLog(@"RTM login failed: %@", errorInfo);
+        } else {
+            NSLog(@"RTM login succeeded");
+        }
+    }];
+    return client;
+}
+```
+
+Swift 和 Objective-C 都通过 `AgoraRtmClientConfig.proxyConfig` 传入配置。需要监听消息或连接状态时，把业务 delegate 传给初始化方法。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。Web SDK 可以在初始化 RTM 实例时开启 Cloud Proxy。
+
+从 v2.3.0 起，SDK 不再自动回退到 Cloud Proxy。需要使用 Cloud Proxy 时，必须在初始化 RTM 实例时显式将 `cloudProxy` 设置为 `true`。建议根据业务需要向终端用户提供开关，由用户决定是否启用 Cloud Proxy。
+
+```javascript lineNumbers
+const { RTM } = AgoraRTM;
+const appId = "your_appId";
+const userId = "your_userId";
+const rtmConfig = { cloudProxy: true };
+const rtm = new RTM(appId, userId, rtmConfig);
+```
+
+:::info[信息]
+该功能仅适用于 Message Channel。
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+```typescript
+import { RtmClient, RtmConfig, RtmProxyConfig, RtmProxyType } from '@shengwang/rtm-full';
+
+async function startRtm(appId: string, userId: string, token: string): Promise<RtmClient> {
+  const config = new RtmConfig(appId, userId);
+  const proxy = new RtmProxyConfig();
+  proxy.proxyType = RtmProxyType.CLOUD_PROXY;
+  config.proxyConfig = proxy;
+
+  const client = new RtmClient(config);
+  try {
+    await client.login(token);
+    return client;
+  } catch (error) {
+    client.release();
+    throw error as Error;
+  }
+}
+```
+
+ArkTS 的 `CLOUD_PROXY` 枚举值为 `2`。
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+```dart
+import 'package:agora_rtm/agora_rtm.dart';
+
+Future<RtmClient> startRtm(String appId, String userId, String token) async {
+  const config = RtmConfig(
+    proxyConfig: RtmProxyConfig(proxyType: RtmProxyType.cloudTcp),
+  );
+  final (initStatus, client) = await RTM(appId, userId, config: config);
+  if (initStatus.error) {
+    throw StateError(initStatus.reason);
+  }
+
+  final (loginStatus, _) = await client.login(token);
+  if (loginStatus.error) {
+    await client.release();
+    throw StateError(loginStatus.reason);
+  }
+  return client;
+}
+```
+
+示例按独立发布的 `agora_rtm` 2.2.6 编写。
+
+</PlatformStructured>
+
+<PlatformStructured platform="cpp">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+```cpp
+#include <cstdio>
+#include "IAgoraRtmClient.h"
+
+using namespace agora::rtm;
+
+class RtmEvents : public IRtmEventHandler {
+ public:
+  void onLoginResult(uint64_t /* requestId */, RTM_ERROR_CODE errorCode) override {
+    if (errorCode == RTM_ERROR_OK) {
+      std::puts("RTM login succeeded");
+    } else {
+      std::fprintf(stderr, "RTM login failed: %d\n", static_cast<int>(errorCode));
+    }
+  }
+};
+
+IRtmClient* startRtm(const char* appId, const char* userId, const char* token,
+                    RtmEvents& events) {
+  RtmConfig config;
+  config.appId = appId;
+  config.userId = userId;
+  config.eventHandler = &events;
+  config.proxyConfig.proxyType = RTM_PROXY_TYPE_CLOUD_TCP;
+
+  int errorCode = RTM_ERROR_OK;
+  auto* client = createAgoraRtmClient(config, errorCode);
+  if (!client) {
+    std::fprintf(stderr, "RTM create failed: %d\n", errorCode);
+    return nullptr;
+  }
+
+  uint64_t requestId = 0;
+  client->login(token, requestId);
+  return client;
+}
+```
+
+`events` 需要在客户端使用期间保持有效。使用完毕后调用 `client->release()`。
+
+</PlatformStructured>
+
+<PlatformStructured platform="swift">
+
+## Cloud Proxy 设置
+
+Cloud Proxy 是声网提供的云端代理服务。你可以在初始化 RTM 客户端时按以下示例开启 Cloud Proxy。
+
+以下示例接收 App ID、字符串用户 ID 和与该身份匹配的 RTM Token。应用侧保留创建出的客户端，等登录成功后再调用消息频道的 `subscribe` 或 `publish`。
+
+以下示例适用于 iOS / macOS。
+
+```swift
+import AgoraRtmKit
+
+func startRtm(appId: String, userId: String, token: String) throws -> AgoraRtmClientKit {
+    let config = AgoraRtmClientConfig(appId: appId, userId: userId)
+    let proxy = AgoraRtmProxyConfig()
+    proxy.proxyType = .cloudTcp
+    config.proxyConfig = proxy
+
+    let client = try AgoraRtmClientKit(config, delegate: nil)
+    client.login(token) { _, errorInfo in
+        if let errorInfo = errorInfo {
+            print("RTM login failed: \(errorInfo)")
+        } else {
+            print("RTM login succeeded")
+        }
+    }
+    return client
+}
+```
+
+Swift 和 Objective-C 都通过 `AgoraRtmClientConfig.proxyConfig` 传入配置。需要监听消息或连接状态时，把业务 delegate 传给初始化方法。
+
+</PlatformStructured>
+
 <a id="proxy-设置"></a>
 
 <PlatformStructured platform="android">
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```java
 RtmProxyConfig proxyConfig = new RtmProxyConfig()
@@ -178,7 +468,7 @@ try {
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```objc
 AgoraRtmClientConfig* rtm_cfg = [[AgoraRtmClientConfig alloc] initWithAppId:@"your_appid" userId:@"your_userid"];
@@ -204,33 +494,11 @@ if (rtm != nil) {
 
 </PlatformStructured>
 
-<PlatformStructured platform="web">
-
-## Cloud Proxy 设置
-
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Cloud Proxy 云端代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
-
-从 v2.3.0 起，SDK 不再自动回退到 Cloud Proxy。需要使用 Cloud Proxy 时，必须在初始化 RTM 实例时显式将 `cloudProxy` 设置为 `true`。建议根据业务需要向终端用户提供开关，由用户决定是否启用 Cloud Proxy。
-
-```javascript lineNumbers
-const { RTM } = AgoraRTM;
-const appId = "your_appId";
-const userId = "your_userId";
-const rtmConfig = { cloudProxy: true };
-const rtm = new RTM(appId, userId, rtmConfig);
-```
-
-:::info[信息]
-该功能仅适用于 Message Channel。
-:::
-
-</PlatformStructured>
-
 <PlatformStructured platform="harmonyos">
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```typescript
 import { RtmClient, RtmConfig, RtmProxyConfig, RtmProxyType } from '@shengwang/rtm-full';
@@ -268,7 +536,7 @@ try {
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```csharp
 using Agora.Rtm;
@@ -309,7 +577,7 @@ catch (RTMException e)
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```dart
 const proxyConfig = RtmProxyConfig(
@@ -328,7 +596,7 @@ const rtmConfig = RtmConfig( proxyConfig:proxyConfig );
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```cpp
 RtmConfig config;
@@ -355,7 +623,7 @@ if (!rtmClient || errorCode != 0) {
 
 ## Proxy 设置
 
-在一些网络服务受限的环境下，你可能需要设置代理服务才能访问外部资源。RTM 支持设置 Proxy 代理服务，你只需要在初始化 RTM 实例的时候开启这项功能即可。
+Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```swift
 do {
