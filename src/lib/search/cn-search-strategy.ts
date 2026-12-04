@@ -216,8 +216,7 @@ export function buildCnSearchDocument(
     /^\/(?:realtime-media|solutions|api-reference\/api-ref)\/[^/]+$/.test(
       publicUrl,
     ) ||
-    (product === 'conversational-ai' &&
-      publicUrl === '/ai/overview/product-overview');
+    (!api && publicUrl.endsWith('/overview/product-overview'));
   const entryTitle = productEntry
     ? record.pageTitle.replace(/概览$/, '')
     : record.pageTitle;

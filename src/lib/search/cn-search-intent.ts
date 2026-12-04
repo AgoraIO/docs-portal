@@ -202,17 +202,24 @@ export function getCnSearchFamilyOrder(
   platform?: string,
 ): readonly CnSearchFamily[] {
   const resolved = resolveCnSearchQuery(query, platform).query;
+  const compact = resolved.replace(/\s+/g, '').toLowerCase();
+  const reportedStatus = /(?:错误|失败|返回|异常|状态码).*\d{3}\b/.test(
+    resolved,
+  );
   if (
-    /^\d+$/.test(resolved) &&
     matches.some(
       ({ family, title }) =>
-        family === 'faq' && title.match(/^\s*(\d+)\s*[:：]/)?.[1] === resolved,
+        family === 'faq' &&
+        ((/^\d+$/.test(resolved) &&
+          title.match(/^\s*(\d+)\s*[:：]/)?.[1] === resolved) ||
+          (reportedStatus &&
+            title.replace(/\s+/g, '').toLowerCase().includes(compact))),
     )
   )
     return ['faq', 'docs', 'api'];
   if (
     /^(?:无声|听不到(?:对方)?声音|黑屏|视频卡顿|音频卡顿|ERR_INVALID_TOKEN|Token\s*错误)$/i.test(
-      resolveCnSearchQuery(query, platform).query,
+      resolved,
     ) &&
     matches.some(({ family }) => family === 'faq')
   )

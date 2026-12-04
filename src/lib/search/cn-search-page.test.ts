@@ -708,6 +708,15 @@ describe('full CN search adapter', () => {
     expect(
       buildCnSearchDocument({
         ...entry,
+        product: 'device-kit',
+        url: '/ai/device-kit/overview/product-overview',
+        pageTitle: '场景介绍',
+        sectionTitle: '场景介绍',
+      }).productTitle,
+    ).toContain('对话式 AI 开发套件');
+    expect(
+      buildCnSearchDocument({
+        ...entry,
         url: '/realtime-media/rtm#use',
         sectionTitle: '使用 RTM',
       }),

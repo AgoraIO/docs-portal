@@ -423,9 +423,11 @@ function getMatchedSnippet(
       return match > 48 ? '…' + cleaned.slice(match - 32) : cleaned;
   }
   if (literal && !signedCode) {
-    for (const source of [hit.summary, hit.content]) {
-      const offset = source?.toLowerCase().indexOf(literal) ?? -1;
-      if (!source || offset < 0) continue;
+    for (const raw of [hit.summary, hit.content]) {
+      if (!raw) continue;
+      const source = cleanSearchSnippet(raw);
+      const offset = source.toLowerCase().indexOf(literal);
+      if (offset < 0) continue;
       const start = Math.max(0, offset - 32);
       const end = offset + literal.length;
       return (

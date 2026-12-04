@@ -13,6 +13,20 @@ describe('Chinese search query intent', () => {
   ])('understands a bounded Chinese expression: %s', (q, query) => {
     expect(resolveCnSearchQuery(q).query).toBe(query);
   });
+  it('prioritizes an FAQ that names the complete reported failure', () => {
+    const matches = [
+      {
+        family: 'faq' as const,
+        title: '为什么成功开启录制后调用 query 方法返回 404？',
+      },
+    ];
+    expect(getCnSearchFamilyOrder('query 方法返回 404', matches)[0]).toBe(
+      'faq',
+    );
+    expect(getCnSearchFamilyOrder('start 方法返回 404', matches)[0]).toBe(
+      'docs',
+    );
+  });
   it('keeps unknown question qualifiers instead of silently dropping them', () => {
     expect(resolveCnSearchQuery('外星通话无声未知故障怎么办').query).toBe(
       '外星通话无声未知故障怎么办',
