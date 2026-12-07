@@ -22,7 +22,8 @@
 
 - `navScope.searchPlatforms`：该 SDK 参考目录下所有页面的搜索平台，例如 RTC C# Windows 为 `["csharp", "windows"]`，RTM C++ 客户端为 `["client-cpp"]`。历史版本子目录继承同一标注。
 - `navScope.versionOverrides[].searchPlatforms`：嵌套 SDK 的搜索平台，例如 React SDK 目录为 `["react"]`，其中的 Web SDK 为 `["web"]`。
-- `navScope.searchPlatformOverrides`：单个页面的搜索平台，`path` 是相对该目录的页面路径，只对这一页生效，不影响同目录其他页面和历史版本子目录。目前只有一条：RTC C++（全平台）目录标注 `["cpp-all-platforms"]`，其中 `video/video-prenpro/watermark` 一页标注 `["cpp-all-platforms", "windows"]`。这条单页规则来自 #1560，原先写在 `cn-records.server.ts` 里，依据是该页承接了旧站 Windows API 的水印接口和重载（来源：https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark）。C++ 目录其余页面的旧站来源路径同样含 `/windows/`，但这不是把它们标为 Windows 的依据，不要据此扩大标注。
+- 单个页面需要单独声明平台时，可以使用 `navScope.searchPlatformOverrides`。其中的 `path` 相对当前目录，只匹配该页。
+- RTC 原生 C++ SDK 在目录元数据中声明 `cpp-all-platforms` 和 `windows`。导出时按正文中明确的适用范围排除非 Windows 的方法、字段和参数。Windows 指南内的 C++ 和 C# 内容分别按其适用 SDK 收录。
 - `navScope.searchPlatformAliases`：指南的平台路由名与搜索平台不同时的对应关系。RTM 指南目录标注 `{"cpp": "client-cpp"}`，因为 RTM 在 `/cpp` 路由发布客户端 C++ 指南，而搜索中的 `cpp` 表示服务端 C++。
 
 没有标注的目录沿用 API 入口目录和平台路由得出的平台。最深的已标注目录优先。客户端与服务端 C++ 不根据目录名推断，新增此类 SDK 时必须写明标注。标注值必须是搜索提供的平台，`cn-search-platform-scopes.test.ts` 会检查。

@@ -10,6 +10,10 @@ import { isKnownPlatform, platformRegistry } from '../platforms/registry';
 import type { PublishedDocsRoute } from '../published-docs-routes';
 import { getCnFaqMetadata } from './cn-faq-metadata';
 import {
+  applyCnSearchGuidePlatforms,
+  getCnSearchGuidePlatforms,
+} from './cn-guide-platforms.mjs';
+import {
   getCnSearchPathProduct,
   normalizeCnProduct,
   normalizeCnProductList,
@@ -18,6 +22,7 @@ import {
   getCnSearchRoutePlatform,
   getCnSearchSdkPlatforms,
 } from './cn-route-platform.mjs';
+import { applyCnRtcCppWindowsApplicability } from './cn-rtc-cpp-applicability';
 import { getCnSearchFamily } from './cn-search-family';
 import { isPublicCnSearchUrl } from './cn-search-page';
 import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
@@ -32,7 +37,7 @@ import {
   stripSearchProseMarkers,
 } from './search-prose';
 
-function getRouteMetadata(route: PublishedDocsRoute) {
+function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
   const card = zhCNApiReferenceCards.all.find(
     (entry) => entry.href === route.canonicalPath,
   );
@@ -58,7 +63,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)]
+      ? getCnSearchGuidePlatforms(route.canonicalPath, route.platform, markdown)
       : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
@@ -382,7 +387,7 @@ export function extractPublishedCnSections(
   );
   const slugger = new GithubSlugger();
   const [, tab] = route.canonicalPath.split('/').filter(Boolean);
-  const routeMetadata = getRouteMetadata(route);
+  const routeMetadata = getRouteMetadata(route, markdown);
   const faq = getCnFaqMetadata(route.canonicalPath);
   const version = route.canonicalPath
     .split('/')
@@ -448,6 +453,7 @@ export function extractPublishedCnSections(
     return [record];
   }
   const records: SearchSection[] = [];
+  const parameterOwners = new Map<string, readonly string[]>();
   const componentSourceById = new Map<string, string>();
   const firstProse = proseNodes
     .map((node) => node.introduction)
@@ -640,10 +646,12 @@ export function extractPublishedCnSections(
         .first()
         .text()
         .trim();
+      const id = `${route.url}::heading:${anchor}`;
+      if (owner) parameterOwners.set(id, owner.headingPath);
       records.push({
         ...metadata,
         audience: [...metadata.audience],
-        id: `${route.url}::heading:${anchor}`,
+        id,
         url: `${route.url}#${anchor}`,
         sectionTitle: name,
         content: [name, summary].filter(Boolean).join('\n'),
@@ -672,7 +680,10 @@ export function extractPublishedCnSections(
   const sections = [...unique.values()];
   if (renderedHtml)
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
-  const published = sections.filter((section) => {
+  const published = applyCnRtcCppWindowsApplicability(
+    applyCnSearchGuidePlatforms(sections, renderedHtml),
+    parameterOwners,
+  ).filter((section) => {
     if (!section.content.trim()) return false;
     assertValidSearchSection(section);
     return true;

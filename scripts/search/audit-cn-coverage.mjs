@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { load } from 'cheerio';
 import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
 import { getCnSearchRoutePlatform } from '../../src/lib/search/cn-route-platform.mjs';
+import { applyCnSearchGuidePlatforms, getCnSearchGuidePlatforms } from '../../src/lib/search/cn-guide-platforms.mjs';
 import { isPublicCnSearchUrl, toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 import { getCnSearchPathProduct, isExcludedCnProduct } from '../../src/lib/search/cn-product-policy.mjs';
 
@@ -124,6 +125,22 @@ for (const [url, rows] of pages) {
     ids.get(id).push(element);
   });
   const scopesFor = id => [...new Set(ids.get(id).map(e => $(e).closest('[data-platform-panel]').attr('data-platform-panel') ?? 'outside-panel'))];
+  const expectedPlatforms = new Map();
+  if (route.platform) {
+    let markdown = '';
+    if (route.platform === 'windows' && /^\/realtime-media\/rtc(?:\/|$)/.test(route.canonicalPath)) {
+      const markdownPath = path.resolve(htmlRoot, `.${route.markdownPath ?? `${route.buildUrl}.md`}`);
+      if (!markdownPath.startsWith(`${htmlRoot}${path.sep}`)) throw new Error('Unsafe Markdown path');
+      try { markdown = await readFile(markdownPath, 'utf8'); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    // Recompute applicability from this build's content, not from claimed tags.
+    // The publication identity remains mandatory, including on dual-tag guides.
+    const basePlatforms = getCnSearchGuidePlatforms(route.canonicalPath, route.platform, markdown);
+    for (const expected of applyCnSearchGuidePlatforms(rows.map(record => ({
+      ...record, canonicalUrl: route.canonicalPath, platform: basePlatforms,
+    })), $)) expectedPlatforms.set(expected.url, expected.platform ?? []);
+  }
   const indexed = new Set();
   for (const record of rows) {
     // Retained SDK history may have valid routes/HTML while the same build's
@@ -136,8 +153,12 @@ for (const [url, rows] of pages) {
       (products.length > 0 && products.every(isExcludedCnProduct))) {
       findings.excludedProductRecords.push(record.url);
     }
-    if (route.platform && (record.platform?.length !== 1 || record.platform[0] !== getCnSearchRoutePlatform(route.canonicalPath, route.platform))) {
-      findings.platformMetadataMismatch.push({ url: record.url, expected: getCnSearchRoutePlatform(route.canonicalPath, route.platform), actual: record.platform });
+    if (route.platform) {
+      const expected = expectedPlatforms.get(record.url) ?? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)];
+      if (!Array.isArray(record.platform) || record.platform.length !== expected.length ||
+        new Set(record.platform).size !== expected.length || expected.some(platform => !record.platform.includes(platform))) {
+        findings.platformMetadataMismatch.push({ url: record.url, expected: expected.length === 1 ? expected[0] : expected, actual: record.platform });
+      }
     }
     if (route.version && record.version !== route.version) findings.routeVersionMismatch.push(record.url);
     const fragment = record.url.includes('#') ? decodeURIComponent(record.url.split('#')[1]) : undefined;

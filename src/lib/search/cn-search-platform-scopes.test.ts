@@ -174,7 +174,7 @@ describe('Chinese search platform tags from publication metadata', () => {
     ['/zh-CN/api-reference/rtm/cpp/configuration', ['client-cpp']],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      ['cpp-all-platforms'],
+      ['cpp-all-platforms', 'windows'],
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/video/video-prenpro/watermark',
@@ -182,7 +182,7 @@ describe('Chinese search platform tags from publication metadata', () => {
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/4.6.2/video/video-prenpro/watermark',
-      ['cpp-all-platforms'],
+      ['cpp-all-platforms', 'windows'],
     ],
     ['/zh-CN/api-reference/rtc-server-sdk/cpp/overview', undefined],
     ['/zh-CN/api-reference/rtc/web/overview', undefined],

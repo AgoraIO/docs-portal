@@ -38,7 +38,7 @@ import {
   isPublicCnSearchUrl,
   type SearchFacets,
 } from './cn-search-page';
-import { getCnSearchPlatformAliases } from './cn-search-platforms';
+import { getCnSearchPlatformFilterValues } from './cn-search-platforms';
 import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
@@ -95,7 +95,7 @@ export async function queryCnSearch(
       const value = JSON.stringify(selected);
       if (field === 'product') filter.push(buildProductFilter(selected));
       else if (field === 'platform') {
-        let exact = getCnSearchPlatformAliases(selected)
+        let exact = getCnSearchPlatformFilterValues(selected)
           .map((alias) => `platform = ${JSON.stringify(alias)}`)
           .join(' OR ');
         const categoryProducts =

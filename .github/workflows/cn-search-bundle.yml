@@ -97,7 +97,7 @@ jobs:
         env:
           MEILI_INTEGRATION_URL: http://127.0.0.1:7700
           MEILI_INTEGRATION_KEY: local-ci
-        run: bun run test scripts/search/cn-release.test.ts scripts/search/cn-journey-cases.test.ts scripts/search/cn-search-bundle-workflow.test.ts src/lib/search/cn-search.integration.test.ts src/lib/search/cn-release-version.test.ts src/lib/search/cn-sdk-publication.test.ts src/lib/search/cn-sdk-release.test.ts src/lib/search/meilisearch-index.server.test.ts src/lib/search/cn-demo-platform-publication.test.tsx src/lib/search/cn-records.server.test.ts src/lib/mdx/remark-table-slots.test.ts --maxWorkers=2
+        run: bun run test scripts/search/cn-release.test.ts scripts/search/audit-cn-coverage.test.ts scripts/search/cn-platform-audit.test.ts scripts/search/cn-journey-cases.test.ts scripts/search/cn-search-bundle-workflow.test.ts src/lib/search/cn-search.integration.test.ts src/lib/search/cn-cpp-platform-coverage.engine.test.ts src/lib/search/cn-search-owner-recovery.test.ts src/lib/search/cn-release-version.test.ts src/lib/search/cn-sdk-publication.test.ts src/lib/search/cn-sdk-release.test.ts src/lib/search/meilisearch-index.server.test.ts src/lib/search/cn-demo-platform-publication.test.tsx src/lib/search/cn-records.server.test.ts src/lib/mdx/remark-table-slots.test.ts --maxWorkers=2
       - name: Build and seal one CN release
         env:
           RELEASE_SHA: ${{ steps.revision.outputs.sha }}
