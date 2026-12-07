@@ -78,3 +78,36 @@ Create an Algolia Public MCP server in the Algolia Dashboard and expose the
 `docs_portal_en` index. If `mcp.agora.io` is required, point that
 domain at a thin HTTP proxy that forwards Streamable HTTP requests to the
 Algolia-managed MCP URL.
+
+### English MCP relevance replay
+
+Run `node scripts/search/replay-english-mcp.mjs --out=hosted.json` to send the
+original questions to the public English MCP. The runner uses the MCP SDK and
+requests 20 hits. It compares the first occurrence of each page URL. The
+daily workflow runs this command and retains the per-query report for 30 days.
+Use `--smoke` for the incident, vendor role, off-topic and product-filter checks.
+
+Run `node scripts/search/replay-english-mcp.mjs --candidate --out=candidate.json`
+to evaluate an experimental ranking method against the same published Algolia
+index. This command requires `VITE_ALGOLIA_APP_ID` and the public
+`VITE_ALGOLIA_SEARCH_API_KEY`. Each question makes one multi-search request
+with three variations. All variations use the original text and the same facets.
+
+The candidate searches headings, full text and English natural-language
+variations. It gives priority to a complete page title in the question, then
+a heading with multiple exact words and an ordinary full-text result. It uses
+broader matches only if a stricter search supports the query. Equal page URLs
+consume one result slot. This code runs only when the replay selects it.
+
+Each report separates search errors, misses and ambiguous cases. The process
+fails on any transport error or failed blocking check. Other labeled cases
+record a pass when an accepted page enters the first three. Compare individual
+rows as well as group totals before promoting a change. The current blockers
+include selecting the speech-recognition guide for a provider with multiple
+roles and finding the Quickstart with the actual product filter.
+
+The managed MCP accepts text and facets per variation. It cannot apply the
+candidate's three independent parameter sets and merge policy through its
+index description. A production rollout needs an implementation in the request
+path for the English documentation tool and a passing hosted replay. The
+website's Algolia defaults, SDK tools and Chinese search use separate paths.
