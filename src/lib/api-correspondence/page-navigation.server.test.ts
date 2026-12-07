@@ -41,3 +41,30 @@ describe('server publication validation', () => {
     }
   });
 });
+
+describe('generated cloud recording server SDK targets', () => {
+  it.each(['struct', 'enum', 'basicauthcredential'])(
+    'resolves published %s documents in both directions',
+    (topic) => {
+      for (const platform of ['go', 'java']) {
+        const target = platform === 'go' ? 'java' : 'go';
+        const url = `/zh-CN/api-reference/cloud-recording/${platform}-api/${topic}.${platform}`;
+        const source = generated.pages[url as keyof typeof generated.pages];
+        if (!source) throw new Error(`Generated SDK page missing: ${url}`);
+        const context = getApiPageNavigation(url, source.sourcePath, {
+          schemaVersion: 1,
+          sourcePath: source.sourcePath,
+          fingerprint: source.fingerprint,
+        });
+        expect(context?.state).toBe('ready');
+        expect(
+          context?.targets[
+            `/zh-CN/api-reference/cloud-recording/${target}-api/overview.${target}`
+          ]?.url,
+        ).toBe(
+          `/zh-CN/api-reference/cloud-recording/${target}-api/${topic}.${target}`,
+        );
+      }
+    },
+  );
+});

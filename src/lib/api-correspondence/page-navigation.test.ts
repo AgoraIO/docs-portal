@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { zhCNApiReferenceCards } from '../api-reference-cards-data.zh-cn';
 import {
   type ApiPageMetadata,
+  isApiPageNavigationEntry,
+  normalizeApiPageRouteKey,
   type PublishedApiPage,
   resolveApiPageNavigation,
 } from './page-navigation';
@@ -254,5 +257,34 @@ describe('published corresponding API pages', () => {
         { ...page('macos', 'network'), version: 'v4.6.0' },
       ]),
     ).toThrow(/Mixed/);
+  });
+});
+
+describe('SDK page navigation boundaries', () => {
+  it('includes local server SDKs and excludes REST and external catalogs', () => {
+    for (const entry of zhCNApiReferenceCards.all) {
+      expect(isApiPageNavigationEntry(entry)).toBe(
+        entry.apiType !== 'restful-api' && entry.href.startsWith('/zh-CN/'),
+      );
+    }
+    expect(isApiPageNavigationEntry(undefined)).toBe(false);
+  });
+  it('removes only the suffix declared by the actual SDK overview route', () => {
+    const go = zhCNApiReferenceCards.all.find(
+      (e) => e.productId === 'cloud-recording' && e.platformId === 'go',
+    );
+    const android = zhCNApiReferenceCards.all.find(
+      (e) => e.productId === 'rtc' && e.platformId === 'android',
+    );
+    if (!go || !android) throw new Error('Missing actual catalog fixtures');
+    expect(normalizeApiPageRouteKey('struct.go', go)).toBe('struct');
+    expect(normalizeApiPageRouteKey('nested/struct.go', go)).toBe(
+      'nested/struct',
+    );
+    expect(normalizeApiPageRouteKey('struct.java', go)).toBe('struct.java');
+    expect(normalizeApiPageRouteKey('struct.go/details', go)).toBe(
+      'struct.go/details',
+    );
+    expect(normalizeApiPageRouteKey('struct.go', android)).toBe('struct.go');
   });
 });

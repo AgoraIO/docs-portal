@@ -1680,6 +1680,78 @@ describe('loadDocsPagePayload', () => {
     mockedGetNodeMeta.mockReturnValue(undefined);
   });
 
+  it.each(['go', 'java'])(
+    'includes page navigation context for cloud recording %s server SDKs',
+    async (platform) => {
+      const path = `zh-CN/api-reference/cloud-recording/${platform}-api/struct.${platform}.mdx`;
+      const url = `/${path.slice(0, -4)}`;
+      const base = createPage();
+      const page = {
+        ...base,
+        path,
+        url,
+        slugs: url.slice(1).split('/'),
+        data: {
+          ...base.data,
+          title: '结构体',
+          info: { path, fullPath: `/virtual/content/docs/${path}` },
+          load: async () => ({
+            _exports: {
+              apiPageMetadata: {
+                schemaVersion: 1,
+                sourcePath: path,
+                fingerprint: 'a'.repeat(64),
+              },
+            },
+          }),
+        },
+      } as unknown as PageWithSource;
+      mockedGetPage.mockImplementation((_slugs, locale) =>
+        locale === 'zh-CN' ? page : undefined,
+      );
+      mockedGetPages.mockReturnValue([page]);
+      mockedGetPageTree.mockReturnValue({
+        name: 'Docs',
+        children: [
+          {
+            $id: 'api-reference-root',
+            type: 'folder',
+            name: 'API 参考',
+            root: true,
+            children: [
+              {
+                $id: 'cloud-sdk',
+                type: 'folder',
+                name: '云端录制',
+                children: [{ type: 'page', name: '结构体', url }],
+                index: {
+                  type: 'page',
+                  name: 'API 概览',
+                  url: `/zh-CN/api-reference/cloud-recording/${platform}-api/overview.${platform}`,
+                },
+              },
+            ],
+          },
+        ],
+      });
+      mockedGetNodeMeta.mockImplementation((node) =>
+        node.$id === 'cloud-sdk'
+          ? { data: { title: '云端录制', navScope: {} } }
+          : undefined,
+      );
+      const payload = unwrapPayload(
+        await loadDocsPagePayload('zh-CN', 'api-reference', [
+          'cloud-recording',
+          `${platform}-api`,
+          `struct.${platform}`,
+        ]),
+      );
+      expect(payload.sidebarHeader?.apiPageNavigation).toMatchObject({
+        sourceUrl: url,
+      });
+    },
+  );
+
   it('redirects an OpenAPI product root to its first endpoint when no index exists', async () => {
     await expect(
       loadDocsPagePayload('zh-CN', 'api-reference', [
