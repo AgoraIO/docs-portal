@@ -19,6 +19,7 @@ import {
   deriveCnJourneyCases,
   type JourneyCase,
   type JourneyRecord,
+  matchesFirstPageDestinations,
   type VisibleEntry,
 } from './cn-journey-cases';
 import cases from './fixtures/cn-user-journeys.json';
@@ -90,17 +91,24 @@ async function visibleEntries(query: Query) {
 for (const { path, fragment, ...query } of cases) {
   const { entries, groups } = await visibleEntries(query);
   const first = entries[0];
-  const expectedFamily = getCnSearchFamily({ pageUrl: path, docType: 'docs' });
+  const paths = Array.isArray(path) ? path : [path];
+  const expected = paths.map((url) => (fragment ? `${url}#${fragment}` : url));
+  const urls = entries.map(({ url }) =>
+    fragment || Array.isArray(path) ? url : url.split('#')[0],
+  );
+  const expectedFamily = getCnSearchFamily({
+    pageUrl: paths[0],
+    docType: 'docs',
+  });
   const ok =
     Boolean(groups[0]) &&
     getCnSearchFamily(groups[0]) === expectedFamily &&
-    first?.url.split('#')[0] === path &&
-    (!fragment || first.url === `${path}#${fragment}`);
+    matchesFirstPageDestinations(urls, expected);
   if (!ok) failures++;
   console.log(
     JSON.stringify({
       query,
-      expected: path + (fragment ? `#${fragment}` : ''),
+      expected,
       first: first?.url ?? null,
       ok,
     }),

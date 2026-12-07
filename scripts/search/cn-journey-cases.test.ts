@@ -3,6 +3,7 @@ import {
   checkJourneyCase,
   deriveCnJourneyCases,
   type JourneyRecord,
+  matchesFirstPageDestinations,
   type VisibleEntry,
 } from './cn-journey-cases';
 
@@ -270,4 +271,21 @@ describe('Objective-C subsection journeys', () => {
       checkJourneyCase(journey, [visible(`${ios}#s2`, owner, ios471)]),
     ).toEqual([`no section of ${ios}#s2 is visible on page one`]);
   });
+});
+
+it('requires every supported definition on page one and one of them first', () => {
+  const targets = ['/first', '/second'];
+  expect(
+    matchesFirstPageDestinations(['/second', '/extra', '/first'], targets),
+  ).toBe(true);
+  expect(matchesFirstPageDestinations(['/first', '/second'], targets)).toBe(
+    true,
+  );
+  expect(matchesFirstPageDestinations(['/first'], targets)).toBe(false);
+  expect(matchesFirstPageDestinations(['/extra', ...targets], targets)).toBe(
+    false,
+  );
+  expect(
+    matchesFirstPageDestinations(['/first#child', '/second'], targets),
+  ).toBe(false);
 });

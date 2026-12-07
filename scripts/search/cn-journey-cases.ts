@@ -8,6 +8,16 @@ import { toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 // expected destination, title, platform and version are the fields of the
 // published record. Nothing here imports query, index-field or ranking code.
 
+// For definitions shared by multiple SDKs, either can lead and all must be visible.
+export function matchesFirstPageDestinations(
+  urls: readonly string[],
+  expected: readonly string[],
+) {
+  return (
+    expected.includes(urls[0]) && expected.every((url) => urls.includes(url))
+  );
+}
+
 export type JourneyRecord = {
   url: string;
   pageTitle: string;
