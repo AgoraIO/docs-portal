@@ -1233,7 +1233,7 @@ enableAutoReceive 配置。
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      { product: 'rtc', platform: ['cpp-all-platforms'] },
+      { product: 'rtc', platform: ['cpp-all-platforms', 'windows'] },
     ],
     [
       '/zh-CN/api-reference/rtc/react-sdk/web-sdk/overview',

@@ -35,4 +35,8 @@ export function getCnSearchSdkPlatforms(path: string) {
     ?.platforms;
 }
 
+export {
+  applyCnSearchGuidePlatforms,
+  getCnSearchGuidePlatforms,
+} from './cn-guide-platforms.mjs';
 export { getCnSearchRoutePlatform } from './cn-route-platform.mjs';

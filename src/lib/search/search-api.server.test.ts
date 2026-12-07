@@ -18,6 +18,43 @@ const request = (query: string) => {
   return new Request(`https://docs.example/api/search?${params}`);
 };
 
+it.each(['all', 'api', 'docs'])(
+  'includes RTC and RTM in client C++ %s searches without including server C++',
+  async (type) => {
+    vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
+    vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
+    vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input, init) =>
+        Response.json(
+          String(input).endsWith('/multi-search')
+            ? {
+                results: JSON.parse(init?.body as string).queries.map(
+                  () => empty,
+                ),
+              }
+            : empty,
+        ),
+      );
+    const response = await handleSearchRequest(
+      request(`q=joinChannel&platform=client-cpp&type=${type}`),
+    );
+    expect(response.status).toBe(200);
+    expect(transport).toHaveBeenCalled();
+    for (const [, init] of transport.mock.calls) {
+      const body = JSON.parse(init?.body as string);
+      const queries = body.queries ?? [body];
+      for (const query of queries) {
+        expect(query.filter).toContain('platform = "client-cpp"');
+        expect(query.filter).toContain('platform = "cpp-all-platforms"');
+        expect(query.filter).not.toContain('platform = "cpp"');
+        expect(query.filter).not.toContain('platform = "server-cpp"');
+      }
+    }
+  },
+);
+
 it('returns the request identity and logs redacted completion facts independently of browser visibility', async () => {
   vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
   vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
