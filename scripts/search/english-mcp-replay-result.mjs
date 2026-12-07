@@ -1,8 +1,10 @@
+export function englishMcpPagePath(value) {
+  const url = new URL(value, 'https://docs.agora.io');
+  return url.origin === 'https://docs.agora.io' ? url.pathname : url.href;
+}
+
 export function scoreEnglishMcpQuery(row, hits) {
-  const rawPages = hits.map((hit) => {
-    const url = new URL(hit.url, 'https://docs.agora.io');
-    return url.origin === 'https://docs.agora.io' ? url.pathname : url.href;
-  });
+  const rawPages = hits.map((hit) => englishMcpPagePath(hit.url));
   const destinations = [...new Set(rawPages)];
   const match = (urls) =>
     urls.findIndex((url) => row.expectedUrls.includes(url)) + 1 || null;

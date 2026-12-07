@@ -16,7 +16,15 @@ describe('English MCP candidate', () => {
     const results = [
       { hits: [guide] },
       { hits: [provider] },
-      { hits: [hit('Example', '/en/provider#setup'), guide] },
+      {
+        hits: [
+          hit(
+            'Example',
+            'https://docs.agora.io/en/provider?platform=web#setup',
+          ),
+          guide,
+        ],
+      },
     ];
     expect(selectEnglishPages('How do I add Example?', results)).toEqual([
       provider,

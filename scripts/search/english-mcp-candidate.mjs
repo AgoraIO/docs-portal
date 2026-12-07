@@ -1,3 +1,5 @@
+import { englishMcpPagePath } from './english-mcp-replay-result.mjs';
+
 // Read-only experiment. Production Algolia Public MCP does not execute this module.
 const headingFields = ['title', 'description', 'section'];
 
@@ -32,7 +34,7 @@ export function selectEnglishPages(query, results) {
     ...supportedHeadings,
   ]) {
     if (!hit) continue;
-    const page = hit.url.split('#')[0];
+    const page = englishMcpPagePath(hit.url);
     if (!pages.has(page)) pages.set(page, hit);
   }
   return [...pages.values()];
