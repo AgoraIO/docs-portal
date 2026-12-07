@@ -43,6 +43,7 @@ import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-nav
 import type { ApiPageContext } from '@/lib/api-correspondence/types';
 import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
+import type { ApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { cn } from '@/lib/cn';
 import { ApiPlatformList } from './ApiPlatformList';
 import {
@@ -68,6 +69,7 @@ export function ApiAlternatives({
   pageNavigation,
   platformVersions,
   sourceUrl,
+  navigationContext,
 }: {
   context?: ApiPageContext;
   mode: 'desktop' | 'mobile';
@@ -78,6 +80,7 @@ export function ApiAlternatives({
   pageNavigation?: ApiPageNavigationContext;
   platformVersions?: Record<string, string>;
   sourceUrl?: string;
+  navigationContext?: ApiReferenceContext;
 }) {
   const store = useApiReadingStore();
   const fallbackStore = useMemo(
@@ -87,11 +90,12 @@ export function ApiAlternatives({
   const sourceIdentity = context
     ? `${context.url}|${context.sourcePath}|${context.hasReviewedAlternatives}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`
     : platforms.find((entry) => entry.platform === currentPlatform)?.href;
-  const sourceKey = `${sourceUrl}|${sourceIdentity}|${pageNavigation?.sourceUrl}|${pageNavigation?.contentRevision}|${pageNavigation?.sourceFingerprint}|${pageNavigation?.state}|${JSON.stringify(platformVersions ?? {})}`;
+  const sourceKey = `${navigationContext?.navigationCatalog?.href}|${sourceUrl}|${sourceIdentity}|${pageNavigation?.sourceUrl}|${pageNavigation?.contentRevision}|${pageNavigation?.sourceFingerprint}|${pageNavigation?.state}|${JSON.stringify(platformVersions ?? {})}`;
   return (context && store) || platforms.length ? (
     <ApiAlternativesControl
       key={sourceKey}
       sourceKey={sourceKey}
+      navigationContext={navigationContext}
       context={context}
       store={store ?? fallbackStore}
       mode={mode}
@@ -99,6 +103,7 @@ export function ApiAlternatives({
       platforms={platforms}
       currentPlatform={currentPlatform}
       currentCatalogHref={
+        navigationContext?.navigationCatalog?.href ??
         resolveZhCnApiReferenceEntry(
           sourceUrl ?? context?.url ?? pageNavigation?.sourceUrl ?? '',
         )?.href
@@ -124,8 +129,10 @@ function ApiAlternativesControl({
   platformVersions,
   sourceKey,
   currentCatalogHref,
+  navigationContext,
 }: {
   sourceKey: string;
+  navigationContext?: ApiReferenceContext;
   currentCatalogHref?: string;
   context?: ApiPageContext;
   store: ApiReadingStore;
@@ -424,6 +431,7 @@ function ApiAlternativesControl({
         platforms={platforms}
         currentPlatform={currentPlatform}
         currentCatalogHref={currentCatalogHref}
+        navigationContext={navigationContext}
         pageNavigation={pageNavigation}
         platformVersions={platformVersions}
         mode={mode}

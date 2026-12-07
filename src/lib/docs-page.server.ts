@@ -17,6 +17,12 @@ import {
   resolveZhCnApiReferenceBreadcrumb,
   resolveZhCnApiReferenceEntry,
 } from './api-reference-breadcrumb';
+import {
+  type ApiNavigationPayload,
+  applyApiReferenceContext,
+  collectApiSharedPages,
+  resolveApiReferenceContext,
+} from './api-reference-context.zh-cn';
 import { getApiReferencePlatformVersions } from './api-reference-platform-versions.server';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { resolveDocVersion } from './doc-versions';
@@ -785,6 +791,16 @@ export async function loadDocsPagePayload(
 
   const pageTree = getCanonicalPageTree(source, locale);
   const supportedLocale = toSupportedLocale(locale);
+  const apiNavigation =
+    locale === 'zh-CN' && tab === OPENAPI_TAB
+      ? resolveApiReferenceContext(page.url, {
+          sharedPages: collectApiSharedPages(
+            pageTree,
+            (node) => source.getNodeMeta(node, locale)?.path,
+          ),
+          search,
+        })
+      : undefined;
   const sourcePageUrls =
     locale === 'zh-CN' && tab === OPENAPI_TAB
       ? new Set(
@@ -858,16 +874,14 @@ export async function loadDocsPagePayload(
       ? resolveFocusedOpenApiLaneSidebarHeader(page.url, supportedLocale, tab)
       : undefined;
   const resolvedSidebarHeader = sidebarHeader ?? focusedOpenApiLaneHeader;
-  const apiReferenceEntry =
-    locale === 'zh-CN' && tab === OPENAPI_TAB
-      ? resolveZhCnApiReferenceEntry(page.url)
-      : undefined;
+  const apiReferenceEntry = apiNavigation?.articleCatalog;
   const breadcrumb = getSidebarBreadcrumb(sidebar, page.url);
   const apiReferenceBreadcrumb =
     locale === 'zh-CN' && tab === 'api-reference'
       ? resolveZhCnApiReferenceBreadcrumb({
           activePath: page.url,
           title,
+          context: apiNavigation,
         })
       : null;
   const platformGroup = resolvePlatformGroupDefinition(page, localePages);
@@ -987,11 +1001,11 @@ export async function loadDocsPagePayload(
       );
   }
 
-  const platformVersions = apiReferenceEntry
-    ? getApiReferencePlatformVersions(apiReferenceEntry.productId)
+  const platformVersions = apiNavigation
+    ? getApiReferencePlatformVersions(apiNavigation.productId)
     : undefined;
 
-  const apiPayload = {
+  const baseApiPayload = {
     activePath: page.url,
     activeTab: tab,
     analyticsPageContext,
@@ -1080,6 +1094,26 @@ export async function loadDocsPagePayload(
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };
 
+  const apiPayload = await applyApiReferenceContext(
+    {
+      ...baseApiPayload,
+      sidebarHeader:
+        baseApiPayload.sidebarHeader && apiNavigation
+          ? { ...baseApiPayload.sidebarHeader, apiNavigation }
+          : baseApiPayload.sidebarHeader,
+    },
+    search,
+    async (href): Promise<ApiNavigationPayload | null> => {
+      const segments = href.split('/').filter(Boolean);
+      const loaded = await loadDocsPagePayload(
+        segments[0],
+        segments[1],
+        segments.slice(2),
+      );
+      return loaded && !('redirectUrl' in loaded) ? loaded : null;
+    },
+  );
+
   const productSidebarContext =
     supportedLocale === 'zh-CN' && tab === OPENAPI_TAB
       ? parseProductSidebarContext(search, supportedLocale)
@@ -1130,7 +1164,10 @@ function getTitlePlatforms({
     availablePlatforms: structuredPlatforms,
     defaultPlatform,
     explicitTitlePlatforms: getExplicitTitlePlatforms(page),
-    pathPlatforms: getPathTitlePlatforms(page),
+    pathPlatforms:
+      resolveZhCnApiReferenceEntry(page.url)?.apiType === 'restful-api'
+        ? []
+        : getPathTitlePlatforms(page),
     requestedPlatform,
   }).titlePlatforms;
 }

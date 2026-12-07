@@ -82,6 +82,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { captureDocsCodeTabChanged } from '@/lib/analytics/posthog';
+import { useApiReferenceContext } from '@/lib/api-reference-context.react';
+import { contextualApiHref } from '@/lib/api-reference-context.zh-cn';
 import { cn } from '@/lib/cn';
 import {
   DOCS_HASH_TARGET_EVENT,
@@ -1555,10 +1557,20 @@ function createDocsAnchor(contentPath?: string) {
     children,
     ...props
   }: AnchorHTMLAttributes<HTMLAnchorElement>) {
-    const normalized =
+    const navigation = useApiReferenceContext();
+    const rawNormalized =
       typeof href === 'string'
         ? normalizeDocsHref(href, { contentPath })
         : null;
+    const normalized = rawNormalized
+      ? {
+          ...rawNormalized,
+          href: contextualApiHref(
+            rawNormalized.href,
+            contentPath?.startsWith('en/') ? undefined : navigation,
+          ),
+        }
+      : null;
     const normalizedHref = normalized?.href ?? href;
 
     if (normalized && shouldUseRouterLink(normalized, props)) {
@@ -1609,10 +1621,20 @@ function createDocsCard(contentPath?: string) {
     ...props
   }: DocsCardProps) {
     const startAccountGuidance = useResourceAccountGuidance();
-    const normalized =
+    const navigation = useApiReferenceContext();
+    const rawNormalized =
       typeof href === 'string'
         ? normalizeDocsHref(href, { contentPath })
         : null;
+    const normalized = rawNormalized
+      ? {
+          ...rawNormalized,
+          href: contextualApiHref(
+            rawNormalized.href,
+            contentPath?.startsWith('en/') ? undefined : navigation,
+          ),
+        }
+      : null;
     const normalizedHref = normalized?.href ?? href;
     const guidanceResource =
       typeof title === 'string' && title === '立即体验'

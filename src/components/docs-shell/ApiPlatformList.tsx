@@ -12,6 +12,10 @@ import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-nav
 import { toPublicApiUrl } from '@/lib/api-correspondence/types';
 import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
+import {
+  type ApiReferenceContext,
+  sharedApiDestination,
+} from '@/lib/api-reference-context.zh-cn';
 import { cn } from '@/lib/cn';
 
 type Result = ReturnType<typeof resolveApiAlternatives>;
@@ -20,6 +24,7 @@ export function ApiPlatformList({
   platforms,
   currentPlatform,
   currentCatalogHref,
+  navigationContext,
   result,
   mode,
   pageNavigation,
@@ -31,6 +36,7 @@ export function ApiPlatformList({
   platforms: ApiReferenceCardEntry[];
   currentPlatform?: string;
   currentCatalogHref?: string;
+  navigationContext?: ApiReferenceContext;
   result?: Result;
   mode: 'desktop' | 'mobile';
   pageNavigation?: ApiPageNavigationContext;
@@ -114,6 +120,33 @@ export function ApiPlatformList({
               pageNavigation?.targets[entry.href]?.version}
           </span>
         </button>
+      );
+    const shared = sharedApiDestination(navigationContext, entry.href);
+    if (shared)
+      return (
+        <Link
+          key={entry.href}
+          to={toPublicApiUrl(shared.url)}
+          params={{}}
+          search={shared.search}
+          resetScroll={false}
+          hash={
+            typeof window === 'undefined'
+              ? ''
+              : window.location.hash.replace(/^#/, '')
+          }
+          preload={false}
+          onClick={onSelect}
+          title="保留当前共用文档，切换导航平台"
+          className={cn(rowClass, 'hover:bg-accent')}
+        >
+          {identity()}
+          {platformVersions?.[entry.href] ? (
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {platformVersions[entry.href]}
+            </span>
+          ) : null}
+        </Link>
       );
     const renderMember = (target: Result['exact'][number]) => (
       <Link

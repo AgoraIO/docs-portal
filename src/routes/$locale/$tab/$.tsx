@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { DocsContent } from '@/components/docs-shell/DocsContent';
+import { applyApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { resolveLegacyApiHashRedirect } from '@/lib/docs-api-hash-redirects';
 import { ensureDocsLastUpdatedMetadata } from '@/lib/docs-last-updated';
 import {
@@ -60,13 +61,15 @@ export const Route = createFileRoute('/$locale/$tab/$')({
     },
   },
   loaderDeps: ({ search }) => {
-    const { from, fromScope } = search as {
+    const { from, fromScope, apiCatalog } = search as {
       from?: unknown;
       fromScope?: unknown;
+      apiCatalog?: unknown;
     };
     return {
       from: typeof from === 'string' ? from : undefined,
       fromScope: typeof fromScope === 'string' ? fromScope : undefined,
+      apiCatalog: typeof apiCatalog === 'string' ? apiCatalog : undefined,
     };
   },
   loader: async ({ deps, location, params }) => {
@@ -264,6 +267,20 @@ export const Route = createFileRoute('/$locale/$tab/$')({
           };
         }
       }
+    }
+
+    if (shouldUseStaticDocsPayload() && params.locale === 'zh-CN') {
+      payload = await applyApiReferenceContext(
+        payload,
+        location.searchStr,
+        async (href) => {
+          const parts = href.split('/').filter(Boolean);
+          const loaded = await resolvePlatformStaticDocsPayload<
+            DocsPagePayload | DocsRedirectPayload
+          >({ locale: parts[0], tab: parts[1], slugSegments: parts.slice(2) });
+          return loaded && !('redirectUrl' in loaded) ? loaded : null;
+        },
+      );
     }
 
     payload = await withProductSidebar(
