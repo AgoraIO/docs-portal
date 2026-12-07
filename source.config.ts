@@ -53,6 +53,8 @@ const rawDocSchema = z.object({
   tocMaxDepth: z.number().int().min(1).max(6).optional(),
   platforms: z.array(z.string()).optional(),
   titlePlatforms: z.array(z.string()).optional(),
+  // Other titles customers search for this page. Read by Chinese search only.
+  searchAliases: z.array(z.string()).optional(),
   defaultPlatform: z.string().optional(),
   _openapi: z.looseObject({}).optional(),
   _migration: z.object({ generator: z.string().optional() }).optional(),

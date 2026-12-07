@@ -932,6 +932,7 @@ export async function loadDocsPagePayload(
       ]),
     ),
   );
+  const searchAliases = getSearchAliases(page, locale);
   const titlePlatforms = getTitlePlatforms({
     defaultPlatform: defaultStructuredPlatform,
     locale,
@@ -1033,6 +1034,7 @@ export async function loadDocsPagePayload(
     tabs: getTabSummaries(pageTree),
     title: page.data.title,
     ...(titlePlatforms.length > 0 ? { titlePlatforms } : {}),
+    ...(searchAliases.length > 0 ? { searchAliases } : {}),
     toc,
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };
@@ -1090,6 +1092,22 @@ function getTitlePlatforms({
     pathPlatforms: getPathTitlePlatforms(page),
     requestedPlatform,
   }).titlePlatforms;
+}
+
+// Authored alternate titles for Chinese search. Other locales do not publish them.
+function getSearchAliases(page: PageWithSource, locale: string): string[] {
+  if (
+    locale !== 'zh-CN' ||
+    !('searchAliases' in page.data) ||
+    !Array.isArray(page.data.searchAliases)
+  ) {
+    return [];
+  }
+
+  return page.data.searchAliases
+    .filter((alias): alias is string => typeof alias === 'string')
+    .map((alias) => alias.trim())
+    .filter(Boolean);
 }
 
 function getExplicitTitlePlatforms(page: PageWithSource): PlatformKey[] {

@@ -1,3 +1,11 @@
+import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
+import {
+  diagnosticQuery,
+  isSignedDiagnosticCode,
+  signedDefinitions,
+  signedLiterals,
+} from './cn-diagnostic-codes';
+import { isCnProductNamePrefixOfAnotherProduct } from './cn-product-labels';
 import {
   getCnProductAliases,
   isExcludedCnProduct,
@@ -6,6 +14,12 @@ import {
   normalizeCnProductList,
 } from './cn-products';
 import {
+  cnReleaseRankKey,
+  getCnVersionText,
+  matchCnVersionMentions,
+  normalizeCnReleaseVersion,
+} from './cn-release-version';
+import {
   type CnSearchFamily,
   cnSearchFamilies,
   getCnSearchFamily,
@@ -13,6 +27,7 @@ import {
 import {
   getCnGuideIdentifier,
   getCnSearchFamilyOrder,
+  getCnVocabularyRestriction,
   resolveCnSearchQuery,
   resolveCnSearchTask,
 } from './cn-search-intent';
@@ -24,7 +39,6 @@ import {
   type SearchFacets,
 } from './cn-search-page';
 import { getCnSearchPlatformFilterValues } from './cn-search-platforms';
-import { cnExactProductAcronyms } from './cn-search-strategy';
 import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
@@ -58,17 +72,18 @@ export async function queryCnSearch(
   state: CnSearchQuery,
   signal?: AbortSignal,
 ): Promise<CnSearchPageResponse> {
-  const intent = resolveCnSearchQuery(
-    normalizeMeilisearchQuery(state.q),
-    state.platform,
-  );
+  const input = normalizeMeilisearchQuery(state.q);
+  const intent = resolveCnSearchQuery(input, state.platform);
   const platform = intent.platform;
+  const apiMember = state.type === 'api' && joinCnApiSymbolWords(input);
   const task = resolveCnSearchTask(intent.query, state.product);
+  const sdkNavigation = Boolean(platform) && /^sdk$/i.test(task.query);
   const languageQuery = getCnSearchLanguageTerms(state.q).length > 0;
   const navigationLanguage = getCnSearchNavigationLanguage(state.q);
   const filter = ['locale = "zh-CN"', 'hidden = false', 'status = "published"'];
   // The index deduplicates equivalent sections before pagination. Every platform
   // must remain searchable here, including content absent on the default one.
+  let inferredPlatformFilter: string | undefined;
   for (const field of ['product', 'platform', 'tab'] as const) {
     const selected =
       field === 'platform'
@@ -100,7 +115,7 @@ export async function queryCnSearch(
         // A language-qualified SDK search needs explicit applicability. Other
         // searches retain shared setup/billing guides until their metadata is audited.
         filter.push(
-          languageQuery || categoryProducts
+          languageQuery || categoryProducts || sdkNavigation
             ? navigationLanguage &&
               selected === 'csharp' &&
               navigationLanguage === 'csharp'
@@ -108,16 +123,24 @@ export async function queryCnSearch(
               : `(${exact})`
             : `(${exact} OR platform NOT EXISTS OR platform IS EMPTY)`,
         );
+        if (!state.platform) inferredPlatformFilter = filter.at(-1);
       } else filter.push(`${field} = ${value}`);
     }
   }
-  const query = task.query;
-  const codeObfuscation = query === '代码混淆';
-  // The derived alias identifies the technical meaning. Search the original
-  // word within those sections so snippets also locate 代码被混淆 / 字段混淆.
-  if (codeObfuscation) filter.push('aliases = "代码混淆"');
+  // Both spellings of a release ("4.7.0", "v4.7.0") use the canonical one that
+  // the index stores. Guides open the headings that publish this release.
+  const releaseVersion = normalizeCnReleaseVersion(task.query);
+  const query = releaseVersion ?? task.query;
+  const diagnostic = releaseVersion ? undefined : diagnosticQuery(query);
+  const signedCodes = diagnostic?.codes.filter(isSignedDiagnosticCode) ?? [];
+  // The label identifies the meaning of an ambiguous word. Search the word
+  // itself within the labeled sections so snippets also locate other
+  // wordings of the term (代码被混淆, 字段混淆).
+  const restriction = getCnVocabularyRestriction(query);
+  if (restriction)
+    filter.push(`aliases = ${JSON.stringify(restriction.label)}`);
   const identifier = getCnGuideIdentifier(query);
-  const acronym = cnExactProductAcronyms.includes(query.toLowerCase());
+  const exactProductName = isCnProductNamePrefixOfAnotherProduct(query);
   const grouped = state.pageSize !== undefined;
   const distinct =
     platform || navigationLanguage
@@ -127,21 +150,45 @@ export async function queryCnSearch(
     !grouped || (typeof hit[distinct] === 'string' && hit[distinct].length > 0);
   const overview = !grouped && state.type === 'all' && query.length > 0;
   const familyFilter = (family: CnSearchFamily) => `searchFamily = "${family}"`;
-  const makeQuery = (family?: CnSearchFamily) => ({
+  function engineTerms(
+    family: CnSearchFamily | undefined,
+    exactGuide: boolean,
+  ) {
+    if (diagnostic && (signedCodes.length || family === 'faq')) {
+      // Keep the words that qualify this failure; send signed numbers only as
+      // typed filters so the engine cannot treat a leading minus as exclusion.
+      return [
+        ...diagnostic.qualifiers,
+        ...diagnostic.codes.filter((code) => !signedCodes.includes(code)),
+      ].join(' ');
+    }
+    if (restriction) return restriction.word;
+    if (releaseVersion) return '';
+    if (exactProductName) return JSON.stringify(query);
+    if (exactGuide && family === 'docs' && identifier)
+      return JSON.stringify(identifier);
+    return query;
+  }
+  const makeQuery = (
+    family?: CnSearchFamily,
+    exactGuide = true,
+    signedField: 'signedCodes' | 'signedLiterals' = 'signedCodes',
+  ) => ({
     ...(task.quickStart && family === 'docs'
       ? { distinct: 'canonicalUrl' }
       : {}),
-    q: codeObfuscation
-      ? '混淆'
-      : acronym
-        ? `"${query}"`
-        : family === 'docs' && identifier
-          ? `"${identifier}"`
-          : query,
+    q: engineTerms(family, exactGuide),
     matchingStrategy: 'all',
     filter: [
       ...filter,
+      ...signedCodes.map((code) => `${signedField} = ${JSON.stringify(code)}`),
       ...(family ? [familyFilter(family)] : []),
+      ...(releaseVersion
+        ? [`versionMentions = ${JSON.stringify(releaseVersion)}`]
+        : []),
+      ...(sdkNavigation && family === 'docs'
+        ? ['taskKinds = "sdk-entry"']
+        : []),
       ...(task.quickStart && family === 'docs'
         ? ['taskKinds = "quick-start"']
         : []),
@@ -157,52 +204,180 @@ export async function queryCnSearch(
     highlightPostTag: '</mark>',
     attributesToCrop: ['content', 'summary'],
     cropLength: 65,
+    // An exact heading has this sparse sort key; a body mention has no key.
+    // The engine ranks both in one result set before distinct and pagination.
+    ...(releaseVersion
+      ? {
+          sort: [
+            `releaseHeadingRanks.${cnReleaseRankKey(releaseVersion)}:desc`,
+          ],
+        }
+      : {}),
     ...(navigationLanguage ? { sort: ['languageEntryRank:asc'] } : {}),
   });
   const host = config.host.replace(/\/$/, '');
-  const response = await fetch(
-    overview
-      ? `${host}/multi-search`
-      : `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`,
-    {
+  const indexSearch = `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`;
+  async function post(
+    url: string,
+    body: unknown,
+    optionalMemberLookup = false,
+  ) {
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.searchOnlyKey}`,
         'Content-Type': 'application/json',
       },
       signal,
-      body: JSON.stringify(
-        overview
-          ? {
-              queries: cnSearchFamilies.map((family) => ({
-                indexUid: config.indexUid,
-                ...makeQuery(family),
-              })),
-            }
-          : makeQuery(state.type === 'all' ? undefined : state.type),
-      ),
-    },
-  );
-  if (!response.ok)
-    throw new Error(`Search unavailable (HTTP ${response.status})`);
-  const payload = await response.json();
-  const responses: EngineResponse[] = overview ? payload.results : [payload];
-  if (
-    !Array.isArray(responses) ||
-    (overview && responses.length !== cnSearchFamilies.length) ||
-    responses.some(
-      (item) =>
-        !item ||
-        !Array.isArray(item.hits) ||
-        !item.hits.every(hasGroupKey) ||
-        !Number.isSafeInteger(item.totalHits) ||
-        !Number.isSafeInteger(item.totalPages) ||
-        !Number.isSafeInteger(item.page),
+      body: JSON.stringify(body),
+    });
+    // Older published indexes predate the optional exact-member filter.
+    if (optionalMemberLookup && response.status === 400) {
+      const error = await response.json();
+      if (
+        (error.code === 'invalid_search_filter' &&
+          error.message?.includes('Attribute `apiMember` is not filterable')) ||
+        (error.code === 'invalid_search_sort' &&
+          error.message?.includes(
+            'Attribute `apiMemberLength` is not sortable',
+          ))
+      )
+        return undefined;
+    }
+    if (!response.ok)
+      throw new Error(`Search unavailable (HTTP ${response.status})`);
+    return response.json();
+  }
+  const valid = (item: EngineResponse) =>
+    Array.isArray(item?.hits) &&
+    item.hits.every(hasGroupKey) &&
+    Number.isSafeInteger(item.totalHits) &&
+    Number.isSafeInteger(item.totalPages) &&
+    Number.isSafeInteger(item.page);
+  async function retrieve(field: 'signedCodes' | 'signedLiterals') {
+    const responses: EngineResponse[] = overview
+      ? (
+          await post(`${host}/multi-search`, {
+            queries: cnSearchFamilies.map((family) => ({
+              indexUid: config.indexUid,
+              ...makeQuery(family, true, field),
+            })),
+          })
+        ).results
+      : [
+          await post(
+            indexSearch,
+            makeQuery(
+              state.type === 'all' ? undefined : state.type,
+              true,
+              field,
+            ),
+          ),
+        ];
+    if (
+      !Array.isArray(responses) ||
+      (overview && responses.length !== cnSearchFamilies.length) ||
+      !responses.every(valid)
     )
+      throw new Error('Invalid search response');
+    return responses;
+  }
+  // Paginate one ordered sequence: matching declarations, then ordinary text
+  // results. Exclude their group keys from the latter before engine pagination.
+  async function getMemberPage(
+    joined: string,
+    ordinary: ReturnType<typeof makeQuery>,
+  ) {
+    const size = ordinary.hitsPerPage;
+    const start = (state.page - 1) * size;
+    const scope = [
+      ...filter.filter((clause) => clause !== inferredPlatformFilter),
+      familyFilter('api'),
+    ];
+    // Both spellings denote whole published names. The joined spelling has
+    // fewer inserted separators and leads when both forms exist in this scope.
+    const underscored = input.toLowerCase().replace(/\s+/g, '_');
+    const member = `apiMember IN ${JSON.stringify([joined, underscored])}`;
+    const exact = {
+      ...ordinary,
+      q: '',
+      sort: ['apiMemberLength:asc'],
+      filter: [...scope, member].join(' AND '),
+    };
+    const declarations: EngineResponse | undefined = await post(
+      indexSearch,
+      exact,
+      true,
+    );
+    if (!declarations) return undefined;
+    if (!valid(declarations)) throw new Error('Invalid search response');
+    if (declarations.totalHits === 0) return undefined;
+    const head = declarations.hits;
+    // A section's distinct identity includes its title. In grouped mode the
+    // same page can also have other titles, so exclude the entire matched page.
+    let exclude = `NOT (${member})`;
+    if (grouped) {
+      let keys = declarations.hits;
+      if (keys.length !== declarations.totalHits) {
+        const all: EngineResponse = await post(indexSearch, {
+          ...exact,
+          page: 1,
+          hitsPerPage: declarations.totalHits,
+          attributesToRetrieve: [distinct],
+          attributesToHighlight: [],
+          attributesToCrop: [],
+          facets: [],
+        });
+        if (!valid(all) || all.hits.length !== declarations.totalHits)
+          throw new Error('Invalid search response');
+        keys = all.hits;
+      }
+      exclude = `${distinct} NOT IN ${JSON.stringify(keys.map((hit) => hit[distinct]))}`;
+    }
+    const offset = Math.max(0, start - declarations.totalHits);
+    const skip = offset % size;
+    const first = Math.floor(offset / size) + 1;
+    const pages = [first];
+    if (skip + size - head.length > size) pages.push(first + 1);
+    const tail: EngineResponse[] = await Promise.all(
+      pages.map((page) =>
+        post(indexSearch, {
+          ...ordinary,
+          page,
+          filter: `${ordinary.filter} AND ${exclude}`,
+        }),
+      ),
+    );
+    if (!tail.every(valid)) throw new Error('Invalid search response');
+    const totalHits = declarations.totalHits + tail[0].totalHits;
+    const facetDistribution: SearchFacets = {};
+    addFacets(facetDistribution, declarations.facetDistribution);
+    addFacets(facetDistribution, tail[0].facetDistribution);
+    return {
+      hits: [
+        ...head,
+        ...tail
+          .flatMap((item) => item.hits)
+          .slice(skip, skip + size - head.length),
+      ],
+      totalHits,
+      totalPages: Math.ceil(totalHits / size),
+      page: state.page,
+      facetDistribution,
+    };
+  }
+  // Prefer documented definitions throughout the selected scope. If no
+  // definition matches, return exact signed mentions from visible text.
+  const exactMembers = apiMember
+    ? await getMemberPage(apiMember, makeQuery('api'))
+    : undefined;
+  let responses = exactMembers ? [exactMembers] : await retrieve('signedCodes');
+  if (
+    signedCodes.length &&
+    responses.every((response) => response.totalHits === 0)
   )
-    throw new Error('Invalid search response');
-  // A complete symbol (audioScenario) is more specific than a longer helper
-  // name (AudioScenarioAPI). Keep prefix discovery if no guide has that symbol.
+    responses = await retrieve('signedLiterals');
+  // If an exact guide symbol has no matches, allow ordinary mentions in the same scope.
   const docsIndex = overview
     ? cnSearchFamilies.indexOf('docs')
     : state.type === 'docs'
@@ -210,34 +385,13 @@ export async function queryCnSearch(
       : -1;
   if (
     identifier &&
-    !acronym &&
+    !exactProductName &&
     docsIndex >= 0 &&
     responses[docsIndex].totalHits === 0
   ) {
-    const fallback = await fetch(
-      `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.searchOnlyKey}`,
-          'Content-Type': 'application/json',
-        },
-        signal,
-        body: JSON.stringify({ ...makeQuery('docs'), q: query }),
-      },
-    );
-    if (!fallback.ok)
-      throw new Error(`Search unavailable (HTTP ${fallback.status})`);
-    const item: EngineResponse = await fallback.json();
-    if (
-      !Array.isArray(item?.hits) ||
-      !item.hits.every(hasGroupKey) ||
-      !Number.isSafeInteger(item.totalHits) ||
-      !Number.isSafeInteger(item.totalPages) ||
-      !Number.isSafeInteger(item.page)
-    )
-      throw new Error('Invalid search response');
-    responses[docsIndex] = item;
+    const result = await post(indexSearch, makeQuery('docs', false));
+    if (!valid(result)) throw new Error('Invalid search response');
+    responses[docsIndex] = result;
   }
   // The engine folds case, so a field such as qualityAdaptIndication ties
   // with the enum QualityAdaptIndication. Prefer the spelling the user typed
@@ -247,24 +401,22 @@ export async function queryCnSearch(
     : state.type === 'api'
       ? responses[0]
       : undefined;
-  if (identifier && apiResponse && !grouped) {
-    apiResponse.hits.sort(
-      (a, b) =>
-        Number(b.sectionTitle === identifier) -
-        Number(a.sectionTitle === identifier),
-    );
+  const joined = joinCnApiSymbolWords(query);
+  if (!exactMembers && (identifier || joined) && apiResponse && !grouped) {
+    const asTyped = joinCnApiSymbolWords(state.q);
+    const nameRank = (hit: EngineResponse['hits'][number]) => {
+      if (!joined) return Number(hit.sectionTitle === identifier);
+      const name = normalizeCnApiSymbol(hit.sectionTitle, hit.url);
+      // A platform word can be part of a method name. Prefer the complete
+      // input when it names a real symbol in the selected platform.
+      if (name && name === asTyped) return 2;
+      return Number(name === joined);
+    };
+    apiResponse.hits.sort((a, b) => nameRank(b) - nameRank(a));
   }
   const facetDistribution: SearchFacets = {};
-  for (const item of responses) {
-    for (const [field, values] of Object.entries(
-      item.facetDistribution ?? {},
-    )) {
-      const merged = facetDistribution[field] ?? {};
-      facetDistribution[field] = merged;
-      for (const [value, count] of Object.entries(values))
-        merged[value] = (merged[value] ?? 0) + count;
-    }
-  }
+  for (const item of responses)
+    addFacets(facetDistribution, item.facetDistribution);
   const result = {
     hits: responses.flatMap((item) =>
       item.hits.map((hit, index) => ({
@@ -293,10 +445,15 @@ export async function queryCnSearch(
         ...hit,
         _formatted: {
           ...hit._formatted,
+          ...(releaseVersion
+            ? {
+                sectionTitle:
+                  formatVersionMatch(hit.sectionTitle, releaseVersion) ??
+                  hit.sectionTitle,
+              }
+            : {}),
           content: cleanSearchSnippet(
-            hit.summary?.trim()
-              ? (hit._formatted?.summary ?? hit.summary)
-              : (hit._formatted?.content ?? hit.content),
+            getMatchedSnippet(hit, query, signedCodes, releaseVersion),
           ),
         },
       }),
@@ -324,13 +481,15 @@ export async function queryCnSearch(
       )
     : {};
   const familyOrder = getCnSearchFamilyOrder(
-    query,
+    normalizeMeilisearchQuery(state.q),
     normalizedHits.map((hit) => ({
       family: getCnSearchFamily({ pageUrl: hit.url, docType: hit.docType }),
       title: hit.sectionTitle,
+      url: hit.url,
       languageEntryTerms: hit.languageEntryTerms,
       languageEntryRank: hit.languageEntryRank,
     })),
+    state.platform,
   );
   const groups = groupSearchSections(normalizedHits, {
     platformFiltered: Boolean(platform) || Boolean(navigationLanguage),
@@ -363,10 +522,123 @@ export async function queryCnSearch(
   };
 }
 
+function addFacets(target: SearchFacets, distribution?: SearchFacets) {
+  for (const [field, values] of Object.entries(distribution ?? {})) {
+    const merged = target[field] ?? {};
+    target[field] = merged;
+    for (const [value, count] of Object.entries(values)) {
+      merged[value] = (merged[value] ?? 0) + count;
+    }
+  }
+}
+
 function buildProductFilter(product: string) {
   const clauses = getCnProductAliases(product).flatMap((value) => [
     `product = ${JSON.stringify(value)}`,
     `products = ${JSON.stringify(value)}`,
   ]);
   return `(${clauses.join(' OR ')})`;
+}
+
+// Version lookup is filter-only, so the engine does not format text matches.
+function formatVersionMatch(text: string, version: string, crop = false) {
+  for (const match of matchCnVersionMentions(text)) {
+    if (match[1].toLowerCase() !== version) continue;
+    const end = match.index + match[0].length;
+    const from = crop ? Math.max(0, match.index - 32) : 0;
+    const to = crop ? Math.min(text.length, end + 175) : text.length;
+    return `${from ? '…' : ''}${text.slice(from, match.index)}<mark>${match[0]}</mark>${text.slice(end, to)}${to < text.length ? '…' : ''}`;
+  }
+}
+function getMatchedSnippet(
+  hit: EngineResponse['hits'][number],
+  query: string,
+  signedCodes: readonly string[],
+  releaseVersion?: string,
+) {
+  if (releaseVersion) {
+    const text = getCnVersionText(
+      hit.content.startsWith(hit.sectionTitle)
+        ? hit.content
+        : `${hit.sectionTitle}\n\n${hit.content}`,
+    );
+    const excerpt = formatVersionMatch(text, releaseVersion, true);
+    if (excerpt) return excerpt;
+  }
+  if (signedCodes.length) {
+    for (const extract of [signedDefinitions, signedLiterals]) {
+      for (const { token, line, start } of extract(
+        hit.content,
+        hit.headingPath,
+      )) {
+        if (!signedCodes.includes(token)) continue;
+        const from = Math.max(0, start - 32);
+        return (
+          (from ? '…' : '') +
+          line.slice(from, start) +
+          `<mark>${token}</mark>` +
+          line.slice(start + token.length, start + token.length + 180)
+        );
+      }
+    }
+  }
+  const summary = hit._formatted?.summary ?? hit.summary;
+  const content = hit._formatted?.content;
+  // A generated catalog can contain hundreds of names. Show the matching
+  // passage before the two-line preview is clamped, retaining source delimiters.
+  const literal = query.trim().toLowerCase();
+  // A complete member name already matches the first line. Keep its definition
+  // beside it instead of jumping to a later token in the same name.
+  if (
+    normalizeCnApiSymbol(query) &&
+    hit.sectionTitle.toLowerCase() === literal &&
+    hit.content.startsWith(hit.sectionTitle + '\n')
+  ) {
+    return (
+      '<mark>' +
+      hit.sectionTitle +
+      '</mark> ' +
+      cleanSearchSnippet(hit.content.slice(hit.sectionTitle.length)).slice(
+        0,
+        200,
+      )
+    );
+  }
+  const formatted = summary?.includes('<mark>')
+    ? summary
+    : content?.includes('<mark>')
+      ? content
+      : undefined;
+  if (
+    formatted &&
+    !(
+      hit.summary?.includes('\n') && hit.summary.toLowerCase().includes(literal)
+    )
+  ) {
+    // Strip code fences before cropping. A partial fence header is unreadable.
+    const cleaned = cleanSearchSnippet(formatted);
+    const match = cleaned.indexOf('<mark>');
+    if (match >= 0)
+      return match > 48 ? '…' + cleaned.slice(match - 32) : cleaned;
+  }
+  if (literal && !signedCodes.length) {
+    for (const raw of [hit.summary, hit.content]) {
+      if (!raw) continue;
+      const source = cleanSearchSnippet(raw);
+      const offset = source.toLowerCase().indexOf(literal);
+      if (offset < 0) continue;
+      const start = Math.max(0, offset - 32);
+      const end = offset + literal.length;
+      return (
+        (start ? '…' : '') +
+        source.slice(start, offset) +
+        '<mark>' +
+        source.slice(offset, end) +
+        '</mark>' +
+        source.slice(end, end + 175) +
+        (end + 175 < source.length ? '…' : '')
+      );
+    }
+  }
+  return summary?.trim() || content || hit.content;
 }

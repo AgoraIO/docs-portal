@@ -63,6 +63,7 @@ export function buildPublishedCnSearchSettings() {
       'guideHeading',
       'guideUsageSymbols',
       'guideExampleSymbols',
+      'diagnosticTitleCodes',
       'sectionTitle',
       'nameSplit',
       'groupNameSplit',
@@ -73,6 +74,8 @@ export function buildPublishedCnSearchSettings() {
       'content',
     ],
     sortableAttributes: [
+      'apiMemberLength',
+      'releaseHeadingRanks',
       'languageEntryRank',
       'entrySeq',
       'productSeq',
@@ -97,6 +100,10 @@ export function buildPublishedCnSearchSettings() {
     ],
     filterableAttributes: [
       'taskKinds',
+      'apiMember',
+      'signedCodes',
+      'signedLiterals',
+      'versionMentions',
       'canonicalUrl',
       'languageEntryTerms',
       'aliases',

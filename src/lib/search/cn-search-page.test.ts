@@ -702,9 +702,18 @@ describe('full CN search adapter', () => {
       sectionTitle: '实时消息 RTM 概览',
     };
     expect(buildCnSearchDocument(entry)).toMatchObject({
-      productTitle: '实时消息 RTM',
+      productTitle: ['实时消息 RTM', '实时消息'],
       productCode: ['RTM'],
     });
+    expect(
+      buildCnSearchDocument({
+        ...entry,
+        product: 'device-kit',
+        url: '/ai/device-kit/overview/product-overview',
+        pageTitle: '场景介绍',
+        sectionTitle: '场景介绍',
+      }).productTitle,
+    ).toContain('对话式 AI 开发套件');
     expect(
       buildCnSearchDocument({
         ...entry,
