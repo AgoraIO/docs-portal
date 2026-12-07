@@ -46,7 +46,9 @@ new RtmConfig({
 | `protocolType` | `RtmProtocolType` | Optional | `tcpUdp` | Message transport protocol type. RTM uses both TCP and UDP by default. You can change the protocol type as needed. See [`RtmProtocolType`](#rtmprotocoltype). |
 | `presenceTimeout` | number | Optional | `300` | Presence timeout in seconds. Range: [5, 300]. After the RTM server determines the client is offline, it waits for this duration before sending a `remoteTimeout` event to other users. If the client reconnects and rejoins the channel within this time, the server does not notify others or delete temporary user data. |
 | `heartbeatInterval` | number | Optional | `5` | SDK heartbeat interval in seconds. Range: [5, 1800]. The interval at which the client sends heartbeat packets to the RTM server. If no heartbeat is sent within this time, the server considers the client timed out.<br /><br />**Info**: This parameter affects PCU counting and billing. |
+| `reconnectTimeout` | number | Optional | `0` | Timeout in seconds for login and reconnection. Range: [15, 3600]. When login or reconnection exceeds this duration, the SDK reports the connection state through the `linkState` event. `0` means that the SDK never times out and keeps retrying. Available since v2.3.1. |
 | `useStringUserId` | boolean | Optional | `true` | Whether to use `String` type for user ID:<br />- `true`: Use `String` type user ID. <br />- `false`: Use `Uint` type user ID. The SDK converts a `String`-type `userId` to `Uint`. In this case, you must pass a numeric string (e.g., `"1234567"`); otherwise, the method call fails.When using both Agora RTC and RTM, ensure `userId` is the same. |
+| `ispPolicyEnabled` | boolean | Optional | `false` | Whether to connect only to servers whose domain names or IP addresses are registered with the ISP and included in the allowlist. Use this in IoT scenarios where ISPs restrict device connections.<br />- `true`: Connect only to allowlisted servers.<br />- `false`: Connect without this restriction.<br />Available since v2.3.1. |
 | `eventHandler` | `IRtmEventHandler` | Required | - | RTM event notification handler. See [Event Listener](#event-listener). |
 | `logConfig` | `RtmLogConfig` | Optional | - | Configuration for local log storage such as size, location, and log level. |
 | `proxyConfig` | `RtmProxyConfig` | Optional | - | Required when using RTM Proxy functionality. |
@@ -168,17 +170,18 @@ Returns an RTM client instance for calling other RTM APIs.
 
 #### Description
 
-RTM supports seven types of event notifications, as shown in the table below:
+RTM supports eight types of event notifications, as shown in the table below:
 
 | Event Type | Description |
 |------------------------------|-------------------------------------------------------|
 | `message` | Receives all message event notifications from the subscribed Message Channels and Topics. |
 | `presence` | Receives all Presence event notifications from the subscribed Message Channels and joined Stream Channels. |
 | `topic` | Receives all Topic change event notifications from joined Stream Channels. |
-| `storate` | Receives all Channel Metadata event notifications from subscribed Message Channels and joined Stream Channels, and User Metadata event notifications from subscribed users. |
+| `storage` | Receives all Channel Metadata event notifications from subscribed Message Channels and joined Stream Channels, and User Metadata event notifications from subscribed users. |
 | `lock` | Receives all Lock event notifications from subscribed Message Channels and joined Stream Channels. |
-| `linkstate` | Receives event notifications about client network connection state changes. |
+| `linkState` | Receives event notifications about client network connection state changes. |
 | `tokenPrivilegeWillExpire` | Receives event notifications when the client token is about to expire. |
+| `token` | Receives token event notifications, such as when the token is about to expire or when the token's read permission is revoked. Available since v2.3.1. |
 
 #### Add Listener
 
@@ -267,7 +270,24 @@ rtm.addEventListener('linkState', event => {
 rtm.addEventListener("tokenPrivilegeWillExpire", (channelName) => {
     const channelName = channelName; // The channel whose token will expire
 });
+
+ // Token event (available since v2.3.1)
+rtm.addEventListener("token", event => {
+    const eventType = event.eventType; // RtmTokenEventType: willExpire or readPermissionRevoked
+    const reason = event.reason; // Description of the token event
+    const affectedChannels = event.affectedResources?.messageChannels?.channels; // Affected message channels
+    const timestamp = event.timestamp; // Server UTC time of the event
+});
 ```
+
+The `token` event returns a `TokenEvent` object with the following properties:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `eventType` | `RtmTokenEventType` | Token event type. See [`RtmTokenEventType`](#rtmtokeneventtype). |
+| `reason` | string | Description of the token event. |
+| `affectedResources` | `AffectedResources` | Resources affected by the event. `affectedResources.messageChannels.channels` lists the affected message channels, and `affectedResources.messageChannels.channelCount` gives their number. |
+| `timestamp` | number | Server UTC time when the event occurs. |
 
 ### Remove Listener
 
@@ -276,6 +296,16 @@ If you no longer need to listen for a specific event but still want to keep othe
 ```typescript
 rtm.removeEventListener("tokenPrivilegeWillExpire", yourhandler);
 ```
+
+To remove all listeners for an event type, call `removeAllListeners` with the event type. To remove every listener, call it without an argument.
+
+```typescript
+rtm.removeAllListeners("message");
+```
+
+:::info[Info]
+In versions earlier than v2.3.1, `removeEventListener` and `removeAllListeners` might not remove listeners for some event types, such as `tokenPrivilegeWillExpire`. Upgrade to v2.3.1 or later.
+:::
 
 RtmClient
 
@@ -1624,6 +1654,84 @@ type ErrorInfo = {
 
 You can look up the value of the errorCode field in the error code list to understand the cause and find the corresponding solution.
 
+### getUserOnlineStatus
+
+#### Description
+
+Queries whether a specified user is logged in to Signaling under the current App ID. Neither you nor the target user needs to join or subscribe to a channel. Each call queries one user ID. To query your own status, pass your own user ID.
+
+This method is available since v2.3.1.
+
+#### Method
+
+You can call the `getUserOnlineStatus` method as follows:
+
+```typescript
+getUserOnlineStatus(userId: string): Promise<GetUserOnlineStatusResponse>;
+```
+
+| Parameter | Type | Required | Default | Description |
+|------------|--------|----------|---------|-------------|
+| `userId` | string | Yes | - | The user ID to query. Pass the exact user ID. An empty string doesn't refer to the caller. |
+
+#### Usage notes
+
+- Before calling this method, log in to Signaling and make sure the connection is established. If you set `serviceType` in `RtmPrivateConfig`, it must include `message`.
+- The query works whether Presence is enabled or disabled in Agora Console.
+- The result is a snapshot of the user's status when the server processes the query. If a user disconnects abnormally, the server takes some time to detect that the user is offline. This method doesn't return the user's last online time and doesn't notify you of later status changes.
+- A failed query doesn't mean the target user is offline. Handle failures in the `catch` block.
+- Calling `logout` cancels pending queries. After you call `release`, the SDK doesn't guarantee that it returns results for pending queries.
+
+#### Basic usage
+
+```typescript
+try {
+    const result = await rtm.presence.getUserOnlineStatus("targetUserId");
+    if (result.online) {
+        console.log(`${result.userId} is online`);
+    } else {
+        console.log(`${result.userId} is offline or doesn't exist`);
+    }
+} catch (status) {
+    console.log(status);
+}
+```
+
+#### Return value
+
+If the method call succeeds, it returns a `GetUserOnlineStatusResponse` type:
+
+```typescript
+type GetUserOnlineStatusResponse = {
+    timestamp: number, // Reserved field
+    userId: string, // The queried user ID
+    online: boolean // true: the user is logged in to Signaling; false: the user is offline or doesn't exist
+}
+```
+
+If the method call fails, it returns an ErrorInfo type object:
+
+```typescript
+type ErrorInfo = {
+    error: boolean;        // Whether the operation failed
+    reason: string;        // Name of the API that triggered the error
+    operation: string;     // Operation code
+    errorCode: number;     // Error code
+};
+```
+
+The following table lists the errors for this method:
+
+| Code | Name | Cause |
+|------|------|-------|
+| `-10006` | `invalidUserId` | `userId` is an empty string or not a valid user ID. |
+| `-10021` | `operationRateExceedLimitation` | The call rate exceeds the limit for this method: 20 calls per second for each client instance. |
+| `-10022` | `serviceNotSupported` | The `serviceType` in `RtmPrivateConfig` doesn't include `message`. |
+| `-10025` | `notConnected` | The client isn't connected to Signaling. |
+| `-13012` | `presenceOperationTimeout` | No response within 5 seconds. The SDK doesn't retry the query. |
+| `-13013` | `presenceOperationFailed` | The server response is invalid. |
+| `-13015` | `presencePendingRequestCancelled` | The query was canceled because the client logged out. |
+
 ### setState
 
 #### Description
@@ -1642,23 +1750,26 @@ You can call the `setState` method as follows:
 setState(
     channelName: string,
     channelType: RtmChannelType,
-    state: StateItem
+    state: StateItem | StateItem[]
 ): Promise<SetStateResponse>;
 ```
 
 | Parameter | Type | Required | Default | Description |
 |----------------|------------------|----------|---------|-------------|
 | `channelName` | string | Yes | - | Channel name. |
-| `channelType` | RtmChannelType | Yes | - | Channel type. See [Channel Type](enum#channeltype). |
-| `state` | object | Yes | - | A JSON object in key-value format. Keys and values must be of type `string`. |
+| `channelType` | RtmChannelType | Yes | - | Channel type. See [`RtmChannelType`](#rtmchanneltype). |
+| `state` | `StateItem` or `StateItem[]` | Yes | - | One state item, or an array of state items to set in a single request. Each `StateItem` has a `key` and a `value`, both of type `string`. Passing an array is supported since v2.3.1. |
 
 #### Basic usage
 
 ```typescript
-var newState = { "mood": "pumped", "isTyping": false };
+const newState = [
+    new StateItem({ key: "mood", value: "pumped" }),
+    new StateItem({ key: "isTyping", value: "false" }),
+];
 
 try {
-    const result = await rtm.Presence.setState("chat_room", "MESSAGE", newState);
+    const result = await rtm.presence.setState("chat_room", RtmChannelType.message, newState);
     console.log(result);
 } catch (status) {
     console.log(status);
@@ -3157,53 +3268,6 @@ Channel type.
 | `stream` | `2`: Stream Channel |
 | `user` | `3`: User Channel |
 
-### RtmConnectionChangeReason
-
-Reasons for SDK connection state changes.
-
-| Enum Value | Description |
-|------------|-------------|
-| `rtmConnectionChangedConnecting` | `0`: Connecting to the network. |
-| `rtmConnectionChangedJoinSuccess` | `1`: Successfully joined the channel. |
-| `rtmConnectionChangedInterrupted` | `2`: Network connection interrupted. |
-| `rtmConnectionChangedBannedByServer` | `3`: Connection blocked by the server. |
-| `rtmConnectionChangedJoinFailed` | `4`: SDK failed to join the channel for 20 minutes and stopped retrying. |
-| `rtmConnectionChangedLeaveChannel` | `5`: Left the channel. |
-| `rtmConnectionChangedInvalidAppId` | `6`: Invalid App ID. |
-| `rtmConnectionChangedInvalidChannelName` | `7`: Invalid channel name. |
-| `rtmConnectionChangedInvalidToken` | `8`: Invalid Token. |
-| `rtmConnectionChangedTokenExpired` | `9`: Token expired. |
-| `rtmConnectionChangedRejectedByServer` | `10`: Connection rejected by the server. |
-| `rtmConnectionChangedSettingProxyServer` | `11`: Reconnecting due to proxy server settings. |
-| `rtmConnectionChangedRenewToken` | `12`: Token renewal caused connection state change. |
-| `rtmConnectionChangedClientIpAddressChanged` | `13`: Client IP changed due to network type or carrier. Reconnecting. |
-| `rtmConnectionChangedKeepAliveTimeout` | `14`: Keep-alive timeout. SDK is reconnecting. |
-| `rtmConnectionChangedRejoinSuccess` | `15`: Successfully rejoined the channel. |
-| `rtmConnectionChangedLost` | `16`: Lost connection to the server. |
-| `rtmConnectionChangedEchoTest` | `17`: Connection state changed due to echo test. |
-| `rtmConnectionChangedClientIpAddressChangedByUser` | `18`: Client IP changed by user. Reconnecting. |
-| `rtmConnectionChangedSameUidLogin` | `19`: Same user ID logged in from another device. |
-| `rtmConnectionChangedTooManyBroadcasters` | `20`: Too many broadcasters in the channel. |
-| `rtmConnectionChangedLicenseValidationFailure` | `21`: License validation failed. |
-| `rtmConnectionChangedCertificationVerifyFailure` | `22`: Server certificate verification failed. |
-| `rtmConnectionChangedStreamChannelNotAvailable` | `23`: Stream Channel does not exist. |
-| `rtmConnectionChangedInconsistentAppid` | `24`: App ID does not match Token. |
-| `rtmConnectionChangedLoginSuccess` | `10001`: Successfully logged in to RTM system. |
-| `rtmConnectionChangedLogout` | `10002`: Logged out of RTM system. |
-| `rtmConnectionChangedPresenceNotReady` | `10003`: Presence service not ready. You need to call `login` again and reinitialize SDK operations. |
-
-### RtmConnectionState
-
-SDK connection state.
-
-| Enum Value | Description |
-|------------|-------------|
-| `disconnected` | `1`: Disconnected from server. |
-| `connecting` | `2`: Connecting to server. |
-| `connected` | `3`: Connected to server. |
-| `reconnecting` | `4`: Reconnecting to server. |
-| `failed` | `5`: Failed to connect to server. |
-
 ### RtmEncryptionMode
 
 Encryption mode.
@@ -3414,6 +3478,15 @@ Storage type.
 | `user` | `1`: User Metadata event. |
 | `channel` | `2`: Channel Metadata event. |
 
+### RtmTokenEventType
+
+Token event type. Available since v2.3.1.
+
+| Enum Value | Description |
+|------------|-------------|
+| `willExpire` | `1`: The token is about to expire. |
+| `readPermissionRevoked` | `2`: The token's read permission is revoked. |
+
 ### RtmTopicEventType
 
 Topic event type.
@@ -3472,6 +3545,7 @@ Refer to the table below for possible causes and solutions:
 | `-10023` | `loginCanceled` | Login operation canceled. Possible reasons:<br />- You called `login` again before the previous call completed. <br />- You called `logout` before login completed. |
 | `-10025` | `notConnected` | RTM server not connected. This error occurs when calling message subscription, Metadata, or Lock APIs without a connection. |
 | `-10026` | `renewTokenTimeout` | Token renewal timed out. |
+| `-10027` | `duplicateUserId` | An active RTM instance already uses the same App ID and user ID. Reuse the existing instance, or release it before you create a new one. |
 | `-11001` | `channelNotJoined` | User has not joined the channel:<br />- The user is offline, has disconnected, or has not joined the channel. <br />- Verify that the `userId` is spelled correctly. |
 | `-11002` | `channelNotSubscribed` | User has not subscribed to the channel:<br />- The user is offline, has disconnected, or has not joined the channel. <br />- Verify that the `userId` is spelled correctly. |
 | `-11003` | `channelExceedTopicUserLimitation` | The number of users subscribed to the Topic exceeds the limit. |
@@ -3498,6 +3572,7 @@ Refer to the table below for possible causes and solutions:
 | `-11029` | `channelCustomTypeLengthOverflow` | The `customType` field exceeds the maximum length. The length of `customType` must be within 32 characters. |
 | `-11030` | `channelInvalidCustomType` | The `customType` field is invalid. Check whether it contains illegal characters. |
 | `-11033` | `channelReceiverOffline` | The remote user is offline when sending a user message:<br />- Verify that the user ID set in the method is correct. <br />- Check whether the remote user is logged in and online. |
+| `-11040` | `channelSubscribeCanceled` | The channel subscription is canceled before it completes. |
 | `-12001` | `storageOperationFailed` | Storage operation failed. |
 | `-12002` | `storageMetadataItemExceedLimitation` | The number of Storage Metadata Items exceeds the limit. |
 | `-12003` | `storageInvalidMetadataItem` | Invalid Metadata Item. |
@@ -3526,6 +3601,9 @@ Refer to the table below for possible causes and solutions:
 | `-13011` | `presenceUserNotExist` | The user does not exist. |
 | `-13012` | `presenceOperationTimeout` | Presence operation timed out. |
 | `-13013` | `presenceOperationFailed` | Presence operation failed. |
+| `-13014` | `presenceInactive` | The Presence service is not enabled or is currently unavailable. |
+| `-13015` | `presencePendingRequestCancelled` | The pending Presence request is canceled. |
+| `-13016` | `presencePendingRequestExceedLimitation` | The number of pending Presence requests exceeds the limit. |
 | `-14001` | `lockOperationFailed` | Lock operation failed. |
 | `-14002` | `lockOperationTimeout` | Lock operation timed out. |
 | `-14003` | `lockOperationPerforming` | Lock operation in progress. |
