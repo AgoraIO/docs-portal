@@ -19,6 +19,8 @@ describe('retired Chinese products in legacy redirect delivery', () => {
   it.each([
     '/doc/one-to-one-live/android/rtm/overview/product-overview',
     '/doc/one-to-one-live/ios/custom-signaling/overview/product-overview',
+    '/doc/one-to-one-live/android/rtm/api/call-api',
+    '/doc/one-to-one-live/ios/custom-signaling/api/rtc-api',
     '/doc/fusion-cdn/restful/overview/product-overview',
     '/doc/fusion-cdn/restful/mcp-integrate',
     '/doc/flexible-classroom/android/advanced-features/custom-ui',
@@ -97,6 +99,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     '/api-ref/flexible-classroom/ios/unknown.html#member',
     '/basics/security/flexible-classroom-sdk.html',
     '/faq/integration-issues/class-courseware.md',
+    '/api-ref/private-room/android/call-api.html#member',
   ])('covers old deep links and alternate forms: %s', (path) => {
     expect(isRetiredCnLegacyDocsPath(path)).toBe(true);
   });

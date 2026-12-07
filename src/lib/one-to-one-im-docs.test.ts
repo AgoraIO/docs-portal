@@ -1,11 +1,32 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { zhCNApiReferenceCards } from './api-reference-cards-data.zh-cn';
+import { getPublicDocsMarkdownResponse } from './docs-markdown.server';
 import { loadDocsPagePayload } from './docs-page.server';
 import { getContentDocsPrerenderPaths } from './prerender-content-routes';
+import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 import { isPublicCnSearchUrl } from './search/cn-search-urls.mjs';
 import { getLLMText, getPlatformLLMText, source } from './source.server';
 
 const root = '/zh-CN/solutions/one-to-one-live';
+const retiredApiSlugs = [
+  ['private-room'],
+  ...['android', 'ios'].flatMap((platform) => [
+    ['private-room', platform],
+    ...['rtm', 'custom-signaling'].flatMap((lane) =>
+      ['call-api', 'rtc-api'].map((api) => [
+        'private-room',
+        platform,
+        lane,
+        'api',
+        api,
+      ]),
+    ),
+  ]),
+  ['private-room', 'call-api'],
+  ['api-ref', 'private-room', 'android', 'call-api'],
+  ['api-ref', 'private-room', 'ios', 'call-api'],
+];
 
 const guidePlatforms = [
   ['get-started/quick-start', ['android', 'ios', 'web']],
@@ -25,6 +46,58 @@ const platformLabels = {
 };
 
 describe('IM one-to-one solution publication', () => {
+  it.each(retiredApiSlugs.map((slugs) => ({ slugs, path: slugs.join('/') })))(
+    'withdraws the scenario API and Markdown at $path',
+    async ({ slugs, path }) => {
+      expect(
+        source.getPage(['api-reference', ...slugs], 'zh-CN'),
+      ).toBeUndefined();
+      expect(
+        await loadDocsPagePayload('zh-CN', 'api-reference', slugs),
+      ).toBeNull();
+      const markdownSlugs = [...slugs];
+      markdownSlugs[markdownSlugs.length - 1] += '.md';
+      expect(
+        (
+          await getPublicDocsMarkdownResponse({
+            locale: 'zh-CN',
+            tab: 'api-reference',
+            slugSegments: markdownSlugs,
+          })
+        )?.status,
+      ).toBe(404);
+      expect(getContentDocsPrerenderPaths()).not.toContain(
+        `/zh-CN/api-reference/${path}`,
+      );
+      expect(isPublicCnSearchUrl(`/api-reference/${path}`)).toBe(false);
+    },
+  );
+
+  it('removes private-room API links from the catalog while keeping the IM guides and SDK APIs', async () => {
+    expect(
+      zhCNApiReferenceCards.all.some(
+        (entry) => entry.productId === 'private-room',
+      ),
+    ).toBe(false);
+    expect(JSON.stringify(source.getPageTree('zh-CN'))).not.toContain(
+      '/api-reference/private-room',
+    );
+    const overview = source.getPage(['api-reference', 'overview'], 'zh-CN');
+    if (!overview) throw new Error('Missing API overview');
+    expect(await getLLMText(overview)).not.toContain(
+      '/api-reference/private-room',
+    );
+    expect(
+      source.getPage(['solutions', 'one-to-one-live'], 'zh-CN'),
+    ).toBeDefined();
+    expect(
+      source.getPage(
+        ['api-reference', 'rtc', 'android', 'rtc-api-overview'],
+        'zh-CN',
+      ),
+    ).toBeDefined();
+    expect(isRetiredCnDocsPath('/en/api-reference/private-room')).toBe(false);
+  });
   it.each(
     guidePlatforms.flatMap(([guide, platforms]) =>
       platforms.map((platform) => ({ guide, platform })),
@@ -87,7 +160,7 @@ describe('IM one-to-one solution publication', () => {
   );
 
   it.each(['rtm', 'custom-signaling'])(
-    'withdraws the %s recommendation without deleting its sources or SDK reference',
+    'withdraws the %s recommendation and scenario API while retaining sources',
     async (lane) => {
       expect(
         await loadDocsPagePayload('zh-CN', 'solutions', [
@@ -116,7 +189,7 @@ describe('IM one-to-one solution publication', () => {
           ['api-reference', 'private-room', 'android', lane, 'api', 'call-api'],
           'zh-CN',
         ),
-      ).toBeDefined();
+      ).toBeUndefined();
     },
   );
 
