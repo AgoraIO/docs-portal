@@ -3246,7 +3246,55 @@ This release optimizes the handling logic for expired user status data during re
 
 <PlatformStructured platform="linux-java">
 
-### v2.3.0
+### Known issues and limitations
+
+The Signaling SDK for Linux Java includes the `libaosl.so` library. If you use the Signaling SDK together with another Agora SDK that also includes `libaosl.so`, keep only the newer version of the library in your project to avoid conflicts. For more information, see [How do I handle issues when integrating the Signaling SDK and Video/Voice SDK simultaneously?](/en/api-reference/faq/integration/rtm2_rtc_integration_issue)
+
+- Signaling SDK v2.3.1 `libaosl.so` version: 1.3.5 for x86-64, 1.3.0 for aarch64.
+- Signaling SDK v2.3.0 `libaosl.so` version: 1.3.0 for aarch64.
+
+### Versions
+
+<Accordions type="multiple" openFirst>
+
+<Accordion title="v2.3.1" id="v231-5" headingLevel={3} value="v231-5">
+
+Released on December 7, 2026.
+
+#### Compatibility changes
+
+Starting with v2.3.1, the Signaling SDK for Linux Java is distributed through the Agora Maven repository, `https://download.agora.io/maven/`, instead of Maven Central. To integrate the SDK using Maven, add this repository to the `repositories` section of your `pom.xml`. For details, see [Integrate the SDK using Maven](/en/realtime-media/rtm/quickstart#integrate-the-sdk-using-maven).
+
+#### New features
+
+**x86-64 support**
+
+The Signaling SDK for Linux Java is now available for x86-64 devices, in addition to aarch64 (arm64). Use the following Maven artifact for your device architecture:
+
+- x86-64: `io.agora:rtm-java`
+- aarch64 (arm64): `io.agora:rtm-java-aarch64`
+
+**Query user online status**
+
+You can now check whether a user is logged in to Signaling without joining or subscribing to a channel. Each query returns a one-time snapshot of one user's status. For an offline or nonexistent user, the query succeeds and returns `online=false`. A failed query means that the user's online status can't be determined. To handle the failure, see [Errors](/en/api-reference/api-ref/signaling/linux-java#errors). The query works whether Presence is enabled or disabled in Agora Console. For details, see [Query user online status](/en/realtime-media/rtm/build/manage-presence-and-metadata/presence#query-user-online-status).
+
+#### API changes
+
+**Added**
+
+- [`getUserOnlineStatus`](/en/api-reference/api-ref/signaling/linux-java#getuseronlinestatus)
+- [`UserOnlineStatus`](/en/api-reference/api-ref/signaling/linux-java#getuseronlinestatus)
+
+#### Issues fixed
+
+This release fixes the following issues:
+
+- Some services could fail to fully recover after disconnections that overlapped across multiple connection links.
+- The app could crash when resubscribing to a channel after the network connection recovered.
+
+</Accordion>
+
+<Accordion title="v2.3.0" id="v230-5" headingLevel={3} value="v230-5">
 
 Released on September 2, 2026.
 
@@ -3259,6 +3307,10 @@ This is the first release of the Signaling SDK for Linux Java. This release incl
 - **Storage**: Set, get, remove, and subscribe to channel and user metadata.
 - **Lock**: Set, acquire, release, revoke, and remove distributed locks on a channel.
 - **Link state and token events**: Receive event notifications for connection state changes and upcoming token expiration through `onLinkStateEvent` and `onTokenPrivilegeWillExpire`.
+
+</Accordion>
+
+</Accordions>
 
 </PlatformStructured>
 
