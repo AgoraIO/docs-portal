@@ -85,6 +85,30 @@ describe.each(['desktop', 'mobile'] as const)(
       return { onSelectPath };
     }
 
+    it('keeps the English header free of Chinese platform menus and solution groups', () => {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <DocsSidebarHeaderBlock
+            locale="en"
+            mode={mode}
+            sourceUrl="/en/api-reference/whiteboard/android/overview"
+            header={{
+              title: 'Whiteboard',
+              productTitle: '互动白板',
+              platform: { id: 'android', label: 'Android' },
+            }}
+            onSelectPath={vi.fn()}
+          />
+        </I18nextProvider>,
+      );
+      expect(screen.getByText('Android')).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: /切换平台/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('group')).not.toBeInTheDocument();
+      expect(document.querySelector('a[href^="/zh-CN/"]')).toBeNull();
+    });
+
     it.each([
       ['android', 'Android'],
       ['ios', 'iOS'],

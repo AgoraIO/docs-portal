@@ -1752,6 +1752,49 @@ describe('loadDocsPagePayload', () => {
     },
   );
 
+  it.each(['zh-CN', 'en'])(
+    'preserves a missing sidebar header for %s API pages',
+    async (locale) => {
+      const path = `${locale}/api-reference/private-room/android/rtm/api/rtc-api.mdx`;
+      const url = `/${path.slice(0, -4)}`;
+      const base = createPage();
+      const page = {
+        ...base,
+        path,
+        url,
+        slugs: url.slice(1).split('/'),
+        data: {
+          ...base.data,
+          title: 'RTC API',
+          info: { path, fullPath: `/virtual/content/docs/${path}` },
+          load: async () => ({
+            _exports: {
+              apiPageMetadata: {
+                schemaVersion: 1,
+                sourcePath: path,
+                fingerprint: 'a'.repeat(64),
+              },
+            },
+          }),
+        },
+      } as unknown as PageWithSource;
+      mockedGetPage.mockImplementation((_slugs, selected) =>
+        selected === locale ? page : undefined,
+      );
+      mockedGetPages.mockReturnValue([page]);
+      const payload = unwrapPayload(
+        await loadDocsPagePayload(locale, 'api-reference', [
+          'private-room',
+          'android',
+          'rtm',
+          'api',
+          'rtc-api',
+        ]),
+      );
+      expect(payload.sidebarHeader).toBeUndefined();
+    },
+  );
+
   it('redirects an OpenAPI product root to its first endpoint when no index exists', async () => {
     await expect(
       loadDocsPagePayload('zh-CN', 'api-reference', [

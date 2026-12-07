@@ -19,6 +19,7 @@ type Result = ReturnType<typeof resolveApiAlternatives>;
 export function ApiPlatformList({
   platforms,
   currentPlatform,
+  currentCatalogHref,
   result,
   mode,
   pageNavigation,
@@ -29,6 +30,7 @@ export function ApiPlatformList({
 }: {
   platforms: ApiReferenceCardEntry[];
   currentPlatform?: string;
+  currentCatalogHref?: string;
   result?: Result;
   mode: 'desktop' | 'mobile';
   pageNavigation?: ApiPageNavigationContext;
@@ -37,8 +39,14 @@ export function ApiPlatformList({
   feedback?: ReactNode;
   onSelect: () => void;
 }) {
+  const uniquePlatforms = [
+    ...new Map(platforms.map((entry) => [entry.href, entry])).values(),
+  ];
+  const selectedHref =
+    currentCatalogHref ??
+    uniquePlatforms.find((entry) => entry.platform === currentPlatform)?.href;
   function renderEntry(entry: ApiReferenceCardEntry) {
-    const current = entry.platform === currentPlatform;
+    const current = entry.href === selectedHref;
     const matchesCatalog = (target: Result['exact'][number]) =>
       resolveZhCnApiReferenceEntry(target.member.url)?.href === entry.href;
     const exactTargets = result?.exact.filter(matchesCatalog) ?? [];
@@ -218,17 +226,37 @@ export function ApiPlatformList({
       </div>
     );
   }
-  const sdkPlatforms = platforms.filter(
-    (entry) => entry.apiType === 'client-api',
+  const sdkPlatforms = uniquePlatforms.filter(
+    (entry) => entry.apiType !== 'restful-api',
   );
-  const otherReferences = platforms.filter(
-    (entry) => entry.apiType !== 'client-api',
+  const otherReferences = uniquePlatforms.filter(
+    (entry) => entry.apiType === 'restful-api',
   );
+  const solutions = [...new Set(sdkPlatforms.map((entry) => entry.solutionId))];
   return (
     <>
       {sdkPlatforms.length ? (
         <div className="min-h-0 max-h-[min(500px,65dvh)] flex-1 overflow-y-auto overscroll-contain p-1">
-          {sdkPlatforms.map(renderEntry)}
+          {solutions.length > 1
+            ? solutions.map((solution) => {
+                const entries = sdkPlatforms.filter(
+                  (entry) => entry.solutionId === solution,
+                );
+                const title = entries[0].solutionTitle ?? '其他 SDK';
+                return (
+                  <fieldset
+                    key={solution ?? 'other'}
+                    aria-label={title}
+                    className="min-w-0"
+                  >
+                    <legend className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                      {title}
+                    </legend>
+                    {entries.map(renderEntry)}
+                  </fieldset>
+                );
+              })
+            : sdkPlatforms.map(renderEntry)}
           {feedback}
         </div>
       ) : null}

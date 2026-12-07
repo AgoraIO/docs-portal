@@ -80,3 +80,12 @@ The full generator completed in **364.3 seconds**, producing **4,495** validated
 Validation: **441 tests passed across 23 files**, including new inventory/resolver, generated server-target and real payload-wiring regressions. TypeScript, repository lint, explicit-size generated-index Biome and `git diff --check` passed. Lint retains 82 warnings / 11 informational diagnostics. No new full-suite or independent second generation-check run was performed for this follow-up; earlier full-suite baseline failures and regional release acceptance remain separately recorded.
 
 Actual Chrome menu clicks verify Go structure → Java structure (`public class CloudRecordingConfig`) → Go structure (`type AcquireResp struct`), with the correct URL, rendered content path, platform label and closed menu. Go enum switches to Java enum (`DomainArea`). A Go Response category without a Java peer retains the actual Java overview entrance. The same original browser assertion failed before and passed after the fix. Artifacts are local under ignored `.agent/artifacts/api-sidebar-design/cloud-recording-*`; no screenshots are committed or uploaded.
+
+
+## Chinese-only all-product catalog audit — 2026-12-07
+
+The follow-up audits all 24 published Chinese products / 94 unique catalogs, including client/server SDKs and REST references. The complete product matrix and results are recorded in `chinese-api-platform-audit.md`. It fixes ambiguous same-name selected entries across SDK solutions, distinguishes solution groups, deduplicates shared REST URLs and puts client/server SDKs in the same scrollable platform section.
+
+Per user instruction, the attempted fallback header for pages without one was withdrawn. Those pages retain their existing layout. English content and branch are untouched; English desktop/mobile headers and missing-header behavior have regression coverage.
+
+All 4,495 indexed pages and 62,775 per-product destination choices were checked using current publication metadata. Browser coverage: all 84 local catalog cases pass; four additional private-room RTC reference pages without existing controls remain unchanged and are recorded as N/A; 10 external IM catalog links retain their native-link contract. Actual mobile switching between two different Android whiteboard SDKs loads the correct body and closes overlays. Final combined regression:611passed/25files;typecheck/lint/diff-check passed, retaining82warnings/11infos. No new source-generation or full-suite claim is made in this follow-up.
