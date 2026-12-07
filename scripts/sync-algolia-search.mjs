@@ -33,6 +33,7 @@ const desired = {
     'section_id',
     'error_codes',
     'declared_product_names',
+    'overview_keywords',
     'is_overview',
     'is_product_home',
     'release_versions',
@@ -52,6 +53,7 @@ const desired = {
     'unordered(content)',
     'unordered(product)',
     'unordered(platform)',
+    'unordered(overview_keywords)',
   ],
 };
 

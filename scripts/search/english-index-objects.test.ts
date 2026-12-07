@@ -114,7 +114,8 @@ it('keeps incoming labels searchable without turning arbitrary prose into produc
   const rows = published([overview, article]);
   const landing = rows.filter((row) => row.is_overview);
   expect(landing).toHaveLength(1);
-  expect(landing[0].content).toContain('weather recorder');
+  expect(landing[0].overview_keywords).toContain('weather recorder');
+  expect(landing[0].content).not.toContain('weather recorder');
   expect(landing[0].declared_product_names).toEqual(['heliograph']);
   expect(landing[0].is_product_home).toBe(true);
   expect(landing[0].url).toBe(url);
@@ -190,9 +191,10 @@ it('keeps repeated published link labels searchable without promoting them to pr
   ).flatMap(englishIndexObjects);
   const landing = records.find((r) => r.is_overview);
   expect(landing?.declared_product_names).toEqual(['heliograph']);
-  expect(landing?.content).toContain('solar telemetry');
-  expect(landing?.content).toContain('see below');
-  expect(landing?.content).not.toContain('unreleased technology');
+  expect(landing?.overview_keywords).toContain('solar telemetry and control');
+  expect(landing?.overview_keywords).toContain('see below');
+  expect(landing?.content).not.toContain('see below');
+  expect(landing?.overview_keywords).not.toContain('unreleased technology');
   expect(records.every((r) => r.url === home)).toBe(true);
 });
 

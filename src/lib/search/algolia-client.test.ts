@@ -966,6 +966,40 @@ describe('createAlgoliaDocsClient', () => {
       expect(results[0].url).toBe('/en/ports');
     });
 
+    it('keeps incoming link text and legacy index records out of task promotions', async () => {
+      const primary = docsHit({
+        title: 'Transcribe audio',
+        url: '/en/transcribe',
+      });
+      const overview = docsHit({
+        is_overview: true,
+        title: 'Heliograph overview',
+        url: '/en/heliograph',
+        declared_product_names: ['heliograph'],
+        description: 'Inspect weather sensors.',
+        content: 'Inspect weather sensors.',
+        overview_keywords: ['transcribe audio'],
+      });
+      const legacy = {
+        ...overview,
+        declared_product_names: undefined,
+        content: 'transcribe audio',
+        url: '/en/legacy',
+      };
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValue({
+          results: [
+            { hits: [primary] },
+            { hits: [] },
+            { hits: [overview, legacy] },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient().search('transcribe audio');
+      expect(results.map((hit) => hit.url)).toEqual(['/en/transcribe']);
+    });
+
     it('looks up related overviews within the same product and platform and keeps the primary results when absent', async () => {
       const searchForHits = vi.fn().mockResolvedValue({
         results: [

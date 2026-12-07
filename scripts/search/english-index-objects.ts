@@ -42,6 +42,7 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
             is_overview: true,
             is_product_home: page.productHome === true,
             declared_product_names: page.overviewNames,
+            overview_keywords: page.overviewKeywords,
           }
         : {}),
       ...(platform && isKnownPlatform(platform)
@@ -57,7 +58,6 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
   const lead = page.overviewNames?.length
     ? [
         page.description,
-        ...(page.overviewKeywords ?? []),
         page.structured.contents.find((block) => !block.heading)?.content,
       ]
         .filter(Boolean)

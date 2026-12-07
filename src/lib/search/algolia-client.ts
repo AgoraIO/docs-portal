@@ -485,7 +485,11 @@ async function searchWithRankingV2({
   const evidence = getResultHits(evidenceResult) ?? [];
   const overviewHits = evidence
     .filter(isRecord)
-    .filter((hit) => hit.is_overview === true);
+    .filter(
+      (hit) =>
+        hit.is_overview === true &&
+        getStringArray(hit.declared_product_names)?.length,
+    );
   const aliasesOf = (hit: Record<string, unknown>) =>
     getStringArray(hit.declared_product_names) ?? [];
   // A maintained product name identifies its navigation home. For a former
