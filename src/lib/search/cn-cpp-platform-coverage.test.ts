@@ -114,6 +114,67 @@ describe('CN C++ platform applicability', () => {
     }
   });
 
+  it.each(['鸿蒙', 'HarmonyOS'])(
+    'keeps HarmonyOS-only enum values out of Windows (%s)',
+    async (platformName) => {
+      const url = `${api}/enum-localvideostreamreason`;
+      const markdown = (
+        await readFile(
+          'content/docs/zh-CN/api-reference/rtc/cpp-all-platforms/(current)/enum-localvideostreamreason.mdx',
+          'utf8',
+        )
+      )
+        .replace(/^---\n[\s\S]*?\n---\n/, '')
+        .replaceAll('鸿蒙', platformName);
+      const sourceAnchors = extractPublishedCnSections(
+        { url, canonicalPath: url, markdownPath: 'api.md' },
+        { url, title: 'LOCAL_VIDEO_STREAM_REASON' },
+        markdown,
+      )
+        .filter((s) => s.url.includes('#'))
+        .map((s) => `<h2 id="${s.url.split('#')[1]}">${s.sectionTitle}</h2>`)
+        .join('');
+      const values = [
+        ...markdown.matchAll(
+          /<a id="([^"]+)"><\/a>\s*<Parameter name="([^"]+)">([\s\S]*?)<\/Parameter>/g,
+        ),
+      ];
+      const rows = values
+        .map(
+          ([, id, name, description]) =>
+            `<tr data-parameter-item><th scope="row"><a id="${id}"></a><code>${name}</code></th><td data-parameter-description>${description}</td></tr>`,
+        )
+        .join('');
+      const records = await exportPublishedCnRecords({
+        pages: [{ url, title: 'LOCAL_VIDEO_STREAM_REASON' }],
+        routes: [{ url, canonicalPath: url, markdownPath: 'api.md' }],
+        readMarkdown: async () => markdown,
+        readRenderedHtml: async () =>
+          `<article data-static-docs-body>${sourceAnchors}<table>${rows}</table></article>`,
+      });
+      for (const name of [
+        'LOCAL_VIDEO_STREAM_REASON_SCREEN_CAPTURE_STOPPED_BY_USER',
+        'LOCAL_VIDEO_STREAM_REASON_SCREEN_CAPTURE_INTERRUPTED_BY_OTHER',
+        'LOCAL_VIDEO_STREAM_REASON_SCREEN_CAPTURE_STOPPED_BY_CALL',
+      ]) {
+        const value = records.find((s) => s.sectionTitle === name);
+        expect(value, name).toBeDefined();
+        expect(value?.platform, name).toEqual(['cpp-all-platforms']);
+      }
+      expect(
+        records.find((s) => s.sectionTitle === 'LOCAL_VIDEO_STREAM_REASON_OK')
+          ?.platform,
+      ).toContain('windows');
+      expect(
+        records.find(
+          (s) =>
+            s.sectionTitle ===
+            'LOCAL_VIDEO_STREAM_REASON_SCREEN_CAPTURE_EXCLUDE_WINDOW_FAILED',
+        )?.platform,
+      ).toContain('windows');
+    },
+  );
+
   it('does not apply a referenced member restriction to a different method', () => {
     const url = `${api}/device-management/video-device`;
     const sections = extractPublishedCnSections(

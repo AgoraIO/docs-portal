@@ -22,7 +22,7 @@ function excludesWindows(
   );
   return [...prose.matchAll(pattern)].some(
     ([, platforms]) =>
-      /Android|iOS|macOS|Linux|Windows/i.test(platforms) &&
+      /Android|iOS|macOS|Linux|Windows|Harmony\s*OS|鸿蒙/i.test(platforms) &&
       !/Windows/i.test(platforms),
   );
 }
