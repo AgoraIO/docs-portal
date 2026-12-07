@@ -14,9 +14,12 @@ import {
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
+import { applyCnRtcCppWindowsApplicability } from './cn-rtc-cpp-applicability';
 import { isPublicCnSearchUrl } from './cn-search-page';
 import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
+  applyCnSearchGuidePlatforms,
+  getCnSearchGuidePlatforms,
   getCnSearchRoutePlatform,
   getCnSearchSdkPlatforms,
 } from './cn-search-sdk-platforms';
@@ -32,11 +35,7 @@ import {
 } from './search-prose';
 
 const rtcCppScope = `/zh-CN/api-reference/rtc/${cnRtcCppPlatform}`;
-// This publication carries the legacy Windows API watermarks and overloads.
-// Source: https://doc.shengwang.cn/api-ref/rtc/windows/API/toc_watermark
-const rtcCppWatermark = `${rtcCppScope}/video/video-prenpro/watermark`;
-
-function getRouteMetadata(route: PublishedDocsRoute) {
+function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
   const card = zhCNApiReferenceCards.all.find(
     (entry) => entry.href === route.canonicalPath,
   );
@@ -55,10 +54,9 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   if (scope === rtcCppScope && !route.platform) {
     return {
       product: normalizeCnProduct(product),
-      platforms:
-        route.canonicalPath === rtcCppWatermark
-          ? [cnRtcCppPlatform, 'windows']
-          : [cnRtcCppPlatform],
+      // This native publication is the maintained Windows C++ SDK reference
+      // (cpp-all-platforms/meta.json). Member restrictions are applied below.
+      platforms: [cnRtcCppPlatform, 'windows'],
       version: route.version,
     };
   }
@@ -72,7 +70,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)]
+      ? getCnSearchGuidePlatforms(route.canonicalPath, route.platform, markdown)
       : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
@@ -396,7 +394,7 @@ export function extractPublishedCnSections(
   );
   const slugger = new GithubSlugger();
   const [, tab] = route.canonicalPath.split('/').filter(Boolean);
-  const routeMetadata = getRouteMetadata(route);
+  const routeMetadata = getRouteMetadata(route, markdown);
   const faq = getCnFaqMetadata(route.canonicalPath);
   const version = route.canonicalPath
     .split('/')
@@ -462,6 +460,7 @@ export function extractPublishedCnSections(
     return [record];
   }
   const records: SearchSection[] = [];
+  const parameterOwners = new Map<string, readonly string[]>();
   const componentSourceById = new Map<string, string>();
   const firstProse = proseNodes
     .map((node) => node.introduction)
@@ -653,10 +652,12 @@ export function extractPublishedCnSections(
         .first()
         .text()
         .trim();
+      const id = `${route.url}::heading:${anchor}`;
+      if (owner) parameterOwners.set(id, owner.headingPath);
       records.push({
         ...metadata,
         audience: [...metadata.audience],
-        id: `${route.url}::heading:${anchor}`,
+        id,
         url: `${route.url}#${anchor}`,
         sectionTitle: name,
         content: [name, summary].filter(Boolean).join('\n'),
@@ -685,7 +686,10 @@ export function extractPublishedCnSections(
   const sections = [...unique.values()];
   if (renderedHtml)
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
-  return sections.filter((section) => {
+  return applyCnRtcCppWindowsApplicability(
+    applyCnSearchGuidePlatforms(sections, renderedHtml),
+    parameterOwners,
+  ).filter((section) => {
     if (!section.content.trim()) return false;
     assertValidSearchSection(section);
     return true;
