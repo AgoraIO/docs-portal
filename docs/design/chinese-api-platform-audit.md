@@ -6,7 +6,7 @@
 
 当前发布目录包含 **24 个产品、94 个去重入口**：84 个站内入口及 10 个 IM 外部文档入口。已下线的融合 CDN、灵动课堂不重新启用。
 
-对当前索引全部 **4,495** 个页面，使用实际版本发布策略核对 **62,775** 个目标选择：32,997 个已验证对应页，29,778 个目录回退；无跨产品、错误目录或非当前发布版本目标。页面对应不代表成员/API 语义等价，生产成员审批仍为零。
+对当前索引全部 **4,495** 个页面，使用实际版本发布策略核对 **62,775** 个目标选择：33,155 个已验证对应页，29,620 个目录回退；无跨产品、错误目录或非当前发布版本目标。页面对应不代表成员/API 语义等价，生产成员审批仍为零。
 
 浏览器按每个站内目录选择代表页面并核对全部菜单目标、选中项、可达性及实际目标正文：**84 个全部通过；另检查 4 个私密房 RTC API 引用页，原本没有控件，按要求保持并记为不适用**。菜单内超出可见区域的目标先滚动到可点击区域，再真实点击并验证正文路径；未将自动化点击裁切内容的错误当成应用失败。IM 外部文档验证其原生新标签链接契约，不宣称已审计外站正文或外站的切换实现。
 
@@ -27,7 +27,7 @@
 | 输入在线媒体流 | 1 | 0 | 0 | 1 通过 |
 | 云端转码 | 1 | 0 | 0 | 1 通过 |
 | RTMP 网关 | 1 | 0 | 0 | 1 通过 |
-| RTC 服务端 SDK | 4 | 254 | 26 | 4 通过 |
+| RTC 服务端 SDK | 4 | 254 | 184 | 4 通过 |
 | PPT 转码服务 | 1 | 0 | 0 | 1 通过 |
 | 控制台 | 1 | 0 | 0 | 1 通过 |
 | 智能云会议引擎 | 4 | 3 | 0 | 4 通过 |
@@ -52,3 +52,8 @@
 - 390×844 手机实测 Fastboard Android → Whiteboard SDK Android：正文切为目标 SDK，导航和平台浮层均关闭，无整页横向溢出。
 - 本轮未改文档正文、索引生成规则或已生成索引，不重复生成索引。未重跑旧全量测试；其既有 19 个失败项不属于本次菜单修复。
 - 原始矩阵、全部浏览器结果和截图留在 ignored `.agent/artifacts/api-sidebar-design/all-products-*`，不提交或上传 QA 图片。
+
+
+## Document-family follow-up
+
+The 84-catalog browser audit above is the 8322b0ded interaction checkpoint; it alone does not prove that every existing peer document was discovered. The follow-up adds 15 explicit RTC server document families / 60 documents, verifies all registered language directions, and passes 60 actual browser transitions. Prior direct destinations must remain intact, and a registered peer cannot be hidden behind a valid overview fallback. See `rtc-server-sdk-document-families.md`.
