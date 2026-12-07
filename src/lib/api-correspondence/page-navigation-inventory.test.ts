@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { zhCNApiReferenceCards } from '../api-reference-cards-data.zh-cn';
+import { resolveApiPageNavigation } from './page-navigation';
+import { buildApiPageNavigation } from './page-navigation-build';
 import { collectPublishedApiPages } from './page-navigation-inventory';
 
 function fixture() {
@@ -96,4 +98,81 @@ describe('page publication and declared current version inventory', () => {
       ),
     ).rejects.toThrow(/identity missing/);
   });
+});
+
+describe('cloud recording server SDK page correspondence', () => {
+  it.each(['struct', 'enum', 'basicauthcredential'])(
+    'switches the real Go and Java %s document in both directions',
+    async (topic) => {
+      const entries = ['go', 'java'].map((platformId) => {
+        const entry = zhCNApiReferenceCards.all.find(
+          (e) =>
+            e.productId === 'cloud-recording' && e.platformId === platformId,
+        );
+        if (!entry) throw new Error('Missing cloud recording catalog');
+        return entry;
+      });
+      const sources = entries.map((entry) => {
+        const root = entry.href.slice(0, entry.href.lastIndexOf('/'));
+        const url = `${root}/${topic}.${entry.platformId}`;
+        const path = `${url.slice(1)}.mdx`;
+        return {
+          url,
+          path,
+          data: {
+            title: topic,
+            load: async () => ({
+              _exports: {
+                apiPageMetadata: {
+                  schemaVersion: 1,
+                  sourcePath: path,
+                  fingerprint: (entry.platformId === 'go' ? 'a' : 'b').repeat(
+                    64,
+                  ),
+                },
+              },
+            }),
+          },
+        };
+      });
+      const collected = await collectPublishedApiPages(
+        sources,
+        async (url) => ({
+          activePath: url,
+          body: { kind: 'mdx', contentPath: `${url.slice(1)}.mdx` },
+        }),
+        (url) =>
+          entries.find((entry) =>
+            url.startsWith(
+              `${entry.href.slice(0, entry.href.lastIndexOf('/'))}/`,
+            ),
+          ),
+        () => ({ searchable: true }),
+      );
+      expect(collected.pages).toHaveLength(2);
+      expect(collected.pages.map((page) => page.routeKey)).toEqual([
+        topic,
+        topic,
+      ]);
+      const index = buildApiPageNavigation(collected.pages);
+      for (const [position, source] of sources.entries()) {
+        const target = entries[1 - position];
+        const context = resolveApiPageNavigation(
+          index,
+          source.url,
+          source.path,
+          {
+            schemaVersion: 1,
+            sourcePath: source.path,
+            fingerprint: (position === 0 ? 'a' : 'b').repeat(64),
+          },
+          'cloud-recording',
+          () => ({ searchable: true }),
+        );
+        expect(context.targets[target.href]?.url).toBe(
+          sources[1 - position].url,
+        );
+      }
+    },
+  );
 });

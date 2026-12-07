@@ -2,6 +2,8 @@ import type { ApiReferenceCardEntry } from '../api-reference-cards-data.zh-cn';
 import {
   API_PAGE_NAVIGATION_SCHEMA,
   type ApiPageMetadata,
+  isApiPageNavigationEntry,
+  normalizeApiPageRouteKey,
   type PublishedApiPage,
 } from './page-navigation';
 
@@ -42,12 +44,7 @@ export async function collectPublishedApiPages(
   for (const source of sources) {
     const entry = resolveEntry(source.url);
     const publication = currentPublication(source.url);
-    if (
-      entry?.apiType !== 'client-api' ||
-      !entry.href.startsWith('/zh-CN/') ||
-      !publication.searchable
-    )
-      continue;
+    if (!isApiPageNavigationEntry(entry) || !publication.searchable) continue;
     const catalogPublication = currentPublication(entry.href);
     if (
       !catalogPublication.searchable ||
@@ -101,7 +98,10 @@ export async function collectPublishedApiPages(
       sourcePath: source.path,
       productId: entry.productId,
       catalogHref: entry.href,
-      routeKey: source.url.slice(root.length + 1),
+      routeKey: normalizeApiPageRouteKey(
+        source.url.slice(root.length + 1),
+        entry,
+      ),
       title: source.data.title,
       fingerprint: metadata.fingerprint,
       ...(metadata.documentId ? { documentId: metadata.documentId } : {}),

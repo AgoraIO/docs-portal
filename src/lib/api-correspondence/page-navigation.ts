@@ -1,3 +1,5 @@
+import type { ApiReferenceCardEntry } from '../api-reference-cards-data.zh-cn';
+
 /** Page identity is structural navigation evidence, not API semantic approval. */
 export const API_PAGE_NAVIGATION_SCHEMA = 1;
 export type ApiPageMetadata = {
@@ -38,6 +40,29 @@ export type ApiPageNavigationContext = {
   targets: Record<string, ApiPageTarget>;
   overviews: ApiPageNavigationIndex['overviews'];
 };
+
+/** Local client and server SDK documents participate; REST and external sites do not. */
+export function isApiPageNavigationEntry(
+  entry: ApiReferenceCardEntry | undefined,
+): entry is ApiReferenceCardEntry {
+  return (
+    !!entry &&
+    (entry.apiType === 'client-api' || entry.apiType === 'server-sdk') &&
+    entry.href.startsWith('/zh-CN/')
+  );
+}
+
+/** Catalogs such as overview.go declare a language suffix, not a topic identity. */
+export function normalizeApiPageRouteKey(
+  routeKey: string,
+  entry: ApiReferenceCardEntry,
+) {
+  const catalog = entry.href.slice(entry.href.lastIndexOf('/') + 1);
+  const suffix = /^overview(\.[a-z0-9]+)$/i.exec(catalog)?.[1];
+  return suffix && routeKey.endsWith(suffix)
+    ? routeKey.slice(0, -suffix.length)
+    : routeKey;
+}
 
 export function resolveApiPageNavigation(
   index: ApiPageNavigationIndex,

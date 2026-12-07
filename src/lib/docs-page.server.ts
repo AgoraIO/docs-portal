@@ -10,6 +10,7 @@ import {
   inferDocsPageType,
 } from './analytics/docs-page-type';
 import { getApiPageContext } from './api-correspondence/page-context.server';
+import { isApiPageNavigationEntry } from './api-correspondence/page-navigation';
 import { getApiPageNavigation } from './api-correspondence/page-navigation.server';
 import { resolveCurrentRtcApiScope } from './api-correspondence/scopes.server';
 import {
@@ -967,7 +968,7 @@ export async function loadDocsPagePayload(
   let apiContext: ReturnType<typeof getApiPageContext>;
   let apiPageNavigation: ReturnType<typeof getApiPageNavigation>;
   if (
-    apiReferenceEntry?.apiType === 'client-api' &&
+    isApiPageNavigationEntry(apiReferenceEntry) &&
     body.kind === 'mdx' &&
     'load' in page.data &&
     typeof page.data.load === 'function'

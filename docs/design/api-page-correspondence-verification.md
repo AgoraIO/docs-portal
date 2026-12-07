@@ -67,3 +67,16 @@ Detailed findings, request-order evidence, before/after position measurements an
 ## Repair handoff — 2026-12-03
 
 After the user requested the audited fixes, rechecked the complete intended repair and ran the final combined regression selection: **431 tests passed across 23 files**, including publication-version overrides, real server wiring, cold selection and reader initialization, REST source changes, responsive portal closure, stale-hash Back restoration and discarded forward-history entries. `bun run types:check`, `bun run lint`, explicit-size generated-index Biome and `git diff --check` passed. Lint retains the same 82 warnings and 11 informational diagnostics. No application code changed after the fresh browser audit above; the 19 full-suite checkpoint failures remain separately recorded, with no new failure identity. This handoff commits and pushes the repair to PR #1551 without merging or publishing the site. Local QA images remain ignored.
+
+
+## Cloud recording Go/Java correspondence correction — 2026-12-07
+
+The real menu on Go `struct.go` linked Java to `overview.java`, even though `struct.java` is published. The original implementation restricted generation, inventory and runtime payload wiring to `client-api`; cloud recording is `server-sdk`. Its `.go` and `.java` filename suffixes also produced unequal structural route keys.
+
+A shared SDK eligibility predicate now includes locally published client and server SDK documents in all three boundaries. The inventory normalizes only the suffix declared by the actual overview URL (`overview.go` / `overview.java`), retaining published URLs, fingerprints, publication checks, product boundaries and ambiguity rejection. It does not infer renamed class or member equivalence.
+
+The full generator completed in **364.3 seconds**, producing **4,495** validated page records: **291** newly included server-SDK records, including all **19** cloud-recording Go/Java pages. All prior **4,204** records are byte-for-byte identical as parsed records. Eighty legacy local-server-recording pages were excluded by the declared-current-version check. The member dataset remains unchanged: 885 pages / 2,077 members / 3,520 unconfirmed candidates / zero approved production relationships.
+
+Validation: **441 tests passed across 23 files**, including new inventory/resolver, generated server-target and real payload-wiring regressions. TypeScript, repository lint, explicit-size generated-index Biome and `git diff --check` passed. Lint retains 82 warnings / 11 informational diagnostics. No new full-suite or independent second generation-check run was performed for this follow-up; earlier full-suite baseline failures and regional release acceptance remain separately recorded.
+
+Actual Chrome menu clicks verify Go structure → Java structure (`public class CloudRecordingConfig`) → Go structure (`type AcquireResp struct`), with the correct URL, rendered content path, platform label and closed menu. Go enum switches to Java enum (`DomainArea`). A Go Response category without a Java peer retains the actual Java overview entrance. The same original browser assertion failed before and passed after the fix. Artifacts are local under ignored `.agent/artifacts/api-sidebar-design/cloud-recording-*`; no screenshots are committed or uploaded.

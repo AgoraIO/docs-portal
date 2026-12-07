@@ -12,6 +12,7 @@ import { buildApiCorrespondence } from '../src/lib/api-correspondence/build.ts';
 import { collectPublishedRtcMembers } from '../src/lib/api-correspondence/inventory.ts';
 import { collectPublishedApiPages } from '../src/lib/api-correspondence/page-navigation-inventory.ts';
 import { buildApiPageNavigation } from '../src/lib/api-correspondence/page-navigation-build.ts';
+import { isApiPageNavigationEntry } from '../src/lib/api-correspondence/page-navigation.ts';
 import { resolveZhCnApiReferenceEntry } from '../src/lib/api-reference-breadcrumb.ts';
 import { resolveCnSdkPublication } from '../src/lib/search/cn-sdk-publication.server.ts';
 import { API_CORRESPONDENCE_SCHEMA } from '../src/lib/api-correspondence/types.ts';
@@ -54,7 +55,7 @@ export async function generateApiCorrespondence({ check = false } = {}) {
     .filter(
       (page) =>
         planned.has(page.url) &&
-        resolveZhCnApiReferenceEntry(page.url)?.apiType === 'client-api' &&
+        isApiPageNavigationEntry(resolveZhCnApiReferenceEntry(page.url)) &&
         resolveCnSdkPublication(page.url).searchable,
     );
   const navigation = await collectPublishedApiPages(
