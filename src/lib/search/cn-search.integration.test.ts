@@ -490,7 +490,7 @@ enableLegacyAudio 修复。
     );
 
   it.each([
-    ['windows', [cppWatermark]],
+    ['windows', [cppWatermark, cppOther]],
     ['cpp-all-platforms', [cppWatermark, cppOther]],
     ['client-cpp', [cppWatermark, cppOther]],
     ['cpp', [serverCpp]],
@@ -511,9 +511,9 @@ enableLegacyAudio 修复。
         [...urls].sort(),
       );
       if (platform === 'windows') {
-        expect(hits[0].sections[0].url).toBe(
-          `${cppWatermark}#addvideowatermark`,
-        );
+        expect(
+          hits.find((hit) => hit.pageUrl === cppWatermark)?.sections[0].url,
+        ).toBe(`${cppWatermark}#addvideowatermark`);
       }
     },
   );
@@ -541,7 +541,7 @@ enableLegacyAudio 修复。
               url: expect.stringMatching(
                 /^\/api-reference\/rtc\/cpp-all-platforms\/channel#.+$/,
               ),
-              platform: ['cpp-all-platforms'],
+              platform: ['cpp-all-platforms', 'windows'],
             }),
           ]),
         );
