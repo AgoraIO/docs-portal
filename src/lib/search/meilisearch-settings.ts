@@ -99,6 +99,7 @@ export function buildPublishedCnSearchSettings() {
     ],
     filterableAttributes: [
       'taskKinds',
+      'apiMember',
       'signedCodes',
       'signedLiterals',
       'versionMentions',

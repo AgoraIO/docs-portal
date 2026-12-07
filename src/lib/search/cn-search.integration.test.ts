@@ -482,6 +482,30 @@ enableLegacyAudio 修复。
           selectPlatformMarkdown(await readFile(path, 'utf8'), 'cpp'),
       })),
     );
+    // A complete member must survive a first page filled with related declarations.
+    for (const title of [
+      ...Array.from({ length: 24 }, (_, i) => `DETAIL_MOTION_RANGE_${i}`),
+      'motionRange',
+      'webSignalWindow',
+      'webSignalWindowOptions',
+      'poll',
+      'webPoll',
+      'AUDIO_MODE_NATIVE_WEB',
+    ]) {
+      const platform = title === 'poll' ? 'web' : 'java';
+      const url = `/api-reference/rtc/${platform}/${title.toLowerCase()}`;
+      records.push({
+        ...section,
+        id: title,
+        canonicalUrl: url,
+        url,
+        sectionTitle: title,
+        pageTitle: title,
+        headingPath: [title],
+        content: title,
+        platform: [platform],
+      });
+    }
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -510,6 +534,73 @@ enableLegacyAudio 修复。
       config,
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
+
+  it('ranks a split member before pagination only for explicitly selected API Reference', async () => {
+    const state = parseSearchPageState({ q: 'motion range', type: 'api' });
+    const result = await queryCnSearch(config, state);
+    expect(result.groups[0].sections[0].sectionTitle).toBe('motionRange');
+    const first = await queryCnSearch(config, { ...state, pageSize: 1 });
+    const next = await queryCnSearch(config, {
+      ...state,
+      pageSize: 1,
+      page: 2,
+    });
+    expect(first.groups[0].sections[0].sectionTitle).toBe('motionRange');
+    expect(next.groups[0].pageUrl).not.toBe(first.groups[0].pageUrl);
+    expect(next.totalHits).toBe(first.totalHits);
+    const groups = [];
+    for (let page = 1; page <= Math.ceil(first.totalHits / 4); page++) {
+      const slice = await queryCnSearch(config, {
+        ...state,
+        pageSize: 4,
+        page,
+      });
+      expect(slice.totalHits).toBe(first.totalHits);
+      expect(slice.facets).toEqual(first.facets);
+      groups.push(...slice.groups.map((group) => group.pageUrl));
+    }
+    expect(groups).toHaveLength(first.totalHits);
+    expect(new Set(groups).size).toBe(first.totalHits);
+    const overview = await queryCnSearch(config, { ...state, type: 'all' });
+    expect(
+      overview.groups.flatMap((g) => g.sections).map((hit) => hit.sectionTitle),
+    ).not.toContain('motionRange');
+  });
+
+  it('recognizes an inferred platform word only inside the complete API name', async () => {
+    const state = parseSearchPageState({ q: 'web signal window', type: 'api' });
+    const result = await queryCnSearch(config, state);
+    expect(
+      result.groups.flatMap((g) => g.sections).map((hit) => hit.sectionTitle),
+    ).toEqual(['webSignalWindow']);
+    for (const change of [
+      { platform: 'web' },
+      { product: 'rtm' },
+      { type: 'all' as const },
+    ]) {
+      expect(
+        (await queryCnSearch(config, { ...state, ...change })).totalHits,
+      ).toBe(0);
+    }
+  });
+
+  it('ranks the full name ahead of one remaining word even across pages', async () => {
+    const state = parseSearchPageState({ q: 'web poll', type: 'api' });
+    for (const opts of [{}, { pageSize: 1 }]) {
+      const result = await queryCnSearch(config, { ...state, ...opts });
+      expect(result.groups[0].sections[0].sectionTitle).toBe('webPoll');
+    }
+    const constant = await queryCnSearch(config, {
+      ...state,
+      q: 'audio mode native web',
+      pageSize: 1,
+    });
+    expect(constant.groups[0].sections[0].sectionTitle).toBe(
+      'AUDIO_MODE_NATIVE_WEB',
+    );
+    const filtered = await queryCnSearch(config, { ...state, platform: 'web' });
+    expect(filtered.groups[0].sections[0].sectionTitle).toBe('poll');
+  });
 
   it('retrieves a documented table value and highlights its source without matching internal metadata words', async () => {
     const sections = (await search('错误码 -78432')).groups.flatMap(

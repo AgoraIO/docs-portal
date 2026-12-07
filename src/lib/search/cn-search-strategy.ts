@@ -279,6 +279,7 @@ export function buildCnSearchDocument(
     pageUrl: publicUrl,
     docType: record.docType,
   });
+  const apiMember = api && normalizeCnApiSymbol(record.sectionTitle, publicUrl);
   const reference = record.headingPath.some((title) =>
     /参考|相关(?:链接|接口|API)|\breferences?\b|\brelated\s+(?:apis?|links?)\b|前提条件|准备开发环境/i.test(
       title,
@@ -411,6 +412,7 @@ export function buildCnSearchDocument(
             : 3,
     ...(api
       ? {
+          ...(apiMember ? { apiMember } : {}),
           nameSplit: splitApiName(record.sectionTitle),
           groupNameSplit: splitApiName(record.pageTitle),
         }

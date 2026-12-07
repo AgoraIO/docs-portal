@@ -72,11 +72,10 @@ export async function queryCnSearch(
   state: CnSearchQuery,
   signal?: AbortSignal,
 ): Promise<CnSearchPageResponse> {
-  const intent = resolveCnSearchQuery(
-    normalizeMeilisearchQuery(state.q),
-    state.platform,
-  );
+  const input = normalizeMeilisearchQuery(state.q);
+  const intent = resolveCnSearchQuery(input, state.platform);
   const platform = intent.platform;
+  const apiMember = state.type === 'api' && joinCnApiSymbolWords(input);
   const task = resolveCnSearchTask(intent.query, state.product);
   const sdkNavigation = Boolean(platform) && /^sdk$/i.test(task.query);
   const languageQuery = getCnSearchLanguageTerms(state.q).length > 0;
@@ -84,6 +83,7 @@ export async function queryCnSearch(
   const filter = ['locale = "zh-CN"', 'hidden = false', 'status = "published"'];
   // The index deduplicates equivalent sections before pagination. Every platform
   // must remain searchable here, including content absent on the default one.
+  let inferredPlatformFilter: string | undefined;
   for (const field of ['product', 'platform', 'tab'] as const) {
     const selected =
       field === 'platform'
@@ -123,6 +123,7 @@ export async function queryCnSearch(
               : `(${exact})`
             : `(${exact} OR platform NOT EXISTS OR platform IS EMPTY)`,
         );
+        if (!state.platform) inferredPlatformFilter = filter.at(-1);
       } else filter.push(`${field} = ${value}`);
     }
   }
@@ -216,7 +217,11 @@ export async function queryCnSearch(
   });
   const host = config.host.replace(/\/$/, '');
   const indexSearch = `${host}/indexes/${encodeURIComponent(config.indexUid)}/search`;
-  async function post(url: string, body: unknown) {
+  async function post(
+    url: string,
+    body: unknown,
+    optionalMemberLookup = false,
+  ) {
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -226,6 +231,15 @@ export async function queryCnSearch(
       signal,
       body: JSON.stringify(body),
     });
+    // Older published indexes predate the optional exact-member filter.
+    if (optionalMemberLookup && response.status === 400) {
+      const error = await response.json();
+      if (
+        error.code === 'invalid_search_filter' &&
+        error.message?.includes('Attribute `apiMember` is not filterable')
+      )
+        return undefined;
+    }
     if (!response.ok)
       throw new Error(`Search unavailable (HTTP ${response.status})`);
     return response.json();
@@ -264,9 +278,99 @@ export async function queryCnSearch(
       throw new Error('Invalid search response');
     return responses;
   }
+  // Paginate one ordered sequence: matching declarations, then ordinary text
+  // results. Exclude their group keys from the latter before engine pagination.
+  async function getMemberPage(
+    joined: string,
+    ordinary: ReturnType<typeof makeQuery>,
+  ) {
+    const size = ordinary.hitsPerPage;
+    const start = (state.page - 1) * size;
+    const scope = [
+      ...filter.filter((clause) => clause !== inferredPlatformFilter),
+      familyFilter('api'),
+    ];
+    const exact = (member: string) => ({
+      ...ordinary,
+      q: input,
+      filter: [...scope, member].join(' AND '),
+    });
+    let member = `apiMember = ${JSON.stringify(joined)}`;
+    let declarations: EngineResponse | undefined = await post(
+      indexSearch,
+      exact(member),
+      true,
+    );
+    // Generators publish both camelCase and UPPER_SNAKE_CASE identifiers.
+    // Retain word boundaries when trying the second spelling.
+    if (declarations?.totalHits === 0) {
+      const underscored = input.toLowerCase().replace(/\s+/g, '_');
+      member = `apiMember = ${JSON.stringify(underscored)}`;
+      declarations = await post(indexSearch, exact(member));
+    }
+    if (!declarations) return undefined;
+    if (!valid(declarations)) throw new Error('Invalid search response');
+    if (declarations.totalHits === 0) return undefined;
+    const head = declarations.hits;
+    // A section's distinct identity includes its title. In grouped mode the
+    // same page can also have other titles, so exclude the entire matched page.
+    let exclude = `NOT (${member})`;
+    if (grouped) {
+      let keys = declarations.hits;
+      if (keys.length !== declarations.totalHits) {
+        const all: EngineResponse = await post(indexSearch, {
+          ...exact(member),
+          page: 1,
+          hitsPerPage: declarations.totalHits,
+          attributesToRetrieve: [distinct],
+          attributesToHighlight: [],
+          attributesToCrop: [],
+          facets: [],
+        });
+        if (!valid(all) || all.hits.length !== declarations.totalHits)
+          throw new Error('Invalid search response');
+        keys = all.hits;
+      }
+      exclude = `${distinct} NOT IN ${JSON.stringify(keys.map((hit) => hit[distinct]))}`;
+    }
+    const offset = Math.max(0, start - declarations.totalHits);
+    const skip = offset % size;
+    const first = Math.floor(offset / size) + 1;
+    const pages = [first];
+    if (skip + size - head.length > size) pages.push(first + 1);
+    const tail: EngineResponse[] = await Promise.all(
+      pages.map((page) =>
+        post(indexSearch, {
+          ...ordinary,
+          page,
+          filter: `${ordinary.filter} AND ${exclude}`,
+        }),
+      ),
+    );
+    if (!tail.every(valid)) throw new Error('Invalid search response');
+    const totalHits = declarations.totalHits + tail[0].totalHits;
+    const facetDistribution: SearchFacets = {};
+    addFacets(facetDistribution, declarations.facetDistribution);
+    addFacets(facetDistribution, tail[0].facetDistribution);
+    return {
+      hits: [
+        ...head,
+        ...tail
+          .flatMap((item) => item.hits)
+          .slice(skip, skip + size - head.length),
+      ],
+      totalHits,
+      totalPages: Math.ceil(totalHits / size),
+      page: state.page,
+      facetDistribution,
+    };
+  }
   // Prefer documented definitions throughout the selected scope. If no
   // definition matches, return exact signed mentions from visible text.
-  let responses = await retrieve('signedCodes');
+  const exactMembers = apiMember
+    ? await getMemberPage(apiMember, makeQuery('api'))
+    : undefined;
+  let responses = exactMembers ? [exactMembers] : await retrieve('signedCodes');
   if (
     signedCodes.length &&
     responses.every((response) => response.totalHits === 0)
@@ -297,7 +401,7 @@ export async function queryCnSearch(
       ? responses[0]
       : undefined;
   const joined = joinCnApiSymbolWords(query);
-  if ((identifier || joined) && apiResponse && !grouped) {
+  if (!exactMembers && (identifier || joined) && apiResponse && !grouped) {
     const asTyped = joinCnApiSymbolWords(state.q);
     const nameRank = (hit: EngineResponse['hits'][number]) => {
       if (!joined) return Number(hit.sectionTitle === identifier);
@@ -310,16 +414,8 @@ export async function queryCnSearch(
     apiResponse.hits.sort((a, b) => nameRank(b) - nameRank(a));
   }
   const facetDistribution: SearchFacets = {};
-  for (const item of responses) {
-    for (const [field, values] of Object.entries(
-      item.facetDistribution ?? {},
-    )) {
-      const merged = facetDistribution[field] ?? {};
-      facetDistribution[field] = merged;
-      for (const [value, count] of Object.entries(values))
-        merged[value] = (merged[value] ?? 0) + count;
-    }
-  }
+  for (const item of responses)
+    addFacets(facetDistribution, item.facetDistribution);
   const result = {
     hits: responses.flatMap((item) =>
       item.hits.map((hit, index) => ({
@@ -423,6 +519,16 @@ export async function queryCnSearch(
         }
       : {}),
   };
+}
+
+function addFacets(target: SearchFacets, distribution?: SearchFacets) {
+  for (const [field, values] of Object.entries(distribution ?? {})) {
+    const merged = target[field] ?? {};
+    target[field] = merged;
+    for (const [value, count] of Object.entries(values)) {
+      merged[value] = (merged[value] ?? 0) + count;
+    }
+  }
 }
 
 function buildProductFilter(product: string) {
