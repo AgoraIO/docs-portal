@@ -82,7 +82,9 @@ function exactFilterHits(rows: Row[], request: Request) {
             : String(data) === value;
         }) &&
         (!request.query ||
-          row.overview_names?.includes(normalizeSearchText(request.query)))
+          row.declared_product_names?.includes(
+            normalizeSearchText(request.query),
+          ))
       );
     })
     .slice(0, 10);
@@ -149,13 +151,25 @@ it('ranks every release-dependent first result from the candidate publication', 
   }
 }, 30000);
 
+it('preserves text ranking for generic words taken from legacy URLs and scope paths', async () => {
+  mockPublicationTransport();
+  for (const query of ['audio', 'voice', 'platform']) {
+    expect(
+      records.filter((row) => row.declared_product_names?.includes(query)),
+      query,
+    ).toHaveLength(0);
+    const [first] = await candidateClient().search(query);
+    expect(first?.url, query).toBe('/en/unrelated');
+  }
+});
+
 it('resolves additional product names, versions and codes from the candidate publication', async () => {
   const oldCases = new Set(
     cases.map((entry) => normalizeSearchText(entry.query)),
   );
   const { source, requests } = mockPublicationTransport();
   for (const facet of [
-    'overview_names',
+    'declared_product_names',
     'release_versions',
     'error_codes',
   ] as const) {
@@ -180,7 +194,7 @@ it('resolves additional product names, versions and codes from the candidate pub
               (!platform || other.platform?.includes(platform)),
           )
           .map((other) =>
-            facet === 'overview_names' || !other.section_id
+            facet === 'declared_product_names' || !other.section_id
               ? other.url
               : other.url + '#' + other.section_id,
           ),

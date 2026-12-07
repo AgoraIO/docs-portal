@@ -128,6 +128,7 @@ export const docsNavScopeSchema = z.object({
 export const docsMetaSchema = metaSchema.extend({
   navScope: docsNavScopeSchema.optional(),
   openApiSidebarFromMeta: z.boolean().optional(),
+  productSearchAliases: z.array(z.string().trim().min(1)).optional(),
   pages: z
     .array(docsMetaPageEntrySchema)
     .transform((entries) => entries.flat())

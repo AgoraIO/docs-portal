@@ -115,7 +115,7 @@ it('keeps incoming labels searchable without turning arbitrary prose into produc
   const landing = rows.filter((row) => row.is_overview);
   expect(landing).toHaveLength(1);
   expect(landing[0].content).toContain('weather recorder');
-  expect(landing[0].overview_names).toEqual(['heliograph']);
+  expect(landing[0].declared_product_names).toEqual(['heliograph']);
   expect(landing[0].is_product_home).toBe(true);
   expect(landing[0].url).toBe(url);
   expect(landing[0].section_id).toBeUndefined();
@@ -161,7 +161,7 @@ it('exposes verified C++ samples and declarations without treating all Windows m
   ).toEqual([pages[0].url, pages[2].url]);
 });
 
-it('corroborates a historic name using independent published sources and destination copy', () => {
+it('keeps repeated published link labels searchable without promoting them to product names', () => {
   const home = '/en/services/heliograph';
   const linked = (path: string, label: string) => ({
     url: path,
@@ -189,7 +189,8 @@ it('corroborates a historic name using independent published sources and destina
     new Set(pages.slice(0, 5).map((p) => p.url)),
   ).flatMap(englishIndexObjects);
   const landing = records.find((r) => r.is_overview);
-  expect(landing?.overview_names).toEqual(['heliograph', 'solar telemetry']);
+  expect(landing?.declared_product_names).toEqual(['heliograph']);
+  expect(landing?.content).toContain('solar telemetry');
   expect(landing?.content).toContain('see below');
   expect(landing?.content).not.toContain('unreleased technology');
   expect(records.every((r) => r.url === home)).toBe(true);

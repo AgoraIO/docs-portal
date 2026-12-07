@@ -400,7 +400,7 @@ async function searchWithRankingV2({
                   query: '',
                   filters:
                     docsRequest.filters +
-                    ' AND overview_names:' +
+                    ' AND declared_product_names:' +
                     JSON.stringify(queryName),
                 }),
           }
@@ -487,7 +487,7 @@ async function searchWithRankingV2({
     .filter(isRecord)
     .filter((hit) => hit.is_overview === true);
   const aliasesOf = (hit: Record<string, unknown>) =>
-    getStringArray(hit.overview_names) ?? [];
+    getStringArray(hit.declared_product_names) ?? [];
   // A maintained product name identifies its navigation home. For a former
   // name, a published route with that spelling is stronger evidence than an
   // indirect alias. This also preserves existing reference deep links.
@@ -795,7 +795,7 @@ function buildDocsSearchRequest({
       'objectID',
       'is_overview',
       'is_product_home',
-      'overview_names',
+      'declared_product_names',
       'release_versions',
       'error_codes',
       'title',

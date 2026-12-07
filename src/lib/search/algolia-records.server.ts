@@ -31,7 +31,6 @@ import { getAlgoliaSearchPublication } from './algolia-search-source.server';
 import { getComponentSearchText } from './component-search-text';
 import { normalizeOverviewName } from './english-docs-ranking';
 import { faqItems } from './faq-data';
-import { stripSearchComponentTags } from './search-prose';
 
 // Search-ranking category. Glossary pages cross-reference every term so they
 // match almost any query; legacy/deprecated pages are rarely the intent. Both
@@ -54,12 +53,13 @@ export type AlgoliaDocsRecord = DocumentRecord & {
   sectionPlatforms?: Record<string, string>;
   errorCodes?: Record<string, string[]>;
   productHome?: boolean;
-  overviewLinks?: string[];
+  overviewKeywords?: string[];
   overviewNames?: string[];
 };
 
 type AlgoliaContentDocsPage = {
   overviewRoot?: string;
+  overviewKeywords?: string[];
   productHome?: boolean;
   overviewNames?: string[];
   unsignedErrorCodes?: boolean;
@@ -195,11 +195,11 @@ export function buildAlgoliaContentDocsRecords(
   publishedUrls: ReadonlySet<string> = new Set(),
   productForUrl?: (url: string) => string | undefined,
 ) {
-  const landingPages = new Map(
-    pages.filter((p) => p.overviewNames?.length).map((p) => [p.url, p]),
+  const landingPages = new Set(
+    pages.filter((p) => p.overviewNames?.length).map((p) => p.url),
   );
 
-  const landingLabels = new Map<string, Map<string, Set<string>>>();
+  const landingLabels = new Map<string, Set<string>>();
   const records = pages.flatMap((page): AlgoliaDocsRecord[] => {
     const route = parseDocsUrl(page.url);
 
@@ -222,18 +222,10 @@ export function buildAlgoliaContentDocsRecords(
           ? (href, label) => {
               if (!landingPages.has(href) || href === page.url || !label)
                 return;
-              const labels =
-                landingLabels.get(href) ?? new Map<string, Set<string>>();
-              for (const text of new Set([
-                label,
-                label.split(/\s+(?:and|&)\s+/i)[0],
-              ])) {
-                const name = normalizeOverviewName(text);
-                if (!name.includes(' ')) continue;
-                const sources = labels.get(name) ?? new Set<string>();
-                sources.add(page.url);
-                labels.set(name, sources);
-              }
+              const name = normalizeOverviewName(label);
+              if (!name.includes(' ')) return;
+              const labels = landingLabels.get(href) ?? new Set<string>();
+              labels.add(name);
               landingLabels.set(href, labels);
             }
           : undefined,
@@ -251,7 +243,11 @@ export function buildAlgoliaContentDocsRecords(
         sectionPlatforms,
         ...(Object.keys(errorCodes).length ? { errorCodes } : {}),
         ...(page.overviewNames?.length
-          ? { overviewNames: page.overviewNames, productHome: page.productHome }
+          ? {
+              overviewNames: page.overviewNames,
+              overviewKeywords: page.overviewKeywords,
+              productHome: page.productHome,
+            }
           : {}),
         breadcrumbs,
         description: page.description,
@@ -278,20 +274,9 @@ export function buildAlgoliaContentDocsRecords(
   for (const record of records) {
     const labels = landingLabels.get(record.url);
     if (!record.overviewNames || !labels?.size) continue;
-    record.overviewLinks = [...labels.keys()].sort();
-    const source = landingPages.get(record.url)?.content ?? '';
-    // Labels may occur in visible MDX card children omitted from search snippets.
-    const publishedText = ` ${normalizeOverviewName(toPlainText(stripSearchComponentTags(source.replace(/<!--[\s\S]*?-->/g, ' '))))} `;
-    // Multiple published articles can identify a former product name. Require the
-    // destination itself to use the same complete phrase before treating it as an alias.
-    const corroborated = record.overviewLinks.filter(
-      (label) =>
-        (labels.get(label)?.size ?? 0) > 1 &&
-        publishedText.includes(` ${label} `),
-    );
-    record.overviewNames = [
-      ...new Set([...record.overviewNames, ...corroborated]),
-    ];
+    record.overviewKeywords = [
+      ...new Set([...(record.overviewKeywords ?? []), ...labels]),
+    ].sort();
   }
   return records;
 }
@@ -648,6 +633,7 @@ async function getContentDocsPages() {
         title?: string;
         root?: boolean;
         navScope?: object;
+        productSearchAliases?: string[];
         sidebarIndexTitle?: string;
         pages?: unknown[];
       };
@@ -668,12 +654,7 @@ async function getContentDocsPages() {
           : meta.sidebarIndexTitle && typeof first === 'string'
             ? `${root}/${first}`
             : undefined;
-      const names = [
-        meta.title,
-        path.basename(root),
-        ...(landing ? (redirectedNames.get(landing) ?? []) : []),
-      ];
-      scopeNames.set(root, names);
+      scopeNames.set(root, [meta.title, ...(meta.productSearchAliases ?? [])]);
       if (landing) overviewRootByUrl.set(landing, root);
     }),
   );
@@ -701,6 +682,12 @@ async function getContentDocsPages() {
         return {
           content,
           overviewRoot,
+          overviewKeywords: overviewRoot
+            ? [
+                path.basename(overviewRoot),
+                ...(redirectedNames.get(url) ?? []),
+              ].map(normalizeOverviewName)
+            : undefined,
           overviewNames: names
             ? [...new Set(names.map(normalizeOverviewName).filter(Boolean))]
             : undefined,
@@ -721,9 +708,7 @@ async function getContentDocsPages() {
   return { pages, scopeNames };
 }
 
-// Legacy product overview routes are already maintained for HTTP redirects.
-// Only former product landing routes contribute identities; individual articles
-// that were redirected to the product home are not aliases for that product.
+// Former landing routes supply searchable text only. They never establish product names.
 async function getLegacyOverviewNames() {
   const [deployment, bulk] = await Promise.all(
     ['vercel.json', 'vercel-legacy-redirects.json'].map(async (file) =>
