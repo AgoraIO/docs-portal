@@ -19,6 +19,7 @@ const key = process.env.MEILI_INTEGRATION_KEY ?? 'local-integration-key';
 const cppWatermark =
   '/api-reference/rtc/cpp-all-platforms/video/video-prenpro/watermark';
 const cppOther = '/api-reference/rtc/cpp-all-platforms/audio/audio-basic';
+const rtcCppChannel = '/api-reference/rtc/cpp-all-platforms/channel';
 const serverCpp = '/api-reference/rtc-server-sdk/cpp/overview';
 const rtmAndroid = '/api-reference/rtm/android/configuration';
 const rtmCpp = '/api-reference/rtm/cpp/configuration';
@@ -32,6 +33,11 @@ const rtmGuides = [
 ];
 
 const sdkSearchSources = [
+  {
+    url: rtcCppChannel,
+    source: '/api-reference/rtc/cpp-all-platforms/(current)/channel',
+    title: '频道相关',
+  },
   { url: rtmAndroid, source: rtmAndroid, title: '配置类' },
   { url: rtmCpp, source: rtmCpp, title: '配置类' },
   {
@@ -422,8 +428,19 @@ enableLegacyAudio 修复。
           canonicalPath: `/zh-CN${url}`,
           markdownPath: `content/docs/zh-CN${source}.mdx`,
         })),
-        readMarkdown: async (path) =>
-          (await readFile(path, 'utf8')).replace(/^---\n[\s\S]*?\n---\n/, ''),
+        readMarkdown: async (path) => {
+          const markdown = (await readFile(path, 'utf8')).replace(
+            /^---\n[\s\S]*?\n---\n/,
+            '',
+          );
+          // Keep the real overloads without changing unrelated symbol-ranking fixtures.
+          return path.includes('/cpp-all-platforms/(current)/channel.mdx')
+            ? markdown.slice(
+                markdown.indexOf('## joinChannel [1/2]'),
+                markdown.indexOf('## joinChannelEx'),
+              )
+            : markdown;
+        },
       })),
     );
     records.push(
@@ -475,6 +492,7 @@ enableLegacyAudio 修复。
   it.each([
     ['windows', [cppWatermark]],
     ['cpp-all-platforms', [cppWatermark, cppOther]],
+    ['client-cpp', [cppWatermark, cppOther]],
     ['cpp', [serverCpp]],
     ['server-cpp', [serverCpp]],
   ] as const)(
@@ -500,10 +518,42 @@ enableLegacyAudio 修复。
     },
   );
 
+  it.each(['all', 'api'])(
+    'finds both RTC joinChannel overloads in client C++ %s searches',
+    async (type) => {
+      const result = await queryCnSearch(
+        config,
+        parseSearchApiQuery(
+          new URLSearchParams({
+            q: 'joinChannel',
+            platform: 'client-cpp',
+            product: 'rtc',
+            type,
+          }),
+        ),
+      );
+      const hits = result.groups.flatMap((group) => group.sections);
+      for (const overload of ['1/2', '2/2']) {
+        expect(hits).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              sectionTitle: `joinChannel [${overload}]`,
+              url: expect.stringMatching(
+                /^\/api-reference\/rtc\/cpp-all-platforms\/channel#.+$/,
+              ),
+              platform: ['cpp-all-platforms'],
+            }),
+          ]),
+        );
+      }
+    },
+  );
+
   it.each([
     ['RtmConfig', 'android', rtmAndroid, true],
     ['RtmConfig', 'server-java', rtmAndroid, false],
     ['RtmConfig', 'client-cpp', rtmCpp, true],
+    ['RtmConfig', 'cpp-all-platforms', rtmCpp, false],
     ['RtmConfig', 'server-cpp', rtmCpp, false],
     ['RtmConfig', 'cpp', rtmCpp, false],
     ['AdjustUserPlaybackSignalVolume', 'windows', rtcCsharp, true],
