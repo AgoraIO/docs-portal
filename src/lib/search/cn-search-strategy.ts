@@ -412,7 +412,9 @@ export function buildCnSearchDocument(
             : 3,
     ...(api
       ? {
-          ...(apiMember ? { apiMember } : {}),
+          ...(apiMember
+            ? { apiMember, apiMemberLength: apiMember.length }
+            : {}),
           nameSplit: splitApiName(record.sectionTitle),
           groupNameSplit: splitApiName(record.pageTitle),
         }

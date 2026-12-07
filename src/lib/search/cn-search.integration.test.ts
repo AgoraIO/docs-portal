@@ -486,6 +486,7 @@ enableLegacyAudio 修复。
     for (const title of [
       ...Array.from({ length: 24 }, (_, i) => `DETAIL_MOTION_RANGE_${i}`),
       'motionRange',
+      'MOTION_RANGE',
       'webSignalWindow',
       'webSignalWindowOptions',
       'poll',
@@ -546,7 +547,7 @@ enableLegacyAudio 修复。
       page: 2,
     });
     expect(first.groups[0].sections[0].sectionTitle).toBe('motionRange');
-    expect(next.groups[0].pageUrl).not.toBe(first.groups[0].pageUrl);
+    expect(next.groups[0].sections[0].sectionTitle).toBe('MOTION_RANGE');
     expect(next.totalHits).toBe(first.totalHits);
     const groups = [];
     for (let page = 1; page <= Math.ceil(first.totalHits / 4); page++) {

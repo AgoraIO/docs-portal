@@ -235,8 +235,12 @@ export async function queryCnSearch(
     if (optionalMemberLookup && response.status === 400) {
       const error = await response.json();
       if (
-        error.code === 'invalid_search_filter' &&
-        error.message?.includes('Attribute `apiMember` is not filterable')
+        (error.code === 'invalid_search_filter' &&
+          error.message?.includes('Attribute `apiMember` is not filterable')) ||
+        (error.code === 'invalid_search_sort' &&
+          error.message?.includes(
+            'Attribute `apiMemberLength` is not sortable',
+          ))
       )
         return undefined;
     }
@@ -290,24 +294,21 @@ export async function queryCnSearch(
       ...filter.filter((clause) => clause !== inferredPlatformFilter),
       familyFilter('api'),
     ];
-    const exact = (member: string) => ({
+    // Both spellings denote whole published names. The joined spelling has
+    // fewer inserted separators and leads when both forms exist in this scope.
+    const underscored = input.toLowerCase().replace(/\s+/g, '_');
+    const member = `apiMember IN ${JSON.stringify([joined, underscored])}`;
+    const exact = {
       ...ordinary,
-      q: input,
+      q: '',
+      sort: ['apiMemberLength:asc'],
       filter: [...scope, member].join(' AND '),
-    });
-    let member = `apiMember = ${JSON.stringify(joined)}`;
-    let declarations: EngineResponse | undefined = await post(
+    };
+    const declarations: EngineResponse | undefined = await post(
       indexSearch,
-      exact(member),
+      exact,
       true,
     );
-    // Generators publish both camelCase and UPPER_SNAKE_CASE identifiers.
-    // Retain word boundaries when trying the second spelling.
-    if (declarations?.totalHits === 0) {
-      const underscored = input.toLowerCase().replace(/\s+/g, '_');
-      member = `apiMember = ${JSON.stringify(underscored)}`;
-      declarations = await post(indexSearch, exact(member));
-    }
     if (!declarations) return undefined;
     if (!valid(declarations)) throw new Error('Invalid search response');
     if (declarations.totalHits === 0) return undefined;
@@ -319,7 +320,7 @@ export async function queryCnSearch(
       let keys = declarations.hits;
       if (keys.length !== declarations.totalHits) {
         const all: EngineResponse = await post(indexSearch, {
-          ...exact(member),
+          ...exact,
           page: 1,
           hitsPerPage: declarations.totalHits,
           attributesToRetrieve: [distinct],

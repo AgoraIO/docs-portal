@@ -74,6 +74,7 @@ export function buildPublishedCnSearchSettings() {
       'content',
     ],
     sortableAttributes: [
+      'apiMemberLength',
       'releaseHeadingRanks',
       'languageEntryRank',
       'entrySeq',
