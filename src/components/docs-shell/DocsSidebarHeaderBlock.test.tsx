@@ -244,3 +244,89 @@ describe.each(['desktop', 'mobile'] as const)(
     });
   },
 );
+
+describe.each(['desktop', 'mobile'] as const)(
+  'unified navigation labels (%s)',
+  (mode) => {
+    it('uses the navigation catalog even when the article is classified as REST', async () => {
+      const { resolveApiReferenceContext } = await import(
+        '@/lib/api-reference-context.zh-cn'
+      );
+      const article =
+        '/zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center';
+      const android =
+        '/zh-CN/api-reference/online-ktv/android/online-ktv-sdk/api/rtc-api';
+      const apiNavigation = resolveApiReferenceContext(article, {
+        sharedPages: [{ url: article, title: 'REST', catalogHrefs: [android] }],
+        search: `?apiCatalog=${encodeURIComponent(android)}`,
+      });
+      if (!apiNavigation) throw Error('No context');
+      render(
+        <I18nextProvider i18n={i18n}>
+          <DocsSidebarHeaderBlock
+            sourceUrl={article}
+            locale="zh-CN"
+            mode={mode}
+            onSelectPath={vi.fn()}
+            header={{
+              title: 'REST article',
+              productTitle: '在线 K 歌房',
+              platform: { id: 'restful-api', label: 'RESTful API' },
+              apiNavigation,
+            }}
+          />
+        </I18nextProvider>,
+      );
+      expect(screen.getByText(/PaaS 方案/)).toBeVisible();
+      const trigger = screen.getByRole('button', { name: /Android.*切换平台/ });
+      fireEvent.click(trigger);
+      const menu = screen.getByRole('dialog', { name: '切换平台' });
+      expect(menu.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+      expect(
+        within(screen.getByRole('group', { name: 'PaaS 方案' })).getByRole(
+          'button',
+          { name: 'Android' },
+        ),
+      ).toHaveAttribute('aria-current', 'true');
+    });
+    it('offers a neutral shared platform control without a fabricated SDK selection', async () => {
+      const { resolveApiReferenceContext } = await import(
+        '@/lib/api-reference-context.zh-cn'
+      );
+      const url = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+      const catalog = '/zh-CN/api-reference/rtc-server-sdk/java/overview';
+      const apiNavigation = resolveApiReferenceContext(url, {
+        sharedPages: [
+          {
+            url,
+            title: 'Shared',
+            catalogHrefs: [
+              catalog,
+              '/zh-CN/api-reference/rtc-server-sdk/python-api/overview.python',
+            ],
+          },
+        ],
+      });
+      if (!apiNavigation) throw Error('No context');
+      render(
+        <I18nextProvider i18n={i18n}>
+          <DocsSidebarHeaderBlock
+            sourceUrl={url}
+            locale="zh-CN"
+            mode={mode}
+            onSelectPath={vi.fn()}
+            header={{ title: 'Shared', apiNavigation }}
+          />
+        </I18nextProvider>,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: /各平台通用.*切换平台/ }),
+      );
+      expect(
+        screen
+          .getByRole('dialog', { name: '切换平台' })
+          .querySelector('[aria-current="true"]'),
+      ).toBeNull();
+    });
+  },
+);

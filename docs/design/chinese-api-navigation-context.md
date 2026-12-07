@@ -1,0 +1,85 @@
+# Chinese API navigation context
+
+## Problem and contract
+
+A document's API classification does not determine which SDK navigation the reader selected. Online KTV's Android and iOS scenario/PaaS sidebars all reference the same music-content-center REST document. Resolving the article URL as REST previously replaced the selected SDK and solution. RTC server SDK's shared error-code URL has the inverse problem: it has a product owner but no language directory, so a first-match sidebar could impersonate Go or lose its platform selector and ordinary-document return.
+
+The fix separates two identities in `ApiReferenceContext`:
+
+- `navigationCatalog`: the product, solution and platform the reader is navigating.
+- `articleCatalog` and `pageUrl`: the real article classification and canonical body destination.
+
+Header text, icon, selected platform row, breadcrumb and ordinary-document return consume this same context. Member recognition and document-family navigation retain the actual article URL/body metadata. A REST document remains REST even when viewed inside an iOS sidebar.
+
+This integration applies only to Chinese API payloads with an existing sidebar header. English behavior and pages without an existing header remain unchanged. No API content, catalog classification, method relationships or SDK signatures change.
+
+## Context resolution
+
+1. Resolve the real article catalog using the existing exact/sibling catalog rules.
+2. Resolve product ownership independently of a selected platform. A product-level shared URL does not imply the first SDK in a sidebar.
+3. Collect shared references from maintained page-tree links and their folder metadata. Folder scope wins over mixed article types; a unique SDK catalog wins over a REST article linked inside that SDK sidebar. References are restricted to the same product. Shared REST catalog landings also cover their endpoint descendants.
+4. Accept a single `apiCatalog` query value only when it is a canonical, maintained catalog applicable to the current article. Ignore foreign-product, external, repeated or unregistered values.
+5. Use the valid explicit catalog as navigation context; otherwise use the article's actual catalog. A shared article with product ownership and no intrinsic SDK is neutral until a platform is selected.
+
+There are no branches for the error-code filename or music-content-center route. Sidebar configuration establishes applicability. An SDK page linked from another SDK's sidebar grants navigation context; that relationship alone does not establish API equivalence.
+
+## Links, refresh and platform selection
+
+Shared sidebar links carry the source catalog in `apiCatalog`. Standard MDX anchors, Cards and Chinese OpenAPI Markdown anchors use the same link adapter. The parameter is present in the actual href, supporting native copy, new tabs, refresh, sharing and browser history. Existing explicit link context, other query parameters and fragments are preserved. External and English links are unchanged.
+
+Example: selecting iOS in the PaaS solution then opening the shared service article uses the real music-content-center body URL with:
+
+```text
+apiCatalog=/zh-CN/api-reference/online-ktv/ios/online-ktv-sdk/api/rtc-api
+```
+
+The dynamic server and static-payload client run the same adapter. `apiCatalog` participates in route loader dependencies, so changing only this parameter refreshes navigation. For a shared article with a selected source catalog, the adapter obtains that catalog's sidebar/header metadata while preserving the original article body, title, API metadata and canonical URL.
+
+Selecting another applicable platform from a truly shared REST/unscoped document keeps the document, hash and reading position while changing navigation context. Normal SDK documents continue through the existing priority order: reviewed member, explicit/structural corresponding page, then platform overview. The shared-reference relationship never invents a matching method.
+
+Menu request/reset identity includes both the real article source and navigation catalog. A query-only platform switch cannot retain another platform's checked row or outstanding menu state.
+
+## Direct entrances
+
+- A standalone REST entrance displays RESTful API and removes incidental SDK/solution identity from navigation. Its actual REST title/classification remains intact. If an inherited sidebar contains SDK-only links, the standalone view retains the relevant REST entries rather than borrowing an arbitrary SDK.
+- A product-level common document such as RTC server SDK errors displays the product, a neutral “各平台通用” selector and the product's ordinary-document return. No language or SDK version is guessed. The menu still contains the product's available catalogs and their independent SDK versions.
+- A page with no original sidebar header stays without a header. The adapter returns it unchanged.
+
+## Acceptance cases
+
+| Action | Expected outcome |
+| --- | --- |
+| Android scenario sidebar → service API | Android and scenario solution remain selected; shared REST body loads |
+| iOS scenario sidebar → service API | iOS remains selected; the body is the same REST document |
+| Android/iOS PaaS sidebar → service API | The corresponding PaaS solution/platform remain selected |
+| Explicit platform/solution selection | Label, icon, checked row, breadcrumb and target navigation agree |
+| Direct standalone REST entrance | RESTful API identity, without an arbitrary SDK solution |
+| Direct RTC server SDK error reference | Neutral product view with platform selection and ordinary-document return |
+| Java SDK → common errors → Python | Same error document with Python navigation; no borrowed Go identity |
+| Refresh, copied URL, browser Back | Same solution/platform and document restored |
+| Unknown, foreign or repeated context | Ignored; no arbitrary catalog load |
+| Existing page without a header / English page | Existing behavior unchanged |
+
+## Runtime cost and scope
+
+The context carries only the current product's catalog metadata and maintained shared references. It does not bundle target bodies or a complete API correspondence index. Opening the selector does not fetch target document bodies. Restoring a shared article under a different source context may load one catalog payload for navigation metadata; the static loader reuses the normal static payload resolver.
+
+Shared-reference discovery scans the maintained tree during server payload resolution and memoizes by tree object identity. A newly constructed tree requires another scan; this is not a claim of a process-wide one-time scan. Article catalog lookups also reuse resolved physical catalog entries. No new runtime source-filesystem API or persistent browser selection state is introduced.
+
+The real-source regression inventories all 84 local catalogs across 23 products. It discovers 12 shared nodes and validates their 18 maintained source relationships against actual page payloads, including unchanged body/classification and absent-header behavior. The largest serialized context in these source relationships is 5,486 UTF-8 bytes before compression; this measures the whole context, not the net payload increase or CPU time. The external IM catalog remains outside local payload loading.
+
+## Verification record
+
+Local evidence is stored under ignored `.agent/artifacts/api-sidebar-design/unified-context-*`; QA images are not repository assets or hosted PR attachments.
+
+- Central-model tests cover URL validation, serialization, cross-product reuse, solution identity, standalone REST, descendant endpoints and a REST document referenced by only one SDK sidebar.
+- Static-route integration confirms the same adapter restores the selected Java catalog without replacing the shared body. Actual-source integration checks all maintained shared relationships and all local catalog identities.
+- Link fixtures cover real router navigation through MDX anchors/Cards and Chinese OpenAPI description hrefs, including English/external isolation.
+- Real Chrome desktop acceptance covers four RTC server languages, four KTV source contexts, explicit solution/platform selection, refresh, share, Back, direct REST, invalid context, ordinary-document return and absent-header behavior. Shared reading position remains 600 → 600 across selection/refresh/Back.
+- Mobile Chrome emulation covers Java → Python shared-reference selection and iOS/PaaS → Android/scenario selection. Both overlays close and the document has no horizontal overflow.
+
+The final full-suite checkpoint before the last Chinese OpenAPI link bridge and all-product test is 7,855 passed / 19 failed / 24 skipped. Those 19 identities exactly match the previously published document-family checkpoint. The intermediate new navigation-inventory assertion failure has been corrected to assert the unified model and passes. Follow-up focused/quality results are recorded in the PR.
+
+The final focused run passes 976 tests across 48 files. The API quality regression entry point passes 1,348 tests with six existing English OpenAPI failures; it is not green. The Chinese source gate reports zero new defects, zero known duplicate headings and zero obsolete allowances.
+
+Type checking passes. Lint retains 82 existing warnings and 11 informational diagnostics. Shared-file comparison with the available companion checkout fails because it lacks or differs from the current shared infrastructure; it has not been silently synchronized. Fresh sealed production builds, both regional `all` browser matrices, independent human reading, real-touch and second-browser acceptance remain release follow-ups. This implementation evidence is not release acceptance.

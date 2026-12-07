@@ -33,16 +33,28 @@ export function DocsSidebarHeaderBlock({
   sourceUrl?: string;
 }) {
   const versionSwitcher = header.versionSwitcher;
-  const hasPlatformContext = Boolean(header.platform || platformControl);
-  const platformIcon = header.platform
-    ? getPlatformIconSrc(header.platform.id)
-    : undefined;
+  const apiNavigation = locale === 'zh-CN' ? header.apiNavigation : undefined;
+  const platform = apiNavigation
+    ? apiNavigation.navigationCatalog && {
+        id: apiNavigation.navigationCatalog.platformId,
+        label: apiNavigation.navigationCatalog.platform,
+      }
+    : header.platform;
+  const hasPlatformContext = Boolean(
+    platform || platformControl || apiNavigation,
+  );
+  const platformIcon = platform ? getPlatformIconSrc(platform.id) : undefined;
   const platforms =
-    locale === 'zh-CN' && header.platform
+    apiNavigation?.catalogs ??
+    (locale === 'zh-CN' && platform
       ? zhCNApiReferenceCards.all.filter(
           (entry) => entry.product === header.productTitle,
         )
-      : [];
+      : []);
+  const solution =
+    apiNavigation?.navigationCatalog?.apiType !== 'restful-api'
+      ? apiNavigation?.navigationCatalog?.solutionTitle
+      : undefined;
 
   return (
     <div
@@ -85,23 +97,25 @@ export function DocsSidebarHeaderBlock({
         )}
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">
-          {header.productTitle ?? header.title}
+          {apiNavigation?.productTitle ?? header.productTitle ?? header.title}
+          {solution ? <span className="font-normal"> · {solution}</span> : null}
         </span>
         {platformControl ?? (
           <ApiAlternatives
             sourceUrl={sourceUrl}
+            navigationContext={apiNavigation}
             context={header.apiContext}
             pageNavigation={header.apiPageNavigation}
             platformVersions={header.platformVersions}
             mode={mode}
             onSelectPath={onSelectPath}
             platforms={platforms}
-            currentPlatform={header.platform?.label}
+            currentPlatform={platform?.label}
           >
-            {header.platform && platformIcon ? (
+            {platform && platformIcon ? (
               <span
                 className="flex min-w-0 flex-1 items-start gap-1.5 text-[12px] leading-[18px] font-medium text-muted-foreground"
-                title={header.platform.label}
+                title={platform.label}
               >
                 <img
                   alt=""
@@ -113,8 +127,14 @@ export function DocsSidebarHeaderBlock({
                   )}
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {header.platform.label}
+                  {platform.label}
                 </span>
+              </span>
+            ) : apiNavigation ? (
+              <span className="text-xs font-medium text-muted-foreground">
+                {apiNavigation.applicableCatalogHrefs.length > 1
+                  ? '各平台通用'
+                  : '选择平台'}
               </span>
             ) : null}
           </ApiAlternatives>

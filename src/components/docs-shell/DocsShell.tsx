@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ApiReferenceContextProvider } from '@/lib/api-reference-context.react';
 import { cn } from '@/lib/cn';
 import {
   getDocVersionEntryHref,
@@ -123,6 +124,9 @@ export function getDocsSidebarResetKey(
     sidebarHeader.title,
     sidebarHeader.backHref,
     sidebarHeader.versionSwitcher?.currentId ?? '',
+    ...(sidebarHeader.apiNavigation?.navigationCatalog
+      ? [sidebarHeader.apiNavigation.navigationCatalog.href]
+      : []),
   ].join('\0');
 }
 
@@ -412,6 +416,7 @@ export function DocsShell({
   );
 
   return (
+    <ApiReferenceContextProvider context={sidebarHeader?.apiNavigation}>
     <ApiReadingProvider context={sidebarHeader?.apiContext}>
     <SidebarProvider
       className="block min-h-screen bg-background text-foreground"
@@ -743,6 +748,7 @@ export function DocsShell({
       </div>
     </SidebarProvider>
     </ApiReadingProvider>
+    </ApiReferenceContextProvider>
   );
 }
 
@@ -784,6 +790,10 @@ function MobileSidebar({
 }) {
   const search = useLocation({ select: (location) => location.search });
   const { i18n } = useTranslation('common');
+  const productDocsHref =
+    (currentLocale === 'zh-CN'
+      ? sidebarHeader?.apiNavigation?.productDocsHref
+      : undefined) ?? sidebarHeader?.productDocsHref;
   const t = i18n.getFixedT(currentLocale, 'common');
   const currentTab = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
   const sidebarNodes = addIntroductionResourceLinks({
@@ -900,9 +910,9 @@ function MobileSidebar({
                     />
                   ))}
                 </div>
-                {sidebarHeader?.productDocsHref ? (
+                {productDocsHref ? (
                   <DocsSidebarProductLink
-                    href={sidebarHeader.productDocsHref}
+                    href={productDocsHref}
                     locale={currentLocale}
                     mode="mobile"
                     onSelectPath={onSelectPath}

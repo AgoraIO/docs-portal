@@ -2,6 +2,7 @@ import type { Folder, Item, Node, Root } from 'fumadocs-core/page-tree';
 import type { ReactNode } from 'react';
 import type { ApiPageNavigationContext } from './api-correspondence/page-navigation';
 import type { ApiPageContext } from './api-correspondence/types';
+import type { ApiReferenceContext } from './api-reference-context.zh-cn';
 import { resolveDocVersion } from './doc-versions';
 import type {
   DocsMeta,
@@ -26,6 +27,7 @@ export type DocsSidebarHeaderVersion = {
 };
 
 export type DocsSidebarHeader = {
+  apiNavigation?: ApiReferenceContext;
   apiContext?: ApiPageContext;
   apiPageNavigation?: ApiPageNavigationContext;
   platformVersions?: Record<string, string>;

@@ -2870,6 +2870,7 @@ Web body
     );
 
     expect(unscopedPayload.sidebarHeader).toEqual({
+      apiNavigation: expect.objectContaining({ productId: 'console' }),
       backHref: '/zh-CN/api-reference/api',
       backLabel: 'API 参考',
       productDocsHref: '/zh-CN/introduction/quickstart',
@@ -4941,6 +4942,7 @@ Web body
       receivePage.url,
     ]);
     expect(payload.sidebarHeader).toEqual({
+      apiNavigation: expect.objectContaining({ productId: 'rtm' }),
       backHref: '/zh-CN/realtime-media/rtm',
       backLabel: '实时消息 RTM',
       productDocsHref: '/zh-CN/realtime-media/rtm',

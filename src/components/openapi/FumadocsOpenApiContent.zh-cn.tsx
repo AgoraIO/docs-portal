@@ -69,6 +69,8 @@ import {
   Tabs as ChoiceTabs,
   TabsTrigger as ChoiceTrigger,
 } from '@/components/ui/tabs';
+import { useApiReferenceContext } from '@/lib/api-reference-context.react';
+import { contextualApiHref } from '@/lib/api-reference-context.zh-cn';
 import { cn } from '@/lib/cn';
 import { normalizeDocsHref } from '@/lib/docs-link-normalize';
 import {
@@ -2131,10 +2133,13 @@ function OpenApiMarkdownAnchor({
   ...props
 }: ComponentProps<'a'>) {
   const contentPath = useContext(OpenApiContentPathContext);
+  const navigation = useApiReferenceContext();
   const normalized =
     typeof href === 'string' ? normalizeDocsHref(href, { contentPath }) : null;
 
-  const normalizedHref = normalized?.href ?? href;
+  const normalizedHref = normalized
+    ? contextualApiHref(normalized.href, navigation)
+    : href;
   return (
     <a {...props} href={normalizedHref}>
       {children}

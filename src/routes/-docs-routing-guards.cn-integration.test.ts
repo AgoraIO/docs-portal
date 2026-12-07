@@ -1055,3 +1055,87 @@ describe('legacy API deep-link platforms', () => {
     }
   });
 });
+
+it('includes the durable API catalog selection in page loader dependencies', () => {
+  const deps = DocPageRoute.options.loaderDeps;
+  if (typeof deps !== 'function') throw Error('No loader deps');
+  const result = deps({
+    search: { apiCatalog: '/zh-CN/api-reference/rtc-server-sdk/java/overview' },
+  } as never);
+  expect(result).toMatchObject({
+    apiCatalog: '/zh-CN/api-reference/rtc-server-sdk/java/overview',
+  });
+});
+
+it('uses the same API navigation context for a static shared payload without replacing its body', async () => {
+  const { resolveApiReferenceContext } = await import(
+    '@/lib/api-reference-context.zh-cn'
+  );
+  const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+  const catalog = '/zh-CN/api-reference/rtc-server-sdk/java/overview';
+  const context = resolveApiReferenceContext(common, {
+    sharedPages: [
+      {
+        url: common,
+        title: 'Shared',
+        catalogHrefs: [
+          catalog,
+          '/zh-CN/api-reference/rtc-server-sdk/python-api/overview.python',
+        ],
+      },
+    ],
+  });
+  if (!context) throw Error('No context');
+  const base = createPlatformPayload('[]');
+  const shared: DocsPagePayload = {
+    ...base,
+    activePath: common,
+    title: 'Shared error reference',
+    body: {
+      kind: 'mdx',
+      contentPath: 'zh-CN/api-reference/rtc-server-sdk/error-code.mdx',
+    },
+    sidebarHeader: { title: 'Shared', apiNavigation: context },
+  };
+  const java: DocsPagePayload = {
+    ...base,
+    activePath: catalog,
+    sidebarHeader: { title: 'Java' },
+  };
+  const previous = vi
+    .mocked(resolvePlatformStaticDocsPayload)
+    .getMockImplementation();
+  if (!previous) throw Error('Missing static adapter');
+  publishedLocaleOverride.value = true;
+  staticLegacyRedirectOverride.value = null;
+  vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(true);
+  vi.mocked(resolvePlatformStaticDocsPayload)
+    .mockResolvedValueOnce(shared)
+    .mockResolvedValueOnce(java);
+  try {
+    const payload = (await getLoader(DocPageRoute)({
+      deps: { apiCatalog: catalog },
+      location: {
+        hash: '',
+        pathname: common,
+        searchStr: `?apiCatalog=${encodeURIComponent(catalog)}`,
+      },
+      params: {
+        locale: 'zh-CN',
+        tab: 'api-reference',
+        _splat: 'rtc-server-sdk/error-code',
+      },
+    } as never)) as DocsPagePayload;
+    expect(payload.body).toEqual(shared.body);
+    expect(payload.sidebarHeader).toMatchObject({
+      platform: { id: 'java' },
+      apiNavigation: { navigationCatalog: { href: catalog } },
+    });
+    expect(payload.breadcrumb.map((item) => item.title)).toContain('Java');
+  } finally {
+    publishedLocaleOverride.value = false;
+    staticLegacyRedirectOverride.value = undefined;
+    vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(false);
+    vi.mocked(resolvePlatformStaticDocsPayload).mockImplementation(previous);
+  }
+});
