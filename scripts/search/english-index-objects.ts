@@ -42,7 +42,7 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
             is_overview: true,
             is_product_home: page.productHome === true,
             declared_product_names: page.overviewNames,
-            overview_keywords: page.overviewKeywords,
+            overview_keywords: page.overviewKeywords ?? [],
           }
         : {}),
       ...(platform && isKnownPlatform(platform)

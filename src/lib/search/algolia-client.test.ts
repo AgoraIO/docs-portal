@@ -982,19 +982,17 @@ describe('createAlgoliaDocsClient', () => {
       });
       const legacy = {
         ...overview,
-        declared_product_names: undefined,
+        overview_keywords: undefined,
         content: 'transcribe audio',
         url: '/en/legacy',
       };
-      const searchForHits = vi
-        .fn()
-        .mockResolvedValue({
-          results: [
-            { hits: [primary] },
-            { hits: [] },
-            { hits: [overview, legacy] },
-          ],
-        });
+      const searchForHits = vi.fn().mockResolvedValue({
+        results: [
+          { hits: [primary] },
+          { hits: [] },
+          { hits: [overview, legacy] },
+        ],
+      });
       vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
       const results = await createClient().search('transcribe audio');
       expect(results.map((hit) => hit.url)).toEqual(['/en/transcribe']);

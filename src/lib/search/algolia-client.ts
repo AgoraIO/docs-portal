@@ -394,6 +394,10 @@ async function searchWithRankingV2({
               ? {
                   queryType: 'prefixAll' as const,
                   optionalWords: intent.terms,
+                  attributesToRetrieve: [
+                    ...docsRequest.attributesToRetrieve,
+                    'overview_keywords',
+                  ],
                   filters: docsRequest.filters + ' AND is_overview:true',
                 }
               : {
@@ -518,10 +522,13 @@ async function searchWithRankingV2({
         aliasesOf(hit).some((name) =>
           (' ' + queryName + ' ').includes(' ' + name + ' '),
         ) ||
-        allSearchTermsMatch(
-          [getString(hit.description), getString(hit.content)],
-          intent.terms,
-        ),
+        // Older indexes mixed inferred names into content. Only newer records
+        // keep those keywords separate from the overview's own introduction.
+        (Array.isArray(hit.overview_keywords) &&
+          allSearchTermsMatch(
+            [getString(hit.description), getString(hit.content)],
+            intent.terms,
+          )),
     );
   const single = evidence.length === 1 ? evidence[0] : undefined;
   const fact =
