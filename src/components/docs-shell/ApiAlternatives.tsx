@@ -41,6 +41,7 @@ import {
 } from '@/lib/api-correspondence/client';
 import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-navigation';
 import type { ApiPageContext } from '@/lib/api-correspondence/types';
+import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
 import { cn } from '@/lib/cn';
 import { ApiPlatformList } from './ApiPlatformList';
@@ -97,6 +98,11 @@ export function ApiAlternatives({
       onSelectPath={onSelectPath}
       platforms={platforms}
       currentPlatform={currentPlatform}
+      currentCatalogHref={
+        resolveZhCnApiReferenceEntry(
+          sourceUrl ?? context?.url ?? pageNavigation?.sourceUrl ?? '',
+        )?.href
+      }
       pageNavigation={pageNavigation}
       platformVersions={platformVersions}
     >
@@ -117,8 +123,10 @@ function ApiAlternativesControl({
   pageNavigation,
   platformVersions,
   sourceKey,
+  currentCatalogHref,
 }: {
   sourceKey: string;
+  currentCatalogHref?: string;
   context?: ApiPageContext;
   store: ApiReadingStore;
   mode: 'desktop' | 'mobile';
@@ -415,6 +423,7 @@ function ApiAlternativesControl({
       <ApiPlatformList
         platforms={platforms}
         currentPlatform={currentPlatform}
+        currentCatalogHref={currentCatalogHref}
         pageNavigation={pageNavigation}
         platformVersions={platformVersions}
         mode={mode}
@@ -424,7 +433,7 @@ function ApiAlternativesControl({
         pendingCatalogs={
           state.kind === 'loading'
             ? platforms
-                .filter((entry) => entry.apiType === 'client-api')
+                .filter((entry) => entry.apiType !== 'restful-api')
                 .map((entry) => entry.href)
             : []
         }
