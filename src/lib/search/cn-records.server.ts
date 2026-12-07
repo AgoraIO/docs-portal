@@ -460,6 +460,7 @@ export function extractPublishedCnSections(
     return [record];
   }
   const records: SearchSection[] = [];
+  const parameterOwners = new Map<string, readonly string[]>();
   const componentSourceById = new Map<string, string>();
   const firstProse = proseNodes
     .map((node) => node.introduction)
@@ -651,10 +652,12 @@ export function extractPublishedCnSections(
         .first()
         .text()
         .trim();
+      const id = `${route.url}::heading:${anchor}`;
+      if (owner) parameterOwners.set(id, owner.headingPath);
       records.push({
         ...metadata,
         audience: [...metadata.audience],
-        id: `${route.url}::heading:${anchor}`,
+        id,
         url: `${route.url}#${anchor}`,
         sectionTitle: name,
         content: [name, summary].filter(Boolean).join('\n'),
@@ -685,6 +688,7 @@ export function extractPublishedCnSections(
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
   return applyCnRtcCppWindowsApplicability(
     applyCnSearchGuidePlatforms(sections, renderedHtml),
+    parameterOwners,
   ).filter((section) => {
     if (!section.content.trim()) return false;
     assertValidSearchSection(section);

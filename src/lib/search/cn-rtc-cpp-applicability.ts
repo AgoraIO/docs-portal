@@ -28,7 +28,10 @@ function excludesWindows(
 }
 
 /** Apply authored restrictions to members, including their parameter/return sections. */
-export function applyCnRtcCppWindowsApplicability(sections: SearchSection[]) {
+export function applyCnRtcCppWindowsApplicability(
+  sections: SearchSection[],
+  parameterOwners: ReadonlyMap<string, readonly string[]> = new Map(),
+) {
   if (
     !sections[0]?.canonicalUrl?.match(
       /^\/(?:zh-CN\/)?api-reference\/rtc\/cpp-all-platforms\//,
@@ -44,8 +47,12 @@ export function applyCnRtcCppWindowsApplicability(sections: SearchSection[]) {
       'type',
     );
   const members = new Map<string, string>();
+  const memberName = (section: SearchSection) =>
+    (!dataPage && parameterOwners.get(section.id)?.[1]) ||
+    section.headingPath[1] ||
+    '';
   for (const section of sections) {
-    const key = section.headingPath[1] ?? '';
+    const key = memberName(section);
     members.set(
       key,
       `${members.get(key) ?? ''}\n${section.summary ?? section.content}`,
@@ -53,13 +60,14 @@ export function applyCnRtcCppWindowsApplicability(sections: SearchSection[]) {
   }
   return sections.map((section) => {
     const memberRestricted = excludesWindows(
-      members.get(section.headingPath[1] ?? '') ?? '',
+      members.get(memberName(section)) ?? '',
       'member',
-      section.headingPath[1],
+      memberName(section),
     );
     // A field restriction must not exclude its containing method or other fields.
     const fieldRestricted =
-      dataPage && excludesWindows(section.summary ?? section.content, 'field');
+      (dataPage || parameterOwners.has(section.id)) &&
+      excludesWindows(section.summary ?? section.content, 'field');
     return pageRestricted || memberRestricted || fieldRestricted
       ? {
           ...section,
