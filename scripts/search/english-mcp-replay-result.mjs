@@ -1,0 +1,41 @@
+export function scoreEnglishMcpQuery(row, hits) {
+  const rawPages = hits.map((hit) => {
+    const url = new URL(hit.url, 'https://docs.agora.io');
+    return url.origin === 'https://docs.agora.io' ? url.pathname : url.href;
+  });
+  const destinations = [...new Set(rawPages)];
+  const match = (urls) =>
+    urls.findIndex((url) => row.expectedUrls.includes(url)) + 1 || null;
+  const rawRank = match(rawPages);
+  const rank = match(destinations);
+  const scopeMatches = hits.every((hit) =>
+    Object.entries(row.facets ?? {}).every(([field, expected]) =>
+      expected.some((value) => [hit[field]].flat().includes(value)),
+    ),
+  );
+  const correct =
+    row.group === 'negative'
+      ? !hits.length
+      : rank !== null && rank <= (row.maxRank ?? 3);
+  const status =
+    row.group === 'holdout-ambiguous'
+      ? 'observe'
+      : correct && scopeMatches
+        ? 'pass'
+        : 'miss';
+  return {
+    id: row.id,
+    group: row.group,
+    query: row.query,
+    status,
+    rank,
+    rawRank,
+    scopeMatches,
+    regression:
+      (row.baselinePass && status !== 'pass') ||
+      (row.baselineRawTop && !(rawRank && rawRank <= (row.maxRank ?? 3))) ||
+      false,
+    top: destinations.slice(0, 5),
+    blocker: Boolean(row.blocker),
+  };
+}

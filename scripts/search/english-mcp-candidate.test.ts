@@ -36,6 +36,25 @@ describe('English MCP candidate', () => {
       ]),
     ).toEqual([]);
   });
+  it('omits a weak relaxed tail even when the leading result is supported', () => {
+    expect(
+      selectEnglishPages('How do I use Example?', [
+        { hits: [guide] },
+        { hits: [provider] },
+        { hits: [partial] },
+      ]),
+    ).toEqual([provider, guide]);
+  });
+  it('does not promote a generic heading title solely because a question contains it', () => {
+    const overview = hit('Overview', '/en/unrelated', 1);
+    expect(
+      selectEnglishPages('Where is the product overview?', [
+        { hits: [overview] },
+        { hits: [] },
+        { hits: [] },
+      ]),
+    ).toEqual([]);
+  });
   it('passes the original question and identical filters to every search', async () => {
     const search = vi.fn().mockResolvedValue({
       results: [{ hits: [] }, { hits: [] }, { hits: [] }],

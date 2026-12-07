@@ -2,16 +2,20 @@
 const headingFields = ['title', 'description', 'section'];
 
 function normalizeTitle(text) {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
+  return ((text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
 }
 
 export function selectEnglishPages(query, results) {
   const [headings, body, broad] = results;
   const input = ` ${normalizeTitle(query)} `;
-  const named = [...body.hits, ...headings.hits].find((hit) => {
-    const title = normalizeTitle(hit.title);
-    return title && input.includes(` ${title} `);
-  });
+  const named =
+    body.hits.find((hit) => {
+      const title = normalizeTitle(hit.title);
+      return title && input.includes(` ${title} `);
+    }) ??
+    headings.hits.find(
+      (hit) => normalizeTitle(hit.title) === input.trim() && input.trim(),
+    );
   // A single common word can match an unrelated heading after Algolia relaxes a query.
   const supportedHeadings = headings.hits.filter(
     (hit) => hit._rankingInfo.nbExactWords >= 2,
@@ -23,7 +27,7 @@ export function selectEnglishPages(query, results) {
     named,
     supportedHeadings[0],
     body.hits[0],
-    ...broad.hits,
+    ...broad.hits.filter((hit) => hit._rankingInfo.nbExactWords >= 2),
     ...body.hits,
     ...supportedHeadings,
   ]) {

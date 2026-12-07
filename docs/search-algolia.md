@@ -84,7 +84,7 @@ Algolia-managed MCP URL.
 Run `node scripts/search/replay-english-mcp.mjs --out=hosted.json` to send the
 original questions to the public English MCP. The runner uses the MCP SDK and
 requests 20 hits. It compares the first occurrence of each page URL. The
-daily workflow runs this command and retains the per-query report for 30 days.
+weekly workflow runs the hosted replay with `--monitor` and retains the per-query report for 30 days.
 Use `--smoke` for the incident, vendor role, off-topic and product-filter checks.
 
 Run `node scripts/search/replay-english-mcp.mjs --candidate --out=candidate.json`
@@ -99,8 +99,14 @@ a heading with multiple exact words and an ordinary full-text result. It uses
 broader matches only if a stricter search supports the query. Equal page URLs
 consume one result slot. This code runs only when the replay selects it.
 
-Each report separates search errors, misses and ambiguous cases. The process
-fails on any transport error or failed blocking check. Other labeled cases
+Reports record original hit position and rank among distinct pages. They include
+partial progress if the run is interrupted. Monitor mode fails on errors or a
+loss against any reviewed passing page or raw top position in the fixture.
+The default release check also fails on any unresolved blocking case.
+The hosted tool exposes click analytics but has no control for disabling search
+analytics. Its weekly synthetic requests can appear in Algolia query counts.
+The candidate disables search and click analytics. Neither replay runs an AI
+client that rewrites the question. Other labeled cases
 record a pass when an accepted page enters the first three. Compare individual
 rows as well as group totals before promoting a change. The current blockers
 include selecting the speech-recognition guide for a provider with multiple

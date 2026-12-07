@@ -2,7 +2,7 @@ name: English Docs MCP relevance
 on:
   workflow_dispatch:
   schedule:
-    - cron: '43 2 * * *'
+    - cron: '43 2 * * 1'
 
 permissions:
   contents: read
@@ -11,15 +11,18 @@ jobs:
   replay:
     if: github.repository == 'AgoraIO/docs-portal'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --ignore-scripts
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
       - name: Replay original English queries against the hosted MCP
-        run: bun scripts/search/replay-english-mcp.mjs --out=english-mcp-replay.json
+        run: node scripts/search/replay-english-mcp.mjs --monitor --out=english-mcp-replay.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
