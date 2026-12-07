@@ -73,7 +73,10 @@ export async function generateApiCorrespondence({ check = false } = {}) {
         );
     },
   );
-  const navigationIndex = buildApiPageNavigation(navigation.pages);
+  const pageGroups = await readJson(path.join(root, 'content/api-correspondence/page-groups.zh-cn.json'), null);
+  if (pageGroups?.schemaVersion !== 1 || !Array.isArray(pageGroups.groups))
+    throw new Error('Invalid Chinese document-family registry');
+  const navigationIndex = buildApiPageNavigation(navigation.pages, pageGroups.groups);
   const navigationPath = path.join(
     root,
     'src/generated/api-page-navigation.json',

@@ -89,3 +89,8 @@ The follow-up audits all 24 published Chinese products / 94 unique catalogs, inc
 Per user instruction, the attempted fallback header for pages without one was withdrawn. Those pages retain their existing layout. English content and branch are untouched; English desktop/mobile headers and missing-header behavior have regression coverage.
 
 All 4,495 indexed pages and 62,775 per-product destination choices were checked using current publication metadata. Browser coverage: all 84 local catalog cases pass; four additional private-room RTC reference pages without existing controls remain unchanged and are recorded as N/A; 10 external IM catalog links retain their native-link contract. Actual mobile switching between two different Android whiteboard SDKs loads the correct body and closes overlays. Final combined regression:611passed/25files;typecheck/lint/diff-check passed, retaining82warnings/11infos. No new source-generation or full-suite claim is made in this follow-up.
+
+
+## RTC server document families - 2026-12-07
+
+Actual archived legacy navigation from Python AudioEncodedFrameSender falls back to Go/Java/C++ overviews, and Cloud Recording Go structures falls back to Java overview. The user permitted better navigation. Explicit version/fingerprint-pinned document families now add 15 groups / 60 documents and 158 direct destinations, preserving existing shortcuts. All 60 real browser transitions pass; 652 focused tests / 26 files, typecheck, lint and generated-index format checks pass. The full generator completed in 342.0 seconds with unchanged source records and zero production member approvals. See `rtc-server-sdk-document-families.md`. English content/branch and missing sidebars remain unchanged.

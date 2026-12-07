@@ -18,6 +18,19 @@ export type PublishedApiPage = {
   version?: string;
   fingerprint: string;
   documentId?: string;
+  documentGroup?: string;
+};
+/** A pinned document family, independent of method equivalence approval. */
+export type ApiDocumentGroup = {
+  id: string;
+  productId: string;
+  role: string;
+  members: {
+    url: string;
+    version?: string;
+    fingerprint: string;
+    evidence: { sourcePath: string; declaredType: string; sections: string[] };
+  }[];
 };
 export type ApiPageNavigationIndex = {
   schemaVersion: typeof API_PAGE_NAVIGATION_SCHEMA;
@@ -135,11 +148,13 @@ export function resolveApiPageNavigation(
             !page.documentId ||
             source.documentId === page.documentId),
       );
-      const matches = routeMatches.length
-        ? routeMatches
-        : source.documentId
-          ? pages.filter((page) => page.documentId === source.documentId)
-          : [];
+      const matches = source.documentGroup
+        ? pages.filter((page) => page.documentGroup === source.documentGroup)
+        : routeMatches.length
+          ? routeMatches
+          : source.documentId
+            ? pages.filter((page) => page.documentId === source.documentId)
+            : [];
       // Ambiguous identities fail closed. Never pick an arbitrary category.
       if (matches.length !== 1) continue;
       const target = matches[0];

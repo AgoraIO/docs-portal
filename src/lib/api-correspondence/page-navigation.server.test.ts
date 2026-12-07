@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import pageGroups from '../../../content/api-correspondence/page-groups.zh-cn.json';
 import generated from '../../generated/api-page-navigation.json';
 import { resolveCnSdkPublication } from '../search/cn-sdk-publication.server';
 import { getApiPageNavigation } from './page-navigation.server';
@@ -64,6 +65,36 @@ describe('generated cloud recording server SDK targets', () => {
         ).toBe(
           `/zh-CN/api-reference/cloud-recording/${target}-api/${topic}.${target}`,
         );
+      }
+    },
+  );
+});
+
+describe('published RTC server document-family navigation', () => {
+  it.each(pageGroups.groups)(
+    '$id is wired through the actual generated server index',
+    (group) => {
+      for (const member of group.members) {
+        const context = getApiPageNavigation(
+          member.url,
+          member.evidence.sourcePath,
+          {
+            schemaVersion: 1,
+            sourcePath: member.evidence.sourcePath,
+            fingerprint: member.fingerprint,
+          },
+        );
+        expect(context?.state).toBe('ready');
+        for (const target of group.members.filter(
+          (other) => other.url !== member.url,
+        )) {
+          const page =
+            generated.pages[target.url as keyof typeof generated.pages];
+          expect(context?.targets[page.catalogHref]).toMatchObject({
+            url: target.url,
+            version: target.version,
+          });
+        }
       }
     },
   );
