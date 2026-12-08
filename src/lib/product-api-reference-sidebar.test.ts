@@ -353,6 +353,45 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     expect(clientApi?.url).toMatch(/^\/zh-CN\/api-reference\/api(?:\?|$)/);
   });
 
+  it('shows RTC server guides only under Reference > Server API', async () => {
+    const sidebar = await loadSidebar('zh-CN', 'realtime-media', ['rtc']);
+    const reference = findSection(sidebar, ['参考']);
+    const serviceApi = findSection(reference?.children ?? [], ['服务端 API']);
+    const allUrls = collectUrls(sidebar);
+    const serviceUrls = collectUrls(serviceApi?.children ?? []);
+
+    for (const slug of [
+      'setup-and-access/call-api',
+      'setup-and-access/http-basic-auth',
+      'security-and-auth/channel-management',
+      'security-and-auth/user-privilege',
+      'optimize-and-operate/receive_webhook',
+      'optimize-and-operate/online-user-status',
+      'optimize-and-operate/rest-availability',
+    ]) {
+      const url = `/zh-CN/realtime-media/rtc/build/${slug}`;
+      expect(serviceUrls.filter((entry) => entry === url)).toHaveLength(1);
+      expect(allUrls.filter((entry) => entry === url)).toHaveLength(1);
+      const payload = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+        'rtc',
+        'build',
+        ...slug.split('/'),
+      ]);
+      expect(payload).toMatchObject({ activePath: url });
+      if (!payload || 'redirectUrl' in payload) {
+        throw new Error(`expected a server guide payload for ${url}`);
+      }
+      const directReference = findSection(payload.sidebar, ['参考']);
+      const directServiceApi = findSection(directReference?.children ?? [], [
+        '服务端 API',
+      ]);
+      expect(collectUrls(directServiceApi?.children ?? [])).toContain(url);
+      expect(
+        collectUrls(payload.sidebar).filter((entry) => entry === url),
+      ).toHaveLength(1);
+    }
+  });
+
   it.each(zhCnServiceApiEntries)(
     'embeds %s/%s %s as a collapsed API sidebar section',
     async (tab, slugs, title, url) => {
