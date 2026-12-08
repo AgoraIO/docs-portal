@@ -1169,6 +1169,58 @@ describe('DocsShell', () => {
     );
   });
 
+  it('keeps Chinese pager context in native hrefs and real router clicks', async () => {
+    const catalog = '/zh-CN/api-reference/rtc-server-sdk/java/overview';
+    const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+    const { router } = renderDocsShell(
+      {
+        locale: 'zh-CN',
+        activeTab: 'api-reference',
+        activePath: catalog,
+        sidebar: [],
+        toc: [],
+        next: {
+          title: 'Shared reference',
+          url: common,
+          search: { apiCatalog: catalog },
+        },
+      },
+      catalog,
+    );
+    const pager = await screen.findByTestId('docs-pager');
+    const link = within(pager).getByRole('link', { name: /Shared reference/ });
+    const href = new URL(
+      link.getAttribute('href') ?? '',
+      'https://docs.invalid',
+    );
+    expect(href.searchParams.get('apiCatalog')).toBe(catalog);
+    fireEvent.click(link);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(common);
+      expect(router.state.location.search).toMatchObject({
+        apiCatalog: catalog,
+      });
+    });
+  });
+
+  it('keeps ordinary English pager links free of source query context', async () => {
+    const target = '/en/introduction/next-page';
+    const { router } = renderDocsShell(
+      {
+        next: { title: 'English next page', url: target },
+      },
+      '/en/introduction/about-agora?apiCatalog=source&from=old',
+    );
+    const pager = await screen.findByTestId('docs-pager');
+    const link = within(pager).getByRole('link', { name: /English next page/ });
+    expect(link.getAttribute('href')).toBe(target);
+    fireEvent.click(link);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(target);
+      expect(router.state.location.search).toEqual({});
+    });
+  });
+
   it('resets helpfulness feedback after docs pager navigation', async () => {
     const { router } = renderRealtimeMediaDocsShell();
     const feedback = await screen.findByTestId('docs-feedback');

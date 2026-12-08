@@ -9,7 +9,7 @@ The fix separates two identities in `ApiReferenceContext`:
 - `navigationCatalog`: the product, solution and platform the reader is navigating.
 - `articleCatalog` and `pageUrl`: the real article classification and canonical body destination.
 
-Header text, icon, selected platform row, breadcrumb and ordinary-document return consume this same context. Member recognition and document-family navigation retain the actual article URL/body metadata. A REST document remains REST even when viewed inside an iOS sidebar.
+Header text, icon, selected platform row, breadcrumb, previous/next links and ordinary-document return consume this same context. Member recognition and document-family navigation retain the actual article URL/body metadata. A REST document remains REST even when viewed inside an iOS sidebar.
 
 This integration applies only to Chinese API payloads with an existing sidebar header. English behavior and pages without an existing header remain unchanged. No API content, catalog classification, method relationships or SDK signatures change.
 
@@ -38,6 +38,8 @@ The dynamic server and static-payload client run the same adapter. `apiCatalog` 
 Selecting another applicable platform from a truly shared REST/unscoped document keeps the document, hash and reading position while changing navigation context. Normal SDK documents continue through the existing priority order: reviewed member, explicit/structural corresponding page, then platform overview. The shared-reference relationship never invents a matching method.
 
 Menu request/reset identity includes both the real article source and navigation catalog. A query-only platform switch cannot retain another platform's checked row or outstanding menu state.
+
+Previous/next links follow the final selected directory, rather than the physical article's original neighbours. Traverse local directory entries in order, include linked section indexes once, skip external links and deduplicate canonical article URLs. If the actual article has no position in that directory, omit neighbours instead of borrowing another SDK's navigation. Sidebar and pager links share the same validated context adapter; an SDK article linking forward into a shared reference carries its catalog in the target search metadata. The footer renders that declared search state in native hrefs and ordinary clicks. English and pages without API navigation context keep their existing pager behavior.
 
 ## Direct entrances
 
@@ -92,3 +94,11 @@ A real click audit of 24 product navigation links, 84 internal catalog entrances
 Remove the standalone-REST sidebar filter while retaining REST header identity, article classification and the original directory tree. Add regression assertions for nested mixed directories after serialization and the real four-entry KTV sidebar, covering both direct and explicit REST query entrances. All four new assertions fail before the correction.
 
 After the correction, 202 focused tests across seven files pass. Eight fresh browser cases pass: direct entrance, refresh and all six KTV SDK-to-REST selections. Each case compares the complete sidebar with the pre-context baseline and checks the actual REST body and platform identity. Types and lint pass with the existing diagnostics. The full-suite rerun was stopped after rendering/route timeouts and resource contention; it is incomplete, and the earlier full-suite checkpoint does not certify this follow-up. Raw evidence remains in ignored `.agent/artifacts/api-sidebar-design/rest-sidebar-fix-20261208/`.
+
+## Directory-driven pager correction (2026-12-08)
+
+A later audit found that shared articles still rendered footer neighbours from the original physical directory: iOS/PaaS KTV could navigate back to Android/scenario, and Java common errors linked back to Go. The correction computes neighbours from the same final directory used by the sidebar for every Chinese API payload with existing context. It also carries context when entering a shared reference from an ordinary SDK article. The implementation has no product, solution, SDK or filename branches.
+
+Generic fixtures cover two different products, nested/linked sections, duplicate indexes, external links and neutral shared entrances. Actual-source fixtures cover both directions for all four KTV scenario/PaaS platform contexts and all four server SDK languages. Static-loader cases cover shared and SDK payloads; a real router fixture checks native hrefs and clicks, and an English fixture verifies unchanged source-query clearing.
+
+The focused selection passes 492 tests across 25 files. The API quality entry point passes 1,434 tests and retains the exact same six English OpenAPI failures as its preceding checkpoint; no new failure identities appear. Types, lint and the Chinese source gate pass with the existing diagnostics. Fifteen browser scenarios are verified, including both footer directions, refresh, Back/Forward, explicit platform changes, neutral/direct entrances and mobile emulation. One initial scripted click timed out and was independently repeated with native CLI clicks in both directions; the original receipt and successful retry are both retained. Evidence remains in ignored `.agent/artifacts/api-sidebar-design/footer-context-fix-20261208/`. This follow-up does not supply a new full-unit-suite, companion-parity or sealed regional release acceptance result.

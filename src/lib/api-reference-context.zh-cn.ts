@@ -6,7 +6,12 @@ import {
 import { getApiReferenceProductSectionId } from './api-reference-navigation';
 import type { DocsSidebarHeader } from './docs-nav-scope';
 import { isSamePathOrDescendant } from './docs-routing';
-import type { DocsBreadcrumbItem, DocsSidebarNode } from './docs-tree';
+import type {
+  DocsBreadcrumbItem,
+  DocsNavigationLink,
+  DocsPageNavigation,
+  DocsSidebarNode,
+} from './docs-tree';
 
 const ZH_CN_API_REFERENCE_ENTRIES = zhCNApiReferenceCards.all;
 const SIBLING_FALLBACK_BY_SCOPE = getSiblingFallbackByScope(
@@ -357,7 +362,24 @@ export type ApiNavigationPayload = {
   sidebar: DocsSidebarNode[];
   sidebarHeader?: DocsSidebarHeader;
   breadcrumb?: DocsBreadcrumbItem[];
+  navigation?: DocsPageNavigation;
 };
+function contextualizeNavigationLink<T extends DocsNavigationLink>(
+  link: T,
+  context: ApiReferenceContext,
+): T {
+  const shared = sharedPageFor(canonicalPath(link.url), context.sharedPages);
+  if (
+    !context.navigationCatalog ||
+    !shared?.catalogHrefs.includes(context.navigationCatalog.href)
+  )
+    return link;
+  return {
+    ...link,
+    search: { ...link.search, apiCatalog: context.navigationCatalog.href },
+  };
+}
+
 function contextualizeSidebar(
   nodes: DocsSidebarNode[],
   context: ApiReferenceContext,
@@ -368,17 +390,43 @@ function contextualizeSidebar(
         ...node,
         children: contextualizeSidebar(node.children, context),
       };
-    const shared = sharedPageFor(canonicalPath(node.url), context.sharedPages);
-    if (
-      !context.navigationCatalog ||
-      !shared?.catalogHrefs.includes(context.navigationCatalog.href)
-    )
-      return node;
-    return {
-      ...node,
-      search: { ...node.search, apiCatalog: context.navigationCatalog.href },
-    };
+    return contextualizeNavigationLink(node, context);
   });
+}
+
+function directoryNavigation(
+  nodes: DocsSidebarNode[],
+  context: ApiReferenceContext,
+): DocsPageNavigation {
+  const pages: DocsNavigationLink[] = [];
+  const seen = new Set<string>();
+  const add = (link: DocsNavigationLink) => {
+    const url = canonicalPath(link.url);
+    if (!url.startsWith('/zh-CN/') || seen.has(url)) return;
+    seen.add(url);
+    pages.push({
+      title: link.title,
+      url,
+      ...(link.search ? { search: link.search } : {}),
+    });
+  };
+  const visit = (entries: DocsSidebarNode[]) => {
+    for (const node of entries) {
+      if (node.type === 'section') {
+        if (node.url) add({ title: node.title, url: node.url });
+        visit(node.children);
+      } else if (!node.external) add(node);
+    }
+  };
+  visit(nodes);
+  const index = pages.findIndex((page) => page.url === context.pageUrl);
+  if (index < 0) return {};
+  const contextual = (page: DocsNavigationLink | undefined) =>
+    page ? contextualizeNavigationLink(page, context) : undefined;
+  return {
+    previous: contextual(pages[index - 1]),
+    next: contextual(pages[index + 1]),
+  };
 }
 
 /** Same implementation for dynamic server payloads and static client payloads. Never creates a missing sidebar. */
@@ -452,6 +500,9 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
   const catalog = selected.navigationCatalog;
   return {
     ...payload,
+    ...(payload.navigation
+      ? { navigation: directoryNavigation(sidebar, selected) }
+      : {}),
     ...(payload.breadcrumb
       ? {
           breadcrumb: apiReferenceBreadcrumb(
