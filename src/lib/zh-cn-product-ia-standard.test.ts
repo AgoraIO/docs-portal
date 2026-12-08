@@ -683,6 +683,7 @@ const productBuildMetas = [
         'embed-and-maintain-data-service',
         '!metric-ids',
         '!analyze-signaling-data',
+        'mcp',
       ],
     },
   ],

@@ -1,0 +1,348 @@
+---
+title: "水晶球 MCP 接入指南"
+description: "将水晶球 MCP 接入 AI 编程助手，通过自然语言查询通话、定位用户会话并分析音视频质量问题。"
+---
+
+水晶球 MCP 基于模型上下文协议（Model Context Protocol，MCP），向 AI 编程助手提供通话查询和音视频质量数据分析能力。完成接入后，你可以用自然语言描述问题，让助手查询通话、定位用户会话，并结合质量指标分析音视频卡顿等问题。
+
+本文介绍如何获取接入凭证、配置客户端并完成一次通话查询。通话调查的基本流程和指标含义，分别见[通话调查](/zh-CN/realtime-media/usage-analytics/build/investigate-call-problems/overview)和[名词解释](/zh-CN/realtime-media/usage-analytics/reference/concept)。如需让助手搜索和读取声网官方文档，见[声网 MCP](/zh-CN/introduction/mcp-integrate)。
+
+## 前提条件
+
+- 已订阅水晶球专业版或旗舰版套餐包，支持内嵌和 RESTful 数据查询功能。套餐详情及订阅步骤见[计费说明](/zh-CN/realtime-media/usage-analytics/reference/billing#套餐包详情)。
+- 使用的 AI 编程助手支持通过 Streamable HTTP 连接 MCP 服务。
+- 已准备好要调查的 App ID，以及通话发生的时间范围。需要按频道筛选时，还应准备频道名。
+
+## 获取接入凭证
+
+水晶球 MCP 使用预先申请的客户 ID 和客户密钥进行鉴权。前往[声网控制台的凭证页面](https://console.shengwang.cn/credentials)，申请水晶球内嵌专用凭证：
+
+- `clientId`：客户 ID。
+- `clientSecret`：客户密钥。
+
+:::caution[注意]
+水晶球 MCP 使用的内嵌专用凭证与水晶球 RESTful API 凭证不同，不可混用。已有内嵌专用凭证的获取说明见[获取内嵌专用 ID 和密钥](/zh-CN/realtime-media/usage-analytics/build/embed-and-maintain-data-service/embeded#获取内嵌专用-id-和密钥)。
+:::
+
+水晶球 MCP 使用 HTTP Basic 鉴权。将客户 ID 和客户密钥用英文冒号连接，得到 `clientId:clientSecret`，对整个字符串进行 Base64 编码，再添加 `Basic` 前缀：
+
+```text
+Authorization: Basic <BASE64_CLIENT_ID_CLIENT_SECRET>
+```
+
+`Basic` 与编码结果之间保留一个空格。编码前的字符串不应包含多余空格或换行。下文中的 `<BASIC_AUTH_VALUE>` 表示完整请求头值，即 `Basic <BASE64_CLIENT_ID_CLIENT_SECRET>`；请在本机私有配置中替换占位符。
+
+:::caution[保护凭证]
+Base64 是编码方式，不是加密方式。请使用客户端提供的密钥存储、环境变量或本机私有配置保存凭证，不要将真实凭证或完整 `Authorization` 请求头提交到 Git 仓库、写入提示词或日志，也不要保存在网页前端或移动端应用中。怀疑泄露时，请立即在控制台停用并重新签发。
+:::
+
+## 配置客户端
+
+水晶球 MCP 的服务地址为 `https://analytics-lab.shengwang.cn/mcp`，传输方式为 Streamable HTTP。以下示例统一使用 `analytics-lab` 作为服务名称。
+
+选择所用客户端对应的配置方式。修改已有配置文件时，将 `analytics-lab` 节点合并到现有对象，保留其他 MCP 服务配置。不同版本的客户端可能调整配置入口；如果配置未被识别，请检查客户端的 MCP 设置、传输方式、服务地址和 `Authorization` 请求头。
+
+<Tabs defaultValue="trae" groupId="analytics-mcp-client">
+<TabsList>
+  <TabsTrigger value="trae">TRAE</TabsTrigger>
+  <TabsTrigger value="kimi">Kimi Code</TabsTrigger>
+  <TabsTrigger value="cursor">Cursor</TabsTrigger>
+  <TabsTrigger value="vscode">VS Code 与 Copilot</TabsTrigger>
+  <TabsTrigger value="codex">Codex</TabsTrigger>
+  <TabsTrigger value="claude-code">Claude Code</TabsTrigger>
+  <TabsTrigger value="claude-desktop">Claude Desktop</TabsTrigger>
+  <TabsTrigger value="workbuddy">WorkBuddy</TabsTrigger>
+  <TabsTrigger value="dsh">DSH</TabsTrigger>
+</TabsList>
+
+<TabsContent value="trae">
+
+在 TRAE 的 **设置 > MCP** 中手动添加以下配置：
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "type": "http",
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "<BASIC_AUTH_VALUE>"
+      }
+    }
+  }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="kimi">
+
+在用户级配置文件 `~/.kimi-code/mcp.json` 中加入以下配置。也可以使用项目根目录下的 `.kimi-code/mcp.json`；同名服务以项目级配置为准。
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "<BASIC_AUTH_VALUE>"
+      }
+    }
+  }
+}
+```
+
+保存后新建会话，运行 `/mcp` 查看连接状态，或运行 `/mcp-config` 交互式添加和编辑服务。工具默认按需加载，名称形如 `mcp__analytics-lab__list_calls`。
+
+</TabsContent>
+
+<TabsContent value="cursor">
+
+在项目根目录新建或编辑 `.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "<BASIC_AUTH_VALUE>"
+      }
+    }
+  }
+}
+```
+
+保存后，在 Cursor 的 MCP 设置中重新加载该服务。
+
+</TabsContent>
+
+<TabsContent value="vscode">
+
+在项目根目录新建或编辑 `.vscode/mcp.json`：
+
+```json
+{
+  "servers": {
+    "analytics-lab": {
+      "type": "http",
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "<BASIC_AUTH_VALUE>"
+      }
+    }
+  }
+}
+```
+
+保存后，在 VS Code 中启动或重新加载该 MCP 服务。
+
+</TabsContent>
+
+<TabsContent value="codex">
+
+编辑 `~/.codex/config.toml`，加入以下配置：
+
+```toml
+[mcp_servers.analytics-lab]
+enabled = true
+url = "https://analytics-lab.shengwang.cn/mcp"
+http_headers = { "Authorization" = "<BASIC_AUTH_VALUE>" }
+```
+
+保存后，重启 Codex 或重新加载 MCP 服务。
+
+</TabsContent>
+
+<TabsContent value="claude-code">
+
+在本机终端运行以下命令添加服务：
+
+```bash
+claude mcp add --transport http analytics-lab https://analytics-lab.shengwang.cn/mcp --header "Authorization: <BASIC_AUTH_VALUE>"
+```
+
+如需指定配置范围，可以增加 `--scope local`、`--scope project` 或 `--scope user`。运行 `claude mcp list` 检查服务状态。使用真实凭证执行命令时，请避免将其留存在终端历史记录中。
+
+</TabsContent>
+
+<TabsContent value="claude-desktop">
+
+可以通过本机的 `mcp-remote` 代理传递请求头。该方式需要安装 Node.js 18 或以上版本。
+
+在 **Settings > Developer > Edit Config** 中打开配置文件。macOS 的文件位置为 `~/Library/Application Support/Claude/claude_desktop_config.json`，Windows 为 `%APPDATA%\Claude\claude_desktop_config.json`。
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://analytics-lab.shengwang.cn/mcp",
+        "--header",
+        "Authorization:${BASIC_AUTH_VALUE}"
+      ],
+      "env": {
+        "BASIC_AUTH_VALUE": "Basic <BASE64_CLIENT_ID_CLIENT_SECRET>"
+      }
+    }
+  }
+}
+```
+
+将完整请求头值填入本机私有配置的 `env.BASIC_AUTH_VALUE`。`--header` 参数中的冒号两侧不要添加空格，以免 Windows 客户端截断含空格的参数。保存后重启 Claude Desktop，检查工具是否加载。
+
+</TabsContent>
+
+<TabsContent value="workbuddy">
+
+编辑用户级配置文件 `~/.workbuddy/.mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "type": "streamableHttp",
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "Basic ${ANALYTICS_LAB_BASIC_AUTH}"
+      },
+      "timeout": 60000
+    }
+  }
+}
+```
+
+在启动 WorkBuddy 的环境中，将 `ANALYTICS_LAB_BASIC_AUTH` 设置为 Base64 编码后的 `clientId:clientSecret`，不包含 `Basic` 前缀。`headers` 支持环境变量插值，`timeout` 单位为毫秒。保存后重启 WorkBuddy。
+
+</TabsContent>
+
+<TabsContent value="dsh">
+
+编辑当前 profile 的 Cordis patch 文件。桌面版的文件位置为 `~/.dsh/profiles/desktop/cordis.patch.yml`，在顶层数组末尾追加以下条目：
+
+```yaml
+- id: mcp-analytics-lab
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: analytics-lab
+    transport: streamable-http
+    url: https://analytics-lab.shengwang.cn/mcp
+    headers:
+      Authorization: !!js '`Basic ${process.env.ANALYTICS_LAB_BASIC_AUTH}`'
+    failOnStartupError: true
+```
+
+在启动 DSH 的环境中，将 `ANALYTICS_LAB_BASIC_AUTH` 设置为 Base64 编码后的 `clientId:clientSecret`，不包含 `Basic` 前缀。`!!js` 是 DSH 支持的运行时表达式。保存后重启 DSH，工具名称形如 `mcp__analytics-lab__list_calls`。
+
+</TabsContent>
+</Tabs>
+
+## 验证接入
+
+重新加载 MCP 服务后，检查客户端是否能列出下文的 6 个查询工具。如果客户端支持读取 MCP 资源，还可以检查是否列出 14 个调查资源。
+
+将下面的 `<APP_ID>` 替换为要查询的 App ID，在助手中输入：
+
+```text
+查询 App ID <APP_ID> 在最近 10 分钟内的通话，最多返回 5 条。
+```
+
+如果助手成功调用 `list_calls`，并返回通话列表或正常的空查询结果，说明连接和鉴权已经生效。如果返回鉴权错误，请按[常见问题](#常见问题)排查。
+
+## 查询和分析通话
+
+### 描述调查目标
+
+向助手提供 App ID、频道名、通话发生的时间及其时区，以及需要排查的现象。请将以下占位符替换为实际信息，时间范围选择已发生的目标通话：
+
+```text
+查询 App ID <APP_ID> 在北京时间 <日期> 10:00 至 10:10 的通话，找到频道 <CHANNEL_NAME>，列出用户会话，并分析音频和视频卡顿情况。
+```
+
+需要指定调查顺序时，可以继续输入：
+
+```text
+先用 list_calls 查询上述时间范围内该频道的通话，再用 list_user_sessions 获取用户会话。使用 get_call_freeze_bucket 查看卡顿率分布，使用 get_call_statistics 分别按网络和 SDK 聚合卡顿率。找到目标 SID 后，使用 get_call_metrics 查询音视频码率、端到端丢包率和播放卡顿时长。最后用 get_call_statistics_time_series 查看质量随时间的变化。
+```
+
+查询过程依次取得 `call_id`（通话 ID）和 `sid`（用户会话 ID），再查询对应指标。调用工具时，所有 `start_ts` 和 `end_ts` 均使用秒级 Unix 时间戳。
+
+### 可用工具和查询结果
+
+水晶球 MCP 提供以下 6 个工具。`appid` 为 32 位十六进制 App ID。
+
+| 工具 | 必填参数 | 可选参数或取值 | 返回内容 |
+| --- | --- | --- | --- |
+| `list_calls` | `appid`、`start_ts`、`end_ts` | `cname`、`page_no`、`page_size` | 通话 ID、频道名、通话起止时间、累计用户数、峰值并发用户数，以及通话级音视频卡顿率。 |
+| `list_user_sessions` | `appid`、`call_id`、`start_ts`、`end_ts` | `uids`、`exclude_server_user`、`page_no`、`page_size` | UID、SID、加入和离开时间、SDK 版本、平台、设备、网络、角色、是否发言，以及用户级音视频卡顿率。 |
+| `get_call_metrics` | `appid`、`call_id`、`sids`、`start_ts`、`end_ts` | `sids` 为 SID 数组，可查询多个会话。 | 客户端质量指标序列。`peer_uid` 为 `0` 表示本地用户指标，其他值表示与该远端用户相关的指标。 |
+| `get_call_freeze_bucket` | `appid`、`call_id`、`metric`、`start_ts`、`end_ts` | `metric`：`audio_freeze_rate`、`video_freeze_rate`。 | 不同卡顿率区间及对应用户数，例如 `[0%,3%)`、`[3%,5%)`、`[5%,10%)`、`[10%,100%)`。 |
+| `get_call_statistics` | `appid`、`call_id`、`dimension`、`metric`、`start_ts`、`end_ts` | `dimension`：`country`、`region`、`net`、`sdk`、`device`、`os`；`metric` 为音频或视频卡顿率。 | 各维度值、对应用户数和指标值，用于调查问题是否集中在特定地域、网络或客户端环境。 |
+| `get_call_statistics_time_series` | `appid`、`call_id`、`metric`、`start_ts`、`end_ts` | `metric`：`user_count`、`audio_freeze_rate`、`video_freeze_rate`、`audio_freeze_user_count`、`video_freeze_user_count`。 | 秒级时间戳和对应指标值，用于定位通话质量发生变化的时间范围。 |
+
+`list_calls` 和 `list_user_sessions` 支持使用 `page_no` 和 `page_size` 分页。`list_user_sessions` 的 `uids` 为字符串数组；`exclude_server_user` 用于排除 Linux 服务端用户。
+
+`get_call_metrics` 支持查询 CPU 和内存使用率、音视频码率、视频帧率和分辨率、播放卡顿时长、丢包率、SDK 任务调度延迟、客户端到本地路由器 RTT，以及采集和播放音量。具体指标的解释可参考[获取通话质量指标](/zh-CN/api-reference/api-ref/agora-analytics/call-metrics)，采样和统计口径见下文的 `alab://resources/rtc-metric-contract`。
+
+:::note[查询时间范围]
+`get_call_metrics` 单次查询范围最长为 6 小时。超过 6 小时时，服务仅查询从 `start_ts` 开始的前 6 小时。
+:::
+
+### 读取调查资源
+
+水晶球 MCP 通过 MCP 资源（Resources）提供 Markdown 格式的调查指南、指标口径和归因规则。这些资源用于指导助手组织查询和解释结果，本身不返回实时数据。
+
+如果客户端支持读取 MCP 资源，可以在提示词中指定资源 URI。例如，针对已定位的视频卡顿问题输入：
+
+```text
+先读取 alab://resources/rtc-video-stutter，再按其中的取证顺序查询该通话的接收与发送帧率、码率。
+```
+
+| 资源 | URI | 用途 |
+| --- | --- | --- |
+| RTC 调查指南 | `alab://resources/rtc-index` | 确认调查所需条件和工具能力，按问题现象选择指南。 |
+| 调查准备与时间范围 | `alab://resources/rtc-intake` | 确认必需输入、故障发生时间、报告时间、受影响用户和媒体方向。 |
+| 查询与取证流程 | `alab://resources/rtc-tool-guide` | 定位通话和会话，组织双端查询和基线，处理分页与较长时间范围的查询。 |
+| 视频卡顿调查 | `alab://resources/rtc-video-stutter` | 比较同一路流的收发帧率、码率、网络与设备变化。 |
+| 音频卡顿调查 | `alab://resources/rtc-audio-stutter` | 比较同一时间范围内双端的音频、丢包与性能证据。 |
+| 无声初步排查 | `alab://resources/rtc-audio-silence` | 比较双端音频码率与音量，识别还需通过日志确认的问题。 |
+| 声音异常初步排查 | `alab://resources/rtc-audio-abnormal` | 为声音小、音量变化、杂音、失真、底噪或吃字等现象收集证据。 |
+| 回声取证与初步排查 | `alab://resources/rtc-audio-echo` | 区分听到回声的用户与疑似产生回声的用户，收集录音和场景信息。 |
+| 黑屏初步排查 | `alab://resources/rtc-black-screen` | 从接收码率与帧率反查发送和采集，识别解码、渲染及业务显示方面的证据缺口。 |
+| 指标采样与统计口径 | `alab://resources/rtc-metric-contract` | 解释时间和值、采样空洞、周期卡顿时长、比例尺度、重复序列及已知指标 ID 冲突。 |
+| 平台与客户端类型说明 | `alab://resources/rtc-client-type-map` | 解释会话字段，区分操作系统、角色、连接类型和客户端类型。 |
+| 证据与归因规则 | `alab://resources/rtc-evidence-reasoning` | 检查故障时间范围、其他可能原因、缺失证据和结论置信度。 |
+| RTC 调查报告模板 | `alab://resources/rtc-report-template` | 组织结论、双端证据、其他可能解释、分析范围及需要补充的信息。 |
+| 高级音频补充证据清单 | `alab://resources/rtc-audio-advanced-checks` | 在基础指标不足时选择需要补充的日志、录音、配置和设备信息。 |
+
+### 理解分析结果
+
+助手结合查询结果和调查资源给出分析。阅读结论时，请确认它覆盖了故障发生的时间范围、涉及的发送端和接收端，并区分已观察到的异常、可能原因和仍需补充的证据。需要组织调查报告时，可指定读取 `alab://resources/rtc-report-template`。
+
+当前指标不能确认声学回声消除（AEC）的根因。高级音频补充证据清单用于指导收集信息，不代表 MCP 提供了 AEC、音频处理模块（APM）或音频路由的可调用接口。黑屏、无声等问题也可能需要日志、录音或业务侧信息进一步确认。
+
+## 常见问题
+
+### 返回 401 或 403
+
+依次检查以下事项：
+
+1. 使用的是水晶球内嵌专用凭证，未混用水晶球 RESTful API 凭证。
+2. `Authorization` 请求头格式为 `Basic <BASE64_CLIENT_ID_CLIENT_SECRET>`。
+3. 编码前的字符串为 `clientId:clientSecret`，使用英文冒号，不含多余空格或换行。
+4. 凭证仍有效，且对应账号已订阅支持 RESTful 数据查询的水晶球套餐包。
+
+### 无法连接 MCP 服务
+
+确认客户端支持 Streamable HTTP，且服务地址完整填写为 `https://analytics-lab.shengwang.cn/mcp`。检查企业网络、代理或防火墙是否阻止连接。
+
+### 未看到查询工具
+
+检查配置文件语法、服务是否启用，以及修改配置后是否已重新加载服务。正常情况下应能列出本文中的 6 个查询工具。部分客户端按需加载工具，具体显示方式以客户端为准。
+
+### 查询结果为空
+
+检查 App ID、频道名和查询时间范围是否正确。`start_ts` 和 `end_ts` 必须为秒级 Unix 时间戳。查询用户会话和指标时，确认 `call_id` 和 SID 来自同一通话。
