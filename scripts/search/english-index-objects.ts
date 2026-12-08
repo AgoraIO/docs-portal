@@ -64,7 +64,17 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
         .join('\n')
         .slice(0, 4500) || page.title
     : page.description;
-  const records = lead ? [create(lead)] : [];
+  // A collection supplies context for its members. Keep the published page description and section text intact.
+  const pageSummary = [lead, page.collectionDescription]
+    .filter(Boolean)
+    .join('\n');
+  const summary = () => ({
+    ...create(pageSummary || page.title),
+    page_title: page.title,
+  });
+  const records: (ReturnType<typeof create> & { page_title?: string })[] = lead
+    ? [summary()]
+    : [];
   const headings = new Map(
     page.structured.headings.map((h) => [h.id, h.content]),
   );
@@ -78,6 +88,10 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
       records.push(create(section, section, block.heading, undefined, true));
     }
     records.push(record);
+  }
+  if (!lead && page.title) {
+    // Append after existing chunks to preserve their published object IDs.
+    records.push(summary());
   }
   return records;
 }

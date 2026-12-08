@@ -1,0 +1,44 @@
+import { expect, it } from 'vitest';
+import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
+
+const row = {
+  id: 'test',
+  query: 'Where is the guide?',
+  group: 'guides',
+  expectedUrls: ['/en/guide'],
+};
+it('records loss of a raw top-three slot even when the distinct page rank still passes', () => {
+  const hits = ['one', 'two', 'three'].map((fragment) => ({
+    url: `/en/another#${fragment}`,
+  }));
+  hits.push({ url: 'https://docs.agora.io/en/guide#topic' });
+  expect(
+    scoreEnglishMcpQuery(
+      { ...row, baselinePass: true, baselineRawTop: true },
+      hits,
+    ),
+  ).toMatchObject({ rawRank: 4, rank: 2, status: 'pass', regression: true });
+});
+it('reports a missing launch requirement separately from a newly lost result', () => {
+  expect(scoreEnglishMcpQuery({ ...row, blocker: true }, [])).toMatchObject({
+    blocker: true,
+    status: 'miss',
+    regression: false,
+  });
+  expect(
+    scoreEnglishMcpQuery({ ...row, baselinePass: true }, []),
+  ).toMatchObject({ status: 'miss', regression: true });
+});
+it('checks all returned facets even when the accepted destination ranks first', () => {
+  expect(
+    scoreEnglishMcpQuery({ ...row, facets: { product: ['alpha'] } }, [
+      { url: '/en/guide', product: 'other' },
+    ]),
+  ).toMatchObject({ rank: 1, status: 'miss', scopeMatches: false });
+});
+
+it('keeps external URLs and unrequested platform subpaths separate from an accepted page', () => {
+  for (const url of ['https://other.example/en/guide', '/en/guide/android']) {
+    expect(scoreEnglishMcpQuery(row, [{ url }]).status).toBe('miss');
+  }
+});

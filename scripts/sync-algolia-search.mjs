@@ -7,10 +7,14 @@ import { replayEnglishSearch } from './replay-algolia-search.ts';
 import { writeReplayReport } from './replay-algolia-search-report.ts';
 import { verifyHostedEnglishIndex } from './search/check-english-index.ts';
 import { englishIndexObjects } from './search/english-index-objects.ts';
+import { verifyEnglishMcpIndex } from './search/english-mcp-index.mjs';
 
 const desired = {
   attributesToSnippet: [],
   attributeForDistinct: 'page_id',
+  distinct: true,
+  removeStopWords: ['en'],
+  disableTypoToleranceOnAttributes: ['content'],
   attributesForFaceting: [
     'filterOnly(locale)',
     'filterOnly(error_codes)',
@@ -46,6 +50,7 @@ const desired = {
     'category',
   ],
   searchableAttributes: [
+    'unordered(page_title)',
     'unordered(title)',
     'unordered(declared_product_names)',
     'unordered(section)',
@@ -190,6 +195,7 @@ export async function syncEnglishSearch() {
           objects,
         );
         console.log(`Verified all ${count} objects in ${candidate}.`);
+        await verifyEnglishMcpIndex(readClient, candidate);
         const report = await replayEnglishSearch(
           { appId, searchApiKey, indexName: candidate },
           'all',

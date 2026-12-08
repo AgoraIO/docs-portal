@@ -167,3 +167,29 @@ Create an Algolia Public MCP server in the Algolia Dashboard and expose the
 `docs_portal_en` index. If `mcp.agora.io` is required, point that
 domain at a thin HTTP proxy that forwards Streamable HTTP requests to the
 Algolia-managed MCP URL.
+
+### English MCP relevance replay
+
+The managed English MCP searches the published documentation index. The
+production search job writes an isolated index, verifies its records, checks
+the English website, and replays the release requirements before promotion.
+A pull request does not write to Algolia.
+
+To reproduce the checks, run either command from the repository root:
+
+```sh
+node scripts/search/replay-english-mcp.mjs --index="$CANDIDATE_INDEX" --out=candidate.json
+node scripts/search/replay-english-mcp.mjs --out=hosted.json
+```
+
+The first command uses the public app ID and a search-only key from
+`VITE_ALGOLIA_APP_ID` and `VITE_ALGOLIA_SEARCH_API_KEY`. Both commands send each
+original question and its facets, request 20 hits, and score the same URLs.
+Reports include raw rank, distinct destination rank, product scope, negative
+controls, and transport errors. Use `--smoke` for the incident checks.
+
+After publication and once a day, the English search monitor runs the hosted
+suite from the revision that published the index. The job retains the report
+for 30 days. A previously passing result dropping out of range or a failed
+incident check fails the job. The hosted tool can count these synthetic searches
+in query analytics. The direct index replay disables analytics.

@@ -157,9 +157,11 @@ it('exposes verified C++ samples and declarations without treating all Windows m
   expect(rows.find((r) => r.url === pages[4].url)?.platform).toContain(
     'react-native',
   );
-  expect(
-    rows.filter((r) => r.platform?.includes('cpp')).map((r) => r.url),
-  ).toEqual([pages[0].url, pages[2].url]);
+  expect([
+    ...new Set(
+      rows.filter((r) => r.platform?.includes('cpp')).map((r) => r.url),
+    ),
+  ]).toEqual([pages[0].url, pages[2].url]);
 });
 
 it('keeps repeated published link labels searchable without promoting them to product names', () => {
@@ -276,4 +278,44 @@ it('keeps cross-references out of platform-specific document filters', () => {
     ]);
     expect(jobs[0].platform?.sort()).toEqual(expected.sort());
   }
+});
+
+it('adds the authored collection description only to the page summary', () => {
+  const guide = {
+    title: 'Prism',
+    url: '/en/guides/prism',
+    description: 'Configure Prism.',
+    content: '## Settings\n\nChoose the sample rate.',
+  };
+  const before = published([guide]);
+  const after = published([
+    { ...guide, collectionDescription: 'Calibrate optical instruments.' },
+  ]);
+  expect(after[0].content).toBe(
+    before[0].content + '\nCalibrate optical instruments.',
+  );
+  expect(after[0].objectID).toBe(before[0].objectID);
+  expect(after.slice(1)).toEqual(before.slice(1));
+});
+
+it('preserves existing chunk IDs when a page has no description', () => {
+  const page = {
+    title: 'Prism',
+    url: '/en/guides/prism',
+    content: '## Settings\n\nChoose the sample rate.',
+  };
+  const before = published([page]);
+  const after = published([
+    { ...page, collectionDescription: 'Calibrate optical instruments.' },
+  ]);
+  expect(after.filter((record) => !record.page_title)).toEqual(
+    before.filter((record) => !record.page_title),
+  );
+  expect(after.at(-1)?.objectID).toBe(before.at(-1)?.objectID);
+  expect(
+    after
+      .filter((record) => record.page_title)
+      .map((record) => record.page_title),
+  ).toEqual(['Prism']);
+  expect(after.at(-1)?.content).toBe('Calibrate optical instruments.');
 });

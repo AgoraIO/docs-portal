@@ -50,6 +50,7 @@ type AlgoliaExtraData = {
 
 export type AlgoliaDocsRecord = DocumentRecord & {
   extra_data: AlgoliaExtraData;
+  collectionDescription?: string;
   sectionPlatforms?: Record<string, string>;
   errorCodes?: Record<string, string[]>;
   productHome?: boolean;
@@ -58,6 +59,7 @@ export type AlgoliaDocsRecord = DocumentRecord & {
 };
 
 type AlgoliaContentDocsPage = {
+  collectionDescription?: string;
   overviewRoot?: string;
   overviewKeywords?: string[];
   productHome?: boolean;
@@ -240,6 +242,7 @@ export function buildAlgoliaContentDocsRecords(
     return [
       {
         _id: `docs:${page.url}`,
+        collectionDescription: page.collectionDescription,
         sectionPlatforms,
         ...(Object.keys(errorCodes).length ? { errorCodes } : {}),
         ...(page.overviewNames?.length
@@ -621,6 +624,7 @@ async function getContentDocsPages() {
     )
   ).flat();
 
+  const collectionDescriptions = new Map<string, string>();
   const overviewRootByUrl = new Map<string, string>();
   const scopeNames = new Map<string, string[]>();
   const metaFiles = files.filter(({ filePath }) =>
@@ -630,6 +634,7 @@ async function getContentDocsPages() {
   await Promise.all(
     metaFiles.map(async ({ filePath, locale }) => {
       const meta = yaml.load(await readFile(filePath, 'utf8')) as {
+        description?: string;
         title?: string;
         root?: boolean;
         navScope?: object;
@@ -637,6 +642,12 @@ async function getContentDocsPages() {
         sidebarIndexTitle?: string;
         pages?: unknown[];
       };
+      if (locale === 'en' && meta?.description?.trim()) {
+        collectionDescriptions.set(
+          path.dirname(filePath),
+          meta.description.trim(),
+        );
+      }
       if (
         !meta?.title ||
         (!meta.navScope && !(meta.root && meta.sidebarIndexTitle))
@@ -681,6 +692,9 @@ async function getContentDocsPages() {
         const names = overviewRoot && scopeNames.get(overviewRoot);
         return {
           content,
+          collectionDescription: collectionDescriptions.get(
+            path.dirname(filePath),
+          ),
           overviewRoot,
           overviewKeywords: overviewRoot
             ? [

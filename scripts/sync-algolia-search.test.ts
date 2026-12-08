@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   },
   readClient: { read: true },
   audit: vi.fn(),
+  mcp: vi.fn(),
   replay: vi.fn(),
   report: vi.fn(),
   objects: vi.fn(),
@@ -28,6 +29,9 @@ vi.mock('../src/lib/search/algolia-records.server.ts', () => ({
 }));
 vi.mock('./search/check-english-index.ts', () => ({
   verifyHostedEnglishIndex: mocks.audit,
+}));
+vi.mock('./search/english-mcp-index.mjs', () => ({
+  verifyEnglishMcpIndex: mocks.mcp,
 }));
 vi.mock('./replay-algolia-search.ts', () => ({
   replayEnglishSearch: mocks.replay,
@@ -209,4 +213,19 @@ it('propagates permission errors from the live settings check without attempting
   expect(writer.setSettings).not.toHaveBeenCalled();
   expect(writer.operationIndex).not.toHaveBeenCalled();
   expect(writer.deleteIndex).not.toHaveBeenCalled();
+});
+
+it('keeps the live index when the native MCP candidate loses an incident query', async () => {
+  mocks.mcp.mockRejectedValue(new Error('English MCP candidate checks failed'));
+  await expect(syncEnglishSearch()).rejects.toThrow(
+    'English MCP candidate checks failed',
+  );
+  expect(
+    writer.operationIndex.mock.calls.map(
+      ([request]) => request.operationIndexParams.operation,
+    ),
+  ).toEqual(['copy']);
+  expect(writer.deleteIndex).toHaveBeenCalledWith({
+    indexName: expect.stringMatching(candidateName),
+  });
 });

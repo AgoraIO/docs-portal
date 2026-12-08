@@ -130,6 +130,12 @@ export function createAlgoliaDocsClient({
               // One result per page: a page's best-matching section, never the
               // same page repeated for each matching heading.
               distinct: 1,
+              ...(locale === 'en'
+                ? {
+                    removeStopWords: false,
+                    disableTypoToleranceOnAttributes: [],
+                  }
+                : {}),
               minWordSizefor1Typo: 5,
               typoTolerance: 'min' as const,
               filters: buildFilters({ locale, platform, scope }),
@@ -789,6 +795,9 @@ function buildDocsSearchRequest({
     indexName,
     query,
     distinct: 1,
+    ...(locale === 'en'
+      ? { removeStopWords: false, disableTypoToleranceOnAttributes: [] }
+      : {}),
     ignorePlurals: ['en'],
     queryLanguages: ['en'],
     minWordSizefor1Typo: 5,
