@@ -69,8 +69,8 @@ To use the reporting feature, call the reporting API:
 
 ```java
     // msgid: The ID of the message to report.
-    // label The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-    // reason The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+    // label A custom label for the reported message, such as pornography or advertising.
+    // reason The reason for reporting the message, up to 512 bytes.
 AgoraChatClient.getInstance().chatManager().asyncReportMessage(msgid, label, reason, new EMCallBack() {
         @Override
         public void onSuccess() {
@@ -93,8 +93,8 @@ AgoraChatClient.getInstance().chatManager().asyncReportMessage(msgid, label, rea
 
 ```objc
 // msgId: The ID of the message to report.
-// tag: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+// tag: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 [AgoraChatClient.sharedClient.chatManager reportMessageWithId:msgId
                                                        tag:tag
                                                     reason:reason
@@ -106,8 +106,8 @@ AgoraChatClient.getInstance().chatManager().asyncReportMessage(msgid, label, rea
 <CodeBlockTab value="web">
 
 ```javascript
-// reportType: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+// reportType: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 // messageId: The ID of the message to report.
 chatClient.reportMessage({
   reportType: "report type",
@@ -122,8 +122,8 @@ chatClient.reportMessage({
 
 ```typescript
 // messageId: The ID of the message to report.
-// tag: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+// tag: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 try {
   await ChatClient.getInstance.chatManager.reportMessage(
     messageId: messageId,
@@ -140,8 +140,8 @@ try {
 
 ```typescript
 // msgId: The ID of the message to report.
-// tag: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+// tag: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 ChatClient.getInstance()
   .chatManager.reportMessage(msgId, tag, reason)
   .then((result) => {
@@ -158,8 +158,8 @@ ChatClient.getInstance()
 
 ```csharp
 // msgId: The ID of the message to report.
-// tag: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the `Message Report` page on the Agora Console.
+// tag: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 SDKClient.Instance.ChatManager.ReportMessage(msgId, tag, reason, new CallBack(
     onSuccess: () =>
     {
@@ -178,8 +178,8 @@ SDKClient.Instance.ChatManager.ReportMessage(msgId, tag, reason, new CallBack(
 
 ```csharp
 // msgId: The ID of the message to report.
-// tag: The label of the illegal message. You need to add custom labels, like, pornography or advertising. It corresponds to the `Label` field on the `Message Report` page on the Agora Console.
-// reason: The reason for reporting the message. It cannot exceed 512 bytes. It corresponds to the `Reason` field on the Message Report page on the Agora Console.
+// tag: A custom label for the reported message, such as pornography or advertising.
+// reason: The reason for reporting the message, up to 512 bytes.
 SDKClient.Instance.ChatManager.ReportMessage(msgId, tag, reason, new CallBack(
     onSuccess: () =>
     {
@@ -196,9 +196,7 @@ SDKClient.Instance.ChatManager.ReportMessage(msgId, tag, reason, new CallBack(
 
 </CodeBlockTabs>
 
-After a user reports a message from the app, moderators can review and handle the report in Agora Console. In the Chat Console sidebar, click **Message Report**.
-
-On the **Message Report** page, moderators can filter reports by time period, conversation type, or handling method, and search for a report by user ID, group ID, or chat room ID. Chat supports two handling methods for reports: recalling the message or asking the sender to handle the message.
+After a user reports a message from the app, moderators can review and handle the report in Chat Console. Moderators can filter reports by time period, conversation type, or handling method, and search for reports by user ID, group ID, or chat room ID. To handle a report, moderators can recall the message or ask the sender to handle it.
 
 ### Text and image moderation
 
@@ -220,9 +218,9 @@ You can also impose a penalty on users who reach the violation limit within a ti
 
 #### Create a moderation rule
 
-To create a text or image moderation rule:
+To create a text moderation rule:
 
-1. In the Chat Console sidebar, click **Text Rule** or **Image Rule**, then click **Create**.
+1. In the Chat Console sidebar, click **Text Rule**, then click **Create**.
 
 1. Configure the following fields, then click **Save**.
 
@@ -239,7 +237,9 @@ To create a text or image moderation rule:
    | **Provider** and **Text model** | The moderation provider, and whether the rule uses keyword lists only or also an AI model. |
    | **User Management** | The penalty for users who reach the violation limit within a time period. |
 
-To change or remove a rule, click **Edit** or **Delete** next to the rule on the **Text Rule** or **Image Rule** page.
+To change or remove a rule, click **Edit** or **Delete** next to the rule on the **Text Rule** page.
+
+Image moderation rules use the same settings and apply to image messages. Create and manage them in Chat Console the same way.
 
 #### Apply a rule to target user groups
 
@@ -249,17 +249,19 @@ To apply moderation rules to specific users, group the users with labels:
 
 1. Enter a **Tag Name** and click **Save**. Then add users to the label.
 
-1. On the **Text Rule** or **Image Rule** page, click **Target User Group** next to a rule and select the label.
+1. On the **Text Rule** page, click **Target User Group** next to a rule and select the label. You can also apply labels to image moderation rules.
 
 You can create up to 10 labels. Each label can contain up to 1,000 users, and each user can belong to only one label.
 
 #### Test a moderation rule
 
-To test a text or image moderation rule:
+To test a text moderation rule:
 
-1. In the Chat Console sidebar, click **Text Rule Test** or **Image Rule Test**.
+1. In the Chat Console sidebar, click **Text Rule Test**.
 
 1. Select an enabled **Rule**, enter the **Content** to moderate, then click **Run test**. The page shows the moderation result, including the message handling, risk type, and any error description.
+
+You can test image moderation rules in Chat Console the same way.
 
 ### Keyword lists
 
@@ -285,28 +287,18 @@ Projects that used the earlier word list can still manage it on the **Word List 
 
 ### Domain filter
 
-The domain filter detects and filters domains contained in messages according to the rules that you set.
+The domain filter detects and filters domains contained in messages according to the rules that you set. You create and manage domain filtering rules in Chat Console. A domain filtering rule includes the following settings:
 
-To create a domain filtering rule:
-
-1. In the Chat Console sidebar, click **Domain Filter**, then click **Create**.
-
-1. Configure the following fields, then click **Save**.
-
-   | Field | Description |
-   | :---- | :---------- |
-   | Rule name | The rule name. |
-   | Conversation type | The moderation scope: one-to-one chat, chat groups, or chat rooms. A rule for a specific chat group or chat room overrides the global rules for chat groups and chat rooms. |
-   | Enable | Whether the rule is on. |
-   | Message handling | Blocks messages that contain the domain, only allows messages that contain the domain, replaces the domain in the message with \*\*\*, or takes no action. |
-   | Domain name | The domains in the rule. |
-   | User management | The penalty for users who reach the violation limit within a time period: blocking the user, forcing the user offline, or deleting the user. |
-
-To change or remove a rule, edit or delete it on the **Domain Filter** page.
+- **Rule name**: The name of the rule.
+- **Conversation type**: The moderation scope: one-to-one chat, chat groups, or chat rooms. A rule for a specific chat group or chat room overrides the global rules for chat groups and chat rooms.
+- **Status**: Whether the rule is enabled.
+- **Message handling**: Whether Chat blocks messages that contain the domain, allows only messages that contain the domain, replaces the domain in the message with \*\*\*, or takes no action.
+- **Domains**: The domains in the rule.
+- **User management**: The penalty for users who reach the violation limit within a time period: blocking the user, forcing the user offline, or deleting the user.
 
 ### Check the moderation history
 
-To check moderation records, in the Chat Console sidebar, click **Text History**, **Image History**, **Filter History** for the domain filter, or **List History (Legacy)** for the legacy word list. You can filter records by target type, result, risk, provider, and time period, and search by sender or recipient.
+Chat Console keeps moderation records for text and image moderation, the domain filter, and the legacy word list. To check text moderation records, in the Chat Console sidebar, click **Text History**. You can filter records by target type, result, risk, provider, and time period, and search by sender or recipient.
 
 ## User management
 
@@ -334,20 +326,8 @@ To block, force offline, or delete a user:
 
 1. Search for the user ID. Next to the user, click **More**, then click **Block User**, **Force Offline**, or **Delete User**.
 
-### Take actions on chat group members
+### Take actions on chat group and chat room members
 
-To remove a member from a group or add a user to the group block list:
+To mute, remove, or block members of a chat group or chat room, find the group or chat room in Chat Console. In the Chat Console sidebar, click **Group Management** or **Chatroom Management**, then search for the group ID or chat room ID.
 
-1. In the Chat Console sidebar, click **Group Management**.
-
-1. Search for the group ID. Next to the group, click **More** and select the action.
-
-### Take actions on chat room members
-
-To remove a member from a chat room or add a user to the chat room block list:
-
-1. In the Chat Console sidebar, click **Chatroom Management**.
-
-1. Search for the chat room ID. Next to the chat room, click **More** and select the action.
-
-{/* TODO(chat-console): Get screenshots on a paid-plan project for Image Rule, Domain Filter, Filter History, and Message Report, and confirm the Group Management and Chatroom Management More menu actions and the group and chat room moderation dashboards. */}
+{/* TODO(chat-console): After paid-plan access, add console steps for Image Rule, Image Rule Test, Domain Filter, Image History, Filter History, and Message Report, and confirm the Group Management and Chatroom Management member actions. */}

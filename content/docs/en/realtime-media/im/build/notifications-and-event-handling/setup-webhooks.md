@@ -30,9 +30,7 @@ You can verify the signature to check whether the callbacks are sent from the Ch
 
 1. Retrieve the following information:
     - The callback ID, which is the `callId` parameter in the request body of the callback.
-    - The secret assigned to the callback rule. You can find it on the callback rule list on the **Callback** page on the [Agora console](https://console.agora.io/).
-
-		![](https://assets-docs.agora.io/images/im/callback_secret.png)
+    - The secret assigned to the callback rule. Chat generates a secret for each rule. To find it, view your callback rules in Chat Console.
 
 	- The callback timestamp, which is the timestamp parameter in the request body of the callback.
 
@@ -52,54 +50,35 @@ You must contact [support@agora.io](mailto:support@agora.io) to disable this fea
 
 ## Configure callback rules
 
-To receive the HTTP callbacks, you need to configure rules for the pre- or post-delivery callbacks in Agora Console.
+To receive HTTP callbacks, add a callback rule for pre-delivery or post-delivery callbacks in Chat Console. To open Chat Console, see [Manage Chat in Agora Console](/en/realtime-media/im/reference/console/manage-chat#enable-chat-features).
 
-1. Log in to Agora Console and find your project on the **Project Management** page, then click the edit button.
-2. Find **Chat** on the project editing page, and click **Configure**.
-3. Choose **Features** > **Callback** and click **Add Callback Address** on the **Callback** page.
+A pre-delivery callback rule includes the following settings:
 
-    ![](https://assets-docs.agora.io/images/im/callback_addr_list.png)
+- **Rule name**: A name that is unique within the project.
+- **Conversation type**: The types of conversation that the rule applies to.
+- **Message type**: The types of message that the rule applies to.
+- **Timeout**: How long, in milliseconds, the Chat server waits for an HTTP response from your app server. If the response times out, the Chat server takes the fallback action.
+- **Fallback action**: Whether the Chat server delivers or rejects the message when the HTTP response times out or returns an error.
+- **Report error**: Whether to notify the sender when the message is rejected.
+- **Status**: Whether the rule is enabled.
+- **Callback URL**: The HTTP or HTTPS URL of your app server that receives the pre-delivery callbacks.
 
-4. To add a rule for pre-delivery callbacks, fill the following fields under the **Pre Send** tab and then click **Save**:
+A post-delivery callback rule includes the following settings:
 
-     ![](https://assets-docs.agora.io/images/im/pre-delivery-callback.png)
+- **Rule name**: A name that is unique within the project.
+- **Callback URL**: The HTTP or HTTPS URL of your app server that receives the post-delivery callbacks.
+- **Status**: Whether the rule is enabled.
+- **Callback type**: The types of events that trigger a callback.
+- **Message type**: To synchronize chat history on your own server, select chat messages. All messages that users send are chat messages, whether or not the recipient is online. To push message notifications, select offline messages, which are messages sent to an offline user.
+- **REST messages**: Whether the rule also covers messages sent using the RESTful API.
+- **Sender ID**, **Recipient ID**, and **Group or chat room ID** (optional): Limit callbacks to messages from a sender, to a recipient, or in a chat group or chat room. If you set the sender, recipient, and group or chat room ID together, the sender doesn't receive a callback for one-to-one or group messages to that recipient.
+- **Extension attribute key** (optional): Limit callbacks to messages whose extension field contains this attribute key.
 
-     - **Rule Name**: Enter a name for the rule. Under one project, each rule must have a unique name.
-     - **Conversation Type**: Select the types of chat this rule applies to.
-     - **Message Type**: Select the types of messages this rule applies to.
-     - **Timeout**: Specify the time (in ms) that the Chat server should wait for the HTTP responses. The default value is 200ms. If the response times out, the Chat server continues with the fallback action.
-     - **Fallback Action**: Select the action of the Chat server when the HTTP response times out or an error is returned. The default value is **Passed**.
-     - **Report Error**: Set whether to notify the message sender when their message is rejected. The default value is **No**, indicating that the sender is not notified of the message delivery failure.
-     - **Status**: Set whether to enable this rule. The default value is **Disabled**.
-     - **Callback URL**: Enter the URL of your app server for receiving the pre-delivery callbacks. Both HTTP and HTTPS URLs are allowed.
+Rules take effect immediately. You can add up to four pre-delivery and post-delivery callback rules in total. To raise the limit, contact [support@agora.io](mailto:support@agora.io).
 
-5. To add a rule for post-delivery callbacks, fill the following fields under the **Post Send** tab and then click **Save**:
+To receive callbacks for other events, see [Callbacks and events](/en/realtime-media/im/build/notifications-and-event-handling/callbacks-events).
 
-     ![](https://assets-docs.agora.io/images/im/post-delivery-callback.png)
-
-     ![](https://assets-docs.agora.io/images/im/post-delivery-callback-advanced.png)
-
-     - **Rule Name**: Enter a name for the rule. Under one project, each rule must have a unique name.
-     - **Callback URL**: Enter the URL of your app server for receiving the post-delivery callbacks. Both HTTP and HTTPS URLs are allowed.
-     - **Status**: Set whether to enable this rule. The default value is **Disabled**.
-     - **Callback Type**: Select the type of events that you want to received callback for.
-     - **Message Type**: To synchronize the chat history on your own server, select chat messages. All messages sent by the users are chat messages, regardless of the online status of the message receiver. To push message notifications, select offline messages. Messages sent to an offline user are counted as offline messages.
-     - **REST Message Required**: Set whether the callback should cover messages sent via RESTful API.
-     - **From ID** (Optional): The sender UID.
-     - **To ID** (Optional): The recipient UID.
-     - **Group/Chatroom ID** (Optional): The ID of the relevant chat room or chat group. If you set this parameter, the server will only make callbacks for messages or events in this group or room.
-     - **Extension Attribute Key** (Optional): The attribute key in the message extension field. If you set this parameter, the server will only make callbacks for messages containing this attribute key.
-
-        :::tip
-If the sender, receiver, and group/room ID are set at the same time, the sender will not receive a callback when sending a single chat or group chat message to the receiver.
-:::
-
-The rules take effect immediately.
-
-Note the following for the rule configurations:
-
-- By default, you can add four rules for the pre- and post-delivery callbacks in total. To extend the limit, contact [support@agora.io](mailto:support@agora.io).
-- To receive notifications for other events, configure callbacks under **Chat > Features > Callbacks** for your project in [Agora Console](https://console.agora.io/). See [Callbacks and events](/en/realtime-media/im/build/notifications-and-event-handling/callbacks-events) for details.
+<!-- TODO(chat-console): After paid-plan access, confirm the setting names and add console steps for the Callback page. -->
 
 ## Pre-delivery callbacks
 
