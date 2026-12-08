@@ -25,6 +25,9 @@ vi.mock('algoliasearch', () => ({
 vi.mock('./search/english-index-objects.ts', () => ({
   englishIndexObjects: mocks.objects,
 }));
+vi.mock('../src/lib/search/algolia-search-source.server.ts', () => ({
+  getEnglishSearchSourceCoverage: vi.fn(),
+}));
 vi.mock('../src/lib/search/algolia-records.server.ts', () => ({
   getAlgoliaDocsRecords: async () => [{ title: 'Page' }],
 }));

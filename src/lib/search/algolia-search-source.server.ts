@@ -68,6 +68,24 @@ export async function getAlgoliaSearchPublication(
   return { navigationByLocale, publishedUrls, englishScopes };
 }
 
+// The source includes unlisted and historical pages. Inventory those separately
+// so removing a page from the export cannot silently shrink search coverage.
+export async function getEnglishSearchSourceCoverage(
+  indexedUrls: ReadonlySet<string>,
+) {
+  const source = await createAlgoliaSearchSource(['en']);
+  const pages = source.getPages('en');
+  const missing = pages
+    .filter((page) => !indexedUrls.has(page.url))
+    .map((page) => ({
+      url: page.url,
+      title: page.data.title,
+      source: page.type,
+    }))
+    .sort((a, b) => a.url.localeCompare(b.url));
+  return { sourcePages: pages.length, indexedPages: indexedUrls.size, missing };
+}
+
 async function createAlgoliaSearchSource(locales: readonly AppLocale[]) {
   const defaultLocale = getDefaultDocsLocale('global');
   const docsSource = await createStaticDocsSource(locales);

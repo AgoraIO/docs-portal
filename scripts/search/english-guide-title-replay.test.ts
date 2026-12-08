@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { compareEnglishGuideTitles } from './english-guide-title-replay';
+import { getEnglishSearchSourceCoverage } from '../../src/lib/search/algolia-search-source.server';
 import type { AlgoliaDocsRecord } from '../../src/lib/search/algolia-records.server';
 
 it('rejects a lost published title even when another title gains first place', async () => {
@@ -60,4 +61,16 @@ it('rejects a lost published title even when another title gains first place', a
   await expect(
     compareEnglishGuideTitles({ search }, 'live', 'test', pages),
   ).rejects.toThrow('Incomplete');
+});
+
+it('keeps a source page visible in coverage when the exporter omits its record', async () => {
+  const inventory = await getEnglishSearchSourceCoverage(new Set());
+  const omitted = inventory.missing.find((page) => page.source === 'docs');
+  if (!omitted)
+    throw new Error('The published English source has no guide page.');
+  const included = new Set(inventory.missing.map((page) => page.url));
+  included.delete(omitted.url);
+  const coverage = await getEnglishSearchSourceCoverage(included);
+  expect(coverage.missing).toEqual([omitted]);
+  expect(coverage.indexedPages + 1).toBe(coverage.sourcePages);
 });

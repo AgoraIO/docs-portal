@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { algoliasearch } from 'algoliasearch';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
+import { getEnglishSearchSourceCoverage } from '../src/lib/search/algolia-search-source.server.ts';
 import { shouldSyncAlgoliaSearch } from '../src/lib/search/search-provider.ts';
 import { DOCS_REGION } from '../src/lib/site-region.ts';
 import { replayEnglishSearch } from './replay-algolia-search.ts';
@@ -211,11 +212,15 @@ export async function syncEnglishSearch() {
             candidate,
             pages,
           );
-          if (process.env.ALGOLIA_TITLE_REPLAY_REPORT)
+          if (process.env.ALGOLIA_TITLE_REPLAY_REPORT) {
+            const coverage = await getEnglishSearchSourceCoverage(
+              new Set(pages.map((page) => page.url)),
+            );
             await writeFile(
               process.env.ALGOLIA_TITLE_REPLAY_REPORT,
-              JSON.stringify(titles, null, 2),
+              JSON.stringify({ ...titles, coverage }, null, 2),
             );
+          }
           if (titles.losses.length)
             throw new Error(
               'English guide title comparison failed: ' +

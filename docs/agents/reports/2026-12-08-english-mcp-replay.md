@@ -11,16 +11,22 @@ The English website resolves a complete current OpenAPI title, operation ID, or 
 | Reported incident checks | 0/9 | 9/9 |
 | Natural-language questions answered in the first three destinations | 0/16 | 0/16 |
 | Unrelated questions with no result | 5/6 | 6/6 |
-| Native index, published guide/FAQ titles with an accepted first destination | 620/661 | 630/661 |
+| Native index, exported guide/FAQ titles with an accepted first destination | 620/661 | 630/661 |
 | Candidate website client, existing regressions and generated exact lookups | — | 81/81 and 260/260 |
 
 The 260 generated cases cover 86 current operations, 256 distinct unscoped queries and four product-filtered queries. The public MCP completed all 368 original and generated requests without a transport error. On the candidate native index all 33 exact misses had a valid definition among the first 20 hits, below the required rank. Of the 16 natural-language misses, 14 returned no hits and two returned other pages. The website and MCP use different search paths. The candidate website result does not establish hosted MCP acceptance.
 
 The managed test index also contains 138 tagged outline records from an earlier experiment. The candidate column excludes that tag. All 45,119 release records matched their expected ID and fields. The unfiltered test index returned 227/260 exact checks and 53/104 earlier questions. Production MCP still serves the production index. The static candidate contained the correct canonical link for every operation. Chromium verified the first visible definitions and the clicked destination in nine searches, including both shared paths and all four product filters.
 
+### Source coverage
+
+The English page source contains 1,122 distinct URLs. The search export contains 933 page summaries. All 189 omitted source pages are authored documents. Of these, 180 appear in both the built global sitemap and the production English sitemap. The Console pages “Members & Roles” and “Usage Analytics” both returned HTTP 200 at their published URLs. A mention in another record can still return a hit. It does not give the page its own searchable destination.
+
+The publisher reads off-navigation pages for link labels, then discards a page that has no breadcrumb or declared FAQ entry. The guide-title replay starts with the exported population. Starting that check alone would hide missing pages. The release artifact now also inventories source URLs independently and lists omissions. The inventory includes historical content; search eligibility for that population remains open.
+
 ### Rejected ranking changes
 
-An isolated experiment promoted operation identifiers above other searchable attributes. Six more HTTP method/path queries reached the first result. In a separate paired replay of all 661 distinct published guide and FAQ titles, the existing FAQ with the exact title “How can I stop cloud recording?” lost first place to a REST endpoint. We restored the previous index settings and all 86 original summary records. The PR contains no operation-identifier ranking boost.
+An isolated experiment promoted operation identifiers above other searchable attributes. Six more HTTP method/path queries reached the first result. In a separate paired replay of all 661 distinct guide and FAQ titles in the release export, the existing FAQ with the exact title “How can I stop cloud recording?” lost first place to a REST endpoint. We restored the previous index settings and all 86 original summary records. The PR contains no operation-identifier ranking boost.
 
 The release candidate gains 26 first-place guide titles and loses 16 compared with production. Matching accepts any published page with the same normalized title and its platform sections. On the same candidate, retaining English stop words for the original queries restored 15 of those 16 titles. Removing navigation labels from the search request restored none. The one remaining miss was “Go”. The earlier controlled replay also showed that retaining stop words for all queries reduces the incident result from 9/9 to 1/9.
 
