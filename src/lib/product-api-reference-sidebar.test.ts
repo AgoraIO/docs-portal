@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDocsPagePayload } from './docs-page.server';
 
 type SidebarNode = {
+  activePathOpen?: boolean;
   children?: SidebarNode[];
   defaultOpen?: boolean;
   external?: boolean;
@@ -678,7 +679,8 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     expect(
       findSectionWithChild(payload.sidebar, '服务端 API', payload.activePath),
     ).toMatchObject({
-      defaultOpen: true,
+      activePathOpen: true,
+      defaultOpen: false,
       type: 'section',
     });
     const serviceApi = findSectionWithChild(

@@ -209,9 +209,10 @@ function SidebarSection({
     isNodeActive(child, activePath),
   );
   const shouldDefaultOpen = shouldDefaultOpenSection(node.title, activePath);
-  const canAutoOpen = node.defaultOpen !== false;
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
+  const canAutoOpen = disclosureDefault !== false;
   const defaultOpen =
-    node.defaultOpen === true ||
+    disclosureDefault === true ||
     !node.collapsible ||
     (canAutoOpen && (hasActiveChild || shouldDefaultOpen));
   const shouldRevealActivePath =
@@ -236,6 +237,7 @@ function SidebarSection({
   if (node.url) {
     return (
       <SidebarLinkedSection
+        activePathOpen={node.activePathOpen}
         activePath={activePath}
         collapsible={node.collapsible}
         defaultOpen={node.defaultOpen}
@@ -375,6 +377,7 @@ function SidebarSection({
 
 function SidebarLinkedSection({
   activePath,
+  activePathOpen,
   collapsible,
   defaultOpen: defaultOpenProp,
   items,
@@ -383,6 +386,7 @@ function SidebarLinkedSection({
   url,
 }: {
   activePath: string;
+  activePathOpen?: boolean;
   collapsible?: boolean;
   defaultOpen?: boolean;
   items: DocsSidebarNode[];
@@ -391,11 +395,12 @@ function SidebarLinkedSection({
   url: string;
 }) {
   const hasActiveChild = items.some((child) => isNodeActive(child, activePath));
-  const canAutoOpen = defaultOpenProp !== false;
+  const disclosureDefault = activePathOpen ?? defaultOpenProp;
+  const canAutoOpen = disclosureDefault !== false;
   const shouldRevealActivePath =
     canAutoOpen && (hasActiveChild || url === activePath);
   const defaultOpen =
-    defaultOpenProp === true || !collapsible || shouldRevealActivePath;
+    disclosureDefault === true || !collapsible || shouldRevealActivePath;
   const [isOpen, setIsOpen] = useActivePathDisclosure(
     defaultOpen,
     shouldRevealActivePath,
@@ -624,9 +629,10 @@ function SidebarNestedSection({
     isNodeActive(child, activePath),
   );
   const shouldDefaultOpen = shouldDefaultOpenSection(node.title, activePath);
-  const canAutoOpen = node.defaultOpen !== false;
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
+  const canAutoOpen = disclosureDefault !== false;
   const defaultOpen =
-    node.defaultOpen === true ||
+    disclosureDefault === true ||
     !node.collapsible ||
     (canAutoOpen && (hasActiveChild || shouldDefaultOpen));
   const shouldRevealActivePath =

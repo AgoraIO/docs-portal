@@ -1011,8 +1011,9 @@ function MobileSidebarSectionNode({
   const hasActiveChild = node.children.some((child) =>
     isMobileSidebarNodeActive(child, activePath),
   );
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
   const shouldRevealActivePath =
-    node.defaultOpen !== false && (hasActiveChild || node.url === activePath);
+    disclosureDefault !== false && (hasActiveChild || node.url === activePath);
   const [isOpen, setIsOpen] = useState(
     !node.collapsible || shouldRevealActivePath,
   );

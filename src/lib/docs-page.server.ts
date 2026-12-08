@@ -2724,9 +2724,9 @@ export function revealActiveSidebarPath(
       );
 
     return containsActivePath
-      ? { ...node, children, defaultOpen: true }
+      ? { ...node, children, activePathOpen: true }
       : containsUnscopedActivePath
-        ? { ...node, children, defaultOpen: false }
+        ? { ...node, children, activePathOpen: false }
         : { ...node, children };
   });
 }
