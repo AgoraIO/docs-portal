@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { llms } from 'fumadocs-core/source';
+import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
 import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
 import { getDocVersionBulkExports } from '../src/lib/doc-version-exports.server.ts';
@@ -120,6 +121,7 @@ export async function generateStaticDocsPayload() {
   let generated = 0;
   const staticSeoPages = [];
   const canonicalPayloads = new Map();
+  const cnSourceBodies = new Map();
 
   for (const locale of PUBLISHED_DOCS_LOCALES) {
     await writeSearchIndex(searchOutputRoot, {
@@ -174,6 +176,11 @@ export async function generateStaticDocsPayload() {
     });
     if (!('redirectUrl' in payload)) {
       canonicalPayloads.set(route, payload);
+      if (parsed.locale === 'zh-CN' && payload.body?.kind === 'mdx') {
+        const filename = path.join(repoRoot, 'content', 'docs', payload.body.contentPath);
+        const source = getCnSourceBody(await fs.readFile(filename, 'utf8'));
+        if (source) cnSourceBodies.set(route, source);
+      }
     }
     generated += 1;
   }
@@ -206,6 +213,7 @@ export async function generateStaticDocsPayload() {
 
     staticSeoPages.push({
       canonicalPath: route.canonicalPath,
+      cnSourceBody: cnSourceBodies.get(route.canonicalPath),
       description: payload.description,
       markdownPath: route.markdownPath,
       title: payload.title,

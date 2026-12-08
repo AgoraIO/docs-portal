@@ -1,3 +1,4 @@
+import { hasCnPrerenderedDocsBody } from './cn-static-route-body';
 import { injectStaticSeoHead, type StaticSeoManifestPage } from './static-seo';
 
 export function createStaticRouteHtml({
@@ -11,7 +12,9 @@ export function createStaticRouteHtml({
   routeHtml?: string;
   spaHtml: string;
 }) {
-  const hasPrerenderedBody = hasPrerenderedDocsBody(routeHtml);
+  const hasPrerenderedBody = page.url.startsWith('/zh-CN/')
+    ? hasCnPrerenderedDocsBody(routeHtml, page.cnSourceBody)
+    : hasPrerenderedDocsBody(routeHtml);
 
   if (!hasPrerenderedBody && !allowSpaFallback) {
     throw new Error(
