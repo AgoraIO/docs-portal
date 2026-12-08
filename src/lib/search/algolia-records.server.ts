@@ -51,6 +51,7 @@ type AlgoliaExtraData = {
 export type AlgoliaDocsRecord = DocumentRecord & {
   extra_data: AlgoliaExtraData;
   collectionDescription?: string;
+  linkedProductNames?: string[];
   sectionPlatforms?: Record<string, string>;
   errorCodes?: Record<string, string[]>;
   productHome?: boolean;
@@ -201,6 +202,10 @@ export function buildAlgoliaContentDocsRecords(
     pages.filter((p) => p.overviewNames?.length).map((p) => p.url),
   );
 
+  const declaredNames = new Set(
+    pages.filter((p) => p.productHome).flatMap((p) => p.overviewNames ?? []),
+  );
+  const namedLinks = new Map<string, Set<string>>();
   const landingLabels = new Map<string, Set<string>>();
   const records = pages.flatMap((page): AlgoliaDocsRecord[] => {
     const route = parseDocsUrl(page.url);
@@ -222,9 +227,26 @@ export function buildAlgoliaContentDocsRecords(
         unsignedErrorCodes: page.unsignedErrorCodes,
         onLink: landingPages.size
           ? (href, label) => {
-              if (!landingPages.has(href) || href === page.url || !label)
-                return;
+              if (!label) return;
               const name = normalizeOverviewName(label);
+              if (route.locale === 'en' && declaredNames.has(name)) {
+                const target = URL.parse(
+                  href,
+                  'https://docs.agora.io' + page.url,
+                );
+                if (
+                  target?.origin === 'https://docs.agora.io' &&
+                  !target.hash &&
+                  !target.search &&
+                  target.pathname !== page.url
+                ) {
+                  const linked =
+                    namedLinks.get(target.pathname) ?? new Set<string>();
+                  linked.add(name);
+                  namedLinks.set(target.pathname, linked);
+                }
+              }
+              if (!landingPages.has(href) || href === page.url) return;
               if (!name.includes(' ')) return;
               const labels = landingLabels.get(href) ?? new Set<string>();
               labels.add(name);
@@ -274,7 +296,20 @@ export function buildAlgoliaContentDocsRecords(
       },
     ];
   });
+  const namesByProduct = new Map<string, Set<string>>();
   for (const record of records) {
+    const product = record.extra_data.product;
+    if (!product || !record.productHome) continue;
+    const names = namesByProduct.get(product) ?? new Set<string>();
+    for (const name of record.overviewNames ?? []) names.add(name);
+    namesByProduct.set(product, names);
+  }
+  for (const record of records) {
+    const ownedNames = namesByProduct.get(record.extra_data.product ?? '');
+    const linked = [...(namedLinks.get(record.url) ?? [])].filter((name) =>
+      ownedNames?.has(name),
+    );
+    if (linked.length) record.linkedProductNames = linked.sort();
     const labels = landingLabels.get(record.url);
     if (!record.overviewNames || !labels?.size) continue;
     record.overviewKeywords = [

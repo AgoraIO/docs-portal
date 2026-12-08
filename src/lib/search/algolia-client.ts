@@ -1025,6 +1025,7 @@ function buildFilters({
 }) {
   return [
     `locale:${locale}`,
+    locale === 'en' ? 'NOT _tags:mcp_shared_passage' : undefined,
     platform ? `platform:${platform}` : undefined,
     scope ? `${scope.field}:"${scope.value}"` : undefined,
   ]

@@ -9,7 +9,10 @@ import {
   englishMcpQuestions,
   searchEnglishIndex,
 } from './english-mcp-index.mjs';
-import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
+import {
+  isEnglishMcpRequirement,
+  scoreEnglishMcpQuery,
+} from './english-mcp-replay-result.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -134,7 +137,7 @@ try {
         query: row.query,
         status: 'error',
         error: diagnostic(error),
-        blocker: Boolean(row.blocker),
+        blocker: isEnglishMcpRequirement(row),
       });
     }
     await save();
@@ -154,8 +157,13 @@ try {
   report.regressions = rows
     .filter((row) => row.regression)
     .map((row) => row.id);
+  report.requestErrors = rows
+    .filter((row) => row.status === 'error')
+    .map((row) => row.id);
   report.unresolvedBlockers = rows
-    .filter((row) => row.blocker && row.status !== 'pass')
+    .filter(
+      (row) => row.blocker && row.status !== 'pass' && row.status !== 'error',
+    )
     .map((row) => row.id);
   await save();
   console.table(groups);
@@ -163,7 +171,7 @@ try {
     console.log(row.id, row.status, row.rank ?? '-', row.top?.[0] ?? '-');
   console.log('Regressions against the reviewed baseline', report.regressions);
   if (
-    rows.some((row) => row.status === 'error') ||
+    report.requestErrors.length ||
     report.regressions.length ||
     report.unresolvedBlockers.length
   )

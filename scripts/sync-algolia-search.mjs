@@ -50,6 +50,7 @@ const desired = {
     'category',
   ],
   searchableAttributes: [
+    'page_labels',
     'unordered(page_title)',
     'unordered(title)',
     'unordered(declared_product_names)',
@@ -103,6 +104,12 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
       indexName: candidate,
       indexSettings: {
         ...desired,
+        customRanking: [
+          ...new Set([
+            ...(current?.customRanking ?? []),
+            'desc(shared_platform_count)',
+          ]),
+        ],
         ...(current?.mode !== undefined ? { mode: current.mode } : {}),
         ...(current?.enableReRanking !== undefined
           ? { enableReRanking: current.enableReRanking }

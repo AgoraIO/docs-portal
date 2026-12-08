@@ -191,5 +191,5 @@ controls, and transport errors. Use `--smoke` for the incident checks.
 After publication and once a day, the English search monitor runs the hosted
 suite from the revision that published the index. The job retains the report
 for 30 days. A previously passing result dropping out of range or a failed
-incident check fails the job. The hosted tool can count these synthetic searches
+incident check fails the job. Each question in the frozen natural-language cohort must also pass before publication and in the hosted monitor. The report lists request errors separately from relevance misses. The hosted tool can count these synthetic searches
 in query analytics. The direct index replay disables analytics.

@@ -42,3 +42,16 @@ it('keeps external URLs and unrequested platform subpaths separate from an accep
     expect(scoreEnglishMcpQuery(row, [{ url }]).status).toBe('miss');
   }
 });
+
+it('requires new natural-language questions even before they have a passing baseline', () => {
+  const blind = { ...row, group: 'fresh-blind' };
+  expect(scoreEnglishMcpQuery(blind, [])).toMatchObject({
+    status: 'miss',
+    blocker: true,
+    regression: false,
+  });
+  expect(scoreEnglishMcpQuery(blind, [{ url: '/en/guide' }])).toMatchObject({
+    status: 'pass',
+    blocker: true,
+  });
+});

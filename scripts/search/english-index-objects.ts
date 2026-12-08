@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto';
+import { tokenizer } from '@orama/orama/components';
 import { isKnownPlatform } from '../../src/lib/platforms/registry';
 import { buildPlatformPathname } from '../../src/lib/platforms/route';
 import type { AlgoliaDocsRecord } from '../../src/lib/search/algolia-records.server';
 import { publishedReleaseVersion } from '../../src/lib/search/english-docs-ranking';
+
+const englishWords = tokenizer.createTokenizer({
+  language: 'english',
+  stemming: true,
+  stopWords: false,
+});
 
 // Preserve Fumadocs object IDs and page-level distinct grouping. Individual
 // sections carry the published route and the facet of the owning platform.
@@ -68,13 +76,34 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
   const pageSummary = [lead, page.collectionDescription]
     .filter(Boolean)
     .join('\n');
+  const parent = page.breadcrumbs?.at(-1);
+  const slug = page.url
+    .split('/')
+    .filter(Boolean)
+    .at(-1)
+    ?.replace(/[-_]+/g, ' ');
+  const labels = new Set([page.title]);
+  if (parent && parent !== page.title) labels.add(parent + ' ' + page.title);
+  if (slug) labels.add(slug);
+  if (page.linkedProductNames) {
+    for (const name of page.linkedProductNames) {
+      const qualified = name + ' ' + page.title;
+      labels.add(qualified);
+      labels.add(englishWords.tokenize(qualified).join(' '));
+    }
+  }
   const summary = () => ({
     ...create(pageSummary || page.title),
     page_title: page.title,
+    page_labels: [...labels],
   });
-  const records: (ReturnType<typeof create> & { page_title?: string })[] = lead
-    ? [summary()]
-    : [];
+  type Record = ReturnType<typeof create> & {
+    page_title?: string;
+    page_labels?: string[];
+    shared_platform_count?: number;
+    _tags?: string[];
+  };
+  const records: Record[] = lead ? [summary()] : [];
   const headings = new Map(
     page.structured.headings.map((h) => [h.id, h.content]),
   );
@@ -92,6 +121,39 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
   if (!lead && page.title) {
     // Append after existing chunks to preserve their published object IDs.
     records.push(summary());
+  }
+  // Identical passages published for several platforms also describe the parent
+  // document. Keep the original records for callers that filter by platform.
+  const shared = new Map<string, { record: Record; scopes: Set<string> }>();
+  for (const record of records) {
+    const platform =
+      record.section_id && page.sectionPlatforms?.[record.section_id];
+    if (!platform || record.url === page.url) continue;
+    const key = JSON.stringify([record.section, record.content, record.table]);
+    const passage = shared.get(key) ?? { record, scopes: new Set<string>() };
+    passage.scopes.add(platform);
+    shared.set(key, passage);
+  }
+  for (const [key, { record, scopes }] of shared) {
+    if (scopes.size < 2) continue;
+    records.push({
+      ...page.extra_data,
+      objectID:
+        page._id + ':shared:' + createHash('sha256').update(key).digest('hex'),
+      page_id: page._id,
+      title: page.title,
+      url: page.url,
+      description: page.description,
+      breadcrumbs: page.breadcrumbs,
+      content: record.content,
+      section: record.section,
+      section_id: undefined,
+      table: record.table,
+      tag: page.tag,
+      platform: [],
+      shared_platform_count: scopes.size,
+      _tags: ['mcp_shared_passage'],
+    });
   }
   return records;
 }

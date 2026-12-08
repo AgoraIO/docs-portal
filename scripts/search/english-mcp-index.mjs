@@ -4,7 +4,10 @@ import englishMcpQuestions from './fixtures/english-mcp-questions.json' with {
 
 export { englishMcpQuestions };
 
-import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
+import {
+  isEnglishMcpRequirement,
+  scoreEnglishMcpQuery,
+} from './english-mcp-replay-result.mjs';
 
 export const englishMcpAttributes = [
   'title',
@@ -35,15 +38,21 @@ export async function searchEnglishIndex(client, indexName, row) {
 
 export async function verifyEnglishMcpIndex(client, indexName) {
   const checks = englishMcpQuestions.filter(
-    (row) => row.blocker || row.baselinePass || row.baselineRawTop,
+    (row) =>
+      isEnglishMcpRequirement(row) || row.baselinePass || row.baselineRawTop,
   );
   const failures = [];
   for (const row of checks) {
-    const result = scoreEnglishMcpQuery(
-      row,
-      await searchEnglishIndex(client, indexName, row),
-    );
-    if (result.regression || (row.blocker && result.status !== 'pass'))
+    let hits;
+    try {
+      hits = await searchEnglishIndex(client, indexName, row);
+    } catch (error) {
+      throw new Error('Native English index request failed for ' + row.id, {
+        cause: error,
+      });
+    }
+    const result = scoreEnglishMcpQuery(row, hits);
+    if (result.regression || (result.blocker && result.status !== 'pass'))
       failures.push(row.id);
   }
   if (failures.length)

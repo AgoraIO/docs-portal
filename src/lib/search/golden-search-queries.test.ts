@@ -67,19 +67,25 @@ describe('English candidate publication', () => {
 type Request = { indexName: string; filters: string; query: string };
 function exactFilterHits(rows: Row[], request: Request) {
   const filters = request.filters.split(' AND ').map((clause) => {
-    const [field, ...rest] = clause.split(':');
+    const negative = clause.startsWith('NOT ');
+    const [field, ...rest] = (negative ? clause.slice(4) : clause).split(':');
     const raw = rest.join(':');
-    return [field, raw.startsWith('"') ? (JSON.parse(raw) as string) : raw];
+    return {
+      field,
+      value: raw.startsWith('"') ? (JSON.parse(raw) as string) : raw,
+      negative,
+    };
   });
   return rows
     .filter((row) => {
       const fields: Record<string, unknown> = row;
       return (
-        filters.every(([key, value]) => {
-          const data = fields[key];
-          return Array.isArray(data)
+        filters.every(({ field, value, negative }) => {
+          const data = fields[field];
+          const matches = Array.isArray(data)
             ? data.includes(value)
             : String(data) === value;
+          return negative ? !matches : matches;
         }) &&
         (!request.query ||
           row.declared_product_names?.includes(

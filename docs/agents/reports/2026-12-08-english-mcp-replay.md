@@ -1,5 +1,37 @@
 # English MCP search verification, December 8, 2026
 
+## Follow-up on the frozen questions
+
+The public English MCP still passes 33 of 104 scored questions. All 108 requests completed, including the four observation-only questions. The nine incident requirements and 16 natural-language questions still fail on production. All 16 reviewed English destination URLs returned HTTP 200.
+
+| Measurement | Scored questions | Incident requirements | Natural-language top three | Off-topic queries rejected | English website |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Published English MCP, original queries | 33/104 | 0/9 | 0/16 | 5/6 | — |
+| Isolated index, canonical navigation labels | 47/104 | 9/9 | 0/16 | 6/6 | 81/81 |
+| Offline semantic retrieval with passage reranking | 81/104 | 9/9 | 12/16 | 6/6 | — |
+
+The isolated-index row used 42,197 records from 933 pages on the PR branch. The hosted index returned each expected object with identical field values. The page title, immediate navigation label and leaf route moved both “start and stop an agent” and “signaling quickstart” to first place. Three earlier exact-URL checks still fail in this snapshot. The Web screen sharing question returns the published Web variant. Two unscoped questions return a platform variant of the expected document.
+
+### Why natural-language requests fail
+
+Important words in user questions can be absent from every passage of the expected page. For example, the transcript guide does not use “captions”. The screenshot upload guide does not use “snapshots” or “moderation”. Making all words optional brought eight of the 16 expected pages into the first three results on the earlier hosted candidate. It also returned documents for four of six unrelated questions. A second hosted experiment using combined page vocabulary passed only 79 of the 81 website checks. Both experiments were excluded from the release changes.
+
+Two controls used the same questions without changing their reviewed destination. A separate assistant received the question text alone and supplied up to two shorter phrases per question. The published Agora MCP returned the expected destination in the first three for 3/16. An offline experiment encoded the English page title, breadcrumb, description and headings with BGE-small-en-v1.5. It combined semantic candidates, passages sharing distinctive query words, and results already returned by the public MCP. An MS MARCO MiniLM cross-encoder ranked the candidate pages against their best matching passages. A zero logit cutoff rejected all six unrelated questions. The remaining four misses involved importing an existing phone number, group attributes, Whiteboard migration and Signaling connection state on macOS. These are measurements of a prototype and the frozen set.
+
+### Current draft and release conditions
+
+The exporter qualifies a title with a product name only when the product overview declares the name and an authored link uses it to point to that exact page. When the same heading and passage appear verbatim on several platforms of the same page, it also emits a parent-page result. Only 28 canonical summaries differ from the verified label snapshot. The RTC Quickstart gains “video calling” from an explicit link to that page. The English stemmer makes the base form “video call” searchable. The original platform records retain their links and facets. English website requests exclude the additional parent records so that snippets and section links keep their platform context. The current full export produces 45,119 records, including 2,922 shared passages. Hosted verification of this last export is pending.
+
+The publisher and the production monitor now require every previously blind natural-language question to pass. Transport errors and relevance failures have separate report fields. The original questions, filters, expected URLs and rank limits are unchanged. Keep the PR in draft until its exact export passes the candidate checks and website replay. The public MCP reads the published index. After a reviewed release, replay the same 108 questions there to verify the deployment.
+
+The 184 focused English search checks and type checking pass. The full suite passed 7,436 tests, skipped 48 and retained seven failures observed on the unchanged base.
+
+### Managed retrieval trial
+
+Evaluate hybrid keyword and semantic retrieval on the isolated English documents index. Keep the original question, the strict product and platform filters, and the SDK lookup path. Use the same grade for every implementation. The trial requires all nine incident checks, all 16 natural-language questions, the historical regression checks, and the 81 English website checks. The offline encoder measures the potential of semantic retrieval. The managed engine needs its own replay before any promotion. A direct index request cannot establish how a newly published version behaves through the public MCP.
+
+## Earlier integrated candidate
+
 For all 108 original questions, the public English MCP and its production Algolia index returned the same first five distinct destinations and acceptance result. We then sent the unchanged questions and filters to an isolated Algolia index containing 42,203 records from 934 English pages. The verification checkout combined #1585 with main through `f28e542e0`. Production received no changes.
 
 ## Results
