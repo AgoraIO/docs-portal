@@ -44,6 +44,7 @@ describe('published search coverage from maintained content', () => {
     expect(rn).toContain('agora-react-native-rtm');
     expect(rn).toContain('createAgoraRtmClient');
     expect(rn).toContain('运行和测试');
+    expect(rn).toContain('App.tsx');
     let sample: string | undefined;
     visit(unified().use(remarkParse).parse(rn), 'code', (node) => {
       if (node.lang === 'tsx' && node.value.startsWith('import React'))

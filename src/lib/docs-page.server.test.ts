@@ -2159,6 +2159,10 @@ Web body
 
   it('does not add title platform badges for non-zh-CN selected platform routes', async () => {
     const page = createPage();
+    Object.assign(page.data, {
+      searchProducts: ['console'],
+      searchAliases: ['额外标题'],
+    });
 
     const docsPage = page as PageWithSource & {
       data: { getText: (kind: 'processed') => Promise<string> };
