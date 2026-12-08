@@ -49,6 +49,7 @@ import {
   resolveSidebarActiveSearch,
 } from '@/lib/docs-sidebar-context';
 import type {
+  DocsNavigationLink,
   DocsSidebarNode,
   ProductScope,
   TabSummary,
@@ -190,8 +191,8 @@ export function DocsShell({
   hideToc?: boolean;
   localeLinks: LocaleLink[];
   locale: string;
-  next?: { title: string; url: string };
-  previous?: { title: string; url: string };
+  next?: DocsNavigationLink;
+  previous?: DocsNavigationLink;
   productScopes?: ProductScope[];
   sidebar: DocsSidebarNode[];
   sidebarHeader?: DocsSidebarHeader;

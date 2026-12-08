@@ -48,6 +48,110 @@ function fixture(
 }
 const select = (href: string) => `?apiCatalog=${encodeURIComponent(href)}`;
 
+describe('directory-driven API previous/next links', () => {
+  it.each(['rtc-server-sdk', 'cloud-recording'])(
+    'uses the selected %s directory, including nested sections and duplicate indexes',
+    async (productId) => {
+      const f = fixture(
+        productId,
+        `/zh-CN/api-reference/${productId}/shared-topic`,
+      );
+      const catalog = f.catalogs[1];
+      const previous = { title: 'Before', url: `${catalog.href}/before` };
+      const next = { title: 'After', url: `${catalog.href}/after` };
+      const page = (link: { title: string; url: string }) => ({
+        ...link,
+        id: link.url,
+        type: 'page' as const,
+      });
+      const directory = [
+        {
+          id: 'sdk',
+          type: 'section' as const,
+          title: 'SDK',
+          url: catalog.href,
+          children: [
+            page({ title: 'Repeated index', url: catalog.href }),
+            page(previous),
+            {
+              ...page({ title: 'External', url: 'https://example.com' }),
+              external: true,
+            },
+            page({ title: 'Shared', url: f.common }),
+            page({ title: 'Repeated shared link', url: f.common }),
+            page(next),
+          ],
+        },
+      ];
+      const result = await applyApiReferenceContext(
+        {
+          ...f.payload,
+          navigation: {
+            previous: { title: 'Wrong SDK', url: f.catalogs[0].href },
+            next: { title: 'Wrong SDK', url: f.catalogs[0].href },
+          },
+        },
+        select(catalog.href),
+        async () => ({
+          activePath: catalog.href,
+          sidebar: directory,
+          sidebarHeader: { title: 'SDK' },
+        }),
+      );
+      expect(result.navigation).toEqual({ previous, next });
+      expect(result.body).toEqual(f.payload.body);
+    },
+  );
+
+  it('carries the selected catalog when a regular SDK page links forward into a shared article', async () => {
+    const f = fixture();
+    const catalog = f.catalogs[1];
+    const context = resolveApiReferenceContext(catalog.href, {
+      sharedPages: f.sharedPages,
+    });
+    const payload = {
+      ...f.payload,
+      activePath: catalog.href,
+      sidebarHeader: { title: 'SDK', apiNavigation: context },
+      sidebar: [
+        { id: 'sdk', type: 'page' as const, title: 'SDK', url: catalog.href },
+        {
+          id: 'shared',
+          type: 'page' as const,
+          title: 'Shared',
+          url: f.common,
+          search: { view: 'details' },
+        },
+      ],
+      navigation: { next: { title: 'Shared', url: f.common } },
+    };
+    const result = await applyApiReferenceContext(payload, '', vi.fn());
+    expect(result.navigation).toEqual({
+      previous: undefined,
+      next: {
+        title: 'Shared',
+        url: f.common,
+        search: { view: 'details', apiCatalog: catalog.href },
+      },
+    });
+  });
+
+  it('drops arbitrary SDK neighbours on a neutral shared entrance', async () => {
+    const f = fixture();
+    const result = await applyApiReferenceContext(
+      {
+        ...f.payload,
+        navigation: {
+          previous: { title: 'Wrong SDK', url: f.catalogs[0].href },
+        },
+      },
+      '',
+      vi.fn(),
+    );
+    expect(result.navigation).toEqual({});
+  });
+});
+
 describe('unified Chinese API navigation context', () => {
   it('knows product ownership without inventing a selected platform', () => {
     const f = fixture();

@@ -52,6 +52,7 @@ import {
 } from './docs-sidebar-context';
 import { filterDocsToc, resolveDocsTocMaxDepth } from './docs-toc';
 import {
+  type DocsPageNavigation,
   type DocsSidebarNode,
   type DocsSidebarSectionNode,
   filterSidebarNodes,
@@ -5181,7 +5182,7 @@ function getOpenApiPrevNextLinks(
   lane: OpenApiLane,
   locale: AppLocale,
   operationId: string,
-) {
+): DocsPageNavigation {
   const operationIds = getOpenApiOperationIds(lane);
   const currentIndex = operationIds.indexOf(operationId);
 

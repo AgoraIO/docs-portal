@@ -11,6 +11,80 @@ import { source } from './source';
 const ktvService =
   '/zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center';
 
+const ktvCatalogs = zhCNApiReferenceCards.all.filter(
+  (entry) =>
+    entry.productId === 'online-ktv' &&
+    entry.apiType === 'client-api' &&
+    ['scenario-api', 'paas'].includes(entry.solutionId ?? ''),
+);
+
+it.each(ktvCatalogs)(
+  'keeps both footer directions inside $sourceLabel',
+  async (catalog) => {
+    const expectedPrevious =
+      catalog.solutionId === 'paas'
+        ? catalog.href.replace(/rtc-api$/, 'lyrics-api')
+        : catalog.href.replace(/ktv-api$/, 'rtc-api');
+    const service = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      ktvService.split('/').slice(3),
+      `?apiCatalog=${encodeURIComponent(catalog.href)}`,
+    );
+    if (!service || 'redirectUrl' in service)
+      throw Error('Missing service article');
+    expect(service.navigation.previous?.url).toBe(expectedPrevious);
+    expect(service.navigation.next).toBeUndefined();
+    const sdkPage = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      expectedPrevious.split('/').slice(3),
+    );
+    if (!sdkPage || 'redirectUrl' in sdkPage)
+      throw Error('Missing SDK article');
+    expect(sdkPage.navigation.next).toMatchObject({
+      url: ktvService,
+      search: { apiCatalog: catalog.href },
+    });
+  },
+);
+
+it.each(
+  zhCNApiReferenceCards.all.filter(
+    (entry) => entry.productId === 'rtc-server-sdk',
+  ),
+)(
+  'uses $platform neighbours for the common server SDK error reference',
+  async (catalog) => {
+    const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+    const errors = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      common.split('/').slice(3),
+      `?apiCatalog=${encodeURIComponent(catalog.href)}`,
+    );
+    if (!errors || 'redirectUrl' in errors)
+      throw Error('Missing error reference');
+    expect(errors.navigation.previous?.url).toMatch(
+      new RegExp(`^${catalog.href.slice(0, catalog.href.lastIndexOf('/'))}/`),
+    );
+    expect(errors.navigation.next).toBeUndefined();
+    const previousLink = errors.navigation.previous;
+    if (!previousLink) throw Error('Missing SDK neighbour');
+    const previous = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      previousLink.url.split('/').slice(3),
+    );
+    if (!previous || 'redirectUrl' in previous)
+      throw Error('Missing preceding SDK article');
+    expect(previous.navigation.next).toMatchObject({
+      url: common,
+      search: { apiCatalog: catalog.href },
+    });
+  },
+);
+
 it.each(['', `?apiCatalog=${encodeURIComponent(ktvService)}`])(
   'retains all four published KTV sidebar entries on a standalone REST entrance (%s)',
   async (search) => {
