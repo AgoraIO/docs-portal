@@ -114,7 +114,6 @@ export type OpenApiSchemaTreeLabels = OpenApiSchemaFieldRowLabels & {
 };
 
 export type OpenApiSchemaRevealTarget = {
-  requestId?: number;
   nodeId?: string;
   fieldName: string;
   parentPath: OpenApiSchemaPathItem[];
@@ -155,12 +154,7 @@ export function OpenApiSchemaTree({
   );
   const [copiedId, setCopiedId] = useState<string>();
   const copyTimer = useRef<number | undefined>(undefined);
-  const [highlightedTarget, setHighlightedTarget] = useState<{ id: string }>();
-  const highlightedId = highlightedTarget?.id;
-  const setHighlightedId = useCallback(
-    (id: string | undefined) => setHighlightedTarget(id ? { id } : undefined),
-    [],
-  );
+  const [highlightedId, setHighlightedId] = useState<string>();
   const [selectedChoices, setSelectedChoices] = useState<
     Record<string, string>
   >({});
@@ -328,7 +322,7 @@ export function OpenApiSchemaTree({
           'text-primary-foreground',
         );
     };
-  }, [findNodeRow, highlightedTarget]);
+  }, [findNodeRow, highlightedId]);
 
   function renderNodes(
     candidates: OpenApiSchemaViewNode[],

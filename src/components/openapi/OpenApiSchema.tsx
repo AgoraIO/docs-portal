@@ -18,10 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  DOCS_HASH_TARGET_EVENT,
-  scrollDocsHashTargetAfterLayout,
-} from '@/lib/docs-hash';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
 import {
   buildOpenApiAnchorId,
   getOpenApiSchemaFieldAnchorAliases,
@@ -257,17 +254,7 @@ export function OpenApiSchema({
     [generated, legacyNavigation, rootId],
   );
 
-  const fieldRevealRequest = useRef(0);
   useEffect(() => {
-    const revealField = (target: (typeof fieldTargets)[number]) => {
-      fieldRevealRequest.current += 1;
-      setRevealTarget({
-        requestId: fieldRevealRequest.current,
-        nodeId: target.nodeId,
-        fieldName: target.name,
-        parentPath: target.parentPath,
-      });
-    };
     const revealLegacyHashTarget = () => {
       const hash = decodeOpenApiSchemaHash(window.location.hash);
       if (!hash) return;
@@ -276,7 +263,12 @@ export function OpenApiSchema({
         (candidate) => candidate.canonicalAnchor === hash,
       );
       if (fieldTarget) {
-        revealField(fieldTarget);
+        setNavigationKey((current) => current + 1);
+        setRevealTarget({
+          nodeId: fieldTarget.nodeId,
+          fieldName: fieldTarget.name,
+          parentPath: fieldTarget.parentPath,
+        });
         return;
       }
       const target = findTargets.find(
@@ -301,29 +293,10 @@ export function OpenApiSchema({
       }
     };
 
-    // Initial hydration and router restoration can finish after the first effect.
-    // Replay only public field targets from the common navigation event; row-ID
-    // notifications emitted by our own scroll controller must not feed back.
-    const revealCanonicalTarget = (event: Event) => {
-      const hash = decodeOpenApiSchemaHash(
-        (event as CustomEvent<{ hash?: string }>).detail?.hash ?? '',
-      );
-      const target = fieldTargets.find(
-        (target) => target.canonicalAnchor === hash,
-      );
-      if (target) revealField(target);
-    };
     revealLegacyHashTarget();
-    const frame = window.requestAnimationFrame(revealLegacyHashTarget);
-    for (const event of ['hashchange', 'pageshow', 'popstate'])
-      window.addEventListener(event, revealLegacyHashTarget);
-    window.addEventListener(DOCS_HASH_TARGET_EVENT, revealCanonicalTarget);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      for (const event of ['hashchange', 'pageshow', 'popstate'])
-        window.removeEventListener(event, revealLegacyHashTarget);
-      window.removeEventListener(DOCS_HASH_TARGET_EVENT, revealCanonicalTarget);
-    };
+    window.addEventListener('hashchange', revealLegacyHashTarget);
+    return () =>
+      window.removeEventListener('hashchange', revealLegacyHashTarget);
   }, [
     fieldTargets,
     findTargets,
@@ -478,12 +451,7 @@ function OpenApiSchemaParameterFields({
 }) {
   const fieldsRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string>();
-  const [highlightedTarget, setHighlightedTarget] = useState<{ id: string }>();
-  const highlightedId = highlightedTarget?.id;
-  const setHighlightedId = useCallback(
-    (id: string | undefined) => setHighlightedTarget(id ? { id } : undefined),
-    [],
-  );
+  const [highlightedId, setHighlightedId] = useState<string>();
   const copyTimer = useRef<number | undefined>(undefined);
   const mountedRef = useRef(false);
   const copyRequestRef = useRef(0);
@@ -546,7 +514,7 @@ function OpenApiSchemaParameterFields({
           'text-primary-foreground',
         );
     };
-  }, [highlightedTarget, rootId]);
+  }, [highlightedId, rootId]);
 
   return (
     <div className="openapi-schema-parameter-fields" ref={fieldsRef}>
