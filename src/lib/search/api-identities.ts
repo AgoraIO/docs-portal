@@ -26,7 +26,7 @@ export function getApiRecordIdentityKeys(record: SearchSection) {
       `field:${normalized(field.name)}`,
       `path:${normalized(field.path)}`,
     ];
-    if (/request[-.]body/.test(field.scope))
+    if (/^request[-.]body(?:\.|$)/.test(field.scope))
       keys.push(`path:request.body.${normalized(field.path)}`);
     const headerStatus = field.scope.match(/^response-headers-([\w]+)/)?.[1];
     if (headerStatus)
@@ -41,11 +41,18 @@ export function getApiRecordIdentityKeys(record: SearchSection) {
       );
     return keys;
   }
-  if (record.openapiOperation)
+  if (record.openapiOperation) {
+    // A terminal literal URI segment is an authored operation name too. A
+    // template parameter (such as {id}) is a resource value, not an action.
+    const leaf = record.openapiOperation.path.split('/').filter(Boolean).at(-1);
     return [
       `operation:${normalized(record.openapiOperation.operationId)}`,
+      ...(leaf && /^[A-Za-z_$][\w$.-]*$/.test(leaf)
+        ? [`operation:${normalized(leaf)}`]
+        : []),
       endpointIdentity(record.openapiOperation),
     ];
+  }
   const signature = record.sectionTitle.match(
     /^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\([^\r\n]*\)$/,
   )?.[1];

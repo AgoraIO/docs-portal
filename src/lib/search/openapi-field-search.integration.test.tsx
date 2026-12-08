@@ -164,6 +164,11 @@ describe.skipIf(!host)(
         ).size,
       ).toBe(2);
     });
+    it('matches an authored HTTP action name before mentions in related field descriptions', async () => {
+      const entries = await search('join', { platform: 'restful' });
+      expect(entries[0].hit.url.split('#')[0]).toBe(endpoint);
+      expect(entries[0].hit.openapiField).toBeUndefined();
+    });
     it('preserves exact SDK symbol discovery', async () => {
       expect((await search('with_avatar'))[0].hit.url).toContain(
         '/agent-python#',
