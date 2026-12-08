@@ -107,7 +107,7 @@ const STRUCTURE_CONTENT_TYPES = [
   'code',
 ];
 
-async function getPublishedSearchInputs() {
+export async function getPublishedSearchInputs() {
   const [
     { pages, scopeNames },
     { navigationByLocale, publishedUrls, englishScopes, excludedRoots },

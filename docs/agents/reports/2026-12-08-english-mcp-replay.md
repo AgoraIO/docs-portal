@@ -2,7 +2,7 @@
 
 ## Public MCP, separate SDK tools and independent questions
 
-The public English MCP completed 435 unchanged requests across its document, general SDK reference and Swift reference tools. All requests returned complete responses. The isolated managed document index completed the same 384 document checks. The public service exposes its production document index and cannot select the candidate through a query parameter.
+The public English MCP completed 521 unchanged requests across its document, general SDK reference and Swift reference tools. All requests returned complete responses. The isolated managed document index completed the same 470 document checks. The public service exposes its production document index and cannot select the candidate through a query parameter.
 
 | Measurement | Public MCP, original query | Managed document candidate | Offline passage ranking | Public MCP, original and source-derived titles |
 | --- | ---: | ---: | ---: | ---: |
@@ -12,10 +12,17 @@ The public English MCP completed 435 unchanged requests across its document, gen
 | Independent full questions, same criterion | 1/12 | 1/12 | 11/12 | 12/12 |
 | Unrelated questions returning no hits | 9/10 | 10/10 | 9/10 | 8/10 |
 | Exact REST definitions at the required rank | 234/260 | 238/260 | — | — |
+| REST title first under the site’s product and API tab | 0/86 | 83/86 | — | — |
 | General SDK sample, first URL in the published declaration catalog | 4/33 | — | — | — |
 | RTC iOS/macOS 4.x sample, first URL and filters match DocC | 18/18 | — | — | — |
 
 The earlier incident and original full-question sets overlap the 104 scored questions. The independent author selected 12 tasks and four unrelated questions before the first replay. Ranking reads the query, publication and requested filters. The acceptance URLs stay in the scorer. The rows measure sample coverage, not traffic impact.
+
+### Why a known operation disappears when a product is selected
+
+The site identifies Cloud Recording as `cloud-recording`. The current public MCP returns the REST definition for “Acquire a resource ID” with `product=cloud-recording-rest` and `tab=api-reference`. The product-only query returns Cloud Recording guides. The API tab alone returns the expected operation. Applying both the site product and the API tab returns zero hits.
+
+The same product-and-tab test returned zero hits for all 86 published operation titles on the public MCP. The managed candidate returned every definition within four distinct results. Eighty-three ranked first. The other three ranked second, second and fourth. The publisher assigns references the site’s navigation product. The monitor now takes its expected product directly from navigation and its expected tab from the published route. It checks every operation before promotion and through the public endpoint.
 
 ### Which SDK tool owns the result
 

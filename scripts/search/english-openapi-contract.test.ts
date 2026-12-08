@@ -3,6 +3,7 @@ import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
 import {
   englishOpenApiContractCases,
   englishOpenApiDefinitions,
+  englishOpenApiPublicationScopeCases,
   loadEnglishOpenApiContractCases,
   type OpenApiCatalogLane,
 } from './english-openapi-contract';
@@ -202,3 +203,44 @@ function byQuery(rows: { id: string; query: string }[], query: string) {
     requireAll?: boolean;
   };
 }
+
+it('uses both publication facets for every current title and retains shared titles', () => {
+  const definitions = [
+    {
+      title: 'Start run',
+      url: 'https://docs.agora.io/a',
+      product: 'one',
+      tab: 'api-reference',
+    },
+    {
+      title: 'Start run',
+      url: 'https://docs.agora.io/b',
+      product: 'one',
+      tab: 'api-reference',
+    },
+    {
+      title: 'Start run',
+      url: 'https://docs.agora.io/c',
+      product: 'two',
+      tab: 'api-reference',
+    },
+  ];
+  const [first, second] = englishOpenApiPublicationScopeCases(definitions);
+  expect(first.facets).toEqual({ product: ['one'], tab: ['api-reference'] });
+  expect(first.expectedUrls).toEqual([definitions[0].url, definitions[1].url]);
+  expect(first.requireAll).toBe(true);
+  expect(second.expectedUrls).toEqual([definitions[2].url]);
+  expect(
+    scoreEnglishMcpQuery(second, [
+      { url: definitions[2].url, product: 'legacy-rest', tab: 'api-reference' },
+    ]).failure,
+  ).toBe('scope');
+  expect(
+    scoreEnglishMcpQuery(second, [
+      { url: definitions[2].url, product: 'two', tab: 'api-reference' },
+    ]).status,
+  ).toBe('pass');
+  expect(() =>
+    englishOpenApiPublicationScopeCases([{ ...definitions[0], product: '' }]),
+  ).toThrow();
+});

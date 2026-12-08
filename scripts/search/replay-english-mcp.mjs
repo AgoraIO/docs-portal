@@ -27,12 +27,11 @@ const { values } = parseArgs({
     smoke: { type: 'boolean' },
   },
 });
-// The exact-lookup cases come from TypeScript application sources. Under
-// Node, a Bun child process generates them and prints them as JSON.
-async function loadContract(file, generator) {
+// The generators read TypeScript application sources with Bun.
+async function loadContract(file, ...args) {
   const source = fileURLToPath(new URL(file, import.meta.url));
-  if (process.versions.bun) return (await import(source))[generator]();
-  const { stdout } = await promisify(execFile)('bun', [source], {
+  const runtime = process.versions.bun ? process.execPath : 'bun';
+  const { stdout } = await promisify(execFile)(runtime, [source, ...args], {
     maxBuffer: 64 * 1024 * 1024,
   });
   return JSON.parse(stdout);
@@ -108,14 +107,11 @@ try {
     checks.push(
       ...(await loadContract(
         './english-openapi-contract.ts',
-        'loadEnglishOpenApiContractCases',
+        '--publication-scopes',
       )),
     );
   if (fullHosted) {
-    const sdk = await loadContract(
-      './english-sdk-mcp-contract.ts',
-      'loadEnglishSdkCases',
-    );
+    const sdk = await loadContract('./english-sdk-mcp-contract.ts');
     checks.push(...sdk.cases);
     Object.assign(report.sdk, {
       checked: 'Unscoped exact names in the declaration snapshot',

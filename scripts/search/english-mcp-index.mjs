@@ -45,7 +45,7 @@ export async function verifyEnglishMcpIndex(client, indexName) {
       (row) =>
         isEnglishMcpRequirement(row) || row.baselinePass || row.baselineRawTop,
     ),
-    ...(await loadEnglishOpenApiContractCases()),
+    ...(await loadEnglishOpenApiContractCases(true)),
   ];
   const failures = [];
   for (const row of checks) {

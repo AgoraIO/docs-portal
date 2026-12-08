@@ -176,39 +176,84 @@ export function englishOpenApiContractCases(
   });
 }
 
-// The product facet comes from the published search records, the same source
-// as the website lookup. It is not the lane ID.
-export async function loadEnglishOpenApiContractCases() {
-  const { getPublishedEnglishOpenApiRecords } = await import(
+// Request the title as a user would inside the published product and API tab.
+// Keep all destinations when the same product publishes several operations under one title.
+export function englishOpenApiPublicationScopeCases(
+  definitions: { title: string; url: string; product: string; tab: string }[],
+) {
+  const groups = new Map<
+    string,
+    { query: string; product: string; tab: string; urls: Set<string> }
+  >();
+  for (const { title, url, product, tab } of definitions) {
+    if (!product || !tab)
+      throw new Error('Missing published OpenAPI scope for ' + url);
+    const key = JSON.stringify([product, tab, titleKey(title)]);
+    const group = groups.get(key) ?? {
+      query: title,
+      product,
+      tab,
+      urls: new Set<string>(),
+    };
+    group.urls.add(url);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ query, product, tab, urls }) => ({
+    id: 'openapi-scope:' + JSON.stringify([product, tab, query]),
+    group: 'openapi-published-scope',
+    query,
+    facets: { product: [product], tab: [tab] },
+    expectedUrls: [...urls].sort(),
+    maxRank: urls.size,
+    requireAll: true,
+    blocker: true,
+  }));
+}
+
+// Query with the product offered by the English navigation and the tab from
+// the published route. Reading either value back from a REST hit could hide
+// an obsolete product identifier in the index.
+export async function loadEnglishOpenApiContractCases(
+  includePublicationScopes = false,
+) {
+  const { getPublishedSearchInputs } = await import(
     '../../src/lib/search/algolia-records.server'
   );
   const { getEnglishSearchPublication } = await import(
     '../../src/lib/search/algolia-search-source.server'
   );
-  const [registered, records, publication] = await Promise.all([
+  const [registered, { productForUrl }, publication] = await Promise.all([
     loadEnglishOpenApiCatalog().then(englishOpenApiDefinitions),
-    getPublishedEnglishOpenApiRecords(),
+    getPublishedSearchInputs(),
     getEnglishSearchPublication(),
   ]);
   const definitions = registered.filter(({ url }) =>
     publication.pages.has(new URL(url).pathname),
   );
-  const products = new Map(
-    records
-      .filter(({ extra_data }) => extra_data?.locale === 'en')
-      .map((record) => [
-        new URL(record.url, ENGLISH_DOCS_ORIGIN).href,
-        record.extra_data?.product as string | undefined,
-      ]),
-  );
   if (!definitions.length)
     throw new Error('The published English OpenAPI catalog is empty.');
-  for (const { url } of definitions) {
-    if (!products.get(url))
-      throw new Error(`Missing published product for ${url}`);
-  }
-  return englishOpenApiContractCases(definitions, (url) => products.get(url));
+  const scoped = definitions.map(({ title, url }) => {
+    const pathname = new URL(url).pathname;
+    const tab = pathname.split('/')[2];
+    const product = productForUrl(pathname);
+    if (!product || !tab)
+      throw new Error('Missing English navigation scope for ' + url);
+    return { title, url, product, tab };
+  });
+  const owners = new Map(scoped.map((row) => [row.url, row.product]));
+  const exact = englishOpenApiContractCases(definitions, (url) =>
+    owners.get(url),
+  );
+  return includePublicationScopes
+    ? [...exact, ...englishOpenApiPublicationScopeCases(scoped)]
+    : exact;
 }
 
 if (import.meta.main)
-  process.stdout.write(JSON.stringify(await loadEnglishOpenApiContractCases()));
+  process.stdout.write(
+    JSON.stringify(
+      await loadEnglishOpenApiContractCases(
+        process.argv.includes('--publication-scopes'),
+      ),
+    ),
+  );

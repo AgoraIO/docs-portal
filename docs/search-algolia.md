@@ -210,6 +210,8 @@ in query analytics. The direct index replay disables analytics.
 
 #### SDK references on the public MCP
 
+The full document checks generate an additional query for every published REST title, with its navigation product and API tab. This detects references indexed under a different product name than their guides. The publisher and the daily public monitor run these checks.
+
 The full hosted replay checks the general SDK crawler and the Swift reference tool separately. The crawler sample combines reported spellings with a fixed sample of each declaration kind from the English DITA and AppleDoc catalog. Its first distinct URL must be one of the published definitions, including the member anchor or text fragment. The report lists website query forms outside that catalog and the facets available on each tool. A valid reference from another publication can fall outside this bounded measurement.
 
 For iOS and macOS RTC 4.x, the monitor reads the published DocC navigators. It samples methods, classes, properties and enum cases. The request carries the declared platform, version and symbol kind. The first destination and the returned scope must match. A missing reported declaration, unavailable tool, incomplete response or failed requirement makes the hosted check fail. Native document-index and smoke runs record why they omit SDK checks.
