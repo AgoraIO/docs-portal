@@ -6,6 +6,11 @@ import { revealActiveSidebarPath } from '@/lib/docs-page.server';
 import type { DocsSidebarNode } from '@/lib/docs-tree';
 import { DocsSidebarTree } from './DocsSidebarTree';
 
+const location = vi.hoisted(() => ({
+  hash: '',
+  search: {} as Record<string, string>,
+}));
+
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@tanstack/react-router')>();
@@ -15,8 +20,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
     useLocation: ({
       select,
     }: {
-      select: (value: { hash: string }) => unknown;
-    }) => select({ hash: '' }),
+      select: (value: typeof location) => unknown;
+    }) => select(location),
     Link: ({
       children,
       to,
@@ -77,15 +82,18 @@ describe('sidebar disclosure across product and API pages', () => {
           ],
         },
       ];
-      const view = (sidebar: DocsSidebarNode[], activePath: string) => (
-        <SidebarProvider>
-          <DocsSidebarTree
-            nodes={sidebar}
-            activePath={activePath}
-            onSelectPath={() => {}}
-          />
-        </SidebarProvider>
-      );
+      const view = (sidebar: DocsSidebarNode[], activePath: string) => {
+        location.search = activePath === apiPath ? { from: productPath } : {};
+        return (
+          <SidebarProvider>
+            <DocsSidebarTree
+              nodes={sidebar}
+              activePath={activePath}
+              onSelectPath={() => {}}
+            />
+          </SidebarProvider>
+        );
+      };
       const { rerender } = render(view(nodes, guidePath));
       expect(screen.queryByRole('button', { name: referenceTitle })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: apiTitle }));

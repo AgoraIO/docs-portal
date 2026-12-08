@@ -1,6 +1,6 @@
 'use client';
 
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import {
   ArrowRightIcon,
@@ -43,6 +43,7 @@ import type { DocsLayoutMode } from '@/lib/docs-layout';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import { buildDocPath } from '@/lib/docs-routing';
 import type { SearchEntry } from '@/lib/docs-search';
+import { isSidebarPageActive } from '@/lib/docs-sidebar-context';
 import type {
   DocsSidebarNode,
   ProductScope,
@@ -924,8 +925,9 @@ function MobileSidebarNode({
   onSelectPath: () => void;
   sectionDisclosureLabel: (title: string) => string;
 }) {
+  const search = useLocation({ select: (location) => location.search });
   if (node.type === 'page') {
-    const isActive = node.url === activePath;
+    const isActive = isSidebarPageActive(node, activePath, search);
     const content = (
       <>
         {node.method ? (
@@ -1008,8 +1010,9 @@ function MobileSidebarSectionNode({
   onSelectPath: () => void;
   sectionDisclosureLabel: (title: string) => string;
 }) {
+  const search = useLocation({ select: (location) => location.search });
   const hasActiveChild = node.children.some((child) =>
-    isMobileSidebarNodeActive(child, activePath),
+    isMobileSidebarNodeActive(child, activePath, search),
   );
   const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
   const shouldRevealActivePath =
@@ -1158,9 +1161,10 @@ function getMobileSidebarNestedListClassName(depth: number) {
 function isMobileSidebarNodeActive(
   node: DocsSidebarNode,
   activePath: string,
+  search: Record<string, unknown>,
 ): boolean {
   if (node.type === 'page') {
-    return node.url === activePath;
+    return isSidebarPageActive(node, activePath, search);
   }
 
   if (node.url === activePath) {
@@ -1168,6 +1172,6 @@ function isMobileSidebarNodeActive(
   }
 
   return node.children.some((child) =>
-    isMobileSidebarNodeActive(child, activePath),
+    isMobileSidebarNodeActive(child, activePath, search),
   );
 }

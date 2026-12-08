@@ -1,4 +1,32 @@
 import type { DocsSidebarHeader } from './docs-nav-scope';
+import type { DocsSidebarPageNode } from './docs-tree';
+
+export function isSidebarPageActive(
+  node: Pick<DocsSidebarPageNode, 'url' | 'search'>,
+  activePath: string,
+  activeSearch: Record<string, unknown>,
+): boolean {
+  if (node.url !== activePath) return false;
+  if (node.search?.from === undefined && node.search?.fromScope === undefined) {
+    return true;
+  }
+
+  const search = new URLSearchParams();
+  for (const key of ['from', 'fromScope'] as const) {
+    const value = activeSearch[key];
+    if (typeof value === 'string') search.set(key, value);
+  }
+  // Use the same canonical product and scope that generate and reveal the tree.
+  const context = parseProductSidebarContext(
+    search.toString(),
+    activePath.split('/')[1] ?? '',
+  );
+  return (
+    node.search?.from === (context?.pathname ?? activeSearch.from) &&
+    node.search?.fromScope ===
+      (context ? context.sidebarScope : activeSearch.fromScope)
+  );
+}
 
 const PRODUCT_TABS = new Set(['ai', 'realtime-media', 'solutions']);
 
