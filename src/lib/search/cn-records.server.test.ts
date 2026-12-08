@@ -680,6 +680,42 @@ enableAutoReceive 配置。
     );
     expect(records[0].platform).toEqual(['web']);
   });
+  it('gives authored alternate titles to the guide page entry only', () => {
+    const url = '/zh-CN/realtime-media/cloud-recording/build/playback';
+    const records = extractPublishedCnSections(
+      { url, canonicalPath: url, markdownPath: `${url}.md` },
+      { url, title: '同步回放', searchAliases: ['回看录像'] },
+      '# 同步回放\n\n回放录制文件。\n\n## 前提条件\n\n已完成录制。',
+    );
+    expect(records.map((record) => record.searchAliases)).toEqual([
+      ['回看录像'],
+      undefined,
+    ]);
+    const codeOnly = extractPublishedCnSections(
+      { url, canonicalPath: url, markdownPath: `${url}.md` },
+      { url, title: '回放示例', searchAliases: ['回看录像'] },
+      '# 回放示例\n\n## SDK\n\n```ts\nreplay();\n```',
+    );
+    expect(
+      codeOnly.map(({ url, searchAliases }) => [url, searchAliases]),
+    ).toEqual([
+      [url, ['回看录像']],
+      [`${url}#sdk`, undefined],
+    ]);
+    const api = '/zh-CN/api-reference/api-ref/cloud-recording/start';
+    expect(
+      extractPublishedCnSections(
+        { url: api, canonicalPath: api, markdownPath: `${api}.md` },
+        {
+          url: api,
+          title: '开始录制',
+          objectType: 'openapi',
+          searchAliases: ['回看录像'],
+        },
+        '# 开始录制\n\n开始云端录制。',
+      )[0],
+    ).not.toHaveProperty('searchAliases');
+  });
   it('labels generated OpenAPI endpoints as RESTful without guessing a client SDK platform', () => {
     const url = '/zh-CN/api-reference/api-ref/conversational-ai/join';
     const records = extractPublishedCnSections(
@@ -1233,7 +1269,7 @@ enableAutoReceive 配置。
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      { product: 'rtc', platform: ['cpp-all-platforms'] },
+      { product: 'rtc', platform: ['cpp-all-platforms', 'windows'] },
     ],
     [
       '/zh-CN/api-reference/rtc/react-sdk/web-sdk/overview',

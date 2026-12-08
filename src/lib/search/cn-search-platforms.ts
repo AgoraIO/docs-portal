@@ -80,3 +80,12 @@ export function getCnSearchPlatformAliases(platform: string): string[] {
     ),
   ];
 }
+
+export function getCnSearchPlatformFilterValues(platform: string): string[] {
+  const values = getCnSearchPlatformAliases(platform);
+  // Client C++ includes both RTC and RTM publications. Keep their identities
+  // separate so the RTC-only option and published result URLs stay specific.
+  if (normalizeCnSearchPlatform(platform) === cnClientCppPlatform)
+    values.push(cnRtcCppPlatform);
+  return values;
+}

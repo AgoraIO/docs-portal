@@ -55,7 +55,8 @@ const linkedPages = await findLinkedSdkPages(publicRoot, routes, pages.keys());
 const searchRoutes = routes.filter(
   (route) =>
     pages.has(toCnPublicSearchUrl(route.canonicalPath)) ||
-    linkedPages.has(toCnPublicSearchUrl(route.url)),
+    linkedPages.has(toCnPublicSearchUrl(route.url)) ||
+    (route.searchableSdkPage && route.version),
 );
 const pageUrls = new Set(
   searchRoutes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
@@ -83,6 +84,7 @@ const records = await exportPublishedCnRecords({
           page?.objectType ??
           (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
         titlePlatforms: payload.titlePlatforms,
+        searchAliases: payload.searchAliases,
       };
     }),
   ),

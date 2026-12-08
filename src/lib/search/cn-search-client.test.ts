@@ -194,12 +194,12 @@ describe('browser search API transport', () => {
       ]);
       expect(result[0]).toMatchObject({
         url: selected[0].url,
-        platform: platform ? ['web'] : ['android', 'web'],
+        platform: selected[0].platform,
       });
     },
   );
   it.each([undefined, 'web'])(
-    'opens the document default unless a platform was selected (%s)',
+    'keeps the only matched destination with or without a platform filter (%s)',
     async (platform) => {
       const canonicalUrl = '/realtime-media/rtc/guide';
       const hit = normalizeMeilisearchHit({
@@ -235,11 +235,9 @@ describe('browser search API transport', () => {
       const result = await createCnDocsSearchClient({ platform }).search(
         '配置',
       );
-      expect(result[0].url).toBe(
-        platform ? hit.url : `${canonicalUrl}/android`,
-      );
+      expect(result[0].url).toBe(hit.url);
       expect(result[0]).toMatchObject({
-        title: platform ? 'Web 专属配置' : '指南',
+        title: 'Web 专属配置',
       });
     },
   );

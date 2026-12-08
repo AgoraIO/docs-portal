@@ -18,6 +18,43 @@ const request = (query: string) => {
   return new Request(`https://docs.example/api/search?${params}`);
 };
 
+it.each(['all', 'api', 'docs'])(
+  'includes RTC and RTM in client C++ %s searches without including server C++',
+  async (type) => {
+    vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
+    vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
+    vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input, init) =>
+        Response.json(
+          String(input).endsWith('/multi-search')
+            ? {
+                results: JSON.parse(init?.body as string).queries.map(
+                  () => empty,
+                ),
+              }
+            : empty,
+        ),
+      );
+    const response = await handleSearchRequest(
+      request(`q=joinChannel&platform=client-cpp&type=${type}`),
+    );
+    expect(response.status).toBe(200);
+    expect(transport).toHaveBeenCalled();
+    for (const [, init] of transport.mock.calls) {
+      const body = JSON.parse(init?.body as string);
+      const queries = body.queries ?? [body];
+      for (const query of queries) {
+        expect(query.filter).toContain('platform = "client-cpp"');
+        expect(query.filter).toContain('platform = "cpp-all-platforms"');
+        expect(query.filter).not.toContain('platform = "cpp"');
+        expect(query.filter).not.toContain('platform = "server-cpp"');
+      }
+    }
+  },
+);
+
 it('returns the request identity and logs redacted completion facts independently of browser visibility', async () => {
   vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
   vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
@@ -54,6 +91,29 @@ it('returns the request identity and logs redacted completion facts independentl
     /private-value|private-read-key|meili.internal/,
   );
 });
+
+it.each([
+  ['invalid_search_filter', 'Attribute `apiMember` is not filterable', 200],
+  ['invalid_search_sort', 'Attribute `apiMemberLength` is not sortable', 200],
+  ['invalid_search_filter', 'Attribute `platform` is not filterable', 502],
+  ['invalid_search_sort', 'Invalid sort syntax', 502],
+])(
+  'only falls back for unavailable member metadata (%s, %s)',
+  async (code, message, status) => {
+    vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
+    vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
+    vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
+    const engine = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code, message }, { status: 400 }))
+      .mockResolvedValue(Response.json(empty));
+    const response = await handleSearchRequest(
+      request('q=motion+range&type=api'),
+    );
+    expect(response.status).toBe(status);
+    expect(engine).toHaveBeenCalledTimes(status === 200 ? 2 : 1);
+  },
+);
 
 it('records an upstream failure as a failure rather than a zero-result response', async () => {
   vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');

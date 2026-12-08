@@ -19,6 +19,7 @@ const key = process.env.MEILI_INTEGRATION_KEY ?? 'local-integration-key';
 const cppWatermark =
   '/api-reference/rtc/cpp-all-platforms/video/video-prenpro/watermark';
 const cppOther = '/api-reference/rtc/cpp-all-platforms/audio/audio-basic';
+const rtcCppChannel = '/api-reference/rtc/cpp-all-platforms/channel';
 const serverCpp = '/api-reference/rtc-server-sdk/cpp/overview';
 const rtmAndroid = '/api-reference/rtm/android/configuration';
 const rtmCpp = '/api-reference/rtm/cpp/configuration';
@@ -32,6 +33,11 @@ const rtmGuides = [
 ];
 
 const sdkSearchSources = [
+  {
+    url: rtcCppChannel,
+    source: '/api-reference/rtc/cpp-all-platforms/(current)/channel',
+    title: '频道相关',
+  },
   { url: rtmAndroid, source: rtmAndroid, title: '配置类' },
   { url: rtmCpp, source: rtmCpp, title: '配置类' },
   {
@@ -86,6 +92,45 @@ describe.skipIf(!host)('CN search against Meilisearch', () => {
         isDefaultPlatform: platform === 'android',
       })),
     ).flat();
+    const codeTable = '/realtime-media/rtc/reference/diagnostics';
+    const uploadFaq = '/reference/faq/integration/upload-status';
+    records.push(
+      {
+        ...section,
+        id: 'diagnostic-table',
+        url: codeTable,
+        canonicalUrl: codeTable,
+        pageTitle: '错误码对照表',
+        sectionTitle: '错误码对照表',
+        headingPath: ['错误码对照表'],
+        content: '| 含义 | 返回值 |\n| --- | --- |\n| 资源忙 | -78432 |',
+      },
+      {
+        ...section,
+        id: 'signed-prose',
+        url: `${base}/status#example`,
+        canonicalUrl: base + '/status',
+        content:
+          'matchState received -78431 together with -78432 during playback.',
+      },
+      {
+        ...section,
+        id: 'unsigned-prose',
+        url: `${base}/unsigned#example`,
+        canonicalUrl: base + '/unsigned',
+        content: 'matchState received 78431 and -784310 during playback.',
+      },
+      {
+        ...section,
+        id: 'diagnostic-faq',
+        url: uploadFaq,
+        canonicalUrl: uploadFaq,
+        pageTitle: '为什么上传时 upload 会返回 451？',
+        sectionTitle: '为什么上传时 upload 会返回 451？',
+        headingPath: ['为什么上传时 upload 会返回 451？'],
+        content: '请求被拒绝。',
+      },
+    );
     for (const name of [
       'joinChannel',
       'renewToken',
@@ -422,8 +467,19 @@ enableLegacyAudio 修复。
           canonicalPath: `/zh-CN${url}`,
           markdownPath: `content/docs/zh-CN${source}.mdx`,
         })),
-        readMarkdown: async (path) =>
-          (await readFile(path, 'utf8')).replace(/^---\n[\s\S]*?\n---\n/, ''),
+        readMarkdown: async (path) => {
+          const markdown = (await readFile(path, 'utf8')).replace(
+            /^---\n[\s\S]*?\n---\n/,
+            '',
+          );
+          // Keep the real overloads without changing unrelated symbol-ranking fixtures.
+          return path.includes('/cpp-all-platforms/(current)/channel.mdx')
+            ? markdown.slice(
+                markdown.indexOf('## joinChannel [1/2]'),
+                markdown.indexOf('## joinChannelEx'),
+              )
+            : markdown;
+        },
       })),
     );
     records.push(
@@ -443,6 +499,31 @@ enableLegacyAudio 修复。
           selectPlatformMarkdown(await readFile(path, 'utf8'), 'cpp'),
       })),
     );
+    // A complete member must survive a first page filled with related declarations.
+    for (const title of [
+      ...Array.from({ length: 24 }, (_, i) => `DETAIL_MOTION_RANGE_${i}`),
+      'motionRange',
+      'MOTION_RANGE',
+      'webSignalWindow',
+      'webSignalWindowOptions',
+      'poll',
+      'webPoll',
+      'AUDIO_MODE_NATIVE_WEB',
+    ]) {
+      const platform = title === 'poll' ? 'web' : 'java';
+      const url = `/api-reference/rtc/${platform}/${title.toLowerCase()}`;
+      records.push({
+        ...section,
+        id: title,
+        canonicalUrl: url,
+        url,
+        sectionTitle: title,
+        pageTitle: title,
+        headingPath: [title],
+        content: title,
+        platform: [platform],
+      });
+    }
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -472,9 +553,121 @@ enableLegacyAudio 修复。
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
 
+  it('ranks a split member before pagination only for explicitly selected API Reference', async () => {
+    const state = parseSearchPageState({ q: 'motion range', type: 'api' });
+    const result = await queryCnSearch(config, state);
+    expect(result.groups[0].sections[0].sectionTitle).toBe('motionRange');
+    const first = await queryCnSearch(config, { ...state, pageSize: 1 });
+    const next = await queryCnSearch(config, {
+      ...state,
+      pageSize: 1,
+      page: 2,
+    });
+    expect(first.groups[0].sections[0].sectionTitle).toBe('motionRange');
+    expect(next.groups[0].sections[0].sectionTitle).toBe('MOTION_RANGE');
+    expect(next.totalHits).toBe(first.totalHits);
+    const groups = [];
+    for (let page = 1; page <= Math.ceil(first.totalHits / 4); page++) {
+      const slice = await queryCnSearch(config, {
+        ...state,
+        pageSize: 4,
+        page,
+      });
+      expect(slice.totalHits).toBe(first.totalHits);
+      expect(slice.facets).toEqual(first.facets);
+      groups.push(...slice.groups.map((group) => group.pageUrl));
+    }
+    expect(groups).toHaveLength(first.totalHits);
+    expect(new Set(groups).size).toBe(first.totalHits);
+    const overview = await queryCnSearch(config, { ...state, type: 'all' });
+    expect(
+      overview.groups.flatMap((g) => g.sections).map((hit) => hit.sectionTitle),
+    ).not.toContain('motionRange');
+  });
+
+  it('recognizes an inferred platform word only inside the complete API name', async () => {
+    const state = parseSearchPageState({ q: 'web signal window', type: 'api' });
+    const result = await queryCnSearch(config, state);
+    expect(
+      result.groups.flatMap((g) => g.sections).map((hit) => hit.sectionTitle),
+    ).toEqual(['webSignalWindow']);
+    for (const change of [
+      { platform: 'web' },
+      { product: 'rtm' },
+      { type: 'all' as const },
+    ]) {
+      expect(
+        (await queryCnSearch(config, { ...state, ...change })).totalHits,
+      ).toBe(0);
+    }
+  });
+
+  it('ranks the full name ahead of one remaining word even across pages', async () => {
+    const state = parseSearchPageState({ q: 'web poll', type: 'api' });
+    for (const opts of [{}, { pageSize: 1 }]) {
+      const result = await queryCnSearch(config, { ...state, ...opts });
+      expect(result.groups[0].sections[0].sectionTitle).toBe('webPoll');
+    }
+    const constant = await queryCnSearch(config, {
+      ...state,
+      q: 'audio mode native web',
+      pageSize: 1,
+    });
+    expect(constant.groups[0].sections[0].sectionTitle).toBe(
+      'AUDIO_MODE_NATIVE_WEB',
+    );
+    const filtered = await queryCnSearch(config, { ...state, platform: 'web' });
+    expect(filtered.groups[0].sections[0].sectionTitle).toBe('poll');
+  });
+
+  it('retrieves a documented table value and highlights its source without matching internal metadata words', async () => {
+    const sections = (await search('错误码 -78432')).groups.flatMap(
+      (g) => g.sections,
+    );
+    expect(sections.map((s) => s.url)).toEqual([
+      '/realtime-media/rtc/reference/diagnostics',
+    ]);
+    expect(sections[0].highlights.content).toContainEqual({
+      text: '-78432',
+      highlighted: true,
+    });
+    const ordinary = (await search('signed')).groups.flatMap((g) => g.sections);
+    expect(ordinary.some((s) => s.id === sections[0].id)).toBe(false);
+  });
+
+  it('falls back to exact signed mentions within the selected scope when no definition matches', async () => {
+    for (const type of ['docs', 'all']) {
+      const result = await queryCnSearch(
+        config,
+        parseSearchPageState({ q: 'matchState -78431', type }),
+      );
+      const hits = result.groups.flatMap((g) => g.sections);
+      expect(hits.map((hit) => hit.url)).toEqual([`${base}/status#example`]);
+      expect(hits[0].highlights.content).toContainEqual({
+        text: '-78431',
+        highlighted: true,
+      });
+    }
+    expect((await search('-78431', 1, 'ios')).totalHits).toBe(0);
+  });
+
+  it.each(['451', '错误码 451', 'upload 返回 451'])(
+    'surfaces a published diagnostic FAQ for %s',
+    async (q) => {
+      const result = await queryCnSearch(
+        config,
+        parseSearchPageState({ q, type: 'all' }),
+      );
+      expect(result.groups[0].sections[0].url).toBe(
+        '/reference/faq/integration/upload-status',
+      );
+    },
+  );
+
   it.each([
-    ['windows', [cppWatermark]],
+    ['windows', [cppWatermark, cppOther]],
     ['cpp-all-platforms', [cppWatermark, cppOther]],
+    ['client-cpp', [cppWatermark, cppOther]],
     ['cpp', [serverCpp]],
     ['server-cpp', [serverCpp]],
   ] as const)(
@@ -493,8 +686,39 @@ enableLegacyAudio 修复。
         [...urls].sort(),
       );
       if (platform === 'windows') {
-        expect(hits[0].sections[0].url).toBe(
-          `${cppWatermark}#addvideowatermark`,
+        expect(
+          hits.find((hit) => hit.pageUrl === cppWatermark)?.sections[0].url,
+        ).toBe(`${cppWatermark}#addvideowatermark`);
+      }
+    },
+  );
+
+  it.each(['all', 'api'])(
+    'finds both RTC joinChannel overloads in client C++ %s searches',
+    async (type) => {
+      const result = await queryCnSearch(
+        config,
+        parseSearchApiQuery(
+          new URLSearchParams({
+            q: 'joinChannel',
+            platform: 'client-cpp',
+            product: 'rtc',
+            type,
+          }),
+        ),
+      );
+      const hits = result.groups.flatMap((group) => group.sections);
+      for (const overload of ['1/2', '2/2']) {
+        expect(hits).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              sectionTitle: `joinChannel [${overload}]`,
+              url: expect.stringMatching(
+                /^\/api-reference\/rtc\/cpp-all-platforms\/channel#.+$/,
+              ),
+              platform: ['cpp-all-platforms', 'windows'],
+            }),
+          ]),
         );
       }
     },
@@ -504,6 +728,7 @@ enableLegacyAudio 修复。
     ['RtmConfig', 'android', rtmAndroid, true],
     ['RtmConfig', 'server-java', rtmAndroid, false],
     ['RtmConfig', 'client-cpp', rtmCpp, true],
+    ['RtmConfig', 'cpp-all-platforms', rtmCpp, false],
     ['RtmConfig', 'server-cpp', rtmCpp, false],
     ['RtmConfig', 'cpp', rtmCpp, false],
     ['AdjustUserPlaybackSignalVolume', 'windows', rtcCsharp, true],
