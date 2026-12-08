@@ -3,6 +3,7 @@ import { load } from 'cheerio';
 import type { OpenAPIPageProps } from 'fumadocs-openapi/ui';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it } from 'vitest';
+import { DOCS_HASH_TARGET_EVENT } from '@/lib/docs-hash';
 import { FumadocsOpenApiContent } from './FumadocsOpenApiContent';
 
 it.each(['zh-CN', 'en'])(
@@ -288,5 +289,45 @@ it.each(['zh-CN', 'en'])(
       });
       cleanup();
     }
+  },
+);
+
+it.each(['zh-CN', 'en'])(
+  'replays a canonical field target after router hydration without a native hashchange in %s',
+  async (locale) => {
+    const $ = load(
+      renderToStaticMarkup(
+        <FumadocsOpenApiContent locale={locale} pageProps={variantProps} />,
+      ),
+    );
+    const target = $('script[data-openapi-search-targets]')
+      .toArray()
+      .flatMap((e) => JSON.parse($(e).text()))
+      .find((t) => t.name === 'jsonOnly');
+    await act(async () => {
+      render(
+        <FumadocsOpenApiContent locale={locale} pageProps={variantProps} />,
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    });
+    const hash = '#' + target.anchor;
+    window.history.replaceState(null, '', '/' + hash);
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent(DOCS_HASH_TARGET_EVENT, { detail: { hash } }),
+      );
+    });
+    await waitFor(() =>
+      expect(
+        document
+          .getElementById(target.anchor)
+          ?.closest('.openapi-schema-field-row'),
+      ).toHaveAttribute('data-openapi-schema-highlighted'),
+    );
+    expect(window.location.hash).toBe(hash);
   },
 );

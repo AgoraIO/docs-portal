@@ -18,7 +18,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
+import {
+  DOCS_HASH_TARGET_EVENT,
+  scrollDocsHashTargetAfterLayout,
+} from '@/lib/docs-hash';
 import {
   buildOpenApiAnchorId,
   getOpenApiSchemaFieldAnchorAliases,
@@ -255,6 +258,14 @@ export function OpenApiSchema({
   );
 
   useEffect(() => {
+    const revealField = (target: (typeof fieldTargets)[number]) => {
+      setNavigationKey((current) => current + 1);
+      setRevealTarget({
+        nodeId: target.nodeId,
+        fieldName: target.name,
+        parentPath: target.parentPath,
+      });
+    };
     const revealLegacyHashTarget = () => {
       const hash = decodeOpenApiSchemaHash(window.location.hash);
       if (!hash) return;
@@ -263,12 +274,7 @@ export function OpenApiSchema({
         (candidate) => candidate.canonicalAnchor === hash,
       );
       if (fieldTarget) {
-        setNavigationKey((current) => current + 1);
-        setRevealTarget({
-          nodeId: fieldTarget.nodeId,
-          fieldName: fieldTarget.name,
-          parentPath: fieldTarget.parentPath,
-        });
+        revealField(fieldTarget);
         return;
       }
       const target = findTargets.find(
@@ -293,10 +299,29 @@ export function OpenApiSchema({
       }
     };
 
+    // Initial hydration and router restoration can finish after the first effect.
+    // Replay only public field targets from the common navigation event; row-ID
+    // notifications emitted by our own scroll controller must not feed back.
+    const revealCanonicalTarget = (event: Event) => {
+      const hash = decodeOpenApiSchemaHash(
+        (event as CustomEvent<{ hash?: string }>).detail?.hash ?? '',
+      );
+      const target = fieldTargets.find(
+        (target) => target.canonicalAnchor === hash,
+      );
+      if (target) revealField(target);
+    };
     revealLegacyHashTarget();
-    window.addEventListener('hashchange', revealLegacyHashTarget);
-    return () =>
-      window.removeEventListener('hashchange', revealLegacyHashTarget);
+    const frame = window.requestAnimationFrame(revealLegacyHashTarget);
+    for (const event of ['hashchange', 'pageshow', 'popstate'])
+      window.addEventListener(event, revealLegacyHashTarget);
+    window.addEventListener(DOCS_HASH_TARGET_EVENT, revealCanonicalTarget);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      for (const event of ['hashchange', 'pageshow', 'popstate'])
+        window.removeEventListener(event, revealLegacyHashTarget);
+      window.removeEventListener(DOCS_HASH_TARGET_EVENT, revealCanonicalTarget);
+    };
   }, [
     fieldTargets,
     findTargets,
