@@ -213,6 +213,9 @@ describe.skipIf(!host)(
       );
       const entries = await search('avatar');
       expect(entries.length).toBeGreaterThan(0);
+      expect((await search('avatar', { type: 'all' })).length).toBeGreaterThan(
+        0,
+      );
       expect(
         (await search('with avatar')).some((entry) =>
           entry.hit.url.includes('/agent-python'),

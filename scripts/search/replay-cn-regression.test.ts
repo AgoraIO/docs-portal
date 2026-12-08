@@ -342,3 +342,24 @@ it.each([
     expect(row.targetFound).toBe(expected);
   },
 );
+
+it('labels the service-clamped pagination window instead of claiming a complete replay', async () => {
+  const { summarizeReplay } = await import('./replay-cn-regression');
+  const summary = summarizeReplay(
+    { id: 'bounded', params: { q: 'start', type: 'api' }, targets: [] },
+    [
+      {
+        url: 'http://local/api/search',
+        status: 200,
+        data: {
+          groups: [],
+          facets: {},
+          totalHits: 10010,
+          totalPages: 500,
+          page: 500,
+        },
+      },
+    ],
+  );
+  expect(summary.truncated).toBe(true);
+});

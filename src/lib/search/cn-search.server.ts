@@ -77,6 +77,21 @@ type EngineResponse = {
   facetDistribution?: SearchFacets;
 };
 
+// Only the new endpoint/field distinct key is optional during index rollout.
+function withoutApiDistinct(body: unknown): object | undefined {
+  if (!body || typeof body !== 'object') return;
+  if ('distinct' in body && body.distinct === 'apiResultGroupKey') {
+    const { distinct: _distinct, ...rest } = body;
+    return rest;
+  }
+  if ('queries' in body && Array.isArray(body.queries)) {
+    const queries = body.queries as unknown[];
+    const fallback = queries.map((query) => withoutApiDistinct(query) ?? query);
+    if (fallback.some((query, index) => query !== queries[index]))
+      return { ...body, queries: fallback };
+  }
+}
+
 export async function queryCnSearch(
   config: MeilisearchClientConfig,
   state: CnSearchQuery,
@@ -250,17 +265,14 @@ export async function queryCnSearch(
       )
         return undefined;
     }
-    if (
-      response.status === 400 &&
-      body &&
-      typeof body === 'object' &&
-      'distinct' in body &&
-      body.distinct === 'apiResultGroupKey'
-    ) {
+    if (response.status === 400) {
       const error = await response.clone().json();
-      if (error.code === 'invalid_search_distinct') {
-        const { distinct: _distinct, ...fallback } = body;
-        return post(url, fallback, optionalMemberLookup);
+      if (
+        error.code === 'invalid_search_distinct' &&
+        error.message?.includes('apiResultGroupKey')
+      ) {
+        const fallback = withoutApiDistinct(body);
+        if (fallback) return post(url, fallback, optionalMemberLookup);
       }
     }
     if (!response.ok)

@@ -197,7 +197,8 @@ export function summarizeReplay(c: ReplayCase, responses: ReplayResponse[]) {
     violations,
     guardsPassed: violations.length === 0,
     targetFound: !c.targets.length || rank !== null,
-    truncated: responses.at(-1)!.data.totalPages > 500,
+    // The public service clamps totalPages to 500; equality is already a bounded window.
+    truncated: responses.at(-1)!.data.totalPages >= 500,
     observedPages: responses.length,
     allReturnedUrls: [...new Set(hits.map((s) => s.url))],
   };
