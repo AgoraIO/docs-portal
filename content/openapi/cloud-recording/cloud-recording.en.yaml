@@ -1497,6 +1497,9 @@ components:
           description: >-
             Maximum channel idle time, in seconds. The recording service exits after the channel is
             idle for longer than this value.
+
+            A channel is considered idle when there are no hosts in a live streaming channel or no
+            users in a communication channel.
         streamTypes:
           type: integer
           default: 2
