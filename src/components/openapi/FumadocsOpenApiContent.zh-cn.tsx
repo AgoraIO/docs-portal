@@ -70,7 +70,6 @@ import {
   TabsTrigger as ChoiceTrigger,
 } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import { normalizeDocsHref } from '@/lib/docs-link-normalize';
 import {
   buildOpenApiResponseSchemaAnchorId,
@@ -93,6 +92,7 @@ import {
   type OpenApiResponseHeaderView,
 } from '@/lib/openapi/response-view';
 import { resolveLocalOpenApiReference } from '@/lib/openapi/schema-tree';
+import { syncCnOpenApiHashTarget } from './cn-openapi-hash';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
 import { OpenApiExamplesRail } from './OpenApiExamplesRail';
 import { OpenApiOperationPanels } from './OpenApiOperationPanels';
@@ -1748,7 +1748,7 @@ function OpenApiMetadata({ items }: { items: OpenApiMetadataItem[] }) {
 function useOpenApiHashScroll() {
   useEffect(() => {
     const handleHashChange = () => {
-      syncDocsHashTargetFromLocation('auto');
+      syncCnOpenApiHashTarget();
     };
 
     const frame = window.requestAnimationFrame(handleHashChange);

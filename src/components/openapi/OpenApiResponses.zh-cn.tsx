@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import {
   buildOpenApiResponseSchemaAnchorId,
   slugOpenApiAnchorSegment,
@@ -21,6 +20,7 @@ import {
   type OpenApiResponseHeaderView,
   type OpenApiResponseView,
 } from '@/lib/openapi/response-view';
+import { syncCnOpenApiHashTarget } from './cn-openapi-hash';
 import { OpenApiSectionHeading } from './OpenApiSectionHeading';
 
 export type OpenApiResponseLabels = {
@@ -98,7 +98,7 @@ export function OpenApiResponses({
     }
     hashScrollFrameRef.current = window.requestAnimationFrame(() => {
       hashScrollFrameRef.current = undefined;
-      syncDocsHashTargetFromLocation('auto');
+      syncCnOpenApiHashTarget();
     });
   }, [hashRevision]);
 
