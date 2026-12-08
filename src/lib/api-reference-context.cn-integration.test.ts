@@ -8,6 +8,39 @@ import {
 import { loadDocsPagePayload } from './docs-page.server';
 import { source } from './source';
 
+const ktvService =
+  '/zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center';
+
+it.each(['', `?apiCatalog=${encodeURIComponent(ktvService)}`])(
+  'retains all four published KTV sidebar entries on a standalone REST entrance (%s)',
+  async (search) => {
+    const payload = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      ktvService.split('/').filter(Boolean).slice(2),
+      search,
+    );
+    if (!payload || 'redirectUrl' in payload)
+      throw Error('Expected the actual KTV service article');
+    expect(payload.sidebar.map((node) => node.title)).toEqual([
+      '场景化 API',
+      '歌词打分组件 API',
+      '实时互动 API',
+      '服务端 API',
+    ]);
+    expect(payload.sidebarHeader?.apiNavigation).toMatchObject({
+      articleCatalog: { apiType: 'restful-api' },
+      navigationCatalog: { platformId: 'restful-api' },
+    });
+    expect(payload.activePath).toBe(ktvService);
+    expect(payload.body).toEqual({
+      kind: 'mdx',
+      contentPath:
+        'zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center.mdx',
+    });
+  },
+);
+
 it('validates maintained shared navigation across every Chinese product against real payloads', async () => {
   const tree = source.getPageTree('zh-CN');
   const sharedPages = collectApiSharedPages(
