@@ -29,12 +29,16 @@ async function compileDirectiveCallout(
 }
 
 describe('source config', () => {
-  it('retains the empty-source warning from the migrated Common reference page', async () => {
+  it.each([
+    'zh-CN/api-reference/local-server-recording/java/legacy/(current)/classio-1-1agora-1-1recording-1-1common-1-1-common.mdx',
+    'zh-CN/api-reference/rtc/csharp-windows/(current)/device-management/mobile-camera.mdx',
+    'zh-CN/api-reference/rtc/csharp-windows/(current)/play/rhythmplayer.mdx',
+    'zh-CN/api-reference/rtc/csharp-windows/(current)/video/video-prenpro/face-detection.mdx',
+    'zh-CN/api-reference/rtc/harmonyos/(current)/class-musiccollection.mdx',
+    'zh-CN/realtime-media/danmaku/reference/release-notes.mdx',
+  ])('retains the declared empty-source warning from %s', async (file) => {
     const { docs } = await import('../../source.config');
-    const source = readFileSync(
-      'content/docs/zh-CN/api-reference/local-server-recording/java/legacy/(current)/classio-1-1agora-1-1recording-1-1common-1-1-common.mdx',
-      'utf8',
-    );
+    const source = readFileSync(`content/docs/${file}`, 'utf8');
     const frontmatter = load(source.split('---')[1]);
     const schema = docs.docs.schema;
     if (!schema || typeof schema === 'function') {
@@ -44,9 +48,9 @@ describe('source config', () => {
     }
     const parsed = schema.parse(frontmatter);
 
-    expect(parsed._migration?.warnings).toEqual([
-      { code: 'empty-source-body' },
-    ]);
+    expect(parsed._migration?.warnings).toContainEqual({
+      code: 'empty-source-body',
+    });
   });
 
   afterEach(() => {
