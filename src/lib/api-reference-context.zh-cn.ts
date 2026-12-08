@@ -406,28 +406,6 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
       title: selected.productTitle,
       versionSwitcher: undefined,
     };
-    const hasSdkPages = (nodes: DocsSidebarNode[]): boolean =>
-      nodes.some((node) => {
-        if (node.type === 'section') return hasSdkPages(node.children);
-        const entry = physicalCatalog(canonicalPath(node.url));
-        return (
-          entry?.productId === selected.productId &&
-          entry.apiType !== 'restful-api'
-        );
-      });
-    const onlyRest = (nodes: DocsSidebarNode[]): DocsSidebarNode[] =>
-      nodes.flatMap<DocsSidebarNode>((node) => {
-        if (node.type === 'section') {
-          const children = onlyRest(node.children);
-          return children.length ? [{ ...node, children }] : [];
-        }
-        return physicalCatalog(canonicalPath(node.url))?.href ===
-          selected.navigationCatalog?.href ||
-          canonicalPath(node.url) === payload.activePath
-          ? [node]
-          : [];
-      });
-    if (hasSdkPages(sidebar)) sidebar = onlyRest(sidebar);
   } else if (shared) {
     const self = selected.navigationCatalog?.href === payload.activePath;
     const source =

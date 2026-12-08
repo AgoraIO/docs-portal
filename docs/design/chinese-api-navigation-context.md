@@ -41,7 +41,7 @@ Menu request/reset identity includes both the real article source and navigation
 
 ## Direct entrances
 
-- A standalone REST entrance displays RESTful API and removes incidental SDK/solution identity from navigation. Its actual REST title/classification remains intact. If an inherited sidebar contains SDK-only links, the standalone view retains the relevant REST entries rather than borrowing an arbitrary SDK.
+- A standalone REST entrance displays RESTful API and removes incidental SDK/solution identity from navigation. Its actual REST title/classification remains intact. Preserve the complete maintained sidebar, including any SDK references, in its original order and hierarchy. Changing navigation identity must not filter article directory entries.
 - A product-level common document such as RTC server SDK errors displays the product, a neutral “各平台通用” selector and the product's ordinary-document return. No language or SDK version is guessed. The menu still contains the product's available catalogs and their independent SDK versions.
 - A page with no original sidebar header stays without a header. The adapter returns it unchanged.
 
@@ -54,6 +54,7 @@ Menu request/reset identity includes both the real article source and navigation
 | Android/iOS PaaS sidebar → service API | The corresponding PaaS solution/platform remain selected |
 | Explicit platform/solution selection | Label, icon, checked row, breadcrumb and target navigation agree |
 | Direct standalone REST entrance | RESTful API identity, without an arbitrary SDK solution |
+| Direct/shared REST entrance with a mixed SDK/service sidebar | Keep every original directory entry; no SDK filtering |
 | Direct RTC server SDK error reference | Neutral product view with platform selection and ordinary-document return |
 | Java SDK → common errors → Python | Same error document with Python navigation; no borrowed Go identity |
 | Refresh, copied URL, browser Back | Same solution/platform and document restored |
@@ -80,6 +81,14 @@ Local evidence is stored under ignored `.agent/artifacts/api-sidebar-design/unif
 
 The final full-suite checkpoint before the last Chinese OpenAPI link bridge and all-product test is 7,855 passed / 19 failed / 24 skipped. Those 19 identities exactly match the previously published document-family checkpoint. The intermediate new navigation-inventory assertion failure has been corrected to assert the unified model and passes. Follow-up focused/quality results are recorded in the PR.
 
-The final focused run passes 976 tests across 48 files. The API quality regression entry point passes 1,348 tests with six existing English OpenAPI failures; it is not green. The Chinese source gate reports zero new defects, zero known duplicate headings and zero obsolete allowances.
+The unified-context focused checkpoint passes 976 tests across 48 files. The API quality regression entry point passes 1,348 tests with six existing English OpenAPI failures; it is not green. The Chinese source gate reports zero new defects, zero known duplicate headings and zero obsolete allowances.
 
 Type checking passes. Lint retains 82 existing warnings and 11 informational diagnostics. Shared-file comparison with the available companion checkout fails because it lacks or differs from the current shared infrastructure; it has not been silently synchronized. Fresh sealed production builds, both regional `all` browser matrices, independent human reading, real-touch and second-browser acceptance remain release follow-ups. This implementation evidence is not release acceptance.
+
+## Sidebar preservation correction (2026-12-08)
+
+A real click audit of 24 product navigation links, 84 internal catalog entrances and 538 directed platform choices found one directory regression in the preceding implementation: Online KTV's standalone service reference dropped three SDK links. Direct entry and six SDK-to-REST choices reproduced the same four-to-one directory reduction. Other tested directories matched the pre-context implementation at `bcb44a25d`.
+
+Remove the standalone-REST sidebar filter while retaining REST header identity, article classification and the original directory tree. Add regression assertions for nested mixed directories after serialization and the real four-entry KTV sidebar, covering both direct and explicit REST query entrances. All four new assertions fail before the correction.
+
+After the correction, 202 focused tests across seven files pass. Eight fresh browser cases pass: direct entrance, refresh and all six KTV SDK-to-REST selections. Each case compares the complete sidebar with the pre-context baseline and checks the actual REST body and platform identity. Types and lint pass with the existing diagnostics. The full-suite rerun was stopped after rendering/route timeouts and resource contention; it is incomplete, and the earlier full-suite checkpoint does not certify this follow-up. Raw evidence remains in ignored `.agent/artifacts/api-sidebar-design/rest-sidebar-fix-20261208/`.

@@ -194,6 +194,41 @@ describe('article classification is independent of solution/platform navigation'
       result.sidebarHeader.apiNavigation.navigationCatalog?.solutionId,
     ).toBeUndefined();
   });
+  it.each(['', select(common)])(
+    'preserves the complete mixed sidebar when selecting standalone REST (%s)',
+    async (search) => {
+      const f = fixture('online-ktv', common);
+      const sidebar = [
+        {
+          id: 'mixed-api',
+          type: 'section' as const,
+          title: 'SDK and service APIs',
+          children: [
+            ...f.payload.sidebar,
+            {
+              id: 'service-api',
+              type: 'page' as const,
+              title: 'Service API',
+              url: common,
+            },
+          ],
+        },
+      ];
+      const load = vi.fn();
+      const result = await applyApiReferenceContext(
+        JSON.parse(JSON.stringify({ ...f.payload, sidebar })),
+        search,
+        load,
+      );
+      expect(result.sidebar).toEqual(sidebar);
+      expect(result.sidebarHeader.apiNavigation).toMatchObject({
+        articleCatalog: { apiType: 'restful-api' },
+        navigationCatalog: { platformId: 'restful-api' },
+      });
+      expect(result.body).toEqual(f.payload.body);
+      expect(load).not.toHaveBeenCalled();
+    },
+  );
 });
 
 it('a maintained shared REST catalog applies to its endpoint descendants and keeps standalone REST navigation', async () => {
