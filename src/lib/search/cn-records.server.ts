@@ -399,7 +399,10 @@ export function extractPublishedCnSections(
     : routeMetadata.product
       ? [routeMetadata.product]
       : [];
-  const products = normalizeCnProductList(faqProducts);
+  const products = normalizeCnProductList([
+    ...faqProducts,
+    ...(page.searchProducts ?? []),
+  ]);
   const metadata = {
     pageTitle: page.title,
     locale: 'zh-CN',
@@ -709,6 +712,26 @@ export function extractPublishedCnSections(
       published.unshift(entry);
     }
     entry.searchAliases = page.searchAliases;
+  }
+  if (
+    published.length &&
+    page.navigationTitle &&
+    page.navigationTitle !== page.title
+  ) {
+    let entry = published.find((section) => section.url === route.url);
+    if (!entry) {
+      entry = {
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::page`,
+        url: route.url,
+        sectionTitle: page.title,
+        headingPath: [page.title],
+        content: page.title,
+      };
+      published.unshift(entry);
+    }
+    entry.navigationTitle = page.navigationTitle;
   }
   return published;
 }

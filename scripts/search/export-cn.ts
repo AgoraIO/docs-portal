@@ -5,6 +5,7 @@ import { load } from 'cheerio';
 import type { SearchEntry } from '../../src/lib/docs-search';
 import { getStaticDocsPayloadPath } from '../../src/lib/docs-static-manifest';
 import type { PublishedDocsRoute } from '../../src/lib/published-docs-routes';
+import { getPublishedCnSearchMetadata } from '../../src/lib/search/cn-published-metadata';
 import { exportPublishedCnRecords } from '../../src/lib/search/cn-records.server';
 import {
   toCnContentSearchUrl,
@@ -85,6 +86,7 @@ const records = await exportPublishedCnRecords({
           (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
         titlePlatforms: payload.titlePlatforms,
         searchAliases: payload.searchAliases,
+        ...getPublishedCnSearchMetadata(payload),
       };
     }),
   ),

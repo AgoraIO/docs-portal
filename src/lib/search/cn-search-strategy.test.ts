@@ -325,3 +325,29 @@ describe('CN guide heading relevance', () => {
     },
   );
 });
+
+it('protects literal type syntax only after platform-owned content has been selected', () => {
+  const base = {
+    id: 'code',
+    url: '/realtime-media/rtc/example/windows#cpp',
+    pageTitle: '示例',
+    sectionTitle: 'C++',
+    content: 'std::vector<NativeValue> items;',
+    headingPath: ['示例', 'C++'],
+    locale: 'zh-CN',
+    product: 'rtc',
+    platform: ['windows', 'cpp-all-platforms'],
+    isDefaultPlatform: true,
+    docType: 'docs' as const,
+    audience: ['developer' as const],
+    status: 'published' as const,
+    hidden: false,
+  };
+  const document = buildCnSearchDocument(base);
+  expect(document.content).toBe(base.content);
+  expect(document.literalText).toContain('vector NativeValue');
+  expect(document.literalText).not.toContain('SiblingManagedValue');
+  expect(
+    buildCnSearchDocument({ ...base, content: 'ordinary prose' }),
+  ).not.toHaveProperty('literalText');
+});

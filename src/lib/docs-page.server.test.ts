@@ -2017,7 +2017,10 @@ Web body
 
   it('adds title platform badges for zh-CN selected platform routes', async () => {
     const page = createZhPage();
-    Object.assign(page.data, { searchAliases: [' 另一个标题 ', ''] });
+    Object.assign(page.data, {
+      searchAliases: [' 另一个标题 ', ''],
+      searchProducts: ['console'],
+    });
 
     const docsPage = page as PageWithSource & {
       data: { getText: (kind: 'processed') => Promise<string> };
@@ -2057,6 +2060,7 @@ Web body
       titlePlatforms: ['web'],
       // Authored alternate titles reach the Chinese search export.
       searchAliases: ['另一个标题'],
+      searchProducts: ['console'],
     });
   });
 
@@ -2190,6 +2194,7 @@ Web body
 
     expect(unwrapPayload(payload)).not.toHaveProperty('titlePlatforms');
     expect(unwrapPayload(payload)).not.toHaveProperty('searchAliases');
+    expect(unwrapPayload(payload)).not.toHaveProperty('searchProducts');
   });
 
   it('resolves platform alias URL segments to their canonical platform tabs', async () => {

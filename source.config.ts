@@ -55,6 +55,8 @@ const rawDocSchema = z.object({
   titlePlatforms: z.array(z.string()).optional(),
   // Other titles customers search for this page. Read by Chinese search only.
   searchAliases: z.array(z.string()).optional(),
+  // Additional product applicability; route ownership remains unchanged.
+  searchProducts: z.array(z.string()).optional(),
   defaultPlatform: z.string().optional(),
   _openapi: z.looseObject({}).optional(),
   _migration: z

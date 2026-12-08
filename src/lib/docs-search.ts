@@ -9,6 +9,8 @@ export type SearchEntry = {
   titlePlatforms?: string[];
   /** Authored alternate page titles. Only the Chinese search export reads them. */
   searchAliases?: string[];
+  searchProducts?: string[];
+  navigationTitle?: string;
   product?: string;
   tab?: string;
   title: string;

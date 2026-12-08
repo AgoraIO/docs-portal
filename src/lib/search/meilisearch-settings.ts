@@ -72,6 +72,7 @@ export function buildPublishedCnSearchSettings() {
       'pageTitle',
       'headingPath',
       'content',
+      'literalText',
     ],
     sortableAttributes: [
       'apiMemberLength',

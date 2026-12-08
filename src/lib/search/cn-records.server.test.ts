@@ -1400,3 +1400,28 @@ it('indexes a visible SDK definition when the body contains only legacy anchors'
     }),
   );
 });
+
+it('keeps authored product applicability scoped to the page and preserves route ownership', () => {
+  const canonical = '/zh-CN/introduction/held-out';
+  const route = {
+    url: canonical,
+    canonicalPath: canonical,
+    markdownPath: `${canonical}.md`,
+  };
+  const scoped = extractPublishedCnSections(
+    route,
+    { url: canonical, title: '指南', searchProducts: ['console'] },
+    '# 指南\n\n简介。\n\n## 操作\n\n步骤。',
+  );
+  expect(
+    scoped.every(
+      (r) => r.product === 'introduction' && r.products?.includes('console'),
+    ),
+  ).toBe(true);
+  const unscoped = extractPublishedCnSections(
+    route,
+    { url: canonical, title: '指南' },
+    '# 指南\n\n简介。',
+  );
+  expect(unscoped[0].products).toEqual(['introduction']);
+});
