@@ -30,6 +30,7 @@ import { getPublishedDocsLocales } from '../site-region';
 import { getAlgoliaSearchPublication } from './algolia-search-source.server';
 import { getComponentSearchText } from './component-search-text';
 import { normalizeOverviewName } from './english-docs-ranking';
+import { readEnglishPublication } from './english-publication.server';
 import { faqItems } from './faq-data';
 
 // Search-ranking category. Glossary pages cross-reference every term so they
@@ -109,7 +110,7 @@ const STRUCTURE_CONTENT_TYPES = [
 async function getPublishedSearchInputs() {
   const [
     { pages, scopeNames },
-    { navigationByLocale, publishedUrls, englishScopes },
+    { navigationByLocale, publishedUrls, englishScopes, excludedRoots },
   ] = await Promise.all([
     getContentDocsPages(),
     getAlgoliaSearchPublication(INDEXED_LOCALES),
@@ -124,39 +125,59 @@ async function getPublishedSearchInputs() {
       page.overviewRoot && homeRoots.has(page.overviewRoot),
     );
   }
-  return { pages, navigationByLocale, publishedUrls, productForUrl };
+  return {
+    pages,
+    navigationByLocale,
+    publishedUrls,
+    productForUrl,
+    excludedRoots,
+  };
 }
 
 export async function getAlgoliaDocsRecords(): Promise<AlgoliaDocsRecord[]> {
-  const { pages, navigationByLocale, publishedUrls, productForUrl } =
-    await getPublishedSearchInputs();
+  const {
+    pages,
+    navigationByLocale,
+    publishedUrls,
+    productForUrl,
+    excludedRoots,
+  } = await getPublishedSearchInputs();
+  const { pages: publication } = await readEnglishPublication(excludedRoots);
   const [docsRecords, openApiRecords] = await Promise.all([
     buildAlgoliaContentDocsRecords(
       pages,
       navigationByLocale,
       publishedUrls,
       productForUrl,
+      publication,
     ),
-    getOpenApiRecords(navigationByLocale, productForUrl),
+    getOpenApiRecords(navigationByLocale, productForUrl, publication),
   ]);
 
   return [...docsRecords, ...openApiRecords];
 }
 
 export async function getPublishedEnglishOpenApiRecords() {
-  const { navigationByLocale, productForUrl } =
+  const { navigationByLocale, productForUrl, excludedRoots } =
     await getPublishedSearchInputs();
-  return getOpenApiRecords(navigationByLocale, productForUrl);
+  const { pages } = await readEnglishPublication(excludedRoots);
+  return getOpenApiRecords(navigationByLocale, productForUrl, pages);
 }
 
 export async function getAlgoliaContentDocsRecords() {
-  const { pages, navigationByLocale, publishedUrls, productForUrl } =
-    await getPublishedSearchInputs();
+  const {
+    pages,
+    navigationByLocale,
+    publishedUrls,
+    productForUrl,
+    excludedRoots,
+  } = await getPublishedSearchInputs();
   return buildAlgoliaContentDocsRecords(
     pages,
     navigationByLocale,
     publishedUrls,
     productForUrl,
+    (await readEnglishPublication(excludedRoots)).pages,
   );
 }
 
@@ -204,6 +225,7 @@ export function buildAlgoliaContentDocsRecords(
   navigationByLocale: ReadonlyMap<string, ReadonlyMap<string, string[]>>,
   publishedUrls: ReadonlySet<string> = new Set(),
   productForUrl?: (url: string) => string | undefined,
+  publication?: ReadonlyMap<string, string>,
 ) {
   const landingPages = new Set(
     pages.filter((p) => p.overviewNames?.length).map((p) => p.url),
@@ -227,7 +249,12 @@ export function buildAlgoliaContentDocsRecords(
       navigationByLocale.get(route.locale)?.get(page.url) ??
       getHiddenSearchablePageBreadcrumbs(page.url, route);
 
-    if (!breadcrumbs && !publishedUrls.has(page.url)) return [];
+    if (
+      !breadcrumbs &&
+      !publishedUrls.has(page.url) &&
+      !publication?.has(page.url)
+    )
+      return [];
 
     const title = page.title ?? route.slugSegments.at(-1) ?? page.url;
     const { contents, headings, sectionPlatforms, errorCodes } =
@@ -263,7 +290,9 @@ export function buildAlgoliaContentDocsRecords(
             }
           : undefined,
       });
-    if (!breadcrumbs) return [];
+    if (publication && route.locale === 'en') {
+      if (!publication.has(page.url)) return [];
+    } else if (!breadcrumbs) return [];
     const metadata = getSearchEntryMetadata(page.url, page.content);
 
     if (contents.length === 0 && page.description) {
@@ -283,7 +312,7 @@ export function buildAlgoliaContentDocsRecords(
               productHome: page.productHome,
             }
           : {}),
-        breadcrumbs,
+        breadcrumbs: breadcrumbs ?? [],
         description: page.description,
         extra_data: {
           category: classifySearchCategory(page.url),
@@ -837,6 +866,7 @@ function parseFrontmatter(raw: string) {
 async function getOpenApiRecords(
   navigationByLocale: ReadonlyMap<string, ReadonlyMap<string, string[]>>,
   productForUrl: (url: string) => string | undefined,
+  publication: ReadonlyMap<string, string>,
 ) {
   const lanePages = await Promise.all(
     getOpenApiLanes().flatMap((lane) =>
@@ -863,6 +893,7 @@ async function getOpenApiRecords(
 
       const title = lane.operations[operationId].title[locale];
       const url = getOpenApiEndpointUrl(lane, locale, operationId);
+      if (!publication.has(url)) return [];
       const product = productForUrl(url);
       if (!product)
         throw new Error(

@@ -430,3 +430,25 @@ it('qualifies canonical titles with only the names of their published product', 
     'optical sensing Quickstart',
   );
 });
+
+it('appends published operation identifiers to the same labels used by every canonical page', () => {
+  const operation = {
+    method: 'post',
+    path: '/v3/jobs/{key}',
+    operationId: 'launchJob',
+  };
+  const page = buildAlgoliaContentDocsRecords(
+    [{ url: '/en/tools/launch', title: 'Launch a job', content: 'Details.' }],
+    new Map([['en', new Map([['/en/tools/launch', ['Tools']]])]]),
+  )[0];
+  const unchanged = englishIndexObjects(page);
+  const result = englishIndexObjects({ ...page, operation });
+  expect(result.filter((r) => !r.page_title)).toEqual(
+    unchanged.filter((r) => !r.page_title),
+  );
+  expect(result.find((r) => r.page_title)?.page_labels).toEqual([
+    ...unchanged.find((r) => r.page_title)!.page_labels!,
+    'POST /v3/jobs/{key}',
+    'launchJob',
+  ]);
+});

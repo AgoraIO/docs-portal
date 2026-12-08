@@ -92,6 +92,10 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
       labels.add(englishWords.tokenize(qualified).join(' '));
     }
   }
+  if (page.operation) {
+    labels.add(page.operation.method.toUpperCase() + ' ' + page.operation.path);
+    labels.add(page.operation.operationId);
+  }
   const summary = () => ({
     ...create(pageSummary || page.title),
     page_title: page.title,

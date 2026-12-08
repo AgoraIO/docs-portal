@@ -1,6 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { algoliasearch } from 'algoliasearch';
 import { getAlgoliaDocsRecords } from '../../src/lib/search/algolia-records.server';
+import {
+  getEnglishSearchSourceCoverage,
+  requireEnglishSearchCoverage,
+} from '../../src/lib/search/algolia-search-source.server';
+import { buildEnglishSearchSite } from '../../src/lib/search/english-publication.server';
 import { englishIndexObjects } from './english-index-objects';
 
 type IndexRecord = Record<string, unknown> & { objectID: string };
@@ -96,8 +101,17 @@ if (import.meta.main) {
   const key = process.env.VITE_ALGOLIA_SEARCH_API_KEY;
   if (!appId || !key)
     throw new Error('Missing English search read credentials');
+  await buildEnglishSearchSite();
   const client = algoliasearch(appId, key);
   const expected = (await getAlgoliaDocsRecords()).flatMap(englishIndexObjects);
+  const coverage = await getEnglishSearchSourceCoverage(
+    new Set(
+      expected
+        .filter((record) => record.page_title)
+        .map((record) => record.url),
+    ),
+  );
+  requireEnglishSearchCoverage(coverage);
   const count = await verifyHostedEnglishIndex(client, indexName, expected);
   console.log(`All ${count} English records match the published source.`);
 }

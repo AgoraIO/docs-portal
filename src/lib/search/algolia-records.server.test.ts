@@ -6,6 +6,7 @@ import {
   extractDocSearchContent,
   toPlainText,
 } from './algolia-records.server';
+import { canonicalEnglishPages } from './english-publication.server';
 
 describe('buildAlgoliaContentDocsRecords', () => {
   it('indexes only page-tree-visible docs with real breadcrumbs', async () => {
@@ -364,4 +365,72 @@ it('indexes visible English card labels without indexing their links or fenced e
   expect(
     contents.some(({ content }) => content.includes('/internal-slug')),
   ).toBe(false);
+});
+
+it('uses published canonical destinations for both listed and unlisted English pages', () => {
+  const urls = [
+    '/en/product/hidden',
+    '/en/product/old',
+    '/en/product/hidden/ios',
+    '/en/product/private',
+  ];
+  const publication = canonicalEnglishPages(
+    [urls[0], urls[2]].map((url) => ({
+      url,
+      canonicalUrl: 'https://docs.agora.io' + urls[0],
+      title: 'Guide',
+    })),
+  );
+  const records = buildAlgoliaContentDocsRecords(
+    urls.map((url) => ({ url, title: 'Guide', content: 'Published text.' })),
+    new Map([['en', new Map([[urls[1], ['Former guide']]])]]),
+    new Set(urls),
+    undefined,
+    publication.pages,
+  );
+  expect(records.map((page) => page.url)).toEqual([urls[0]]);
+  expect(records[0].breadcrumbs).toEqual([]);
+  expect(() => canonicalEnglishPages([])).toThrow('no canonical English pages');
+});
+
+it('honors explicit subtree exclusions, preview enrollment and the public FAQ catalog', () => {
+  const root = '/en/guide/labs';
+  const edition = {
+    id: 'preview',
+    label: 'Preview',
+    status: 'preview' as const,
+    restrictToMappedPages: true,
+    rootUrl: root,
+    pages: { overview: '', setup: 'setup' },
+  };
+  const entries = [
+    '/en/guide',
+    root + '/setup',
+    root + '/draft',
+    '/en/guide/select-edition',
+    '/en/guide/old/page',
+    '/en/guide/older',
+    '/en/api-reference/faq/quality/private_note',
+  ].map((url) => ({
+    url,
+    title: 'Guide',
+    canonicalUrl: 'https://docs.agora.io' + url,
+  }));
+  const scope = {
+    id: 'guide',
+    label: 'Guide',
+    entryUrl: '/en/guide/select-edition',
+    defaultVersion: 'preview',
+    versions: [edition],
+  };
+  expect([
+    ...canonicalEnglishPages(entries, new Set(['/en/guide/old']), [
+      scope,
+    ]).pages.keys(),
+  ]).toEqual(['/en/guide', root + '/setup', '/en/guide/older']);
+  expect(() =>
+    canonicalEnglishPages([
+      { ...entries[0], canonicalUrl: 'https://unrelated.example/en/guide' },
+    ]),
+  ).toThrow('origin');
 });

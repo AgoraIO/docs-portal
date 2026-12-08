@@ -1,6 +1,38 @@
 # English MCP search verification, December 8, 2026
 
-## Published identities and full-title comparison
+## Release candidate after the publication coverage fix
+
+The English website passes all 341 checks on the managed candidate. The public MCP still reads the production index. Its 368 requests completed without transport errors. The public tool list has no document-search tool for the candidate index. We replayed identical original queries directly on that managed index to measure the candidate separately.
+
+| Check | Public English MCP | Managed candidate index |
+| --- | ---: | ---: |
+| Exact REST definition at the required rank | 234/260 | 238/260 |
+| Earlier scored questions | 33/104 | 50/104 |
+| Previously reported incident requirements | 0/9 | 9/9 |
+| New natural-language questions with an accepted answer in the top three | 0/16 | 0/16 |
+| Unrelated questions returning no results | 5/6 | 6/6 |
+
+The incident, natural-language and unrelated sets are subsets of the 104 scored questions. Four additional questions are observations. The website checks contain 81 regressions and 260 catalog-generated exact lookups. The native MCP and the website run different retrieval code.
+
+### What changed in the publication
+
+The previous export admitted a guide only when it had breadcrumbs or a published FAQ entry. This left some current Console guides without a searchable destination. The static global site has 1,111 canonical English pages. Publication metadata explicitly excludes 49 from navigation search. Another 22 belong to unlisted preview content. Three URLs redirect browsers to a selected edition. The current release therefore expects 1,037 destination pages. “Members & Roles” and “Usage Analytics” now each have their own summary. All 1,037 have a summary and the export has no unexpected page. The previous export had 933 summaries. The release now records the exclusions and fails on missing or unexpected pages before any remote write.
+
+On the isolated managed index, all 47,719 release objects matched every exported field. The index also had 3,286 previously used test IDs containing only an ID and a tag. Each was verified individually. All candidate queries in this section ran without a tag filter. The formal release workflow builds a fresh temporary index and requires an exact total count.
+
+The standalone audit and release publisher rebuild in an isolated directory. The website REST lookup and the index use the same publication filter. The offline English workflow also compares exported summaries with the built site.
+
+Only the page summary gains the operation ID and the complete HTTP method and path from OpenAPI. These use the existing searchable labels alongside guide titles. All 22 remaining exact misses returned the expected definition within the first 20 hits, below its required rank. An edition selector formerly displaced the quickstart for “voice agent”. Excluding selectors from the eligible population restored the quickstart to the first three website results.
+
+### Remaining release blockers
+
+The two native indexes were compared on the same 745 distinct published guide and FAQ titles. Production returned an accepted first destination for 619. The candidate returned one for 712. The candidate gained 109 and lost 16 previously correct titles. The title gate checks each loss individually. The 16 queries are listed in the earlier paired comparison below.
+
+On the candidate, 14 of the 16 natural-language questions returned no hits and two returned other destinations. On the public MCP all 16 returned no hits. Passing the unaltered question plus additional high-information search terms through the real MCP improved this to 1/16, with 5/6 unrelated queries correctly rejected. Making selected words optional on the candidate improved natural-language retrieval to 2/16, but reduced incident acceptance to 8/9 and unrelated rejection to 5/6. Neither experiment meets the release contract.
+
+The remaining checks require exact-definition precedence and retrieval of relevant passages for full questions, while retaining an empty result for unrelated requests. The public document tool searches its configured production index. Website-side exact lookup cannot change that tool’s ordering. Validate a supported server-side retrieval change on an English candidate before routing public traffic to it. The draft remains blocked on these measurements.
+
+## Earlier candidate with navigation-based coverage
 
 The English website resolves a complete current OpenAPI title, operation ID, or HTTP method and path from its published catalog. Only a complete match qualifies. Product and platform filters apply before results appear. For a shared identity, all applicable definitions precede other results.
 

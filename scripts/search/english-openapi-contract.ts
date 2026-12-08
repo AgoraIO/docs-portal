@@ -182,10 +182,17 @@ export async function loadEnglishOpenApiContractCases() {
   const { getPublishedEnglishOpenApiRecords } = await import(
     '../../src/lib/search/algolia-records.server'
   );
-  const [definitions, records] = await Promise.all([
+  const { getEnglishSearchPublication } = await import(
+    '../../src/lib/search/algolia-search-source.server'
+  );
+  const [registered, records, publication] = await Promise.all([
     loadEnglishOpenApiCatalog().then(englishOpenApiDefinitions),
     getPublishedEnglishOpenApiRecords(),
+    getEnglishSearchPublication(),
   ]);
+  const definitions = registered.filter(({ url }) =>
+    publication.pages.has(new URL(url).pathname),
+  );
   const products = new Map(
     records
       .filter(({ extra_data }) => extra_data?.locale === 'en')

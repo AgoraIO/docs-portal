@@ -9,6 +9,11 @@ on:
       - 'src/lib/docs-tree*'
       - 'src/lib/docs-routing*'
       - 'src/lib/docs-meta-schema*'
+      - 'src/lib/doc-versions.ts'
+      - 'src/lib/convoai-doc-versions.ts'
+      - 'src/generated/convoai-doc-pages.ts'
+      - 'src/lib/static-seo*'
+      - 'scripts/generate-static-docs-payload*.mjs'
       - 'src/lib/shared.ts'
       - 'src/lib/site-region.ts'
       - 'src/lib/*redirect*.ts'
@@ -63,6 +68,11 @@ jobs:
         with:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile
+      - name: Build the English publication catalog from this revision
+        env:
+          VITE_DOCS_REGION: global
+        run: bun run docs:static-payload
+
       - name: Check the candidate export, ranking and regression checks
         run: >-
           bunx vitest run src/lib/search/algolia-*.test.ts

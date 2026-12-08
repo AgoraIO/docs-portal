@@ -54,26 +54,15 @@ import {
 import { createStaticSeoManifest } from '../src/lib/static-seo.ts';
 
 const repoRoot = process.cwd();
-const outputRoot = path.join(repoRoot, 'public', '__static', 'docs');
-const searchOutputRoot = path.join(
-  repoRoot,
+const markdownOutputRoot = path.join(
+  process.env.ENGLISH_SEARCH_BUILD_DIR || repoRoot,
   'public',
-  '__static',
-  'docs-search',
 );
-const seoManifestPath = path.join(
-  repoRoot,
-  'public',
-  '__static',
-  'docs-seo.json',
-);
-const routesManifestPath = path.join(
-  repoRoot,
-  'public',
-  '__static',
-  'docs-routes.json',
-);
-const markdownOutputRoot = path.join(repoRoot, 'public');
+const staticRoot = path.join(markdownOutputRoot, '__static');
+const outputRoot = path.join(staticRoot, 'docs');
+const searchOutputRoot = path.join(staticRoot, 'docs-search');
+const seoManifestPath = path.join(staticRoot, 'docs-seo.json');
+const routesManifestPath = path.join(staticRoot, 'docs-routes.json');
 
 export async function generateStaticDocsPayload() {
   await fs.rm(outputRoot, {

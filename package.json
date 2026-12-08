@@ -21,7 +21,7 @@
     "convoai:mapping:check": "node scripts/generate-convoai-doc-pages.mjs --check",
     "openapi:sync": "node scripts/sync-openapi-assets.mjs",
     "assets:upload": "node scripts/upload-doc-assets.mjs",
-    "search:sync": "bun run search:openapi-lookup && bun scripts/sync-algolia-search.mjs",
+    "search:sync": "bun scripts/sync-algolia-search.mjs",
     "search:replay": "bun run search:openapi-lookup && bun scripts/replay-algolia-search.ts",
     "search:openapi-lookup": "bun scripts/search/generate-english-openapi-lookup.ts",
     "docs:links": "node scripts/audit-doc-links.mjs",

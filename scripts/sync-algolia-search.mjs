@@ -2,13 +2,18 @@ import { writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { algoliasearch } from 'algoliasearch';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
-import { getEnglishSearchSourceCoverage } from '../src/lib/search/algolia-search-source.server.ts';
+import { buildEnglishSearchSite } from '../src/lib/search/english-publication.server.ts';
+import {
+  getEnglishSearchSourceCoverage,
+  requireEnglishSearchCoverage,
+} from '../src/lib/search/algolia-search-source.server.ts';
 import { shouldSyncAlgoliaSearch } from '../src/lib/search/search-provider.ts';
 import { DOCS_REGION } from '../src/lib/site-region.ts';
 import { replayEnglishSearch } from './replay-algolia-search.ts';
 import { writeReplayReport } from './replay-algolia-search-report.ts';
 import { verifyHostedEnglishIndex } from './search/check-english-index.ts';
 import { compareEnglishGuideTitles } from './search/english-guide-title-replay.ts';
+import { writeEnglishOpenApiLookup } from './search/generate-english-openapi-lookup.ts';
 import { englishIndexObjects } from './search/english-index-objects.ts';
 import { verifyEnglishMcpIndex } from './search/english-mcp-index.mjs';
 
@@ -191,8 +196,24 @@ export async function syncEnglishSearch() {
     if (indexName === sdkIndex)
       throw new Error('Docs and SDK indexes must be different.');
     const readClient = algoliasearch(appId, searchApiKey);
+    // Build the manifest at this revision before comparing or writing release records.
+    await buildEnglishSearchSite();
     const pages = await getAlgoliaDocsRecords();
     const objects = pages.flatMap(englishIndexObjects);
+    const coverage = await getEnglishSearchSourceCoverage(
+      new Set(
+        objects
+          .filter((record) => record.page_title)
+          .map((record) => record.url),
+      ),
+    );
+    if (process.env.ALGOLIA_TITLE_REPLAY_REPORT)
+      await writeFile(
+        process.env.ALGOLIA_TITLE_REPLAY_REPORT,
+        JSON.stringify({ coverage }, null, 2),
+      );
+    requireEnglishSearchCoverage(coverage);
+    await writeEnglishOpenApiLookup();
     await publishEnglishIndex({
       client: algoliasearch(appId, adminApiKey),
       indexName,
@@ -213,9 +234,6 @@ export async function syncEnglishSearch() {
             pages,
           );
           if (process.env.ALGOLIA_TITLE_REPLAY_REPORT) {
-            const coverage = await getEnglishSearchSourceCoverage(
-              new Set(pages.map((page) => page.url)),
-            );
             await writeFile(
               process.env.ALGOLIA_TITLE_REPLAY_REPORT,
               JSON.stringify({ ...titles, coverage }, null, 2),

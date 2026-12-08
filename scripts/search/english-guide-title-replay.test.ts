@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { compareEnglishGuideTitles } from './english-guide-title-replay';
-import { getEnglishSearchSourceCoverage } from '../../src/lib/search/algolia-search-source.server';
 import type { AlgoliaDocsRecord } from '../../src/lib/search/algolia-records.server';
+import { getEnglishSearchSourceCoverage } from '../../src/lib/search/algolia-search-source.server';
+import { compareEnglishGuideTitles } from './english-guide-title-replay';
 
 it('rejects a lost published title even when another title gains first place', async () => {
   const page = (title: string, url: string) =>
@@ -64,16 +64,19 @@ it('rejects a lost published title even when another title gains first place', a
 });
 
 it('keeps a source page visible in coverage when the exporter omits its record', async () => {
-  const inventory = await getEnglishSearchSourceCoverage(new Set());
-  const omitted = inventory.missing.find((page) => page.source === 'docs');
-  if (!omitted)
-    throw new Error('The published English source has no guide page.');
-  const included = new Set(inventory.missing.map((page) => page.url));
-  included.delete(omitted.url);
-  included.add('/retired-test-destination');
-  const coverage = await getEnglishSearchSourceCoverage(included);
-  expect(coverage.missing).toEqual([omitted]);
+  const pages = new Map([
+    ['/en/guide/a', 'First guide'],
+    ['/en/guide/b', 'Second guide'],
+  ]);
+  const coverage = await getEnglishSearchSourceCoverage(
+    new Set(['/en/guide/a', '/retired-test-destination']),
+    pages,
+  );
+  expect(coverage.missing).toEqual([
+    { url: '/en/guide/b', title: 'Second guide' },
+  ]);
   expect(coverage.extra).toEqual(['/retired-test-destination']);
-  expect(coverage.matchedPages + 1).toBe(coverage.sourcePages);
-  expect(coverage.exportedPages).toBe(included.size);
+  expect(coverage.matchedPages).toBe(1);
+  expect(coverage.sourcePages).toBe(2);
+  expect(coverage.exportedPages).toBe(2);
 });

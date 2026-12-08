@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     deleteIndex: vi.fn(),
   },
   readClient: { read: true },
+  coverage: vi.fn(),
   audit: vi.fn(),
   titles: vi.fn(),
   mcp: vi.fn(),
@@ -22,12 +23,24 @@ vi.mock('algoliasearch', () => ({
   algoliasearch: (_app: string, key: string) =>
     key === 'write' ? mocks.writer : mocks.readClient,
 }));
+vi.mock('../src/lib/search/english-publication.server.ts', () => ({
+  buildEnglishSearchSite: vi.fn(),
+}));
+vi.mock('./search/generate-english-openapi-lookup.ts', () => ({
+  writeEnglishOpenApiLookup: vi.fn(),
+}));
 vi.mock('./search/english-index-objects.ts', () => ({
   englishIndexObjects: mocks.objects,
 }));
-vi.mock('../src/lib/search/algolia-search-source.server.ts', () => ({
-  getEnglishSearchSourceCoverage: vi.fn(),
-}));
+vi.mock(
+  '../src/lib/search/algolia-search-source.server.ts',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../src/lib/search/algolia-search-source.server')
+    >()),
+    getEnglishSearchSourceCoverage: mocks.coverage,
+  }),
+);
 vi.mock('../src/lib/search/algolia-records.server.ts', () => ({
   getAlgoliaDocsRecords: async () => [{ title: 'Page' }],
 }));
@@ -46,10 +59,13 @@ vi.mock('./replay-algolia-search.ts', () => ({
 vi.mock('./replay-algolia-search-report.ts', () => ({
   writeReplayReport: mocks.report,
 }));
-vi.mock('../src/lib/site-region.ts', () => ({ DOCS_REGION: 'global' }));
+vi.mock('../src/lib/site-region.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/lib/site-region')>()),
+  DOCS_REGION: 'global',
+}));
 
 const live = 'test-docs';
-const records = [{ objectID: 'one' }];
+const records = [{ objectID: 'one', page_title: 'Page', url: '/en/test/page' }];
 const candidateName = /^test-docs_tmp_[a-f\d-]{36}$/;
 const { writer } = mocks;
 
@@ -63,6 +79,7 @@ beforeEach(() => {
   vi.stubEnv('ALGOLIA_INDEX_NAME', live);
   vi.stubEnv('ALGOLIA_SYNC_DISABLED', 'false');
   mocks.objects.mockReturnValue(records);
+  mocks.coverage.mockResolvedValue({ sourcePages: 1, missing: [], extra: [] });
   writer.getSettings.mockResolvedValue({
     mode: 'keywordSearch',
     enableReRanking: true,
@@ -247,3 +264,22 @@ it('keeps the live index when the native MCP candidate loses an incident query',
     indexName: expect.stringMatching(candidateName),
   });
 });
+
+it.each([
+  { sourcePages: 0, missing: [], extra: [] },
+  { sourcePages: 2, missing: [{ url: '/en/another' }], extra: [] },
+  { sourcePages: 1, missing: [], extra: ['/en/redirect'] },
+])(
+  'checks the canonical English publication before writing an index',
+  async (coverage) => {
+    mocks.objects.mockReturnValue([
+      ...records,
+      { objectID: 'two', url: '/en/test/page/android', section: 'Setup' },
+    ]);
+    mocks.coverage.mockResolvedValue(coverage);
+    await expect(syncEnglishSearch()).rejects.toThrow('publication mismatch');
+    expect(mocks.coverage).toHaveBeenCalledWith(new Set(['/en/test/page']));
+    expect(writer.getSettings).not.toHaveBeenCalled();
+    expect(writer.saveObjects).not.toHaveBeenCalled();
+  },
+);

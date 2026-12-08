@@ -27,7 +27,7 @@ export async function getEnglishOpenApiLookupDefinitions(): Promise<
 
 const output = 'src/lib/search/generated/english-openapi-lookup.json';
 if (import.meta.main && DOCS_REGION === 'cn') await rm(output, { force: true });
-if (import.meta.main && DOCS_REGION === 'global') {
+export async function writeEnglishOpenApiLookup() {
   const catalog = await getEnglishOpenApiLookupDefinitions();
   if (!catalog.length)
     throw new Error('The published English OpenAPI catalog is empty.');
@@ -37,3 +37,6 @@ if (import.meta.main && DOCS_REGION === 'global') {
     `Generated ${catalog.length} published English OpenAPI definitions.`,
   );
 }
+
+if (import.meta.main && DOCS_REGION === 'global')
+  await writeEnglishOpenApiLookup();
