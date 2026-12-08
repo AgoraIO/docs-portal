@@ -89,8 +89,6 @@ New Chat projects use the Free plan. To subscribe to a paid plan:
 
 The subscription takes effect immediately. To compare plans, see [Pricing plan details](./pricing-plan-details).
 
-<!-- TODO(chat-console): Confirm the payment step after Change plan and where to view subscription details in the new console. -->
-
 ### Unsubscribe from a plan
 
 By default, your subscription to a Chat pricing plan renews automatically. To unsubscribe from a paid plan, downgrade to the Free plan. For details, see [Unsubscribe from Chat](/en/realtime-media/im/reference/console/manage-chat#unsubscribe-from-chat).

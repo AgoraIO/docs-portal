@@ -21,7 +21,7 @@ The **Overview** page summarizes your project's activity:
 - **Device OS**: The operating systems of devices logged in on the day of viewing, updated every minute.
 - **Message volume**: The message volume for one-to-one chats, group chats, and chat rooms today, yesterday, or the day before yesterday, updated every 10 minutes.
 
-![Chat Console Monitor Overview page](/temp/chat-console/chat-monitor-overview.png)
+![Chat Console Monitor Overview page](https://assets-docs.agora.io/images/im/chat-console/chat-monitor-overview.png)
 
 ## Hot Data
 

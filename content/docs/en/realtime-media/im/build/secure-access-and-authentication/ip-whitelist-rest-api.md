@@ -34,5 +34,3 @@ To remove an IP address:
 1. Open the **Security Setting** page, as described in [Add an IP address to the IP allowlist](#add-an-ip-address-to-the-ip-allowlist).
 
 1. Delete the IP address from the allowlist.
-
-<!-- TODO(chat-console): The test project had no allowlist entries. Confirm the delete control on the Security Setting page and name it in the step. -->

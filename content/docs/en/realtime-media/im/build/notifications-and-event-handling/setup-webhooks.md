@@ -78,8 +78,6 @@ Rules take effect immediately. You can add up to four pre-delivery and post-deli
 
 To receive callbacks for other events, see [Callbacks and events](/en/realtime-media/im/build/notifications-and-event-handling/callbacks-events).
 
-<!-- TODO(chat-console): After paid-plan access, confirm the setting names and add console steps for the Callback page. -->
-
 ## Pre-delivery callbacks
 
 The following figure shows how the pre-delivery callbacks work.

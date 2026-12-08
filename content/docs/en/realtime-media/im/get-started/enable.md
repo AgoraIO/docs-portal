@@ -24,7 +24,7 @@ To enable Chat for your project:
 
 1. Select the **Data Center** closest to where most of your end users are located, then click **Enable Chat**.
 
-   ![Select a data center and enable Chat](/temp/chat-console/chat-data-center.png)
+   ![Select a data center and enable Chat](https://assets-docs.agora.io/images/im/chat-console/chat-data-center.png)
 
    :::caution
    You can't change the data center after you enable Chat.
@@ -32,7 +32,7 @@ To enable Chat for your project:
 
 When Chat is enabled, the **Chat** card shows your plan and data center, and an **Open Chat Console** button. New Chat projects use the Free plan. To turn on Chat features or change your plan, see [Manage Chat in Agora Console](/en/realtime-media/im/reference/console/manage-chat).
 
-![Chat card after Chat is enabled](/temp/chat-console/chat-card-enabled.png)
+![Chat card after Chat is enabled](https://assets-docs.agora.io/images/im/chat-console/chat-card-enabled.png)
 
 ## Get your Chat connection details
 
@@ -56,9 +56,7 @@ To get these details:
    - **WebSocket Address** and **REST API**: Shown in the **API Request URL** section.
    - **AppKey**, **OrgName**, and **AppName** (legacy apps only): Click **Expand details** next to **Legacy Integration Details**.
 
-   ![Chat Basic Information panel](/temp/chat-console/chat-basic-information.png)
-
-<!-- TODO(chat-console): Confirm that the settings icon on the Chat card opens the Chat Basic Information panel. -->
+   ![Chat Basic Information panel](https://assets-docs.agora.io/images/im/chat-console/chat-basic-information.png)
 
 ## Manage users and generate tokens
 
@@ -74,9 +72,7 @@ To register a user:
 
 1. Enter a **User ID** and click **Save**. For supported characters, see [User registration](/en/api-reference/api-ref/im/user-system-registration).
 
-   ![Chat Console User Management page](/temp/chat-console/chat-user-management.png)
-
-<!-- TODO(chat-console): Document the UID auto-creation toggle on User Management once its behavior is confirmed. -->
+   ![Chat Console User Management page](https://assets-docs.agora.io/images/im/chat-console/chat-user-management.png)
 
 ### Generate an app token
 
