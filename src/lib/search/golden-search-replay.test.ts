@@ -399,3 +399,36 @@ it('ties the identity of an unscoped SDK result to its published binding and dec
   expect((await run('voice-sdk|stats|different|member')).failed).toBe(1);
   expect((await run('voice-sdk|stats|samplefield|member')).passed).toBe(1);
 });
+
+it('requires every canonical definition ahead of other results for a shared identity', async () => {
+  const definition = (url: string) => ({
+    url,
+    title: 'Shared operation',
+    recordKind: 'rest-api',
+  });
+  const expectedLeadingUrls = ['/en/a', '/en/b'];
+  const cases = [
+    {
+      query: 'GET /shared',
+      expectedKind: 'rest-api' as const,
+      expectedLeadingUrls,
+    },
+  ];
+  expect(
+    (
+      await replayGoldenSearchCases(cases, async () => [
+        definition('/en/b'),
+        definition('/en/a'),
+      ])
+    ).passed,
+  ).toBe(1);
+  expect(
+    (
+      await replayGoldenSearchCases(cases, async () => [
+        definition('/en/a'),
+        definition('/en/c'),
+        definition('/en/b'),
+      ])
+    ).failed,
+  ).toBe(1);
+});

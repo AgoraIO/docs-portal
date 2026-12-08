@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { rename, writeFile } from 'node:fs/promises';
-import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { algoliasearch } from 'algoliasearch';
@@ -21,8 +23,23 @@ const { values } = parseArgs({
     smoke: { type: 'boolean' },
   },
 });
-const cases = englishMcpQuestions;
-const checks = values.smoke ? cases.filter((row) => row.blocker) : cases;
+// The exact-lookup cases come from TypeScript application sources. Under
+// Node, a Bun child process generates them and prints them as JSON.
+async function loadEnglishOpenApiCases() {
+  const source = fileURLToPath(
+    new URL('./english-openapi-contract.ts', import.meta.url),
+  );
+  if (process.versions.bun)
+    return (await import(source)).loadEnglishOpenApiContractCases();
+  const { stdout } = await promisify(execFile)('bun', [source], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return JSON.parse(stdout);
+}
+const checks = values.smoke
+  ? englishMcpQuestions.filter((row) => row.blocker)
+  : [...englishMcpQuestions, ...(await loadEnglishOpenApiCases())];
+const batchSize = values.index ? 8 : 4;
 let mcp;
 async function retryRead(operation) {
   try {
@@ -126,20 +143,26 @@ try {
 
   report.stage = 'search';
   await save();
-  for (const row of checks) {
-    try {
-      const hits = await search(row);
-      rows.push(scoreEnglishMcpQuery(row, hits));
-    } catch (error) {
-      rows.push({
-        id: row.id,
-        group: row.group,
-        query: row.query,
-        status: 'error',
-        error: diagnostic(error),
-        blocker: isEnglishMcpRequirement(row),
-      });
-    }
+  for (let start = 0; start < checks.length; start += batchSize) {
+    const batch = checks.slice(start, start + batchSize);
+    rows.push(
+      ...(await Promise.all(
+        batch.map(async (row) => {
+          try {
+            return scoreEnglishMcpQuery(row, await search(row));
+          } catch (error) {
+            return {
+              id: row.id,
+              group: row.group,
+              query: row.query,
+              status: 'error',
+              error: diagnostic(error),
+              blocker: isEnglishMcpRequirement(row),
+            };
+          }
+        }),
+      )),
+    );
     await save();
   }
   const groups = report.groups;
@@ -167,7 +190,12 @@ try {
     .map((row) => row.id);
   await save();
   console.table(groups);
-  for (const row of rows.filter((entry) => entry.blocker))
+  // Generated exact-lookup cases are printed only when they do not pass.
+  for (const row of rows.filter(
+    (entry) =>
+      entry.blocker &&
+      (entry.group !== 'openapi-exact' || entry.status !== 'pass'),
+  ))
     console.log(row.id, row.status, row.rank ?? '-', row.top?.[0] ?? '-');
   console.log('Regressions against the reviewed baseline', report.regressions);
   if (

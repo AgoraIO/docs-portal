@@ -50,6 +50,7 @@ type AlgoliaExtraData = {
 
 export type AlgoliaDocsRecord = DocumentRecord & {
   extra_data: AlgoliaExtraData;
+  operation?: { method: string; path: string; operationId: string };
   collectionDescription?: string;
   linkedProductNames?: string[];
   sectionPlatforms?: Record<string, string>;
@@ -140,6 +141,12 @@ export async function getAlgoliaDocsRecords(): Promise<AlgoliaDocsRecord[]> {
   ]);
 
   return [...docsRecords, ...openApiRecords];
+}
+
+export async function getPublishedEnglishOpenApiRecords() {
+  const { navigationByLocale, productForUrl } =
+    await getPublishedSearchInputs();
+  return getOpenApiRecords(navigationByLocale, productForUrl);
 }
 
 export async function getAlgoliaContentDocsRecords() {
@@ -451,6 +458,11 @@ export function buildAlgoliaOpenApiRecord({
 
   return {
     _id: `openapi:${url}`,
+    operation: {
+      method: method.toUpperCase(),
+      path: operationPath,
+      operationId,
+    },
     breadcrumbs,
     extra_data: {
       category: classifySearchCategory(url),
@@ -844,17 +856,21 @@ async function getOpenApiRecords(
         (item) => item.operationId === operationId,
       );
 
-      if (!operation) {
-        return [];
-      }
+      if (!operation)
+        throw new Error(
+          `Missing published OpenAPI operation ${lane.id}/${operationId}`,
+        );
 
       const title = lane.operations[operationId].title[locale];
       const url = getOpenApiEndpointUrl(lane, locale, operationId);
-      const breadcrumbs = navigationByLocale.get(locale)?.get(url);
-
-      if (!breadcrumbs) {
-        return [];
-      }
+      const product = productForUrl(url);
+      if (!product)
+        throw new Error(
+          `No published product scope for OpenAPI operation ${url}`,
+        );
+      const navigation = navigationByLocale.get(locale);
+      const breadcrumbs =
+        navigation?.get(url) ?? navigation?.get(lane.parentUrl[locale]) ?? [];
 
       const content = [
         title,
@@ -884,7 +900,7 @@ async function getOpenApiRecords(
         buildAlgoliaOpenApiRecord({
           breadcrumbs,
           content,
-          product: productForUrl(url) ?? lane.id,
+          product,
           locale,
           method: operation.method,
           operationId: operation.operationId,

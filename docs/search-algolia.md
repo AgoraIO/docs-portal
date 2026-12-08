@@ -10,6 +10,20 @@ The portal queries both indexes and displays SDK symbols in a separate API
 Reference result group. The docs index is also intended to power the public
 Agora MCP server configured in Algolia Public MCP.
 
+## English search contract
+
+A search result identifies a published destination within the selected product, platform and version. The publishing source supplies the identity and canonical URL. Reports of failed searches belong in regression fixtures.
+
+- **Coverage.** Generate expected destinations from the published English catalog independently of the index export. Navigation supplies labels and scope. Preserve the publication policy for private, excluded and historical pages.
+- **Exact lookup.** A complete current OpenAPI title, operation ID or HTTP method and path identifies its definition. Titles use normalized case and spacing. Operation IDs and paths preserve case. Older reference pages remain searchable in the ordinary results. A mention in another page cannot take precedence over that definition. Keep every applicable definition for a shared identity. Product selection narrows the applicable set. A path without a method can identify several operations.
+- **Task search.** Rank passages that answer the question. A passage retains its published page, section and applicable scope. Keep the original question for acceptance. Measure retrieval of the answer separately from its rank and from unrelated queries that should yield no result.
+- **Destination.** Use the current published title. A member with a published anchor opens at that member in the selected SDK language and version. A page match alone cannot establish a member match.
+- **Verification.** Exercise the public website and the hosted MCP separately. Derive exact-query regressions from the catalog on every release, including new definitions and collisions. Keep both paired gains and losses for natural-language queries. A transport failure has its own status.
+
+Before promotion, replay every distinct published guide and FAQ title against production and the candidate. Compare the first result for each original query. Accept a matching published title and its platform sections. Save gains and losses individually in the release artifact. Each previously correct title must retain a valid first destination.
+
+The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. Ordinary queries keep the existing website ranking.
+
 ## Environment
 
 Client-side search:

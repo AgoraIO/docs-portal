@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { algoliasearch } from 'algoliasearch';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
@@ -6,6 +7,7 @@ import { DOCS_REGION } from '../src/lib/site-region.ts';
 import { replayEnglishSearch } from './replay-algolia-search.ts';
 import { writeReplayReport } from './replay-algolia-search-report.ts';
 import { verifyHostedEnglishIndex } from './search/check-english-index.ts';
+import { compareEnglishGuideTitles } from './search/english-guide-title-replay.ts';
 import { englishIndexObjects } from './search/english-index-objects.ts';
 import { verifyEnglishMcpIndex } from './search/english-mcp-index.mjs';
 
@@ -124,7 +126,7 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
     });
     for (const task of batches) await wait('records', task);
 
-    await validate(candidate);
+    await validate(candidate, Boolean(current));
     // After submission a timeout can mean that the move is already in flight.
     // Never delete its source while Algolia may still be processing that task.
     moveRequested = true;
@@ -188,32 +190,64 @@ export async function syncEnglishSearch() {
     if (indexName === sdkIndex)
       throw new Error('Docs and SDK indexes must be different.');
     const readClient = algoliasearch(appId, searchApiKey);
-    const objects = (await getAlgoliaDocsRecords()).flatMap(
-      englishIndexObjects,
-    );
+    const pages = await getAlgoliaDocsRecords();
+    const objects = pages.flatMap(englishIndexObjects);
     await publishEnglishIndex({
       client: algoliasearch(appId, adminApiKey),
       indexName,
       objects,
-      async validate(candidate) {
+      async validate(candidate, hasProduction) {
         const count = await verifyHostedEnglishIndex(
           readClient,
           candidate,
           objects,
         );
         console.log(`Verified all ${count} objects in ${candidate}.`);
-        await verifyEnglishMcpIndex(readClient, candidate);
-        const report = await replayEnglishSearch(
-          { appId, searchApiKey, indexName: candidate },
-          'all',
-        );
-        if (
-          await writeReplayReport(
-            report,
-            process.env.ALGOLIA_CANDIDATE_REPLAY_REPORT,
+        async function checkTitles() {
+          if (!hasProduction) return;
+          const titles = await compareEnglishGuideTitles(
+            readClient,
+            indexName,
+            candidate,
+            pages,
+          );
+          if (process.env.ALGOLIA_TITLE_REPLAY_REPORT)
+            await writeFile(
+              process.env.ALGOLIA_TITLE_REPLAY_REPORT,
+              JSON.stringify(titles, null, 2),
+            );
+          if (titles.losses.length)
+            throw new Error(
+              'English guide title comparison failed: ' +
+                titles.losses.map((row) => row.query).join(', '),
+            );
+        }
+        async function checkWebsite() {
+          const report = await replayEnglishSearch(
+            { appId, searchApiKey, indexName: candidate },
+            'all',
+          );
+          if (
+            await writeReplayReport(
+              report,
+              process.env.ALGOLIA_CANDIDATE_REPLAY_REPORT,
+            )
           )
-        )
-          throw new Error(`English runtime replay failed for ${candidate}.`);
+            throw new Error(`English runtime replay failed for ${candidate}.`);
+        }
+        const checks = await Promise.allSettled([
+          checkTitles(),
+          verifyEnglishMcpIndex(readClient, candidate),
+          checkWebsite(),
+        ]);
+        const failures = checks
+          .filter((check) => check.status === 'rejected')
+          .map((check) => check.reason);
+        if (failures.length)
+          throw new AggregateError(
+            failures,
+            failures.map((err) => err.message ?? String(err)).join('\n'),
+          );
       },
     });
   }

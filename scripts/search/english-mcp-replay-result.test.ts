@@ -55,3 +55,26 @@ it('requires new natural-language questions even before they have a passing base
     blocker: true,
   });
 });
+
+it('distinguishes missing retrieval, low rank, wrong scope and unrelated results', () => {
+  const unrelated = { url: '/en/other' };
+  const target = { url: '/en/guide' };
+  expect(scoreEnglishMcpQuery(row, [])).toMatchObject({
+    hitsReturned: 0,
+    failure: 'no-results',
+  });
+  expect(scoreEnglishMcpQuery(row, [unrelated]).failure).toBe(
+    'destination-not-retrieved',
+  );
+  expect(
+    scoreEnglishMcpQuery({ ...row, maxRank: 1 }, [unrelated, target]).failure,
+  ).toBe('rank');
+  expect(
+    scoreEnglishMcpQuery({ ...row, facets: { product: ['first'] } }, [target])
+      .failure,
+  ).toBe('scope');
+  expect(
+    scoreEnglishMcpQuery({ ...row, group: 'negative' }, [unrelated]).failure,
+  ).toBe('unexpected-results');
+  expect(scoreEnglishMcpQuery(row, [target]).failure).toBeUndefined();
+});

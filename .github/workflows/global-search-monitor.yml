@@ -90,7 +90,7 @@ jobs:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile
 
-      - name: Replay English search against the live indexes
+      - name: Replay the English website client against the live indexes
         env:
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
@@ -109,7 +109,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('global-search-replay.json') != '' }}
         run: |
           jq -r '"Golden queries: \(.passed)/\(.total) passed.", (.cases[] | select(.passed == false) | "- \(.query) (expected \(.expectedTitle // .expectedKind))")' global-search-replay.json >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.cases[] | select(.passed == false) | "::error title=English index replay failed · \(.query)::Expected \(.expectedTitle // .expectedKind). See the replay artifact for results and filters."' global-search-replay.json
+          jq -r '.cases[] | select(.passed == false) | "::error title=English website client replay failed · \(.query)::Expected \(.expectedTitle // .expectedKind). See the replay artifact for results and filters."' global-search-replay.json
 
       - uses: actions/upload-artifact@v4
         if: always()

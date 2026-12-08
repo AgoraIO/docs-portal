@@ -22,6 +22,7 @@ export type GoldenReplayCaseResult = {
   expectedKind?: string;
   error?: string;
   expectedUrl?: string;
+  expectedLeadingUrls?: string[];
   passed: boolean;
   previewBlocking: boolean;
   query: string;
@@ -92,6 +93,7 @@ export async function replayGoldenSearchCases(
       expectedTitle: goldenCase.expectedTitle,
       expectedKind: goldenCase.expectedKind,
       expectedUrl: goldenCase.expectedUrl,
+      expectedLeadingUrls: goldenCase.expectedLeadingUrls,
       previewBlocking: goldenCase.previewBlocking !== false,
     };
     try {
@@ -101,8 +103,18 @@ export async function replayGoldenSearchCases(
         ? topThree.slice(0, 1)
         : topThree;
       const numericText = goldenCase.expectedNumericText;
-      const passed =
-        goldenCase.expectedKind === 'empty'
+      const leading = goldenCase.expectedLeadingUrls;
+      const passed = leading
+        ? leading.every((url) =>
+            results
+              .slice(0, leading.length)
+              .some(
+                (result) =>
+                  result.recordKind === goldenCase.expectedKind &&
+                  result.url === url,
+              ),
+          )
+        : goldenCase.expectedKind === 'empty'
           ? results.length === 0
           : candidates.some(
               (result) =>

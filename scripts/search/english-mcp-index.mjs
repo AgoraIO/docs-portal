@@ -37,10 +37,16 @@ export async function searchEnglishIndex(client, indexName, row) {
 }
 
 export async function verifyEnglishMcpIndex(client, indexName) {
-  const checks = englishMcpQuestions.filter(
-    (row) =>
-      isEnglishMcpRequirement(row) || row.baselinePass || row.baselineRawTop,
+  const { loadEnglishOpenApiContractCases } = await import(
+    './english-openapi-contract.ts'
   );
+  const checks = [
+    ...englishMcpQuestions.filter(
+      (row) =>
+        isEnglishMcpRequirement(row) || row.baselinePass || row.baselineRawTop,
+    ),
+    ...(await loadEnglishOpenApiContractCases()),
+  ];
   const failures = [];
   for (const row of checks) {
     let hits;

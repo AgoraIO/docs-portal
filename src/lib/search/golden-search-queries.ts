@@ -13,6 +13,7 @@ export type GoldenSearchCase = {
   excludeErrorReference?: boolean;
   expectedNumericText?: string;
   expectedUrl?: string;
+  expectedLeadingUrls?: string[];
   product?: string;
   platform?: string;
   firstResult?: boolean;

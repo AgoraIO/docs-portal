@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   },
   readClient: { read: true },
   audit: vi.fn(),
+  titles: vi.fn(),
   mcp: vi.fn(),
   replay: vi.fn(),
   report: vi.fn(),
@@ -26,6 +27,9 @@ vi.mock('./search/english-index-objects.ts', () => ({
 }));
 vi.mock('../src/lib/search/algolia-records.server.ts', () => ({
   getAlgoliaDocsRecords: async () => [{ title: 'Page' }],
+}));
+vi.mock('./search/english-guide-title-replay.ts', () => ({
+  compareEnglishGuideTitles: mocks.titles,
 }));
 vi.mock('./search/check-english-index.ts', () => ({
   verifyHostedEnglishIndex: mocks.audit,
@@ -70,6 +74,7 @@ beforeEach(() => {
   writer.deleteIndex.mockResolvedValue({ taskID: 6 });
   writer.waitForTask.mockResolvedValue(undefined);
   mocks.audit.mockResolvedValue(1);
+  mocks.titles.mockResolvedValue({ losses: [] });
   mocks.replay.mockResolvedValue({ gate: { failed: 0 } });
   mocks.report.mockResolvedValue(0);
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -148,7 +153,7 @@ it('audits and replays a completely indexed candidate before submitting the move
   expect(writer.deleteIndex).not.toHaveBeenCalled();
 });
 
-it.each(['audit', 'replay', 'report'] as const)(
+it.each(['audit', 'titles', 'replay', 'report'] as const)(
   'removes only its own candidate when %s fails',
   async (stage) => {
     if (stage === 'report') mocks.report.mockResolvedValue(1);
@@ -165,6 +170,16 @@ it.each(['audit', 'replay', 'report'] as const)(
     });
   },
 );
+
+it('collects title and MCP failures and still records website evidence before cleanup', async () => {
+  mocks.titles.mockResolvedValue({ losses: [{ query: 'A published guide' }] });
+  mocks.mcp.mockRejectedValue(new Error('MCP check failed'));
+  await expect(syncEnglishSearch()).rejects.toThrow(
+    /A published guide[\s\S]*MCP check failed/,
+  );
+  expect(mocks.report).toHaveBeenCalled();
+  expect(writer.operationIndex).toHaveBeenCalledTimes(1);
+});
 
 it('supports first publication, uses the normal reader, and isolates retries', async () => {
   writer.getSettings.mockRejectedValue(

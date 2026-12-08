@@ -57,6 +57,7 @@ jobs:
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           ALGOLIA_ADMIN_API_KEY: ${{ secrets.ALGOLIA_ADMIN_API_KEY }}
           ALGOLIA_CANDIDATE_SEARCH_API_KEY: ${{ secrets.ALGOLIA_CANDIDATE_SEARCH_API_KEY || secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          ALGOLIA_TITLE_REPLAY_REPORT: global-search-title-replay.json
           ALGOLIA_CANDIDATE_REPLAY_REPORT: global-search-candidate-replay.json
           ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
         run: |
@@ -88,6 +89,7 @@ jobs:
         with:
           name: global-search-replay
           path: |
+            global-search-title-replay.json
             global-search-candidate-replay.json
             global-search-replay.json
           if-no-files-found: warn

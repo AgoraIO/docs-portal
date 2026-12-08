@@ -11,10 +11,16 @@ export function englishMcpPagePath(value) {
 export function scoreEnglishMcpQuery(row, hits) {
   const rawPages = hits.map((hit) => englishMcpPagePath(hit.url));
   const destinations = [...new Set(rawPages)];
+  const expectedUrls = row.expectedUrls.map(englishMcpPagePath);
   const match = (urls) =>
-    urls.findIndex((url) => row.expectedUrls.includes(url)) + 1 || null;
+    urls.findIndex((url) => expectedUrls.includes(url)) + 1 || null;
   const rawRank = match(rawPages);
-  const rank = match(destinations);
+  // A shared identity counts at the rank of its last definition.
+  const rank = row.requireAll
+    ? expectedUrls.every((url) => destinations.includes(url))
+      ? Math.max(...expectedUrls.map((url) => destinations.indexOf(url) + 1))
+      : null
+    : match(destinations);
   const scopeMatches = hits.every((hit) =>
     Object.entries(row.facets ?? {}).every(([field, expected]) =>
       expected.some((value) => [hit[field]].flat().includes(value)),
@@ -30,7 +36,16 @@ export function scoreEnglishMcpQuery(row, hits) {
       : correct && scopeMatches
         ? 'pass'
         : 'miss';
+  let failure;
+  if (status === 'miss') {
+    if (!scopeMatches) failure = 'scope';
+    else if (row.group === 'negative') failure = 'unexpected-results';
+    else if (!hits.length) failure = 'no-results';
+    else failure = rank === null ? 'destination-not-retrieved' : 'rank';
+  }
   return {
+    hitsReturned: hits.length,
+    failure,
     id: row.id,
     group: row.group,
     query: row.query,

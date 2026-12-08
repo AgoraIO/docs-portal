@@ -11,6 +11,7 @@ import {
 } from '../src/lib/search/golden-search-replay';
 import { parseReplayArguments } from './replay-algolia-search-arguments';
 import { writeReplayReport } from './replay-algolia-search-report';
+import { loadEnglishOpenApiContractCases } from './search/english-openapi-contract';
 import { includePublishedDestinations } from './search/published-golden-destinations';
 
 export async function replayEnglishSearch(
@@ -36,6 +37,14 @@ export async function replayEnglishSearch(
       ...GLOBAL_GOLDEN_SEARCH_CASES,
       ...ENGLISH_DESTINATION_CASES,
       ...ENGLISH_QUERY_PRESERVATION_CASES,
+      ...(await loadEnglishOpenApiContractCases()).map((row) => ({
+        query: row.query,
+        expectedKind: 'rest-api' as const,
+        expectedLeadingUrls: row.expectedUrls.map(
+          (url) => new URL(url).pathname,
+        ),
+        product: row.facets?.product[0],
+      })),
     ]),
     async (query, { platform, product }) => {
       const scoped =

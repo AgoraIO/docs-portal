@@ -1,5 +1,50 @@
 # English MCP search verification, December 8, 2026
 
+## Published identities and full-title comparison
+
+The English website resolves a complete current OpenAPI title, operation ID, or HTTP method and path from its published catalog. Only a complete match qualifies. Product and platform filters apply before results appear. For a shared identity, all applicable definitions precede other results.
+
+| Measurement | Production | Candidate |
+| --- | ---: | ---: |
+| Public MCP vs. native index, exact OpenAPI checks | 234/260 | 227/260 |
+| Public MCP vs. native index, earlier scored questions | 33/104 | 51/104 |
+| Reported incident checks | 0/9 | 9/9 |
+| Natural-language questions answered in the first three destinations | 0/16 | 0/16 |
+| Unrelated questions with no result | 5/6 | 6/6 |
+| Native index, published guide/FAQ titles with an accepted first destination | 620/661 | 630/661 |
+| Candidate website client, existing regressions and generated exact lookups | — | 81/81 and 260/260 |
+
+The 260 generated cases cover 86 current operations, 256 distinct unscoped queries and four product-filtered queries. The public MCP completed all 368 original and generated requests without a transport error. On the candidate native index all 33 exact misses had a valid definition among the first 20 hits, below the required rank. Of the 16 natural-language misses, 14 returned no hits and two returned other pages. The website and MCP use different search paths. The candidate website result does not establish hosted MCP acceptance.
+
+The managed test index also contains 138 tagged outline records from an earlier experiment. The candidate column excludes that tag. All 45,119 release records matched their expected ID and fields. The unfiltered test index returned 227/260 exact checks and 53/104 earlier questions. Production MCP still serves the production index. The static candidate contained the correct canonical link for every operation. Chromium verified the first visible definitions and the clicked destination in nine searches, including both shared paths and all four product filters.
+
+### Rejected ranking changes
+
+An isolated experiment promoted operation identifiers above other searchable attributes. Six more HTTP method/path queries reached the first result. In a separate paired replay of all 661 distinct published guide and FAQ titles, the existing FAQ with the exact title “How can I stop cloud recording?” lost first place to a REST endpoint. We restored the previous index settings and all 86 original summary records. The PR contains no operation-identifier ranking boost.
+
+The release candidate gains 26 first-place guide titles and loses 16 compared with production. Matching accepts any published page with the same normalized title and its platform sections. On the same candidate, retaining English stop words for the original queries restored 15 of those 16 titles. Removing navigation labels from the search request restored none. The one remaining miss was “Go”. The earlier controlled replay also showed that retaining stop words for all queries reduces the incident result from 9/9 to 1/9.
+
+The candidate gate compares each title to production and retains the full paired report, including gains and losses. It also runs the native MCP checks and website checks. Promotion requires every gate to pass.
+
+| Published title that lost its first result | Production first result | Candidate first result |
+| --- | --- | --- |
+| Acquire a builder token | `/en/api-reference/api-ref/cloud-transcoding/acquire` | `/en/realtime-media/transcoding/build/integration` |
+| Classroom and Proctor SDK | `/en/realtime-media/flexible-classroom/build/customize-the-ui-and-plugins/customize-classroom` | `/en/api-reference/api-ref/flexible-classroom/proctor-sdk` |
+| Compile and run the sample project | `/en/realtime-media/rtc-server-sdk/build/set-up-your-project/compile-run-sample-project` | `/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project` |
+| Go | `/en/api-reference/api-ref/server-sdk/go` | `/en/api-reference/api-ref/server-sdk/platform/go` |
+| Import a number | `/en/ai/studio/deploy/import` | `/en/ai/studio/deploy/sip-trunk` |
+| Integrate the SDK | `/en/realtime-media/rtc-server-sdk/quickstart` | `/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project/windows` |
+| Log in from multiple devices | `/en/realtime-media/im/build/moderate-and-manage-client-behavior/multiple-device-login` | `/en/realtime-media/im/build/build-core-messaging/messages/message-receipts/android` |
+| Publish your agent | `/en/ai/studio/deploy/deploy-agent` | `/en/ai/studio/deploy/import` |
+| Query the task status | `/en/api-reference/api-ref/speech-to-text/query` | `/en/realtime-media/transcoding/rest-quickstart` |
+| Route inbound calls to an agent | `/en/ai/platform/build/phone-calls/route-inbound-calls` | `/en/ai/studio` |
+| Set the video profile | `/en/realtime-media/cloud-recording/build/customize-the-recording/recording-video-profile` | `/en/api-reference/faq/integration/return_404` |
+| Set up a campaign | `/en/ai/studio/deploy/campaign` | `/en/ai/studio/deploy/deploy-agent` |
+| Use a string user ID | `/en/realtime-media/rtc-server-sdk/build/build-core-media-features/stringuid` | `/en/api-reference/faq/integration/string_uid` |
+| What should I do if a class recording fails? | `/en/api-reference/faq/integration/class_recording_fails` | `/en/api-reference/faq/integration/recording_fails` |
+| Why are there no recorded files in the cloud storage? | `/en/api-reference/faq/integration/fail_to_upload` | `/en/api-reference/api-ref/speech-to-text/join` |
+| Why can't I get the device ID on Chrome 81? | `/en/api-reference/faq/integration/empty_deviceId` | `/en/api-reference/faq/product/browser_support` |
+
 ## Follow-up on the frozen questions
 
 The public English MCP still passes 33 of 104 scored questions. All 108 requests completed, including the four observation-only questions. The nine incident requirements and 16 natural-language questions still fail on production. All 16 reviewed English destination URLs returned HTTP 200.
