@@ -70,7 +70,10 @@ it('keeps a source page visible in coverage when the exporter omits its record',
     throw new Error('The published English source has no guide page.');
   const included = new Set(inventory.missing.map((page) => page.url));
   included.delete(omitted.url);
+  included.add('/retired-test-destination');
   const coverage = await getEnglishSearchSourceCoverage(included);
   expect(coverage.missing).toEqual([omitted]);
-  expect(coverage.indexedPages + 1).toBe(coverage.sourcePages);
+  expect(coverage.extra).toEqual(['/retired-test-destination']);
+  expect(coverage.matchedPages + 1).toBe(coverage.sourcePages);
+  expect(coverage.exportedPages).toBe(included.size);
 });
