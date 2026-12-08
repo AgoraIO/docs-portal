@@ -292,3 +292,23 @@ it('matches an explicitly frozen field destination including its fragment', asyn
   expect(row.rank).toBe(1);
   expect(row.targetFound).toBe(true);
 });
+
+it('checks the actual primary click target when another hidden chapter has the requested hash', async () => {
+  const group = apiGroup('/realtime-media/rtc/example/windows', [
+    'implementation-csharp',
+    'implementation-cpp',
+  ]);
+  const row = await replayFixture(
+    {
+      id: 'primary-hash',
+      params: { q: 'typed', type: 'docs', platform: 'windows', page: 1 },
+      targets: ['/realtime-media/rtc/example/windows'],
+      requiredHash: 'cpp',
+    },
+    [group],
+  );
+  expect(row.top[0].sections[0].url).toContain('#implementation-csharp');
+  expect(row.violations).toContainEqual(
+    expect.objectContaining({ kind: 'required-hash' }),
+  );
+});

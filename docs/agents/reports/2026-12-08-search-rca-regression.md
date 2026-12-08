@@ -121,7 +121,7 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 
 ## 验证与发布边界
 
-- **针对性测试**：69 文件、1372 项全部通过，包含真实 Meilisearch、#1594 原生 Windows 限制/恢复参数/客户端与服务端隔离、元数据、发布审计、弹窗/整页状态与回放器。命令 `MEILI_INTEGRATION_URL=http://127.0.0.1:17778 MEILI_INTEGRATION_KEY=<local key> bun run test src/lib/search scripts/search src/components/search --testTimeout=30000`；放宽负载下的测试超时，没有削弱断言。新回归先红后绿；回放器六个端到端测试覆盖原始响应不可变、canonical 目标判定、真实 UI 成员卡片计数、平台污染和冻结字段约束；工作流契约测试确保新回归加入实际 Meili CI 步骤。
+- **针对性测试**：69 文件、1373 项全部通过，包含真实 Meilisearch、#1594 原生 Windows 限制/恢复参数/客户端与服务端隔离、元数据、发布审计、弹窗/整页状态与回放器。命令 `MEILI_INTEGRATION_URL=http://127.0.0.1:17778 MEILI_INTEGRATION_KEY=<local key> bun run test src/lib/search scripts/search src/components/search --testTimeout=30000`；放宽负载下的测试超时，没有削弱断言。新回归先红后绿；回放器七个端到端测试覆盖原始响应不可变、canonical 目标判定、真实 UI 成员卡片计数、平台污染和冻结字段约束；工作流契约测试确保新回归加入实际 Meili CI 步骤。
 - **全仓测试**：`bun run test` 为 7765 通过、20 失败、92 跳过，不是绿色。修改前一轮为 7748 通过、22 失败、85 跳过；最终失败名称没有新增，包含归档/重定向、内容存量断言与 OpenAPI 组件断言。另从保存的旧代码重跑失败文件，确认已有失败；不以失败数量下降代替测试质量结论。
 - **类型/lint**：`bun run types:check`、`bun run lint`、`git diff --check` 通过；lint 保留仓库警告。运行环境 Node 22.16.0、Bun 1.3.14。浏览器为 HeadlessChrome 157（实际 UA 已留证），不是 Safari。
 - **完整构建**：`VITE_DOCS_REGION=cn bun run build` 已执行。静态 payload、Markdown、应用构建与 7283 条预渲染完成，但最终 route-html 门禁在 `/zh-CN/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1common-1-1-common` 报缺少正文；原始代码同一路径同样失败。未开启 SPA fallback 绕过，不称完整生产构建通过。
@@ -136,3 +136,5 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 ## 严格复审补正
 
 新增验收逻辑由 TypeScript 直接调用真实 UI 呈现算法；Python 入口仅兼容转发到同一工具。平台约束沿用实际查询的别名、共享文档、类别产品和客户端 C++ 聚合规则，新增断言执行 requiredHash 与 forbiddenText。冻结矩阵的 4 条原始文字/符号告警都在两边保留；这不等于新增平台污染，也不把原始无效/过宽条件称为通过。后续 RESTful 字段检索/排序与深链在独立 PR 实施。
+
+requiredHash 还覆盖“错误主链接＋正确折叠次章节”的反例：约束校验首个实际目标卡片的主点击地址，不以任意隐藏章节存在目标锚点判通过。

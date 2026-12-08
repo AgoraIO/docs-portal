@@ -146,16 +146,17 @@ export function summarizeReplay(c: ReplayCase, responses: ReplayResponse[]) {
       if (text.includes(forbidden))
         violations.push({ kind: 'forbidden-text', url, expected: forbidden });
   }
+  const primary = firstCard < 0 ? undefined : entries[firstCard].hit;
   if (
     c.requiredHash &&
-    matched.length &&
-    !matched.some((hit) =>
-      decodeURIComponent(hit.url.split('#')[1] ?? '').includes(c.requiredHash!),
+    primary &&
+    !decodeURIComponent(primary.url.split('#')[1] ?? '').includes(
+      c.requiredHash,
     )
   ) {
     violations.push({
       kind: 'required-hash',
-      url: matched[0].url,
+      url: primary.url,
       expected: c.requiredHash,
     });
   }
