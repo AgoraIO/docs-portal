@@ -1,3 +1,9 @@
+import {
+  endpointIdentity,
+  getApiQueryIdentityKeys,
+  matchesEndpointTemplate,
+  parseHttpEndpointQuery,
+} from './api-identities';
 import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
 import {
   diagnosticQuery,
@@ -38,7 +44,10 @@ import {
   isPublicCnSearchUrl,
   type SearchFacets,
 } from './cn-search-page';
-import { getCnSearchPlatformFilterValues } from './cn-search-platforms';
+import {
+  getCnSearchPlatformCategoryProducts,
+  getCnSearchPlatformFilterValues,
+} from './cn-search-platforms';
 import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
@@ -60,6 +69,7 @@ type EngineResponse = {
   hits: (Parameters<typeof normalizeMeilisearchHit>[0] & {
     canonicalPageGroupKey?: string;
     platformPageGroupKey?: string;
+    apiResultGroupKey?: string;
   })[];
   totalHits: number;
   totalPages: number;
@@ -75,7 +85,8 @@ export async function queryCnSearch(
   const input = normalizeMeilisearchQuery(state.q);
   const intent = resolveCnSearchQuery(input, state.platform);
   const platform = intent.platform;
-  const apiMember = state.type === 'api' && joinCnApiSymbolWords(input);
+  const apiMember =
+    state.type === 'api' ? joinCnApiSymbolWords(input) : undefined;
   const task = resolveCnSearchTask(intent.query, state.product);
   const sdkNavigation = Boolean(platform) && /^sdk$/i.test(task.query);
   const languageQuery = getCnSearchLanguageTerms(state.q).length > 0;
@@ -98,18 +109,7 @@ export async function queryCnSearch(
         let exact = getCnSearchPlatformFilterValues(selected)
           .map((alias) => `platform = ${JSON.stringify(alias)}`)
           .join(' OR ');
-        const categoryProducts =
-          selected === 'general'
-            ? ['console']
-            : selected === 'iot'
-              ? [
-                  'voip-call',
-                  'teleoperation',
-                  'smart-camera',
-                  'smart-doorbell',
-                  'smart-watch',
-                ]
-              : undefined;
+        const categoryProducts = getCnSearchPlatformCategoryProducts(selected);
         if (categoryProducts)
           exact += ` OR ${categoryProducts.map(buildProductFilter).join(' OR ')}`;
         // A language-qualified SDK search needs explicit applicability. Other
@@ -197,7 +197,11 @@ export async function queryCnSearch(
     // A category preview must use the same candidate window as its full list:
     // grouping/default-platform selection must not depend on the surface.
     hitsPerPage: state.pageSize ?? SEARCH_PAGE_SIZE,
-    ...(grouped ? { distinct } : {}),
+    ...(grouped
+      ? { distinct }
+      : family === 'api'
+        ? { distinct: 'apiResultGroupKey' }
+        : {}),
     facets: ['products', 'platform', 'version', 'docType'],
     attributesToHighlight: ['sectionTitle', 'content', 'summary'],
     highlightPreTag: '<mark>',
@@ -233,16 +237,31 @@ export async function queryCnSearch(
     });
     // Older published indexes predate the optional exact-member filter.
     if (optionalMemberLookup && response.status === 400) {
-      const error = await response.json();
+      const error = await response.clone().json();
       if (
         (error.code === 'invalid_search_filter' &&
-          error.message?.includes('Attribute `apiMember` is not filterable')) ||
+          /Attribute `(?:apiMember|apiIdentityKeys|apiEntityKind|openapiOperation.method)` is not filterable/.test(
+            error.message ?? '',
+          )) ||
         (error.code === 'invalid_search_sort' &&
           error.message?.includes(
             'Attribute `apiMemberLength` is not sortable',
           ))
       )
         return undefined;
+    }
+    if (
+      response.status === 400 &&
+      body &&
+      typeof body === 'object' &&
+      'distinct' in body &&
+      body.distinct === 'apiResultGroupKey'
+    ) {
+      const error = await response.clone().json();
+      if (error.code === 'invalid_search_distinct') {
+        const { distinct: _distinct, ...fallback } = body;
+        return post(url, fallback, optionalMemberLookup);
+      }
     }
     if (!response.ok)
       throw new Error(`Search unavailable (HTTP ${response.status})`);
@@ -285,30 +304,81 @@ export async function queryCnSearch(
   // Paginate one ordered sequence: matching declarations, then ordinary text
   // results. Exclude their group keys from the latter before engine pagination.
   async function getMemberPage(
-    joined: string,
+    joined: string | undefined,
     ordinary: ReturnType<typeof makeQuery>,
   ) {
     const size = ordinary.hitsPerPage;
     const start = (state.page - 1) * size;
     const scope = [
-      ...filter.filter((clause) => clause !== inferredPlatformFilter),
+      ...filter.filter(
+        (clause) => clause !== inferredPlatformFilter || platform === 'restful',
+      ),
       familyFilter('api'),
     ];
     // Both spellings denote whole published names. The joined spelling has
     // fewer inserted separators and leads when both forms exist in this scope.
     const underscored = input.toLowerCase().replace(/\s+/g, '_');
-    const member = `apiMember IN ${JSON.stringify([joined, underscored])}`;
+    const identityKeys = getApiQueryIdentityKeys(query);
+    const endpoint = parseHttpEndpointQuery(query);
+    if (endpoint) {
+      // Match maintained templates, never tokenized examples or SDK prose.
+      for (let page = 1; ; page++) {
+        const operations: EngineResponse | undefined = await post(
+          indexSearch,
+          {
+            ...ordinary,
+            q: '',
+            page,
+            hitsPerPage: 1000,
+            attributesToRetrieve: ['openapiOperation', distinct],
+            attributesToHighlight: [],
+            attributesToCrop: [],
+            facets: [],
+            filter: [
+              ...scope,
+              'apiEntityKind = "operation"',
+              `openapiOperation.method = ${JSON.stringify(endpoint.method)}`,
+            ].join(' AND '),
+          },
+          true,
+        );
+        if (!operations) return undefined;
+        if (!valid(operations)) throw new Error('Invalid search response');
+        for (const hit of operations.hits) {
+          if (
+            hit.openapiOperation &&
+            matchesEndpointTemplate(hit.openapiOperation.path, endpoint.path)
+          )
+            identityKeys.push(endpointIdentity(hit.openapiOperation));
+        }
+        if (page >= operations.totalPages) break;
+      }
+    }
+    const identity = `apiIdentityKeys IN ${JSON.stringify(identityKeys)}`;
+    const legacyMember = joined
+      ? `apiMember IN ${JSON.stringify([joined, underscored])}`
+      : undefined;
+    let member = `(${identity}${legacyMember ? ` OR ${legacyMember}` : ''})`;
     const exact = {
       ...ordinary,
       q: '',
-      sort: ['apiMemberLength:asc'],
+      sort: [],
       filter: [...scope, member].join(' AND '),
     };
-    const declarations: EngineResponse | undefined = await post(
+    let declarations: EngineResponse | undefined = await post(
       indexSearch,
       exact,
       true,
     );
+    if (!declarations && legacyMember) {
+      member = legacyMember;
+      exact.filter = [...scope, member].join(' AND ');
+      declarations = await post(
+        indexSearch,
+        { ...exact, sort: ['apiMemberLength:asc'] },
+        true,
+      );
+    }
     if (!declarations) return undefined;
     if (!valid(declarations)) throw new Error('Invalid search response');
     if (declarations.totalHits === 0) return undefined;
@@ -316,14 +386,19 @@ export async function queryCnSearch(
     // A section's distinct identity includes its title. In grouped mode the
     // same page can also have other titles, so exclude the entire matched page.
     let exclude = `NOT (${member})`;
-    if (grouped) {
+    if (
+      grouped ||
+      (ordinary.distinct === 'apiResultGroupKey' &&
+        declarations.hits.every((hit) => hit.apiResultGroupKey))
+    ) {
+      const exclusionKey = grouped ? distinct : 'apiResultGroupKey';
       let keys = declarations.hits;
       if (keys.length !== declarations.totalHits) {
         const all: EngineResponse = await post(indexSearch, {
           ...exact,
           page: 1,
           hitsPerPage: declarations.totalHits,
-          attributesToRetrieve: [distinct],
+          attributesToRetrieve: [exclusionKey],
           attributesToHighlight: [],
           attributesToCrop: [],
           facets: [],
@@ -332,7 +407,7 @@ export async function queryCnSearch(
           throw new Error('Invalid search response');
         keys = all.hits;
       }
-      exclude = `${distinct} NOT IN ${JSON.stringify(keys.map((hit) => hit[distinct]))}`;
+      exclude = `${exclusionKey} NOT IN ${JSON.stringify(keys.map((hit) => hit[exclusionKey]))}`;
     }
     const offset = Math.max(0, start - declarations.totalHits);
     const skip = offset % size;
@@ -368,10 +443,20 @@ export async function queryCnSearch(
   }
   // Prefer documented definitions throughout the selected scope. If no
   // definition matches, return exact signed mentions from visible text.
-  const exactMembers = apiMember
-    ? await getMemberPage(apiMember, makeQuery('api'))
-    : undefined;
+  const identityQuery =
+    /^[A-Za-z_$][\w$.[\]\s:-]*$/.test(query) || !!parseHttpEndpointQuery(query);
+  let exactMembers =
+    state.type === 'api' && identityQuery
+      ? await getMemberPage(apiMember, makeQuery('api'))
+      : undefined;
   let responses = exactMembers ? [exactMembers] : await retrieve('signedCodes');
+  if (overview && identityQuery) {
+    exactMembers = await getMemberPage(
+      joinCnApiSymbolWords(input),
+      makeQuery('api'),
+    );
+    if (exactMembers) responses[cnSearchFamilies.indexOf('api')] = exactMembers;
+  }
   if (
     signedCodes.length &&
     responses.every((response) => response.totalHits === 0)
@@ -402,7 +487,7 @@ export async function queryCnSearch(
       ? responses[0]
       : undefined;
   const joined = joinCnApiSymbolWords(query);
-  if (!exactMembers && (identifier || joined) && apiResponse && !grouped) {
+  if ((identifier || joined) && apiResponse && !grouped) {
     const asTyped = joinCnApiSymbolWords(state.q);
     const nameRank = (hit: EngineResponse['hits'][number]) => {
       if (!joined) return Number(hit.sectionTitle === identifier);

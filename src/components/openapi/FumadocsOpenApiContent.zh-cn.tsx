@@ -95,6 +95,7 @@ import { resolveLocalOpenApiReference } from '@/lib/openapi/schema-tree';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
 import { OpenApiExamplesRail } from './OpenApiExamplesRail';
 import { OpenApiOperationPanels } from './OpenApiOperationPanels';
+import { OpenApiRequestMedia } from './OpenApiRequestMedia';
 import { OpenApiResponseHeaderRow } from './OpenApiResponseHeaderRow';
 import { OpenApiResponses } from './OpenApiResponses.zh-cn';
 import { OpenApiSchema } from './OpenApiSchema';
@@ -628,7 +629,29 @@ function OpenApiOperationLayout({
           <OpenApiInlineAuthorizationSection operation={method} />
           {slots.parameters}
           <OpenApiDocsSections operation={method} position="after-parameters" />
-          {slots.body}
+          <OpenApiRequestMedia
+            document={method.__document}
+            requestBody={method.requestBody}
+            fallback={slots.body}
+            locale={locale}
+            method={method.method}
+            renderCodeblock={({ code, lang }) =>
+              renderOpenApiCodeBlock(lang, code)
+            }
+            renderMarkdown={(markdown) =>
+              renderOpenApiMarkdown(
+                normalizeOpenApiDescriptionMarkdown(markdown),
+              )
+            }
+            renderExtraDescription={(source) => {
+              const data = getRecord(source);
+              return data ? (
+                <OpenApiInlineCallouts
+                  callouts={getOpenApiDocsCallouts(data)}
+                />
+              ) : null;
+            }}
+          />
           <OpenApiDocsSections
             operation={method}
             position="before-response-body"
@@ -1338,6 +1361,10 @@ function OpenApiStatusResponseHeaders({
           <div key={anchorIds[index]}>
             <OpenApiResponseHeaderRow
               anchorId={anchorIds[index]}
+              searchTarget={{
+                scope: anchorPrefix,
+                description: header.description ?? '',
+              }}
               copyLinkLabel={getOpenApiLabel('Copy link to', locale)}
               deprecated={header.deprecated}
               deprecatedLabel={getOpenApiLabel('Deprecated', locale)}

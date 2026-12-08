@@ -152,18 +152,20 @@ export function OpenApiResponses({
             const selectedMedia = response.mediaTypes.find(
               (media) => media.mediaType === selectedMediaType,
             );
-            const isSelected = selectedStatus === response.statusCode;
             const statusId = slugOpenApiAnchorSegment(response.statusCode);
             const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
             return (
               <TabsContent
-                className="min-w-0 py-4"
+                className="min-w-0 py-4 data-[state=inactive]:hidden"
+                forceMount
+                hidden={selectedStatus !== response.statusCode}
                 key={response.statusCode}
                 value={encodeURIComponent(response.statusCode)}
               >
-                {isSelected ? (
+                {
                   <>
-                    {response.description ? (
+                    {selectedStatus === response.statusCode &&
+                    response.description ? (
                       <div className="prose-no-margin text-fd-muted-foreground text-sm">
                         {renderDescription(response.description)}
                       </div>
@@ -175,10 +177,13 @@ export function OpenApiResponses({
                     ) : null}
                     {response.hasContent ? (
                       <section className="mt-6">
-                        <h3 className="mb-3 font-semibold text-base">
-                          {labels.responseBody}
-                        </h3>
-                        {response.mediaTypes.length > 1 ? (
+                        {selectedStatus === response.statusCode ? (
+                          <h3 className="mb-3 font-semibold text-base">
+                            {labels.responseBody}
+                          </h3>
+                        ) : null}
+                        {selectedStatus === response.statusCode &&
+                        response.mediaTypes.length > 1 ? (
                           <div className="mb-3">
                             <label className="sr-only" htmlFor={mediaSelectId}>
                               {labels.mediaTypeForResponse(
@@ -215,16 +220,33 @@ export function OpenApiResponses({
                             </select>
                           </div>
                         ) : null}
-                        <ResponseSchemaState
-                          labels={labels}
-                          response={response}
-                          selectedMedia={selectedMedia}
-                          renderSchema={renderSchema}
-                        />
+                        {response.mediaTypes.length ? (
+                          response.mediaTypes.map((media) => (
+                            <div
+                              hidden={
+                                media.mediaType !== selectedMedia?.mediaType
+                              }
+                              key={media.mediaType}
+                            >
+                              <ResponseSchemaState
+                                labels={labels}
+                                response={response}
+                                selectedMedia={media}
+                                renderSchema={renderSchema}
+                              />
+                            </div>
+                          ))
+                        ) : (
+                          <ResponseSchemaState
+                            labels={labels}
+                            response={response}
+                            renderSchema={renderSchema}
+                          />
+                        )}
                       </section>
                     ) : null}
                   </>
-                ) : null}
+                }
               </TabsContent>
             );
           })}
@@ -294,14 +316,12 @@ function useResponseHashSelection(
           response.mediaTypes.map((media) => ({ media, response })),
         )
         .find(({ media, response }) => {
-          return (
-            hash ===
-            buildOpenApiResponseSchemaAnchorId(
-              response.statusCode,
-              media.mediaType,
-              response.mediaTypes.map((item) => item.mediaType),
-            )
+          const rootId = buildOpenApiResponseSchemaAnchorId(
+            response.statusCode,
+            media.mediaType,
+            response.mediaTypes.map((item) => item.mediaType),
           );
+          return hash === rootId || hash.startsWith(`${rootId}-field-`);
         });
       const response =
         copiedSchemaTarget?.response ??

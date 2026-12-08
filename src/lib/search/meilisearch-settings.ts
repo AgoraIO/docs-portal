@@ -32,6 +32,8 @@ export function buildMeilisearchSettings() {
       'content',
       'summary',
       'headingPath',
+      'openapiOperation',
+      'openapiField',
       'locale',
       'product',
       'tab',
@@ -99,6 +101,10 @@ export function buildPublishedCnSearchSettings() {
       'platformSeq:asc',
     ],
     filterableAttributes: [
+      'apiIdentityKeys',
+      'apiResultGroupKey',
+      'apiEntityKind',
+      'openapiOperation.method',
       'taskKinds',
       'apiMember',
       'signedCodes',
@@ -112,6 +118,7 @@ export function buildPublishedCnSearchSettings() {
       ),
     ],
     displayedAttributes: [
+      'apiResultGroupKey',
       'languageEntryTerms',
       'languageEntryRank',
       ...base.displayedAttributes.flatMap((field) =>

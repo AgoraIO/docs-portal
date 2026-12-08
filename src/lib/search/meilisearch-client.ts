@@ -1,4 +1,6 @@
 import type { SearchClient } from 'fumadocs-core/search/client';
+import type { PublishedOpenApiFieldTarget } from '../openapi/search-targets';
+import type { OpenApiSearchOperation } from './kb-record';
 
 export type SearchResult = {
   id: string;
@@ -26,6 +28,8 @@ export type SearchHit = {
   id: string;
   sourceId: string;
   canonicalUrl?: string;
+  openapiOperation?: OpenApiSearchOperation;
+  openapiField?: PublishedOpenApiFieldTarget;
   pageTitle: string;
   sectionTitle: string;
   content: string;
@@ -55,6 +59,8 @@ type MeilisearchHit = {
   id: string;
   sourceId?: string;
   canonicalUrl?: string;
+  openapiOperation?: OpenApiSearchOperation;
+  openapiField?: PublishedOpenApiFieldTarget;
   url: string;
   pageTitle: string;
   sectionTitle: string;
@@ -187,6 +193,8 @@ export function mapSearchHit(
     platform: hit.platform,
     availablePlatforms: hit.availablePlatforms,
     canonicalUrl: hit.canonicalUrl,
+    openapiOperation: hit.openapiOperation,
+    openapiField: hit.openapiField,
     languageEntryTerms: hit.languageEntryTerms,
     languageEntryRank: hit.languageEntryRank,
     product: hit.product,
@@ -204,6 +212,8 @@ export function normalizeMeilisearchHit(hit: MeilisearchHit): SearchHit {
     id: hit.id,
     sourceId: hit.sourceId ?? hit.id,
     canonicalUrl: hit.canonicalUrl,
+    openapiOperation: hit.openapiOperation,
+    openapiField: hit.openapiField,
     pageTitle: hit.pageTitle,
     sectionTitle: hit.sectionTitle,
     content: hit.content,

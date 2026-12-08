@@ -60,7 +60,9 @@ it('returns the request identity and logs redacted completion facts independentl
   vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
   vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
   vi.stubEnv('DOCS_SEARCH_INDEX_REVISION', 'a'.repeat(40));
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(empty));
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    Response.json(empty),
+  );
   const logs: string[] = [];
   vi.spyOn(console, 'info').mockImplementation((message) =>
     logs.push(String(message)),
@@ -106,12 +108,12 @@ it.each([
     const engine = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ code, message }, { status: 400 }))
-      .mockResolvedValue(Response.json(empty));
+      .mockImplementation(async () => Response.json(empty));
     const response = await handleSearchRequest(
       request('q=motion+range&type=api'),
     );
     expect(response.status).toBe(status);
-    expect(engine).toHaveBeenCalledTimes(status === 200 ? 2 : 1);
+    expect(engine).toHaveBeenCalledTimes(status === 200 ? 3 : 1);
   },
 );
 
@@ -206,7 +208,9 @@ describe('Start search API', () => {
       vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
       vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
       vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
-      vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(empty));
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+        Response.json(empty),
+      );
 
       const response = await handleSearchRequest(
         request(`q=Token&platform=${value}`),
@@ -256,10 +260,12 @@ describe('Start search API', () => {
       };
       const upstream = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
-          Response.json(
-            type === 'all' ? { results: [match, empty, empty] } : match,
-          ),
+        .mockImplementation(async (url) =>
+          String(url).endsWith('/search') && type === 'all'
+            ? Response.json(empty)
+            : Response.json(
+                type === 'all' ? { results: [match, empty, empty] } : match,
+              ),
         );
 
       const response = await handleSearchRequest(
@@ -308,7 +314,7 @@ describe('Start search API', () => {
       vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
       const fetchMock = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(Response.json(empty));
+        .mockImplementation(async () => Response.json(empty));
 
       const response = await handleSearchRequest(
         request(`q=joinChannel&type=${type}`),
@@ -337,7 +343,7 @@ describe('Start search API', () => {
       vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
       const fetchMock = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(Response.json(empty));
+        .mockImplementation(async () => Response.json(empty));
       await handleSearchRequest(request(`q=资源&product=${alias}`));
       const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
       expect(body.filter).toContain(
@@ -474,7 +480,7 @@ describe('Start search API', () => {
     vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(Response.json(empty));
+      .mockImplementation(async () => Response.json(empty));
     const response = await handleSearchRequest(request('q=Token&tab=ai'));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');

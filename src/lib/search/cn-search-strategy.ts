@@ -1,3 +1,4 @@
+import { getApiRecordIdentityKeys } from './api-identities';
 import { normalizeCnApiSymbol } from './cn-api-symbol';
 import {
   signedDefinitions,
@@ -362,6 +363,16 @@ export function buildCnSearchDocument(
         : { guideUsageSymbols: usageSymbols }
       : {}),
     ...(aliases.length ? { aliases: [...new Set(aliases)] } : {}),
+    ...(api
+      ? {
+          apiIdentityKeys: getApiRecordIdentityKeys(record),
+          apiEntityKind: record.openapiField
+            ? 'field'
+            : record.openapiOperation
+              ? 'operation'
+              : 'sdk',
+        }
+      : {}),
     languageEntryTerms,
     languageEntryRank: languageEntryTerms.length ? languageEntryRank : 1000,
     languageTerms: getCnSearchLanguageTerms(

@@ -429,3 +429,10 @@ describe('product-qualified tasks', () => {
     });
   });
 });
+
+it.each([
+  'GET /dev/v1/channel/user/app/restful',
+  'GET /dev/v1/restful/channel/app/name',
+])('preserves literal REST words inside an HTTP endpoint: %s', (query) => {
+  expect(resolveCnSearchQuery(query)).toEqual({ query, platform: 'restful' });
+});

@@ -1,4 +1,5 @@
 import { platformRegistry } from '../platforms/registry';
+import { parseHttpEndpointQuery } from './api-identities';
 import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
 import { diagnosticQuery, matchesDiagnosticTitle } from './cn-diagnostic-codes';
 import {
@@ -235,6 +236,17 @@ export function resolveCnSearchTask(query: string, selectedProduct?: string) {
 
 export function resolveCnSearchQuery(query: string, platform?: string) {
   if (platform) platform = normalizeCnSearchPlatform(platform);
+  if ((!platform || platform === 'restful') && parseHttpEndpointQuery(query))
+    return { query: query.trim(), platform: 'restful' };
+  const rest = /\b(?:restful(?:\s+api)?|rest\s+api)\b/gi;
+  if ((!platform || platform === 'restful') && rest.test(query)) {
+    return {
+      query: normalizeTopicQuery(
+        query.replace(rest, ' ').replace(/\s+/g, ' ').trim(),
+      ),
+      platform: 'restful',
+    };
+  }
   const original = normalizeCnSearchLanguageTerms(query);
   query = normalizeTopicQuery(original);
   let remaining = query;

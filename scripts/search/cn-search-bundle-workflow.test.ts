@@ -80,3 +80,12 @@ it('selects changes to Chinese publication, the build and search using Git', () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it('runs the rendered OpenAPI field/index/query contract against the CI engine', () => {
+  const step = parsed.jobs.bundle.steps.find((step) =>
+    step.run?.includes('src/lib/search/cn-search.integration.test.ts'),
+  );
+  expect(step?.run).toContain(
+    'src/lib/search/openapi-field-search.integration.test.tsx',
+  );
+});

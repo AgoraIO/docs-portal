@@ -1,3 +1,10 @@
+import type { PublishedOpenApiFieldTarget } from '../openapi/search-targets';
+
+export type OpenApiSearchOperation = {
+  operationId: string;
+  method: string;
+  path: string;
+};
 export type SearchSection = {
   id: string;
   url: string;
@@ -23,6 +30,8 @@ export type SearchSection = {
   status: 'published' | 'deprecated' | 'internal';
   hidden: boolean;
   aliases?: string[];
+  openapiOperation?: OpenApiSearchOperation;
+  openapiField?: PublishedOpenApiFieldTarget;
   /** Authored alternate titles of a guide page. Only its page entry has them. */
   searchAliases?: string[];
 };

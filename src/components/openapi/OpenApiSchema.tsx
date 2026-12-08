@@ -34,7 +34,12 @@ import {
   type OpenApiSchemaPathItem,
   type OpenApiSchemaViewNode,
 } from '@/lib/openapi/schema-view';
+import {
+  buildOpenApiFieldTargets,
+  publishOpenApiFieldTargets,
+} from '@/lib/openapi/search-targets';
 import { useGlobalSchemaPresentation } from './GlobalSchemaPresentation';
+import { OpenApiFieldCatalog } from './OpenApiFieldCatalog';
 import {
   OpenApiSchemaFieldRow,
   type OpenApiSchemaFieldRowLabels,
@@ -195,6 +200,28 @@ export function OpenApiSchema({
       }),
     [client.as, client.name, client.required, generated, global],
   );
+  const fieldTargets = useMemo(
+    () =>
+      buildOpenApiFieldTargets(
+        rootId,
+        client.as === 'body'
+          ? schemaView
+          : [
+              createOpenApiSchemaRootNode(
+                generated,
+                client.name,
+                client.required ?? false,
+                rootId,
+              ),
+              ...schemaView,
+            ],
+      ),
+    [rootId, schemaView, generated, client.as, client.name, client.required],
+  );
+  const fieldAnchorsByNodeId = useMemo(
+    () => new Map(fieldTargets.map((t) => [t.nodeId, t.canonicalAnchor])),
+    [fieldTargets],
+  );
   const labels = useMemo(
     () => getOpenApiSchemaLabels(translations),
     [translations],
@@ -231,6 +258,18 @@ export function OpenApiSchema({
       const hash = decodeOpenApiSchemaHash(window.location.hash);
       if (!hash) return;
 
+      const fieldTarget = fieldTargets.find(
+        (candidate) => candidate.canonicalAnchor === hash,
+      );
+      if (fieldTarget) {
+        setNavigationKey((current) => current + 1);
+        setRevealTarget({
+          nodeId: fieldTarget.nodeId,
+          fieldName: fieldTarget.name,
+          parentPath: fieldTarget.parentPath,
+        });
+        return;
+      }
       const target = findTargets.find(
         (candidate) =>
           candidate.legacyAnchorId === hash ||
@@ -258,6 +297,7 @@ export function OpenApiSchema({
     return () =>
       window.removeEventListener('hashchange', revealLegacyHashTarget);
   }, [
+    fieldTargets,
     findTargets,
     generated,
     legacyNavigation,
@@ -303,6 +343,7 @@ export function OpenApiSchema({
 
   return (
     <>
+      <OpenApiFieldCatalog targets={publishOpenApiFieldTargets(fieldTargets)} />
       {rootIsBodyTree && !rootHasContainer
         ? renderOpenApiSchemaDetails(
             rootSchema,
@@ -317,6 +358,7 @@ export function OpenApiSchema({
           key={navigationKey}
           labels={labels}
           legacyAnchorIdsByFieldPath={legacyAnchorIdsByFieldPath}
+          fieldAnchorsByNodeId={fieldAnchorsByNodeId}
           nodes={
             rootIsBodyTree
               ? schemaView
@@ -331,6 +373,7 @@ export function OpenApiSchema({
         <OpenApiSchemaParameterFields
           labels={labels}
           legacyAnchorIdsByFieldPath={legacyAnchorIdsByFieldPath}
+          fieldAnchorsByNodeId={fieldAnchorsByNodeId}
           nodes={[
             rootNode,
             ...flattenOpenApiSchemaView(schemaView).map((node) => ({
@@ -385,6 +428,7 @@ function renderOpenApiSchemaDetails(
 }
 
 function OpenApiSchemaParameterFields({
+  fieldAnchorsByNodeId,
   legacyAnchorIdsByFieldPath,
   labels,
   nodes,
@@ -393,6 +437,7 @@ function OpenApiSchemaParameterFields({
   revealTarget,
   rootId,
 }: {
+  fieldAnchorsByNodeId: ReadonlyMap<string, string>;
   legacyAnchorIdsByFieldPath: ReadonlyMap<string, string[]>;
   labels: OpenApiSchemaFieldRowLabels;
   nodes: OpenApiSchemaViewNode[];
@@ -476,7 +521,12 @@ function OpenApiSchemaParameterFields({
           expanded={false}
           labels={labels}
           key={node.id}
-          legacyAnchorIds={legacyAnchorIdsByFieldPath.get(node.path)}
+          legacyAnchorIds={[
+            ...(legacyAnchorIdsByFieldPath.get(node.path) ?? []),
+            ...(fieldAnchorsByNodeId.get(node.id)
+              ? [fieldAnchorsByNodeId.get(node.id)!]
+              : []),
+          ]}
           node={node}
           onCopy={() => {
             const requestId = copyRequestRef.current + 1;
@@ -765,6 +815,8 @@ export function appendOpenApiSchemaSourceMetadata(
     const rawRecord = isRecord(resolvedRawSchema)
       ? resolvedRawSchema
       : undefined;
+    schema.searchDescription =
+      typeof rawRecord?.description === 'string' ? rawRecord.description : '';
     const sourceBoolean = rawRecord && options.booleanSources?.get(rawRecord);
     if (sourceBoolean !== undefined) {
       const typeName = sourceBoolean ? 'any' : 'never';

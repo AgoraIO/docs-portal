@@ -113,6 +113,7 @@ export type OpenApiSchemaTreeLabels = OpenApiSchemaFieldRowLabels & {
 };
 
 export type OpenApiSchemaRevealTarget = {
+  nodeId?: string;
   fieldName: string;
   parentPath: OpenApiSchemaPathItem[];
 };
@@ -125,6 +126,7 @@ export type OpenApiSchemaTreeProps = {
   };
   labels: OpenApiSchemaTreeLabels;
   legacyAnchorIdsByFieldPath?: ReadonlyMap<string, string[]>;
+  fieldAnchorsByNodeId?: ReadonlyMap<string, string>;
   nodes: OpenApiSchemaViewNode[];
   onCopyFieldLink: (node: OpenApiSchemaViewNode) => Promise<boolean>;
   renderRemainingInfoTags: (
@@ -138,6 +140,7 @@ export function OpenApiSchemaTree({
   client,
   labels,
   legacyAnchorIdsByFieldPath,
+  fieldAnchorsByNodeId,
   nodes,
   onCopyFieldLink,
   renderRemainingInfoTags,
@@ -272,7 +275,9 @@ export function OpenApiSchemaTree({
 
     const chain = findNodeChain(
       (node) =>
-        node.name === revealTarget.fieldName &&
+        (revealTarget.nodeId
+          ? node.id === revealTarget.nodeId
+          : node.name === revealTarget.fieldName) &&
         JSON.stringify(node.parentPath) ===
           JSON.stringify(revealTarget.parentPath),
     );
@@ -472,9 +477,14 @@ export function OpenApiSchemaTree({
             domId={stableDomId(rootId, node.id)}
             expanded={expanded}
             labels={labels}
-            legacyAnchorIds={
-              active ? legacyAnchorIdsByFieldPath?.get(node.path) : undefined
-            }
+            legacyAnchorIds={[
+              ...(active
+                ? (legacyAnchorIdsByFieldPath?.get(node.path) ?? [])
+                : []),
+              ...(fieldAnchorsByNodeId?.get(node.id)
+                ? [fieldAnchorsByNodeId.get(node.id)!]
+                : []),
+            ]}
             node={choiceDepth > 0 ? { ...node, variant: undefined } : node}
             onCopy={() => {
               void handleTreeCopy(node);
