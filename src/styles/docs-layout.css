@@ -36,3 +36,14 @@
     calc(var(--docs-shell-header-offset, 0px) + 1.5rem)
   );
 }
+
+/* A field can be taller than the viewport. Keep its name and the start of its
+   explanation below the measured header when revealing or following a link. */
+.openapi-schema-field-row,
+.openapi-schema-field-row > span[id],
+.openapi-response-header-row {
+  scroll-margin-top: max(
+    7rem,
+    calc(var(--docs-shell-header-offset, 0px) + 1.5rem)
+  );
+}

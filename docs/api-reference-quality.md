@@ -92,6 +92,10 @@ bun run qa:api source --region cn
 bun run qa:api --region cn --scope smoke
 bun run qa:api --region global --scope smoke
 
+# Field destinations: real field/description visibility after fresh navigation and refresh.
+bun run qa:api:fields --region cn
+bun run qa:api:fields --region global
+
 # Release/shared-renderer coverage: every inventoried page in that region.
 bun run qa:api --region cn --scope all
 bun run qa:api --region global --scope all
@@ -148,3 +152,10 @@ Consult the current checkout's debt file and source report for unresolved conten
 A browser `PASS` plus source `PASS_WITH_DEBT` is **not** a clean release acceptance. Keep those source items open until the content owner fixes them or the release owner explicitly accepts their impact. Likewise, record unrelated existing unit/lint failures by exact baseline comparison and owner; do not label the suite green or suppress new failures. The English PR currently retains an existing content/migration test baseline and remains a draft until its release decision is made.
 
 On failure, use the reported source URL, viewport, rule and local screenshot to reproduce. Correct the responsible layer, add a representative regression case or detector test, rebuild, and rerun the affected scope. For a common renderer fix, rerun both locales at `all` scope. A missing report, interrupted run or unreviewed debt means acceptance is incomplete.
+
+
+### Search field destinations
+
+Shared OpenAPI field navigation also runs `qa:api:fields` against the built site. The versioned field fixture includes reported destinations and long source explanations that would put the field name above the viewport when centered. Each locale checks fresh navigation and refresh on desktop and phone. The browser reads locators from the actual rendered field catalog and requires a unique anchor, expanded ancestors, a highlighted name below the measured header, and visible explanatory text. Long explanations need only begin in the viewport. The Vercel API browser step runs this gate before the full layout audit; reports remain under `.agent/artifacts/api-reference-quality/`.
+
+For reproducible local comparisons, `--font-cache` can reuse a saved fixture map after checking its declared URLs and byte digests. Its receipt identifies cached bytes; it does not verify production font delivery.

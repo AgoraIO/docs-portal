@@ -304,8 +304,8 @@ export function OpenApiSchemaTree({
     row
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
-    row.focus();
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     return () => {
       restoreTabIndex(row, originalTabIndex);
