@@ -257,10 +257,12 @@ export function OpenApiSchema({
     [generated, legacyNavigation, rootId],
   );
 
+  const fieldRevealRequest = useRef(0);
   useEffect(() => {
     const revealField = (target: (typeof fieldTargets)[number]) => {
-      setNavigationKey((current) => current + 1);
+      fieldRevealRequest.current += 1;
       setRevealTarget({
+        requestId: fieldRevealRequest.current,
         nodeId: target.nodeId,
         fieldName: target.name,
         parentPath: target.parentPath,
@@ -476,7 +478,12 @@ function OpenApiSchemaParameterFields({
 }) {
   const fieldsRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string>();
-  const [highlightedId, setHighlightedId] = useState<string>();
+  const [highlightedTarget, setHighlightedTarget] = useState<{ id: string }>();
+  const highlightedId = highlightedTarget?.id;
+  const setHighlightedId = useCallback(
+    (id: string | undefined) => setHighlightedTarget(id ? { id } : undefined),
+    [],
+  );
   const copyTimer = useRef<number | undefined>(undefined);
   const mountedRef = useRef(false);
   const copyRequestRef = useRef(0);
@@ -539,7 +546,7 @@ function OpenApiSchemaParameterFields({
           'text-primary-foreground',
         );
     };
-  }, [highlightedId, rootId]);
+  }, [highlightedTarget, rootId]);
 
   return (
     <div className="openapi-schema-parameter-fields" ref={fieldsRef}>

@@ -1,4 +1,10 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from '@testing-library/react';
 import { load } from 'cheerio';
 import type { OpenAPIPageProps } from 'fumadocs-openapi/ui';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -90,6 +96,15 @@ const variantProps = {
                   schema: {
                     type: 'object',
                     properties: {
+                      settings: {
+                        type: 'object',
+                        properties: {
+                          custom: {
+                            type: 'string',
+                            description: 'Unrelated setting.',
+                          },
+                        },
+                      },
                       jsonOnly: {
                         type: 'string',
                         description: 'JSON request field.',
@@ -314,6 +329,12 @@ it.each(['zh-CN', 'en'])(
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       );
     });
+    const settingsButton = () =>
+      [...document.querySelectorAll('.openapi-schema-field-row')]
+        .find((row) => row.querySelector('code')?.textContent === 'settings')
+        ?.querySelector('button[aria-expanded]');
+    fireEvent.click(settingsButton()!);
+    expect(settingsButton()).toHaveAttribute('aria-expanded', 'true');
     const hash = '#' + target.anchor;
     window.history.replaceState(null, '', '/' + hash);
     await act(async () => {
@@ -329,5 +350,6 @@ it.each(['zh-CN', 'en'])(
       ).toHaveAttribute('data-openapi-schema-highlighted'),
     );
     expect(window.location.hash).toBe(hash);
+    expect(settingsButton()).toHaveAttribute('aria-expanded', 'true');
   },
 );
