@@ -559,6 +559,52 @@ enableLegacyAudio 修复。
         content: title,
       });
     }
+    const restPage = '/api-reference/api-ref/console/tasks';
+    records.push({
+      ...section,
+      id: 'rest-queue',
+      url: restPage,
+      canonicalUrl: restPage,
+      product: 'console',
+      products: ['console'],
+      platform: ['restful'],
+      docType: 'openapi',
+      sectionTitle: '读取队列',
+      pageTitle: '读取队列',
+      headingPath: ['读取队列'],
+      content: 'Details for the task queue.',
+      openApiOperations: [
+        {
+          method: 'GET',
+          path: '/v8/tasks/{taskId}',
+          operationId: 'read-task-queue',
+        },
+      ],
+      openApiFields: [
+        {
+          path: 'options.beacon',
+          anchor: 'request-beacon',
+          description: 'Choose a delivery beacon.',
+        },
+        { path: 'source.shardId', anchor: 'source-shard' },
+        { path: 'target.shardId', anchor: 'target-shard' },
+      ],
+    });
+    const restGuide = '/realtime-media/console/sample';
+    records.push({
+      ...section,
+      id: 'rest-guide',
+      url: restGuide,
+      canonicalUrl: restGuide,
+      product: 'console',
+      products: ['console'],
+      platform: ['restful'],
+      sectionTitle: 'read-task-queue',
+      pageTitle: 'read-task-queue',
+      headingPath: ['read-task-queue'],
+      content:
+        'GET /v8/tasks/{taskId} calls read-task-queue. Example options.beacon.',
+    });
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -587,6 +633,61 @@ enableLegacyAudio 修复。
       config,
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
+
+  it.each(['GET /v8/tasks/{taskId}', '/v8/tasks/{taskId}', 'read-task-queue'])(
+    'ranks the published REST operation before a guide that uses %s',
+    async (q) => {
+      const state = parseSearchPageState({ q, product: 'console' });
+      for (const pageSize of [undefined, 1, 5]) {
+        const { groups } = await queryCnSearch(config, { ...state, pageSize });
+        expect(groups[0]?.sections[0].url).toBe(
+          '/api-reference/api-ref/console/tasks',
+        );
+      }
+      const second = await queryCnSearch(config, {
+        ...state,
+        pageSize: 1,
+        page: 2,
+      });
+      expect(second.groups[0]?.pageUrl).toBe('/realtime-media/console/sample');
+    },
+  );
+
+  it('returns actual field destinations and does not promote bare fields in general discovery', async () => {
+    for (const q of ['beacon', 'options.beacon']) {
+      const { groups } = await queryCnSearch(
+        config,
+        parseSearchPageState({ q, type: 'api', product: 'console' }),
+      );
+      expect(groups[0]?.sections[0]).toMatchObject({
+        url: '/api-reference/api-ref/console/tasks#request-beacon',
+        snippet: 'options.beacon · Choose a delivery beacon.',
+      });
+    }
+    const general = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'beacon' }),
+    );
+    expect(
+      general.groups
+        .flatMap((g) => g.sections)
+        .some((s) => s.url.endsWith('#request-beacon')),
+    ).toBe(false);
+    const ambiguous = await queryCnSearch(
+      config,
+      parseSearchPageState({ q: 'shardId', type: 'api' }),
+    );
+    const primary = ambiguous.groups[0]?.sections[0];
+    expect(primary?.url).toBe(
+      '/api-reference/api-ref/console/tasks#source-shard',
+    );
+    expect(primary?.otherRestFields).toEqual([
+      {
+        path: 'target.shardId',
+        anchor: 'target-shard',
+      },
+    ]);
+  });
 
   it.each(['api', 'all'] as const)(
     'uses the typed declaration before document grouping and pagination (%s)',

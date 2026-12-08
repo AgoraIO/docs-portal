@@ -26,16 +26,29 @@ export type JourneyRecord = {
   product?: string;
   platform?: string[];
   version?: string;
+  docType?: string;
+  // REST declarations of an OpenAPI page. anchor is the raw element id.
+  openApiOperations?: { operationId?: string; method: string; path: string }[];
+  openApiFields?: { path: string; anchor: string; description?: string }[];
 };
 export type JourneyTarget = Pick<
   JourneyRecord,
   'url' | 'platform' | 'version'
 > & { title: string };
 export type JourneyCase = {
-  kind: 'release' | 'outline' | 'overload' | 'member' | 'subsection' | 'phrase';
+  kind:
+    | 'release'
+    | 'outline'
+    | 'overload'
+    | 'member'
+    | 'subsection'
+    | 'phrase'
+    | 'rest-operation'
+    | 'rest-field';
   query: { q: string; product?: string; platform?: string; type?: string };
   // release, member, phrase: the first visible result is one of these sections.
   // outline, overload: every one of these sections is visible on page one.
+  // rest-*: both. An operation opens the page entry; a field opens its anchor.
   // subsection: sections of the owner method. Each visible one is shown as
   // "owner · title" or inside the entry of the owner or of another subsection.
   targets: JourneyTarget[];
@@ -271,6 +284,128 @@ export function deriveCnJourneyCases(
     }),
   );
 
+  // REST declarations of the OpenAPI pages. A spelling is checked only when
+  // one exact spelling owns it, no SDK member of the product shares it, each
+  // page declares it once and at most four pages declare it.
+  const fold = (value: string) => value.toLowerCase().replace(/[^a-z\d]/g, '');
+  const sdkNames = new Set(
+    records
+      .filter(
+        (record) =>
+          record.docType !== 'openapi' &&
+          page(record).startsWith('/api-reference/'),
+      )
+      .map((record) =>
+        JSON.stringify([
+          record.product,
+          fold(record.sectionTitle.replace(/ \[\d+\/\d+\]$/, '')),
+        ]),
+      ),
+  );
+  type Declared = { record: JourneyRecord; spelling: string; anchor?: string };
+  const restRecords = records.filter(
+    (record) => record.docType === 'openapi' && record.product,
+  );
+  const operations = restRecords.flatMap((record) =>
+    (record.openApiOperations ?? []).map((op) => ({ record, op })),
+  );
+  const fields = restRecords.flatMap((record) =>
+    (record.openApiFields ?? []).map((field) => ({ record, field })),
+  );
+  const restCases = (
+    kind: 'rest-operation' | 'rest-field',
+    declared: Declared[],
+    query: (item: Declared) => JourneyCase['query'],
+  ) => {
+    const groups = groupBy(declared, (item) =>
+      JSON.stringify([
+        query(item).product,
+        kind === 'rest-field' ? fold(item.spelling) : item.spelling,
+      ]),
+    );
+    // Exercise every published operation. Sample field names that identify
+    // a small group of unambiguous destinations in the first result page.
+    const selected =
+      kind === 'rest-operation'
+        ? groups
+        : spread(
+            groups.filter(
+              ([, group]) =>
+                group.length <= 4 &&
+                new Set(group.map(({ spelling }) => spelling)).size === 1 &&
+                new Set(group.map(({ record }) => page(record))).size ===
+                  group.length &&
+                !sdkNames.has(
+                  JSON.stringify([
+                    group[0].record.product,
+                    fold(group[0].spelling),
+                  ]),
+                ),
+            ),
+            6,
+          );
+    return selected.map(
+      ([, group]): JourneyCase => ({
+        kind,
+        query: query(group[0]),
+        targets: group.map(({ record, anchor }) => ({
+          ...target(record),
+          url: page(record) + (anchor ? `#${encodeURIComponent(anchor)}` : ''),
+        })),
+      }),
+    );
+  };
+  const scoped = (q: string, record: JourneyRecord, platform?: string) => ({
+    q,
+    product: record.product,
+    ...(platform ? { platform } : {}),
+    type: 'api',
+  });
+  const leaf = (path: string) => path.slice(path.lastIndexOf('.') + 1);
+  const restCaseList = [
+    // A REST filter names an operationId; the result is the page entry.
+    ...restCases(
+      'rest-operation',
+      operations.flatMap(({ record, op }) =>
+        op.operationId ? [{ record, spelling: op.operationId }] : [],
+      ),
+      ({ record, spelling }) => scoped(spelling, record, 'restful'),
+    ),
+    // Method and path need no product: shared requests list every owner.
+    ...restCases(
+      'rest-operation',
+      operations.map(({ record, op }) => ({
+        record,
+        spelling: `${op.method.toUpperCase()} ${op.path}`,
+      })),
+      ({ spelling }) => ({ q: spelling, type: 'api' }),
+    ),
+    // A qualified field path opens its own anchor.
+    ...restCases(
+      'rest-field',
+      fields
+        .filter(({ field }) => field.path.includes('.'))
+        .map(({ record, field }) => ({
+          record,
+          spelling: field.path,
+          anchor: field.anchor,
+        })),
+      ({ record, spelling }) => scoped(spelling, record),
+    ),
+    // A field name searched over all platforms opens each declaring anchor.
+    ...restCases(
+      'rest-field',
+      fields
+        .filter(({ field }) => /^[A-Za-z_]\w{5,}$/.test(leaf(field.path)))
+        .map(({ record, field }) => ({
+          record,
+          spelling: leaf(field.path),
+          anchor: field.anchor,
+        })),
+      ({ record, spelling }) => scoped(spelling, record),
+    ),
+  ];
+
   return [
     ...releaseCases,
     ...outlineCases,
@@ -278,6 +413,7 @@ export function deriveCnJourneyCases(
     ...memberCases,
     ...subsectionCases,
     ...phraseCases,
+    ...restCaseList,
   ];
 }
 
@@ -347,10 +483,19 @@ export function checkJourneyCase(
         : [`${expected.url} is shown inside "${entry.title}" (${entry.url})`];
     });
   }
-  return journey.targets.flatMap((expected) => {
-    const matches = entries.filter(({ url }) => url === expected.url);
-    return matches.length > 1
-      ? [`${expected.url} is visible ${matches.length} times`]
-      : describeMismatch(matches[0], expected);
-  });
+  const lead =
+    journey.kind.startsWith('rest-') &&
+    !journey.targets.some(({ url }) => url === entries[0]?.url)
+      ? [
+          `first visible result ${entries[0]?.url ?? 'none'} is not a declaring destination such as ${journey.targets[0].url}`,
+        ]
+      : [];
+  return lead.concat(
+    journey.targets.flatMap((expected) => {
+      const matches = entries.filter(({ url }) => url === expected.url);
+      return matches.length > 1
+        ? [`${expected.url} is visible ${matches.length} times`]
+        : describeMismatch(matches[0], expected);
+    }),
+  );
 }

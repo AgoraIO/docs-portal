@@ -133,6 +133,7 @@ export function OpenApiResponses({
               {responses.map((response) => (
                 <TabsTrigger
                   className="min-h-11 px-3"
+                  data-openapi-response-status={response.statusCode}
                   key={response.statusCode}
                   value={encodeURIComponent(response.statusCode)}
                 >

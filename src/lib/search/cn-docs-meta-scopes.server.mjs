@@ -5,6 +5,7 @@ import path from 'node:path';
  * @typedef {{
  *   scopeUrl: string,
  *   title?: string,
+ *   pages?: unknown[],
  *   navScope?: import('../docs-meta-schema').DocsNavScope,
  * }} CnDocsMetaScope
  */
@@ -41,6 +42,7 @@ export function readCnDocsMetaScopes(
           .filter((segment) => segment !== '.' && !/^\(.+\)$/.test(segment))
           .join('/'),
         title: meta.title,
+        pages: meta.pages,
         navScope: meta.navScope,
       };
     });

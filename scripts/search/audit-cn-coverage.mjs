@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { load } from 'cheerio';
-import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+import { CN_REST_SEARCH_PLATFORMS, findCnRestReferencePages, findLinkedSdkPages, readCnRestReferenceScope } from './linked-sdk-pages.mjs';
 import { getCnSearchRoutePlatform } from '../../src/lib/search/cn-route-platform.mjs';
 import { applyCnSearchGuidePlatforms, getCnSearchGuidePlatforms } from '../../src/lib/search/cn-guide-platforms.mjs';
 import { isPublicCnSearchUrl, toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
@@ -16,6 +16,8 @@ const { values, positionals } = parseArgs({
     records: { type: 'string' },
     html: { type: 'string', default: 'dist/client' },
     out: { type: 'string', default: 'dist/search/cn-coverage-audit.json' },
+    // Maintained meta.json source of the same build. Tests point it at fixtures.
+    content: { type: 'string' },
   },
 });
 if (positionals.length > 1 || (values.records && positionals.length)) {
@@ -52,6 +54,10 @@ const nonTextPages = new Set(navigation.filter(({ content }) =>
 ).map(({ url }) => toCnPublicSearchUrl(url)));
 const sitemap = load(await readFile(path.join(htmlRoot, 'sitemap.xml'), 'utf8'), { xmlMode: true });
 const published = new Set(sitemap('loc').map((_, e) => toCnPublicSearchUrl(new URL(sitemap(e).text()).pathname)).get());
+// Handwritten REST references published by their maintained REST platform, outside the guide tree.
+const restReferencePages = findCnRestReferencePages(routes.filter(route => published.has(route.url)),
+  readCnRestReferenceScope(values.content && path.resolve(values.content)));
+for (const url of restReferencePages) navigationUrls.add(url);
 const linkedSdkPages = await findLinkedSdkPages(htmlRoot,
   routes.filter(route => published.has(route.url)).map(route => ({...route, url: route.buildUrl})),
   navigationUrls);
@@ -90,6 +96,7 @@ const findings = {
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
   wrongPanelAnchors: [], duplicateIdsAcrossPanels: [], routeVersionMismatch: [],
   excludedProductRecords: [], nonSearchableRecords: [], missingSdkMembers: [],
+  restPlatformMismatch: [],
 };
 let fragments = 0;
 let tocAnchors = 0;
@@ -161,6 +168,9 @@ for (const [url, rows] of pages) {
       }
     }
     if (route.version && record.version !== route.version) findings.routeVersionMismatch.push(record.url);
+    // The REST filter finds these records only through a REST platform facet.
+    if (restReferencePages.has(url) && !record.platform?.some(platform => CN_REST_SEARCH_PLATFORMS.includes(platform)))
+      findings.restPlatformMismatch.push({ url: record.url, actual: record.platform ?? null });
     const fragment = record.url.includes('#') ? decodeURIComponent(record.url.split('#')[1]) : undefined;
     if (!fragment) continue;
     fragments++;
@@ -223,6 +233,7 @@ const report = {
     canonicalScopes: new Set([...pages.keys()].map(u => routesByUrl.get(u)?.canonicalPath).filter(Boolean)).size,
     platformVariantPages: routes.filter(r => r.platform && pages.has(r.url)).length,
     checkedPages, fragments, tocAnchors, linkedSdkPages: linkedSdkPages.size,
+    restReferencePages: restReferencePages.size,
     missingPlatformRecords: records.filter(r => !r.platform?.length).length,
     missingVersionRecords: records.filter(r => !r.version).length,
     exclusions: Object.fromEntries(Object.entries(exclusions).map(([k, v]) => [k, v.length])),
@@ -248,4 +259,5 @@ if (report.counts.uniqueIds !== records.length || [
   'missingHtml', 'unknownRoutes', 'invalidIndexedAnchors', 'genuineMissingToc',
   'platformMetadataMismatch', 'wrongPanelAnchors', 'routeVersionMismatch',
   'excludedProductRecords', 'nonSearchableRecords', 'missingSdkMembers',
+  'restPlatformMismatch',
 ].some(key => findings[key].length) || navigationWithoutRoutes.length || report.coverageExceptions.unexpectedEligibleWithoutRecords.length) process.exitCode = 1;

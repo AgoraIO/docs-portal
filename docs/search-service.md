@@ -76,7 +76,7 @@ bun run search:prepare:cn --revision="$RELEASE_SHA"
 bun run search:promote:cn --revision="$RELEASE_SHA"
 ```
 
-`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集确定常规指南与 FAQ 的收录范围。中文 SDK 的收录规则见下文。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 按端点页面收录，因为它的可读 Markdown 栏目与交互页面锚点不同。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
+`search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集确定常规指南与 FAQ 的收录范围。中文 SDK 的收录规则见下文。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 每个端点保留一条页面记录。导出器从该页面发布的 OpenAPI 定义读取操作名、HTTP 方法和路径，从同一次构建的 HTML 读取字段链接和说明。只有能定位到唯一已发布锚点的字段才提供直达链接。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
 
 中文 SDK 使用站点地图和当前 SDK 发布元数据确定收录范围。即使发布页没有侧栏入口或正文入链，导出和覆盖检查也会处理该页。检查读取渲染正文来识别空声明，并报告常规指南中指向检索范围外页面的链接。每个报告条目保留来源页，便于区分历史资料与仍在使用的指南。
 
@@ -93,8 +93,10 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 生产策略由 `src/lib/search/cn-search-strategy.ts` 和 `buildPublishedCnSearchSettings()` 固化，每次 `prepare` 自动应用；不依赖人工改 Meilisearch 控制台。基础设置与生产中文排序策略分层维护。
 
 - FAQ 保留主要 `product`，新增 `products` 表达多个产品归属。产品筛选匹配任一归属；平台按 FAQ 数据集映射，界面的“全部产品/平台”不是通配归属。未知标签使导出失败。
+- 手写 REST 参考页按已发布的中文 API Reference 路由和服务端平台归属收录。平台来自目录发布元数据 `navScope.searchPlatforms` 或已登记的平台目录名。普通指南链接、已排除产品、历史和隐藏目录不扩大收录范围。覆盖审计检查收录和服务端筛选。
 - API 原名保留，另外生成 `nameSplit`、`groupNameSplit`，支持 camelCase、缩写及下划线拆词。仅 API 文档生成这些派生字段。
 - 选择 API Reference 并用空格拆开英文成员名时，搜索先返回已发布的同名声明，再返回相关章节。索引从声明标题生成可筛选的 `apiMember`。连写和下划线拼写都属于完整名称，同一次查询优先显示连写拼写。两组结果在分页前去重，显式选择的平台和产品同时约束两组。查询词里推断的平台只约束相关章节。旧索引沿用原检索逻辑。
+- 搜索完整 HTTP 方法和路径、路径模板或具有标识符特征的操作名时，中文搜索优先返回声明该操作的端点。选择服务端平台后，单个普通英文词也可以匹配操作名。选择 API Reference 时，单个字段名可以命中声明该字段的端点；完整字段路径可以直接定位字段。同一端点有多个同名字段时，结果同时提供其他位置的链接。
 - 检索字段优先级和 Meilisearch 相关性规则共同决定排名，并非“标题乘十”的加权公式。有限同义词与技术词容错配置来自旧中文站；产品、平台顺序仅作为相关性之后的排序规则。未有可靠来源的 API 类别顺序统一为 1000，不猜测方法/类/枚举。
 - 产品入口使用独立 `entryTitle`（保留显示标题），帮助“云端录制”等宽泛查询找到概览。章节精确查询仍需用查询集验证。SDK/API/RTC 等泛词暂不承诺唯一标准首条。
 

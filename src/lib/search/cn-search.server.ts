@@ -24,6 +24,7 @@ import {
   matchCnVersionMentions,
   normalizeCnReleaseVersion,
 } from './cn-release-version';
+import { getRestLookup, resolveRestHit } from './cn-rest-declaration';
 import {
   type CnSearchFamily,
   cnSearchFamilies,
@@ -48,6 +49,7 @@ import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
 } from './cn-search-terms';
+import type { SearchSection } from './kb-record';
 import {
   type MeilisearchClientConfig,
   normalizeMeilisearchHit,
@@ -62,11 +64,12 @@ export type CnSearchQuery = SearchPageState & {
 };
 
 type EngineResponse = {
-  hits: (Parameters<typeof normalizeMeilisearchHit>[0] & {
-    distinctKey?: string;
-    canonicalPageGroupKey?: string;
-    platformPageGroupKey?: string;
-  })[];
+  hits: (Parameters<typeof normalizeMeilisearchHit>[0] &
+    Pick<SearchSection, 'openApiOperations' | 'openApiFields'> & {
+      distinctKey?: string;
+      canonicalPageGroupKey?: string;
+      platformPageGroupKey?: string;
+    })[];
   totalHits: number;
   totalPages: number;
   page: number;
@@ -297,13 +300,22 @@ export async function queryCnSearch(
   // Require identifier syntax or an explicit call/selector there. An API
   // Reference filter already expresses that intent, even for plain words.
   const codeQuery = identifier || /[():_$]/.test(query);
-  const literalMember =
-    spelling &&
+  const allowDeclarations =
     !releaseVersion &&
     !navigationLanguage &&
-    (state.type === 'api' || (state.type === 'all' && codeQuery))
-      ? `apiMemberSpelling = "${cnApiSpellingKey(spelling)}"`
-      : undefined;
+    (state.type === 'api' || state.type === 'all');
+  const restLookup = allowDeclarations
+    ? getRestLookup(query, state.type === 'api', platform === 'restful')
+    : undefined;
+  const spellings = [
+    ...(allowDeclarations && spelling && (state.type === 'api' || codeQuery)
+      ? [cnApiSpellingKey(spelling)]
+      : []),
+    ...(restLookup?.keys ?? []),
+  ];
+  const literalMember = spellings.length
+    ? `apiMemberSpelling IN ${JSON.stringify(spellings)}`
+    : undefined;
 
   // Paginate one ordered sequence: matching declarations, then ordinary text
   // results. Exclude their group keys from the latter before engine pagination.
@@ -509,8 +521,8 @@ export async function queryCnSearch(
         (hit.canonicalUrl === undefined ||
           isPublicCnSearchUrl(hit.canonicalUrl)),
     )
-    .map((hit) => ({
-      ...normalizeMeilisearchHit({
+    .map((hit) => {
+      const normalized = normalizeMeilisearchHit({
         ...hit,
         _formatted: {
           ...hit._formatted,
@@ -525,9 +537,10 @@ export async function queryCnSearch(
             getMatchedSnippet(hit, query, signedCodes, releaseVersion),
           ),
         },
-      }),
-      resultRank: hit.resultRank,
-    }));
+      });
+      normalized.resultRank = hit.resultRank;
+      return resolveRestHit(normalized, restLookup, hit);
+    });
   const normalizedHits = publicHits.flatMap((hit) => {
     const products = normalizeCnProductList(
       hit.products ?? (hit.product ? [hit.product] : []),
@@ -557,6 +570,7 @@ export async function queryCnSearch(
       url: hit.url,
       languageEntryTerms: hit.languageEntryTerms,
       languageEntryRank: hit.languageEntryRank,
+      exactRestMatch: hit.exactRestMatch,
     })),
     state.platform,
   );

@@ -8,6 +8,7 @@ import {
 } from '@fumadocs/api-docs/components/accordion';
 import type { ParsedSchema } from '@fumadocs/api-docs/schema';
 import { sample } from '@fumadocs/api-docs/schema/sample';
+import { useRouter } from '@tanstack/react-router';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { type OpenAPIComponents, useOpenAPI } from 'fumadocs-openapi';
 import {
@@ -252,6 +253,11 @@ function OpenApiGeneratedMarkdown({
   return renderOpenApiMarkdown(md);
 }
 
+function CnOpenApiSchema(props: ComponentProps<typeof OpenApiSchema>) {
+  const router = useRouter({ warn: false });
+  return <OpenApiSchema {...props} fieldRouter={router} />;
+}
+
 function OpenApiGeneratedSchemaUI(
   options: ComponentProps<OpenAPIComponents['SchemaUI']>,
 ) {
@@ -263,7 +269,7 @@ function OpenApiGeneratedSchemaUI(
   };
 
   return (
-    <OpenApiSchema
+    <CnOpenApiSchema
       client={schemaOptions.client}
       document={doc.bundled}
       legacyAnchorPrefix={schemaOptions.legacyAnchorPrefix}
@@ -1269,7 +1275,7 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
         return {
           hasFields: true,
           node: (
-            <OpenApiSchema
+            <CnOpenApiSchema
               client={{
                 as: 'body',
                 name: buildOpenApiResponseSchemaAnchorId(
