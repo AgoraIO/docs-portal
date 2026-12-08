@@ -37,14 +37,14 @@ description: "将水晶球 MCP 接入 AI 编程助手，通过自然语言查询
 水晶球 MCP 使用 HTTP Basic 鉴权。将客户 ID 和客户密钥用英文冒号连接，得到 `clientId:clientSecret`，对整个字符串进行 Base64 编码。选择与你的操作系统对应的命令，在本机将占位符替换为实际凭证后执行：
 
 ```bash tab="macOS / Linux" tabGroup="analytics-mcp-auth-os"
-printf '%s' '<CLIENT_ID>:<CLIENT_SECRET>' | base64
+printf '%s' '<CLIENT_ID>:<CLIENT_SECRET>' | base64 | tr -d '\r\n'
 ```
 
 ```text tab="Windows (PowerShell)" tabGroup="analytics-mcp-auth-os"
 [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<CLIENT_ID>:<CLIENT_SECRET>'))
 ```
 
-编码前的字符串不应包含多余空格或换行。为编码结果添加 `Basic` 前缀，即得到 `Authorization` 请求头：
+编码前的字符串不应包含多余空格或换行。命令中的 `tr` 会移除编码结果中的换行，确保请求头值为单行。为编码结果添加 `Basic` 前缀，即得到 `Authorization` 请求头：
 
 ```text
 Authorization: Basic <BASE64_CLIENT_ID_CLIENT_SECRET>
