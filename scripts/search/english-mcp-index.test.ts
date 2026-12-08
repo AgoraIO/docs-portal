@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import {
   englishMcpQuestions,
   searchEnglishIndex,
+  verifyEnglishMcpIndex,
 } from './english-mcp-index.mjs';
 
 it('sends one unchanged query with strict facets and native ranking defaults', async () => {
@@ -44,4 +45,15 @@ it('keeps observed ambiguous questions separate from scored release requirements
     for (const facet of Object.keys(row.facets ?? {}))
       expect(['product', 'platform', 'tab']).toContain(facet);
   }
+});
+
+it('rejects a native candidate when a frozen question misses without a baseline', async () => {
+  const blind = englishMcpQuestions.find(
+    (row) => row.group === 'fresh-blind' && !row.baselinePass && !row.blocker,
+  );
+  expect(blind).toBeDefined();
+  const searchSingleIndex = vi.fn().mockResolvedValue({ hits: [] });
+  await expect(
+    verifyEnglishMcpIndex({ searchSingleIndex }, 'english-test'),
+  ).rejects.toThrow(blind?.id);
 });

@@ -203,7 +203,9 @@ export function buildAlgoliaContentDocsRecords(
   );
 
   const declaredNames = new Set(
-    pages.filter((p) => p.productHome).flatMap((p) => p.overviewNames ?? []),
+    pages
+      .filter((p) => p.productHome && p.url.startsWith('/en/'))
+      .flatMap((p) => p.overviewNames ?? []),
   );
   const namedLinks = new Map<string, Set<string>>();
   const landingLabels = new Map<string, Set<string>>();
@@ -299,7 +301,8 @@ export function buildAlgoliaContentDocsRecords(
   const namesByProduct = new Map<string, Set<string>>();
   for (const record of records) {
     const product = record.extra_data.product;
-    if (!product || !record.productHome) continue;
+    if (record.extra_data.locale !== 'en' || !product || !record.productHome)
+      continue;
     const names = namesByProduct.get(product) ?? new Set<string>();
     for (const name of record.overviewNames ?? []) names.add(name);
     namesByProduct.set(product, names);

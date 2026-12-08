@@ -20,11 +20,11 @@ Two controls used the same questions without changing their reviewed destination
 
 ### Current draft and release conditions
 
-The exporter qualifies a title with a product name only when the product overview declares the name and an authored link uses it to point to that exact page. When the same heading and passage appear verbatim on several platforms of the same page, it also emits a parent-page result. Only 28 canonical summaries differ from the verified label snapshot. The RTC Quickstart gains “video calling” from an explicit link to that page. The English stemmer makes the base form “video call” searchable. The original platform records retain their links and facets. English website requests exclude the additional parent records so that snippets and section links keep their platform context. The current full export produces 45,119 records, including 2,922 shared passages. Hosted verification of this last export is pending.
+The exporter qualifies a title with a product name only when the product overview declares the name and an authored link uses it to point to that exact page. When the same heading and passage appear verbatim on several platforms of the same page, it also emits a parent-page result. All 933 page summaries received navigation and route labels in the verified snapshot. The subsequent export changes 28 of those summaries. The RTC Quickstart gains “video calling” from an explicit link to that page. The English stemmer makes the base form “video call” searchable. The original platform records retain their links and facets. English website requests exclude the additional parent records so that snippets and section links keep their platform context. The current full export produces 45,119 records, including 2,922 shared passages. Hosted verification of this last export is pending.
 
 The publisher and the production monitor now require every previously blind natural-language question to pass. Transport errors and relevance failures have separate report fields. The original questions, filters, expected URLs and rank limits are unchanged. Keep the PR in draft until its exact export passes the candidate checks and website replay. The public MCP reads the published index. After a reviewed release, replay the same 108 questions there to verify the deployment.
 
-The 184 focused English search checks and type checking pass. The full suite passed 7,436 tests, skipped 48 and retained seven failures observed on the unchanged base.
+The 185 focused English search checks and type checking pass. The full suite passed 7,437 tests, skipped 48 and retained seven failures observed on the unchanged base.
 
 ### Managed retrieval trial
 

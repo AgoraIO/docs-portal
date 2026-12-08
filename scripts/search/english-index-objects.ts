@@ -125,17 +125,24 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
   // Identical passages published for several platforms also describe the parent
   // document. Keep the original records for callers that filter by platform.
   const shared = new Map<string, { record: Record; scopes: Set<string> }>();
+  const parentPassages = new Map<string, Record>();
   for (const record of records) {
     const platform =
       record.section_id && page.sectionPlatforms?.[record.section_id];
-    if (!platform || record.url === page.url) continue;
     const key = JSON.stringify([record.section, record.content, record.table]);
+    if (record.url === page.url) parentPassages.set(key, record);
+    if (!platform || record.url === page.url) continue;
     const passage = shared.get(key) ?? { record, scopes: new Set<string>() };
     passage.scopes.add(platform);
     shared.set(key, passage);
   }
   for (const [key, { record, scopes }] of shared) {
     if (scopes.size < 2) continue;
+    const parent = parentPassages.get(key);
+    if (parent) {
+      parent.shared_platform_count = scopes.size;
+      continue;
+    }
     records.push({
       ...page.extra_data,
       objectID:
