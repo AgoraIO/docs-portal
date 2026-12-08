@@ -7,6 +7,7 @@ export type StaticSeoPage = {
   canonicalPath?: string;
   description?: string;
   markdownPath?: string;
+  migrationWarnings?: ReadonlyArray<{ code: string }>;
   title?: string;
   url: string;
 };
@@ -40,6 +41,7 @@ export type StaticSeoRouteData = {
 };
 
 export type StaticSeoManifestPage = StaticSeoMetadata & {
+  allowEmptyBody?: boolean;
   url: string;
 };
 
@@ -85,6 +87,11 @@ export function createStaticSeoManifest({
     .filter((page) => isDocsPageUrl(page.url))
     .map((page) => ({
       ...createStaticSeoMetadata(page, baseUrl),
+      ...(page.migrationWarnings?.some(
+        (warning) => warning.code === 'empty-source-body',
+      )
+        ? { allowEmptyBody: true }
+        : {}),
       url: page.url,
     }))
     .sort((a, b) => a.url.localeCompare(b.url));

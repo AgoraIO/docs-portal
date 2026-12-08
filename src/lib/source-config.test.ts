@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { compile } from '@mdx-js/mdx';
 import { remarkDirectiveAdmonition } from 'fumadocs-core/mdx-plugins';
+import { load } from 'js-yaml';
 import remarkDirective from 'remark-directive';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScopedDocsFiles } from './docs-dev-scope';
@@ -27,6 +29,26 @@ async function compileDirectiveCallout(
 }
 
 describe('source config', () => {
+  it('retains the empty-source warning from the migrated Common reference page', async () => {
+    const { docs } = await import('../../source.config');
+    const source = readFileSync(
+      'content/docs/zh-CN/api-reference/local-server-recording/java/legacy/(current)/classio-1-1agora-1-1recording-1-1common-1-1-common.mdx',
+      'utf8',
+    );
+    const frontmatter = load(source.split('---')[1]);
+    const schema = docs.docs.schema;
+    if (!schema || typeof schema === 'function') {
+      throw new Error(
+        'Expected an object schema for documentation frontmatter.',
+      );
+    }
+    const parsed = schema.parse(frontmatter);
+
+    expect(parsed._migration?.warnings).toEqual([
+      { code: 'empty-source-body' },
+    ]);
+  });
+
   afterEach(() => {
     delete process.env.DOCS_DEV_SCOPE;
     vi.resetModules();
