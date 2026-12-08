@@ -44,6 +44,7 @@ export function OpenApiResponseHeaderRow({
   return (
     <div
       className="openapi-response-header-row scroll-mt-24 border-t border-fd-border py-4 first:border-t-0"
+      data-docs-hash-layout="deferred"
       id={anchorId}
       ref={rowRef}
       tabIndex={highlighted ? -1 : undefined}

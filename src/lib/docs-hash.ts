@@ -105,11 +105,16 @@ export function scrollDocsHashTargetAfterLayout(
   }
 
   notifyDocsHashTarget(url);
+  const initialHeading = getHeadingForUrl(url);
+  const deferred = initialHeading?.closest(
+    '[data-docs-hash-layout="deferred"]',
+  );
 
   if (
-    options.locale === 'en' ||
-    (options.locale === undefined &&
-      window.location.pathname.startsWith('/en/'))
+    !deferred &&
+    (options.locale === 'en' ||
+      (options.locale === undefined &&
+        window.location.pathname.startsWith('/en/')))
   ) {
     const didScroll = scrollDocsHashTarget(url, {
       behavior: options.behavior ?? 'smooth',
@@ -129,7 +134,6 @@ export function scrollDocsHashTargetAfterLayout(
   }
 
   const location = window.location.href;
-  const initialHeading = getHeadingForUrl(url);
   let frame = 0;
   let timeout = 0;
   let previousLayout = '';

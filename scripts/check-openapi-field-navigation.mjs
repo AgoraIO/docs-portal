@@ -73,6 +73,23 @@ export function inspectFieldDestination(anchor) {
   };
 }
 
+export function selectFieldCases(fixture, region) {
+  const selected = fixture.cases.filter(
+    (item) => !item.regions || item.regions.includes(region),
+  );
+  const omitted = fixture.cases.filter(
+    (item) => item.regions && !item.regions.includes(region),
+  );
+  if (!selected.length)
+    throw new Error('No field navigation cases for ' + region);
+  if (omitted.some((item) => !item.reason))
+    throw new Error('Regional field omission needs an explicit reason');
+  return {
+    selected,
+    omitted: omitted.map((item) => ({ ...item, status: 'N/A' })),
+  };
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -209,6 +226,9 @@ async function main() {
       'utf8',
     );
     report.fixture = digest(fixtureText);
+    const cases = selectFieldCases(JSON.parse(fixtureText), values.region);
+    report.omitted = cases.omitted;
+    report.expectedStates = cases.selected.length * 4;
     for (const viewport of [
       { name: 'desktop', width: 1440, height: 900 },
       { name: 'phone', width: 390, height: 844 },
@@ -223,7 +243,9 @@ async function main() {
         },
         sid,
       );
-      for (const item of JSON.parse(fixtureText).cases) {
+      for (const item of JSON.parse(fixtureText).cases.filter(
+        (item) => !item.regions || item.regions.includes(values.region),
+      )) {
         const html = await readFile(
           path.join(values.root, locale, item.page, 'index.html'),
           'utf8',
@@ -283,9 +305,11 @@ async function main() {
       }
     }
     if (fontError) throw fontError;
-    report.status = report.results.every((result) => result.passed)
-      ? 'PASS'
-      : 'FAIL';
+    report.status =
+      report.results.length === report.expectedStates &&
+      report.results.every((result) => result.passed)
+        ? 'PASS'
+        : 'FAIL';
   } catch (error) {
     report.error = String(error);
     throw error;

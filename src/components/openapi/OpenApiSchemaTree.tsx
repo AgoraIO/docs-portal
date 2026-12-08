@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
 import type {
   OpenApiSchemaPathItem,
   OpenApiSchemaViewNode,
@@ -305,7 +306,10 @@ export function OpenApiSchemaTree({
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
     row.focus({ preventScroll: true });
-    row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollDocsHashTargetAfterLayout(`#${encodeURIComponent(row.id)}`, {
+      behavior: 'auto',
+      updateHistory: false,
+    });
 
     return () => {
       restoreTabIndex(row, originalTabIndex);
@@ -731,6 +735,8 @@ function HiddenSearchPath({
       className: 'sr-only',
       'data-openapi-schema-search-path': '',
       hidden: 'until-found',
+      // Native fragment/find navigation can reveal this host before hydration.
+      suppressHydrationWarning: true,
       ref,
     },
     path,
@@ -765,6 +771,8 @@ function HiddenDescendants({
         .join(' '),
       'data-openapi-schema-hidden-children': '',
       hidden: 'until-found',
+      // Native fragment/find navigation can reveal this host before hydration.
+      suppressHydrationWarning: true,
       ref,
     },
     children,

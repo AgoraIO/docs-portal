@@ -478,7 +478,7 @@ describe('OpenApiSchemaTree', () => {
         screen.getByRole('button', { name: 'Collapse advanced properties' }),
       ).toHaveAttribute('aria-expanded', 'true');
       expect(target).toHaveAttribute('data-openapi-schema-highlighted', '');
-      expect(scrollIntoView).toHaveBeenCalled();
+      expect(document.activeElement).toBe(getRow(advancedChild));
     });
     scrollIntoView.mockRestore();
   });
@@ -513,7 +513,7 @@ describe('OpenApiSchemaTree', () => {
         'data-openapi-schema-highlighted',
         '',
       );
-      expect(scrollIntoView).toHaveBeenCalled();
+      expect(document.activeElement).toBe(getRow(advancedChild));
     });
     scrollIntoView.mockRestore();
   });

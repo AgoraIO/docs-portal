@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { inspectFieldDestination } from './check-openapi-field-navigation.mjs';
+import {
+  inspectFieldDestination,
+  selectFieldCases,
+} from './check-openapi-field-navigation.mjs';
 
 function box(element: Element, top: number, height: number) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
@@ -64,4 +67,19 @@ it('runs the field browser gate in the real Vercel API quality step', () => {
   expect(step?.run).toMatch(
     /^\s*bun run qa:api:fields --region "\$VITE_DOCS_REGION" --root \.vercel\/output\/static\s*$/m,
   );
+});
+
+it('rejects an empty regional proof or an unexplained omitted case', () => {
+  expect(() => selectFieldCases({ cases: [] }, 'cn')).toThrow('No field');
+  expect(() =>
+    selectFieldCases(
+      {
+        cases: [
+          { page: '/a', path: 'field' },
+          { page: '/b', path: 'field', regions: ['cn'] },
+        ],
+      },
+      'global',
+    ),
+  ).toThrow('explicit reason');
 });

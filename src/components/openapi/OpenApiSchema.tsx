@@ -18,6 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
 import {
   buildOpenApiAnchorId,
   getOpenApiSchemaFieldAnchorAliases,
@@ -496,7 +497,10 @@ function OpenApiSchemaParameterFields({
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
     row.focus({ preventScroll: true });
-    row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollDocsHashTargetAfterLayout(`#${encodeURIComponent(row.id)}`, {
+      behavior: 'auto',
+      updateHistory: false,
+    });
 
     return () => {
       if (originalTabIndex === null) row.removeAttribute('tabindex');
