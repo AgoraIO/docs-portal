@@ -24,10 +24,10 @@ export function DocsTocRail({
   return (
     <aside
       className={cn(
-        'hidden w-[220px] shrink-0 bg-transparent xl:sticky xl:top-[var(--docs-shell-header-offset)] xl:block xl:min-h-0 xl:self-start',
+        'hidden w-[220px] shrink-0 bg-transparent min-[87.5rem]:sticky min-[87.5rem]:top-[var(--docs-shell-header-offset)] min-[87.5rem]:block min-[87.5rem]:min-h-0 min-[87.5rem]:self-start',
         locale === 'zh-CN'
-          ? 'xl:h-[var(--docs-shell-rail-height,var(--docs-shell-body-height))]'
-          : 'xl:h-[var(--docs-shell-body-height)]',
+          ? 'min-[87.5rem]:h-[var(--docs-shell-rail-height,var(--docs-shell-body-height))]'
+          : 'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
       )}
       data-testid="docs-toc-rail"
     >

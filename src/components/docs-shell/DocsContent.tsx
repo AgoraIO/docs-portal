@@ -7,6 +7,7 @@ import {
   Edit3Icon,
   ExternalLinkIcon,
   HistoryIcon,
+  ListIcon,
 } from 'lucide-react';
 import {
   type MouseEvent,
@@ -20,6 +21,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { AccountGuidance } from '@/components/account-guidance/AccountGuidance';
 import { IntroductionSdkDemoActions } from '@/components/docs-overview/IntroductionSdkDemoActions';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DocsPageAnalyticsContext } from '@/lib/analytics/docs-page-context';
 import {
@@ -302,7 +308,7 @@ export function DocsContent({
       className={cn(
         'flex min-w-0 flex-col',
         platformTabs ? 'gap-3' : 'gap-4',
-        contentFillsWidth ? 'max-w-none' : 'max-w-[var(--content-max)]',
+        contentFillsWidth ? 'max-w-none' : 'max-w-[var(--docs-content-max)]',
       )}
     >
       <DocsSearchLandingEngagement
@@ -419,14 +425,33 @@ export function DocsContent({
                 </p>
               ) : null}
             </div>
-            {canCopyMarkdownContent && markdownUrl ? (
-              <DocsCopyMenu
-                className="self-start lg:ml-auto lg:shrink-0 lg:translate-y-1"
-                locale={currentLocale}
-                markdownUrl={markdownUrl}
-                slug={slug ?? ''}
-                title={displayTitle ?? ''}
-              />
+            {!contentFillsWidth || (canCopyMarkdownContent && markdownUrl) ? (
+              <div
+                className={cn(
+                  'flex min-w-0 flex-wrap items-start gap-2 self-start lg:ml-auto lg:shrink-0 lg:translate-y-1',
+                  !(canCopyMarkdownContent && markdownUrl) &&
+                    'min-[87.5rem]:hidden',
+                )}
+              >
+                {!contentFillsWidth ? (
+                  <DocsTableOfContents
+                    className="min-[87.5rem]:hidden"
+                    locale={currentLocale}
+                    sourceLinks={sourceLinks}
+                    toc={toc}
+                    tocMaxDepth={tocMaxDepth}
+                    variant="menu"
+                  />
+                ) : null}
+                {canCopyMarkdownContent && markdownUrl ? (
+                  <DocsCopyMenu
+                    locale={currentLocale}
+                    markdownUrl={markdownUrl}
+                    slug={slug ?? ''}
+                    title={displayTitle ?? ''}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </div>
           {sidebarHeader?.versionSwitcher?.presentation === 'tabs' ? (
@@ -525,16 +550,6 @@ export function DocsContent({
           </div>
         )}
       </AccountGuidance>
-      {contentFillsWidth ? null : (
-        <DocsTableOfContents
-          className="xl:hidden"
-          locale={currentLocale}
-          sourceLinks={sourceLinks}
-          toc={toc}
-          tocMaxDepth={tocMaxDepth}
-          variant="mobile"
-        />
-      )}
     </article>
   );
 
@@ -1007,13 +1022,14 @@ export function DocsTableOfContents({
   sourceLinks?: ReturnType<typeof getDocsSourceLinks>;
   toc: TOCItemType[];
   tocMaxDepth?: number;
-  variant?: 'mobile' | 'rail';
+  variant?: 'mobile' | 'rail' | 'menu';
 }) {
   const { i18n } = useTranslation('common');
   const currentLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const t = i18n.getFixedT(currentLocale, 'common');
   const [derivedItems, setDerivedItems] = useState<TOCItemType[]>([]);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const skipMenuRestoreFocus = useRef(false);
   const items = useMemo(() => {
     if (derivedItems.length === 0) {
       return filterDocsToc(toc, tocMaxDepth).filter(
@@ -1037,6 +1053,7 @@ export function DocsTableOfContents({
 
   const scrollToHeading = useCallback(
     (url: string) => {
+      if (variant === 'menu') skipMenuRestoreFocus.current = true;
       setPrimaryActiveUrl(url);
       setVisibleUrls((current) => {
         const next = new Set(current);
@@ -1049,8 +1066,19 @@ export function DocsTableOfContents({
         locale: currentLocale,
       });
     },
-    [currentLocale],
+    [currentLocale, variant],
   );
+
+  useEffect(() => {
+    if (variant !== 'menu') return;
+    const desktop = window.matchMedia('(min-width: 87.5rem)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setIsMobileOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [variant]);
 
   useEffect(() => {
     let frame = 0;
@@ -1178,11 +1206,82 @@ export function DocsTableOfContents({
         onHeadingClick={scrollToHeading}
         primaryActiveUrl={primaryActiveUrl}
         visibleUrls={visibleUrls}
-        variant={variant}
+        variant={variant === 'menu' ? 'mobile' : variant}
       />
     ) : (
       <p className="text-sm text-muted-foreground">{t('docs.tocEmpty')}</p>
     );
+
+  const sourceActions = sourceLinks ? (
+    <div className="mt-2 flex flex-col gap-1 border-t border-[color:var(--line)] pt-3">
+      <a
+        className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-[color:var(--ink-3)] transition-colors hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)]"
+        href={sourceLinks.editUrl}
+        rel="noreferrer"
+        target="_blank"
+      >
+        <Edit3Icon className="size-3.5" />
+        {t('docs.editPage')}
+      </a>
+      <a
+        className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-[color:var(--ink-3)] transition-colors hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)]"
+        href={sourceLinks.viewUrl}
+        rel="noreferrer"
+        target="_blank"
+      >
+        <ExternalLinkIcon className="size-3.5" />
+        {t('docs.viewGithub')}
+      </a>
+    </div>
+  ) : null;
+
+  if (variant === 'menu') {
+    return (
+      <aside
+        aria-label={t('docs.toc')}
+        className={className}
+        data-testid="docs-toc-menu"
+      >
+        <Popover
+          open={isMobileOpen}
+          onOpenChange={(open) => {
+            if (open) skipMenuRestoreFocus.current = false;
+            setIsMobileOpen(open);
+          }}
+        >
+          <PopoverTrigger asChild>
+            <button
+              aria-label={t('docs.toc')}
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 py-2 text-[13px] font-semibold text-[color:var(--ink-2)] hover:bg-[color:var(--surface-muted)]"
+              type="button"
+            >
+              <ListIcon aria-hidden="true" className="size-4" />
+              <span className="hidden sm:inline">{t('docs.toc')}</span>
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="hidden size-3.5 sm:block"
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            aria-label={t('docs.toc')}
+            collisionPadding={16}
+            className="not-prose max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] w-[min(22rem,calc(100vw-2rem))] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto rounded-xl p-2"
+            onCloseAutoFocus={(event) => {
+              if (skipMenuRestoreFocus.current) {
+                event.preventDefault();
+                skipMenuRestoreFocus.current = false;
+              }
+            }}
+          >
+            {linkItems}
+            {sourceActions}
+          </PopoverContent>
+        </Popover>
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -1222,28 +1321,7 @@ export function DocsTableOfContents({
       ) : (
         linkItems
       )}
-      {sourceLinks && (variant === 'rail' || isMobileOpen) ? (
-        <div className="mt-2 flex flex-col gap-1 border-t border-[color:var(--line)] pt-3">
-          <a
-            className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-[color:var(--ink-3)] transition-colors hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)]"
-            href={sourceLinks.editUrl}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Edit3Icon className="size-3.5" />
-            {t('docs.editPage')}
-          </a>
-          <a
-            className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-[color:var(--ink-3)] transition-colors hover:bg-[color:var(--docs-soft-fill)] hover:text-[color:var(--ink-1)]"
-            href={sourceLinks.viewUrl}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <ExternalLinkIcon className="size-3.5" />
-            {t('docs.viewGithub')}
-          </a>
-        </div>
-      ) : null}
+      {variant === 'rail' || isMobileOpen ? sourceActions : null}
     </aside>
   );
 }
