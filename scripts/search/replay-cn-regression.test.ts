@@ -91,3 +91,67 @@ it('retains exact raw pages while aggregating repeated cards across pagination',
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+it('evaluates a historical document target as its canonical page rather than its whole product namespace', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'search-replay-canonical-'));
+  const fixture = JSON.stringify({
+    cases: [
+      {
+        id: 'historical',
+        origin: 'observed-keyword',
+        params: { q: 'sample', type: 'docs', page: 1 },
+        targets: ['/realtime-media/sample'],
+      },
+    ],
+  });
+  const server = createServer((_request, response) => {
+    response.setHeader('Content-Type', 'application/json');
+    response.end(
+      JSON.stringify({
+        groups: [
+          {
+            pageUrl: '/realtime-media/sample/guide',
+            sections: [
+              {
+                url: '/realtime-media/sample/guide#setup',
+                canonicalUrl: '/realtime-media/sample/guide',
+                sectionTitle: 'setup',
+                resultRank: 1,
+              },
+            ],
+          },
+        ],
+        totalHits: 1,
+        totalPages: 1,
+        page: 1,
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string')
+      throw new Error('No local server port');
+    const cases = join(directory, 'cases.json');
+    await writeFile(cases, fixture);
+    await promisify(execFile)('python3', [
+      'scripts/search/replay-cn-regression.py',
+      '--origin',
+      `http://127.0.0.1:${address.port}`,
+      '--label',
+      'sample',
+      '--out',
+      directory,
+      '--cases',
+      cases,
+    ]);
+    const summary = JSON.parse(
+      await readFile(join(directory, 'sample.json'), 'utf8'),
+    );
+    expect(summary.results[0].matched).toEqual([]);
+    expect(summary.results[0].rank).toBe(null);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});

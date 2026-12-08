@@ -15,7 +15,11 @@ cs = json.loads(manifest.read_text())['cases']
 raw = p / label
 raw.mkdir(exist_ok=True)
 
-def matches(url, c):
+def matches(hit, c):
+    url = hit['url']
+    canonical = hit.get('canonicalUrl', url.split('#')[0]).replace('/zh-CN/', '/')
+    if c.get('origin') == 'observed-keyword':
+        return canonical in c['targets'] or url.split('#')[0] in c['targets']
     u = url.replace('/zh-CN/', '/').replace('/react-native', '/rn')
     return any((u == t or u.startswith(t + '#') or u.startswith(t + '/') for t in c['targets']))
 
@@ -24,7 +28,7 @@ def run(c):
     groups = []
     hits = []
     last = 1
-    for page in range(1, 51):
+    for page in range(1, 501):
         params = {**c['params'], 'page': page}
         url = base + '/api/search?' + urllib.parse.urlencode(params)
         with urllib.request.urlopen(url, timeout=60) as r:
@@ -44,7 +48,7 @@ def run(c):
             unique.append(entry)
         else:
             seen[g['pageUrl']]['sections'].extend(g['sections'])
-    matched = [dict(url=s['url'], pageRank=i + 1, sectionRank=s.get('resultRank'), product=s.get('product'), products=s.get('products'), platform=s.get('platform'), docType=s.get('docType'), title=s.get('sectionTitle')) for (i, g) in enumerate(unique) for s in g['sections'] if matches(s['url'], c)]
+    matched = [dict(url=s['url'], pageRank=i + 1, sectionRank=s.get('resultRank'), product=s.get('product'), products=s.get('products'), platform=s.get('platform'), docType=s.get('docType'), title=s.get('sectionTitle')) for (i, g) in enumerate(unique) for s in g['sections'] if matches(s, c)]
     violations = []
     for s in hits:
         if any((s['url'].startswith(f) for f in c.get('forbiddenPrefixes', []))):
@@ -58,7 +62,7 @@ def run(c):
         if c.get('forbiddenMatch') and c['forbiddenMatch'].lower() in s['sectionTitle'].lower():
             violations.append(dict(kind='forbidden-symbol', url=s['url']))
     (raw / (c['id'] + '.json')).write_text(json.dumps(responses, ensure_ascii=False))
-    out = dict(status='ok', id=c['id'], params=c['params'], expected=c['targets'], totalHits=responses[0]['data']['totalHits'], indexRevision=responses[0]['data'].get('indexRevision'), matched=matched, rank=matched[0]['pageRank'] if matched else None, top=[dict(pageUrl=g['pageUrl'], sections=[dict(url=s['url'], title=s['sectionTitle'], rank=s.get('resultRank'), product=s.get('product'), products=s.get('products'), platform=s.get('platform')) for s in g['sections']]) for g in unique[:5]], violations=violations, truncated=last > 50, observedPages=len(responses), allReturnedUrls=list(dict.fromkeys((s['url'] for s in hits))))
+    out = dict(status='ok', id=c['id'], params=c['params'], expected=c['targets'], totalHits=responses[0]['data']['totalHits'], indexRevision=responses[0]['data'].get('indexRevision'), matched=matched, rank=matched[0]['pageRank'] if matched else None, top=[dict(pageUrl=g['pageUrl'], sections=[dict(url=s['url'], title=s['sectionTitle'], rank=s.get('resultRank'), product=s.get('product'), products=s.get('products'), platform=s.get('platform')) for s in g['sections']]) for g in unique[:5]], violations=violations, truncated=last > 500, observedPages=len(responses), allReturnedUrls=list(dict.fromkeys((s['url'] for s in hits))))
     print(c['id'], out['rank'], out['totalHits'], len(violations), flush=True)
     return out
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
