@@ -683,7 +683,6 @@ const productBuildMetas = [
         'embed-and-maintain-data-service',
         '!metric-ids',
         '!analyze-signaling-data',
-        'mcp',
       ],
     },
   ],
@@ -711,8 +710,8 @@ const productBuildMetas = [
   [
     'realtime-media/usage-analytics/build/embed-and-maintain-data-service/meta.json',
     {
-      title: '嵌入并保障数据服务',
-      pages: ['embeded', 'guarantee-rest'],
+      title: '集成与嵌入',
+      pages: ['mcp', 'embeded', 'guarantee-rest'],
     },
   ],
   [

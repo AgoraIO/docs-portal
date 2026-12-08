@@ -1,11 +1,11 @@
 ---
-title: "水晶球 MCP 接入指南"
+title: "使用 MCP 查询通话数据"
 description: "将水晶球 MCP 接入 AI 编程助手，通过自然语言查询通话、定位用户会话并分析音视频质量问题。"
 ---
 
-水晶球 MCP 基于模型上下文协议（Model Context Protocol，MCP），向 AI 编程助手提供通话查询和音视频质量数据分析能力。完成接入后，你可以用自然语言描述问题，让助手查询通话、定位用户会话，并结合质量指标分析音视频卡顿等问题。
+水晶球 MCP 通过模型上下文协议（Model Context Protocol，MCP）向 AI 助手提供通话查询工具。将 TRAE、Kimi Code、Cursor 等 MCP 客户端连接到水晶球后，你就可以用自然语言检索通话、查看用户会话，并分析音视频质量。例如，让助手查询某个频道最近的通话，再查看指定用户的音频卡顿情况。
 
-本文介绍如何获取接入凭证、配置客户端并完成一次通话查询。通话调查的基本流程和指标含义，分别见[通话调查](/zh-CN/realtime-media/usage-analytics/build/investigate-call-problems/overview)和[名词解释](/zh-CN/realtime-media/usage-analytics/reference/concept)。如需让助手搜索和读取声网官方文档，见[声网 MCP](/zh-CN/introduction/mcp-integrate)。
+本文介绍如何获取接入凭证、连接 MCP 客户端，并完成一次通话数据查询。
 
 ## 前提条件
 
@@ -24,23 +24,39 @@ description: "将水晶球 MCP 接入 AI 编程助手，通过自然语言查询
 水晶球 MCP 使用的内嵌专用凭证与水晶球 RESTful API 凭证不同，不可混用。已有内嵌专用凭证的获取说明见[获取内嵌专用 ID 和密钥](/zh-CN/realtime-media/usage-analytics/build/embed-and-maintain-data-service/embeded#获取内嵌专用-id-和密钥)。
 :::
 
-水晶球 MCP 使用 HTTP Basic 鉴权。将客户 ID 和客户密钥用英文冒号连接，得到 `clientId:clientSecret`，对整个字符串进行 Base64 编码，再添加 `Basic` 前缀：
+:::caution[保护凭证]
+请使用客户端提供的密钥存储、环境变量或本机私有配置保存凭证，不要将真实凭证或完整 `Authorization` 请求头提交到 Git 仓库、写入提示词或日志，也不要保存在网页前端或移动端应用中。怀疑泄露时，请立即在控制台停用并重新签发。
+:::
+
+## 连接 MCP 客户端
+
+水晶球 MCP 的服务地址为 `https://analytics-lab.shengwang.cn/mcp`，传输方式为 Streamable HTTP。按以下步骤配置客户端。
+
+### 1. 生成鉴权信息
+
+水晶球 MCP 使用 HTTP Basic 鉴权。将客户 ID 和客户密钥用英文冒号连接，得到 `clientId:clientSecret`，对整个字符串进行 Base64 编码。选择与你的操作系统对应的命令，在本机将占位符替换为实际凭证后执行：
+
+```bash tab="macOS / Linux" tabGroup="analytics-mcp-auth-os"
+printf '%s' '<CLIENT_ID>:<CLIENT_SECRET>' | base64
+```
+
+```text tab="Windows (PowerShell)" tabGroup="analytics-mcp-auth-os"
+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<CLIENT_ID>:<CLIENT_SECRET>'))
+```
+
+编码前的字符串不应包含多余空格或换行。为编码结果添加 `Basic` 前缀，即得到 `Authorization` 请求头：
 
 ```text
 Authorization: Basic <BASE64_CLIENT_ID_CLIENT_SECRET>
 ```
 
-`Basic` 与编码结果之间保留一个空格。编码前的字符串不应包含多余空格或换行。下文中的 `<BASIC_AUTH_VALUE>` 表示完整请求头值，即 `Basic <BASE64_CLIENT_ID_CLIENT_SECRET>`；请在本机私有配置中替换占位符。
+`Basic` 与编码结果之间保留一个空格。下文中的 `<BASIC_AUTH_VALUE>` 表示完整请求头值，即 `Basic <BASE64_CLIENT_ID_CLIENT_SECRET>`。Base64 是编码方式，不是加密方式，请避免将包含真实凭证的命令留在终端历史记录中。
 
-:::caution[保护凭证]
-Base64 是编码方式，不是加密方式。请使用客户端提供的密钥存储、环境变量或本机私有配置保存凭证，不要将真实凭证或完整 `Authorization` 请求头提交到 Git 仓库、写入提示词或日志，也不要保存在网页前端或移动端应用中。怀疑泄露时，请立即在控制台停用并重新签发。
-:::
+### 2. 添加水晶球 MCP 服务
 
-## 配置客户端
+选择所用客户端对应的配置方式，将服务地址和鉴权信息加入 MCP 配置。以下示例统一使用 `analytics-lab` 作为服务名称，请在本机私有配置中替换鉴权占位符。
 
-水晶球 MCP 的服务地址为 `https://analytics-lab.shengwang.cn/mcp`，传输方式为 Streamable HTTP。以下示例统一使用 `analytics-lab` 作为服务名称。
-
-选择所用客户端对应的配置方式。修改已有配置文件时，将 `analytics-lab` 节点合并到现有对象，保留其他 MCP 服务配置。不同版本的客户端可能调整配置入口；如果配置未被识别，请检查客户端的 MCP 设置、传输方式、服务地址和 `Authorization` 请求头。
+修改已有配置文件时，将 `analytics-lab` 节点合并到现有对象，保留其他 MCP 服务配置。不同版本的客户端可能调整配置入口；如果配置未被识别，请检查客户端的 MCP 设置、传输方式、服务地址和 `Authorization` 请求头。
 
 <Tabs defaultValue="trae" groupId="analytics-mcp-client">
 <TabsList>
@@ -240,7 +256,7 @@ claude mcp add --transport http analytics-lab https://analytics-lab.shengwang.cn
 </TabsContent>
 </Tabs>
 
-## 验证接入
+### 3. 验证连接
 
 重新加载 MCP 服务后，检查客户端是否能列出下文的 6 个查询工具。如果客户端支持读取 MCP 资源，还可以检查是否列出 14 个调查资源。
 
@@ -250,11 +266,11 @@ claude mcp add --transport http analytics-lab https://analytics-lab.shengwang.cn
 查询 App ID <APP_ID> 在最近 10 分钟内的通话，最多返回 5 条。
 ```
 
-如果助手成功调用 `list_calls`，并返回通话列表或正常的空查询结果，说明连接和鉴权已经生效。如果返回鉴权错误，请按[常见问题](#常见问题)排查。
+如果助手成功调用 `list_calls`，并返回通话列表或正常的空查询结果，说明连接和鉴权已经生效。如果返回鉴权错误，请按[常见问题](#常见问题)排查。连接成功后，即可继续让助手查询用户会话或分析质量指标。
 
 ## 查询和分析通话
 
-### 描述调查目标
+### 用自然语言查询
 
 向助手提供 App ID、频道名、通话发生的时间及其时区，以及需要排查的现象。请将以下占位符替换为实际信息，时间范围选择已发生的目标通话：
 
@@ -262,7 +278,21 @@ claude mcp add --transport http analytics-lab https://analytics-lab.shengwang.cn
 查询 App ID <APP_ID> 在北京时间 <日期> 10:00 至 10:10 的通话，找到频道 <CHANNEL_NAME>，列出用户会话，并分析音频和视频卡顿情况。
 ```
 
-需要指定调查顺序时，可以继续输入：
+找到目标通话后，可以继续向助手提问。例如，查询指定用户的会话：
+
+```text
+列出这次通话中用户 <UID> 的会话信息，并查看该用户的音频卡顿情况。
+```
+
+也可以按网络类型分析通话质量：
+
+```text
+按网络类型统计这次通话的视频卡顿率，看看问题是否集中在特定网络类型。
+```
+
+### 指定工具和查询顺序
+
+需要控制查询顺序时，可以在提示词中指定工具：
 
 ```text
 先用 list_calls 查询上述时间范围内该频道的通话，再用 list_user_sessions 获取用户会话。使用 get_call_freeze_bucket 查看卡顿率分布，使用 get_call_statistics 分别按网络和 SDK 聚合卡顿率。找到目标 SID 后，使用 get_call_metrics 查询音视频码率、端到端丢包率和播放卡顿时长。最后用 get_call_statistics_time_series 查看质量随时间的变化。
@@ -346,3 +376,9 @@ claude mcp add --transport http analytics-lab https://analytics-lab.shengwang.cn
 ### 查询结果为空
 
 检查 App ID、频道名和查询时间范围是否正确。`start_ts` 和 `end_ts` 必须为秒级 Unix 时间戳。查询用户会话和指标时，确认 `call_id` 和 SID 来自同一通话。
+
+## 相关信息
+
+- [通话调查](/zh-CN/realtime-media/usage-analytics/build/investigate-call-problems/overview)：了解通话检索、用户详情和质量问题调查流程。
+- [名词解释](/zh-CN/realtime-media/usage-analytics/reference/concept)：了解通话质量指标和诊断项的含义。
+- [声网 MCP](/zh-CN/introduction/mcp-integrate)：让 AI 助手搜索和读取声网官方文档。
