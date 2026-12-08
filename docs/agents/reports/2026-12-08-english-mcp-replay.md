@@ -8,9 +8,10 @@ The public English MCP still passes 33 of 104 scored questions. All 108 requests
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Published English MCP, original queries | 33/104 | 0/9 | 0/16 | 5/6 | — |
 | Isolated index, canonical navigation labels | 47/104 | 9/9 | 0/16 | 6/6 | 81/81 |
+| Isolated index, final PR export | 51/104 | 9/9 | 0/16 | 6/6 | 81/81 |
 | Offline semantic retrieval with passage reranking | 81/104 | 9/9 | 12/16 | 6/6 | — |
 
-The isolated-index row used 42,197 records from 933 pages on the PR branch. The hosted index returned each expected object with identical field values. The page title, immediate navigation label and leaf route moved both “start and stop an agent” and “signaling quickstart” to first place. Three earlier exact-URL checks still fail in this snapshot. The Web screen sharing question returns the published Web variant. Two unscoped questions return a platform variant of the expected document.
+The navigation-label candidate used 42,197 records from 933 pages on the PR branch. The hosted index returned each expected object with identical field values. The page title, immediate navigation label and leaf route moved both “start and stop an agent” and “signaling quickstart” to first place. Three earlier exact-URL checks still fail in this snapshot. The Web screen sharing question returns the published Web variant. Two unscoped questions return a platform variant of the expected document.
 
 ### Why natural-language requests fail
 
@@ -20,7 +21,9 @@ Two controls used the same questions without changing their reviewed destination
 
 ### Current draft and release conditions
 
-The exporter qualifies a title with a product name only when the product overview declares the name and an authored link uses it to point to that exact page. When the same heading and passage appear verbatim on several platforms of the same page, it also emits a parent-page result. All 933 page summaries received navigation and route labels in the verified snapshot. The subsequent export changes 28 of those summaries. The RTC Quickstart gains “video calling” from an explicit link to that page. The English stemmer makes the base form “video call” searchable. The original platform records retain their links and facets. English website requests exclude the additional parent records so that snippets and section links keep their platform context. The current full export produces 45,119 records, including 2,922 shared passages. Hosted verification of this last export is pending.
+The exporter qualifies a title with a product name only when the product overview declares the name and an authored link uses it to point to that exact page. When the same heading and passage appear verbatim on several platforms of the same page, it also emits a parent-page result. All 933 page summaries received navigation and route labels in the verified snapshot. The subsequent export changes 28 of those summaries. The RTC Quickstart gains “video calling” from an explicit link to that page. The English stemmer makes the base form “video call” searchable. The original platform records retain their links and facets. English website requests exclude the additional parent records so that snippets and section links keep their platform context. The hosted index contains all 45,119 records from the final export at `4df1c9152`, including 2,922 shared passages. Each record matched the exported fields by object ID. The hosted index settings matched the candidate configuration.
+
+The final replay ran all 108 questions against both the isolated index and the public MCP. Both runs completed without request errors. “Video call quickstart” and “mute remote audio” now return the expected platform-neutral guide first on the candidate. “Start and stop an agent” and “signaling quickstart” also rank first. H18 is the only regression against a previously passing exact-URL check. It asks about Web screen sharing. The candidate ranks the published Web guide first, while the fixture requires its parent URL. All 16 frozen natural-language questions still miss the top three. The separate English website replay passed 81/81 on this export. The publishing check against this same index returned exactly 17 failures, H18 and B01 through B16.
 
 The publisher and the production monitor now require every previously blind natural-language question to pass. Transport errors and relevance failures have separate report fields. The original questions, filters, expected URLs and rank limits are unchanged. Keep the PR in draft until its exact export passes the candidate checks and website replay. The public MCP reads the published index. After a reviewed release, replay the same 108 questions there to verify the deployment.
 
@@ -34,7 +37,7 @@ Evaluate hybrid keyword and semantic retrieval on the isolated English documents
 
 For all 108 original questions, the public English MCP and its production Algolia index returned the same first five distinct destinations and acceptance result. We then sent the unchanged questions and filters to an isolated Algolia index containing 42,203 records from 934 English pages. The verification checkout combined #1585 with main through `f28e542e0`. Production received no changes.
 
-## Results
+### Results of the earlier integrated candidate
 
 | Check | Published MCP | Hosted candidate index |
 | --- | ---: | ---: |
@@ -54,14 +57,14 @@ Of 104 scored questions, production passed 33 and the candidate passed 44. Four 
 
 Quickstart ranked first both with and without the AI filter. The named Dify question returned Dify first. Deepgram and Google each returned the correct transcription or synthesis guide first. Separate probes substituted Microsoft and Sarvam into both roles and returned the corresponding guides first.
 
-## Mechanism
+### Mechanism
 
 - The published product scope from #1585 makes the Quickstart eligible under the AI filter. Its visible description identifies the app integration covered by the starter.
 - The export adds the immediate collection’s authored purpose to its English page summaries. The original page description and section text remain available. A separate searchable title on the canonical record distinguishes a page from sections that repeat its title.
 - The index removes English stop words, groups hits by page and disables typo expansion on long body text. The English website explicitly requests its previous stop-word and typo behavior.
 - The production publishing job checks the candidate before promotion. The independent production monitor calls the public MCP after publication and daily thereafter.
 
-## Open release checks
+### Release checks on the earlier integrated candidate
 
 The gate keeps the reviewed URL expectations and raw ranks. Four queries returned a platform-specific URL for the expected document. One explicitly asks for Web. Three generic queries open a particular platform. A separate agent lifecycle question put the expected guide fourth.
 
@@ -79,9 +82,9 @@ All 16 previously unseen long questions still miss their expected page. The revi
 
 Follow [English MCP relevance replay](../../search-algolia.md#english-mcp-relevance-replay). Both paths request 20 hits using the same question, filters and attributes. The full JSON includes per-query raw ranks and distinct destinations. Only replay through the public MCP after publication verifies the user-facing release.
 
-## Per-query results
+## Final hosted replay by question
 
-A dash means no accepted destination appeared in the first 20 hits. Ranks count distinct destinations. Negative controls and ambiguous questions have separate scoring.
+The candidate column uses the final 45,119-record export. The published column uses the public English MCP replay from the same run. A dash means no accepted destination appeared in the first 20 hits. Ranks count distinct destinations. Negative controls and ambiguous questions have separate scoring.
 
 | Case | Published status | Published rank | Candidate status | Candidate rank |
 | --- | --- | ---: | --- | ---: |
@@ -126,7 +129,7 @@ A dash means no accepted destination appeared in the first 20 hits. Ranks count 
 | O15 | miss | – | miss | – |
 | O16 | pass | 1 | pass | 1 |
 | O17 | pass | 1 | pass | 3 |
-| O18 | pass | 1 | miss | 4 |
+| O18 | pass | 1 | pass | 1 |
 | O19 | pass | 1 | pass | 1 |
 | O20 | miss | – | miss | – |
 | O21 | pass | 3 | pass | 3 |
@@ -134,23 +137,23 @@ A dash means no accepted destination appeared in the first 20 hits. Ranks count 
 | O23 | miss | – | miss | – |
 | O24 | miss | – | miss | – |
 | O25 | pass | 1 | pass | 1 |
-| O26 | miss | – | miss | – |
+| O26 | miss | – | pass | 2 |
 | O27 | pass | 1 | pass | 1 |
 | O28 | pass | 1 | pass | 1 |
 | O29 | pass | 1 | pass | 1 |
-| O30 | pass | 1 | miss | – |
-| O31 | miss | – | miss | – |
-| O32 | pass | 1 | miss | – |
+| O30 | pass | 1 | pass | 1 |
+| O31 | miss | – | miss | 5 |
+| O32 | pass | 1 | pass | 1 |
 | O33 | pass | 1 | pass | 1 |
-| O34 | pass | 1 | miss | – |
-| O35 | miss | – | miss | – |
+| O34 | pass | 1 | pass | 1 |
+| O35 | miss | – | pass | 3 |
 | O36 | pass | 1 | pass | 2 |
 | O37 | pass | 1 | pass | 1 |
-| O38 | miss | – | miss | 5 |
-| O39 | miss | – | miss | 4 |
+| O38 | miss | – | miss | 18 |
+| O39 | miss | – | pass | 1 |
 | O40 | miss | – | pass | 1 |
 | O41 | pass | 1 | pass | 2 |
-| O42 | miss | – | pass | 1 |
+| O42 | miss | – | pass | 2 |
 | O43 | miss | – | pass | 3 |
 | O44 | miss | – | pass | 1 |
 | O45 | pass | 2 | pass | 2 |
@@ -158,7 +161,7 @@ A dash means no accepted destination appeared in the first 20 hits. Ranks count 
 | O47 | pass | 1 | pass | 1 |
 | O48 | miss | 9 | miss | 9 |
 | O49 | miss | 10 | miss | 10 |
-| O50 | miss | – | miss | 13 |
+| O50 | miss | – | miss | 14 |
 | O51 | miss | – | pass | 3 |
 | N1 | pass | – | pass | – |
 | N2 | pass | – | pass | – |
