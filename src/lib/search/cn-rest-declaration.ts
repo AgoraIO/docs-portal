@@ -51,10 +51,11 @@ export function getRestLookup(
   if (!path && !/^[\w$][\w.$-]*$/.test(term)) return;
   const qualified = path || /[._$-]|[a-z][A-Z]/.test(term);
   if (!qualified && !apiOnly && !server) return;
-  const fields = !path;
+  const fields = !path && (qualified || apiOnly);
   const operations = qualified || server;
   return {
     term,
+    fields,
     operations,
     keys: [
       ...(fields ? [spelling('field', term)] : []),
@@ -78,6 +79,7 @@ function matchRestDeclaration(
     )
   )
     return { fields: [] };
+  if (!lookup.fields) return;
   const fields = record.openApiFields;
   if (!fields?.length) return;
   const exact = fields.filter((field) => field.path === lookup.term);

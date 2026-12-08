@@ -664,15 +664,17 @@ enableLegacyAudio 修复。
         snippet: 'options.beacon · Choose a delivery beacon.',
       });
     }
-    const general = await queryCnSearch(
-      config,
-      parseSearchPageState({ q: 'beacon' }),
-    );
-    expect(
-      general.groups
-        .flatMap((g) => g.sections)
-        .some((s) => s.url.endsWith('#request-beacon')),
-    ).toBe(false);
+    for (const platform of [undefined, 'restful']) {
+      const general = await queryCnSearch(
+        config,
+        parseSearchPageState({ q: 'beacon', type: 'all', platform }),
+      );
+      expect(
+        general.groups
+          .flatMap((g) => g.sections)
+          .some((s) => s.exactRestMatch || s.url.endsWith('#request-beacon')),
+      ).toBe(false);
+    }
     const ambiguous = await queryCnSearch(
       config,
       parseSearchPageState({ q: 'shardId', type: 'api' }),

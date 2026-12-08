@@ -271,8 +271,10 @@ export function OpenApiSchema({
     const unsubscribe = fieldRouter?.subscribe('onRendered', (event) => {
       if (!event.pathChanged && event.hashChanged) revealLegacyHashTarget();
     });
-    return () => unsubscribe?.();
-    window.removeEventListener('hashchange', revealLegacyHashTarget);
+    return () => {
+      unsubscribe?.();
+      window.removeEventListener('hashchange', revealLegacyHashTarget);
+    };
   }, [
     fieldRouter,
     findTargets,

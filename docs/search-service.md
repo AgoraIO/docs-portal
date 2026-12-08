@@ -93,7 +93,7 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 生产策略由 `src/lib/search/cn-search-strategy.ts` 和 `buildPublishedCnSearchSettings()` 固化，每次 `prepare` 自动应用；不依赖人工改 Meilisearch 控制台。基础设置与生产中文排序策略分层维护。
 
 - FAQ 保留主要 `product`，新增 `products` 表达多个产品归属。产品筛选匹配任一归属；平台按 FAQ 数据集映射，界面的“全部产品/平台”不是通配归属。未知标签使导出失败。
-- 手写 REST 参考页按已发布的中文 API Reference 路由和服务端平台归属收录。平台来自目录发布元数据 `navScope.searchPlatforms` 或已登记的平台目录名。普通指南链接、已排除产品、历史和隐藏目录不扩大收录范围。覆盖审计检查收录和服务端筛选。
+- 手写 REST 参考页按已发布的中文 API Reference 路由和服务端平台归属收录。平台来自目录元数据 `searchPlatforms`、已有导航范围的 `navScope.searchPlatforms`，或已登记的平台目录名。普通指南链接、已排除产品、历史和隐藏目录不扩大收录范围。覆盖审计检查收录和服务端筛选。
 - API 原名保留，另外生成 `nameSplit`、`groupNameSplit`，支持 camelCase、缩写及下划线拆词。仅 API 文档生成这些派生字段。
 - 选择 API Reference 并用空格拆开英文成员名时，搜索先返回已发布的同名声明，再返回相关章节。索引从声明标题生成可筛选的 `apiMember`。连写和下划线拼写都属于完整名称，同一次查询优先显示连写拼写。两组结果在分页前去重，显式选择的平台和产品同时约束两组。查询词里推断的平台只约束相关章节。旧索引沿用原检索逻辑。
 - 搜索完整 HTTP 方法和路径、路径模板或具有标识符特征的操作名时，中文搜索优先返回声明该操作的端点。选择服务端平台后，单个普通英文词也可以匹配操作名。选择 API Reference 时，单个字段名可以命中声明该字段的端点；完整字段路径可以直接定位字段。同一端点有多个同名字段时，结果同时提供其他位置的链接。

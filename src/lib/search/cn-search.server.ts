@@ -305,7 +305,7 @@ export async function queryCnSearch(
     !navigationLanguage &&
     (state.type === 'api' || state.type === 'all');
   const restLookup = allowDeclarations
-    ? getRestLookup(query, state.type === 'api', platform === 'restful')
+    ? getRestLookup(query, state.type === 'api', state.platform === 'restful')
     : undefined;
   const spellings = [
     ...(allowDeclarations && spelling && (state.type === 'api' || codeQuery)

@@ -1986,6 +1986,8 @@ describe('FumadocsOpenApiContent', () => {
       history: createMemoryHistory(),
     });
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue();
+    const registrations = vi.spyOn(window, 'addEventListener');
+    const removals = vi.spyOn(window, 'removeEventListener');
     const originalUrl = window.location.href;
     const view = render(
       <RouterContextProvider router={router}>
@@ -2023,6 +2025,13 @@ describe('FumadocsOpenApiContent', () => {
     } finally {
       view.unmount();
       window.history.replaceState(null, '', originalUrl);
+      const listeners = registrations.mock.calls.filter(
+        ([event]) => event === 'hashchange',
+      );
+      for (const [, listener] of listeners)
+        expect(removals).toHaveBeenCalledWith('hashchange', listener);
+      registrations.mockRestore();
+      removals.mockRestore();
     }
   });
 

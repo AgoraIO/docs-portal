@@ -6,6 +6,7 @@ import path from 'node:path';
  *   scopeUrl: string,
  *   title?: string,
  *   pages?: unknown[],
+ *   searchPlatforms?: string[],
  *   navScope?: import('../docs-meta-schema').DocsNavScope,
  * }} CnDocsMetaScope
  */
@@ -43,6 +44,7 @@ export function readCnDocsMetaScopes(
           .join('/'),
         title: meta.title,
         pages: meta.pages,
+        searchPlatforms: meta.searchPlatforms,
         navScope: meta.navScope,
       };
     });

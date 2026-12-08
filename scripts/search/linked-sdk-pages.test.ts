@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import consoleApiMeta from '../../content/docs/zh-CN/api-reference/console/general/api/meta.json';
+import { docsMetaSchema } from '../../src/lib/docs-meta-schema';
 import {
   createCnRestReferenceScope,
   findCnRestReferencePages,
@@ -60,6 +62,9 @@ it('publishes an unseen REST reference by its maintained search platform', () =>
 });
 
 it('classifies the maintained CN REST references by platform', () => {
+  const consoleSearchScope = docsMetaSchema.parse(consoleApiMeta);
+  expect(consoleSearchScope.navScope).toBeUndefined();
+  expect(consoleSearchScope.searchPlatforms).toEqual(['restful']);
   const isRest = readCnRestReferenceScope();
   for (const page of [
     '/api-reference/cloud-transcoding/restful/api/video-profile',

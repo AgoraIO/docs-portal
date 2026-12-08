@@ -172,6 +172,31 @@ it('accepts the published platform, OpenAPI and FAQ records from the same search
   const report = JSON.parse(await readFile(reportPath, 'utf8'));
   expect(report.findings.nonSearchableRecords).toEqual([]);
   expect(report.counts.checkedPages).toBe(3);
+
+  const endpoint = routes.find((route) => route.docType === 'openapi');
+  if (!endpoint) throw new Error('Missing endpoint fixture');
+  const field = 'options.retryLimit';
+  await writeFile(
+    path.join(root, endpoint.url, 'index.html'),
+    `<h2 id="details">说明</h2><div data-openapi-operation-panel="documentation"><section data-openapi-schema-path="${field}"><span id="${field}"></span></section></div>`,
+  );
+  const recordsPath = path.join(root, 'records.json');
+  const records = JSON.parse(await readFile(recordsPath, 'utf8'));
+  records.find(
+    (record: { docType: string }) => record.docType === 'openapi',
+  ).openApiFields = [{ path: 'missing', anchor: 'broken-link' }];
+  await writeFile(recordsPath, JSON.stringify(records));
+  const invalid = spawnSync(process.execPath, [
+    'scripts/search/audit-cn-coverage.mjs',
+    `--records=${recordsPath}`,
+    `--html=${root}`,
+    `--out=${reportPath}`,
+  ]);
+  expect(invalid.status).toBe(1);
+  const { findings } = JSON.parse(await readFile(reportPath, 'utf8'));
+  const url = endpoint.url.replace('/zh-CN', '');
+  expect(findings.invalidIndexedAnchors).toEqual([`${url}#broken-link`]);
+  expect(findings.missingRestFields).toEqual([{ url, field }]);
 });
 
 it.each([
@@ -457,7 +482,7 @@ it('requires records for an unseen REST reference published outside navigation',
   await writeFile(
     path.join(general, 'api/meta.json'),
     JSON.stringify({
-      navScope: { searchPlatforms: ['restful'] },
+      searchPlatforms: ['restful'],
       pages: ['agent', '!draft'],
     }),
   );

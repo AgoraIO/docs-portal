@@ -96,9 +96,10 @@ const findings = {
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
   wrongPanelAnchors: [], duplicateIdsAcrossPanels: [], routeVersionMismatch: [],
   excludedProductRecords: [], nonSearchableRecords: [], missingSdkMembers: [],
-  restPlatformMismatch: [],
+  restPlatformMismatch: [], missingRestFields: [],
 };
 let fragments = 0;
+let restFieldAnchors = 0;
 let tocAnchors = 0;
 let checkedPages = 0;
 for (const [url, rows] of pages) {
@@ -149,6 +150,25 @@ for (const [url, rows] of pages) {
     })), $)) expectedPlatforms.set(expected.url, expected.platform ?? []);
   }
   const indexed = new Set();
+  if (rows.some(record => record.docType === 'openapi')) {
+    const fields = rows.flatMap(record => record.openApiFields ?? []);
+    const paths = new Set(fields.map(field => field.path));
+    const panel = '[data-openapi-operation-panel="documentation"]';
+    for (const { anchor } of fields) {
+      restFieldAnchors++;
+      const targets = ids.get(anchor) ?? [];
+      if (targets.length !== 1 || !$(targets[0]).closest(panel).length)
+        findings.invalidIndexedAnchors.push(`${url}#${anchor}`);
+    }
+    // An independently rendered, unambiguous field permalink must survive export.
+    for (const node of $(panel).find('[data-openapi-schema-path]').toArray()) {
+      const field = $(node).attr('data-openapi-schema-path');
+      const targets = ids.get(field) ?? [];
+      if (targets.length !== 1 || $(node).closest('[role="tabpanel"][hidden],[data-state="inactive"]').length) continue;
+      if ($(targets[0]).closest('[data-openapi-schema-path]')[0] === node && !paths.has(field))
+        findings.missingRestFields.push({ url, field });
+    }
+  }
   for (const record of rows) {
     // Retained SDK history may have valid routes/HTML while the same build's
     // publication policy deliberately omits it from the searchable snapshot.
@@ -232,7 +252,7 @@ const report = {
     cnRoutes: routes.length, publishedCnRoutes: routes.filter(r => published.has(r.url)).length,
     canonicalScopes: new Set([...pages.keys()].map(u => routesByUrl.get(u)?.canonicalPath).filter(Boolean)).size,
     platformVariantPages: routes.filter(r => r.platform && pages.has(r.url)).length,
-    checkedPages, fragments, tocAnchors, linkedSdkPages: linkedSdkPages.size,
+    checkedPages, fragments, restFieldAnchors, tocAnchors, linkedSdkPages: linkedSdkPages.size,
     restReferencePages: restReferencePages.size,
     missingPlatformRecords: records.filter(r => !r.platform?.length).length,
     missingVersionRecords: records.filter(r => !r.version).length,
@@ -259,5 +279,5 @@ if (report.counts.uniqueIds !== records.length || [
   'missingHtml', 'unknownRoutes', 'invalidIndexedAnchors', 'genuineMissingToc',
   'platformMetadataMismatch', 'wrongPanelAnchors', 'routeVersionMismatch',
   'excludedProductRecords', 'nonSearchableRecords', 'missingSdkMembers',
-  'restPlatformMismatch',
+  'restPlatformMismatch', 'missingRestFields',
 ].some(key => findings[key].length) || navigationWithoutRoutes.length || report.coverageExceptions.unexpectedEligibleWithoutRecords.length) process.exitCode = 1;
