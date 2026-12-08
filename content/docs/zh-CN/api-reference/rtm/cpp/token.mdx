@@ -50,7 +50,8 @@ virtual void renewToken(const char* token, uint64_t& requestId) = 0;
 ### 基本用法
 
 ```cpp
-rtmClient->renewToken("your token");
+uint64_t requestId;
+rtmClient->renewToken("your token", requestId);
 ```
 
 ## IStreamChannel::renewToken
