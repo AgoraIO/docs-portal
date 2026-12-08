@@ -1,5 +1,5 @@
 import type { DocsSidebarHeader } from './docs-nav-scope';
-import type { DocsSidebarPageNode } from './docs-tree';
+import type { DocsSidebarNode, DocsSidebarPageNode } from './docs-tree';
 
 export function isSidebarPageActive(
   node: Pick<DocsSidebarPageNode, 'url' | 'search'>,
@@ -11,21 +11,63 @@ export function isSidebarPageActive(
     return true;
   }
 
+  const expected = normalizeSidebarOrigin(node.search ?? {}, activePath);
+  const current = normalizeSidebarOrigin(activeSearch, activePath);
+  return (
+    expected.from === current.from &&
+    (current.fromScope === undefined ||
+      expected.fromScope === current.fromScope)
+  );
+}
+
+export function resolveSidebarActiveSearch(
+  nodes: DocsSidebarNode[],
+  activePath: string,
+  search: Record<string, unknown>,
+): Record<string, unknown> {
+  const origin = normalizeSidebarOrigin(search, activePath);
+  if (origin.fromScope !== undefined || origin.from === undefined) {
+    return { ...search, ...origin };
+  }
+
+  // A product-only deep link uses the first matching scope in navigation order.
+  // Resolve it once so manually expanding sibling scopes cannot select both.
+  function findScope(children: DocsSidebarNode[]): string | undefined {
+    for (const node of children) {
+      if (node.type === 'section') {
+        const scope = findScope(node.children);
+        if (scope !== undefined) return scope;
+      } else if (isSidebarPageActive(node, activePath, origin)) {
+        const scope = normalizeSidebarOrigin(
+          node.search ?? {},
+          activePath,
+        ).fromScope;
+        if (typeof scope === 'string') return scope;
+      }
+    }
+    return undefined;
+  }
+
+  return { ...search, ...origin, fromScope: findScope(nodes) };
+}
+
+function normalizeSidebarOrigin(
+  values: Record<string, unknown>,
+  activePath: string,
+) {
   const search = new URLSearchParams();
   for (const key of ['from', 'fromScope'] as const) {
-    const value = activeSearch[key];
+    const value = values[key];
     if (typeof value === 'string') search.set(key, value);
   }
-  // Use the same canonical product and scope that generate and reveal the tree.
   const context = parseProductSidebarContext(
     search.toString(),
     activePath.split('/')[1] ?? '',
   );
-  return (
-    node.search?.from === (context?.pathname ?? activeSearch.from) &&
-    node.search?.fromScope ===
-      (context ? context.sidebarScope : activeSearch.fromScope)
-  );
+  return {
+    from: context?.pathname ?? values.from,
+    fromScope: context ? context.sidebarScope : values.fromScope,
+  };
 }
 
 const PRODUCT_TABS = new Set(['ai', 'realtime-media', 'solutions']);

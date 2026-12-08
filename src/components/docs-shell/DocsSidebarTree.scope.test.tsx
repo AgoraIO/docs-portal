@@ -53,27 +53,35 @@ const nodes: DocsSidebarNode[] = scopes.map((scope, index) => ({
   ],
 }));
 
-function renderScopeSidebar(mobile = false, initialEntry = productPath) {
+function renderScopeSidebar(
+  mobile = false,
+  initialEntry = productPath,
+  tree = nodes,
+  locale: 'en' | 'zh-CN' = 'zh-CN',
+) {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
   const docsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/$locale/$tab/$',
     component: () => {
       const location = useLocation();
-      const context = parseProductSidebarContext(location.searchStr, 'zh-CN');
-      const sidebar = revealActiveSidebarPath(
-        nodes,
-        location.pathname,
-        context?.pathname,
-        context?.sidebarScope,
-      );
+      const context = parseProductSidebarContext(location.searchStr, locale);
+      const sidebar =
+        locale === 'en'
+          ? tree
+          : revealActiveSidebarPath(
+              tree,
+              location.pathname,
+              context?.pathname,
+              context?.sidebarScope,
+            );
       return (
         <AppProviders>
           {mobile ? (
             <DocsShell
               activePath={location.pathname}
               activeTab="realtime-media"
-              locale="zh-CN"
+              locale={locale}
               localeLinks={[]}
               loadPages={async () => []}
               sidebar={sidebar}
@@ -102,11 +110,153 @@ function renderScopeSidebar(mobile = false, initialEntry = productPath) {
     routeTree: rootRoute.addChildren([docsRoute]),
     history,
   });
-  render(<RouterProvider router={router} />);
-  return { history, router };
+  const view = render(<RouterProvider router={router} />);
+  return { history, router, ...view };
 }
 
 describe('shared API sidebar source selection', () => {
+  it.each([false, true])(
+    'reveals a CN RTC interface without fromScope, mobile=%s',
+    async (mobile) => {
+      const from = '/zh-CN/realtime-media/rtc';
+      const url = '/zh-CN/api-reference/api-ref/rtc/create-ban-rule';
+      const tree: DocsSidebarNode[] = [
+        {
+          id: 'reference',
+          title: '参考',
+          type: 'section',
+          collapsible: true,
+          children: [
+            {
+              id: 'rest',
+              title: '服务端 API',
+              type: 'section',
+              collapsible: true,
+              defaultOpen: false,
+              children: [
+                {
+                  id: 'create-rule',
+                  title: '创建规则',
+                  type: 'page',
+                  url,
+                  search: { from, fromScope: `${from}/reference` },
+                },
+              ],
+            },
+          ],
+        },
+      ];
+      renderScopeSidebar(
+        mobile,
+        `${url}?${new URLSearchParams({ from })}`,
+        tree,
+      );
+      let root = document.body;
+      if (mobile) {
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: /打开导航|Open navigation/,
+          }),
+        );
+        root = await screen.findByTestId('docs-mobile-sidebar-sheet');
+      }
+      const link = await within(root).findByRole('link', { name: '创建规则' });
+      expect(link).toHaveAttribute('aria-current', 'page');
+      if (!mobile) expect(link).toHaveAttribute('data-active', 'true');
+      expect(root.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
+    },
+  );
+
+  it('keeps an English Quickstart-generated source selected across navigation and reload', async () => {
+    const from = '/en/realtime-media/rtc/get-started/quick-start';
+    const url = '/en/api-reference/api-ref/rtc/create-ban-rule';
+    const tree: DocsSidebarNode[] = [
+      {
+        id: 'reference',
+        title: 'Reference',
+        type: 'section',
+        children: [
+          {
+            id: 'rest',
+            title: 'RESTful API',
+            type: 'section',
+            collapsible: true,
+            children: [
+              {
+                id: 'create-rule',
+                title: 'Create a banning rule',
+                type: 'page',
+                url,
+                search: { from },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const view = renderScopeSidebar(false, from, tree, 'en');
+    fireEvent.click(await screen.findByRole('button', { name: 'RESTful API' }));
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Create a banning rule' }),
+    );
+    await waitFor(() => {
+      expect(view.router.state.location.search).toMatchObject({ from });
+      expect(
+        screen.getByRole('link', { name: 'Create a banning rule' }),
+      ).toHaveAttribute('data-active', 'true');
+    });
+    const target = view.router.state.location.href;
+    view.unmount();
+    renderScopeSidebar(false, target, tree, 'en');
+    const link = await screen.findByRole('link', {
+      name: 'Create a banning rule',
+    });
+    expect(link).toHaveAttribute('data-active', 'true');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'RESTful API' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  it.each([false, true])(
+    'chooses one default source for ambiguous product-only origins, mobile=%s',
+    async (mobile) => {
+      renderScopeSidebar(
+        mobile,
+        `${apiPath}?${new URLSearchParams({ from: productPath })}`,
+      );
+      let root = document.body;
+      if (mobile) {
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: /打开导航|Open navigation/,
+          }),
+        );
+        root = await screen.findByTestId('docs-mobile-sidebar-sheet');
+      }
+      const menu = within(root);
+      for (const name of ['互动白板 SDK', 'Fastboard SDK']) {
+        const toggle = await menu.findByRole('button', {
+          name: new RegExp(name),
+        });
+        if (toggle.getAttribute('aria-expanded') === 'false')
+          fireEvent.click(toggle);
+      }
+      for (const toggle of menu.getAllByRole('button', {
+        name: /服务端 API/,
+      })) {
+        if (toggle.getAttribute('aria-expanded') === 'false')
+          fireEvent.click(toggle);
+      }
+      const links = menu.getAllByRole('link', { name: '创建房间' });
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('aria-current', 'page');
+      expect(links[1]).not.toHaveAttribute('aria-current');
+      expect(root.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
+    },
+  );
+
   describe.each([false, true])(
     'normalized origins with mobile=%s',
     (mobile) => {

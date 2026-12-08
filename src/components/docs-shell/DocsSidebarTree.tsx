@@ -34,7 +34,10 @@ import {
   getDocVersionCatalogScope,
 } from '@/lib/doc-version-navigation';
 import type { DocVersionScope } from '@/lib/doc-versions';
-import { isSidebarPageActive } from '@/lib/docs-sidebar-context';
+import {
+  isSidebarPageActive,
+  resolveSidebarActiveSearch,
+} from '@/lib/docs-sidebar-context';
 import type { DocsSidebarNode } from '@/lib/docs-tree';
 import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import { DocsSidebarEndpointLabel } from './DocsSidebarEndpointLabel';
@@ -97,6 +100,7 @@ export function DocsSidebarTree({
     nodes.some((node) => isNodeActive(node, fragmentPath, search))
       ? fragmentPath
       : activePath;
+  const activeSearch = resolveSidebarActiveSearch(nodes, selected, search);
   const renderableNodes = normalizeRootSections(
     mergeBestPracticesIntoBuild(
       mergeBuildIntoGettingStarted(mergeSdkQuickstartSection(nodes)),
@@ -105,7 +109,7 @@ export function DocsSidebarTree({
 
   return (
     <ChineseSidebarContext value={activePath.startsWith('/zh-CN/')}>
-      <SidebarSearchContext value={search}>
+      <SidebarSearchContext value={activeSearch}>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>

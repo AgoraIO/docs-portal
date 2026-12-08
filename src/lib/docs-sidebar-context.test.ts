@@ -58,10 +58,34 @@ describe('sidebar page selection', () => {
     ).toBe(true);
   });
 
+  it('falls back to the product when the current source has no scope', () => {
+    const url = '/zh-CN/api-reference/api-ref/rtc/create-ban-rule';
+    expect(
+      isSidebarPageActive(
+        {
+          url,
+          search: {
+            from: '/zh-CN/realtime-media/rtc',
+            fromScope: '/zh-CN/realtime-media/rtc/reference',
+          },
+        },
+        url,
+        { from: '/zh-CN/realtime-media/rtc' },
+      ),
+    ).toBe(true);
+  });
+
+  it('normalizes an English link source as well as the current source', () => {
+    const url = '/en/api-reference/api-ref/rtc/create-ban-rule';
+    const from = '/en/realtime-media/rtc/get-started/quick-start';
+    expect(isSidebarPageActive({ url, search: { from } }, url, { from })).toBe(
+      true,
+    );
+  });
+
   it.each([
     { ...search, fromScope: '/zh-CN/realtime-media/whiteboard/whiteboard-sdk' },
     { ...search, from: '/zh-CN/realtime-media/rtc' },
-    { from: search.from },
     {},
   ])('rejects another source or missing source %j', (activeSearch) => {
     expect(isSidebarPageActive({ url, search }, url, activeSearch)).toBe(false);
