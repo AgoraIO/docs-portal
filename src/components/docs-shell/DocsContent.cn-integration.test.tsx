@@ -18,10 +18,12 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlatformPanel } from '@/components/mdx/PlatformTabsGroup';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { zhCNApiReferenceCards } from '@/lib/api-reference-cards-data.zh-cn';
 import {
   appendApiReferenceTrail,
   readApiReferenceTrail,
 } from '@/lib/api-reference-context';
+import { resolveApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { DOCS_MAIN_SCROLL_RESTORATION_ID } from '@/lib/docs-scroll-restoration';
 import { i18n } from '@/lib/i18n/i18n';
 import { PLATFORM_DATASET_KEY } from '@/lib/platforms/preference';
@@ -159,6 +161,138 @@ function renderWithRouter(
 }
 
 describe('DocsContent', () => {
+  it('opens the mobile title selector with the same versions and corresponding-document targets as the sidebar', async () => {
+    const ios = zhCNApiReferenceCards.all.find(
+      (e) => e.productId === 'rtc' && e.platform === 'iOS',
+    );
+    const android = zhCNApiReferenceCards.all.find(
+      (e) => e.productId === 'rtc' && e.platform === 'Android',
+    );
+    if (!ios || !android) throw Error('Missing SDK');
+    const activePath =
+      '/zh-CN/api-reference/rtc/ios/audio/audio-prenpost/spatial-audio';
+    const target =
+      '/zh-CN/api-reference/rtc/android/audio/audio-prenpost/spatial-audio';
+    renderWithRouter(
+      <DocsContent
+        locale="zh-CN"
+        activePath={activePath}
+        title="空间音频"
+        titlePlatforms={['ios']}
+        contentPath="zh-CN/api-reference/source.mdx"
+        toc={[]}
+        sidebarHeader={{
+          title: 'RTC',
+          apiNavigation: resolveApiReferenceContext(activePath),
+          platformVersions: { [android.href]: 'v4.7.1' },
+          apiPageNavigation: {
+            schemaVersion: 1,
+            contentRevision: 'test',
+            sourceUrl: activePath,
+            sourceFingerprint: 'test',
+            state: 'ready',
+            targets: {
+              [android.href]: {
+                url: target,
+                title: '空间音频',
+                version: 'v4.7.1',
+              },
+            },
+            overviews: {},
+          },
+        }}
+      />,
+      '/zh-CN/api-reference/source',
+    );
+    const shortcut = await screen.findByTestId('api-title-platform-control');
+    const trigger = within(shortcut).getByRole('button', {
+      name: /iOS.*切换平台/,
+    });
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole('dialog', { name: '切换平台' });
+    const link = within(menu).getByRole('link', { name: /Android.*对应页/ });
+    expect(link).toHaveAttribute('href', target.replace('/zh-CN', ''));
+    expect(link).toHaveTextContent('v4.7.1');
+    expect(menu.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: '切换平台' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(trigger).toHaveFocus();
+  });
+
+  it.each(['en', 'zh-CN'])(
+    'does not introduce a title switcher without existing Chinese navigation (%s)',
+    async (locale) => {
+      const header =
+        locale === 'en'
+          ? {
+              title: 'Foreign metadata',
+              apiNavigation: resolveApiReferenceContext(
+                '/zh-CN/api-reference/rtc/ios/rtc-api-overview',
+              ),
+            }
+          : undefined;
+      renderWithRouter(
+        <DocsContent
+          locale={locale}
+          title="API"
+          titlePlatforms={['ios']}
+          contentPath={`${locale}/api-reference/source.mdx`}
+          sidebarHeader={header}
+          toc={[]}
+        />,
+        `/${locale}/api-reference/source`,
+      );
+      await screen.findByRole('heading', { name: 'API' });
+      expect(
+        screen.queryByTestId('api-title-platform-control'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('offers the same neutral language choices on a shared article without an applicability badge', async () => {
+    const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+    const catalogs = zhCNApiReferenceCards.all.filter(
+      (e) => e.productId === 'rtc-server-sdk',
+    );
+    const navigation = resolveApiReferenceContext(common, {
+      sharedPages: [
+        {
+          url: common,
+          title: 'Errors',
+          catalogHrefs: catalogs.map((e) => e.href),
+        },
+      ],
+    });
+    renderWithRouter(
+      <DocsContent
+        locale="zh-CN"
+        activePath={common}
+        title="通用错误码"
+        contentPath="zh-CN/api-reference/source.mdx"
+        sidebarHeader={{ title: 'RTC 服务端 SDK', apiNavigation: navigation }}
+        toc={[]}
+      />,
+      '/zh-CN/api-reference/source',
+    );
+    const shortcut = await screen.findByTestId('api-title-platform-control');
+    fireEvent.click(
+      within(shortcut).getByRole('button', { name: /各平台通用.*切换平台/ }),
+    );
+    const menu = await screen.findByRole('dialog', { name: '切换平台' });
+    const java = catalogs.find((e) => e.platformId === 'java');
+    if (!java) throw Error('Missing Java');
+    const href = new URL(
+      within(menu).getByRole('link', { name: 'Java' }).getAttribute('href') ??
+        '',
+      'https://docs.invalid',
+    );
+    expect(href.searchParams.get('apiCatalog')).toBe(java.href);
+  });
+
   it('restores the return link from a shared API URL in a fresh session', async () => {
     const href = appendApiReferenceTrail(
       '/zh-CN/api-reference/enum-multipathtype',

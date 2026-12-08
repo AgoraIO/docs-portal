@@ -3,15 +3,10 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronLeftIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import {
-  getPlatformIconSrc,
-  isMonochromePlatformIcon,
-} from '@/components/docs-overview/platform-icon-src';
-import { zhCNApiReferenceCards } from '@/lib/api-reference-cards-data.zh-cn';
 import { cn } from '@/lib/cn';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import type { AppLocale } from '@/lib/i18n/i18n-config';
-import { ApiAlternatives } from './ApiAlternatives';
+import { ApiPlatformControl } from './ApiPlatformControl';
 import { DocsVersionDropdown } from './DocsVersionDropdown';
 
 export function DocsSidebarHeaderBlock({
@@ -43,14 +38,6 @@ export function DocsSidebarHeaderBlock({
   const hasPlatformContext = Boolean(
     platform || platformControl || apiNavigation,
   );
-  const platformIcon = platform ? getPlatformIconSrc(platform.id) : undefined;
-  const platforms =
-    apiNavigation?.catalogs ??
-    (locale === 'zh-CN' && platform
-      ? zhCNApiReferenceCards.all.filter(
-          (entry) => entry.product === header.productTitle,
-        )
-      : []);
   const solution =
     apiNavigation?.navigationCatalog?.apiType !== 'restful-api'
       ? apiNavigation?.navigationCatalog?.solutionTitle
@@ -101,43 +88,13 @@ export function DocsSidebarHeaderBlock({
           {solution ? <span className="font-normal"> · {solution}</span> : null}
         </span>
         {platformControl ?? (
-          <ApiAlternatives
+          <ApiPlatformControl
+            header={header}
+            locale={locale}
             sourceUrl={sourceUrl}
-            navigationContext={apiNavigation}
-            context={header.apiContext}
-            pageNavigation={header.apiPageNavigation}
-            platformVersions={header.platformVersions}
             mode={mode}
             onSelectPath={onSelectPath}
-            platforms={platforms}
-            currentPlatform={platform?.label}
-          >
-            {platform && platformIcon ? (
-              <span
-                className="flex min-w-0 flex-1 items-start gap-1.5 text-[12px] leading-[18px] font-medium text-muted-foreground"
-                title={platform.label}
-              >
-                <img
-                  alt=""
-                  src={platformIcon}
-                  referrerPolicy="no-referrer"
-                  className={cn(
-                    'mt-px size-4 shrink-0',
-                    isMonochromePlatformIcon(platformIcon) && 'dark:invert',
-                  )}
-                />
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {platform.label}
-                </span>
-              </span>
-            ) : apiNavigation ? (
-              <span className="text-xs font-medium text-muted-foreground">
-                {apiNavigation.applicableCatalogHrefs.length > 1
-                  ? '各平台通用'
-                  : '选择平台'}
-              </span>
-            ) : null}
-          </ApiAlternatives>
+          />
         )}
       </div>
       {versionSwitcher && versionSwitcher.presentation !== 'tabs' ? (
