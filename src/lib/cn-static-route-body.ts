@@ -70,9 +70,14 @@ export function hasCnPrerenderedDocsBody(
     return false;
   body.find('script, style, template').remove();
 
+  const hasContent = Boolean(
+    body.text().trim() ||
+      body.find('audio, code, img, pre, table, video').length,
+  );
   if (source) {
     const mdx = body.children('.docs-body');
     if (
+      hasContent ||
       mdx.length !== 1 ||
       body.closest('article').find('header h1').first().text().trim() !==
         source.title.trim()
@@ -87,8 +92,5 @@ export function hasCnPrerenderedDocsBody(
     return source.anchors.every((anchor) => targets.has(anchor));
   }
 
-  return Boolean(
-    body.text().trim() ||
-      body.find('audio, code, img, pre, table, video').length,
-  );
+  return hasContent;
 }

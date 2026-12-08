@@ -110,6 +110,8 @@ describe('source expectations for Chinese canonical pages', () => {
       spaHtml,
       article('OtherType', '<div class="docs-body"></div>'),
       article('SomeType', ''),
+      article('SomeType', '<div class="docs-body">Render error</div>'),
+      article('SomeType', '<div class="docs-body"><img src="error.png"></div>'),
       article(
         'SomeType',
         '<div class="docs-body"><div data-testid="docs-content-skeleton"></div></div>',
