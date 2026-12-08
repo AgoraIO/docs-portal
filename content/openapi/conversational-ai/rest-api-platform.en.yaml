@@ -3796,6 +3796,17 @@ components:
       description: >-
         Key-value labels for this session, such as a team or customer ID. They're included in the
         `payload` of [notification events](/en/ai/reference/event-types).
+
+        For both saved-agent and ephemeral session starts, keys beginning with `v3_studio_`
+        and the exact key `_direction` are reserved for Studio. Client-supplied values for
+        these keys are discarded before the runtime Join request. Studio sets
+        `v3_studio_source_type` to `rtc` or `outbound-telephony`, sets
+        `v3_studio_session_origin` to the start origin, and sets `_direction` to `outbound`
+        for direct telephony. RTC starts omit `_direction`. Unknown client-supplied
+        `v3_studio_*` keys are not forwarded. Reserved keys alone do not cause a `400` response.
+
+        Other string keys, including `source`, `studio_source_type`, and
+        `studio_session_origin`, remain ordinary customer metadata and are preserved.
     SessionStart:
       type: object
       required:
