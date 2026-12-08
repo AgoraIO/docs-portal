@@ -30,10 +30,16 @@ it('retains exact raw pages while aggregating repeated cards across pagination',
         groups: [
           {
             pageUrl: '/realtime-media/sample',
+            platform: [],
+            title: 'Sample',
+            docType: 'docs',
             sections: [
               {
                 url: `/realtime-media/sample#section-${page}`,
                 sectionTitle: 'sample',
+                pageTitle: 'Sample',
+                headingPath: ['Sample', `section-${page}`],
+                content: `section-${page}`,
                 resultRank: page,
               },
             ],
@@ -111,11 +117,17 @@ it('evaluates a historical document target as its canonical page rather than its
         groups: [
           {
             pageUrl: '/realtime-media/sample/guide',
+            platform: [],
+            title: 'Sample',
+            docType: 'docs',
             sections: [
               {
                 url: '/realtime-media/sample/guide#setup',
                 canonicalUrl: '/realtime-media/sample/guide',
                 sectionTitle: 'setup',
+                pageTitle: 'Sample',
+                headingPath: ['Sample', 'Setup'],
+                content: 'Setup',
                 resultRank: 1,
               },
             ],
@@ -154,4 +166,129 @@ it('evaluates a historical document target as its canonical page rather than its
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+async function replayFixture(testCase: object, groups: object[]) {
+  const directory = await mkdtemp(join(tmpdir(), 'search-replay-contract-'));
+  const server = createServer((_request, response) => {
+    response.setHeader('Content-Type', 'application/json');
+    response.end(
+      JSON.stringify({
+        groups,
+        totalHits: groups.length,
+        totalPages: 1,
+        page: 1,
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string')
+      throw new Error('No local server port');
+    const cases = join(directory, 'cases.json');
+    await writeFile(cases, JSON.stringify({ cases: [testCase] }));
+    await promisify(execFile)('python3', [
+      'scripts/search/replay-cn-regression.py',
+      '--origin',
+      `http://127.0.0.1:${address.port}`,
+      '--label',
+      'sample',
+      '--out',
+      directory,
+      '--cases',
+      cases,
+    ]);
+    return JSON.parse(await readFile(join(directory, 'sample.json'), 'utf8'))
+      .results[0];
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+const apiGroup = (url: string, names: string[], platform = ['windows']) => ({
+  pageUrl: url,
+  title: 'API',
+  platform,
+  docType: 'docs',
+  sections: names.map((name, i) => ({
+    id: `${url}#${name}`,
+    sourceId: `${url}#${name}`,
+    url: `${url}#${name}`,
+    canonicalUrl: url,
+    pageTitle: 'API',
+    sectionTitle: name,
+    content: `${name} definition`,
+    headingPath: ['API', name],
+    resultRank: i + 1,
+    product: 'rtc',
+    products: ['rtc'],
+    platform,
+    docType: 'docs',
+  })),
+});
+it('counts independently rendered API member cards rather than source pages', async () => {
+  const first = apiGroup('/api-reference/rtc/example', ['one', 'two']);
+  const third = apiGroup('/api-reference/rtc/target', ['third']);
+  third.sections[0].resultRank = 3;
+  const row = await replayFixture(
+    {
+      id: 'card',
+      params: { q: 'typed', type: 'api', page: 1 },
+      targets: ['/api-reference/rtc/target'],
+    },
+    [first, third],
+  );
+  expect(row.rank).toBe(3);
+});
+it('reports platform contamination while a valid target is also present', async () => {
+  const row = await replayFixture(
+    {
+      id: 'platform',
+      params: { q: 'typed', type: 'api', platform: 'windows', page: 1 },
+      targets: ['/api-reference/rtc/valid'],
+    },
+    [
+      apiGroup('/api-reference/rtc/foreign', ['mobile'], ['ios']),
+      apiGroup('/api-reference/rtc/valid', ['desktop']),
+    ],
+  );
+  expect(row.violations).toContainEqual(
+    expect.objectContaining({ kind: 'platform' }),
+  );
+});
+it('executes the frozen anchor and forbidden-text constraints', async () => {
+  const group = apiGroup('/api-reference/rtc/example', [
+    'implementation-csharp',
+  ]);
+  group.sections[0].content = 'MOBILE_ONLY';
+  const row = await replayFixture(
+    {
+      id: 'guards',
+      params: { q: 'typed', type: 'api', platform: 'windows', page: 1 },
+      targets: ['/api-reference/rtc/example'],
+      requiredHash: 'cpp',
+      forbiddenText: ['MOBILE_ONLY'],
+    },
+    [group],
+  );
+  expect(row.violations).toContainEqual(
+    expect.objectContaining({ kind: 'required-hash' }),
+  );
+  expect(row.violations).toContainEqual(
+    expect.objectContaining({ kind: 'forbidden-text' }),
+  );
+});
+
+it('matches an explicitly frozen field destination including its fragment', async () => {
+  const row = await replayFixture(
+    {
+      id: 'fragment',
+      params: { q: 'typed', type: 'api', page: 1 },
+      targets: ['/api-reference/rtc/example#field'],
+    },
+    [apiGroup('/api-reference/rtc/example', ['field'])],
+  );
+  expect(row.rank).toBe(1);
+  expect(row.targetFound).toBe(true);
 });

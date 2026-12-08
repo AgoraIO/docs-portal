@@ -38,7 +38,10 @@ import {
   isPublicCnSearchUrl,
   type SearchFacets,
 } from './cn-search-page';
-import { getCnSearchPlatformFilterValues } from './cn-search-platforms';
+import {
+  getCnSearchPlatformCategoryProducts,
+  getCnSearchPlatformFilterValues,
+} from './cn-search-platforms';
 import {
   getCnSearchLanguageTerms,
   getCnSearchNavigationLanguage,
@@ -98,18 +101,7 @@ export async function queryCnSearch(
         let exact = getCnSearchPlatformFilterValues(selected)
           .map((alias) => `platform = ${JSON.stringify(alias)}`)
           .join(' OR ');
-        const categoryProducts =
-          selected === 'general'
-            ? ['console']
-            : selected === 'iot'
-              ? [
-                  'voip-call',
-                  'teleoperation',
-                  'smart-camera',
-                  'smart-doorbell',
-                  'smart-watch',
-                ]
-              : undefined;
+        const categoryProducts = getCnSearchPlatformCategoryProducts(selected);
         if (categoryProducts)
           exact += ` OR ${categoryProducts.map(buildProductFilter).join(' OR ')}`;
         // A language-qualified SDK search needs explicit applicability. Other

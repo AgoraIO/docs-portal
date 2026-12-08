@@ -80,3 +80,20 @@ it('selects changes to Chinese publication, the build and search using Git', () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it('runs the coverage, presentation and frozen replay regression contracts against the CI engine', () => {
+  const contract = parsed.jobs.bundle.steps.find((step) =>
+    step.run?.includes('src/lib/search/cn-search.integration.test.ts'),
+  );
+  for (const file of [
+    'src/lib/search/cn-search-coverage.integration.test.ts',
+    'src/lib/search/cn-search-content-coverage.test.ts',
+    'src/lib/search/cn-published-metadata.test.ts',
+    'src/lib/search/cn-search-strategy.test.ts',
+    'scripts/search/replay-cn-regression.test.ts',
+  ])
+    expect(contract?.run).toContain(file);
+  expect((contract as { env?: Record<string, string> })?.env).toMatchObject({
+    MEILI_INTEGRATION_URL: 'http://127.0.0.1:7700',
+  });
+});

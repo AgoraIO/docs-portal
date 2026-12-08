@@ -45,7 +45,7 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 
 ## 逐条对比
 
-50 条查询/筛选/目标定义保持原文件与哈希。最终重放扩展至公开 API 允许的最多 500 页；本集所有返回页均已读取，无截断。历史候选匹配其 canonical 文档及平台变体，而非把整个产品子树都当作目标文档。原始逐页响应保持不变，聚合卡片不写回原始响应；两个 CLI 端到端测试约束这两点。
+50 条查询/筛选/目标定义保持原文件与哈希。最终重放扩展至公开 API 允许的最多 500 页；本集所有返回页均已读取，无截断。历史候选匹配其 canonical 文档及平台变体，而非把整个产品子树都当作目标文档。排名复用 DocsSearchPage / SearchResultList 的 mergeSearchPageGroups 与 getCnSearchResultEntries；API 成员会独立成卡片，不能按 pageUrl 去重当作卡片排名。原始逐页响应保持不变，聚合卡片不写回原始响应；CLI 端到端测试约束这些行为。严格复审更正了三个旧位次：水印 55→308、大小流 6→5、日志 30→22；前后两边均已用实际 UI 算法重跑，未修改冻结查询或目标。
 
 11 个原先缺失的目标均到第 1 个卡片。其余已有目标文档的卡片位次没有下降，既有目标章节没有丢失。以下表格仍保留旧目标/产品规则限制，不把它们涂成绿色，也不以结果数或平均排名代替判读。
 
@@ -72,7 +72,7 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 | 1594-server-isolation / RtmConfig | 全部 / cpp / api | 负向控制 | 未命中 → 未命中 | 负向控制 | 无目标结果；无新增归属违反 |
 | 1594-raw-audio / registerAudioFrameObserver | rtc / client-cpp / docs | `/realtime-media/rtc/build/audio/raw-audio-data/windows` | 1 → 1 | 直接指南/入口或代码使用相关 | rtc / windows,cpp-all-platforms；`/realtime-media/rtc/build/audio/raw-audio-data/windows#实现方法-3`；2 个目标章节链接有效 |
 | 1594-media-relay / startOrUpdateChannelMediaRelay | rtc / cpp-all-platforms / docs | `/realtime-media/rtc/build/advanced-channel/media-relay/windows` | 1 → 1 | 直接指南/入口或代码使用相关 | rtc / windows,cpp-all-platforms；`/realtime-media/rtc/build/advanced-channel/media-relay/windows#2-更新媒体流转发的频道`；4 个目标章节链接有效 |
-| 1594-windows-enum / LOCAL_VIDEO_STREAM_REASON | rtc / windows / api | `/api-reference/rtc/cpp-all-platforms` | 1 → 1 | 直接指南/入口或代码使用相关 | rtc / cpp-all-platforms,windows；`/api-reference/rtc/cpp-all-platforms/enum-localvideostreamreason`；30 个目标章节链接有效 |
+| 1594-windows-enum / LOCAL_VIDEO_STREAM_REASON | rtc / windows / api | `/api-reference/rtc/cpp-all-platforms` | 1 → 1 | 直接指南/入口或代码使用相关 | rtc / cpp-all-platforms,windows；`/api-reference/rtc/cpp-all-platforms/enum-localvideostreamreason`；30 个目标章节链接有效；原始禁用词约束命中 2 条 C# 结果，见判读 |
 | 1594-windows-restriction / mediaProjection | rtc / windows / api | 负向控制 | 未命中 → 未命中 | 原始 matcher 过宽；C# 源证据另述 | 无目标结果；保留原始 2 项 C# matcher 违反 |
 | 1594-mixed-cpp / 极速直播 | rtc / client-cpp / docs | `/realtime-media/rtc/build/advanced-channel/ls-quick-start/windows` | 3 → 3 | 直接指南/入口或代码使用相关 | rtc / windows,cpp-all-platforms；`/realtime-media/rtc/build/advanced-channel/ls-quick-start/windows#rtc-ls-implementation-cpp`；1 个目标章节链接有效 |
 | 1594-mixed-csharp / 极速直播 | rtc / csharp / docs | `/realtime-media/rtc/build/advanced-channel/ls-quick-start/windows` | 未命中 → 未命中 | 原有 C# / Windows 指南标签覆盖限制 | 无目标结果；无新增归属违反 |
@@ -80,11 +80,11 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 | keyword-01 / 美颜 | 全部 / 全部 / docs | `/realtime-media/rtc/build/video/advanced-beauty` | 1 → 1 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/build/video/advanced-beauty/android`；59 个目标章节链接有效 |
 | keyword-02 / 屏幕共享 | 全部 / 全部 / docs | `/realtime-media/rtc/build/video/screen-share` | 1 → 1 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/build/video/screen-share/android`；159 个目标章节链接有效 |
 | keyword-03 / 降噪 | 全部 / 全部 / docs | `/realtime-media/rtc/build/extensions/web/noise-reduction` | 1 → 1 | 历史点击候选，现行正文相关 | rtc / web；`/realtime-media/rtc/build/extensions/web/noise-reduction`；41 个目标章节链接有效 |
-| keyword-04 / 水印 | 全部 / 全部 / api | `/api-reference/rtc/flutter/class-watermarkbuffer` | 55 → 55 | 历史点击候选，现行正文相关 | rtc / flutter；`/api-reference/rtc/flutter/class-watermarkbuffer#属性`；6 个目标章节链接有效 |
+| keyword-04 / 水印 | 全部 / 全部 / api | `/api-reference/rtc/flutter/class-watermarkbuffer` | 308 → 308 | 历史点击候选，现行正文相关 | rtc / flutter；`/api-reference/rtc/flutter/class-watermarkbuffer#属性`；6 个目标章节链接有效 |
 | keyword-05 / joinChannel | 全部 / 全部 / docs | `/realtime-media/rtc/build/audio/audio-stream-filter` | 5 → 5 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/build/audio/audio-stream-filter/android#自定义设置是否参与音强选流`；6 个目标章节链接有效 |
 | keyword-06 / token | 全部 / 全部 / docs | `/realtime-media/rtc/build/setup-and-access/token-authentication` | 1 → 1 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/build/setup-and-access/token-authentication/android`；89 个目标章节链接有效 |
-| keyword-07 / 大小流 | 全部 / 全部 / docs | `/realtime-media/rtc/build/optimize-and-operate/media-fallback` | 6 → 6 | 历史点击候选，现行正文相关 | rtc / web；`/realtime-media/rtc/build/optimize-and-operate/media-fallback#开发注意事项`；3 个目标章节链接有效 |
-| keyword-08 / 日志 | 全部 / 全部 / docs | `/realtime-media/rtc/get-started/quick-start` | 30 → 30 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/get-started/quick-start/android#常见问题`；9 个目标章节链接有效 |
+| keyword-07 / 大小流 | 全部 / 全部 / docs | `/realtime-media/rtc/build/optimize-and-operate/media-fallback` | 5 → 5 | 历史点击候选，现行正文相关 | rtc / web；`/realtime-media/rtc/build/optimize-and-operate/media-fallback#开发注意事项`；3 个目标章节链接有效 |
+| keyword-08 / 日志 | 全部 / 全部 / docs | `/realtime-media/rtc/get-started/quick-start` | 22 → 22 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/get-started/quick-start/android#常见问题`；9 个目标章节链接有效 |
 | keyword-10 / 录制 | 全部 / 全部 / api | `/api-reference/cloud-recording/restful/landing-page` | 未命中 → 未命中 | 历史目标已迁移，原目标无效 | 无目标结果；无新增归属违反 |
 | keyword-11 / rtm | 全部 / 全部 / docs | `/realtime-media/rtm` | 1 → 1 | 历史点击候选，现行正文相关 | rtm / 共享；`/realtime-media/rtm`；9 个目标章节链接有效 |
 | keyword-12 / startOrUpdateChannelMediaRelay | 全部 / 全部 / docs | `/realtime-media/rtc/reference/release-notes` | 2 → 2 | 历史点击候选，现行正文相关 | rtc / android；`/realtime-media/rtc/reference/release-notes/android#新增-4`；43 个目标章节链接有效 |
@@ -107,12 +107,13 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 - `token`：45 个原有目标章节从原始位次 556 起后移 3 位；前方插入的是 RN 指南的准备工作、双端测试和消息实现这三个真实 Token 使用章节（新位次 203、351、434）。四个因尖括号保护新增的其他代码命中排在 1178–1181，未挤占这些旧目标。Token 鉴权目标文档卡片保持第 1；全部原章节仍可访问。
 - `生成token`：27 个原章节从原始位次 185 起后移 1 位；新 RN 准备工作明确说明服务端生成 Token 并链接鉴权指南，插在 172。原 RTC 快速开始候选卡片仍是第 50，已有章节全部保留。该历史点击候选本身不是生成器文档，不据它强行重排其他产品。
 
-这些深层章节变化已按新条目内容与全部旧链接逐项核对，属于新增相关内容后的序列变化；没有用平均值掩盖。严格“所有内部章节位次完全不变”的声明不成立。本报告的无下降范围限于冻结目标文档的可见卡片排名。
+这些深层章节变化已按新条目内容与全部旧链接逐项核对，属于新增相关内容后的序列变化；没有用平均值掩盖。新的平台与字段约束检查也已对原始/最终相同响应执行，原生 C++ 与 C# 同名定义分开判读。严格“所有内部章节位次完全不变”的声明不成立。本报告的无下降范围限于冻结目标文档的可见卡片排名。
 
 ## 控制用例与历史目标的判读
 
 冻结用例没有因结果不理想而删除或改写。以下情况必须保留在逐条结果中：
 
+- `1594-windows-enum` 的禁用文字条件原先未执行，修正后两边均暴露两条 C# `CAPTURE_INBACKGROUND` 记录。当前 C# 源标注为“预留”，原生 C++ 同名值才有 iOS 限制；不能跨 SDK 套用同名值语义。保留冻结条件的两条原始告警，不修改索引或删除断言迎合该条件。
 - `1594-windows-restriction` 的负向 matcher 过宽：原始结果有 C# `SetExternalMediaProjection` 与参数，源文件位于 `csharp-windows/(current)`，没有作者维护的平台排除。#1594 的限制验收是原生 C++ 成员/参数；不能为让该 matcher 绿色而无证据删除 C# 结果。原始违反数与限定原生检查分别记录。
 - `1594-mixed-csharp` 在原始索引已无法用 C# 筛选召回 Windows 指南；这些片段有 Windows 路由标签，未标成 csharp。本轮不擅自扩大 C# 与 Windows 的产品规则；保留该覆盖限制，不称为本 PR 回退。
 - `keyword-10` 的历史候选 `/api-reference/cloud-recording/restful/landing-page` 已不是当前源页面。现行 redirect 将旧云录制 landing page 指向 `/realtime-media/cloud-recording`，而冻结查询选择 API 分类。不能把旧目标缺失判为新搜索遗漏，也不能改目标后宣称该原始用例通过。
@@ -120,7 +121,7 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 
 ## 验证与发布边界
 
-- **针对性测试**：69 文件、1367 项全部通过，包含真实 Meilisearch、#1594 原生 Windows 限制/恢复参数/客户端与服务端隔离、元数据、发布审计、弹窗/整页状态与回放器。命令 `MEILI_INTEGRATION_URL=http://127.0.0.1:17778 MEILI_INTEGRATION_KEY=<local key> bun run test src/lib/search scripts/search src/components/search --testTimeout=30000`；放宽负载下的测试超时，没有削弱断言。新回归先红后绿；回放器两个端到端测试覆盖原始响应不可变与 canonical 目标判定。
+- **针对性测试**：69 文件、1372 项全部通过，包含真实 Meilisearch、#1594 原生 Windows 限制/恢复参数/客户端与服务端隔离、元数据、发布审计、弹窗/整页状态与回放器。命令 `MEILI_INTEGRATION_URL=http://127.0.0.1:17778 MEILI_INTEGRATION_KEY=<local key> bun run test src/lib/search scripts/search src/components/search --testTimeout=30000`；放宽负载下的测试超时，没有削弱断言。新回归先红后绿；回放器六个端到端测试覆盖原始响应不可变、canonical 目标判定、真实 UI 成员卡片计数、平台污染和冻结字段约束；工作流契约测试确保新回归加入实际 Meili CI 步骤。
 - **全仓测试**：`bun run test` 为 7765 通过、20 失败、92 跳过，不是绿色。修改前一轮为 7748 通过、22 失败、85 跳过；最终失败名称没有新增，包含归档/重定向、内容存量断言与 OpenAPI 组件断言。另从保存的旧代码重跑失败文件，确认已有失败；不以失败数量下降代替测试质量结论。
 - **类型/lint**：`bun run types:check`、`bun run lint`、`git diff --check` 通过；lint 保留仓库警告。运行环境 Node 22.16.0、Bun 1.3.14。浏览器为 HeadlessChrome 157（实际 UA 已留证），不是 Safari。
 - **完整构建**：`VITE_DOCS_REGION=cn bun run build` 已执行。静态 payload、Markdown、应用构建与 7283 条预渲染完成，但最终 route-html 门禁在 `/zh-CN/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1common-1-1-common` 报缺少正文；原始代码同一路径同样失败。未开启 SPA fallback 绕过，不称完整生产构建通过。
@@ -131,3 +132,7 @@ RN 冻结目标使用筛选别名 `/rn`；实际平台 URL 为 `/react-native`�
 本地预览为 `http://127.0.0.1:3020`，最终 health/index revision 均配置为候选提交并与本地 prepare 回执核对。远端 PR 预览工作流状态与“接入最终中文索引的功能验收”不同：本轮没有证明远端预览使用这套隔离索引，不能引用工作流成功代替中文搜索验收。
 
 正式站目前 health 仅 `{status:ok}`，搜索 `indexRevision:null`，无法核对静态站点、API 和索引的准确 SHA。没有修改正式站索引，也没有执行正式部署。发布需要从同一候选版本重新生成中文发布输入、导出、prepare、验证和 promote 索引，并部署对应 API；仅部署前端不能新增这些元数据和字段。
+
+## 严格复审补正
+
+新增验收逻辑由 TypeScript 直接调用真实 UI 呈现算法；Python 入口仅兼容转发到同一工具。平台约束沿用实际查询的别名、共享文档、类别产品和客户端 C++ 聚合规则，新增断言执行 requiredHash 与 forbiddenText。冻结矩阵的 4 条原始文字/符号告警都在两边保留；这不等于新增平台污染，也不把原始无效/过宽条件称为通过。后续 RESTful 字段检索/排序与深链在独立 PR 实施。
