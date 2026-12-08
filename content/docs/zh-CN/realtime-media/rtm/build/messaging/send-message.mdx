@@ -44,7 +44,7 @@ mRtmClient.publish(channelName, message, options, new ResultCallback<Void>() {
 
 ```java tab="二进制消息"
 // 发送二进制消息
-byte[] message = new byte[] { 00, 01, 35, 196 };
+byte[] message = new byte[] {1, 2, 3, 4};
 String channelName = "my_channel";
 var options = new PublishOptions();
 options.setCustomType("ByteArray");
@@ -871,7 +871,7 @@ mStreamChannel.publishTopicMessage(topicName, message, options, new ResultCallba
 
 ```java tab="二进制消息"
 // 发送二进制消息
-byte[] message = new byte[] { 00, 01, 35, 196 };
+byte[] message = new byte[] {1, 2, 3, 4};
 String topicName = "chat_topic";
 var options = new TopicMessageOptions();
 options.customType = "ByteArray";
