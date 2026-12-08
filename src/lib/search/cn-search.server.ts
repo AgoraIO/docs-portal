@@ -1,4 +1,9 @@
-import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
+import {
+  cnApiSpellingKey,
+  getCnApiSymbolSpelling,
+  joinCnApiSymbolWords,
+  normalizeCnApiSymbol,
+} from './cn-api-symbol';
 import {
   diagnosticQuery,
   isSignedDiagnosticCode,
@@ -58,6 +63,7 @@ export type CnSearchQuery = SearchPageState & {
 
 type EngineResponse = {
   hits: (Parameters<typeof normalizeMeilisearchHit>[0] & {
+    distinctKey?: string;
     canonicalPageGroupKey?: string;
     platformPageGroupKey?: string;
   })[];
@@ -75,7 +81,6 @@ export async function queryCnSearch(
   const input = normalizeMeilisearchQuery(state.q);
   const intent = resolveCnSearchQuery(input, state.platform);
   const platform = intent.platform;
-  const apiMember = state.type === 'api' && joinCnApiSymbolWords(input);
   const task = resolveCnSearchTask(intent.query, state.product);
   const sdkNavigation = Boolean(platform) && /^sdk$/i.test(task.query);
   const languageQuery = getCnSearchLanguageTerms(state.q).length > 0;
@@ -236,7 +241,9 @@ export async function queryCnSearch(
       const error = await response.json();
       if (
         (error.code === 'invalid_search_filter' &&
-          error.message?.includes('Attribute `apiMember` is not filterable')) ||
+          /Attribute `(?:apiMember|apiMemberSpelling)` is not filterable/.test(
+            error.message,
+          )) ||
         (error.code === 'invalid_search_sort' &&
           error.message?.includes(
             'Attribute `apiMemberLength` is not sortable',
@@ -282,37 +289,55 @@ export async function queryCnSearch(
       throw new Error('Invalid search response');
     return responses;
   }
+  // Keep literal API lookups inside the selected scope. The published spelling
+  // is case-sensitive even though ordinary full-text search is case-insensitive.
+  const spelling = getCnApiSymbolSpelling(query);
+  const splitMember = state.type === 'api' && joinCnApiSymbolWords(input);
+  // In mixed search, a plain word can name a guide topic as well as an API.
+  // Require identifier syntax or an explicit call/selector there. An API
+  // Reference filter already expresses that intent, even for plain words.
+  const codeQuery = identifier || /[():_$]/.test(query);
+  const literalMember =
+    spelling &&
+    !releaseVersion &&
+    !navigationLanguage &&
+    (state.type === 'api' || (state.type === 'all' && codeQuery))
+      ? `apiMemberSpelling = "${cnApiSpellingKey(spelling)}"`
+      : undefined;
+
   // Paginate one ordered sequence: matching declarations, then ordinary text
   // results. Exclude their group keys from the latter before engine pagination.
   async function getMemberPage(
-    joined: string,
+    member: string,
     ordinary: ReturnType<typeof makeQuery>,
+    exact: ReturnType<typeof makeQuery>,
+    declarations: EngineResponse | undefined,
+    baseline?: EngineResponse,
   ) {
     const size = ordinary.hitsPerPage;
     const start = (state.page - 1) * size;
-    const scope = [
-      ...filter.filter((clause) => clause !== inferredPlatformFilter),
-      familyFilter('api'),
-    ];
-    // Both spellings denote whole published names. The joined spelling has
-    // fewer inserted separators and leads when both forms exist in this scope.
-    const underscored = input.toLowerCase().replace(/\s+/g, '_');
-    const member = `apiMember IN ${JSON.stringify([joined, underscored])}`;
-    const exact = {
-      ...ordinary,
-      q: '',
-      sort: ['apiMemberLength:asc'],
-      filter: [...scope, member].join(' AND '),
-    };
-    const declarations: EngineResponse | undefined = await post(
-      indexSearch,
-      exact,
-      true,
-    );
     if (!declarations) return undefined;
     if (!valid(declarations)) throw new Error('Invalid search response');
     if (declarations.totalHits === 0) return undefined;
     const head = declarations.hits;
+    // Literal matches are a subset of the ordinary query. Keep its complete
+    // facets and capped totals, even when a document contains both spellings.
+    const count = baseline
+      ? Math.min(size, Math.max(0, baseline.totalHits - start))
+      : size;
+    if (baseline && head.length >= count)
+      return { ...baseline, hits: head.slice(0, count) };
+    if (baseline && start === 0) {
+      // All declarations fit this first page. Remove their representatives
+      // from the already ranked ordinary page, including other sections of a
+      // document that the engine would have chosen for a grouped request.
+      const key = grouped ? distinct : 'distinctKey';
+      const keys = new Set(head.map((hit) => hit[key]));
+      if (!keys.has(undefined) && baseline.hits.every((hit) => hit[key])) {
+        const rest = baseline.hits.filter((hit) => !keys.has(hit[key]));
+        return { ...baseline, hits: [...head, ...rest].slice(0, count) };
+      }
+    }
     // A section's distinct identity includes its title. In grouped mode the
     // same page can also have other titles, so exclude the entire matched page.
     let exclude = `NOT (${member})`;
@@ -338,7 +363,7 @@ export async function queryCnSearch(
     const skip = offset % size;
     const first = Math.floor(offset / size) + 1;
     const pages = [first];
-    if (skip + size - head.length > size) pages.push(first + 1);
+    if (skip + count - head.length > size) pages.push(first + 1);
     const tail: EngineResponse[] = await Promise.all(
       pages.map((page) =>
         post(indexSearch, {
@@ -349,29 +374,74 @@ export async function queryCnSearch(
       ),
     );
     if (!tail.every(valid)) throw new Error('Invalid search response');
+    const hits = [
+      ...head,
+      ...tail
+        .flatMap((item) => item.hits)
+        .slice(skip, skip + count - head.length),
+    ];
+    if (baseline) return { ...baseline, hits };
     const totalHits = declarations.totalHits + tail[0].totalHits;
     const facetDistribution: SearchFacets = {};
     addFacets(facetDistribution, declarations.facetDistribution);
     addFacets(facetDistribution, tail[0].facetDistribution);
     return {
-      hits: [
-        ...head,
-        ...tail
-          .flatMap((item) => item.hits)
-          .slice(skip, skip + size - head.length),
-      ],
+      hits,
       totalHits,
       totalPages: Math.ceil(totalHits / size),
       page: state.page,
       facetDistribution,
     };
   }
+  let exactMembers: EngineResponse | undefined;
+  if (splitMember) {
+    // A platform word can also be part of a split name. Explicit filters apply.
+    const member = `apiMember IN ${JSON.stringify([splitMember, input.toLowerCase().replace(/\s+/g, '_')])}`;
+    const scope = filter.filter((clause) => clause !== inferredPlatformFilter);
+    const ordinary = makeQuery('api');
+    const exact = {
+      ...ordinary,
+      q: '',
+      sort: ['apiMemberLength:asc'],
+      filter: [...scope, familyFilter('api'), member].join(' AND '),
+    };
+    exactMembers = await getMemberPage(
+      member,
+      ordinary,
+      exact,
+      await post(indexSearch, exact, true),
+    );
+  }
+  let responses: EngineResponse[];
+  if (exactMembers) {
+    responses = [exactMembers];
+  } else if (literalMember) {
+    const ordinary = makeQuery(
+      overview || state.type === 'api' ? 'api' : undefined,
+    );
+    const exact = {
+      ...ordinary,
+      filter: `${ordinary.filter} AND ${literalMember}`,
+    };
+    const [ordinaryResponses, declarations] = await Promise.all([
+      retrieve('signedCodes'),
+      post(indexSearch, exact, true),
+    ]);
+    responses = ordinaryResponses;
+    const index = overview ? cnSearchFamilies.indexOf('api') : 0;
+    exactMembers = await getMemberPage(
+      literalMember,
+      ordinary,
+      exact,
+      declarations,
+      responses[index],
+    );
+    if (exactMembers) responses[index] = exactMembers;
+  } else {
+    responses = await retrieve('signedCodes');
+  }
   // Prefer documented definitions throughout the selected scope. If no
   // definition matches, return exact signed mentions from visible text.
-  const exactMembers = apiMember
-    ? await getMemberPage(apiMember, makeQuery('api'))
-    : undefined;
-  let responses = exactMembers ? [exactMembers] : await retrieve('signedCodes');
   if (
     signedCodes.length &&
     responses.every((response) => response.totalHits === 0)
@@ -393,9 +463,8 @@ export async function queryCnSearch(
     if (!valid(result)) throw new Error('Invalid search response');
     responses[docsIndex] = result;
   }
-  // The engine folds case, so a field such as qualityAdaptIndication ties
-  // with the enum QualityAdaptIndication. Prefer the spelling the user typed
-  // inside the same results page, preserving pagination and other rankings.
+  // Keep the previous website preview on older indexes and for split names
+  // outside an explicit API Reference search.
   const apiResponse = overview
     ? responses[cnSearchFamilies.indexOf('api')]
     : state.type === 'api'

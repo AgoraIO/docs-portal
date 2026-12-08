@@ -101,6 +101,7 @@ export function buildPublishedCnSearchSettings() {
     filterableAttributes: [
       'taskKinds',
       'apiMember',
+      'apiMemberSpelling',
       'signedCodes',
       'signedLiterals',
       'versionMentions',
@@ -112,6 +113,7 @@ export function buildPublishedCnSearchSettings() {
       ),
     ],
     displayedAttributes: [
+      'distinctKey',
       'languageEntryTerms',
       'languageEntryRank',
       ...base.displayedAttributes.flatMap((field) =>

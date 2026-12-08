@@ -39,6 +39,8 @@ HOST=0.0.0.0 PORT=3000 bun run start:service
 
 MCP 等调用方可显式传入可选参数 `pageSize`（整数 1–20），例如 `GET /api/search?q=Token&platform=web&type=all&page=1&pageSize=5`。此时按**文档分组**分页，每组仅返回最相关的一个章节：该示例的 `groups` 最多五组，`totalHits` 统计分组数，`totalPages` 按该大小计算，并返回 `pageSize` 和 `paginationUnit: "groups"`。后续请求保持筛选条件和 `pageSize`，递增 `page`；不通过裁剪已有章节页实现分页。`all` 在所有类别中统一排序，不再按类别分别查询，且不返回 `familyTotalHits`。不传 `pageSize` 的网站请求保持现有章节分页及分类候选窗口不变。分组计数受索引 `maxTotalHits: 10000` 和 API 最多 500 页的既有上限约束。
 
+中文 API Reference 按声明原文区分标识符的大小写。综合搜索对驼峰名称、下划线标识符和带调用或选择器标点的完整名称应用同一规则。普通单词保留综合搜索原有排序。完整名称匹配的声明先于其他文本结果，文档分组和分页都沿用这个顺序。例如，字段和枚举只在首字母大小写上有区别时，每页 1 条和每页 20 条都会优先返回输入的拼写。中文索引在 `prepare` 时生成可筛选的 `apiMemberSpelling`。旧索引继续使用原有排序，切换到新索引后生效。
+
 分组分页要求 Meilisearch 支持查询级 `distinct`（已按 1.12.8 接口实现），且索引包含新版 `canonicalPageGroupKey`、`platformPageGroupKey` 字段与筛选设置。索引准备阶段生成与响应分组身份一致的键：未筛选平台时按 canonical 文档合并；筛选平台或导航语言时保留实际平台页面；产品、文档类型、版本仍区分分组。请先用新代码对完整快照执行 `prepare`，连接临时索引验收分组翻页，再 `promote` 并发布 API，最后发布默认传 `pageSize=5` 的 MCP。旧索引没有这些键，不能只重启 API 或先发布 MCP；API 对上游错误仍返回 502。回滚 MCP 到不传该参数的版本后，才回滚 API/索引。
 
 未选择平台时查询所有平台，选择后只查询该平台。索引准备阶段为文档入口、标题路径、正文及发布元数据相同的章节生成稳定 `distinctKey`，由 Meilisearch 在计数和分页前去重；同名但正文不同的章节分别保留。同一文档仍可命中多个不同章节，所以这不保证每批返回二十篇不同文档。

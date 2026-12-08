@@ -524,6 +524,41 @@ enableLegacyAudio 修复。
         platform: [platform],
       });
     }
+    // Folded spellings fill more than a website page. The shared document
+    // also forces the engine to choose between two headings before grouping.
+    for (const [i, title] of [
+      ...Array<string>(22).fill('PulseWindow'),
+      'pulseWindow',
+      'pulseWindow',
+    ].entries()) {
+      const page = i === 23 ? 0 : i;
+      const url = `/api-reference/rtc/android/pulse-${page}`;
+      records.push({
+        ...section,
+        id: `pulse-${i}`,
+        url: `${url}#member-${i}`,
+        canonicalUrl: url,
+        pageTitle: `Sample ${page}`,
+        sectionTitle: title,
+        headingPath: [`Sample ${page}`, title],
+        content: `${title} declaration ${i}`,
+      });
+    }
+    for (const [id, url, title] of [
+      ['topic', '/realtime-media/rtc/guide/orbit', 'Orbit'],
+      ['orbit-member', '/api-reference/rtc/android/orbit#Orbit', 'Orbit'],
+    ]) {
+      records.push({
+        ...section,
+        id,
+        url,
+        canonicalUrl: url.split('#')[0],
+        pageTitle: id === 'topic' ? title : 'Sample',
+        sectionTitle: title,
+        headingPath: [title],
+        content: title,
+      });
+    }
     const receipt = await prepareSearchIndex({
       client: createSearchIndexClient({ host, writeKey: key }),
       indexUid: 'docs_search_integration',
@@ -552,6 +587,76 @@ enableLegacyAudio 修复。
       config,
       parseSearchPageState({ q, type: 'docs', page, platform }),
     );
+
+  it.each(['api', 'all'] as const)(
+    'uses the typed declaration before document grouping and pagination (%s)',
+    async (type) => {
+      for (const q of ['pulseWindow', 'PulseWindow']) {
+        const state = parseSearchPageState({ q, type, product: 'rtc' });
+        for (const pageSize of [undefined, 1, 5, 20]) {
+          const result = await queryCnSearch(config, { ...state, pageSize });
+          expect(result.groups[0]?.sections[0].sectionTitle).toBe(q);
+        }
+        const collect = async (pageSize: number) => {
+          const first = await queryCnSearch(config, { ...state, pageSize });
+          const hits = [...first.groups];
+          for (let page = 2; page <= first.totalPages; page++) {
+            const next = await queryCnSearch(config, {
+              ...state,
+              page,
+              pageSize,
+            });
+            expect(next.totalHits).toBe(first.totalHits);
+            expect(next.facets).toEqual(first.facets);
+            hits.push(...next.groups);
+          }
+          expect(first.totalHits).toBe(23);
+          expect(new Set(hits.map((g) => g.pageUrl)).size).toBe(hits.length);
+          return hits.map((g) => g.sections[0]);
+        };
+        const groups = await collect(5);
+        expect((await collect(1)).map((s) => s.url)).toEqual(
+          groups.map((s) => s.url),
+        );
+        expect(groups.map((s) => s.sectionTitle)).toEqual([
+          ...Array(q === 'pulseWindow' ? 2 : 22).fill(q),
+          ...Array(q === 'pulseWindow' ? 21 : 1).fill(
+            q === 'pulseWindow' ? 'PulseWindow' : 'pulseWindow',
+          ),
+        ]);
+      }
+    },
+  );
+
+  it('keeps a plain-word topic in mixed search and finds its declaration in API Reference', async () => {
+    for (const pageSize of [undefined, 1, 5]) {
+      const mixed = await queryCnSearch(config, {
+        ...parseSearchPageState({ q: 'Orbit' }),
+        pageSize,
+      });
+      const api = await queryCnSearch(config, {
+        ...parseSearchPageState({ q: 'Orbit', type: 'api' }),
+        pageSize,
+      });
+      // The ordinary grouped engine prioritizes the exact guide page title.
+      if (pageSize)
+        expect(mixed.groups[0]?.pageUrl).toBe(
+          '/realtime-media/rtc/guide/orbit',
+        );
+      expect(api.groups[0]?.sections[0].sectionTitle).toBe('Orbit');
+    }
+  });
+
+  it('keeps a declared SDK constant first across both overview pagination modes', async () => {
+    const state = parseSearchPageState({
+      q: 'AUDIO_MODE_NATIVE_WEB',
+      type: 'all',
+    });
+    for (const pageSize of [undefined, 1, 5]) {
+      const result = await queryCnSearch(config, { ...state, pageSize });
+      expect(result.groups[0]?.sections[0].sectionTitle).toBe(state.q);
+    }
+  });
 
   it('ranks a split member before pagination only for explicitly selected API Reference', async () => {
     const state = parseSearchPageState({ q: 'motion range', type: 'api' });

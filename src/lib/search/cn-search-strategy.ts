@@ -1,4 +1,8 @@
-import { normalizeCnApiSymbol } from './cn-api-symbol';
+import {
+  cnApiSpellingKey,
+  getCnApiSymbolSpelling,
+  normalizeCnApiSymbol,
+} from './cn-api-symbol';
 import {
   signedDefinitions,
   signedLiterals,
@@ -279,7 +283,8 @@ export function buildCnSearchDocument(
     pageUrl: publicUrl,
     docType: record.docType,
   });
-  const apiMember = api && normalizeCnApiSymbol(record.sectionTitle, publicUrl);
+  const apiMember =
+    api && getCnApiSymbolSpelling(record.sectionTitle, publicUrl);
   const reference = record.headingPath.some((title) =>
     /参考|相关(?:链接|接口|API)|\breferences?\b|\brelated\s+(?:apis?|links?)\b|前提条件|准备开发环境/i.test(
       title,
@@ -413,7 +418,11 @@ export function buildCnSearchDocument(
     ...(api
       ? {
           ...(apiMember
-            ? { apiMember, apiMemberLength: apiMember.length }
+            ? {
+                apiMember: apiMember.toLowerCase(),
+                apiMemberLength: apiMember.length,
+                apiMemberSpelling: cnApiSpellingKey(apiMember),
+              }
             : {}),
           nameSplit: splitApiName(record.sectionTitle),
           groupNameSplit: splitApiName(record.pageTitle),
