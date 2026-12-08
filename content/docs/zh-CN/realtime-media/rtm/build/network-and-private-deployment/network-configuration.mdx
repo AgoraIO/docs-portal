@@ -425,27 +425,28 @@ func startRtm(appId: String, userId: String, token: String) throws -> AgoraRtmCl
 Proxy 用于连接客户自行提供的代理服务器，仅 Native SDK 支持，Web SDK 不支持。你需要自行准备代理服务器，并在初始化 RTM 实例时设置代理类型、服务器地址、端口和所需的认证信息。
 
 ```java
-RtmProxyConfig proxyConfig = new RtmProxyConfig()
+RtmProxyConfig proxyConfig = new RtmProxyConfig();
 
 // set proxy type as HTTP.
-proxyConfig.proxyType = RtmProxyType.HTTP;
+proxyConfig.setProxyType(RtmProxyType.HTTP);
 // set your proxy server address.
-proxyConfig.server = "192.168.11.101";
+proxyConfig.setServer("192.168.11.101");
 // set your listener port.
-proxyConfig.port = 8080;
+proxyConfig.setPort(8080);
 // set your proxy account
-proxyConfig.account = "your_account";
+proxyConfig.setAccount("your_account");
 // set your proxy password
-proxyConfig.password = "your_password"
+proxyConfig.setPassword("your_password");
 
-RtmConfig config = new RtmConfig();
-// initialize proxyConfig
-config.proxyConfig = proxyConfig;
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .eventListener(eventListener)
+    .proxyConfig(proxyConfig)
+    .build();
 
 try {
     mRtmClient = RtmClient.create(rtmConfig);
 } catch(Exception e) {
-    log(INFO, "create rtm client failed with exception: " e.toString());
+    log(INFO, "create rtm client failed with exception: " + e.toString());
 }
 ```
 

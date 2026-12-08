@@ -9,20 +9,17 @@ description: "了解实时消息 RTM 在不同平台上的错误排查方式，�
 当你的应用处于开发、测试阶段时，你可能需要 SDK 输出更详细的信息来定位并修复问题。你可以在初始化 RTM 实例的时候通过设置 `RtmConfig` 中的 `RtmLogConfig` 来开启日志输出并设置日志信息等级，之后即可在 IDE 中查看日志信息。
 
 ```java showLineNumbers
-RtmConfig rtmConfig = new RtmConfig();
-
-rtmConfig.userId = "your_userid";
-rtmConfig.appId = "your_appid";
-
 RtmLogConfig logConfig = new RtmLogConfig();
-logConfig.level = RtmLogLevel.INFO;
-logConfig.filePath = "your_path";
-logConfig.fileSizeInKB = 10*1024;
+logConfig.setLevel(RtmLogLevel.INFO);
+logConfig.setFilePath("your_path");
+logConfig.setFileSize(10 * 1024);
 
-rtmConfig.logConfig = logConfig;
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appid", "your_userid")
+    .logConfig(logConfig)
+    .build();
 ```
 
-`level` 字段可以设置为 `INFO`、`WARN`、`ERROR`、`FATAL`、`NONE` 五个等级之一，其中 `INFO` 输出最详细的日志信息，`NONE` 不输出日志信息。
+`setLevel` 方法可以设置日志信息等级为 `INFO`、`WARN`、`ERROR`、`FATAL`、`NONE` 五个等级之一，其中 `INFO` 输出最详细的日志信息，`NONE` 不输出日志信息。
 
 :::info[信息]
 当你的应用上线时，请将日志信息等级设置为 `INFO`。

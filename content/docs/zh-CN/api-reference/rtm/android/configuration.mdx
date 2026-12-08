@@ -268,7 +268,7 @@ RTM 总共有 7 种事件通知类型，如下表所示：
 ```java
 // Add the message event listener
 // Only need override the event which you want to receive
-rtmConfig.eventListener = new RtmEventListener {
+RtmEventListener eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         // Your message event handler
@@ -302,7 +302,11 @@ rtmConfig.eventListener = new RtmEventListener {
     public void onTokenPrivilegeWillExpire(String channelName) {
         // Your token privilege will expire event handler
     }
-}
+};
+
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .eventListener(eventListener)
+    .build();
 ```
 
 #### 任意时间添加
