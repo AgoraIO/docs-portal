@@ -136,6 +136,18 @@ jobs:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: node scripts/search/replay-english-mcp.mjs --out=english-mcp-replay.json
+      - name: Summarize hosted search quality
+        if: ${{ !cancelled() && hashFiles('english-mcp-replay.json') != '' }}
+        run: |
+          jq -r '
+            "## English MCP search",
+            "",
+            "Recorded \(.rows | length) of \(.expected) checks. Monitor stage \(.stage).",
+            "",
+            "| Query group | Passed | Missed | Observed | Request errors |",
+            "| --- | ---: | ---: | ---: | ---: |",
+            ((.groups // {}) | to_entries[] | "| \(.key) | \(.value.pass) | \(.value.miss) | \(.value.observe) | \(.value.error) |")
+          ' english-mcp-replay.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -207,3 +207,23 @@ suite from the revision that published the index. The job retains the report
 for 30 days. A previously passing result dropping out of range or a failed
 incident check fails the job. Each question in the frozen natural-language cohort must also pass before publication and in the hosted monitor. The report lists request errors separately from relevance misses. The hosted tool can count these synthetic searches
 in query analytics. The direct index replay disables analytics.
+
+#### SDK references on the public MCP
+
+The full hosted replay checks the general SDK crawler and the Swift reference tool separately. The crawler sample combines reported spellings with a fixed sample of each declaration kind from the English DITA and AppleDoc catalog. Its first distinct URL must be one of the published definitions, including the member anchor or text fragment. The report lists website query forms outside that catalog and the facets available on each tool. A valid reference from another publication can fall outside this bounded measurement.
+
+For iOS and macOS RTC 4.x, the monitor reads the published DocC navigators. It samples methods, classes, properties and enum cases. The request carries the declared platform, version and symbol kind. The first destination and the returned scope must match. A missing reported declaration, unavailable tool, incomplete response or failed requirement makes the hosted check fail. Native document-index and smoke runs record why they omit SDK checks.
+
+#### Comparing full questions
+
+The release monitor always sends each original question. The optional experiment ranks sections of the English publication using a lexical index, a page embedding and a passage relevance model. Its input excludes expected destinations during ranking. A separate command submits the original question and up to four suggested published titles to the public document tool. It scores the URLs in the order the tool actually returns. These experiments have no runtime or CI dependency.
+
+Build the global static payload first. Run the following commands from the repository root. The local models are the quantized ONNX publications of `Xenova/bge-small-en-v1.5` and `Xenova/ms-marco-MiniLM-L-6-v2`. The experiment used Transformers.js 3.8.1. Supply its ESM entry point and the directory containing both downloaded models. The production application does not require either model.
+
+```sh
+VITE_DOCS_REGION=global bun run docs:static-payload
+VITE_DOCS_REGION=global bun -e 'import { getAlgoliaDocsRecords } from "./src/lib/search/algolia-records.server"; import { englishIndexObjects } from "./scripts/search/english-index-objects"; await Bun.write(process.argv[1], JSON.stringify((await getAlgoliaDocsRecords()).flatMap(englishIndexObjects)))' records.json
+python3 scripts/search/experiments/english-passages.py records.json scripts/search/fixtures/english-mcp-questions.json passages.json
+node scripts/search/experiments/english-passage-ranking.mjs --input=passages.json --models="$MODEL_DIRECTORY" --transformers="$TRANSFORMERS_ENTRY" --out=ranked.json
+node scripts/search/experiments/replay-english-guide-variants.mjs --plans=ranked.json --out=hosted-variants.json
+```

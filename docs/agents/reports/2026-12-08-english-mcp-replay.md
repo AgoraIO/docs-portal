@@ -1,5 +1,44 @@
 # English MCP search verification, December 8, 2026
 
+## Public MCP, separate SDK tools and independent questions
+
+The public English MCP completed 435 unchanged requests across its document, general SDK reference and Swift reference tools. All requests returned complete responses. The isolated managed document index completed the same 384 document checks. The public service exposes its production document index and cannot select the candidate through a query parameter.
+
+| Measurement | Public MCP, original query | Managed document candidate | Offline passage ranking | Public MCP, original and source-derived titles |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier scored questions | 33/104 | 50/104 | 83/104 | 58/104 |
+| Reported incident requirements | 0/9 | 9/9 | 9/9 | 0/9 |
+| Original full questions, accepted destination in the first three | 0/16 | 0/16 | 14/16 | 7/16 |
+| Independent full questions, same criterion | 1/12 | 1/12 | 11/12 | 12/12 |
+| Unrelated questions returning no hits | 9/10 | 10/10 | 9/10 | 8/10 |
+| Exact REST definitions at the required rank | 234/260 | 238/260 | — | — |
+| General SDK sample, first URL in the published declaration catalog | 4/33 | — | — | — |
+| RTC iOS/macOS 4.x sample, first URL and filters match DocC | 18/18 | — | — | — |
+
+The earlier incident and original full-question sets overlap the 104 scored questions. The independent author selected 12 tasks and four unrelated questions before the first replay. Ranking reads the query, publication and requested filters. The acceptance URLs stay in the scorer. The rows measure sample coverage, not traffic impact.
+
+### Which SDK tool owns the result
+
+The general crawler exposes type and language filters. The Swift tool exposes platform, version and symbol kind. For `qualityAdaptIndication`, an unscoped crawler request returns a Cocos 2d-x field. The iOS 4.x Swift request returns the [published property](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartclocalvideostats/qualityadaptindication) first. The macOS check also opens the property. The English MCP guide now explains how to choose the tool based on the requested scope.
+
+For `CLIENT_ROLE_TYPE`, the crawler's first hit is the Server Gateway field `clientRoleType`. For `AUDIO_SCENARIO_CHATROOM` and `AES_128_GCM2`, the first hits are enum containers. A mention or container cannot establish that the requested declaration is available at that URL. The general crawler's 4/33 measures exact destinations in the DITA and AppleDoc snapshot. Other SDK templates contain valid declarations outside that snapshot.
+
+The scheduled monitor generates reference cases from the declaration catalog and the two published DocC navigators. It preserves anchor and text-fragment identity, distinguishes percent-encoding of the same DocC path segment, verifies returned scope, and fails on an unavailable tool, incomplete response or missing required definition. PR checks use local fixtures. The full public replay runs after publication and daily from the published revision.
+
+### Why the implementations differ
+
+Publishing the correct destination resolves omissions. It cannot guarantee exact-definition precedence or answer an entire question whose wording differs from a published guide. The website can consult the source declaration catalog directly. The managed MCP ranks records on its configured indexes. Publishing website lookup code alone cannot change that result order.
+
+The experiment reconstructs 32,758 passages from 1,037 eligible published pages. It compares lexical and semantic page retrieval, then scores the relevant passages. Its local result improves both full-question sets. It still returns a generic webhook guide for an unrelated Stripe question. Two original questions also have valid alternate guides for Twilio SIP trunks and macOS Signaling connection states. The original URL acceptance sets were retained. The Web Chat group page lacked the group extension parameter. The Web SDK declares `modifyGroup({ groupId, ext })` and serializes the string into the request. The English example now shows how to send it. [Published Agora Chat 1.4.0 declaration](https://unpkg.com/agora-chat@1.4.0/group/group.d.ts).
+
+The last column sends the unchanged query and up to four titles from the offline ranking through the public MCP. The client passes the tool's returned hits to the scorer in their original order. For independent question I10, the public tool returned 80 hits. Their sequence matched independent calls returning 0, 20, 20, 20 and 20 hits. These numbers describe client-assisted queries on the existing endpoint. They do not establish a server-side ranking change.
+
+### Release decision
+
+Keep the draft blocked. A release needs exact identities to resolve to published definitions, with scope applied before ranking. Full questions need passages that answer the requested task and should return no answer for unrelated products. An improvement must preserve previously correct titles and incident queries at the same time. The current managed candidate loses 16 previously correct titles and misses the required rank on 22 REST checks. The local passage experiment and the client-assisted MCP requests each miss release requirements. Neither is enabled in the website or the hosted service.
+
+The affected scope is English. The website passed 341/341 on the isolated managed index. A direct field-by-field read of the candidate matched 47,707 of 47,719 release records. Twelve still carry the earlier guide text for Agora MCP and Web Chat groups. The earlier publication comparison below predates those two documentation edits. The tests and public probes made no change to production routing, subscriptions or shared indexes.
+
 ## Release candidate after the publication coverage fix
 
 The English website passes all 341 checks on the managed candidate. The public MCP still reads the production index. Its 368 requests completed without transport errors. The public tool list has no document-search tool for the candidate index. We replayed identical original queries directly on that managed index to measure the candidate separately.

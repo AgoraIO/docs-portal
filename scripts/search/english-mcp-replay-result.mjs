@@ -1,3 +1,20 @@
+// DocC and its crawler can use different percent encodings for the same
+// symbol segment. Keep path separators, query parameters, and fragments distinct.
+export function englishDoccDestination(value) {
+  const url = new URL(value);
+  url.pathname = url.pathname
+    .split('/')
+    .map((segment) => {
+      try {
+        return encodeURIComponent(decodeURIComponent(segment));
+      } catch {
+        return segment;
+      }
+    })
+    .join('/');
+  return url.href;
+}
+
 // The frozen question cohort is required by the candidate gate and hosted monitor.
 export function isEnglishMcpRequirement(row) {
   return Boolean(row.blocker || row.group === 'fresh-blind');
@@ -9,9 +26,11 @@ export function englishMcpPagePath(value) {
 }
 
 export function scoreEnglishMcpQuery(row, hits) {
-  const rawPages = hits.map((hit) => englishMcpPagePath(hit.url));
+  const destination =
+    row.group === 'sdk-apple' ? englishDoccDestination : englishMcpPagePath;
+  const rawPages = hits.map((hit) => destination(hit.url));
   const destinations = [...new Set(rawPages)];
-  const expectedUrls = row.expectedUrls.map(englishMcpPagePath);
+  const expectedUrls = row.expectedUrls.map(destination);
   const match = (urls) =>
     urls.findIndex((url) => expectedUrls.includes(url)) + 1 || null;
   const rawRank = match(rawPages);
