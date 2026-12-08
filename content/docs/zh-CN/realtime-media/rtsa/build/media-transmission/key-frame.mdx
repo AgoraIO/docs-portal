@@ -7,15 +7,15 @@ title: "发送关键帧"
 
 ### 发送端
 
-发送端在调用 `agora_rtc_send_video_data` 方法发送视频帧时通过 `video_frame_info_t.type` 参数告知 SDK 该视频帧是否为关键帧。
+发送端在调用 `agora_rtc_send_video_data` 方法发送视频帧时通过 `video_frame_info_t.frame_type` 参数告知 SDK 该视频帧是否为关键帧。
 
 示例代码如下：
 
 ```c
 static connection_id_t g_conn_id;
-video_frame_info_t info;
-info.type = frame.u.video.is_key_frame ? VIDEO_FRAME_KEY : VIDEO_FRAME_DELTA;
-info.frames_per_sec = config->send_video_frame_rate;
+video_frame_info_t info = {0};
+info.frame_type = frame.u.video.is_key_frame ? VIDEO_FRAME_KEY : VIDEO_FRAME_DELTA;
+info.frame_rate = config->send_video_frame_rate;
 info.data_type = config->video_data_type;
 
 // data 表示视频数据
