@@ -34,7 +34,6 @@ import {
 } from '@/components/ui/sheet';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ApiReferenceContextProvider } from '@/lib/api-reference-context.react';
 import { cn } from '@/lib/cn';
 import {
   getDocVersionEntryHref,
@@ -61,6 +60,7 @@ import {
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
 import { getAppBranding, legacyDocsBannerConfig } from '@/lib/shared';
+import { ApiNavigationProvider } from './ApiNavigationProvider';
 import { ApiReadingProvider } from './ApiReadingContext';
 import { DocsConfiguredIcon } from './DocsConfiguredIcon';
 import { DocsMainColumn } from './DocsMainColumn';
@@ -395,7 +395,11 @@ export function DocsShell({
   );
 
   return (
-    <ApiReferenceContextProvider context={sidebarHeader?.apiNavigation}>
+    <ApiNavigationProvider
+      context={
+        currentLocale === 'zh-CN' ? sidebarHeader?.apiNavigation : undefined
+      }
+    >
       <ApiReadingProvider context={sidebarHeader?.apiContext}>
         <SidebarProvider
           className="block min-h-screen bg-background text-foreground"
@@ -731,7 +735,7 @@ export function DocsShell({
           </div>
         </SidebarProvider>
       </ApiReadingProvider>
-    </ApiReferenceContextProvider>
+    </ApiNavigationProvider>
   );
 }
 

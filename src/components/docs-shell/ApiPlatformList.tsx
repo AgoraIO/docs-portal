@@ -2,7 +2,12 @@
 
 import { Link } from '@tanstack/react-router';
 import { CheckIcon, LoaderCircleIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import {
   getPlatformIconSrc,
   isMonochromePlatformIcon,
@@ -12,6 +17,7 @@ import type { ApiPageNavigationContext } from '@/lib/api-correspondence/page-nav
 import { toPublicApiUrl } from '@/lib/api-correspondence/types';
 import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
+import { useApiSwitchFeedback } from '@/lib/api-reference-context.react';
 import {
   type ApiReferenceContext,
   sharedApiDestination,
@@ -21,6 +27,7 @@ import { cn } from '@/lib/cn';
 type Result = ReturnType<typeof resolveApiAlternatives>;
 
 export function ApiPlatformList({
+  open = true,
   platforms,
   currentPlatform,
   currentCatalogHref,
@@ -33,6 +40,7 @@ export function ApiPlatformList({
   feedback,
   onSelect,
 }: {
+  open?: boolean;
   platforms: ApiReferenceCardEntry[];
   currentPlatform?: string;
   currentCatalogHref?: string;
@@ -51,6 +59,49 @@ export function ApiPlatformList({
   const selectedHref =
     currentCatalogHref ??
     uniquePlatforms.find((entry) => entry.platform === currentPlatform)?.href;
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const switchFeedback = useApiSwitchFeedback();
+  useLayoutEffect(() => {
+    if (!open || !selectedHref) return;
+    const reveal = () => {
+      const container = scrollRef.current;
+      const selected = selectedRef.current;
+      if (!container || !selected || !container.contains(selected)) return;
+      const row = selected.getBoundingClientRect();
+      const viewport = container.getBoundingClientRect();
+      if (row.top >= viewport.top && row.bottom <= viewport.bottom) return;
+      container.scrollTop +=
+        (row.top + row.bottom - viewport.top - viewport.bottom) / 2;
+    };
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
+  }, [open, selectedHref]);
+
+  function selectWithFeedback(
+    event: MouseEvent<HTMLAnchorElement>,
+    kind: 'shared' | 'overview',
+    catalog: ApiReferenceCardEntry,
+    targetUrl: string,
+  ) {
+    if (event.defaultPrevented) return;
+    if (
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      switchFeedback?.({
+        kind,
+        catalog,
+        targetUrl,
+        correspondenceReady: pageNavigation?.state === 'ready',
+      });
+    }
+    onSelect();
+  }
   function renderEntry(entry: ApiReferenceCardEntry) {
     const current = entry.href === selectedHref;
     const matchesCatalog = (target: Result['exact'][number]) =>
@@ -89,6 +140,7 @@ export function ApiPlatformList({
           key={entry.href}
           type="button"
           aria-current="true"
+          ref={selectedRef}
           onClick={onSelect}
           className={cn(
             rowClass,
@@ -136,7 +188,9 @@ export function ApiPlatformList({
               : window.location.hash.replace(/^#/, '')
           }
           preload={false}
-          onClick={onSelect}
+          onClick={(event) =>
+            selectWithFeedback(event, 'shared', entry, shared.url)
+          }
           title="保留当前共用文档，切换导航平台"
           className={cn(rowClass, 'hover:bg-accent')}
         >
@@ -240,7 +294,9 @@ export function ApiPlatformList({
           params={{}}
           search={{}}
           preload={false}
-          onClick={onSelect}
+          onClick={(event) =>
+            selectWithFeedback(event, 'overview', entry, entry.href)
+          }
           title={`${entry.platform}${entry.apiType === 'client-api' ? '平台概览' : ' API 参考'}${overviewVersion ? ` · ${overviewVersion}` : ''}`}
           className={cn(rowClass, 'hover:bg-accent')}
         >
@@ -269,7 +325,11 @@ export function ApiPlatformList({
   return (
     <>
       {sdkPlatforms.length ? (
-        <div className="min-h-0 max-h-[min(500px,65dvh)] flex-1 overflow-y-auto overscroll-contain p-1">
+        <div
+          ref={scrollRef}
+          data-testid="api-platform-scroll"
+          className="min-h-0 max-h-[min(500px,65dvh)] flex-1 overflow-y-auto overscroll-contain px-1 py-3"
+        >
           {solutions.length > 1
             ? solutions.map((solution) => {
                 const entries = sdkPlatforms.filter(

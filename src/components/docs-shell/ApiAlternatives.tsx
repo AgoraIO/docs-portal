@@ -59,6 +59,17 @@ type State =
   | { kind: 'loading'; anchor: string }
   | { kind: 'ready'; anchor: string; result: Result }
   | { kind: 'error'; anchor: string; incompatible: boolean };
+
+function focusCurrentSelection(event: Event) {
+  if (!(event.target instanceof HTMLElement)) return;
+  const current = event.target.querySelector<HTMLElement>(
+    '[aria-current="true"]',
+  );
+  if (!current) return;
+  event.preventDefault();
+  current.focus({ preventScroll: true });
+}
+
 export function ApiAlternatives({
   context,
   mode,
@@ -70,6 +81,8 @@ export function ApiAlternatives({
   platformVersions,
   sourceUrl,
   navigationContext,
+  presentation = 'popover',
+  triggerVariant = 'ghost',
 }: {
   context?: ApiPageContext;
   mode: 'desktop' | 'mobile';
@@ -81,6 +94,8 @@ export function ApiAlternatives({
   platformVersions?: Record<string, string>;
   sourceUrl?: string;
   navigationContext?: ApiReferenceContext;
+  presentation?: 'popover' | 'sheet';
+  triggerVariant?: 'ghost' | 'outline';
 }) {
   const store = useApiReadingStore();
   const fallbackStore = useMemo(
@@ -96,6 +111,8 @@ export function ApiAlternatives({
       key={sourceKey}
       sourceKey={sourceKey}
       navigationContext={navigationContext}
+      presentation={presentation}
+      triggerVariant={triggerVariant}
       context={context}
       store={store ?? fallbackStore}
       mode={mode}
@@ -130,9 +147,13 @@ function ApiAlternativesControl({
   sourceKey,
   currentCatalogHref,
   navigationContext,
+  presentation,
+  triggerVariant,
 }: {
   sourceKey: string;
   navigationContext?: ApiReferenceContext;
+  presentation: 'popover' | 'sheet';
+  triggerVariant: 'ghost' | 'outline';
   currentCatalogHref?: string;
   context?: ApiPageContext;
   store: ApiReadingStore;
@@ -248,7 +269,7 @@ function ApiAlternativesControl({
   const trigger = (
     <Button
       ref={triggerRef}
-      variant="ghost"
+      variant={triggerVariant}
       size="sm"
       disabled={
         reading.status === 'initializing' &&
@@ -257,7 +278,8 @@ function ApiAlternativesControl({
       }
       className={cn(
         'h-auto min-h-8 w-fit max-w-full justify-start gap-1.5 whitespace-normal px-0 py-1 text-xs font-medium text-muted-foreground',
-        children && '-ml-1.5 px-1.5 text-left',
+        children && triggerVariant === 'ghost' && '-ml-1.5 px-1.5 text-left',
+        triggerVariant === 'outline' && 'px-3 text-[13px]',
         mode === 'mobile' && 'min-h-11',
       )}
       aria-label={children ? undefined : actionLabel}
@@ -428,6 +450,7 @@ function ApiAlternativesControl({
         </p>
       ) : null}
       <ApiPlatformList
+        open={open}
         platforms={platforms}
         currentPlatform={currentPlatform}
         currentCatalogHref={currentCatalogHref}
@@ -450,20 +473,51 @@ function ApiAlternativesControl({
   ) : (
     content
   );
-  if (mode === 'mobile' && !platforms.length)
+  if (mode === 'mobile' && (!platforms.length || presentation === 'sheet'))
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
         <SheetContent
           side="bottom"
           closeLabel="关闭"
+          onOpenAutoFocus={focusCurrentSelection}
           className="max-h-[80dvh] gap-0 overflow-y-auto rounded-t-xl"
         >
-          <SheetHeader className="shrink-0 border-b border-border pr-12">
-            <SheetDescription>查看当前 API 的其他平台文档</SheetDescription>
-            <SheetTitle className="break-words text-base">{title}</SheetTitle>
+          {platforms.length ? (
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-border"
+            />
+          ) : null}
+          <SheetHeader
+            className={cn(
+              'shrink-0 border-b border-border pr-12',
+              platforms.length > 0 && 'pt-3 pb-3',
+            )}
+          >
+            {platforms.length ? (
+              <>
+                <SheetTitle>切换平台</SheetTitle>
+                <SheetDescription>
+                  {navigationContext?.productTitle ?? '查看其他平台文档'}
+                </SheetDescription>
+              </>
+            ) : (
+              <>
+                <SheetDescription>查看当前 API 的其他平台文档</SheetDescription>
+                <SheetTitle className="break-words text-base">
+                  {title}
+                </SheetTitle>
+              </>
+            )}
           </SheetHeader>
-          {platformContent}
+          <div
+            className={cn(
+              platforms.length > 0 && 'flex min-h-0 flex-1 flex-col px-1 pb-2',
+            )}
+          >
+            {platformContent}
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -471,6 +525,7 @@ function ApiAlternativesControl({
     <Popover open={open} onOpenChange={onOpenChange} modal={mode === 'mobile'}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
+        onOpenAutoFocus={focusCurrentSelection}
         align="start"
         sideOffset={6}
         collisionPadding={12}

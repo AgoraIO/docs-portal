@@ -48,6 +48,7 @@ describe('every published product and platform catalog', () => {
       fireEvent.click(screen.getByRole('button', { name: /切换平台/ }));
       const menu = screen.getByRole('dialog', { name: '切换平台' });
       expect(menu.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+      expect(menu.querySelector('[aria-current="true"]')).toHaveFocus();
       const links = [...menu.querySelectorAll('a')];
       const expected = [
         ...new Set(platforms.map((entry) => entry.href)),

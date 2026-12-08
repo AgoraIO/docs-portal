@@ -74,6 +74,7 @@ import {
   usePlatformPageContext,
 } from '../mdx/PlatformTabsGroup';
 import { FumadocsOpenApiContent } from '../openapi/FumadocsOpenApiContent';
+import { ApiPlatformControl } from './ApiPlatformControl';
 import { DocsContentBody } from './DocsContentBody';
 import { DocsMeasurementContext } from './DocsContentMeasurement';
 import { DocsSearchLandingEngagement } from './DocsSearchLandingEngagement';
@@ -101,10 +102,12 @@ type DocsArticleReturnLink = {
 };
 
 function PlatformTitleBadges({
+  className,
   fallbackPlatforms,
   locale,
   platformTabs,
 }: {
+  className?: string;
   fallbackPlatforms: PlatformKey[];
   locale: AppLocale | string;
   platformTabs?: {
@@ -126,7 +129,10 @@ function PlatformTitleBadges({
   return (
     <ul
       aria-label={locale === 'zh-CN' ? '适用平台' : 'Platforms'}
-      className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"
+      className={cn(
+        'm-0 flex list-none flex-wrap items-center gap-1.5 p-0',
+        className,
+      )}
     >
       {labels.map((label) => (
         <li
@@ -190,6 +196,9 @@ export function DocsContent({
   const displayTitle = title ?? slug;
   const lastUpdatedMetadata = ensureDocsLastUpdatedMetadata(lastUpdated);
   const sourceTitle = displayTitle ?? t('app.name');
+  const hasApiPlatformShortcut =
+    currentLocale === 'zh-CN' &&
+    !!sidebarHeader?.apiNavigation?.catalogs.length;
   const currentPageKey = getCurrentDocsPageKey();
   const searchLandingPathname =
     analyticsPageContext?.pathname ??
@@ -392,11 +401,33 @@ export function DocsContent({
                   {displayTitle}
                 </h1>
                 {currentLocale === 'zh-CN' && (
-                  <PlatformTitleBadges
-                    fallbackPlatforms={titlePlatforms}
-                    locale={currentLocale}
-                    platformTabs={platformTabs}
-                  />
+                  <>
+                    {hasApiPlatformShortcut && sidebarHeader ? (
+                      <div
+                        className="lg:hidden"
+                        data-testid="api-title-platform-control"
+                      >
+                        <ApiPlatformControl
+                          header={sidebarHeader}
+                          locale={currentLocale}
+                          mode="mobile"
+                          sourceUrl={
+                            activePath ?? sidebarHeader.apiNavigation?.pageUrl
+                          }
+                          presentation="sheet"
+                          triggerVariant="outline"
+                        />
+                      </div>
+                    ) : null}
+                    <PlatformTitleBadges
+                      className={
+                        hasApiPlatformShortcut ? 'hidden lg:flex' : undefined
+                      }
+                      fallbackPlatforms={titlePlatforms}
+                      locale={currentLocale}
+                      platformTabs={platformTabs}
+                    />
+                  </>
                 )}
                 {titleVersionSwitcher && (
                   <DocsVersionDropdown
