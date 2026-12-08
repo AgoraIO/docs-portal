@@ -1,4 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import englishMcpQuestions from './fixtures/english-mcp-questions.json' with {
+  type: 'json',
+};
+
+export { englishMcpQuestions };
+
 import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
 
 export const englishMcpAttributes = [
@@ -9,15 +14,6 @@ export const englishMcpAttributes = [
   'platform',
   'tab',
 ];
-
-export async function readEnglishMcpQuestions() {
-  return JSON.parse(
-    await readFile(
-      new URL('./fixtures/english-mcp-questions.json', import.meta.url),
-      'utf8',
-    ),
-  );
-}
 
 export async function searchEnglishIndex(client, indexName, row) {
   const facetFilters = Object.entries(row.facets ?? {}).map(([name, values]) =>
@@ -38,7 +34,7 @@ export async function searchEnglishIndex(client, indexName, row) {
 }
 
 export async function verifyEnglishMcpIndex(client, indexName) {
-  const checks = (await readEnglishMcpQuestions()).filter(
+  const checks = englishMcpQuestions.filter(
     (row) => row.blocker || row.baselinePass || row.baselineRawTop,
   );
   const failures = [];

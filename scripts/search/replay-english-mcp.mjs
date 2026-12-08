@@ -6,7 +6,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { algoliasearch } from 'algoliasearch';
 import {
   englishMcpAttributes,
-  readEnglishMcpQuestions,
+  englishMcpQuestions,
   searchEnglishIndex,
 } from './english-mcp-index.mjs';
 import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
@@ -18,7 +18,7 @@ const { values } = parseArgs({
     smoke: { type: 'boolean' },
   },
 });
-const cases = await readEnglishMcpQuestions();
+const cases = englishMcpQuestions;
 const checks = values.smoke ? cases.filter((row) => row.blocker) : cases;
 let mcp;
 async function retryRead(operation) {

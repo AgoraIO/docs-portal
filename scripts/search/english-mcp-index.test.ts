@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import {
-  readEnglishMcpQuestions,
+  englishMcpQuestions,
   searchEnglishIndex,
 } from './english-mcp-index.mjs';
 
@@ -32,7 +32,7 @@ it('sends one unchanged query with strict facets and native ranking defaults', a
 });
 
 it('keeps observed ambiguous questions separate from scored release requirements', async () => {
-  const questions = await readEnglishMcpQuestions();
+  const questions = englishMcpQuestions;
   expect(new Set(questions.map((row: { id: string }) => row.id)).size).toBe(
     questions.length,
   );

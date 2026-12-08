@@ -1,6 +1,6 @@
 # English MCP search verification, December 8, 2026
 
-For all 108 original questions, the public English MCP and its production Algolia index returned the same first five distinct destinations and acceptance result. We then sent the unchanged questions and filters to an isolated Algolia index containing 42,203 records from 934 English pages. Production received no changes.
+For all 108 original questions, the public English MCP and its production Algolia index returned the same first five distinct destinations and acceptance result. We then sent the unchanged questions and filters to an isolated Algolia index containing 42,203 records from 934 English pages. The verification checkout combined #1585 with main through `f28e542e0`. Production received no changes.
 
 ## Results
 
