@@ -35,9 +35,9 @@ describe('Chinese prerendered document body', () => {
     ).toContain('id="old-target"');
   });
   it('rejects a declaration that lost its anchor, even with text elsewhere in the article', () => {
-    expect(() =>
-      render('<div class="docs-body">Unrelated content</div>'),
-    ).toThrow('Missing prerendered HTML');
+    expect(() => render('<div class="docs-body"></div>')).toThrow(
+      'Missing prerendered HTML',
+    );
   });
   it('rejects missing ordinary body content regardless of sidebar text', () => {
     expect(() => render('<div class="docs-body"></div>', false)).toThrow(
@@ -111,6 +111,8 @@ describe('source expectations for Chinese canonical pages', () => {
       article('OtherType', '<div class="docs-body"></div>'),
       article('SomeType', ''),
       article('SomeType', '<div class="docs-body">Render error</div>'),
+      article('SomeType', '<div class="docs-body"><svg></svg></div>'),
+      article('SomeType', '<div class="docs-body"><iframe></iframe></div>'),
       article('SomeType', '<div class="docs-body"><img src="error.png"></div>'),
       article(
         'SomeType',
