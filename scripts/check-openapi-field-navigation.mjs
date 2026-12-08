@@ -27,14 +27,25 @@ export function inspectFieldDestination(anchor) {
   );
   const nameRect = name?.getBoundingClientRect();
   const descriptionRect = description?.getBoundingClientRect();
-  const headerBottom =
-    document
-      .querySelector('[data-testid="docs-shell-header"]')
-      ?.getBoundingClientRect().bottom ?? 0;
+  const header = document.querySelector('[data-testid="docs-shell-header"]');
+  const headerRect = header?.getBoundingClientRect();
+  const headerStyle = header ? getComputedStyle(header) : null;
+  const headerValid =
+    !!headerRect &&
+    headerRect.width > 0 &&
+    headerRect.height > 0 &&
+    headerRect.bottom > 0 &&
+    headerRect.top < innerHeight &&
+    !header?.closest('[hidden],[aria-hidden="true"],[inert]') &&
+    headerStyle?.display !== 'none' &&
+    headerStyle?.visibility !== 'hidden' &&
+    headerStyle?.opacity !== '0';
+  const headerBottom = headerRect?.bottom ?? null;
   const highlighted =
     row?.hasAttribute('data-openapi-schema-highlighted') ?? false;
   const hidden = !!row?.closest('[hidden]');
   const nameVisible =
+    headerValid &&
     !!nameRect &&
     nameRect.width > 0 &&
     nameRect.height > 0 &&
@@ -43,6 +54,7 @@ export function inspectFieldDestination(anchor) {
     nameRect.left >= 0 &&
     nameRect.right <= innerWidth;
   const descriptionVisible =
+    headerValid &&
     !!description?.textContent.trim() &&
     !!descriptionRect &&
     descriptionRect.width > 0 &&
@@ -63,6 +75,7 @@ export function inspectFieldDestination(anchor) {
     nameRect: nameRect?.toJSON(),
     descriptionRect: descriptionRect?.toJSON(),
     headerBottom,
+    headerValid,
     viewport: { width: innerWidth, height: innerHeight },
     passed:
       matches.length === 1 &&
@@ -270,9 +283,22 @@ async function main() {
           const result = { item, target, viewport, mode, html: digest(html) };
           report.results.push(result);
           try {
-            if (mode === 'fresh')
-              await chrome.send('Page.navigate', { url }, sid);
-            else await chrome.send('Page.reload', { ignoreCache: true }, sid);
+            if (mode === 'fresh') {
+              await chrome.send('Page.navigate', { url: 'about:blank' }, sid);
+              await wait(
+                `location.href === 'about:blank' && document.readyState === 'complete'`,
+              );
+              const navigation = await chrome.send(
+                'Page.navigate',
+                { url },
+                sid,
+              );
+              if (!navigation.loaderId)
+                throw new Error(
+                  'Fresh field navigation did not create a new document',
+                );
+              result.loaderId = navigation.loaderId;
+            } else await chrome.send('Page.reload', { ignoreCache: true }, sid);
             await wait(
               `document.getElementById(${JSON.stringify(target.anchor)})?.closest('.openapi-schema-field-row, .openapi-response-header-row')?.hasAttribute('data-openapi-schema-highlighted')`,
             );
@@ -282,7 +308,10 @@ async function main() {
               sid,
               `(${inspectFieldDestination.toString()})(${JSON.stringify(target.anchor)})`,
             );
-            result.passed = result.actual.passed;
+            result.destinationMatches =
+              new URL(result.actual.url).pathname === new URL(url).pathname &&
+              new URL(result.actual.url).hash === new URL(url).hash;
+            result.passed = result.actual.passed && result.destinationMatches;
             if (!result.passed) {
               const png = await chrome.send(
                 'Page.captureScreenshot',

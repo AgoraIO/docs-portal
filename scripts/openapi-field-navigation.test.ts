@@ -83,3 +83,24 @@ it('rejects an empty regional proof or an unexplained omitted case', () => {
     ),
   ).toThrow('explicit reason');
 });
+
+it('fails closed without a real visible header measurement', () => {
+  const header = document.querySelector('header')!;
+  header.remove();
+  expect(inspectFieldDestination('field')).toMatchObject({
+    passed: false,
+    headerValid: false,
+  });
+  document.body.prepend(header);
+  box(header, 0, 0);
+  expect(inspectFieldDestination('field')).toMatchObject({
+    passed: false,
+    headerValid: false,
+  });
+  box(header, 0, 131);
+  header.hidden = true;
+  expect(inspectFieldDestination('field')).toMatchObject({
+    passed: false,
+    headerValid: false,
+  });
+});
