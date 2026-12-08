@@ -3662,6 +3662,31 @@ mRtmClient.getPresence().getUserChannels("userid", new ResultCallback<ArrayList<
 
 The `getUserChannels` method returns complete query results about the channels and their types that the queried user is in, without pagination.
 
+### Query user online status
+
+To check whether a user is logged in to Signaling, call `getUserOnlineStatus` with the user ID. Neither you nor the target user needs to join or subscribe to a channel. For example, use this method to check whether a contact is available before you send them a message in a user channel. This method requires Signaling SDK v2.3.1 or later. Refer to the following sample code:
+
+```java
+mRtmClient.getPresence().getUserOnlineStatus("userid", new ResultCallback<UserOnlineStatus>() {
+    @Override
+    public void onSuccess(UserOnlineStatus status) {
+        log(INFO, status.getUserId() + " online: " + status.isOnline());
+    }
+
+    @Override
+    public void onFailure(ErrorInfo errorInfo) {
+        log(ERROR, errorInfo.toString());
+    }
+});
+```
+
+When you use `getUserOnlineStatus`, keep the following points in mind:
+
+- Each call queries one user. To query several users, call the method once for each user. The method has a [rate limit](/en/realtime-media/rtm/reference/limitations#operations-with-dedicated-quotas) of 20 calls per second.
+- If the user is offline or doesn't exist, the query succeeds and returns `online=false`. A failed query means that the user's online status can't be determined. To handle the failure, see [Errors](/en/api-reference/api-ref/signaling/linux-java#errors).
+- You must be logged in to Signaling with a connected session. The query works whether Presence is enabled or disabled in Agora Console.
+- The result is a snapshot of the user's status when the server processes the query. If a user disconnects abnormally, the server takes some time to detect that the user is offline. The method doesn't return the user's last online time and doesn't notify you of later changes.
+
 ## User status management
 
 Signaling enables you to set and delete user status messages for the local user in each channel. The SDK notifies other online users in the channel of these changes through event notifications. This feature is useful in use-cases where user status sharing is required, such as real-time synchronization of the user's microphone status, mood, personal signature, score, and message input status.
@@ -3931,6 +3956,7 @@ This section contains content that completes the information on this page, or po
 
 - [`getOnlineUsers`](/en/api-reference/api-ref/signaling/linux-java#getonlineusers)
 - [`getUserChannels`](/en/api-reference/api-ref/signaling/linux-java#getuserchannels)
+- [`getUserOnlineStatus`](/en/api-reference/api-ref/signaling/linux-java#getuseronlinestatus)
 - [`setState`](/en/api-reference/api-ref/signaling/linux-java#setstate)
 - [`getState`](/en/api-reference/api-ref/signaling/linux-java#getstate)
 - [`removeState`](/en/api-reference/api-ref/signaling/linux-java#removestate)
