@@ -78,6 +78,8 @@ bun run search:promote:cn --revision="$RELEASE_SHA"
 
 `search:export:cn` 默认读取对应构建的 `dist/client`：`__static/docs-routes.json`、`docs-search/zh-CN.json`、`sitemap.xml`、发布的 `.md` 与 HTML。文档导航名单（包括中文 FAQ 组件声明的公开页面）与真实发布页面的交集确定常规指南与 FAQ 的收录范围。中文 SDK 的收录规则见下文。普通文档按章节收录，校验锚点确实存在于 HTML，保留平台变体；OpenAPI 每个端点保留一条页面记录。导出器从该页面发布的 OpenAPI 定义读取操作名、HTTP 方法和路径，从同一次构建的 HTML 读取字段链接和说明。只有能定位到唯一已发布锚点的字段才提供直达链接。缺失文件、无法匹配的章节锚点或空导出会失败。默认写入 `dist/search/cn-records.json`，可通过 `--public`、`--out` 指定其他产物目录。不要混用不同提交的 public 缓存和构建结果。
 
+中文 REST 响应模型的字段分享链接按响应状态和媒体类型区分。两个状态生成相同的模型锚点时，原链接仍打开原来的第一个响应，其他响应使用带状态标识的链接。
+
 中文 SDK 使用站点地图和当前 SDK 发布元数据确定收录范围。即使发布页没有侧栏入口或正文入链，导出和覆盖检查也会处理该页。检查读取渲染正文来识别空声明，并报告常规指南中指向检索范围外页面的链接。每个报告条目保留来源页，便于区分历史资料与仍在使用的指南。
 
 使用 `bun scripts/search/verify-cn-user-journeys.ts --origin=<搜索服务地址> --records=dist/search/cn-records.json` 检查中文搜索。检查读取弹窗与完整搜索页共用的展示逻辑，包含两组用例。第一组是 `fixtures/cn-user-journeys.json` 中的固定回归用例。第二组由 `cn-journey-cases.ts` 从 `--records` 指定的同次构建记录派生：发版说明路由上的版本标题（带 `v` 和不带 `v` 必须打开同一标题）、发版说明路由之外的编号大纲标题、同一页面的多个重载、各 SDK 的成员、多参数方法的子章节，以及与 API 名只差空格的文档标题；期望的 URL、标题、平台和版本直接取自记录。固定回归同时比较服务端的首个分类和界面上的首条链接。复测已部署站点且没有对应记录时，用 `--fixtures-only` 只跑固定用例。

@@ -72,7 +72,6 @@ import {
 import { cn } from '@/lib/cn';
 import { normalizeDocsHref } from '@/lib/docs-link-normalize';
 import {
-  buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
@@ -1268,24 +1267,12 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
       renderHeaders={(headers, status) => (
         <OpenApiStatusResponseHeaders headers={headers} status={status} />
       )}
-      renderSchema={({ mediaType, schema, status }) => {
-        const response = responses.find(
-          (candidate) => candidate.statusCode === status,
-        );
+      renderSchema={({ anchorId, schema, status }) => {
         return {
           hasFields: true,
           node: (
             <CnOpenApiSchema
-              client={{
-                as: 'body',
-                name: buildOpenApiResponseSchemaAnchorId(
-                  status,
-                  mediaType,
-                  response?.mediaTypes.map((item) => item.mediaType) ?? [
-                    mediaType,
-                  ],
-                ),
-              }}
+              client={{ as: 'body', name: anchorId }}
               emptyFallback={
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
               }
