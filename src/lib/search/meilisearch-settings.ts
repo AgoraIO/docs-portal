@@ -63,6 +63,7 @@ export function buildPublishedCnSearchSettings() {
       'guideHeading',
       'guideUsageSymbols',
       'guideExampleSymbols',
+      'diagnosticTitleCodes',
       'sectionTitle',
       'nameSplit',
       'groupNameSplit',
@@ -71,8 +72,11 @@ export function buildPublishedCnSearchSettings() {
       'pageTitle',
       'headingPath',
       'content',
+      'openApiTerms',
     ],
     sortableAttributes: [
+      'apiMemberLength',
+      'releaseHeadingRanks',
       'languageEntryRank',
       'entrySeq',
       'productSeq',
@@ -97,6 +101,11 @@ export function buildPublishedCnSearchSettings() {
     ],
     filterableAttributes: [
       'taskKinds',
+      'apiMember',
+      'apiMemberSpelling',
+      'signedCodes',
+      'signedLiterals',
+      'versionMentions',
       'canonicalUrl',
       'languageEntryTerms',
       'aliases',
@@ -105,6 +114,9 @@ export function buildPublishedCnSearchSettings() {
       ),
     ],
     displayedAttributes: [
+      'distinctKey',
+      'openApiFields',
+      'openApiOperations',
       'languageEntryTerms',
       'languageEntryRank',
       ...base.displayedAttributes.flatMap((field) =>

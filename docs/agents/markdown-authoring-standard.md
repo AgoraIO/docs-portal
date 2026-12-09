@@ -423,6 +423,26 @@ Rules:
 </DocsTable>
 ```
 
+## Search Aliases (zh-CN)
+
+A Chinese guide page can list other titles that customers search for. Chinese
+search ranks them like the page title. Other locales ignore the field.
+
+```yaml
+---
+title: "设置视频编码属性"
+searchAliases:
+  - "设置视频分辨率、帧率、码率"
+---
+```
+
+- Use it only when customers name the page differently from its title.
+- Write each alias as a title, not as a list of keywords.
+- The alias belongs to the page entry. It does not apply to sections, API
+  references, or FAQ pages.
+- Several pages can have the same alias. Normal ranking and the product filter
+  decide the order.
+
 ## Agent Checklist
 
 Before finishing a docs content change, scan for these issues:

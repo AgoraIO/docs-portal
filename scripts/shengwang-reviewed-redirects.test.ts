@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { isRetiredCnLegacyDocsPath } from '../src/lib/retired-cn-docs.mjs';
 import regressions from './fixtures/shengwang-jenkins-158-redirects.json';
 
 const inputRoot = 'docs/migration/redirect-inputs';
@@ -29,7 +30,9 @@ describe('Jenkins #158 reviewed legacy redirects', () => {
     }
   });
 
-  it.each(regressions)(
+  it.each(
+    regressions.filter(({ source }) => !isRetiredCnLegacyDocsPath(source)),
+  )(
     'publishes $source directly to its current product, platform and chapter',
     ({ source, target }) => {
       expect(
@@ -61,6 +64,23 @@ describe('Jenkins #158 reviewed legacy redirects', () => {
         statusCode: 301,
       });
       expect(appIndex).toBeLessThan(fallbackIndex);
+    },
+  );
+
+  it.each(
+    regressions.filter(({ source }) => isRetiredCnLegacyDocsPath(source)),
+  )(
+    'withdraws the former 1v1 recommendation at $source while retaining its evidence',
+    ({ source }) => {
+      expect(
+        finalMap.records.find(
+          (record: { legacyPath: string }) => record.legacyPath === source,
+        ),
+      ).toMatchObject({ status: 'retired', target: '' });
+      expect(
+        vercel.some((rule: { source: string }) => rule.source === source),
+      ).toBe(false);
+      expect(nginx).toContain(`location = ${source} {\n  return 404;\n}`);
     },
   );
 });

@@ -3,21 +3,13 @@ name: CN search release bundle
 # This workflow produces a gated bundle. The external CN deployment pipeline
 # consumes it and serializes prepare -> deploy -> promote; this job has no keys.
 on:
+  workflow_dispatch:
   push:
     branches: [codex/cn-newdoc-html-api-migration]
+  # No secrets are used, so a pull request from a fork runs the same gate.
+  # The scope job below selects changes that affect the Chinese build.
   pull_request:
-    branches: [codex/cn-newdoc-html-api-migration]
-    paths:
-      - 'scripts/search/**'
-      - 'src/**'
-      - '.github/workflows/cn-search-bundle.yml'
-      - 'package.json'
-      - 'bun.lock'
-      - 'content/docs/zh-CN/**'
-      - 'content/openapi/**'
-      - 'public/**'
-      - 'source.config.ts'
-      - 'vite.config.ts'
+    branches: [main, codex/cn-newdoc-html-api-migration]
   workflow_call:
     inputs:
       revision:
@@ -33,21 +25,68 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      # refs/pull/<number>/head exists in this repository for a pull request
+      # from a branch and from a fork.
+      - uses: actions/checkout@v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$PULL_REQUEST" != true ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --quiet --no-renames "$BASE_SHA"...HEAD -- \
+            content ':!content/docs/en' public src scripts patches \
+            package.json bun.lock tsconfig.json source.config.ts vite.config.ts \
+            .github/workflows/cn-search-bundle.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            [ "$status" -eq 1 ] || exit "$status"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
   bundle:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
     concurrency:
       group: cn-search-bundle-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     # Full CN payload, client/SSR, prerender and export exceed 45m on this runner.
     timeout-minutes: 90
+    services:
+      search:
+        image: getmeili/meilisearch:v1.12.8
+        ports:
+          - 127.0.0.1:7700:7700
+        env:
+          MEILI_NO_ANALYTICS: 'true'
     outputs:
       artifact: cn-search-${{ steps.revision.outputs.sha }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           repository: AgoraIO/docs-portal
-          ref: ${{ inputs.revision || github.event.pull_request.head.sha || github.sha }}
+          # For pull requests, github.sha is the merge candidate, which includes
+          # workflow dependencies added to the target branch since the PR began.
+          # Reusable workflows can still pin an exact release revision.
+          ref: ${{ inputs.revision || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 26.13.0
@@ -58,11 +97,30 @@ jobs:
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Check release contracts
-        run: bun run test scripts/search/cn-release.test.ts src/lib/search/cn-sdk-publication.test.ts src/lib/search/cn-sdk-release.test.ts src/lib/search/meilisearch-index.server.test.ts src/lib/search/cn-demo-platform-publication.test.tsx src/lib/search/cn-records.server.test.ts src/lib/mdx/remark-table-slots.test.ts --maxWorkers=2
+        env:
+          MEILI_INTEGRATION_URL: http://127.0.0.1:7700
+          MEILI_INTEGRATION_KEY: local-ci
+        run: bun run test scripts/search/cn-release.test.ts scripts/search/audit-cn-coverage.test.ts scripts/search/cn-platform-audit.test.ts scripts/search/cn-journey-cases.test.ts scripts/search/cn-search-bundle-workflow.test.ts src/lib/search/cn-search.integration.test.ts src/lib/search/cn-cpp-platform-coverage.engine.test.ts src/lib/search/cn-search-owner-recovery.test.ts src/lib/search/cn-release-version.test.ts src/lib/search/cn-sdk-publication.test.ts src/lib/search/cn-sdk-release.test.ts src/lib/search/meilisearch-index.server.test.ts src/lib/search/cn-demo-platform-publication.test.tsx src/lib/search/cn-records.server.test.ts src/lib/mdx/remark-table-slots.test.ts src/lib/cn-static-route-body.test.ts src/lib/static-route-html.test.ts --maxWorkers=2
       - name: Build and seal one CN release
         env:
           RELEASE_SHA: ${{ steps.revision.outputs.sha }}
         run: bun run search:release:cn bundle --revision="$RELEASE_SHA"
+      - name: Verify Chinese search destinations against the sealed snapshot
+        env:
+          MEILI_HOST: http://127.0.0.1:7700
+          MEILI_INDEX_UID: cn_ci
+          MEILI_WRITE_API_KEY: local-ci
+          MEILI_SEARCH_API_KEY: local-ci
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+        run: |
+          receipt="$RUNNER_TEMP/cn-ci-index.json"
+          bun scripts/search/sync-cn.ts prepare --revision="$RELEASE_SHA" --receipt="$receipt"
+          export MEILI_INDEX_UID="$(jq -er .stagedUid "$receipt")"
+          NITRO_PORT=3100 PORT=3100 node .output/server/index.mjs &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 'http://127.0.0.1:3100/api/search?q=RTC' --output /dev/null
+          bun scripts/search/verify-cn-user-journeys.ts --origin=http://127.0.0.1:3100 --records=dist/search/cn-records.json
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cn-search-${{ steps.revision.outputs.sha }}

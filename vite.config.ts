@@ -17,6 +17,7 @@ import {
   readDocsPrerenderPaths,
   readPublishedDocsRoutes,
 } from './src/lib/published-docs-routes.server';
+import { readCnSdkNestedPublications } from './src/lib/search/cn-sdk-nested-publications.server';
 
 const isTest = process.env.VITEST === 'true';
 const buildTarget = process.env.DOCS_BUILD_TARGET;
@@ -58,6 +59,15 @@ export default defineConfig({
       isStaticDeployment && !isTest
         ? JSON.stringify(createPlatformQueryIndex(publishedDocsRoutes))
         : 'undefined',
+    // Nested SDK publications (navScope.versionOverrides) named in CN search.
+    // Only Chinese builds and tests read this metadata and receive the constant.
+    ...(isTest || process.env.VITE_DOCS_REGION === 'cn'
+      ? {
+          __CN_SDK_NESTED_PUBLICATIONS__: JSON.stringify(
+            readCnSdkNestedPublications(),
+          ),
+        }
+      : {}),
   },
   // The service build must not overwrite the separately published static site.
   ...(isServiceDeployment

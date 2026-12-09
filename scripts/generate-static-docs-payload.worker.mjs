@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { llms } from 'fumadocs-core/source';
+import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
 import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
 import { getDocVersionBulkExports } from '../src/lib/doc-version-exports.server.ts';
@@ -94,6 +95,7 @@ export async function generateStaticDocsPayload() {
     .sort();
   const canonicalRouteSet = new Set(canonicalRoutes);
   const platformKeysByPageUrl = new Map();
+  const bodyMetadataByPageUrl = new Map();
   const versionByPageUrl = new Map();
   for (const route of canonicalRoutes) {
     if (route.startsWith('/zh-CN/')) {
@@ -111,6 +113,9 @@ export async function generateStaticDocsPayload() {
 
       const platforms = await getStaticPagePlatformKeys(page);
       platformKeysByPageUrl.set(page.url, platforms);
+      if (page.data._migration?.warnings) {
+        bodyMetadataByPageUrl.set(page.url, { migrationWarnings: page.data._migration.warnings });
+      }
       if (platforms.length > 0) {
         platformPages.push({ platforms, url: page.url });
       }
@@ -174,6 +179,12 @@ export async function generateStaticDocsPayload() {
     });
     if (!('redirectUrl' in payload)) {
       canonicalPayloads.set(route, payload);
+      if (parsed.locale === 'zh-CN' && payload.body?.kind === 'mdx') {
+        const filename = path.join(repoRoot, 'content', 'docs', payload.body.contentPath);
+        // The canonical source supersedes migration warnings, including when it contains prose.
+        const cnSourceBody = getCnSourceBody(await fs.readFile(filename, 'utf8'));
+        bodyMetadataByPageUrl.set(route, { cnSourceBody });
+      }
     }
     generated += 1;
   }
@@ -185,6 +196,12 @@ export async function generateStaticDocsPayload() {
       platformPages,
       versionByCanonicalPath: versionByPageUrl,
     });
+  for (const route of machineReadableRoutes) {
+    if (route.canonicalPath.startsWith('/zh-CN/api-reference/') &&
+        resolveCnSdkPublication(route.canonicalPath).searchable) {
+      route.searchableSdkPage = true;
+    }
+  }
   await writeStaticDocsRouteManifests({
     directory: path.dirname(routesManifestPath),
     machineReadableRoutes: MACHINE_READABLE_LOCALE === 'en' ? prerenderRoutes : machineReadableRoutes,
@@ -200,6 +217,7 @@ export async function generateStaticDocsPayload() {
 
     staticSeoPages.push({
       canonicalPath: route.canonicalPath,
+      ...bodyMetadataByPageUrl.get(route.canonicalPath),
       description: payload.description,
       markdownPath: route.markdownPath,
       title: payload.title,

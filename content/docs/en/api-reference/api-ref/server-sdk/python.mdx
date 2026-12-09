@@ -177,7 +177,6 @@ Agent(
     instructions: Optional[str] = None,
     turn_detection: Optional[TurnDetectionConfig | dict] = None,
     interruption: Optional[InterruptionConfig] = None,
-    sal: Optional[SalConfig] = None,
     advanced_features: Optional[Dict[str, Any]] = None,
     parameters: Optional[SessionParams | dict] = None,
     greeting: Optional[str] = None,
@@ -201,7 +200,6 @@ Agent(
 | `instructions` | `Optional[str]` | `None` | Deprecated. Set `system_messages` on the LLM vendor instead |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | `None` | Voice activity detection settings |
 | `interruption` | `Optional[InterruptionConfig]` | `None` | Unified interruption control configuration |
-| `sal` | `Optional[SalConfig]` | `None` | Selective Attention Locking configuration |
 | `advanced_features` | `Optional[Dict[str, Any]]` | `None` | Advanced features, for example `{'enable_rtm': True}` |
 | `parameters` | `Optional[SessionParams]` | `None` | Additional session parameters |
 | `greeting` | `Optional[str]` | `None` | Deprecated. Set `greeting_message` on the LLM or MLLM vendor instead |
@@ -307,7 +305,6 @@ The following methods follow the same pattern — each returns a new `Agent` ins
 
 | Method | Parameter type | Description |
 |---|---|---|
-| `with_sal(config)` | `SalConfig` | Set Selective Attention Locking configuration |
 | `with_advanced_features(features)` | `Dict[str, Any]` | Set advanced features |
 | `with_tools(enabled=True)` | `bool` | Enable or disable MCP tool and custom tool invocation |
 | `with_parameters(parameters)` | `SessionParams` or `dict` | Set session parameters |
@@ -411,7 +408,6 @@ Read-only properties available on any `Agent` instance.
 | `avatar` | `Optional[Dict[str, Any]]` | Avatar config dict |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | Turn detection configuration |
 | `interruption` | `Optional[InterruptionConfig]` | Unified interruption control configuration |
-| `sal` | `Optional[SalConfig]` | SAL configuration |
 | `advanced_features` | `Optional[Dict[str, Any]]` | Advanced features |
 | `parameters` | `Optional[SessionParams]` | Session parameters |
 | `geofence` | `Optional[GeofenceConfig]` | Geofence configuration |
@@ -1460,7 +1456,9 @@ from agora_agent.agentkit.vendors import GeminiLive
 |---|---|---|---|---|
 | `api_key` | `str` | Yes | — | Google Gemini API key |
 | `model` | `str` | Yes | — | Gemini Live model name |
-| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported only by `'models/gemini-3.8-live-extended-thinking'` |
+| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-3.8-live-extended-thinking'` and `'gemini-4-live'` |
+| `translate_to` | `str` | No | `None` | Target language code for `'gemini-4-live-translate'`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
+| `echo_target_language` | `bool` | No | `None` | Whether `'gemini-4-live-translate'` repeats speech already in the target language |
 | `url` | `str` | No | `None` | Custom WebSocket URL |
 | `instructions` | `str` | No | `None` | System instructions |
 | `voice` | `str` | No | `None` | Voice name |

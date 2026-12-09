@@ -322,10 +322,6 @@ const ZH_CN_API_REFERENCE_PLACEHOLDER_REDIRECTS: Record<string, string> = {
   'api-ref/meeting/ios/client-api': '/zh-CN/api-reference/meeting/ios',
   'api-ref/meeting/electron/client-api':
     '/zh-CN/api-reference/meeting/electron',
-  'private-room/call-api': '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/android/call-api':
-    '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/ios/call-api': '/zh-CN/api-reference/private-room/ios',
   rtm: '/zh-CN/api-reference/rtm/android/configuration',
   'rtm/components-hooks':
     '/zh-CN/api-reference/rtm/react-native/components-hooks',
@@ -932,6 +928,7 @@ export async function loadDocsPagePayload(
       ]),
     ),
   );
+  const searchAliases = getSearchAliases(page, locale);
   const titlePlatforms = getTitlePlatforms({
     defaultPlatform: defaultStructuredPlatform,
     locale,
@@ -1033,6 +1030,7 @@ export async function loadDocsPagePayload(
     tabs: getTabSummaries(pageTree),
     title: page.data.title,
     ...(titlePlatforms.length > 0 ? { titlePlatforms } : {}),
+    ...(searchAliases.length > 0 ? { searchAliases } : {}),
     toc,
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };
@@ -1090,6 +1088,22 @@ function getTitlePlatforms({
     pathPlatforms: getPathTitlePlatforms(page),
     requestedPlatform,
   }).titlePlatforms;
+}
+
+// Authored alternate titles for Chinese search. Other locales do not publish them.
+function getSearchAliases(page: PageWithSource, locale: string): string[] {
+  if (
+    locale !== 'zh-CN' ||
+    !('searchAliases' in page.data) ||
+    !Array.isArray(page.data.searchAliases)
+  ) {
+    return [];
+  }
+
+  return page.data.searchAliases
+    .filter((alias): alias is string => typeof alias === 'string')
+    .map((alias) => alias.trim())
+    .filter(Boolean);
 }
 
 function getExplicitTitlePlatforms(page: PageWithSource): PlatformKey[] {
@@ -2706,9 +2720,9 @@ export function revealActiveSidebarPath(
       );
 
     return containsActivePath
-      ? { ...node, children, defaultOpen: true }
+      ? { ...node, children, activePathOpen: true }
       : containsUnscopedActivePath
-        ? { ...node, children, defaultOpen: false }
+        ? { ...node, children, activePathOpen: false }
         : { ...node, children };
   });
 }
@@ -3556,11 +3570,6 @@ const PRODUCT_CLIENT_API_REFERENCE_LINKS = [
   {
     productId: 'online-music-teaching',
     productSlug: 'online-music-class',
-    tab: 'solutions',
-  },
-  {
-    productId: 'private-room',
-    productSlug: 'one-to-one-live',
     tab: 'solutions',
   },
   {

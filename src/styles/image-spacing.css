@@ -18,10 +18,66 @@
   }
 }
 
+/* Text-run spans are transparent to the original image paragraph shape. */
+.prose
+  :where(
+    p:has(
+      > [data-docs-prose-run] > [data-docs-image],
+      > [data-docs-prose-run] > a > [data-docs-image]
+    )
+  ):not(:where(table *)) {
+  margin-block: var(--docs-space-block) var(--docs-space-media-after);
+}
+@media (max-width: 767px) {
+  .prose
+    :where(
+      p:has(
+        > [data-docs-prose-run] > [data-docs-image],
+        > [data-docs-prose-run] > a > [data-docs-image]
+      )
+    ):not(:where(table *)) {
+    margin-bottom: var(--docs-space-block);
+  }
+}
+
 .prose [data-docs-image] > img,
 .prose p > [data-docs-image]:only-child,
 .prose p > a:only-child > [data-docs-image]:only-of-type {
   margin-block: 0;
+}
+
+/* Ignore only generated spans containing text, not original element children.
+   This preserves :only-child and linked-image :only-of-type with dynamic JSX. */
+.prose
+  :where(p[data-docs-image-prose]):not(
+    :has(> :not([data-docs-prose-run], [data-docs-image]))
+  ):not(:has(> [data-docs-prose-run] > *))
+  > [data-docs-image]:only-of-type,
+.prose
+  :where(p[data-docs-image-prose])
+  > [data-docs-prose-run]:only-child
+  > a:only-child
+  > [data-docs-image]:only-of-type {
+  margin-block: 0;
+}
+
+.prose
+  :where(
+    p:has(
+      > [data-docs-prose-run] > [data-docs-image],
+      > [data-docs-prose-run] > a > [data-docs-image]
+    )
+  )
+  + :is(p, ul, ol):not(p:has([data-docs-image])) {
+  margin-top: 0;
+}
+
+.prose
+  :is(p, ul, ol):not(p:has([data-docs-image])):has(
+    + p > [data-docs-prose-run] > [data-docs-image],
+    + p > [data-docs-prose-run] > a > [data-docs-image]
+  ) {
+  margin-bottom: 0;
 }
 
 .prose

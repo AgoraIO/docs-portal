@@ -1222,10 +1222,6 @@ Included in this release:
   The telephony feature is currently in **Beta** and is provided free of charge. Pricing terms may change upon official release.
   :::
 
-- **Selective attention locking (Beta)**
-
-  This version adds the selective attention lock feature. Register voiceprints to enable the agent to identify specific speakers and suppress background voices and environmental noise, ensuring clearer, more focused conversations.
-
 - **Graceful exit**
 
   This version adds a new `farewell_config` field to [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) API to configure the graceful exit feature. When enabled, calling the [Stop a Conversational Agent](/en/api-reference/api-ref/conversational-ai/leave) API causes the agent to enter an `IDLE` state before leaving the channel.
@@ -1294,10 +1290,6 @@ This release introduces the following changes to the RESTful API.
   - **New parameters added**
 
     - `properties.parameters.farewell_config`
-    - `properties.advanced_features.enable_sal`
-    - `properties.sal`
-    - `properties.sal.sal_mode`
-    - `properties.sal.sample_urls`
     - `properties.turn_detection.interrupt_mode` (supports `adaptive` and `keyword` values)
     - `properties.turn_detection.interrupt_keywords`
     - `properties.turn_detection.interrupt_duration_ms` (migrated from `vad.interrupt_duration_ms`)
@@ -1365,10 +1357,6 @@ Released on July 31, 2025.
   :::info[Info]
   AI avatars require video streaming and incur additional charges. See [video calling pricing](/en/realtime-media/rtc/reference/pricing) for details.
   :::
-
-- **Selective attention locking (Beta)**
-
-  This version introduces the selective attention locking feature, which uses voiceprint recognition technology to identify and filter out the speaker while suppressing background noise. This enhances the efficiency of conversational AI, particularly improving speech recognition accuracy. To experience this feature, contact [technical support](mailto:support@agora.io).
 
 - **Send picture messages (Beta)**
 

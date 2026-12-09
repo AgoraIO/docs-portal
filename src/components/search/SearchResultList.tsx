@@ -8,10 +8,7 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { type MouseEvent, useId, useState } from 'react';
-import {
-  getCnSearchPlatformLabel,
-  getCnSearchSdkLabel,
-} from '@/lib/search/cn-search-context';
+import { getCnSearchHitLabels } from '@/lib/search/cn-search-context';
 import type { SearchPageGroup } from '@/lib/search/cn-search-page';
 import { getCnSearchResultEntries } from '@/lib/search/cn-search-presentation';
 import type { HighlightSegment } from '@/lib/search/meilisearch-client';
@@ -65,15 +62,16 @@ export function SearchResultList({
       <ul className="search-page-results">
         {entries.map(
           ({ key, group, hit, sectionRank, otherSections }, index) => {
-            const sdkLabel = getCnSearchSdkLabel(group.pageUrl);
             const context = [
               ...new Set(
                 [
-                  group.product ? productLabel(group.product) : undefined,
-                  ...(sdkLabel
-                    ? [sdkLabel]
-                    : group.platform.map(getCnSearchPlatformLabel)),
-                ].filter((value): value is string => Boolean(value)),
+                  ...(group.product ? [productLabel(group.product)] : []),
+                  ...getCnSearchHitLabels(
+                    hit.url,
+                    hit.platform,
+                    hit.version ?? group.version,
+                  ),
+                ].filter(Boolean),
               ),
             ];
             const rank = index + 1 + rankOffset;
@@ -95,8 +93,9 @@ export function SearchResultList({
             }
             return (
               <li
-                className="search-page-result rounded-lg bg-muted/40"
+                className="search-page-result scroll-mt-20 rounded-lg bg-muted/40"
                 key={key}
+                data-search-result-id={hit.id}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget))
                     setActive(null);
@@ -162,14 +161,16 @@ export function SearchResultList({
                                 track(
                                   event,
                                   section.url,
-                                  group.sections.indexOf(section) + 1,
+                                  group.sections.indexOf(section) + 1 ||
+                                    sectionRank,
                                 )
                               }
                               onAuxClick={(event) =>
                                 track(
                                   event,
                                   section.url,
-                                  group.sections.indexOf(section) + 1,
+                                  group.sections.indexOf(section) + 1 ||
+                                    sectionRank,
                                 )
                               }
                             >

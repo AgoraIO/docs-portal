@@ -20,6 +20,8 @@ export type SearchHit = {
   // Assigned by our search service before grouping, within the result family.
   // This is response metadata, not an indexed attribute or a ranking weight.
   resultRank?: number;
+  exactRestMatch?: true;
+  otherRestFields?: { path: string; anchor: string }[];
   defaultPlatform?: string;
   languageEntryTerms?: string[];
   languageEntryRank?: number;
