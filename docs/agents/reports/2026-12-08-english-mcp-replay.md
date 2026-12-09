@@ -1,40 +1,33 @@
 # English MCP search verification, December 8, 2026
 
-## December 9 follow-up on unchanged English questions
+## December 9 follow-up on original questions
 
-An independent Algolia Public MCP served all 47,719 candidate records. A full browse matched every source record by ID and content. The separate, opt-in question MCP used the same publication, two local retrieval models, and that hosted service. The caller sent one unchanged question in every check.
+The isolated Algolia Public MCP searched 47,719 English records. Each request sent one unchanged question. An accepted destination had to appear in the first three distinct pages. Each unrelated question had to return zero hits.
 
-| Sample | Algolia Public MCP, original alone | Opt-in question MCP |
-| --- | ---: | ---: |
-| 48 earlier questions, accepted page in the first three | 2/48 | 39/48 |
-| 16 newly held-out questions, same criterion | 0/16 | 9/16 |
-| 30 unrelated questions, empty result | 30/30 | 30/30 |
+| Algolia Public MCP setting | Earlier tasks | Held-out tasks | Unrelated questions returning zero hits |
+| --- | ---: | ---: | ---: |
+| Existing configuration | 2/48 | 0/16 | 30/30 |
+| Set `removeWordsIfNoResults` to `allOptional` in the MCP's AI search settings | 25/48 | 7/16 | 2/30 |
 
-The additional 16 tasks and eight unrelated questions were written from English page metadata before testing the alternatives. Their fixture digest is `da19b6c0fed4e83076bc8b6f0e525abe243d74f8dee4587ee6691686857a1133`. All 94 final requests completed. The test client measured a median of 0.69 seconds and a 95th percentile of 0.77 seconds on one warmed local process.
+Both replays completed all 94 requests. The index records were identical between runs. Algolia accepted the setting on the existing test MCP. Relaxing all remaining words recovers relevant pages and also returns documentation for most unrelated tasks. This setting fails the release checks.
 
-Algolia searches individual records. The hosted tool returned no results for 44 of the original 48 useful questions on the original index. Asking about domain-specific speech recognition vocabulary returned no page. The opt-in tool put the published ASR keywords guide first. Relaxing matching on the index produced 301 direct Search API results for that same question. The hosted MCP continued to return zero on the same configuration. The measurements establish different observed behavior. The internal settings used on those requests remain unverified.
-
-Combining source terms by destination and adding model-generated vocabulary at indexing time each returned four accepted pages across the 48 questions in their respective experiments. The final implementation omits both. It retrieves candidates by meaning at request time, then asks the hosted MCP to confirm published routes. The test index exposes `url` as its last searchable attribute. The publisher and the default English MCP have no new runtime dependency.
-
-Of the 16 remaining misses, six returned no results, eight omitted the expected destination, and two placed it fourth. One question about macOS Signaling reconnection returned the state-transition page and missed the expected connection management guide. The standalone comparison reports these misses independently of the existing release checks. These 64 positive examples measure test coverage, not the share of production traffic affected.
-
-The optional weekly monitor starts the candidate on its runner and compares it with a configured read-only Algolia test MCP. The PR checks run its scope and destination tests locally. Setup and replay commands are in the [English document question MCP guide](../../../scripts/search/experiments/english-question-mcp/README.md).
+The hosted monitor retains the 16 held-out tasks and eight additional unrelated queries in its original-question fixture. The production publisher and English site use their existing retrieval paths. Algolia documents the separate [Public MCP configuration](https://changelog.algolia.com/date/2026/7) and [word-removal behavior](https://www.algolia.com/doc/api-reference/api-parameters/removeWordsIfNoResults).
 
 ## Public MCP, separate SDK tools and independent questions
 
 The public English MCP completed 521 unchanged requests across its document, general SDK reference and Swift reference tools. All requests returned complete responses. The isolated managed document index completed the same 470 document checks. The public service exposes its production document index and cannot select the candidate through a query parameter.
 
-| Measurement | Public MCP, original query | Managed document candidate | Offline passage ranking | Public MCP, original and source-derived titles |
-| --- | ---: | ---: | ---: | ---: |
-| Earlier scored questions | 33/104 | 50/104 | 83/104 | 58/104 |
-| Reported incident requirements | 0/9 | 9/9 | 9/9 | 0/9 |
-| Original full questions, accepted destination in the first three | 0/16 | 0/16 | 14/16 | 7/16 |
-| Independent full questions, same criterion | 1/12 | 1/12 | 11/12 | 12/12 |
-| Unrelated questions returning no hits | 9/10 | 10/10 | 9/10 | 8/10 |
-| Exact REST definitions at the required rank | 234/260 | 238/260 | — | — |
-| REST title first under the site’s product and API tab | 0/86 | 83/86 | — | — |
-| General SDK sample, first URL in the published declaration catalog | 4/33 | — | — | — |
-| RTC iOS/macOS 4.x sample, first URL and filters match DocC | 18/18 | — | — | — |
+| Measurement | Public MCP, original query | Managed document candidate |
+| --- | ---: | ---: |
+| Earlier scored questions | 33/104 | 50/104 |
+| Reported incident requirements | 0/9 | 9/9 |
+| Original full questions, accepted destination in the first three | 0/16 | 0/16 |
+| Independent full questions, same criterion | 1/12 | 1/12 |
+| Unrelated questions returning no hits | 9/10 | 10/10 |
+| Exact REST definitions at the required rank | 234/260 | 238/260 |
+| REST title first under the site’s product and API tab | 0/86 | 83/86 |
+| General SDK sample, first URL in the published declaration catalog | 4/33 | — |
+| RTC iOS/macOS 4.x sample, first URL and filters match DocC | 18/18 | — |
 
 The earlier incident and original full-question sets overlap the 104 scored questions. The independent author selected 12 tasks and four unrelated questions before the first replay. Ranking reads the query, publication and requested filters. The acceptance URLs stay in the scorer. The rows measure sample coverage, not traffic impact.
 
@@ -56,13 +49,11 @@ The scheduled monitor generates reference cases from the declaration catalog and
 
 Publishing the correct destination resolves omissions. It cannot guarantee exact-definition precedence or answer an entire question whose wording differs from a published guide. The website can consult the source declaration catalog directly. The managed MCP ranks records on its configured indexes. Publishing website lookup code alone cannot change that result order.
 
-The experiment reconstructs 32,758 passages from 1,037 eligible published pages. It compares lexical and semantic page retrieval, then scores the relevant passages. Its local result improves both full-question sets. It still returns a generic webhook guide for an unrelated Stripe question. Two original questions also have valid alternate guides for Twilio SIP trunks and macOS Signaling connection states. The original URL acceptance sets were retained. The Web Chat group page lacked the group extension parameter. The Web SDK declares `modifyGroup({ groupId, ext })` and serializes the string into the request. The English example now shows how to send it. [Published Agora Chat 1.4.0 declaration](https://unpkg.com/agora-chat@1.4.0/group/group.d.ts).
-
-The last column sends the unchanged query and up to four titles from the offline ranking through the public MCP. The client passes the tool's returned hits to the scorer in their original order. For independent question I10, the public tool returned 80 hits. Their sequence matched independent calls returning 0, 20, 20, 20 and 20 hits. These numbers describe client-assisted queries on the existing endpoint. They do not establish a server-side ranking change.
+The Web Chat group page lacked the group extension parameter. The Web SDK declares `modifyGroup({ groupId, ext })` and serializes the string into the request. The English example now shows how to send it. [Published Agora Chat 1.4.0 declaration](https://unpkg.com/agora-chat@1.4.0/group/group.d.ts).
 
 ### Release decision
 
-Keep the draft blocked. A release needs exact identities to resolve to published definitions, with scope applied before ranking. Full questions need passages that answer the requested task and should return no answer for unrelated products. An improvement must preserve previously correct titles and incident queries at the same time. The current managed candidate loses 16 previously correct titles and misses the required rank on 22 REST checks. The local passage experiment and the client-assisted MCP requests each miss release requirements. Neither is enabled in the website or the hosted service.
+Keep the draft blocked. A release needs exact identities to resolve to published definitions, with scope applied before ranking. Full questions need passages that answer the requested task and should return no answer for unrelated products. An improvement must preserve previously correct titles and incident queries at the same time. The current managed candidate loses 16 previously correct titles and misses the required rank on 22 REST checks.
 
 The affected scope is English. The website passed 341/341 on the isolated managed index. A direct field-by-field read of the candidate matched 47,707 of 47,719 release records. Twelve still carry the earlier guide text for Agora MCP and Web Chat groups. The earlier publication comparison below predates those two documentation edits. The tests and public probes made no change to production routing, subscriptions or shared indexes.
 
@@ -158,7 +149,6 @@ The public English MCP still passes 33 of 104 scored questions. All 108 requests
 | Published English MCP, original queries | 33/104 | 0/9 | 0/16 | 5/6 | — |
 | Isolated index, canonical navigation labels | 47/104 | 9/9 | 0/16 | 6/6 | 81/81 |
 | Isolated index, final PR export | 51/104 | 9/9 | 0/16 | 6/6 | 81/81 |
-| Offline semantic retrieval with passage reranking | 81/104 | 9/9 | 12/16 | 6/6 | — |
 
 The navigation-label candidate used 42,197 records from 933 pages on the PR branch. The hosted index returned each expected object with identical field values. The page title, immediate navigation label and leaf route moved both “start and stop an agent” and “signaling quickstart” to first place. Three earlier exact-URL checks still fail in this snapshot. The Web screen sharing question returns the published Web variant. Two unscoped questions return a platform variant of the expected document.
 
@@ -166,7 +156,7 @@ The navigation-label candidate used 42,197 records from 933 pages on the PR bran
 
 Important words in user questions can be absent from every passage of the expected page. For example, the transcript guide does not use “captions”. The screenshot upload guide does not use “snapshots” or “moderation”. Making all words optional brought eight of the 16 expected pages into the first three results on the earlier hosted candidate. It also returned documents for four of six unrelated questions. A second hosted experiment using combined page vocabulary passed only 79 of the 81 website checks. Both experiments were excluded from the release changes.
 
-Two controls used the same questions without changing their reviewed destination. A separate assistant received the question text alone and supplied up to two shorter phrases per question. The published Agora MCP returned the expected destination in the first three for 3/16. An offline experiment encoded the English page title, breadcrumb, description and headings with BGE-small-en-v1.5. It combined semantic candidates, passages sharing distinctive query words, and results already returned by the public MCP. An MS MARCO MiniLM cross-encoder ranked the candidate pages against their best matching passages. A zero logit cutoff rejected all six unrelated questions. The remaining four misses involved importing an existing phone number, group attributes, Whiteboard migration and Signaling connection state on macOS. These are measurements of a prototype and the frozen set.
+Two controls used the same questions without changing their reviewed destination. A separate assistant received the question text alone and supplied up to two shorter phrases per question. The published Agora MCP returned the expected destination in the first three for 3/16.
 
 ### Current draft and release conditions
 
@@ -180,7 +170,7 @@ The 185 focused English search checks and type checking pass. The full suite pas
 
 ### Managed retrieval trial
 
-Evaluate hybrid keyword and semantic retrieval on the isolated English documents index. Keep the original question, the strict product and platform filters, and the SDK lookup path. Use the same grade for every implementation. The trial requires all nine incident checks, all 16 natural-language questions, the historical regression checks, and the 81 English website checks. The offline encoder measures the potential of semantic retrieval. The managed engine needs its own replay before any promotion. A direct index request cannot establish how a newly published version behaves through the public MCP.
+Evaluate hybrid keyword and semantic retrieval on the isolated English documents index. Keep the original question, the strict product and platform filters, and the SDK lookup path. Use the same grade for every implementation. The trial requires all nine incident checks, all 16 natural-language questions, the historical regression checks, and the 81 English website checks. The managed engine needs its own replay before any promotion. A direct index request cannot establish how a newly published version behaves through the public MCP.
 
 ## Earlier integrated candidate
 
