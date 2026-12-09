@@ -59,6 +59,8 @@ _migration:
 | `503 Service Unavailable` | 服务暂时不可用，或任务启动失败。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
 | `504 Gateway Timeout` | 请求超时。 | 查询请求可退避重试；创建或修改任务前先查询状态，再决定是否重试。 |
 
+网关日志中的 `499` 表示客户端主动断开连接。这是 Nginx 私有状态码，仅在网关日志中记录，客户端不会收到该响应状态码。
+
 STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本认证](/zh-CN/realtime-media/speech-to-text/build/start-transcribing-and-translating/http-basic-auth)，检查客户 ID、客户密钥及生成的 `Authorization` 值。
 
 ## API 调用返回状态码
