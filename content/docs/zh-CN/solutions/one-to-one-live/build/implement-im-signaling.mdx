@@ -504,8 +504,14 @@ if (cmd) ChatClient.getInstance().chatManager()?.sendMessage(cmd);
 
 创建 `RtcEngine` 时设置 `IRtcEngineEventHandler`，并通过 `setupLocalVideo` 绑定本地视图。
 
+通话双方都需要发布音视频，因此下方显式设置直播场景和主播角色。默认观众角色只能接收音视频流，不能发布。
+
 ```kotlin
+import io.agora.rtc2.Constants
+
 val options = ChannelMediaOptions().apply {
+    channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
+    clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
     publishMicrophoneTrack = true
     publishCameraTrack = isVideoCall
     autoSubscribeAudio = true
@@ -523,8 +529,12 @@ rtc.joinChannel(params.rtcToken, params.channel, params.uid, options)
 
 通过 `AgoraRtcEngineKit` 初始化引擎并设置 delegate，使用视频画布绑定视图。
 
+通话双方都需要发布音视频，因此下方显式设置直播场景和主播角色。默认观众角色只能接收音视频流，不能发布。
+
 ```swift
 let options = AgoraRtcChannelMediaOptions()
+options.channelProfile = .liveBroadcasting
+options.clientRoleType = .broadcaster
 options.publishMicrophoneTrack = true
 options.publishCameraTrack = isVideoCall
 options.autoSubscribeAudio = true
