@@ -3134,9 +3134,10 @@ export function normalizeZhCnEmbeddedApiSidebar(
   nodes: DocsSidebarNode[],
   apiEntryUrl: string,
 ): DocsSidebarNode[] {
+  const serviceApiNodes = flattenSidebarSectionByTitle(nodes, '服务端 API');
   const flattened = apiEntryUrl.startsWith(ZH_CN_RTM_EMBEDDED_API_PREFIX)
-    ? flattenSidebarSectionByTitle(nodes, 'RESTful API')
-    : nodes;
+    ? flattenSidebarSectionByTitle(serviceApiNodes, 'RESTful API')
+    : serviceApiNodes;
   const withGuideLinks =
     apiEntryUrl === ZH_CN_RTC_REST_API_ENTRY_URL
       ? groupZhCnRtcRestSidebarNodes(flattened)
@@ -4934,7 +4935,9 @@ async function getFocusedOpenApiLaneSidebarNodes({
     lane.parentUrl[locale] === ZH_CN_RTC_REST_API_ENTRY_URL
       ? operationNodes
       : [parentNode, ...manualNodes, ...operationNodes];
-  const laneFolder = findFolderBySourcePath(pageTree, lane.routePrefix);
+  const laneFolder =
+    findFolderBySourcePath(pageTree, lane.routePrefix) ??
+    findFolderByIndexUrl(pageTree, parentUrl);
   const laneMeta = laneFolder
     ? getDocsMetaData(source.getNodeMeta(laneFolder, locale))
     : undefined;
