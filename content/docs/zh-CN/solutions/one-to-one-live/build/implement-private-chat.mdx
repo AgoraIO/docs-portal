@@ -42,6 +42,7 @@ package com.example.onetoone
 
 import android.util.Log
 import com.hyphenate.EMCallBack
+import com.hyphenate.EMConversationListener
 import com.hyphenate.EMMessageListener
 import com.hyphenate.chat.EMClient
 import com.hyphenate.chat.EMConversation
@@ -61,8 +62,21 @@ class PrivateChat(private val peerUserId: String) {
         }
     }
 
-    fun start() { manager.addMessageListener(listener) }
-    fun stop() { manager.removeMessageListener(listener) }
+    private val conversationListener = object : EMConversationListener {
+        override fun onConversationUpdate() {}
+        override fun onConversationRead(from: String, to: String) {
+            Log.d("PrivateChat", "$from 已读会话 $to")
+        }
+    }
+
+    fun start() {
+        manager.addMessageListener(listener)
+        manager.addConversationListener(conversationListener)
+    }
+    fun stop() {
+        manager.removeMessageListener(listener)
+        manager.removeConversationListener(conversationListener)
+    }
 
     fun sendText(text: String) {
         val message = EMMessage.createTextSendMessage(text, peerUserId)
@@ -160,6 +174,10 @@ final class PrivateChat: NSObject, EMChatManagerDelegate {
         conversation.markAllMessages(asRead: nil)
         print("本地未读数：\(conversation.unreadMessagesCount)")
     }
+
+    func onConversationRead(_ from: String, to: String) {
+        print("\(from) 已读会话 \(to)")
+    }
 }
 ```
 
@@ -216,6 +234,8 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 
 在会话页面已展示消息后调用 `privateChat.markRead()`，检查 Logcat 中本地未读数为 `0`。`ackConversationRead` 发送会话已读回执，`markAllMessagesAsRead` 将本地消息标记为已读，界面再根据更新后的未读数刷新红点。
 
+初始化 IM SDK 时，`EMOptions.requireAck` 默认值为 `true`。若已有工程将其关闭，请在初始化前设置 `options.requireAck = true`。发送方通过示例中注册的 `EMConversationListener.onConversationRead` 确认对方已读，不能仅凭本端未读数为 `0` 判断。`stop()` 会同时移除消息与会话监听。
+
 接口与回调详见[会话已读回执](https://im.shengwang.cn/docs/v4/android/conversation_receipt.html)、[接收消息](https://im.shengwang.cn/docs/v4/android/message_receive.html)及[发送消息](https://im.shengwang.cn/docs/v4/android/message_send.html)。
 
 </PlatformStructured>
@@ -223,6 +243,8 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 <PlatformStructured platform="ios">
 
 在会话页面已展示消息后调用 `markRead()`，检查控制台中本地未读数为 `0`。`ackConversationRead(_:completion:)` 发送会话已读回执，`markAllMessages(asRead:)` 更新本地未读状态。示例通过 `completion: nil` 省略回执结果处理。如果需要确认回执是否发送成功，可在 `completion` 回调中处理错误。
+
+`markAllMessages(asRead:)` 是同步方法，参数用于接收本地操作的错误，传入 `nil` 表示不读取该错误。它不会发送回执，也不会通知对方。发送方通过 `onConversationRead(_:to:)` 确认对方已读；示例的 `start()` 已注册该代理，`stop()` 会移除它。初始化 IM SDK 时需保持 `EMOptions.enableRequireReadAck` 开启，默认值为 `true`。
 
 接口与回调详见[会话已读回执](https://im.shengwang.cn/docs/v4/ios/conversation_receipt.html)、[接收消息](https://im.shengwang.cn/docs/v4/ios/message_receive.html)及[发送消息](https://im.shengwang.cn/docs/v4/ios/message_send.html)。
 
@@ -232,7 +254,7 @@ export const PrivateChat = observer(function PrivateChat({ peerUserId }: Private
 
 示例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息已读回执由组件处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
 
-组件的集成步骤请参考[React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
+组件的集成步骤请参考[React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/v4/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
 
 </PlatformStructured>
 

@@ -95,6 +95,13 @@ IM SDK 的初始化和登录步骤请参考[初始化](https://im.shengwang.cn/d
 | IM SDK | [HyphenateChat_iOS](https://github.com/easemob/HyphenateChat_iOS) | `4.26.0` | `HyphenateChat` |
 | RTC SDK | [ShengwangRtcEngine_iOS](https://github.com/Shengwang-Lab/ShengwangRtcEngine_iOS) | `4.6.2` | `RtcBasic` |
 
+本页示例使用以下模块。SPM 中选择的 `RtcBasic` 是产品名，其 Swift 模块名为 `AgoraRtcKit`：
+
+```swift
+import HyphenateChat
+import AgoraRtcKit
+```
+
 在 `Info.plist` 的配置字典中添加摄像头和麦克风用途说明：
 
 ```xml
@@ -120,7 +127,30 @@ npm install easemob-websdk@4.16.0 agora-rtc-sdk-ng@4.24.10
 
 生产环境使用 HTTPS，本地开发可使用 localhost。后续示例调用 `createMicrophoneAudioTrack`、`createCameraVideoTrack` 创建本地轨道时，浏览器会请求麦克风和摄像头权限。用户授权后才能完成采集；语音通话只创建音频轨道。用户拒绝授权时，按后续示例中的错误处理逻辑释放已创建的资源。
 
-按[初始化](https://im.shengwang.cn/docs/v4/web/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/web/login.html)创建并登录 IM 连接。本文使用 `conn` 表示该连接，发送邀请和 CMD 时复用同一连接。使用 IM App ID 初始化连接，在调用 `conn.open` 前注册消息监听，再使用当前用户 ID 和 IM User Token 登录。
+按[初始化](https://im.shengwang.cn/docs/v4/web/initialization.html)和[登录](https://im.shengwang.cn/docs/v4/web/login.html)创建并登录 IM 连接。`easemob-websdk` 的默认导出为 `WebIM`，本文使用 `conn` 表示连接，发送邀请和 CMD 时复用该实例。替换项目与用户配置，在 `conn.open` 前注册消息监听：
+
+```javascript
+import WebIM from 'easemob-websdk';
+
+const conn = new WebIM.connection({ appId: 'YOUR_IM_APP_ID' });
+function handleInvite(message) {
+  if (message.ext?.protocol !== 'one-to-one-im/v1') return;
+  console.log('收到呼叫邀请', message.from, message.ext);
+  // 按第 3 步校验发送者、有效期和服务端状态，再展示来电界面。
+}
+function handleCmd(message) {
+  if (message.ext?.protocol !== 'one-to-one-im/v1') return;
+  console.log('收到呼叫指令', message.action, message.ext);
+  // 按第 4 步校验呼叫状态，执行接听、拒绝、取消或结束处理。
+}
+conn.addEventHandler('call-signaling', {
+  onTextMessage: handleInvite,
+  onCmdMessage: handleCmd,
+});
+await conn.open({ user: 'alice', accessToken: 'ALICE_IM_USER_TOKEN' });
+```
+
+示例先通过日志确认消息到达，你的应用需按第 3、4 步实现回调中的业务处理。页面销毁时调用 `conn.removeEventHandler('call-signaling')` 移除自行注册的监听。RTC 客户端在第 2 步单独创建。
 
 </PlatformStructured>
 
@@ -264,9 +294,28 @@ rtc.on('user-published', async (user, mediaType) => {
 
 <PlatformStructured platform="harmonyos">
 
-先将本地和远端 XComponent 加入页面，ID 分别为 `local-video`、`remote-video`。配置事件监听后创建引擎：
+在页面的 `build()` 中添加两个 XComponent，ID 分别为 `local-video`、`remote-video`。将 `type` 设为 `surface`，`libraryname` 设为 `Constants.AGORA_LIB_NAME`，供 `VideoCanvas` 绑定渲染面：
 
 ```typescript
+XComponent({ id: 'local-video', type: 'surface', libraryname: Constants.AGORA_LIB_NAME })
+  .width('100%').height('60%')
+XComponent({ id: 'remote-video', type: 'surface', libraryname: Constants.AGORA_LIB_NAME })
+  .width('100%').height('40%')
+```
+
+在页面文件中导入以下模块；在组件内通过 `getContext(this) as common.UIAbilityContext` 获取当前 UIAbility 的 `context`。`rtcAppId` 为 RTC 项目的 App ID，`isVideoCall` 表示是否为视频通话：
+
+```typescript
+import {
+  ChannelMediaOptions, Constants, IRtcEngineEventHandler, RtcEngine, RtcEngineConfig, VideoCanvas,
+} from '@shengwang/rtc-full';
+import { common } from '@kit.AbilityKit';
+```
+
+确认两个 XComponent 的 `onLoad` 已触发，再配置事件监听并创建引擎：
+
+```typescript
+let context = getContext(this) as common.UIAbilityContext;
 let rtcHandler: IRtcEngineEventHandler = {
   onUserJoined: (uid: number, elapsed: number): void => {
     let canvas = new VideoCanvas('remote-video');
@@ -543,13 +592,18 @@ export async function joinCall(params, isVideoCall) {
 
 按 RTC HarmonyOS SDK 指南创建 `RtcEngine` 并注册回调；视频画面通过实际 XComponent ID 绑定。IM SDK 的 `ChatClient` 与 RTC 引擎分别初始化和维护。
 
+下方复用第 2 步导入的 `ChannelMediaOptions` 和 `Constants`。通话双方都需发布音视频，示例显式设置直播场景和主播角色；`clientRoleType` 默认值为观众，无法发布音视频流。
+
 ```typescript
 let options = new ChannelMediaOptions();
 options.publishMicrophoneTrack = true;
 options.publishCameraTrack = isVideoCall;
 options.autoSubscribeAudio = true;
 options.autoSubscribeVideo = true;
+options.channelProfile = Constants.ChannelProfile.LIVE_BROADCASTING;
+options.clientRoleType = Constants.ClientRole.BROADCASTER;
 if (isVideoCall) rtc.startPreview();
+// params.uid 须与服务端签发 RTC Token 时绑定的 UID 一致。
 rtc.joinChannelWithOptions(params.rtcToken, params.channel, params.uid, options);
 ```
 

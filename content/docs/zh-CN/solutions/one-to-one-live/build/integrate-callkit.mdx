@@ -38,6 +38,8 @@ description: 集成 CallKit，完成 IM 登录、呼叫、通话结果处理与�
 
 先初始化 IM SDK，再初始化 CallKit，最后登录 IM。
 
+通话界面的昵称和头像通过 `CallKitManager.shared.profileProvider` 获取。你的应用需实现 `CallUserProfileProvider`，返回符合 `CallProfileProtocol` 的用户资料，并在首次呼叫前配置该属性。未配置或未返回当前用户资料时，组件会通过 `didOccurError(error:)` 报告 `Failed to fetch user profile` 业务错误；通话仍可继续，但界面可能缺少昵称和头像。
+
 如果已有业务的 RTC 与 IM 分属不同项目，可通过自定义 RTC Provider 对接原有 RTC 项目。具体步骤请参考[自定义 RTC 凭证接入](https://im.shengwang.cn/docs/callkit/ios/rtc_credential_management.html)。
 
 </PlatformStructured>
@@ -91,13 +93,36 @@ await callRef.current?.startSingleCall({
 
 <PlatformStructured platform="android">
 
-实现 `CallKitListener`，将监听器赋给 `CallKitClient.callKitListener`：
+在 `CallKitClient.init` 之后、首次呼叫之前实现并注册 `CallKitListener`。下方示例列出全部六个回调。在回调中更新界面时，请切回主线程。将注册代码放在初始化 CallKit 的代码之后：
 
 ```kotlin
-CallKitClient.callKitListener = listener
+import com.hyphenate.callkit.CallKitClient
+import com.hyphenate.callkit.bean.CallEndReason
+import com.hyphenate.callkit.bean.CallInfo
+import com.hyphenate.callkit.bean.CallType
+import com.hyphenate.callkit.interfaces.CallKitListener
+import io.agora.rtc2.RtcEngine
+import org.json.JSONObject
+
+CallKitClient.callKitListener = object : CallKitListener {
+    override fun onReceivedCall(userId: String, callType: CallType, ext: JSONObject?) {
+        // 被叫收到邀请，在这里创建本端业务呼叫记录。
+    }
+    override fun onEndCallWithReason(reason: CallEndReason, callInfo: CallInfo?) {
+        // 读取结束原因与通话信息，上报业务服务端。
+    }
+    override fun onCallError(
+        errorType: CallKitClient.CallErrorType, errorCode: Int, description: String?
+    ) {
+        // 记录错误；提示用户时切回主线程。
+    }
+    override fun onRemoteUserJoined(userId: String, callType: CallType, channelName: String) {}
+    override fun onRemoteUserLeft(userId: String, callType: CallType, channelName: String) {}
+    override fun onRtcEngineCreated(engine: RtcEngine) {}
+}
 ```
 
-- `onEndCallWithReason`：从 `reason` 和 `callInfo` 读取结束原因与通话信息，上报业务服务端。
+- `onEndCallWithReason`：从 `reason` 和可为空的 `callInfo` 读取结束原因与通话信息，上报业务服务端。
 - `onCallError`：记录 `errorType`、`errorCode` 和 `description`，并提示用户。
 
 回调的详细说明请参考[CallKit API](https://im.shengwang.cn/docs/callkit/android/api_overview.html)。
@@ -117,7 +142,7 @@ final class ResultListener: NSObject, CallServiceListener {
         print("结束：\(reason)，呼叫：\(info.callId)，时长：\(info.duration)")
     }
     func didOccurError(error: CallError) {
-        print("通话错误：\(error)")
+        print("通话错误：\(error.module)，\(error.error.errorCode) \(error.error.message)")
     }
 }
 
@@ -129,7 +154,7 @@ final class CallResults {
 ```
 
 - `didUpdateCallEndReason(reason:info:)`：从 `reason` 和 `info` 读取结束原因与通话信息，上报业务服务端。
-- `didOccurError(error:)`：记录 `error` 中的错误信息，并提示用户。
+- `didOccurError(error:)`：从 `error.module` 读取出错模块，从 `error.error.errorCode` 和 `error.error.message` 读取错误码与错误说明。记录这些字段，并按错误类型提示用户。
 
 回调的详细说明请参考[CallKit API](https://im.shengwang.cn/docs/callkit/ios/api_overview.html)。
 

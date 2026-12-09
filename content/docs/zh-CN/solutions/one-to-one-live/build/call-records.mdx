@@ -43,14 +43,17 @@ RTC 的用户加入回调可以用于绑定画布，但视频画面是否已显�
 
 ### 读取组件结果
 
-通过 `onReceivedCall` 建立被叫记录，通过 `onEndCallWithReason` 写入结果。`callInfo` 非空时，读取 `callId`、`channelName` 与 `callTime`；同时保存 `reason` 和业务记录 ID。
+通过 `onReceivedCall` 建立被叫记录，通过 `onEndCallWithReason` 写入结果。`callInfo` 非空时，读取 `callId`、`channelName`、`callTime` 与 `inviteMessage.msgId`；同时保存 `reason` 和业务记录 ID。
 
 ```kotlin
 // 在 CallKitListener.onEndCallWithReason 中读取组件数据。
 val componentCallId = callInfo?.callId
+val inviteMessageId = callInfo?.inviteMessage?.msgId
 val channel = callInfo?.channelName
 val componentDuration = callInfo?.callTime
 ```
+
+`callId` 用于关联组件呼叫，`inviteMessageId` 是 IM 邀请消息标识，分别保存。`callTime` 为 `Long`；写入记录前，结合组件通话界面的计时确认单位，并转换为业务记录约定的单位。
 
 组件返回的时长与你的应用根据媒体事件计算的时长分开保存。通话记录可使用组件返回的结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；使用自定义 IM 信令时，可参考下文中的 RTC 事件处理说明。
 
@@ -90,6 +93,8 @@ let inviteMessageId = info.inviteMessageId
 ```
 
 `callId` 用于关联组件呼叫，`inviteMessageId` 是 IM 邀请消息标识，分别保存。
+
+`duration` 为 `UInt`；写入记录前，结合组件通话界面的计时确认单位，并转换为业务记录约定的单位。
 
 组件返回的时长与你的应用根据媒体事件计算的时长分开保存。通话记录可使用组件返回的结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；使用自定义 IM 信令时，可参考下文中的 RTC 事件处理说明。
 
@@ -133,6 +138,8 @@ onEndCallWithReason={(reason, info) => {
   // 将 record 与当前业务记录 ID 一起提交给记录服务。
 }}
 ```
+
+`duration` 为可选字符串。写入记录前，结合组件通话界面的计时确认格式和单位，再转换为业务记录约定的数值，不能直接作为秒数参与计算。
 
 组件返回的时长与你的应用根据媒体事件计算的时长分开保存。通话记录可使用组件返回的结果。扩展媒体统计时保持组件的 RTC 代理与生命周期，避免替换代理造成内部事件丢失；使用自定义 IM 信令时，可参考下文中的 RTC 事件处理说明。
 
