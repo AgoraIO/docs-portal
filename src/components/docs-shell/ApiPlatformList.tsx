@@ -180,7 +180,7 @@ export function ApiPlatformList({
           key={entry.href}
           to={toPublicApiUrl(shared.url)}
           params={{}}
-          search={shared.search}
+          search={(previous) => ({ ...previous, ...shared.search })}
           resetScroll={false}
           hash={
             typeof window === 'undefined'
