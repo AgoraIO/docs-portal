@@ -47,7 +47,11 @@ import {
   type RecentPage,
 } from '@/lib/recently-viewed';
 import { getAlgoliaSearchConfig } from '@/lib/search/algolia-config';
-import { createEnglishSearchClient } from '@/lib/search/english-search-client';
+import {
+  createEnglishSearchClient,
+  ENGLISH_SEARCH_DEBOUNCE_MS,
+  getEnglishSearchDelay,
+} from '@/lib/search/english-search-client';
 import {
   groupEnglishSearchResults,
   type RenderedSearchEntry,
@@ -59,7 +63,6 @@ import { DocVersionBadge } from './DocVersionBadge';
 
 // Delay before an Algolia query fires after the last keystroke. The skeleton
 // "busy" bridge below runs slightly longer so it always outlasts this window.
-const SEARCH_DEBOUNCE_MS = 200;
 
 // First-open cascade: how many leading rows animate, and the per-row offset.
 // Capped so a long list never feels slow to appear.
@@ -395,7 +398,7 @@ function GlobalDocsSearchDialog({
   } = useDocsSearch(
     {
       client: searchClient,
-      delayMs: algoliaConfig ? SEARCH_DEBOUNCE_MS : 0,
+      delayMs: getEnglishSearchDelay(algoliaEnabled),
     },
     searchDeps,
   );
@@ -435,7 +438,7 @@ function GlobalDocsSearchDialog({
     setDebouncePending(true);
     const id = window.setTimeout(
       () => setDebouncePending(false),
-      SEARCH_DEBOUNCE_MS + 30,
+      ENGLISH_SEARCH_DEBOUNCE_MS + 30,
     );
     return () => window.clearTimeout(id);
   }, [algoliaEnabled, search]);

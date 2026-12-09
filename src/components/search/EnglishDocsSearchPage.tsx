@@ -1,7 +1,14 @@
 'use client';
 
 import { RotateCwIcon, SearchIcon, XIcon } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { DocVersionBadge } from '@/components/docs-shell/DocVersionBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -15,6 +22,7 @@ import {
   getRecentEnglishSearchPages,
   type RecentPage,
 } from '@/lib/recently-viewed';
+import { getEnglishSearchDelay } from '@/lib/search/english-search-client';
 import {
   groupEnglishSearchResults,
   type RenderedSearchEntry,
@@ -27,7 +35,7 @@ import { HighlightedText } from './HighlightedText';
 
 type Props = {
   query: string;
-  onSubmit: (query: string) => void;
+  onSubmit: (query: string, replace?: boolean) => void;
   results: RenderedSearchEntry[];
   status: 'idle' | 'loading' | 'error' | 'ready';
   apiUnavailable: boolean;
@@ -41,7 +49,7 @@ export function EnglishDocsSearchPage({
   query,
   onSubmit,
   results,
-  status,
+  status: resultStatus,
   onRetry,
   apiUnavailable,
   filters,
@@ -55,33 +63,73 @@ export function EnglishDocsSearchPage({
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // The draft follows the submitted query whenever the prop changes (history
-  // back/forward, link navigation, external clear). Adjusting state during
-  // render avoids a stale-draft frame that a useEffect would cause.
   const [draft, setDraft] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
+  const [isComposing, setIsComposing] = useState(false);
+  const pendingQuery = useRef<string | null>(null);
+  const editingHistoryEntry = useRef(false);
   if (query !== syncedQuery) {
     setSyncedQuery(query);
-    setDraft(query);
+    // A delayed router update must not replace newer keystrokes or trailing spaces.
+    if (pendingQuery.current !== query) {
+      setDraft(query);
+      editingHistoryEntry.current = false;
+    }
+    pendingQuery.current = null;
   }
 
-  const trimmedQuery = query;
+  // Back can change only the filters while a new query is still being typed.
+  useEffect(() => {
+    function discardDraft() {
+      pendingQuery.current = null;
+      editingHistoryEntry.current = false;
+      setIsComposing(false);
+      setDraft(query);
+    }
+    window.addEventListener('popstate', discardDraft);
+    return () => window.removeEventListener('popstate', discardDraft);
+  }, [query]);
+
+  function commitQuery(value: string, live: boolean) {
+    if (value !== (pendingQuery.current ?? query)) {
+      pendingQuery.current = value;
+      onSubmit(value, editingHistoryEntry.current);
+      editingHistoryEntry.current = live;
+    }
+    if (!live) editingHistoryEntry.current = false;
+  }
+
+  const commitLiveQuery = useEffectEvent((value: string) =>
+    commitQuery(value, true),
+  );
+  const trimmedQuery = draft.trim();
+  const delay = trimmedQuery ? getEnglishSearchDelay() : 0;
+  useEffect(() => {
+    if (isComposing || trimmedQuery === query) return;
+    const timer = window.setTimeout(() => commitLiveQuery(trimmedQuery), delay);
+    return () => window.clearTimeout(timer);
+  }, [trimmedQuery, query, delay, isComposing]);
+
+  const waitingForInput = trimmedQuery !== query;
+  const status = waitingForInput
+    ? trimmedQuery
+      ? 'loading'
+      : 'idle'
+    : resultStatus;
   const hasQuery = trimmedQuery !== '';
-  const hasResults = results.length > 0;
+  const hasResults = !waitingForInput && results.length > 0;
   const isLoading = status === 'loading';
   const showPrompt = status === 'idle' || (status === 'ready' && !hasQuery);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit(draft.trim());
+    if (!isComposing) commitQuery(draft.trim(), false);
   }
 
   function handleClear() {
     setDraft('');
     inputRef.current?.focus();
-    if (hasQuery) {
-      onSubmit('');
-    }
+    commitQuery('', false);
   }
 
   const statusMessage = getStatusMessage(status, trimmedQuery, results.length);
@@ -127,7 +175,15 @@ export function EnglishDocsSearchPage({
               enterKeyHint="search"
               id={inputId}
               name="q"
+              onBlur={() => {
+                editingHistoryEntry.current = false;
+              }}
               onChange={(event) => setDraft(event.target.value)}
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={(event) => {
+                setIsComposing(false);
+                setDraft(event.currentTarget.value);
+              }}
               placeholder="Search guides, API references, and error codes"
               ref={inputRef}
               spellCheck={false}
@@ -187,7 +243,7 @@ export function EnglishDocsSearchPage({
             </ul>
           </>
         ) : null}
-        {apiUnavailable ? (
+        {apiUnavailable && !waitingForInput ? (
           <p role="status" className="mt-2 text-sm text-muted-foreground">
             SDK API search is temporarily unavailable.
           </p>

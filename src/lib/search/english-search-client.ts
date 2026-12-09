@@ -8,6 +8,14 @@ import { getAlgoliaSearchConfig } from './algolia-config';
 import { createOramaDocsClient } from './orama-client';
 import type { DocsSearchScope } from './search-provider';
 
+export const ENGLISH_SEARCH_DEBOUNCE_MS = 200;
+
+export function getEnglishSearchDelay(
+  hasHostedIndex = Boolean(getAlgoliaSearchConfig()),
+) {
+  return hasHostedIndex ? ENGLISH_SEARCH_DEBOUNCE_MS : 0;
+}
+
 type EnglishSearchClient = SearchClient & {
   getLastStatus?: () => AlgoliaSearchStatus;
 };

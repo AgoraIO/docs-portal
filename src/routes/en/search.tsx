@@ -37,8 +37,10 @@ function EnglishSearchRoute() {
     selectedScope?.scope,
     platform,
   );
-  function updateSearch(patch: Partial<typeof search>) {
+  function updateSearch(patch: Partial<typeof search>, replace = false) {
     void navigate({
+      replace,
+      resetScroll: false,
       search: {
         q: query || undefined,
         product: selectedScope?.id,
@@ -74,11 +76,7 @@ function EnglishSearchRoute() {
         status={status}
         apiUnavailable={apiUnavailable}
         onRetry={retry}
-        onSubmit={(q) => {
-          if (q !== query || product !== selectedScope?.id) {
-            updateSearch({ q: q || undefined });
-          }
-        }}
+        onSubmit={(q, replace) => updateSearch({ q: q || undefined }, replace)}
       />
     </DocsShell>
   );
