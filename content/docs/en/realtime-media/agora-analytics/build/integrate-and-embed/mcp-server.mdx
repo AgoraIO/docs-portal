@@ -50,44 +50,62 @@ To connect your MCP client to the server, take the following steps:
 
 1. Generate the HTTP Basic authorization value by Base64-encoding your customer ID and customer secret, joined by a colon:
 
-    ```bash tab="macOS or Linux" tabGroup="os"
-    printf '%s' '<customer_id>:<customer_secret>' | base64
-    ```
+   ```bash tab="macOS or Linux" tabGroup="os"
+   printf '%s' '<customer_id>:<customer_secret>' | base64 | tr -d '\r\n'
+   ```
 
-    ```text tab="Windows (PowerShell)" tabGroup="os"
-    [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<customer_id>:<customer_secret>'))
-    ```
+   ```text tab="Windows (PowerShell)" tabGroup="os"
+   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<customer_id>:<customer_secret>'))
+   ```
 
-2. Add the Agora Analytics MCP Server to your MCP client. Replace `<base64_credentials>` with the value you generated in the previous step.
+   The command removes line breaks so that the encoded credential fits on one line in the configuration.
 
-    ```json tab="Cursor"
-    {
-      "mcpServers": {
-        "agora-analytics": {
-          "type": "http",
-          "url": "https://analytics-lab.agora.io/mcp",
-          "headers": {
-            "Authorization": "Basic <base64_credentials>"
-          }
-        }
-      }
-    }
-    ```
+2. Add the Agora Analytics MCP Server to your MCP client. Replace `<base64_credentials>` with the value you generated in the previous step. In Cursor, save the configuration in your user-level `~/.cursor/mcp.json` file to make the server available in all projects on your machine.
 
-    ```bash tab="Claude Code"
-    claude mcp add --transport http agora-analytics https://analytics-lab.agora.io/mcp \
-      --header "Authorization: Basic <base64_credentials>"
-    ```
+   ```json tab="Cursor"
+   {
+     "mcpServers": {
+       "agora-analytics": {
+         "type": "http",
+         "url": "https://analytics-lab.agora.io/mcp",
+         "headers": {
+           "Authorization": "Basic <base64_credentials>"
+         }
+       }
+     }
+   }
+   ```
 
-    In Cursor, save the configuration to `~/.cursor/mcp.json` to make the server available in all projects, or to `.cursor/mcp.json` in a project folder to limit it to that project.
+   ```bash tab="Claude Code"
+   claude mcp add --transport http agora-analytics https://analytics-lab.agora.io/mcp \
+     --header "Authorization: Basic <base64_credentials>"
+   ```
+
+   For team setup instructions or a shared project-level `.cursor/mcp.json`, share only the server URL. Each developer must supply their own `Authorization` value locally. Never include credentials in shared project configuration.
 
 3. Check that your MCP client lists the `agora-analytics` server as connected and shows its tools.
 
-You can now ask your AI assistant about your call data. For example:
+## Verify with a known call
 
-- "List the calls in channel `demo-channel` for App ID `<app_id>` in the past 24 hours."
-- "Show the session details for user `1234` in that call."
-- "Break down the video freeze rate for that call by network type."
+To verify that your assistant can retrieve your call data, use a call you can already find in [Call Inspector](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search#use-call-search):
+
+1. Select your project in Agora Console and find a recent call within your pricing plan's API data retention period. Note the project's App ID, channel name, call ID (`call_id`), and the call's time range, including the time zone. Open **Call Details** and note a user's UID and session time range.
+
+2. Ask your AI assistant to find that call, replacing each placeholder with your own values:
+
+   > Find calls for App ID `<app_id>` in channel `<channel_name>` between `<start_time>` and `<end_time>` (time zone: `<time_zone>`). Return the `call_id` and start and end times of each matching call.
+
+3. Confirm that a returned `call_id` matches the call ID in Call Inspector, then ask for the user's sessions:
+
+   > For App ID `<app_id>` and call ID `<call_id>`, show the session details for UID `<uid>` between `<session_start_time>` and `<session_end_time>` (time zone: `<time_zone>`).
+
+4. Confirm that the UID and session times match **Call Details**. You can then ask follow-up questions about the same call and user, such as: "Show the audio and video quality metrics for this user's session during this time range."
+
+:::note[Allow for data delay]
+On the **Standard** plan, session and quality-metric data have a 300-second (5-minute) delay. If you just finished a test call, wait for that data to become queryable before checking its sessions and metrics. See [API limits](/en/api-reference/api-ref/agora-analytics/analytics-rest-api#api-limits) for data delays and query limits for each plan.
+:::
+
+If a query returns no data, check the App ID, channel name, time range and time zone, and UID against Call Inspector. Also check your plan's data delay and retention period before changing the MCP configuration.
 
 ## Available tools
 
