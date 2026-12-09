@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router';
+import {
   act,
   fireEvent,
   render,
@@ -1972,6 +1978,61 @@ describe('FumadocsOpenApiContent', () => {
       'href',
       '/zh-CN/api-reference/api-ref/cloud-recording/start',
     );
+  });
+
+  it('reveals a field selected through same-page router navigation and keeps the scroll on the field', async () => {
+    const router = createRouter({
+      routeTree: createRootRoute(),
+      history: createMemoryHistory(),
+    });
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue();
+    const registrations = vi.spyOn(window, 'addEventListener');
+    const removals = vi.spyOn(window, 'removeEventListener');
+    const originalUrl = window.location.href;
+    const view = render(
+      <RouterContextProvider router={router}>
+        <FumadocsOpenApiContent
+          locale="zh-CN"
+          pageProps={makeSectionHeadingPageProps()}
+        />
+      </RouterContextProvider>,
+    );
+    try {
+      // Router links use pushState, which does not dispatch a hashchange.
+      await act(async () => {
+        window.history.pushState(null, '', '#provider.enabled');
+        router.emit({
+          type: 'onRendered',
+          fromLocation: router.latestLocation,
+          toLocation: router.latestLocation,
+          hrefChanged: true,
+          pathChanged: false,
+          hashChanged: true,
+        });
+      });
+      await waitFor(() => {
+        expect(navigate).toHaveBeenCalledWith({
+          href: expect.stringContaining('s-highlight=enabled'),
+          replace: true,
+          resetScroll: false,
+          hashScrollIntoView: false,
+        });
+        expect(
+          view.container.querySelector('[data-openapi-schema-highlighted] code')
+            ?.textContent,
+        ).toBe('enabled');
+      });
+    } finally {
+      view.unmount();
+      window.history.replaceState(null, '', originalUrl);
+      const listeners = registrations.mock.calls.filter(
+        ([event]) => event === 'hashchange',
+      );
+      for (const [, listener] of listeners)
+        expect(removals).toHaveBeenCalledWith('hashchange', listener);
+      registrations.mockRestore();
+      removals.mockRestore();
+    }
   });
 
   it('renders the legacy nested-schema fragment beside its matching field', async () => {

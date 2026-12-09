@@ -4,18 +4,32 @@ import {
   tokenizeSearchText,
 } from './search-normalization';
 
-// These names describe use cases. Search the product overview alongside the
-// original phrase so that users can still find task guides and troubleshooting.
-const overviewAliases = new Map([
-  ['interactive live streaming', 'RTC overview'],
-  ['broadcast streaming', 'RTC overview'],
-  ['start cloud recording', 'Cloud Recording overview'],
-  ['cloud recording start', 'Cloud Recording overview'],
-  ['transcribe audio', 'Speech-to-Text overview'],
-]);
+// Use the same identity for published navigation labels, route slugs and queries.
+export function normalizeOverviewName(value: string) {
+  return (normalizeSearchText(value).match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
+}
 
-export function getRelatedOverview(intent: SearchIntentResult) {
-  return overviewAliases.get(intent.normalizedQuery);
+// Only release headings consisting of a version (optionally with a release date)
+// define a destination. A version mentioned inside prose is not a release heading.
+export function publishedReleaseVersion(heading: string) {
+  const version =
+    /^(?:version\s+|v)?(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)(?:\s*[([]\d{4}-\d{2}-\d{2}[)\]])?$/iu.exec(
+      heading.trim(),
+    );
+  return version ? `v${version[1].toLowerCase()}` : undefined;
+}
+
+export function englishNumericQuery(query: string) {
+  const value = query.trim().toLowerCase();
+  const version = publishedReleaseVersion(value);
+  if (version) return { version };
+  const code = /^(error codes?\s+)?(-?\d+)$/.exec(value);
+  return code
+    ? {
+        signedCode: code[2],
+        explicitCode: Boolean(code[1]) || code[2].startsWith('-'),
+      }
+    : undefined;
 }
 
 const stopWords = new Set(['a', 'an', 'and', 'the', 'with', 'to', 'of']);
@@ -37,11 +51,29 @@ export function rankEnglishDocs<T extends Doc>(
   docs: T[],
   intent: SearchIntentResult,
 ) {
-  if (!['product', 'task', 'support'].includes(intent.intent)) return docs;
+  const numeric = englishNumericQuery(intent.originalQuery);
+  if (!numeric && !['product', 'task', 'support'].includes(intent.intent))
+    return docs;
   const query = terms(intent.normalizedQuery);
-  const code = /\berror codes?\s+(\d+)\b/u.exec(intent.normalizedQuery)?.[1];
+  // Plain numbers also denote sample rates, dimensions and ports. Only an
+  // explicit error query can boost error prose; indexed exact codes are resolved
+  // separately from the publication's table metadata.
+  const code = /\berror codes?\s+(-?\d+)\b/u.exec(intent.normalizedQuery)?.[1];
   function score(doc: Doc) {
     const title = terms(doc.title);
+    if (numeric?.version) return 0;
+    if (numeric?.signedCode && !numeric.explicitCode) {
+      // A prefix inside a larger number (or an internal version component)
+      // is weaker evidence than the entire value, including values with units.
+      const visible = [doc.title, doc.section, doc.snippet]
+        .join(' ')
+        .replace(/<\/?mark>/gi, '');
+      return Number(
+        visible
+          .match(/(?<![\d.])-?\d+(?![\d.])/gu)
+          ?.includes(numeric.signedCode) === true,
+      );
+    }
     if (intent.intent === 'product') {
       return Number(
         title.filter((word) => word !== 'overview').join(' ') ===
@@ -50,6 +82,8 @@ export function rankEnglishDocs<T extends Doc>(
     }
     if (code) {
       const codeTable = title.includes('error') && title.includes('code');
+      if (doc.recordKind === 'faq' && terms(doc.section ?? '').includes(code))
+        return 5;
       return (
         Number(codeTable) +
         Number(terms(doc.section ?? '').includes(code)) +

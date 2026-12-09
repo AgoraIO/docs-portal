@@ -161,14 +161,16 @@ export function SearchResultList({
                                 track(
                                   event,
                                   section.url,
-                                  group.sections.indexOf(section) + 1,
+                                  group.sections.indexOf(section) + 1 ||
+                                    sectionRank,
                                 )
                               }
                               onAuxClick={(event) =>
                                 track(
                                   event,
                                   section.url,
-                                  group.sections.indexOf(section) + 1,
+                                  group.sections.indexOf(section) + 1 ||
+                                    sectionRank,
                                 )
                               }
                             >

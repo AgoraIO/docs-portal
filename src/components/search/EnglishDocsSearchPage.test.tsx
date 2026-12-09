@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { RECENTLY_VIEWED_STORAGE_KEY } from '@/lib/recently-viewed';
+import { parseEnglishSearch } from '@/lib/search/search-url-state';
 import { EnglishDocsSearchPage } from './EnglishDocsSearchPage';
+import { parseEnglishSearchPlatform } from './EnglishSearchFilters';
 
 const initial = {
   filters: {
@@ -30,6 +32,33 @@ it('submits a search, restores the input on history navigation, and clears the U
   expect(screen.getByRole('status')).toHaveTextContent('No results for “110”');
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
   expect(initial.onSubmit).toHaveBeenLastCalledWith('');
+});
+
+it('selects the C++ SDK platform and restores it from a search URL', async () => {
+  const onPlatformChange = vi.fn();
+  const { rerender } = render(
+    <EnglishDocsSearchPage
+      {...initial}
+      filters={{ ...initial.filters, onPlatformChange }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('combobox', { name: 'All platforms' }));
+  fireEvent.click(await screen.findByText('C++'));
+  expect(onPlatformChange).toHaveBeenCalledWith('cpp');
+  const search = parseEnglishSearch('?q=joinChannel&platform=cpp');
+  const platform =
+    parseEnglishSearchPlatform(
+      'platform' in search ? search.platform : undefined,
+    ) ?? null;
+  rerender(
+    <EnglishDocsSearchPage
+      {...initial}
+      filters={{ ...initial.filters, platform, onPlatformChange }}
+    />,
+  );
+  expect(
+    screen.getByRole('combobox', { name: /All platforms/ }),
+  ).toHaveTextContent('C++');
 });
 
 it('links a highlighted SDK result to the selected platform and preserves its anchor', () => {

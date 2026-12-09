@@ -1,9 +1,11 @@
+import type { CnSourceBody } from './cn-static-route-body';
 import { toCnPublicSearchUrl } from './search/cn-search-urls.mjs';
 import { getAppBranding } from './shared';
-import { DOCS_REGION } from './site-region';
+import { DOCS_REGION, isPublishedDocsPath } from './site-region';
 import { getSitemapBaseUrl } from './sitemap';
 
 export type StaticSeoPage = {
+  cnSourceBody?: CnSourceBody;
   canonicalPath?: string;
   description?: string;
   markdownPath?: string;
@@ -42,6 +44,7 @@ export type StaticSeoRouteData = {
 
 export type StaticSeoManifestPage = StaticSeoMetadata & {
   allowEmptyBody?: boolean;
+  cnSourceBody?: CnSourceBody;
   url: string;
 };
 
@@ -87,6 +90,9 @@ export function createStaticSeoManifest({
     .filter((page) => isDocsPageUrl(page.url))
     .map((page) => ({
       ...createStaticSeoMetadata(page, baseUrl),
+      ...(isPublishedDocsPath(page.url, 'cn') && page.cnSourceBody
+        ? { cnSourceBody: page.cnSourceBody }
+        : {}),
       ...(page.migrationWarnings?.some(
         (warning) => warning.code === 'empty-source-body',
       )

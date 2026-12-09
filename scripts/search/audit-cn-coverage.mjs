@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { load } from 'cheerio';
-import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+import { CN_REST_SEARCH_PLATFORMS, findCnRestReferencePages, findLinkedSdkPages, readCnRestReferenceScope } from './linked-sdk-pages.mjs';
 import { getCnSearchRoutePlatform } from '../../src/lib/search/cn-route-platform.mjs';
 import { applyCnSearchGuidePlatforms, getCnSearchGuidePlatforms } from '../../src/lib/search/cn-guide-platforms.mjs';
 import { isPublicCnSearchUrl, toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
@@ -16,6 +16,8 @@ const { values, positionals } = parseArgs({
     records: { type: 'string' },
     html: { type: 'string', default: 'dist/client' },
     out: { type: 'string', default: 'dist/search/cn-coverage-audit.json' },
+    // Maintained meta.json source of the same build. Tests point it at fixtures.
+    content: { type: 'string' },
   },
 });
 if (positionals.length > 1 || (values.records && positionals.length)) {
@@ -52,6 +54,10 @@ const nonTextPages = new Set(navigation.filter(({ content }) =>
 ).map(({ url }) => toCnPublicSearchUrl(url)));
 const sitemap = load(await readFile(path.join(htmlRoot, 'sitemap.xml'), 'utf8'), { xmlMode: true });
 const published = new Set(sitemap('loc').map((_, e) => toCnPublicSearchUrl(new URL(sitemap(e).text()).pathname)).get());
+// Handwritten REST references published by their maintained REST platform, outside the guide tree.
+const restReferencePages = findCnRestReferencePages(routes.filter(route => published.has(route.url)),
+  readCnRestReferenceScope(values.content && path.resolve(values.content)));
+for (const url of restReferencePages) navigationUrls.add(url);
 const linkedSdkPages = await findLinkedSdkPages(htmlRoot,
   routes.filter(route => published.has(route.url)).map(route => ({...route, url: route.buildUrl})),
   navigationUrls);
@@ -90,8 +96,10 @@ const findings = {
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
   wrongPanelAnchors: [], duplicateIdsAcrossPanels: [], routeVersionMismatch: [],
   excludedProductRecords: [], nonSearchableRecords: [], missingSdkMembers: [],
+  restPlatformMismatch: [], missingRestFields: [],
 };
 let fragments = 0;
+let restFieldAnchors = 0;
 let tocAnchors = 0;
 let checkedPages = 0;
 for (const [url, rows] of pages) {
@@ -142,6 +150,25 @@ for (const [url, rows] of pages) {
     })), $)) expectedPlatforms.set(expected.url, expected.platform ?? []);
   }
   const indexed = new Set();
+  if (rows.some(record => record.docType === 'openapi')) {
+    const fields = rows.flatMap(record => record.openApiFields ?? []);
+    const paths = new Set(fields.map(field => field.path));
+    const panel = '[data-openapi-operation-panel="documentation"]';
+    for (const { anchor } of fields) {
+      restFieldAnchors++;
+      const targets = ids.get(anchor) ?? [];
+      if (targets.length !== 1 || !$(targets[0]).closest(panel).length)
+        findings.invalidIndexedAnchors.push(`${url}#${anchor}`);
+    }
+    // An independently rendered, unambiguous field permalink must survive export.
+    for (const node of $(panel).find('[data-openapi-schema-path]').toArray()) {
+      const field = $(node).attr('data-openapi-schema-path');
+      const targets = ids.get(field) ?? [];
+      if (targets.length !== 1 || $(node).closest('[role="tabpanel"][hidden],[data-state="inactive"]').length) continue;
+      if ($(targets[0]).closest('[data-openapi-schema-path]')[0] === node && !paths.has(field))
+        findings.missingRestFields.push({ url, field });
+    }
+  }
   for (const record of rows) {
     // Retained SDK history may have valid routes/HTML while the same build's
     // publication policy deliberately omits it from the searchable snapshot.
@@ -161,6 +188,9 @@ for (const [url, rows] of pages) {
       }
     }
     if (route.version && record.version !== route.version) findings.routeVersionMismatch.push(record.url);
+    // The REST filter finds these records only through a REST platform facet.
+    if (restReferencePages.has(url) && !record.platform?.some(platform => CN_REST_SEARCH_PLATFORMS.includes(platform)))
+      findings.restPlatformMismatch.push({ url: record.url, actual: record.platform ?? null });
     const fragment = record.url.includes('#') ? decodeURIComponent(record.url.split('#')[1]) : undefined;
     if (!fragment) continue;
     fragments++;
@@ -222,7 +252,8 @@ const report = {
     cnRoutes: routes.length, publishedCnRoutes: routes.filter(r => published.has(r.url)).length,
     canonicalScopes: new Set([...pages.keys()].map(u => routesByUrl.get(u)?.canonicalPath).filter(Boolean)).size,
     platformVariantPages: routes.filter(r => r.platform && pages.has(r.url)).length,
-    checkedPages, fragments, tocAnchors, linkedSdkPages: linkedSdkPages.size,
+    checkedPages, fragments, restFieldAnchors, tocAnchors, linkedSdkPages: linkedSdkPages.size,
+    restReferencePages: restReferencePages.size,
     missingPlatformRecords: records.filter(r => !r.platform?.length).length,
     missingVersionRecords: records.filter(r => !r.version).length,
     exclusions: Object.fromEntries(Object.entries(exclusions).map(([k, v]) => [k, v.length])),
@@ -248,4 +279,5 @@ if (report.counts.uniqueIds !== records.length || [
   'missingHtml', 'unknownRoutes', 'invalidIndexedAnchors', 'genuineMissingToc',
   'platformMetadataMismatch', 'wrongPanelAnchors', 'routeVersionMismatch',
   'excludedProductRecords', 'nonSearchableRecords', 'missingSdkMembers',
+  'restPlatformMismatch', 'missingRestFields',
 ].some(key => findings[key].length) || navigationWithoutRoutes.length || report.coverageExceptions.unexpectedEligibleWithoutRecords.length) process.exitCode = 1;

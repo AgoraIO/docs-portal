@@ -18,6 +18,7 @@ const platforms = [
   'macos',
   'electron',
   'unity',
+  'cpp',
 ] as const satisfies readonly PlatformKey[];
 const platformGroups = [
   {
