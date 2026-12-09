@@ -4,10 +4,7 @@ import englishMcpQuestions from './fixtures/english-mcp-questions.json' with {
 
 export { englishMcpQuestions };
 
-import {
-  isEnglishMcpRequirement,
-  scoreEnglishMcpQuery,
-} from './english-mcp-replay-result.mjs';
+import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
 
 export const englishMcpAttributes = [
   'title',
@@ -42,8 +39,7 @@ export async function verifyEnglishMcpIndex(client, indexName) {
   );
   const checks = [
     ...englishMcpQuestions.filter(
-      (row) =>
-        isEnglishMcpRequirement(row) || row.baselinePass || row.baselineRawTop,
+      (row) => row.blocker || row.baselinePass || row.baselineRawTop,
     ),
     ...(await loadEnglishOpenApiContractCases(true)),
   ];

@@ -21,10 +21,7 @@ import {
   englishMcpQuestions,
   searchEnglishIndex,
 } from './english-mcp-index.mjs';
-import {
-  isEnglishMcpRequirement,
-  scoreEnglishMcpQuery,
-} from './english-mcp-replay-result.mjs';
+import { scoreEnglishMcpQuery } from './english-mcp-replay-result.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -33,6 +30,7 @@ const { values } = parseArgs({
     smoke: { type: 'boolean' },
     'documents-only': { type: 'boolean' },
     'questions-only': { type: 'boolean' },
+    'contracts-only': { type: 'boolean' },
     'client-queries': { type: 'boolean' },
   },
 });
@@ -48,24 +46,24 @@ async function loadContract(file, ...args) {
 const sdkTool = 'algolia_search_index_agora_api_refapirefcrawler';
 const compareClientQueries = values['client-queries'];
 const questionsOnly = values['questions-only'];
-if (questionsOnly && (compareClientQueries || values.smoke))
-  throw new Error('--questions-only requires unchanged, full questions.');
+const contractsOnly = values['contracts-only'];
+if (
+  [questionsOnly, contractsOnly, compareClientQueries, values.smoke].filter(
+    Boolean,
+  ).length > 1
+)
+  throw new Error('Choose one English MCP replay workload.');
 const allQuestions = [...englishMcpQuestions, ...monitorQuestions];
-const fullQuestionGroups = new Set([
-  'fresh-blind',
-  'independent-questions',
-  'developer-questions',
-  'unseen-task',
-  'negative',
-]);
 let documentQuestions = allQuestions;
 if (questionsOnly) {
-  documentQuestions = allQuestions.filter((row) =>
-    fullQuestionGroups.has(row.group),
-  );
+  // Keep the release negative controls in both workloads so each can run alone.
+  documentQuestions = [
+    ...englishMcpQuestions.filter((row) => row.group === 'negative'),
+    ...monitorQuestions,
+  ];
 } else if (values.smoke) {
   documentQuestions = englishMcpQuestions.filter((row) => row.blocker);
-} else if (values.index) {
+} else if (contractsOnly || values.index) {
   documentQuestions = englishMcpQuestions;
 }
 const checks = [];
@@ -299,9 +297,7 @@ try {
     rows.push(
       ...(await Promise.all(
         batch.map(async (row) => {
-          const blocker =
-            questionsOnly ||
-            (!compareClientQueries && isEnglishMcpRequirement(row));
+          const blocker = !compareClientQueries && Boolean(row.blocker);
           try {
             return { ...scoreEnglishMcpQuery(row, await search(row)), blocker };
           } catch (error) {

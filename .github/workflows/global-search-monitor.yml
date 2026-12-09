@@ -21,6 +21,7 @@ jobs:
       sha: ${{ steps.release.outputs.sha }}
       replay: ${{ steps.capabilities.outputs.replay }}
       mcp: ${{ steps.capabilities.outputs.mcp }}
+      separate_questions: ${{ steps.capabilities.outputs.separate_questions }}
       audit: ${{ steps.capabilities.outputs.audit }}
       browser: ${{ steps.capabilities.outputs.browser }}
       catalog: ${{ steps.capabilities.outputs.catalog }}
@@ -68,6 +69,7 @@ jobs:
           fi
           echo 'replay=true' >> "$GITHUB_OUTPUT"
           if [[ -f scripts/search/replay-english-mcp.mjs ]]; then echo 'mcp=true' >> "$GITHUB_OUTPUT"; fi
+          if [[ -f scripts/search/replay-english-mcp.mjs ]] && grep -q -- "'contracts-only'" scripts/search/replay-english-mcp.mjs; then echo 'separate_questions=true' >> "$GITHUB_OUTPUT"; fi
           echo 'browser=true' >> "$GITHUB_OUTPUT"
           # Older releases supported replay/browser checks before the publication audit shipped.
           if [[ -f scripts/search/check-english-index.ts ]]; then echo 'audit=true' >> "$GITHUB_OUTPUT"; fi
@@ -135,7 +137,34 @@ jobs:
         with:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: node scripts/search/replay-english-mcp.mjs --out=english-mcp-replay.json
+      - name: Monitor original questions on the English document tool
+        if: needs.publication.outputs.separate_questions == 'true'
+        run: node scripts/search/replay-english-mcp.mjs --questions-only --out=english-mcp-questions.json
+      - name: Summarize original-question monitoring
+        if: ${{ !cancelled() && hashFiles('english-mcp-questions.json') != '' }}
+        run: |
+          jq -r '
+            "## English MCP original questions",
+            "Recorded \(.rows | length) of \(.expected) checks. Stage: \(.stage).",
+            "Request errors: \((.requestErrors // []) | length). Baseline regressions: \((.regressions // []) | length). Unmet requirements: \((.unresolvedBlockers // []) | length).",
+            (if .error then "Error: \(.error.message)" else empty end),
+            ((.groups // {}) | to_entries[] | "- \(.key): \(.value.pass) passed, \(.value.miss) missed, \(.value.error) request errors")
+          ' english-mcp-questions.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && needs.publication.outputs.separate_questions == 'true' }}
+        with:
+          name: english-mcp-questions
+          path: english-mcp-questions.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Check hosted English search requirements
+        if: ${{ !cancelled() }}
+        env:
+          SEPARATE_QUESTIONS: ${{ needs.publication.outputs.separate_questions }}
+        run: |
+          args=()
+          if [[ "$SEPARATE_QUESTIONS" == true ]]; then args+=(--contracts-only); fi
+          node scripts/search/replay-english-mcp.mjs "${args[@]}" --out=english-mcp-replay.json
       - name: Summarize hosted search quality
         if: ${{ !cancelled() && hashFiles('english-mcp-replay.json') != '' }}
         run: |

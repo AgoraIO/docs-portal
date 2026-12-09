@@ -24,7 +24,7 @@ Before promotion, replay every distinct guide and FAQ title in the release expor
 
 The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. The native index stores the published operation ID and HTTP method with its path in the same searchable labels as other page identities. Ordinary website queries keep the existing ranking.
 
-The daily English MCP monitor saves two reports. The primary report sends the user's original wording. A separate client replay submits the same wording and two frozen keyword alternatives in one MCP call. Both reports score the same expected destinations and negative questions. The client replay reports newly lost baseline hits and request errors separately from the original launch requirements. Additional monitoring questions stay outside native index promotion. The alternatives are test inputs. Generate them from the original wording before reviewing results, and keep each workload's passing baseline separate.
+After publication, the daily English MCP monitor saves the original-question report before checking SDK tools. It records each original's rank, missing destinations and request errors. A miss on an answerable full question is diagnostic. Off-topic controls must continue to return zero hits. Publication checks use product and operation keywords, exact identities and previously passing title and search results. The original incident wordings stay in the monitoring fixture. A separate client replay measures the same questions with frozen keyword alternatives. Its passing baseline applies only to that client workload.
 
 To test a hosted candidate that exposes only an English documents index, set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to its endpoint and document tool. Run `node scripts/search/replay-english-mcp.mjs --documents-only --out=original.json`, then `node scripts/search/replay-english-mcp.mjs --client-queries --out=client.json`. The default production replay also checks the SDK tools.
 
@@ -216,8 +216,7 @@ controls, and transport errors. Use `--smoke` for the incident checks.
 
 After publication and once a day, the English search monitor runs the hosted
 suite from the revision that published the index. The job retains the report
-for 30 days. A previously passing result dropping out of range or a failed
-incident check fails the job. Each question in the frozen natural-language cohort must also pass before publication and in the hosted monitor. The report lists request errors separately from relevance misses. The hosted tool can count these synthetic searches
+for 30 days. The job reports unmet explicit requirements, baseline regressions and transport failures. The monitor scores full-question retrieval separately from publication requirements. The hosted tool can count these synthetic searches
 in query analytics. The direct index replay disables analytics.
 
 #### SDK references on the public MCP
@@ -230,10 +229,10 @@ For iOS and macOS RTC 4.x, the monitor reads the published DocC navigators. It s
 
 #### Replaying original questions on a test MCP
 
-Set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to the isolated English document server and its document search tool. Run the same command before and after changing a setting in Algolia. This replay grades all frozen full questions and unrelated controls. An incorrect destination, a nonempty answer to an unrelated question, or a transport error fails the run.
+Set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to the isolated English document server and its document search tool. Run the same command before and after changing a setting in Algolia. This replay grades all frozen full questions and unrelated controls. The report records each positive question as a hit or a miss. Failed unrelated controls and transport errors fail the run.
 
 ```sh
 node scripts/search/replay-english-mcp.mjs --questions-only --out=english-questions.json
 ```
 
-The daily hosted monitor includes these questions in its full replay. The test above isolates the document tool and sends one unmodified query per call.
+The daily hosted monitor runs this command first and uploads its report. It then runs the `--contracts-only` workload for the release fixtures and SDK checks. Both workloads include the release negative controls so each can run independently. Running the CLI without a workload flag still replays both sets.

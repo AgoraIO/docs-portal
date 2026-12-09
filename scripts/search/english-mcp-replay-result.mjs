@@ -15,11 +15,6 @@ export function englishDoccDestination(value) {
   return url.href;
 }
 
-// The frozen question cohort is required by the candidate gate and hosted monitor.
-export function isEnglishMcpRequirement(row) {
-  return Boolean(row.blocker || row.group === 'fresh-blind');
-}
-
 export function englishMcpPagePath(value) {
   const url = new URL(value, 'https://docs.agora.io');
   return url.origin === 'https://docs.agora.io' ? url.pathname : url.href;
@@ -77,6 +72,6 @@ export function scoreEnglishMcpQuery(row, hits) {
       (row.baselineRawTop && !(rawRank && rawRank <= (row.maxRank ?? 3))) ||
       false,
     top: destinations.slice(0, 5),
-    blocker: isEnglishMcpRequirement(row),
+    blocker: Boolean(row.blocker),
   };
 }

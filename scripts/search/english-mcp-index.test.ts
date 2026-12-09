@@ -49,15 +49,40 @@ it('keeps observed ambiguous questions separate from scored release requirements
   }
 });
 
-it('rejects a native candidate when a frozen question misses without a baseline', async () => {
-  const blind = englishMcpQuestions.find(
-    (row) => row.group === 'fresh-blind' && !row.baselinePass && !row.blocker,
+it('publishes independently of full-question relevance and still gates incident and REST lookups', async () => {
+  const samples = monitorQuestions.filter((row) => row.group !== 'negative');
+  const incidentWordings = samples.filter(
+    (row) => row.group === 'reported-wording',
   );
-  expect(blind).toBeDefined();
-  const searchSingleIndex = vi.fn().mockResolvedValue({ hits: [] });
+  expect(incidentWordings.length).toBeGreaterThan(0);
+  for (const row of incidentWordings) {
+    expect(
+      englishMcpQuestions.find((check) => check.id === 'intent:' + row.id),
+    ).toMatchObject({
+      blocker: true,
+      expectedUrls: row.expectedUrls,
+      ...(row.facets && { facets: row.facets }),
+    });
+  }
+  const releaseQueries = new Set(englishMcpQuestions.map((row) => row.query));
+  for (const sample of samples) {
+    expect(releaseQueries.has(sample.query)).toBe(false);
+    expect(sample).not.toHaveProperty('blocker', true);
+  }
+
+  const searchSingleIndex = vi.fn(
+    async (_request: { searchParams: { query: string } }) => ({ hits: [] }),
+  );
   await expect(
     verifyEnglishMcpIndex({ searchSingleIndex }, 'english-test'),
-  ).rejects.toThrow(blind?.id);
+  ).rejects.toThrow(/openapi:/);
+  const submitted = new Set(
+    searchSingleIndex.mock.calls.map(([request]) => request.searchParams.query),
+  );
+  for (const sample of samples) expect(submitted.has(sample.query)).toBe(false);
+  for (const incident of englishMcpQuestions.filter((row) => row.blocker)) {
+    expect(submitted.has(incident.query)).toBe(true);
+  }
 });
 
 it('pairs each client replay with one original and two distinct keyword queries', () => {

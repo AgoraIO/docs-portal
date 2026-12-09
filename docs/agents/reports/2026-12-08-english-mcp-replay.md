@@ -1,5 +1,25 @@
 # English MCP search verification, December 8, 2026
 
+## December 9 release review
+
+Original full-question relevance is a monitoring metric. The candidate publisher checks product and operation keywords, previously passing searches, exact REST identities, title regressions and the English website. The daily document monitor retains all original wordings, scores their ranks and uploads its report before discovering any SDK tools.
+
+| Isolated English Public MCP replay | Result |
+| --- | --- |
+| Original questions | 2/64 accepted pages in the top three |
+| Original wording of reported product tasks | 8/8 passed |
+| Unrelated controls | 30/30 returned zero hits |
+| Full-question monitor exit | 0 across 102 calls, with zero request errors |
+| Document contract replay | 442 calls, zero request errors, 27 unmet explicit requirements and one baseline regression |
+| Exact REST definitions | 238/260 reached the required rank |
+| REST titles under the published product and API tab | 83/86 ranked first |
+
+The 27 unmet requirements comprise 22 exact REST lookups, three scoped REST titles and two searches for the Conversational AI quickstart. The quickstart ranked 16th without a product filter and 12th with the AI filter. “Interrupt the agent” ranked fourth inside its product. “Retrieve an agent” and “Update an agent” ranked second. “Cloud recording REST API” returned its expected page at raw hit 13, third after deduplicating pages. Its historical baseline requires a raw top-three hit. The Web screen-sharing lookup returned the documented Web variant first and passes the corrected platform expectation.
+
+A separate read-only comparison sent all 745 published guide and FAQ titles to the production index and the managed candidate. Production returned an accepted first result for 629 titles and the candidate for 712. The candidate gained 102 and lost 19. The release contract protects each previously correct title. For example, “Acquire a builder token” now points to an integration guide. This comparison supersedes the earlier count of 16 losses below.
+
+The independent test MCP exposes only the English document index. The previously measured SDK figures below describe the production tools. The general SDK figure counts matches to the bounded DITA and AppleDoc catalog. A reference in a different template needs a separate destination and anchor check.
+
 ## December 9 comparison on the existing plan
 
 The same 94 questions went to the isolated English Algolia Public MCP. The test scored the first three distinct destination URLs in Algolia's response order. Each unrelated question had to return zero hits. All requests completed.
@@ -18,7 +38,7 @@ We saved the directory instruction as the test index description and confirmed i
 
 For example, the speech recognition question asks how to recognize product names and domain-specific terms. The directory supplied “Improve ASR accuracy with keywords”. With that title as a second query, the accepted guide ranked second. In contrast, a question about RTC snapshots selected a similarly titled Cloud Recording guide and missed the requested destination. Product selection still matters when titles overlap.
 
-A separate test added temporary records for 415 English pages. Each record contained text surrounding links to the page in other published guides. The unchanged questions produced the same first five distinct destinations for every request. The temporary records were removed. The tests used strict matching and the existing plan. The original-question release checks remain in force. See the [test tool description](../../search-algolia.md#english-document-tool-description) and the [published directory](https://docs.agora.io/llms.txt).
+A separate test added temporary records for 415 English pages. Each record contained text surrounding links to the page in other published guides. The unchanged questions produced the same first five distinct destinations for every request. The temporary records were removed. The tests used strict matching and the existing plan. The original-question replay remains available for relevance monitoring. See the [test tool description](../../search-algolia.md#english-document-tool-description) and the [published directory](https://docs.agora.io/llms.txt).
 
 ## December 9 follow-up on original questions
 

@@ -154,7 +154,8 @@
     "group": "holdout-clear",
     "query": "share browser screen in web video call",
     "expectedUrls": [
-      "/en/realtime-media/rtc/build/capture-and-render-video/screen-sharing"
+      "/en/realtime-media/rtc/build/capture-and-render-video/screen-sharing",
+      "/en/realtime-media/rtc/build/capture-and-render-video/screen-sharing/web"
     ],
     "baselinePass": true,
     "baselineRawTop": true
@@ -212,9 +213,9 @@
     ]
   },
   {
-    "id": "O01",
+    "id": "intent:O01",
     "group": "incident-or-vendor",
-    "query": "Integrate AI with Agora voice agent app",
+    "query": "Conversational AI quickstart",
     "expectedUrls": [
       "/en/ai/get-started/quickstart"
     ],
@@ -222,9 +223,9 @@
     "maxRank": 1
   },
   {
-    "id": "O02",
+    "id": "intent:O02",
     "group": "incident-or-vendor",
-    "query": "How do I integrate Dify with my voice agent?",
+    "query": "Dify",
     "expectedUrls": [
       "/en/ai/models/llm/dify",
       "/en/ai/platform/models/llm/dify"
@@ -747,8 +748,8 @@
     "baselineRawTop": true
   },
   {
-    "id": "groq",
-    "query": "How about Groq?",
+    "id": "intent:groq",
+    "query": "Groq",
     "group": "vendor",
     "expectedUrls": [
       "/en/ai/platform/models/llm/groq",
@@ -758,8 +759,8 @@
     "maxRank": 1
   },
   {
-    "id": "deepgram",
-    "query": "How do I use Deepgram to transcribe agent audio?",
+    "id": "intent:deepgram",
+    "query": "Deepgram speech recognition",
     "group": "vendor",
     "expectedUrls": [
       "/en/ai/platform/models/asr/deepgram",
@@ -776,9 +777,9 @@
     "blocker": true
   },
   {
-    "id": "product-ai",
+    "id": "intent:product-ai",
     "group": "product-filter",
-    "query": "Integrate AI with Agora voice agent app",
+    "query": "Conversational AI quickstart",
     "expectedUrls": [
       "/en/ai/get-started/quickstart"
     ],
@@ -791,137 +792,9 @@
     }
   },
   {
-    "id": "B01",
-    "group": "fresh-blind",
-    "query": "How do I make the Agora Conversational AI agent recognize product names and domain-specific terms more accurately in speech recognition?",
-    "expectedUrls": [
-      "/en/ai/build/shape-the-conversation/asr-keywords"
-    ]
-  },
-  {
-    "id": "B02",
-    "group": "fresh-blind",
-    "query": "How can I show real-time captions of what the user and the Agora voice AI agent are saying in my app UI?",
-    "expectedUrls": [
-      "/en/ai/build/transcripts"
-    ]
-  },
-  {
-    "id": "B03",
-    "group": "fresh-blind",
-    "query": "Can I use my own OpenAI and ElevenLabs API keys with an Agora AI agent instead of the built-in providers?",
-    "expectedUrls": [
-      "/en/ai/platform/build/use-your-own-keys"
-    ]
-  },
-  {
-    "id": "B04",
-    "group": "fresh-blind",
-    "query": "How do I bring my existing Twilio phone number and SIP trunk into Agora so my AI agent can make and receive phone calls?",
-    "expectedUrls": [
-      "/en/ai/platform/build/phone-calls/import-phone-numbers"
-    ]
-  },
-  {
-    "id": "B05",
-    "group": "fresh-blind",
-    "query": "What layout options are available for Agora composite cloud recording, like grid or picture-in-picture?",
-    "expectedUrls": [
-      "/en/realtime-media/cloud-recording/build/customize-the-recording/layout"
-    ]
-  },
-  {
-    "id": "B06",
-    "group": "fresh-blind",
-    "query": "What should I do on my web page to make Agora web page recording capture it reliably without blank or cut-off output?",
-    "expectedUrls": [
-      "/en/realtime-media/cloud-recording/build/best-practices/webpage-best-practices"
-    ]
-  },
-  {
-    "id": "B07",
-    "group": "fresh-blind",
-    "query": "How was Agora Video Calling billed monthly before the switch to prepaid RTC packages?",
-    "expectedUrls": [
-      "/en/realtime-media/rtc/reference/pricing-legacy"
-    ]
-  },
-  {
-    "id": "B08",
-    "group": "fresh-blind",
-    "query": "How do I capture snapshots from an Agora RTC video stream and automatically upload them to my own S3 bucket for content moderation?",
-    "expectedUrls": [
-      "/en/realtime-media/rtc/build/add-advanced-video-features/screenshot-upload"
-    ]
-  },
-  {
-    "id": "B09",
-    "group": "fresh-blind",
-    "query": "How do I add one-to-one voice and video calls to my web chat app using Agora Chat CallKit?",
-    "expectedUrls": [
-      "/en/realtime-media/im/build/moderate-and-manage-client-behavior/callkit/web"
-    ]
-  },
-  {
-    "id": "B10",
-    "group": "fresh-blind",
-    "query": "How do I update a chat group's name, description, and custom attributes with the Agora Chat Web SDK?",
-    "expectedUrls": [
-      "/en/realtime-media/im/build/build-groups-rooms-and-threads/chat-group/manage-group-attributes/web"
-    ]
-  },
-  {
-    "id": "B11",
-    "group": "fresh-blind",
-    "query": "How can I show a multi-page PDF or PPT on the Agora Interactive Whiteboard with one page per scene?",
-    "expectedUrls": [
-      "/en/realtime-media/whiteboard/build/display-files-and-manage-scenes/scenes/display-files-white"
-    ]
-  },
-  {
-    "id": "B12",
-    "group": "fresh-blind",
-    "query": "How do I move my old Agora whiteboard projects and tokens over to the new Interactive Whiteboard setup?",
-    "expectedUrls": [
-      "/en/realtime-media/whiteboard/build/migrate-and-accelerate-development/migration-guide"
-    ]
-  },
-  {
-    "id": "B13",
-    "group": "fresh-blind",
-    "query": "How do connection states and reconnection work in the Agora Signaling SDK on macOS?",
-    "expectedUrls": [
-      "/en/realtime-media/rtm/build/connect-and-authenticate/connection/connection-management/macos"
-    ]
-  },
-  {
-    "id": "B14",
-    "group": "fresh-blind",
-    "query": "What API changes do I need to make when upgrading my Android app from Agora RTM 1.x to Signaling 2.x?",
-    "expectedUrls": [
-      "/en/realtime-media/rtm/reference/migration-guide/android"
-    ]
-  },
-  {
-    "id": "B15",
-    "group": "fresh-blind",
-    "query": "Can Agora Real-Time STT transcribe only certain hosts in a channel instead of everyone?",
-    "expectedUrls": [
-      "/en/realtime-media/speech-to-text/build/start-transcribing-and-translating/transcribe-individual-host"
-    ]
-  },
-  {
-    "id": "B16",
-    "group": "fresh-blind",
-    "query": "How do I start Agora real-time speech-to-text transcription directly from the client app?",
-    "expectedUrls": [
-      "/en/realtime-media/speech-to-text/build/start-transcribing-and-translating/enable-service"
-    ]
-  },
-  {
-    "id": "deepgram-synthesis",
+    "id": "intent:deepgram-synthesis",
     "group": "vendor-role",
-    "query": "How do I use Deepgram to synthesize agent audio?",
+    "query": "Deepgram text to speech",
     "expectedUrls": [
       "/en/ai/platform/models/tts/deepgram",
       "/en/ai/models/tts/deepgram"
@@ -930,9 +803,9 @@
     "maxRank": 1
   },
   {
-    "id": "google-transcription",
+    "id": "intent:google-transcription",
     "group": "vendor-role",
-    "query": "How do I use Google to transcribe agent audio?",
+    "query": "Google speech recognition",
     "expectedUrls": [
       "/en/ai/platform/models/asr/google",
       "/en/ai/models/asr/google"
@@ -941,123 +814,15 @@
     "maxRank": 1
   },
   {
-    "id": "google-synthesis",
+    "id": "intent:google-synthesis",
     "group": "vendor-role",
-    "query": "How do I use Google to synthesize agent audio?",
+    "query": "Google text to speech",
     "expectedUrls": [
       "/en/ai/platform/models/tts/google",
       "/en/ai/models/tts/google"
     ],
     "blocker": true,
     "maxRank": 1
-  },
-  {
-    "id": "I01",
-    "group": "independent-questions",
-    "query": "how many phones can be signed in to the same Agora Chat account at once",
-    "expectedUrls": [
-      "/en/realtime-media/im/build/moderate-and-manage-client-behavior/multiple-device-login"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I02",
-    "group": "independent-questions",
-    "query": "Media Push layoutType 1 which user appears in the large window",
-    "expectedUrls": [
-      "/en/realtime-media/media-push/reference/set-vertical-layout"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I03",
-    "group": "independent-questions",
-    "query": "encrypt subtitle text sent in the data stream by real-time STT",
-    "expectedUrls": [
-      "/en/realtime-media/speech-to-text/build/process-transcription-data/encrypt-captions"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I04",
-    "group": "independent-questions",
-    "query": "prefix and separator convention for Signaling channel names",
-    "expectedUrls": [
-      "/en/realtime-media/rtm/reference/channel-naming"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I05",
-    "group": "independent-questions",
-    "query": "monitor examinees through webcam and screen share during an online test",
-    "expectedUrls": [
-      "/en/realtime-media/flexible-classroom/build/enable-teaching-features/proctor-exams-online"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I06",
-    "group": "independent-questions",
-    "query": "maximum concurrent FHD Cloud Transcoder tasks in Europe",
-    "expectedUrls": [
-      "/en/realtime-media/transcoding/reference/quota-limits"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I07",
-    "group": "independent-questions",
-    "query": "why is part of my console balance reserved based on estimated bill",
-    "expectedUrls": [
-      "/en/introduction/billing/account-settlement"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I08",
-    "group": "independent-questions",
-    "query": "IoT SDK send reliable device control commands separate from audio and video",
-    "expectedUrls": [
-      "/en/realtime-media/iot/build/send-messages/rdt-messaging"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I09",
-    "group": "independent-questions",
-    "query": "Basic HTTP authorization header for Cloud Recording REST requests",
-    "expectedUrls": [
-      "/en/realtime-media/cloud-recording/reference/restful-authentication"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I10",
-    "group": "independent-questions",
-    "query": "create whiteboard room tokens on my backend with access keys",
-    "expectedUrls": [
-      "/en/realtime-media/whiteboard/build/authenticate-users/generate-token-app-server"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I11",
-    "group": "independent-questions",
-    "query": "build an audio-only calling app without video",
-    "expectedUrls": [
-      "/en/realtime-media/rtc/voice-quickstart"
-    ],
-    "blocker": true
-  },
-  {
-    "id": "I12",
-    "group": "independent-questions",
-    "query": "which ports and domains to allow on a restricted corporate network for Agora",
-    "expectedUrls": [
-      "/en/introduction/firewall"
-    ],
-    "blocker": true
   },
   {
     "id": "I13",

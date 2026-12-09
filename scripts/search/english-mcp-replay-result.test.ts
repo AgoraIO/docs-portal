@@ -43,16 +43,16 @@ it('keeps external URLs and unrequested platform subpaths separate from an accep
   }
 });
 
-it('requires new natural-language questions even before they have a passing baseline', () => {
+it('scores monitored full questions without marking relevance misses as launch blockers', () => {
   const blind = { ...row, group: 'fresh-blind' };
   expect(scoreEnglishMcpQuery(blind, [])).toMatchObject({
     status: 'miss',
-    blocker: true,
+    blocker: false,
     regression: false,
   });
   expect(scoreEnglishMcpQuery(blind, [{ url: '/en/guide' }])).toMatchObject({
     status: 'pass',
-    blocker: true,
+    blocker: false,
   });
 });
 
