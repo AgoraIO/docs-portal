@@ -92,7 +92,7 @@ describe('Shengwang redirect artifacts', () => {
     const retired = candidate.records.filter((record) =>
       isRetiredCnDocsPath(record.target),
     );
-    expect(retired).toHaveLength(1122);
+    expect(retired).toHaveLength(1134);
     for (const record of retired) {
       expect(bySource.get(record.legacyPath)).toMatchObject({
         target: '',
