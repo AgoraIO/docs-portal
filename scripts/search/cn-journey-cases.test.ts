@@ -289,3 +289,168 @@ it('requires every supported definition on page one and one of them first', () =
     matchesFirstPageDestinations(['/first#child', '/second'], targets),
   ).toBe(false);
 });
+
+describe('REST declaration journeys', () => {
+  const rest = (
+    url: string,
+    title: string,
+    product: string,
+    extra: Partial<JourneyRecord>,
+  ): JourneyRecord => ({
+    url: `/zh-CN/api-reference/api-ref/${url}`,
+    pageTitle: title,
+    sectionTitle: title,
+    headingPath: [title],
+    product,
+    platform: ['restful'],
+    docType: 'openapi',
+    ...extra,
+  });
+  const op = (operationId: string, method: string, path: string) => [
+    { operationId, method, path },
+  ];
+  const field = (path: string, anchor = path) => ({ path, anchor });
+  const join = '/api-reference/api-ref/conversational-ai/join';
+  const acquire = '/api-reference/api-ref/cloud-recording/acquire';
+  const start = '/api-reference/api-ref/cloud-recording/start';
+  const restRecords = [
+    rest('conversational-ai/join', '创建对话式智能体', 'conversational-ai', {
+      openApiOperations: op('start-agent', 'post', '/v2/projects/{appid}/join'),
+      openApiFields: [
+        field('properties.avatar'),
+        field('properties.avatar.enable'),
+        // Declared twice on one page: which anchor opens is ambiguous.
+        field('properties.token'),
+        field('properties.token', 'response.properties.token'),
+      ],
+    }),
+    rest('cloud-recording/acquire', '获取云端录制资源', 'cloud-recording', {
+      openApiOperations: op(
+        'acquire-cloud-recording-resource',
+        'post',
+        '/v1/apps/{appid}/cloud_recording/acquire',
+      ),
+      openApiFields: [
+        field('clientRequest.startParameter.recordingConfig.maxIdleTime'),
+        field('clientRequest.resourceExpiredHour'),
+      ],
+    }),
+    rest('cloud-recording/start', '开始云端录制', 'cloud-recording', {
+      openApiOperations: op('start-cloud-recording', 'post', '/v2/ncs/ip'),
+      openApiFields: [
+        field('clientRequest.recordingConfig.maxIdleTime'),
+        // Another spelling of a name that acquire declares.
+        field('clientRequest.resource_expired_hour'),
+      ],
+    }),
+    // The same request in other products.
+    rest('rtc/ncs-ip', '查询 IP', 'rtc', {
+      openApiOperations: op('get-ncs-ip', 'get', '/v2/ncs/ip'),
+    }),
+    rest('media-push/ncs-ip', '查询 IP', 'media-push', {
+      openApiOperations: op('get-ncs-ip', 'get', '/v2/ncs/ip'),
+      openApiFields: [field('converter.idleTimeout')],
+    }),
+    // An SDK member of the same product spells the field name.
+    record(
+      '/api-reference/media-push/java#idletimeout',
+      ['类', 'idleTimeout'],
+      { product: 'media-push', platform: ['java'] },
+    ),
+  ];
+  const derived = deriveCnJourneyCases(restRecords).filter(({ kind }) =>
+    kind.startsWith('rest-'),
+  );
+  const find = (q: string, product?: string) =>
+    derived.find(
+      ({ query }) => query.q === q && (!product || query.product === product),
+    );
+
+  it('opens the page entry for an operation and every owner of a shared request', () => {
+    expect(find('start-agent')).toEqual({
+      kind: 'rest-operation',
+      query: {
+        q: 'start-agent',
+        product: 'conversational-ai',
+        platform: 'restful',
+        type: 'api',
+      },
+      targets: [
+        { url: join, title: '创建对话式智能体', platform: ['restful'] },
+      ],
+    });
+    expect(find('POST /v2/projects/{appid}/join')?.query).toEqual({
+      q: 'POST /v2/projects/{appid}/join',
+      type: 'api',
+    });
+    expect(find('GET /v2/ncs/ip')?.targets.map(({ url }) => url)).toEqual([
+      '/api-reference/api-ref/rtc/ncs-ip',
+      '/api-reference/api-ref/media-push/ncs-ip',
+    ]);
+    // A shared operationId stays scoped to each product.
+    expect(find('get-ncs-ip', 'rtc')?.targets).toHaveLength(1);
+    expect(find('get-ncs-ip', 'media-push')?.targets).toHaveLength(1);
+  });
+
+  it('opens the declaring anchor for a field path or name', () => {
+    expect(find('properties.avatar.enable')?.targets[0].url).toBe(
+      `${join}#properties.avatar.enable`,
+    );
+    expect(find('avatar')).toMatchObject({
+      kind: 'rest-field',
+      query: { q: 'avatar', product: 'conversational-ai', type: 'api' },
+      targets: [{ url: `${join}#properties.avatar` }],
+    });
+    expect(find('maxIdleTime')?.targets.map(({ url }) => url)).toEqual([
+      `${acquire}#clientRequest.startParameter.recordingConfig.maxIdleTime`,
+      `${start}#clientRequest.recordingConfig.maxIdleTime`,
+    ]);
+  });
+
+  it('skips spellings whose destination is ambiguous', () => {
+    // Two anchors on one page, two spellings, or an SDK member of the product.
+    for (const q of [
+      'properties.token',
+      'resourceExpiredHour',
+      'resource_expired_hour',
+      'idleTimeout',
+    ])
+      expect(find(q)).toBeUndefined();
+  });
+
+  it('requires a declaring destination first and every one on page one', () => {
+    const journey = find('maxIdleTime');
+    if (!journey) throw new Error('missing journey');
+    const [first, second] = journey.targets;
+    const entry = (url: string, title: string): VisibleEntry => ({
+      url,
+      title,
+      platform: ['restful'],
+      labels: [],
+    });
+    const other = entry('/api-reference/cloud-recording/java#x', 'maxIdleTime');
+    expect(
+      checkJourneyCase(journey, [
+        entry(second.url, second.title),
+        other,
+        entry(first.url, first.title),
+      ]),
+    ).toEqual([]);
+    expect(
+      checkJourneyCase(journey, [
+        other,
+        entry(first.url, first.title),
+        entry(second.url, second.title),
+      ]),
+    ).toEqual([
+      `first visible result ${other.url} is not a declaring destination such as ${first.url}`,
+    ]);
+    // The page entry is not the field anchor.
+    expect(
+      checkJourneyCase(journey, [
+        entry(acquire, first.title),
+        entry(second.url, second.title),
+      ]),
+    ).toHaveLength(2);
+  });
+});

@@ -142,6 +142,12 @@ if (values.records) {
   // Enumerate published numeric tokens independently of how the index classifies
   // a definition. Markdown code blocks are examples, not source expectations.
   const parser = unified().use(remarkParse);
+  for (const record of records.filter((row) => row.docType === 'openapi')) {
+    assert.ok(
+      record.openApiOperations?.length,
+      `OpenAPI page has no published operation: ${record.url}`,
+    );
+  }
   const signedByFamily = new Map<string, Set<string>>();
   for (const record of records) {
     if (!/-\d/.test(record.content)) continue;
@@ -249,6 +255,9 @@ if (values.records) {
     'overload',
     'member',
     'subsection',
+    // Needs openApiOperations and openApiFields on the exported REST records.
+    'rest-operation',
+    'rest-field',
   ];
   for (const kind of kinds)
     assert.ok(

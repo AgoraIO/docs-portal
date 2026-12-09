@@ -3,6 +3,7 @@ import { toCnContentSearchUrl } from './cn-search-urls.mjs';
 /**
  * @typedef {{
  *   scopeUrl: string,
+ *   searchPlatforms?: string[],
  *   navScope?: import('../docs-meta-schema').DocsNavScope,
  * }} CnSearchPlatformScope
  * @typedef {{
@@ -12,7 +13,8 @@ import { toCnContentSearchUrl } from './cn-search-urls.mjs';
  */
 
 // The maintainers of a publication state which search platforms it serves in
-// its meta.json. navScope.searchPlatforms on an SDK reference directory (or on
+// its meta.json. searchPlatforms works independently of navigation.
+// navScope.searchPlatforms on an existing SDK navigation scope (or on
 // one of its versionOverrides) names the facets of every page below it.
 // navScope.searchPlatformOverrides names the facets of one page, by its path
 // relative to that directory, where a page applies more widely than its SDK.
@@ -37,21 +39,23 @@ export function createCnSearchPlatformPolicy(scopes, isFacet = () => true) {
   const deepestFirst = (entries) =>
     entries.sort((a, b) => b.scopeUrl.length - a.scopeUrl.length);
   const platforms = deepestFirst(
-    scopes.flatMap(({ scopeUrl, navScope }) => [
-      ...(navScope?.searchPlatforms
-        ? [{ scopeUrl, platforms: checked(scopeUrl, navScope.searchPlatforms) }]
-        : []),
-      ...(navScope?.versionOverrides ?? []).flatMap((override) =>
-        override.searchPlatforms
-          ? [
-              {
-                scopeUrl: `${scopeUrl}/${override.path}`,
-                platforms: checked(scopeUrl, override.searchPlatforms),
-              },
-            ]
-          : [],
-      ),
-    ]),
+    scopes.flatMap(
+      ({ scopeUrl, navScope, searchPlatforms = navScope?.searchPlatforms }) => [
+        ...(searchPlatforms
+          ? [{ scopeUrl, platforms: checked(scopeUrl, searchPlatforms) }]
+          : []),
+        ...(navScope?.versionOverrides ?? []).flatMap((override) =>
+          override.searchPlatforms
+            ? [
+                {
+                  scopeUrl: `${scopeUrl}/${override.path}`,
+                  platforms: checked(scopeUrl, override.searchPlatforms),
+                },
+              ]
+            : [],
+        ),
+      ],
+    ),
   );
   const pages = new Map(
     scopes.flatMap(({ scopeUrl, navScope }) =>
