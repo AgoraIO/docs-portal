@@ -1,6 +1,6 @@
 ---
 title: "Client configuration"
-description: "Configure connection protocol, proxy, and log settings."
+description: "Configure connection protocols, Agora Cloud Proxy, customer-provided Proxy servers, and logging."
 ---
 
 <PlatformStructured platform="web">
@@ -14,8 +14,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Cloud Proxy**
+    Cloud Proxy is provided by Agora and helps users connect from restricted networks. The Web SDK does not support customer-provided Proxy servers.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -43,13 +43,13 @@ To specify a geographical area for Agora SDRTN® connections, refer to the follo
 AgoraRTM.setArea({ areaCodes: ["GLOBAL"], excludedArea: "CHINA" })
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration [#proxy-configuration]
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. The Web SDK can enable Cloud Proxy when initializing the RTM instance.
 
-Since v2.3.0, the SDK no longer automatically falls back to Cloud Proxy. To use Cloud Proxy, you must explicitly set `cloudProxy` to `true` when initializing the RTM instance. Agora recommends that you give end users an option to enable Cloud Proxy based on your business needs.
+Since v2.3.0, the Web SDK no longer automatically falls back to Cloud Proxy. To use Cloud Proxy, explicitly set `cloudProxy` to `true` when initializing the RTM instance. Agora recommends that you give end users an option to enable Cloud Proxy based on your business needs.
 
-```javascript
+```javascript lineNumbers
 const { RTM } = AgoraRTM;
 const appId = "your_appId";
 const userId = "your_userId";
@@ -58,8 +58,10 @@ const rtm = new RTM(appId, userId, rtmConfig);
 ```
 
 :::info
-This feature is only available for Message channels and User channels.
+This feature is only available for Message channels.
 :::
+
+The Web SDK does not support customer-provided Proxy servers.
 
 ### Private deployment configuration
 
@@ -132,8 +134,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -170,9 +172,69 @@ val rtmConfig = RtmConfig.Builder("appid", "userId")
     .build()
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```java tab="Java" tabGroup="rtm-cloud-proxy-android"
+import io.agora.rtm.ResultCallback;
+import io.agora.rtm.RtmClient;
+import io.agora.rtm.RtmConfig;
+import io.agora.rtm.RtmConstants.RtmProxyType;
+import io.agora.rtm.RtmProxyConfig;
+
+public final class CloudProxyExample {
+    public static RtmClient startRtm(String appId, String userId, String token,
+                                     ResultCallback<Void> loginCallback) throws Exception {
+        RtmProxyConfig proxy = new RtmProxyConfig();
+        proxy.setProxyType(RtmProxyType.CLOUD_TCP);
+
+        RtmConfig config = new RtmConfig.Builder(appId, userId)
+                .proxyConfig(proxy)
+                .build();
+
+        RtmClient client = RtmClient.create(config);
+        client.login(token, loginCallback);
+        return client;
+    }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="rtm-cloud-proxy-android"
+import io.agora.rtm.ResultCallback
+import io.agora.rtm.RtmClient
+import io.agora.rtm.RtmConfig
+import io.agora.rtm.RtmConstants.RtmProxyType
+import io.agora.rtm.RtmProxyConfig
+
+fun startRtm(
+    appId: String,
+    userId: String,
+    token: String,
+    loginCallback: ResultCallback<Void>
+): RtmClient {
+    val proxy = RtmProxyConfig().apply {
+        setProxyType(RtmProxyType.CLOUD_TCP)
+    }
+    val config = RtmConfig.Builder(appId, userId)
+        .proxyConfig(proxy)
+        .build()
+
+    return RtmClient.create(config).also { client ->
+        client.login(token, loginCallback)
+    }
+}
+```
+
+An exception from `RtmClient.create` indicates an initialization failure. The `onSuccess` and `onFailure` methods of `loginCallback` report the login result.
+
+Kotlin calls the same Android Java API directly.
+
+### Proxy configuration [#proxy-configuration-1]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```java tab="Java"
 RtmProxyConfig proxyConfig = new RtmProxyConfig();
@@ -341,8 +403,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -375,9 +437,69 @@ AgoraRtmClientConfig *rtm_cfg = [[AgoraRtmClientConfig alloc] initWithAppId:@"yo
 rtm_cfg.areaCode = AgoraRtmAreaCodeNA;
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```swift tab="Swift" tabGroup="rtm-client-language"
+import AgoraRtmKit
+
+func startRtm(appId: String, userId: String, token: String) throws -> AgoraRtmClientKit {
+    let config = AgoraRtmClientConfig(appId: appId, userId: userId)
+    let proxy = AgoraRtmProxyConfig()
+    proxy.proxyType = .cloudTcp
+    config.proxyConfig = proxy
+
+    let client = try AgoraRtmClientKit(config, delegate: nil)
+    client.login(token) { _, errorInfo in
+        if let errorInfo = errorInfo {
+            print("RTM login failed: \(errorInfo)")
+        } else {
+            print("RTM login succeeded")
+        }
+    }
+    return client
+}
+```
+
+```objc tab="Objective-C" tabGroup="rtm-client-language"
+#import <AgoraRtmKit/AgoraRtmClientKit.h>
+
+AgoraRtmClientKit *StartRtm(NSString *appId, NSString *userId, NSString *token) {
+    AgoraRtmClientConfig *config = [[AgoraRtmClientConfig alloc] initWithAppId:appId
+                                                                      userId:userId];
+    AgoraRtmProxyConfig *proxy = [[AgoraRtmProxyConfig alloc] init];
+    proxy.proxyType = AgoraRtmProxyTypeCloudTcp;
+    config.proxyConfig = proxy;
+
+    NSError *error = nil;
+    AgoraRtmClientKit *client = [[AgoraRtmClientKit alloc] initWithConfig:config
+                                                               delegate:nil
+                                                                  error:&error];
+    if (!client) {
+        NSLog(@"RTM create failed: %@", error);
+        return nil;
+    }
+
+    [client loginByToken:token completion:^(AgoraRtmCommonResponse *response,
+                                            AgoraRtmErrorInfo *errorInfo) {
+        if (errorInfo) {
+            NSLog(@"RTM login failed: %@", errorInfo);
+        } else {
+            NSLog(@"RTM login succeeded");
+        }
+    }];
+    return client;
+}
+```
+
+To listen for messages or connection state changes, pass your app's delegate to the initializer.
+
+### Proxy configuration [#proxy-configuration-2]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```swift tab="Swift" tabGroup="rtm-client-language"
 let rtmConfig = AgoraRtmClientConfig(appId: "your_appid", userId: "your_userid")
@@ -532,8 +654,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -566,9 +688,69 @@ AgoraRtmClientConfig *rtm_cfg = [[AgoraRtmClientConfig alloc] initWithAppId:@"yo
 rtm_cfg.areaCode = AgoraRtmAreaCodeNA;
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```swift tab="Swift" tabGroup="rtm-client-language"
+import AgoraRtmKit
+
+func startRtm(appId: String, userId: String, token: String) throws -> AgoraRtmClientKit {
+    let config = AgoraRtmClientConfig(appId: appId, userId: userId)
+    let proxy = AgoraRtmProxyConfig()
+    proxy.proxyType = .cloudTcp
+    config.proxyConfig = proxy
+
+    let client = try AgoraRtmClientKit(config, delegate: nil)
+    client.login(token) { _, errorInfo in
+        if let errorInfo = errorInfo {
+            print("RTM login failed: \(errorInfo)")
+        } else {
+            print("RTM login succeeded")
+        }
+    }
+    return client
+}
+```
+
+```objc tab="Objective-C" tabGroup="rtm-client-language"
+#import <AgoraRtmKit/AgoraRtmClientKit.h>
+
+AgoraRtmClientKit *StartRtm(NSString *appId, NSString *userId, NSString *token) {
+    AgoraRtmClientConfig *config = [[AgoraRtmClientConfig alloc] initWithAppId:appId
+                                                                      userId:userId];
+    AgoraRtmProxyConfig *proxy = [[AgoraRtmProxyConfig alloc] init];
+    proxy.proxyType = AgoraRtmProxyTypeCloudTcp;
+    config.proxyConfig = proxy;
+
+    NSError *error = nil;
+    AgoraRtmClientKit *client = [[AgoraRtmClientKit alloc] initWithConfig:config
+                                                               delegate:nil
+                                                                  error:&error];
+    if (!client) {
+        NSLog(@"RTM create failed: %@", error);
+        return nil;
+    }
+
+    [client loginByToken:token completion:^(AgoraRtmCommonResponse *response,
+                                            AgoraRtmErrorInfo *errorInfo) {
+        if (errorInfo) {
+            NSLog(@"RTM login failed: %@", errorInfo);
+        } else {
+            NSLog(@"RTM login succeeded");
+        }
+    }];
+    return client;
+}
+```
+
+To listen for messages or connection state changes, pass your app's delegate to the initializer.
+
+### Proxy configuration [#proxy-configuration-3]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```swift tab="Swift" tabGroup="rtm-client-language"
 let rtmConfig = AgoraRtmClientConfig(appId: "your_appid", userId: "your_userid")
@@ -723,8 +905,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -757,9 +939,38 @@ RtmConfig config = RtmConfig(
 );
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```dart
+import 'package:agora_rtm/agora_rtm.dart';
+
+Future<RtmClient> startRtm(String appId, String userId, String token) async {
+  const config = RtmConfig(
+    proxyConfig: RtmProxyConfig(proxyType: RtmProxyType.cloudTcp),
+  );
+  final (initStatus, client) = await RTM(appId, userId, config: config);
+  if (initStatus.error) {
+    throw StateError(initStatus.reason);
+  }
+
+  final (loginStatus, _) = await client.login(token);
+  if (loginStatus.error) {
+    await client.release();
+    throw StateError(loginStatus.reason);
+  }
+  return client;
+}
+```
+
+This example uses the separately released `agora_rtm` 2.2.6 package.
+
+### Proxy configuration [#proxy-configuration-4]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```dart
 const proxyConfig = RtmProxyConfig(
@@ -882,8 +1093,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -932,9 +1143,37 @@ Available area codes:
 | `RtmAreaCode.cn` | Mainland China |
 | `RtmAreaCode.glob` | Global (default) |
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```typescript
+import {
+  createAgoraRtmClient,
+  RtmConfig,
+  RtmProxyConfig,
+  RtmProxyType,
+} from 'agora-react-native-rtm';
+
+async function startRtm(appId: string, userId: string, token: string) {
+  const config = new RtmConfig({
+    appId,
+    userId,
+    proxyConfig: new RtmProxyConfig({ proxyType: RtmProxyType.cloudTcp }),
+  });
+  const client = createAgoraRtmClient(config);
+  await client.login({ token });
+  return client;
+}
+```
+
+This example uses the separately released `agora-react-native-rtm` 2.3.1 package.
+
+### Proxy configuration [#proxy-configuration-5]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```tsx
 
@@ -1156,8 +1395,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -1188,9 +1427,55 @@ int errorCode = 0;
 IRtmClient* rtm_client = createAgoraRtmClient(config, errorCode);
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```cpp
+#include <cstdio>
+#include "IAgoraRtmClient.h"
+
+using namespace agora::rtm;
+
+class RtmEvents : public IRtmEventHandler {
+ public:
+  void onLoginResult(uint64_t /* requestId */, RTM_ERROR_CODE errorCode) override {
+    if (errorCode == RTM_ERROR_OK) {
+      std::puts("RTM login succeeded");
+    } else {
+      std::fprintf(stderr, "RTM login failed: %d\n", static_cast<int>(errorCode));
+    }
+  }
+};
+
+IRtmClient* startRtm(const char* appId, const char* userId, const char* token,
+                    RtmEvents& events) {
+  RtmConfig config;
+  config.appId = appId;
+  config.userId = userId;
+  config.eventHandler = &events;
+  config.proxyConfig.proxyType = RTM_PROXY_TYPE_CLOUD_TCP;
+
+  int errorCode = RTM_ERROR_OK;
+  auto* client = createAgoraRtmClient(config, errorCode);
+  if (!client) {
+    std::fprintf(stderr, "RTM create failed: %d\n", errorCode);
+    return nullptr;
+  }
+
+  uint64_t requestId = 0;
+  client->login(token, requestId);
+  return client;
+}
+```
+
+Keep `events` alive while the client is in use. Call `client->release()` when you are finished.
+
+### Proxy configuration [#proxy-configuration-6]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```cpp
 RtmConfig config;
@@ -1300,8 +1585,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
 
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
@@ -1332,9 +1617,55 @@ int errorCode = 0;
 IRtmClient* rtm_client = createAgoraRtmClient(config, errorCode);
 ```
 
-### Proxy configuration
+### Cloud Proxy configuration
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```cpp
+#include <cstdio>
+#include "IAgoraRtmClient.h"
+
+using namespace agora::rtm;
+
+class RtmEvents : public IRtmEventHandler {
+ public:
+  void onLoginResult(uint64_t /* requestId */, RTM_ERROR_CODE errorCode) override {
+    if (errorCode == RTM_ERROR_OK) {
+      std::puts("RTM login succeeded");
+    } else {
+      std::fprintf(stderr, "RTM login failed: %d\n", static_cast<int>(errorCode));
+    }
+  }
+};
+
+IRtmClient* startRtm(const char* appId, const char* userId, const char* token,
+                    RtmEvents& events) {
+  RtmConfig config;
+  config.appId = appId;
+  config.userId = userId;
+  config.eventHandler = &events;
+  config.proxyConfig.proxyType = RTM_PROXY_TYPE_CLOUD_TCP;
+
+  int errorCode = RTM_ERROR_OK;
+  auto* client = createAgoraRtmClient(config, errorCode);
+  if (!client) {
+    std::fprintf(stderr, "RTM create failed: %d\n", errorCode);
+    return nullptr;
+  }
+
+  uint64_t requestId = 0;
+  client->login(token, requestId);
+  return client;
+}
+```
+
+Keep `events` alive while the client is in use. Call `client->release()` when you are finished.
+
+### Proxy configuration [#proxy-configuration-7]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```cpp
 RtmConfig config;
@@ -1444,6 +1775,9 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
+- **Proxy services**
+    Cloud Proxy is provided by Agora. Proxy connects to a server you provide. Configure either service when initializing the RTM client to help users connect from restricted networks.
+
 - **Private deployment**
     Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. This feature is fully supported since version 2.2.0.
 
@@ -1471,6 +1805,60 @@ RtmConfig rtmConfig = new RtmConfig.Builder("appid", "userId")
     .eventListener(eventListener)
     .build();
 ```
+
+### Cloud Proxy configuration
+
+Cloud Proxy is a cloud proxy service provided by Agora. Enable Cloud Proxy when initializing the RTM client, as shown below.
+
+The following example takes an App ID, a string user ID, and an RTM Token for that user. Retain the created client in your app and wait for login to succeed before calling `subscribe` or `publish` on a Message channel.
+
+```java
+import io.agora.rtm.ResultCallback;
+import io.agora.rtm.RtmClient;
+import io.agora.rtm.RtmConfig;
+import io.agora.rtm.RtmConstants.RtmProxyType;
+import io.agora.rtm.RtmProxyConfig;
+
+public final class CloudProxyExample {
+    public static RtmClient startRtm(String appId, String userId, String token,
+                                     ResultCallback<Void> loginCallback) throws Exception {
+        RtmProxyConfig proxy = new RtmProxyConfig();
+        proxy.setProxyType(RtmProxyType.CLOUD_TCP);
+
+        RtmConfig config = new RtmConfig.Builder(appId, userId)
+                .proxyConfig(proxy)
+                .build();
+
+        RtmClient client = RtmClient.create(config);
+        client.login(token, loginCallback);
+        return client;
+    }
+}
+```
+
+An exception from `RtmClient.create` indicates an initialization failure. The `onSuccess` and `onFailure` methods of `loginCallback` report the login result.
+
+### Proxy configuration [#proxy-configuration-linux-java]
+
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
+
+```java
+RtmProxyConfig proxyConfig = new RtmProxyConfig();
+proxyConfig.setProxyType(RtmProxyType.HTTP);
+proxyConfig.setServer("your_proxy_server_ip");
+proxyConfig.setPort(8080);
+proxyConfig.setAccount("your_proxy_account");
+proxyConfig.setPassword("your_proxy_password");
+
+RtmConfig rtmConfig = new RtmConfig.Builder("appid", "userId")
+    .proxyConfig(proxyConfig)
+    .eventListener(eventListener)
+    .build();
+```
+
+:::warning[Caution]
+Keep your proxy username and password safe. The Signaling SDK does not parse, store, or forward your credentials. If you change proxy settings while the app is running, the new settings take effect only after you restart the Signaling client.
+:::
 
 ### Private deployment configuration
 
@@ -1567,8 +1955,8 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Enable proxy connection**
-    You use a proxy connection to ensure reliable connectivity for your users when they connect from an environment with a restricted network. This helps in maintaining a stable connection even in environments with network restrictions.
+- **Proxy connection**
+    Configure a Proxy connection to a server you provide to help users connect from restricted networks.
 
 - **Logging**
     Logging enables you to output detailed information from the SDK for locating and fixing problems during the development and testing phases. By configuring logging settings, you can control the amount and type of information logged by the SDK.
@@ -1592,9 +1980,9 @@ To specify a geographical area for Agora SDRTN® connections, refer to the follo
 config.areaCode = Agora.Rtm.RTM_AREA_CODE.NA;
 ```
 
-### Proxy configuration
+### Proxy configuration [#proxy-configuration-8]
 
-In some environments with restricted network services, you may need to set up a proxy service to access external resources. Signaling supports configuring a proxy service. You enable this feature during the Signaling instance initialization.
+Proxy connects to a proxy server you provide and is supported only by the Native SDKs. The Web SDK does not support customer-provided Proxy servers. Prepare your proxy server and specify its type, address, port, and required credentials when initializing the RTM instance.
 
 ```csharp
 using Agora.Rtm;
