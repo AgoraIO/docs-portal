@@ -28,12 +28,18 @@ export function getApiRecordIdentityKeys(record: SearchSection) {
     ];
     if (/^request[-.]body(?:\.|$)/.test(field.scope))
       keys.push(`path:request.body.${normalized(field.path)}`);
-    const headerStatus = field.scope.match(/^response-headers-([\w]+)/)?.[1];
+    // Scope IDs may encode authored labels. Their internal "status" prefix
+    // must not become an invented HTTP response qualifier.
+    const headerStatus = field.scope.match(
+      /^response-headers-([0-9]{3}|default)(?:[-.]|$)/i,
+    )?.[1];
     if (headerStatus)
       keys.push(
         `path:response.${headerStatus}.headers.${normalized(field.path)}`,
       );
-    const response = field.scope.match(/^responses?[-.]([\w]+)(?:[-.]|$)/)?.[1];
+    const response = field.scope.match(
+      /^responses?[-.]([0-9]{3}|default)(?:[-.]|$)/i,
+    )?.[1];
     if (response)
       keys.push(
         `path:response.${response}.${normalized(field.path)}`,
