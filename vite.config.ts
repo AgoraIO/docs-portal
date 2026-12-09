@@ -41,7 +41,9 @@ const docsPrerenderPaths =
     : isStaticDeployment
       ? [
           ...readDocsPrerenderPaths(),
-          ...(process.env.VITE_DOCS_REGION === 'cn' ? ['/zh-CN/search'] : []),
+          process.env.VITE_DOCS_REGION === 'cn'
+            ? '/zh-CN/search'
+            : '/en/search',
         ]
       : createDocsPrerenderPaths({
           openApiPaths: getOpenApiPrerenderPaths(),

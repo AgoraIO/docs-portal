@@ -11,6 +11,7 @@ import {
   SearchFilterDropdown,
 } from '@/components/docs-shell/SearchFilterDropdown';
 import { SearchKeyboardHints } from '@/components/docs-shell/SearchKeyboardHints';
+import { HighlightedText } from '@/components/search/HighlightedText';
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
@@ -47,6 +48,10 @@ import {
 import { getRecentPages, type RecentPage } from '@/lib/recently-viewed';
 import { createAlgoliaDocsClient } from '@/lib/search/algolia-client';
 import { getAlgoliaSearchConfig } from '@/lib/search/algolia-config';
+import {
+  type RenderedSearchEntry,
+  searchResultToEntry,
+} from '@/lib/search/english-search-entry';
 import { createOramaDocsClient } from '@/lib/search/orama-client';
 import { classifySearchIntent } from '@/lib/search/search-intent';
 import { DocsSearchDialog as ChineseDocsSearchDialog } from './DocsSearchDialog.zh-cn';
@@ -1112,13 +1117,6 @@ function GlobalDocsSearchDialog({
   );
 }
 
-type RenderedSearchEntry = SearchEntry & {
-  context: string[];
-  id?: string;
-  path: string[];
-  snippet?: string;
-};
-
 // The active-item detail shown in the floating panel / footer strip, one per
 // rendered tab or result. `value` matches the item's cmdk value.
 type DetailEntry = {
@@ -1128,67 +1126,6 @@ type DetailEntry = {
   value: string;
 };
 
-function searchResultToEntry(result: {
-  breadcrumbs?: unknown[];
-  content: unknown;
-  id?: unknown;
-  objectType?: unknown;
-  path?: unknown[];
-  platform?: unknown;
-  platformUrls?: unknown;
-  product?: unknown;
-  section?: unknown;
-  snippet?: unknown;
-  tab?: unknown;
-  title?: unknown;
-  url: string;
-  version?: unknown;
-}): RenderedSearchEntry {
-  const breadcrumbs = getStringArray(result.breadcrumbs);
-  const platforms = getStringArray(result.platform);
-  const objectType = getString(result.objectType);
-  const version = getString(result.version);
-
-  return {
-    context: uniqueStrings([
-      objectType === 'openapi' ? 'API' : undefined,
-      ...formatPlatformContext(platforms ?? []),
-      version,
-      resolveDocVersion(result.url)?.version.label,
-    ]),
-    description: truncateSearchSnippet(
-      typeof result.snippet === 'string'
-        ? result.snippet
-        : breadcrumbs?.filter(Boolean).join(' / '),
-    ),
-    id: getString(result.id),
-    objectType:
-      objectType === 'docs' ||
-      objectType === 'openapi' ||
-      objectType === 'sdk-api'
-        ? objectType
-        : undefined,
-    path: getStringArray(result.path) ?? [],
-    platformUrls:
-      result.platformUrls && typeof result.platformUrls === 'object'
-        ? Object.fromEntries(
-            Object.entries(result.platformUrls).filter(
-              ([platform, url]) =>
-                typeof platform === 'string' && typeof url === 'string',
-            ),
-          )
-        : undefined,
-    title:
-      typeof result.title === 'string'
-        ? result.title
-        : typeof result.content === 'string'
-          ? result.content
-          : result.url,
-    url: result.url,
-    version,
-  };
-}
-
 function isExternalUrl(url: string) {
   try {
     return new URL(url, window.location.href).origin !== window.location.origin;
@@ -1197,107 +1134,12 @@ function isExternalUrl(url: string) {
   }
 }
 
-function getString(value: unknown) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getStringArray(value: unknown) {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : undefined;
-}
-
-function uniqueStrings(values: (string | undefined)[]) {
-  return [...new Set(values.filter(Boolean))] as string[];
-}
-
-function formatPlatformContext(platforms: string[]) {
-  if (platforms.length <= 3) {
-    return platforms;
-  }
-
-  return [...platforms.slice(0, 3), `+${platforms.length - 3}`];
-}
-
-function truncateSearchSnippet(value: string | undefined) {
-  if (!value || value.length <= 360) {
-    return value;
-  }
-
-  return `${value.slice(0, 360).trim()}...`;
-}
-
 function createSearchAnalyticsId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID();
   }
 
   return `search-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function HighlightedText({
-  className,
-  value,
-}: {
-  className?: string;
-  value: string;
-}) {
-  return (
-    <span className={className}>
-      {getHighlightParts(value).map((part) =>
-        part.highlight ? (
-          <mark
-            className="rounded-[3px] bg-primary/25 px-0.5 font-semibold text-primary"
-            key={part.key}
-          >
-            {part.text}
-          </mark>
-        ) : (
-          <span key={part.key}>{part.text}</span>
-        ),
-      )}
-    </span>
-  );
-}
-
-function getHighlightParts(value: string) {
-  const parts: { highlight: boolean; key: string; text: string }[] = [];
-  const pattern = /<mark>(.*?)<\/mark>/g;
-  let cursor = 0;
-
-  for (const match of value.matchAll(pattern)) {
-    const start = match.index;
-
-    if (start > cursor) {
-      const text = value.slice(cursor, start);
-      parts.push({
-        highlight: false,
-        key: `${cursor}:text:${text}`,
-        text,
-      });
-    }
-
-    const text = match[1];
-    parts.push({
-      highlight: true,
-      key: `${start}:mark:${text}`,
-      text,
-    });
-    cursor = start + match[0].length;
-  }
-
-  if (cursor < value.length) {
-    const text = value.slice(cursor);
-    parts.push({
-      highlight: false,
-      key: `${cursor}:text:${text}`,
-      text,
-    });
-  }
-
-  return parts.length > 0
-    ? parts
-    : [{ highlight: false, key: `0:text:${value}`, text: value }];
 }
 
 // Group scopes by their section header (preserving nav order) for <optgroup>

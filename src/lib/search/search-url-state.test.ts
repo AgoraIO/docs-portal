@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseSearchPageState } from './search-page-state';
-import { parseDocsSearch, stringifyDocsSearch } from './search-url-state';
+import {
+  parseDocsSearch,
+  parseEnglishSearch,
+  stringifyDocsSearch,
+  stringifyEnglishSearch,
+} from './search-url-state';
 
 describe('docs query parameter round trips', () => {
   it('preserves repeated values and single JSON literals as different URL parameters', () => {
@@ -32,4 +37,18 @@ describe('docs query parameter round trips', () => {
       parseSearchPageState(parseDocsSearch('?q=%22110%22&page=2')),
     ).toMatchObject({ q: '110', page: 2 });
   });
+});
+
+describe('legacy English search links', () => {
+  it.each(['110', '-10005', '1e3', '"hello"', 'true', 'C++ & RTC'])(
+    'preserves the exact query %s and existing types for other parameters',
+    (query) => {
+      const url = new URLSearchParams({ q: query, page: '2' });
+      const parsed = parseEnglishSearch(`?${url}`);
+      expect(parsed).toEqual({ q: query, page: 2 });
+      expect(new URLSearchParams(stringifyEnglishSearch(parsed)).get('q')).toBe(
+        query,
+      );
+    },
+  );
 });

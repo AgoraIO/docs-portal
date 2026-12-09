@@ -1,3 +1,24 @@
+import {
+  defaultParseSearch,
+  defaultStringifySearch,
+} from '@tanstack/react-router';
+
+// Legacy English links store q as plain text, including JSON-like error codes.
+// Keep TanStack's existing encoding for unrelated English route parameters.
+export function parseEnglishSearch(search: string) {
+  const parsed = defaultParseSearch(search);
+  const query = new URLSearchParams(search).get('q');
+  return query === null ? parsed : { ...parsed, q: query };
+}
+
+export function stringifyEnglishSearch(search: Record<string, unknown>) {
+  const { q, ...other } = search;
+  if (typeof q !== 'string') return defaultStringifySearch(search);
+  const params = new URLSearchParams(defaultStringifySearch(other));
+  params.set('q', q);
+  return `?${params}`;
+}
+
 // Preserve URL values rather than coercing arbitrary business parameters into
 // JSON. A repeated key and one JSON-array string are different URL parameters.
 export function parseDocsSearch(search: string) {
