@@ -143,16 +143,35 @@ jobs:
             "## English MCP search",
             "",
             "Recorded \(.rows | length) of \(.expected) checks. Monitor stage \(.stage).",
+            (if .error then "Error: \(.error.message)" else empty end),
+            "Request errors: \((.requestErrors // []) | length). Regressions: \((.regressions // []) | join(", ")); unmet launch requirements: \((.unresolvedBlockers // []) | length).",
             "",
             "| Query group | Passed | Missed | Observed | Request errors |",
             "| --- | ---: | ---: | ---: | ---: |",
             ((.groups // {}) | to_entries[] | "| \(.key) | \(.value.pass) | \(.value.miss) | \(.value.observe) | \(.value.error) |")
           ' english-mcp-replay.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay the same questions with frozen client keyword alternatives
+        if: ${{ !cancelled() && hashFiles('scripts/search/fixtures/english-mcp-client-queries.json') != '' }}
+        run: node scripts/search/replay-english-mcp.mjs --client-queries --out=english-mcp-client-queries.json
+      - name: Summarize client multi-query results
+        if: ${{ !cancelled() && hashFiles('english-mcp-client-queries.json') != '' }}
+        run: |
+          jq -r '
+            "## English MCP with client keyword alternatives",
+            "",
+            "Recorded \(.rows | length) of \(.expected) checks. Monitor stage \(.stage).",
+            (if .error then "Error: \(.error.message)" else empty end),
+            "Request errors: \((.requestErrors // []) | length). Regressions: \((.regressions // []) | join(", ")); unmet launch requirements: \((.unresolvedBlockers // []) | length).",
+            "",
+            ((.groups // {}) | to_entries[] | "- \(.key) — \(.value.pass) passed, \(.value.miss) missed, \(.value.error) errors")
+          ' english-mcp-client-queries.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: english-mcp-replay
-          path: english-mcp-replay.json
+          path: |
+            english-mcp-replay.json
+            english-mcp-client-queries.json
           retention-days: 30
           if-no-files-found: error
 

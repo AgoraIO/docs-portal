@@ -6,6 +6,12 @@ import { parseArgs, promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { algoliasearch } from 'algoliasearch';
+import monitorQuestions from './fixtures/english-mcp-monitor-questions.json' with {
+  type: 'json',
+};
+import clientQueries from './fixtures/english-mcp-client-queries.json' with {
+  type: 'json',
+};
 import {
   englishSwiftTool,
   publishedEnglishDoccCases,
@@ -25,6 +31,8 @@ const { values } = parseArgs({
     index: { type: 'string' },
     out: { type: 'string' },
     smoke: { type: 'boolean' },
+    'documents-only': { type: 'boolean' },
+    'client-queries': { type: 'boolean' },
   },
 });
 // The generators read TypeScript application sources with Bun.
@@ -37,10 +45,16 @@ async function loadContract(file, ...args) {
   return JSON.parse(stdout);
 }
 const sdkTool = 'algolia_search_index_agora_api_refapirefcrawler';
-const checks = values.smoke
+const compareClientQueries = values['client-queries'];
+const documentQuestions = values.smoke
   ? englishMcpQuestions.filter((row) => row.blocker)
-  : [...englishMcpQuestions];
-const fullHosted = !values.index && !values.smoke;
+  : values.index
+    ? englishMcpQuestions
+    : [...englishMcpQuestions, ...monitorQuestions];
+const checks = [];
+const includeOperations = !values.smoke && !compareClientQueries;
+const fullHosted =
+  !values.index && includeOperations && !values['documents-only'];
 const publicEndpoint = 'https://mcp.agora.io/';
 const endpoint = new URL(process.env.ENGLISH_MCP_URL || publicEndpoint);
 const publicDocsTool = 'algolia_search_index_docs_portal_en';
@@ -71,8 +85,13 @@ const report = {
   ...(values.index
     ? { index }
     : { origin: endpoint.origin, documentTool: tool }),
+  queryMode: compareClientQueries
+    ? 'original and keyword alternatives'
+    : 'original only',
   time: new Date().toISOString(),
-  expected: checks.length,
+  expected: compareClientQueries
+    ? clientQueries.length
+    : documentQuestions.length,
   complete: false,
   stage: 'load-contracts',
   sdk: fullHosted
@@ -81,7 +100,9 @@ const report = {
         mode: 'skipped',
         reason: values.index
           ? 'Native documents index only'
-          : 'Document smoke check',
+          : values.smoke
+            ? 'Document smoke check'
+            : 'Document-only replay',
       },
   groups: {},
   rows,
@@ -103,7 +124,29 @@ function diagnostic(error) {
 let search;
 try {
   await save();
-  if (!values.smoke)
+  if (compareClientQueries) {
+    if (values.smoke || values.index)
+      throw new Error(
+        'Client query replay requires a hosted document search tool.',
+      );
+    const originals = new Map(documentQuestions.map((row) => [row.id, row]));
+    for (const { id, query, variations, baselinePass } of clientQueries) {
+      const original = originals.get(id);
+      if (!original || original.query !== query)
+        throw new Error(
+          'Client query fixture does not match the original: ' + id,
+        );
+      checks.push({
+        ...original,
+        variations,
+        baselinePass,
+        baselineRawTop: false,
+      });
+    }
+  } else {
+    checks.push(...documentQuestions);
+  }
+  if (includeOperations)
     checks.push(
       ...(await loadContract(
         './english-openapi-contract.ts',
@@ -195,7 +238,12 @@ try {
                   ? sdkTool
                   : tool,
             arguments: {
-              queries: [{ query: row.query, ...filters }],
+              queries: [...new Set([row.query, ...(row.variations ?? [])])].map(
+                (query) => ({
+                  query,
+                  ...filters,
+                }),
+              ),
               attributesToRetrieve:
                 row.group === 'sdk-apple'
                   ? ['url', 'platform', 'version', 'symbol_kind']
@@ -233,8 +281,9 @@ try {
     rows.push(
       ...(await Promise.all(
         batch.map(async (row) => {
+          const blocker = !compareClientQueries && isEnglishMcpRequirement(row);
           try {
-            return scoreEnglishMcpQuery(row, await search(row));
+            return { ...scoreEnglishMcpQuery(row, await search(row)), blocker };
           } catch (error) {
             return {
               id: row.id,
@@ -242,7 +291,7 @@ try {
               query: row.query,
               status: 'error',
               error: diagnostic(error),
-              blocker: isEnglishMcpRequirement(row),
+              blocker,
             };
           }
         }),

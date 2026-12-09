@@ -1,4 +1,6 @@
 import { expect, it, vi } from 'vitest';
+import clientQueries from './fixtures/english-mcp-client-queries.json';
+import monitorQuestions from './fixtures/english-mcp-monitor-questions.json';
 import {
   englishMcpQuestions,
   searchEnglishIndex,
@@ -56,4 +58,21 @@ it('rejects a native candidate when a frozen question misses without a baseline'
   await expect(
     verifyEnglishMcpIndex({ searchSingleIndex }, 'english-test'),
   ).rejects.toThrow(blind?.id);
+});
+
+it('pairs each client replay with one original and two distinct keyword queries', () => {
+  const questions = [...englishMcpQuestions, ...monitorQuestions];
+  const originals = new Map(questions.map((row) => [row.id, row.query]));
+  expect(originals.size).toBe(questions.length);
+  expect(new Set(clientQueries.map((row) => row.id)).size).toBe(
+    clientQueries.length,
+  );
+  for (const row of clientQueries) {
+    expect(row.query).toBe(originals.get(row.id));
+    expect(row.variations).toHaveLength(2);
+    expect(
+      new Set(row.variations.map((text) => text.trim().toLowerCase())).size,
+    ).toBe(row.variations.length);
+    expect(row.variations.every((text) => text.trim().length > 0)).toBe(true);
+  }
 });

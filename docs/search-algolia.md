@@ -24,6 +24,10 @@ Before promotion, replay every distinct guide and FAQ title in the release expor
 
 The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. The native index stores the published operation ID and HTTP method with its path in the same searchable labels as other page identities. Ordinary website queries keep the existing ranking.
 
+The daily English MCP monitor saves two reports. The primary report sends the user's original wording. A separate client replay submits the same wording and two frozen keyword alternatives in one MCP call. Both reports score the same expected destinations and negative questions. The client replay reports newly lost baseline hits and request errors separately from the original launch requirements. Additional monitoring questions stay outside native index promotion. The alternatives are test inputs. Generate them from the original wording before reviewing results, and keep each workload's passing baseline separate.
+
+To test a hosted candidate that exposes only an English documents index, set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to its endpoint and document tool. Run `node scripts/search/replay-english-mcp.mjs --documents-only --out=original.json`, then `node scripts/search/replay-english-mcp.mjs --client-queries --out=client.json`. The default production replay also checks the SDK tools.
+
 ## Environment
 
 Client-side search:
