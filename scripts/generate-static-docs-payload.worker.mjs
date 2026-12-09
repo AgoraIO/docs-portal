@@ -94,6 +94,7 @@ export async function generateStaticDocsPayload() {
     .sort();
   const canonicalRouteSet = new Set(canonicalRoutes);
   const platformKeysByPageUrl = new Map();
+  const migrationWarningsByPageUrl = new Map();
   const versionByPageUrl = new Map();
   for (const route of canonicalRoutes) {
     if (route.startsWith('/zh-CN/')) {
@@ -111,6 +112,7 @@ export async function generateStaticDocsPayload() {
 
       const platforms = await getStaticPagePlatformKeys(page);
       platformKeysByPageUrl.set(page.url, platforms);
+      migrationWarningsByPageUrl.set(page.url, page.data._migration?.warnings);
       if (platforms.length > 0) {
         platformPages.push({ platforms, url: page.url });
       }
@@ -208,6 +210,7 @@ export async function generateStaticDocsPayload() {
       canonicalPath: route.canonicalPath,
       description: payload.description,
       markdownPath: route.markdownPath,
+      migrationWarnings: migrationWarningsByPageUrl.get(route.canonicalPath),
       title: payload.title,
       url: route.url,
     });

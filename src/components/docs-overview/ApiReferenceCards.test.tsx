@@ -260,7 +260,9 @@ describe('ApiReferenceCards', () => {
     expect(
       screen.getByRole('option', { name: '对话式 AI 引擎' }),
     ).toBeVisible();
-    expect(screen.getByRole('option', { name: '1v1 私密房' })).toBeVisible();
+    expect(
+      screen.queryByRole('option', { name: '1v1 私密房' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('option', { name: '对话式 AI' }),
     ).not.toBeInTheDocument();
