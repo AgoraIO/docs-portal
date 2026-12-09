@@ -1,5 +1,5 @@
 ---
-title: 响应码和错误码
+title: 响应状态码
 _migration:
   type: manual-mdx
   status: migrated
@@ -9,88 +9,163 @@ _migration:
   warnings: []
 ---
 
-本文列出了使用转录翻译 RESTful API 过程中可能遇到的错误码和状态码。若遇到其他错误，请[联系技术支持](https://ticket.shengwang.cn/)。
+本文介绍实时转录翻译（STT）RESTful API 的 HTTP 响应状态码、错误原因和处理建议，适用于 `join`、`query`、`update`、`list` 和 `leave`。
 
-### 响应状态码
+STT 与[对话式 AI 引擎](/zh-CN/api-reference/conversational-ai/rest-api/api/response-code)使用统一的 HTTP 状态码和业务错误原因。排查时先判断 HTTP 状态码，再结合响应 Body 中的 `reason`、`detail` 或 `message` 定位问题。
 
-调用实时转录翻译 RESTful API 时，可能收到以下 HTTP 状态码：
+## 响应状态码
 
-- `200` 表示请求成功。
-- 非 `200` 表示请求失败。此时请检查响应 Body 中的 `message`、`code` 和 `reason` 字段以确定问题原因。`reason` 字段可能不存在。
+- `200 OK` 表示本次 API 请求成功。查询任务返回 `200` 时，仍需根据响应中的 `status` 判断任务是否正在运行。
+- 非 `200` 表示本次请求失败。错误响应的字段取决于失败环节，可能包含 `reason` 和 `detail`，也可能仅包含 `message`；服务端异常时还可能没有业务错误体。
 
-### 响应示例
+## 响应示例
 
-请求失败时，可能收到以下响应：
+<a id="错误信息message" />
 
-- 仅含 `message`：
+参数校验失败时，例如 HTTP 状态码为 `400 Bad Request`，响应可能为：
 
-    ```json
-    # 401 Unauthorized
-    # 仅 message 字段
-    {
-      "message": "无效的认证凭据"
-    }
-    ```
+```json
+{
+  "reason": "InvalidFieldValue",
+  "detail": "name: value is required"
+}
+```
 
-- 仅含 `code` 和 `reason`：
+认证失败时，例如 HTTP 状态码为 `401 Unauthorized`，响应可能仅包含 `message`：
 
-    ```json
-    # 400 Bad Request
-    # 仅 code 和 reason 字段
-    {
-      "code": 2,
-      "reason": "Acquire：无效的 resourceExpiredHour 值！"
-    }
-    ```
+```json
+{
+  "message": "Authorization required"
+}
+```
 
-### 状态码
+`reason` 是业务错误原因，`detail` 或 `message` 提供具体说明。请以实际响应为准，不要仅依赖某一种响应体结构判断请求结果。
 
-| 状态码 | 说明 |
-|:----|:------------|
-| `200` | 请求成功。调用 `acquire` 时请记录 `tokenName`；调用 `start` 时请记录 `taskId` 并将其与 `tokenName` 建立映射。 |
-| `201` | 服务已在运行中。请勿使用相同的 `tokenName` 重复发起 `start` 请求。 |
-| `206` | 语音转写过程中，频道内无用户发送音频流。 |
-| `400` | 请求语法错误导致服务器无法处理，或实时转录翻译服务未启用。 |
-| `401` | 未授权（客户 ID/客户密钥错误）。 |
-| `404` | 请求的资源不存在。 |
-| `409` | 任务已启动。 |
-| `500` | 服务器内部错误。 |
-| `504` | 内部通信错误。 |
+<a id="状态码" />
 
-### 错误信息与错误码
+## 通用状态码
 
-#### 错误信息（Message）
+以下状态码和处理原则与对话式 AI 引擎一致。各接口的具体行为见 [API 调用返回状态码](#api-调用返回状态码)。
 
-- `"产品名称与 builderToken 不匹配"`：获取的 `builderToken` 存在问题，请重新调用 `acquire`。
-- `"resourceId 超出允许的时间间隔！"`：`builderToken` 在 5 分钟有效期内已过期。请确保在调用 `acquire` 后的 5 分钟内使用 `tokenName` 启动服务。任务创建成功后，请保存 `tokenName`，后续将用于调用 `query`、`update` 和 `stop`。
-- `"无效的 App ID！"`：你的项目未启用实时转录翻译服务。请在控制台启用或联系 [Agora 技术支持](mailto:support@agora.io)。
-- `"请求体格式校验失败，..."`：`start` 或 `update` 请求 Body 有误。`"..."` 部分描述了失败原因。通常由参数不匹配或超出范围引起，请重新检查请求 Body。
-- `"taskId 与 builderToken 不匹配。"`：请检查 `taskId` 与 `tokenName` 不匹配的原因。
-- `"未找到对应任务"`：任务已终止。
-- `"任务已启动，当前状态为 STARTED，taskId 为 ..."`：任务已启动，请记录 `taskId` 并与 `tokenName` 建立映射。
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `400 Bad Request` | 请求参数异常，或请求 Body 不是合法的 JSON。 | 根据 `detail` 或 `message` 检查必填字段、字段类型、取值范围及 JSON 格式，修正请求后再重试。 |
+| `401 Unauthorized` | 认证失败。 | 检查 `Authorization` 请求头、认证方式和凭证，修正或更新凭证后再重试。 |
+| `403 Forbidden` | 当前账号或项目无权使用该服务。 | 检查 App ID、服务开通状态和服务权限；确认权限前不要重复请求。 |
+| `404 Not Found` | 任务不存在，或已经退出并被清理。 | 确认 App ID、任务 ID、请求区域和任务状态，再根据具体 API 处理。 |
+| `409 Conflict` | 任务冲突。 | 优先使用响应中返回的任务信息继续操作；需要重新创建时，先停止已有任务。 |
+| `422 Unprocessable Entity` | 超过任务或资源配额。 | 降低并发、释放已有任务，或[联系技术支持](https://ticket.shengwang.cn/)申请提升配额。 |
+| `429 Too Many Requests` | 请求频率超限。 | 降低调用频率，使用退避策略重试，并设置最大重试次数。 |
+| `500 Internal Server Error` | 服务器内部错误。 | 保存响应和追踪信息；查询请求可退避重试，创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
+| `502 Bad Gateway` | 网关或下游通信异常。 | 查询请求可退避重试；创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
+| `503 Service Unavailable` | 服务暂时不可用，或任务启动失败。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
+| `504 Gateway Timeout` | 请求超时。 | 查询请求可退避重试；创建或修改任务前先查询状态，再决定是否重试。 |
 
-#### 错误码（Error code）
+STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本认证](/zh-CN/realtime-media/speech-to-text/build/start-transcribing-and-translating/http-basic-auth)，检查客户 ID、客户密钥及生成的 `Authorization` 值。
 
-- `1`：调用 `start` 时发生服务器内部错误。如需支持，请[联系技术支持](https://ticket.shengwang.cn/)。
-- `2`：参数无效。可能原因：
-    - 数据类型错误。
-    - 参数拼写错误（所有参数区分大小写）。
-    - 参数值超出允许范围。
-    - 缺少必需参数。
-- `6`：调用 `start` 时发生服务器内部错误。如需支持，请[联系技术支持](https://ticket.shengwang.cn/)。
-- `20`：处理超时。请采用退避策略在 3 秒和 6 秒后重试相同调用。
-- `23`：调用 `start` 时发生服务器内部错误。如需支持，请[联系技术支持](https://ticket.shengwang.cn/)。
-- `49`：使用相同 `tokenName` 重复调用 `start`，或使用相同 `tokenName` 和 `taskId` 重复调用 `stop`。
-- `53`：`taskid` 与 `buildtoken` 不匹配。
-- `62`：若在调用 `acquire` 时收到此错误，表示你的 App ID 未启用实时转录翻译服务。请在控制台启用，或[联系技术支持](https://ticket.shengwang.cn/)；若在调用 `start` 时收到此错误，表示因网络问题导致服务未能启动。
-- `404`：调用 `query` 或 `stop` 时任务已终止。
-- `501`：调用 `start` 时发生服务器内部错误。声网建议你使用退避策略。例如，第一次等待 1 秒后重试、第二次等待 3 秒后重试、第三次等待 6 秒后重试。
-- `502`：调用 `start` 时发生服务器内部错误。声网建议你使用退避策略。例如，第一次等待 1 秒后重试、第二次等待 3 秒后重试、第三次等待 6 秒后重试。
-- `504`：调用 `start` 时发生服务器内部错误。声网建议你使用退避策略。例如，第一次等待 1 秒后重试、第二次等待 3 秒后重试、第三次等待 6 秒后重试。
-- `1001`：解析 `tokenName` 失败，请调用 `acquire` 获取新的 `tokenName`。
-- `1003`：App ID 或 `taskId` 与 `tokenName` 不匹配。请确保每个实时转录翻译任务中使用的 App ID 或 `taskId` 与 `tokenName` 匹配。
+## 错误信息与错误码
 
-### 注意事项
+### 业务错误原因 [#错误码error-code]
 
-- `resourceId` 和 `tokenName` 参数含义相同。某些情况下 `builderToken` 也指代 `tokenName`。
-- 如遇到本文档未提及的错误，请[联系技术支持](https://ticket.shengwang.cn/)。
+响应中的 `reason` 可能包含以下值。请结合 HTTP 状态码和 `detail` 判断原因；同一类问题可能返回不同的 `reason`，不应将某个值当作唯一判断条件。
+
+| `reason` | 说明 |
+| --- | --- |
+| `ServiceNotEnabled` | 当前项目未启用该服务。 |
+| `AccountSuspended` | 账号已被停用，无法使用该服务。 |
+| `InvalidPermission` | 未开通服务，或缺少所需服务权限。 |
+| `InvalidRequest` | 请求不符合接口要求，具体原因见 `detail`。 |
+| `InvalidParameter` | 请求参数不合法，具体字段见 `detail`。 |
+| `InvalidRequestBody` | 请求 Body 不是合法的 JSON。 |
+| `MissingRequiredField` | 请求中缺少必填字段。 |
+| `InvalidFieldValue` | 请求字段缺失或存在非法取值，具体原因见 `detail`。 |
+| `ResourceQuotaLimitExceeded` | 请求所需资源超出配额。 |
+| `ConcurrencyLimitExceeded` | 并发任务或请求数超出配额。 |
+| `QuotaExceeded` | 任务或资源配额不足。 |
+| `TaskConflict` | 已存在同名任务，或当前任务与请求操作冲突。 |
+| `TaskNotFound` | 任务未成功创建、已经退出或已被清理。 |
+| `ServiceUnavailable` | 服务暂时不可用。 |
+| `ResourceAllocationFailed` | 当前无法分配所需资源，请求暂时无法完成。 |
+| `TaskOperationTimeout` | 服务端内部错误。 |
+| `InternalError` | 服务端内部错误。 |
+| `NotImplemented` | 服务端内部错误。 |
+
+## API 调用返回状态码
+
+以下按 API 列出成功响应和主要错误场景。各接口还可能返回上述[通用状态码](#状态码)，例如 `401`、`403` 和 `429`。
+
+### Join：创建任务 [#join]
+
+调用[加入频道开始实时转录翻译](/zh-CN/api-reference/api-ref/speech-to-text/join)后，可能收到以下响应：
+
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `200 OK` | 创建任务请求成功。 | 保存返回的 `agent_id`，用于后续查询、更新和停止任务，并通过 `query` 确认任务状态。 |
+| `400 Bad Request` | 请求 Body 或参数不合法。 | 根据 `detail` 检查 `name`、`languages`、`rtcConfig` 等配置，修正后再重试。 |
+| `409 Conflict` | 已存在冲突任务，`reason` 通常为 `TaskConflict`。 | 优先复用返回的 `agent_id`；需要重新创建时，先调用 `leave` 停止已有任务。 |
+| `422 Unprocessable Entity` | 超过任务或资源配额。 | 释放已有任务、降低并发，或申请提升配额。 |
+| `500`、`502`、`503`、`504` | 服务端异常、通信异常或超时，任务是否创建成功可能尚不明确。 | 先通过 `query` 或 `list` 确认是否已创建任务，再决定是否重新调用 `join`。 |
+
+任务冲突时，响应可能额外包含已有任务的 `agent_id`：
+
+```json
+{
+  "agent_id": "existing-agent-id",
+  "detail": "Use returned taskId or delete the same task and recreate",
+  "reason": "TaskConflict"
+}
+```
+
+`join` 是创建任务操作。收到服务端错误或客户端超时后，直接重复创建可能产生重复任务；如果还没有任务 ID，可先通过 `list` 查找已有任务。
+
+### Query：查询任务 [#query]
+
+调用[获取实时转录翻译任务的状态](/zh-CN/api-reference/api-ref/speech-to-text/query)（HTTP GET 操作）后，可能收到以下响应：
+
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `200 OK` | 查询成功，可能返回正在运行的任务，也可能返回已停止任务的历史信息。 | 检查 `status`；返回 `STOPPED` 表示任务已经停止，不代表仍在运行。 |
+| `404 Not Found` | 未找到任务，`reason` 可能为 `TaskNotFound`。 | 确认 App ID、`agentId` 和请求区域；没有对应任务时，结束本地跟踪。 |
+| `500`、`502`、`503`、`504` | 查询暂时失败。 | 使用退避策略重试，并设置最大重试次数。 |
+
+任务已停止且仍有历史记录时，查询可能返回 `200` 和 `STOPPED`；实时任务与历史记录均不存在时，返回 `404`。因此，不能仅根据 HTTP 状态码判断任务是否还在运行。
+
+### Update：更新任务 [#update]
+
+调用[更新实时转录翻译任务](/zh-CN/api-reference/api-ref/speech-to-text/update)后，可能收到以下响应：
+
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `200 OK` | 更新请求成功。 | 按业务需要查询任务，确认当前状态。 |
+| `400 Bad Request` | 更新内容不符合接口要求。 | 根据 `detail` 检查 `languages`、`rtcConfig.subscribeAudioUids`、`translateConfig` 等配置。 |
+| `404 Not Found` | 任务不存在或已经退出。 | 确认 App ID、`agentId`、请求区域及任务状态，不要持续更新不存在的任务。 |
+| `500`、`502`、`503`、`504` | 更新结果尚不明确。 | 先查询任务状态，再根据业务需要决定是否重试，避免重复修改。 |
+
+### List：查询任务列表 [#list]
+
+调用[获取任务列表](/zh-CN/api-reference/api-ref/speech-to-text/list)后，可能收到以下响应：
+
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `200 OK` | 查询成功。 | 读取任务列表和分页信息；空列表表示当前查询条件下没有匹配任务。 |
+| `500 Internal Server Error` | 查询执行异常。 | 检查 `state`、`limit`、`from_time`、`to_time` 是否符合接口要求；这些参数无法转换为数字时可能导致查询失败。参数正确时可退避重试。 |
+| `502`、`503`、`504` | 通信异常、服务不可用或超时。 | 使用退避策略重试，并设置最大重试次数。 |
+
+### Leave：停止任务 [#leave]
+
+调用[停止实时转录翻译](/zh-CN/api-reference/api-ref/speech-to-text/leave)后，可能收到以下响应：
+
+| HTTP 状态码 | 说明 | 处理建议 |
+| --- | --- | --- |
+| `200 OK` | 停止请求成功。 | 更新本地任务状态；需要确认最终状态时，调用 `query`。 |
+| `400 Bad Request` | 参数或任务状态不允许执行当前操作。 | 根据错误说明检查请求，并查询任务是否仍然存在。 |
+| `404 Not Found` | 任务不存在。 | 确认 App ID、`agentId` 和请求区域无误后，可将本地任务视为已停止，并记录该响应。 |
+| `500`、`502`、`503`、`504` | 停止结果尚不明确。 | 先通过 `query` 或 `list` 确认任务状态；任务已停止时无需重复调用 `leave`。 |
+
+## 注意事项
+
+- `400`、`401`、`403`、`404`、`409` 和 `422` 应先按原因处理，再决定是否重新发起请求。
+- 对查询类请求的临时服务端错误，以及 `429`，可使用退避策略，并设置最大重试次数和总超时时间。
+- 对 `join`、`update` 和 `leave`，服务端错误或客户端超时不一定表示操作未执行。重试前先确认任务状态。
+- 排查时保存 HTTP 方法、请求路径、App ID、任务 ID、HTTP 状态码和响应 Body。如果响应头包含 `X-Request-Id` 和 `X-Agora-Trace-Id`，请一并保留。
+- 如遇到本文未提及的错误，或问题持续存在，请[联系技术支持](https://ticket.shengwang.cn/)。
