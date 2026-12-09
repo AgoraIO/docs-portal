@@ -88,7 +88,7 @@ function DocsPageFooter({
     <footer
       className={cn(
         'mt-10 flex flex-col gap-5 border-t border-[color:var(--line-soft)] pt-6',
-        footerFillsWidth ? 'max-w-none' : 'max-w-[var(--content-max)]',
+        footerFillsWidth ? 'max-w-none' : 'max-w-[var(--docs-content-max)]',
       )}
       data-testid="docs-page-footer"
     >

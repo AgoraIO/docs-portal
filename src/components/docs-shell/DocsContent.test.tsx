@@ -2337,6 +2337,37 @@ describe('DocsTableOfContents', () => {
 });
 
 describe('DocsMainColumn', () => {
+  it.each(['en', 'zh-CN'] as const)(
+    'keeps the %s page footer on the same responsive canvas as its article',
+    async (locale) => {
+      renderWithRouter(
+        <DocsMainColumn
+          locale={locale}
+          next={{
+            title: 'Next Page',
+            url: `/${locale}/introduction/next-page`,
+          }}
+        >
+          <DocsContent locale={locale} title="Overview" toc={[]} />
+        </DocsMainColumn>,
+        `/${locale}/introduction/overview`,
+      );
+
+      const mainColumn = await screen.findByTestId('docs-main-column');
+      const article = within(mainColumn).getByRole('article');
+      const footer = within(mainColumn).getByTestId('docs-page-footer');
+      const canvasWidth =
+        Array.from(article.classList).find((name) =>
+          name.startsWith('max-w-'),
+        ) ?? '';
+
+      expect(canvasWidth).toBe('max-w-[var(--docs-content-max)]');
+      expect(footer).toHaveClass(canvasWidth);
+      expect(within(footer).getByTestId('docs-feedback')).toBeInTheDocument();
+      expect(within(footer).getByTestId('docs-pager')).toBeInTheDocument();
+    },
+  );
+
   it('keeps desktop content in normal page flow instead of a nested scroll viewport', async () => {
     renderWithRouter(
       <DocsMainColumn>
