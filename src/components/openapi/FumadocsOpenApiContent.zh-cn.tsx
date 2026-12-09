@@ -1308,6 +1308,15 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
                   ],
                   statusCodes,
                 ),
+                legacyRootId: buildOpenApiResponseSchemaAnchorId(
+                  status,
+                  mediaType,
+                  responses
+                    .find((item) => item.statusCode === status)
+                    ?.mediaTypes.map((item) => item.mediaType) ?? [mediaType],
+                  [status],
+                ),
+                previousAnchorPrefix: `responses-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
               }}
               emptyFallback={
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
@@ -1356,6 +1365,10 @@ function OpenApiStatusResponseHeaders({
     anchorPrefix,
     headers.map((header) => header.name),
   );
+  const legacyIds = buildUniqueOpenApiAnchorIds(
+    `response-headers-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
+    headers.map((header) => header.name),
+  );
 
   if (headers.length === 0) return null;
 
@@ -1369,6 +1382,7 @@ function OpenApiStatusResponseHeaders({
           <div key={anchorIds[index]}>
             <OpenApiResponseHeaderRow
               anchorId={anchorIds[index]}
+              legacyAnchorId={legacyIds[index]}
               searchTarget={{
                 scope: anchorPrefix,
                 description: header.description ?? '',

@@ -1,11 +1,13 @@
 import { Link2 } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import { useGlobalSchemaPresentation } from './GlobalSchemaPresentation';
 import { OpenApiFieldCatalog } from './OpenApiFieldCatalog';
+import { useLegacyOpenApiFieldLink } from './useLegacyOpenApiFieldLink';
 
 export function OpenApiResponseHeaderRow({
   anchorId,
+  legacyAnchorId,
   searchTarget,
   copyLinkLabel,
   deprecated = false,
@@ -15,6 +17,7 @@ export function OpenApiResponseHeaderRow({
   type,
 }: {
   anchorId: string;
+  legacyAnchorId?: string;
   searchTarget?: { scope: string; description: string };
   copyLinkLabel: string;
   deprecated?: boolean;
@@ -23,6 +26,16 @@ export function OpenApiResponseHeaderRow({
   name: string;
   type: string;
 }) {
+  const aliases = useMemo(
+    () =>
+      new Map(
+        legacyAnchorId && legacyAnchorId !== anchorId
+          ? [[legacyAnchorId, anchorId]]
+          : [],
+      ),
+    [anchorId, legacyAnchorId],
+  );
+  useLegacyOpenApiFieldLink(aliases);
   const rowRef = useRef<HTMLDivElement>(null);
   const [highlighted, setHighlighted] = useState(false);
   useEffect(() => {

@@ -1023,6 +1023,15 @@ function OpenApiEnglishResponses({
                     ?.mediaTypes.map((media) => media.mediaType) ?? [mediaType],
                   statusCodes,
                 ),
+                legacyRootId: buildOpenApiResponseSchemaAnchorId(
+                  status,
+                  mediaType,
+                  responses
+                    .find((item) => item.statusCode === status)
+                    ?.mediaTypes.map((item) => item.mediaType) ?? [mediaType],
+                  [status],
+                ),
+                previousAnchorPrefix: `responses-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
               }}
               legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`}
               renderCodeblock={({ code, lang }) =>
@@ -1069,6 +1078,10 @@ function OpenApiEnglishResponseHeaders({
     anchorPrefix,
     headers.map((header) => header.name),
   );
+  const legacyIds = buildUniqueOpenApiAnchorIds(
+    `response-headers-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
+    headers.map((header) => header.name),
+  );
 
   if (headers.length === 0) return null;
 
@@ -1083,6 +1096,7 @@ function OpenApiEnglishResponseHeaders({
           >
             <OpenApiResponseHeaderRow
               anchorId={anchorIds[index]}
+              legacyAnchorId={legacyIds[index]}
               searchTarget={{
                 scope: anchorPrefix,
                 description: header.description ?? '',
