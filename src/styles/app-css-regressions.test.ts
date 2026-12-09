@@ -159,6 +159,36 @@ function getRuleBodyContainingInContainer(
   return { rule: rule as postcss.Rule };
 }
 
+describe('Global MiSans font delivery', () => {
+  it('serves the four Latin subsets without loading the full font files', () => {
+    const weights: string[] = [];
+    let totalBytes = 0;
+
+    appCssRoot.walkAtRules('font-face', (face) => {
+      const declarations = new Map<string, string>();
+      face.walkDecls((declaration) => {
+        declarations.set(declaration.prop, declaration.value);
+      });
+      if (declarations.get('font-family') !== '"MiSans"') return;
+
+      const source = declarations.get('src') ?? '';
+      const asset = source.match(
+        /url\("(\/fonts\/misans\/MiSansLatin-[A-Za-z]+\.woff2)"\)/,
+      )?.[1];
+      expect(asset).toBeDefined();
+      expect(declarations.get('unicode-range')).toContain('U+0000-00FF');
+      expect(declarations.get('font-display')).toBe('swap');
+      weights.push(declarations.get('font-weight') ?? '');
+      totalBytes += readFileSync(
+        resolve(process.cwd(), 'public', `.${asset}`),
+      ).length;
+    });
+
+    expect(weights).toEqual(['400', '500', '600', '700']);
+    expect(totalBytes).toBeLessThan(300_000);
+  });
+});
+
 describe('app prose CSS regressions', () => {
   it('keeps OpenAPI code scrollbars thin and hidden until interaction', () => {
     const viewportSelector =
