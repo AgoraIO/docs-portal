@@ -14,7 +14,7 @@ _migration:
 ## 响应状态码
 
 - `200 OK` 表示本次 API 请求成功。查询任务返回 `200` 时，仍需根据响应中的 `status` 判断任务是否正在运行。
-- 非 `200` 表示本次请求失败。错误可能由接入网关或 STT 服务返回，请结合响应 Body 中的 `reason`、`detail` 或 `message` 排查；服务端异常时还可能没有业务错误体。
+- 非 `200` 表示本次请求失败。错误响应的字段取决于失败环节，可能包含 `reason` 和 `detail`，也可能仅包含 `message`；服务端异常时还可能没有业务错误体。
 
 ## 响应示例
 
@@ -33,56 +33,37 @@ _migration:
 
 ```json
 {
-  "message": "Unauthorized"
+  "message": "Authorization required"
 }
 ```
 
-请求地址未匹配到路由时，例如 HTTP 状态码为 `404 Not Found`，网关响应可能为：
-
-```json
-{
-  "message": "no Route matched with those values"
-}
-```
-
-同样是 `404 Not Found`，如果 STT 服务未找到任务，响应可能为：
-
-```json
-{
-  "detail": "",
-  "reason": "TaskNotFound"
-}
-```
-
-`reason` 是业务错误原因，`detail` 或 `message` 提供具体说明。相同 HTTP 状态码可能对应不同来源和原因，请结合实际响应体判断；例如，路由错误应检查请求地址，`TaskNotFound` 则应检查任务 ID 和任务状态。
+`reason` 是业务错误原因，`detail` 或 `message` 提供具体说明。请以实际响应为准，不要仅依赖某一种响应体结构判断请求结果。
 
 <a id="状态码" />
 
 ## 通用状态码
 
-接入网关和 STT 服务都可能返回以下状态码。先结合响应体区分请求地址、认证权限和任务本身的问题，再按建议处理。各接口的具体行为见 [API 调用返回状态码](#api-调用返回状态码)。
+以下状态码和处理原则与对话式 AI 引擎一致。各接口的具体行为见 [API 调用返回状态码](#api-调用返回状态码)。
 
 | HTTP 状态码 | 说明 | 处理建议 |
 | --- | --- | --- |
-| `400 Bad Request` | 请求参数或格式错误、App ID 与认证凭据不匹配，或自定义追踪头格式不合法。 | 根据 `detail` 或 `message` 检查必填字段、字段类型、取值范围和 JSON 格式。返回 `appid is invalid` 时，核对客户 ID、客户密钥与 App ID 的归属是否一致；自定义 `X-Agora-Trace-ID` 时，按 `UUID#counter` 格式填写。修正请求后再重试。 |
-| `401 Unauthorized` | 缺少认证信息、认证凭据无效，或认证方式不受支持。 | 根据 `Unauthorized`、`Invalid authentication credentials` 或 `Invalid authentication type` 等提示，检查 `Authorization` 请求头、HTTP 基本认证方式和凭据，修正后再请求。 |
-| `403 Forbidden` | 已通过身份认证但无权访问该资源或服务，也可能受到 IP 访问限制。 | 检查资源归属、STT 服务开通状态和访问权限；返回 `Your IP address is not allowed` 时，检查 IP 访问限制。确认权限前不要重复请求。 |
-| `404 Not Found` | 请求未匹配到路由、请求区域不匹配，或 STT 任务不存在。 | 先检查请求方法、URL、路径和区域。返回 `no Route matched with those values` 时应修正请求地址；返回 `TaskNotFound` 时再检查 App ID、任务 ID 和任务状态。 |
+| `400 Bad Request` | 请求参数异常，或请求 Body 不是合法的 JSON。 | 根据 `detail` 或 `message` 检查必填字段、字段类型、取值范围及 JSON 格式，修正请求后再重试。 |
+| `401 Unauthorized` | 认证失败。 | 检查 `Authorization` 请求头、认证方式和凭证，修正或更新凭证后再重试。 |
+| `403 Forbidden` | 当前账号或项目无权使用该服务。 | 检查 App ID、服务开通状态和服务权限；确认权限前不要重复请求。 |
+| `404 Not Found` | 任务不存在，或已经退出并被清理。 | 确认 App ID、任务 ID、请求区域和任务状态，再根据具体 API 处理。 |
 | `409 Conflict` | 任务冲突。 | 优先使用响应中返回的任务信息继续操作；需要重新创建时，先停止已有任务。 |
 | `422 Unprocessable Entity` | 超过任务或资源配额。 | 降低并发、释放已有任务，或[联系技术支持](https://ticket.shengwang.cn/)申请提升配额。 |
-| `429 Too Many Requests` | 请求频率超限，网关通常返回 `API rate limit exceeded`。 | 降低调用频率，退避后重试；如有需要，申请提升配额。可结合响应头 `X-RateLimit-Limit-<period>` 和 `X-RateLimit-Remaining-<period>` 查看限流信息。 |
-| `500 Internal Server Error` | 网关或 STT 服务内部异常。网关内部异常通常返回 `An unexpected error occurred`。 | 保存请求 ID、HTTP 状态码及响应体，联系技术支持排查。 |
-| `502 Bad Gateway` | 网关收到无效的上游 HTTP 响应，或连接被上游提前关闭。 | 查询请求可退避重试；创建、更新或停止任务前先确认操作结果。问题持续时，保存请求 ID 和响应体并联系技术支持。 |
-| `503 Service Unavailable` | 暂无可用后端，或 STT 服务暂时不可用。网关可能返回 `The upstream server is currently unavailable`。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
-| `504 Gateway Timeout` | 等待上游服务响应超时，网关可能返回 `The upstream server is timing out`。 | 查询请求可退避重试；创建、更新或停止任务前先查询状态，再决定是否重试。 |
-
-如果 `400` 响应中的 `message` 为 `Auth Information incomplete, please contact agora support`，表示网关内部鉴权配置异常，请保存请求 ID 和响应体并联系技术支持。
+| `429 Too Many Requests` | 请求频率超限。 | 降低调用频率，使用退避策略重试，并设置最大重试次数。 |
+| `500 Internal Server Error` | 服务器内部错误。 | 保存响应和追踪信息；查询请求可退避重试，创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
+| `502 Bad Gateway` | 网关或下游通信异常。 | 查询请求可退避重试；创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
+| `503 Service Unavailable` | 服务暂时不可用，或任务启动失败。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
+| `504 Gateway Timeout` | 请求超时。 | 查询请求可退避重试；创建或修改任务前先查询状态，再决定是否重试。 |
 
 STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本认证](/zh-CN/realtime-media/speech-to-text/build/start-transcribing-and-translating/http-basic-auth)，检查客户 ID、客户密钥及生成的 `Authorization` 值。
 
 ## API 调用返回状态码
 
-以下按 API 列出 STT 业务处理的成功响应和主要错误场景。各接口还可能收到网关返回的错误；遇到认证、路由或网关异常时，请先按上述[通用状态码](#状态码)排查。
+以下按 API 列出成功响应和主要错误场景。各接口还可能返回上述[通用状态码](#状态码)，例如 `401`、`403` 和 `429`。
 
 ### Join：创建任务 [#join]
 
@@ -115,10 +96,10 @@ STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本�
 | HTTP 状态码 | 说明 | 处理建议 |
 | --- | --- | --- |
 | `200 OK` | 查询成功，可能返回正在运行的任务，也可能返回已停止任务的历史信息。 | 检查 `status`；返回 `STOPPED` 表示任务已经停止，不代表仍在运行。 |
-| `404 Not Found` | 业务侧未找到任务时，`reason` 可能为 `TaskNotFound`。 | 先排除请求地址或区域错误；确认业务返回 `TaskNotFound` 后，检查 App ID 和 `agentId`，没有对应任务时结束本地跟踪。 |
+| `404 Not Found` | 未找到任务，`reason` 可能为 `TaskNotFound`。 | 确认 App ID、`agentId` 和请求区域；没有对应任务时，结束本地跟踪。 |
 | `500`、`502`、`503`、`504` | 查询暂时失败。 | 使用退避策略重试，并设置最大重试次数。 |
 
-任务已停止且仍有历史记录时，查询可能返回 `200` 和 `STOPPED`；实时任务与历史记录均不存在时，返回 `404` 和 `TaskNotFound`。因此，不能仅根据 HTTP 状态码判断任务是否还在运行。
+任务已停止且仍有历史记录时，查询可能返回 `200` 和 `STOPPED`；实时任务与历史记录均不存在时，返回 `404`。因此，不能仅根据 HTTP 状态码判断任务是否还在运行。
 
 ### Update：更新任务 [#update]
 
@@ -128,7 +109,7 @@ STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本�
 | --- | --- | --- |
 | `200 OK` | 更新请求成功。 | 按业务需要查询任务，确认当前状态。 |
 | `400 Bad Request` | 更新内容不符合接口要求。 | 根据 `detail` 检查 `languages`、`rtcConfig.subscribeAudioUids`、`translateConfig` 等配置。 |
-| `404 Not Found` | 业务侧任务不存在或已经退出。 | 先排除请求地址或区域错误，再确认 App ID、`agentId` 及任务状态，不要持续更新不存在的任务。 |
+| `404 Not Found` | 任务不存在或已经退出。 | 确认 App ID、`agentId`、请求区域及任务状态，不要持续更新不存在的任务。 |
 | `500`、`502`、`503`、`504` | 更新结果尚不明确。 | 先查询任务状态，再根据业务需要决定是否重试，避免重复修改。 |
 
 ### List：查询任务列表 [#list]
@@ -149,7 +130,7 @@ STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本�
 | --- | --- | --- |
 | `200 OK` | 停止请求成功。 | 更新本地任务状态；需要确认最终状态时，调用 `query`。 |
 | `400 Bad Request` | 参数或任务状态不允许执行当前操作。 | 根据错误说明检查请求，并查询任务是否仍然存在。 |
-| `404 Not Found` | 业务侧任务不存在。 | 先排除请求地址或区域错误；确认业务侧任务不存在后，可将本地任务视为已停止，并记录该响应。 |
+| `404 Not Found` | 任务不存在。 | 确认 App ID、`agentId` 和请求区域无误后，可将本地任务视为已停止，并记录该响应。 |
 | `500`、`502`、`503`、`504` | 停止结果尚不明确。 | 先通过 `query` 或 `list` 确认任务状态；任务已停止时无需重复调用 `leave`。 |
 
 <a id="错误信息与错误码" />
