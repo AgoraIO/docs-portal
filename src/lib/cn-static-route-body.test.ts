@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { getCnSourceBody } from './cn-static-route-body';
 import {
-  getCnSourceBody,
-  hasCnPrerenderedDocsBody,
-} from './cn-static-route-body';
-import { createStaticRouteHtml } from './static-route-html';
+  createStaticRouteHtml,
+  hasPrerenderedDocsBody,
+} from './static-route-html';
 import { createStaticSeoManifest } from './static-seo';
 
 const url = '/zh-CN/api-reference/test';
@@ -44,10 +44,32 @@ describe('Chinese prerendered document body', () => {
       'Missing prerendered HTML',
     );
   });
+  it('requires every Chinese anchor even when migration metadata declares an empty body', () => {
+    const [page] = createStaticSeoManifest({
+      pages: [
+        {
+          url,
+          cnSourceBody: sourceBody,
+          migrationWarnings: [{ code: 'empty-source-body' }],
+        },
+      ],
+    });
+    expect(() =>
+      createStaticRouteHtml({
+        page,
+        spaHtml,
+        routeHtml:
+          '<article><header><h1>SomeType</h1></header><div data-static-docs-body><div class="docs-body"></div></div></article>',
+      }),
+    ).toThrow('Missing prerendered HTML');
+  });
   it('preserves the Global validator and excludes Chinese source metadata from Global manifests', () => {
-    expect(
+    expect(() =>
       render('<div class="docs-body"></div>', true, '/en/example'),
-    ).toContain('本页目录');
+    ).toThrow('Missing prerendered HTML');
+    expect(render('<p>English content</p>', true, '/en/example')).toContain(
+      'English content',
+    );
     expect(
       createStaticSeoManifest({
         pages: [{ url: '/en/example', cnSourceBody: sourceBody }],
@@ -95,12 +117,12 @@ describe('source expectations for Chinese canonical pages', () => {
     }
   });
 
-  const page = { title: 'SomeType', anchors: [] };
+  const page = { url, cnSourceBody: { title: 'SomeType', anchors: [] } };
   const article = (title: string, body: string) =>
     `<article><header><h1>${title}</h1></header><div data-static-docs-body>${body}</div></article>`;
   it('requires the matching heading and a completed MDX render even for declared empty sources', () => {
     expect(
-      hasCnPrerenderedDocsBody(
+      hasPrerenderedDocsBody(
         article('SomeType', '<div class="docs-body"></div>'),
         page,
       ),
@@ -119,19 +141,24 @@ describe('source expectations for Chinese canonical pages', () => {
         '<div class="docs-body"><div data-testid="docs-content-skeleton"></div></div>',
       ),
     ]) {
-      expect(hasCnPrerenderedDocsBody(html, page)).toBe(false);
+      expect(hasPrerenderedDocsBody(html, page)).toBe(false);
     }
   });
   it('accepts ordinary rendered prose and media only inside the body', () => {
     expect(
-      hasCnPrerenderedDocsBody(article('SomeType', '<p>Use this API.</p>')),
+      hasPrerenderedDocsBody(article('SomeType', '<p>Use this API.</p>'), {
+        url,
+      }),
     ).toBe(true);
     expect(
-      hasCnPrerenderedDocsBody(article('SomeType', '<img src="diagram.png">')),
+      hasPrerenderedDocsBody(article('SomeType', '<img src="diagram.png">'), {
+        url,
+      }),
     ).toBe(true);
     expect(
-      hasCnPrerenderedDocsBody(
+      hasPrerenderedDocsBody(
         article('SomeType', '<script>"<img>"</script><!-- text -->'),
+        { url },
       ),
     ).toBe(false);
   });

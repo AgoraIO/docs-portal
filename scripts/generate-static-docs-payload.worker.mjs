@@ -95,6 +95,7 @@ export async function generateStaticDocsPayload() {
     .sort();
   const canonicalRouteSet = new Set(canonicalRoutes);
   const platformKeysByPageUrl = new Map();
+  const bodyMetadataByPageUrl = new Map();
   const versionByPageUrl = new Map();
   for (const route of canonicalRoutes) {
     if (route.startsWith('/zh-CN/')) {
@@ -112,6 +113,9 @@ export async function generateStaticDocsPayload() {
 
       const platforms = await getStaticPagePlatformKeys(page);
       platformKeysByPageUrl.set(page.url, platforms);
+      if (page.data._migration?.warnings) {
+        bodyMetadataByPageUrl.set(page.url, { migrationWarnings: page.data._migration.warnings });
+      }
       if (platforms.length > 0) {
         platformPages.push({ platforms, url: page.url });
       }
@@ -121,7 +125,6 @@ export async function generateStaticDocsPayload() {
   let generated = 0;
   const staticSeoPages = [];
   const canonicalPayloads = new Map();
-  const cnSourceBodies = new Map();
 
   for (const locale of PUBLISHED_DOCS_LOCALES) {
     await writeSearchIndex(searchOutputRoot, {
@@ -178,8 +181,9 @@ export async function generateStaticDocsPayload() {
       canonicalPayloads.set(route, payload);
       if (parsed.locale === 'zh-CN' && payload.body?.kind === 'mdx') {
         const filename = path.join(repoRoot, 'content', 'docs', payload.body.contentPath);
-        const source = getCnSourceBody(await fs.readFile(filename, 'utf8'));
-        if (source) cnSourceBodies.set(route, source);
+        // The canonical source supersedes migration warnings, including when it contains prose.
+        const cnSourceBody = getCnSourceBody(await fs.readFile(filename, 'utf8'));
+        bodyMetadataByPageUrl.set(route, { cnSourceBody });
       }
     }
     generated += 1;
@@ -213,7 +217,7 @@ export async function generateStaticDocsPayload() {
 
     staticSeoPages.push({
       canonicalPath: route.canonicalPath,
-      cnSourceBody: cnSourceBodies.get(route.canonicalPath),
+      ...bodyMetadataByPageUrl.get(route.canonicalPath),
       description: payload.description,
       markdownPath: route.markdownPath,
       title: payload.title,

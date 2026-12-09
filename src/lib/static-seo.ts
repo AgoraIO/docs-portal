@@ -9,6 +9,7 @@ export type StaticSeoPage = {
   canonicalPath?: string;
   description?: string;
   markdownPath?: string;
+  migrationWarnings?: ReadonlyArray<{ code: string }>;
   title?: string;
   url: string;
 };
@@ -42,6 +43,7 @@ export type StaticSeoRouteData = {
 };
 
 export type StaticSeoManifestPage = StaticSeoMetadata & {
+  allowEmptyBody?: boolean;
   cnSourceBody?: CnSourceBody;
   url: string;
 };
@@ -90,6 +92,11 @@ export function createStaticSeoManifest({
       ...createStaticSeoMetadata(page, baseUrl),
       ...(isPublishedDocsPath(page.url, 'cn') && page.cnSourceBody
         ? { cnSourceBody: page.cnSourceBody }
+        : {}),
+      ...(page.migrationWarnings?.some(
+        (warning) => warning.code === 'empty-source-body',
+      )
+        ? { allowEmptyBody: true }
         : {}),
       url: page.url,
     }))

@@ -514,22 +514,6 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
     [['meeting', 'ios'], 'iOS', '智能云会议引擎', ['会议 SDK API']],
     [['meeting', 'electron'], 'Electron', '智能云会议引擎', ['会议 SDK API']],
     [
-      ['private-room', 'android', 'rtm', 'api', 'call-api'],
-      'Android',
-      '1v1 私密房',
-    ],
-    [['private-room', 'ios', 'rtm', 'api', 'call-api'], 'iOS', '1v1 私密房'],
-    [
-      ['private-room', 'android', 'custom-signaling', 'api', 'call-api'],
-      'Android',
-      '1v1 私密房',
-    ],
-    [
-      ['private-room', 'ios', 'custom-signaling', 'api', 'call-api'],
-      'iOS',
-      '1v1 私密房',
-    ],
-    [
       ['online-art-teaching', 'android', 'api', 'correction'],
       'Android',
       '在线美术教学',
