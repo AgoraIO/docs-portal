@@ -1,12 +1,17 @@
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { syncEnglishSearch } from './sync-algolia-search.mjs';
 
 const mocks = vi.hoisted(() => ({
   writer: {
     getSettings: vi.fn(),
+    getRule: vi.fn(),
     setSettings: vi.fn(),
     operationIndex: vi.fn(),
     saveObjects: vi.fn(),
+    saveRule: vi.fn(),
     waitForTask: vi.fn(),
     deleteIndex: vi.fn(),
   },
@@ -85,6 +90,7 @@ beforeEach(() => {
     enableReRanking: true,
   });
   writer.setSettings.mockResolvedValue({ taskID: 2 });
+  writer.saveRule.mockResolvedValue({ taskID: 7 });
   writer.saveObjects.mockResolvedValue([{ taskID: 3 }, { taskID: 4 }]);
   writer.operationIndex.mockImplementation(
     async ({ operationIndexParams: { operation } }) => ({
@@ -127,7 +133,7 @@ it('audits and replays a completely indexed candidate before submitting the move
   await vi.waitFor(() => expect(mocks.report).toHaveBeenCalled());
   const candidate = writer.setSettings.mock.calls[0][0].indexName;
   expect(candidate).toMatch(candidateName);
-  expect(verified).toEqual([1, 2, 3, 4]);
+  expect(verified).toEqual([1, 2, 3, 4, 7]);
   expect(writer.operationIndex).toHaveBeenCalledTimes(1);
   expect(writer.operationIndex).toHaveBeenCalledWith({
     indexName: live,
@@ -142,7 +148,46 @@ it('audits and replays a completely indexed candidate before submitting the move
     indexSettings: expect.objectContaining({
       mode: 'keywordSearch',
       enableReRanking: true,
-      attributesForFaceting: expect.arrayContaining(['filterOnly(locale)']),
+      attributesForFaceting: expect.arrayContaining([
+        'filterOnly(locale)',
+        'filterOnly(published_name)',
+      ]),
+    }),
+  });
+  expect(writer.saveRule).toHaveBeenCalledWith({
+    indexName: candidate,
+    objectID: 'english-published-destination',
+    forwardToReplicas: false,
+    rule: expect.objectContaining({
+      conditions: [
+        {
+          anchoring: 'is',
+          pattern: '{facet:published_name}',
+          alternatives: false,
+        },
+      ],
+      consequence: {
+        params: {
+          ranking: [
+            'typo',
+            'geo',
+            'words',
+            'filters',
+            'exact',
+            'attribute',
+            'proximity',
+            'custom',
+          ],
+          distinct: 1,
+          queryType: 'prefixNone',
+          disableExactOnAttributes: expect.arrayContaining([
+            'page_labels',
+            'title',
+            'content',
+          ]),
+          removeStopWords: false,
+        },
+      },
     }),
   });
   expect(writer.saveObjects).toHaveBeenCalledWith({
@@ -169,7 +214,7 @@ it('audits and replays a completely indexed candidate before submitting the move
     indexName: candidate,
     operationIndexParams: { operation: 'move', destination: live },
   });
-  expect(verified).toEqual([1, 2, 3, 4, 5]);
+  expect(verified).toEqual([1, 2, 3, 4, 7, 5]);
   expect(writer.deleteIndex).not.toHaveBeenCalled();
 });
 
@@ -218,6 +263,45 @@ it('supports first publication, uses the normal reader, and isolates retries', a
     ),
   ).toEqual(['move', 'move']);
   expect(mocks.replay.mock.calls[0][0].searchApiKey).toBe('read');
+});
+
+it('saves the original ranking and rule for rollback before publication', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'english-ranking-'));
+  try {
+    const file = join(directory, 'previous.json');
+    vi.stubEnv('ALGOLIA_PREVIOUS_RANKING_REPORT', file);
+    writer.getSettings.mockResolvedValue({
+      customRanking: ['desc(popularity)'],
+      separatorsToIndex: '+',
+    });
+    writer.getRule.mockRejectedValue(
+      Object.assign(new Error('absent'), { status: 404 }),
+    );
+    await syncEnglishSearch();
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({
+      indexName: live,
+      objectID: 'english-published-destination',
+      rule: null,
+      settings: {
+        customRanking: ['desc(popularity)'],
+        separatorsToIndex: '+',
+        attributesForFaceting: [],
+        searchableAttributes: null,
+      },
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('stops promotion if the destination rule cannot be indexed', async () => {
+  writer.saveRule.mockRejectedValue(new Error('Rule rejected'));
+  await expect(syncEnglishSearch()).rejects.toThrow('Rule rejected');
+  expect(mocks.audit).not.toHaveBeenCalled();
+  expect(writer.operationIndex).toHaveBeenCalledTimes(1);
+  expect(writer.deleteIndex).toHaveBeenCalledWith({
+    indexName: expect.stringMatching(candidateName),
+  });
 });
 
 it('keeps the candidate if a submitted move times out', async () => {

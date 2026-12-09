@@ -10,6 +10,7 @@ export const englishMcpAttributes = [
   'title',
   'url',
   'section',
+  'page_id',
   'product',
   'platform',
   'tab',

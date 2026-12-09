@@ -82,6 +82,11 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
     .filter(Boolean)
     .at(-1)
     ?.replace(/[-_]+/g, ' ');
+  const names = new Set([page.title, ...(page.qualifiedTitles ?? [])]);
+  if (page.operation) {
+    names.add(page.operation.method.toUpperCase() + ' ' + page.operation.path);
+    names.add(page.operation.operationId);
+  }
   const labels = new Set([page.title]);
   if (parent && parent !== page.title) labels.add(parent + ' ' + page.title);
   if (slug) labels.add(slug);
@@ -92,18 +97,26 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
       labels.add(englishWords.tokenize(qualified).join(' '));
     }
   }
-  if (page.operation) {
-    labels.add(page.operation.method.toUpperCase() + ' ' + page.operation.path);
-    labels.add(page.operation.operationId);
-  }
+  for (const name of names) labels.add(name);
+  if (page.productHome)
+    for (const name of page.overviewNames ?? []) names.add(name);
+  const identityFields = (name: string) => ({
+    published_name: name,
+    published_name_length: name.length,
+    is_rest_operation: Boolean(page.operation),
+  });
   const summary = () => ({
     ...create(pageSummary || page.title),
     page_title: page.title,
     page_labels: [...labels],
+    ...identityFields(page.title),
   });
   type Record = ReturnType<typeof create> & {
     page_title?: string;
     page_labels?: string[];
+    published_name?: string;
+    published_name_length?: number;
+    is_rest_operation?: boolean;
     shared_platform_count?: number;
     _tags?: string[];
   };
@@ -164,6 +177,22 @@ export function englishIndexObjects(page: AlgoliaDocsRecord) {
       platform: [],
       shared_platform_count: scopes.size,
       _tags: ['mcp_shared_passage'],
+    });
+  }
+  // Each name has its own record so Algolia can rank the length of the
+  // matched name. All names resolve to the same published page and scope.
+  const nameKey = (value: string) =>
+    value.normalize('NFKC').trim().toLowerCase();
+  const seenNames = new Set([nameKey(page.title)]);
+  for (const name of names) {
+    const key = nameKey(name);
+    if (seenNames.has(key)) continue;
+    seenNames.add(key);
+    records.push({
+      ...create(pageSummary || page.title),
+      ...identityFields(name),
+      objectID:
+        page._id + ':name:' + createHash('sha256').update(key).digest('hex'),
     });
   }
   return records;

@@ -24,6 +24,7 @@ it('sends one unchanged query with strict facets and native ranking defaults', a
       'title',
       'url',
       'section',
+      'page_id',
       'product',
       'platform',
       'tab',

@@ -1,6 +1,29 @@
 # English MCP search verification, December 8, 2026
 
-## December 9 release review
+## December 9 verified candidate
+
+The dedicated Algolia Public MCP searched the release export. The full document replay completed 1,188 requests with zero request errors, required misses or baseline regressions. Production still serves its existing index.
+
+| Check | Earlier English candidate | Verified English candidate |
+| --- | --- | --- |
+| Guide and FAQ titles with a correct first result | 712/745, including 19 losses against production | 745/745, zero losses |
+| Complete REST identities at the required rank | 238/260 | 260/260 |
+| REST titles first within their published product and API tab | 83/86 | 86/86 |
+| Conversational AI quickstart, distinct page rank | 16 unscoped, 12 under the AI filter | First in both |
+| Cloud Recording REST API overview | Raw hit 13, distinct page 3 | First raw hit |
+| English website with its SDK source | 341/341 | 341/341 |
+
+Previously, Algolia could give a reference in a guide, a breadcrumb or a URL slug the same weight as a declared name. It also split hyphenated operation IDs into words. The candidate derives searchable names from current titles, English navigation and OpenAPI. The native rule recognizes a complete name, ranks its owning page and groups records by that page's ID. An unscoped search for `update-agent` now returns that operation before `agent-update`.
+
+A strict filter on the published name removed all Marketplace results for “Pricing”. The candidate changes ranking and allows these scoped body matches. The Marketplace quickstart, which explains how to choose a pricing plan, ranked first. The bare “voice agent” query returned the product overview first and the quickstart third in the raw results.
+
+The native Search API independently passed the same 745 title and 346 REST checks. The isolated index matched all 47,939 exported records field by field. These cover 1,037 published destinations and retain the previous 47,719 object IDs. A read-only spot check of the production document tool still found the Conversational AI quickstart at distinct page 13 without a filter and outside the first 20 with the AI filter.
+
+The separate unchanged-question monitor completed 102 calls. It found the accepted page in the first three for 2/64 general questions and 8/8 original incident wordings. All 30 unrelated controls returned zero hits. The website replay used the candidate documents and the live read-only SDK source. The isolated document MCP does not expose the SDK tools.
+
+The daily public monitor rotates through 30 groups of published titles. The publication gate compares the full title catalog before promotion. Reproduce the complete hosted run with [the English search replay command](../../search-algolia.md).
+
+## December 9 pre-fix release review
 
 Original full-question relevance is a monitoring metric. The candidate publisher checks product and operation keywords, previously passing searches, exact REST identities, title regressions and the English website. The daily document monitor retains all original wordings, scores their ranks and uploads its report before discovering any SDK tools.
 

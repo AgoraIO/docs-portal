@@ -20,6 +20,45 @@ function published(pages: Page[]) {
   );
 }
 
+it('gives each published title and API identity its own record at the canonical destination', () => {
+  const page = buildAlgoliaContentDocsRecords(
+    [
+      {
+        title: 'Track a parcel',
+        url: '/en/courier/track',
+        content: '## Track status\nSee Track a parcel for details.',
+      },
+    ],
+    new Map([['en', new Map([['/en/courier/track', ['Courier']]])]]),
+  )[0];
+  const objects = englishIndexObjects({
+    ...page,
+    operation: {
+      method: 'get',
+      path: '/v1/parcels/{id}',
+      operationId: 'trackParcel',
+    },
+  });
+  const names = objects.filter((item) => item.published_name);
+  expect(names.map((item) => item.published_name)).toEqual([
+    'Track a parcel',
+    'GET /v1/parcels/{id}',
+    'trackParcel',
+  ]);
+  expect(new Set(names.map((item) => item.objectID)).size).toBe(3);
+  for (const item of names) {
+    expect(item).toMatchObject({
+      url: page.url,
+      page_id: page._id,
+      is_rest_operation: true,
+      published_name_length: item.published_name!.length,
+    });
+  }
+  expect(objects.find((item) => item.section)).not.toHaveProperty(
+    'published_name',
+  );
+});
+
 it('indexes numeric identities from the declared column and keeps error code signs distinct', () => {
   const url = '/en/new-products/spectral-agent/observability';
   const content = [
@@ -443,8 +482,8 @@ it('appends published operation identifiers to the same labels used by every can
   )[0];
   const unchanged = englishIndexObjects(page);
   const result = englishIndexObjects({ ...page, operation });
-  expect(result.filter((r) => !r.page_title)).toEqual(
-    unchanged.filter((r) => !r.page_title),
+  expect(result.filter((r) => !r.published_name)).toEqual(
+    unchanged.filter((r) => !r.published_name),
   );
   expect(result.find((r) => r.page_title)?.page_labels).toEqual([
     ...unchanged.find((r) => r.page_title)!.page_labels!,

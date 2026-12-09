@@ -16,13 +16,21 @@ A search result identifies a published destination within the selected product, 
 
 - **Coverage.** Build the global static site from the release revision. Start with English pages that specify their own canonical URL. Honor explicit navigation exclusions (including subtrees), the published FAQ list, and mapped preview editions. Exclude edition selectors that redirect visitors to their saved edition. A published guide can have a search record even if the sidebar has no entry for it. Only the navigation source supplies breadcrumb labels.
 - **Exact lookup.** A complete current OpenAPI title, operation ID or HTTP method and path identifies its definition. Titles use normalized case and spacing. Operation IDs and paths preserve case. Older reference pages remain searchable in the ordinary results. A mention in another page cannot take precedence over that definition. Keep every applicable definition for a shared identity. Product selection narrows the applicable set. A path without a method can identify several operations.
-- **Task search.** Rank passages that answer the question. A passage retains its published page, section and applicable scope. Keep the original question for acceptance. Measure retrieval of the answer separately from its rank and from unrelated queries that should yield no result.
+- **Task search.** Rank passages that answer the question. A passage retains its published page, section and applicable scope. Replay the original question in the daily relevance monitor. Measure retrieval of the answer separately from its rank and from unrelated queries that should yield no result.
 - **Destination.** Use the current published title. A member with a published anchor opens at that member in the selected SDK language and version. A page match alone cannot establish a member match.
 - **Verification.** Exercise the public website and the hosted MCP separately. Derive exact-query regressions from the catalog on every release, including new definitions and collisions. Keep both paired gains and losses for natural-language queries. A transport failure has its own status.
 
 Before promotion, replay every distinct guide and FAQ title in the release export against production and the candidate. Compare the first result for each original query. Accept a matching published title and its platform sections. Save gains and losses individually in the release artifact. Each previously correct title must retain a valid first destination. Before writing to Algolia, compare eligible destinations with exported page summaries. A missing or unexpected destination stops publication. The artifact lists policy exclusions separately with their reasons. The daily audit rebuilds the catalog for the monitored release and repeats the coverage check.
 
-The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. The native index stores the published operation ID and HTTP method with its path in the same searchable labels as other page identities. Ordinary website queries keep the existing ranking.
+The daily public MCP contract replay checks one of 30 rotating groups of guide and FAQ titles. The groups cover the current catalog over 30 days when it is stable. Run the full title, REST and keyword workload against a configured English document MCP with:
+
+```shell
+node scripts/search/replay-english-mcp.mjs --documents-only --contracts-only --all-titles --out=english-mcp-contracts.json
+```
+
+The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. The native index stores each published title, qualified navigation name, operation ID and HTTP method with its path as a searchable name. Each record retains the canonical page ID, URL and scope. Product aliases come from English navigation metadata. A guide inherits an alias when its title starts with the owning product's primary name. Each published OpenAPI landing page also uses its navigation name followed by “REST API”.
+
+One native Algolia rule handles complete names. It scores exact words in the published name, preserves stop words and groups hits by page ID. Other text can still match inside the selected product. The English index preserves hyphens so two operation IDs with the same words in a different order remain distinguishable. For otherwise tied results, shorter published names and REST declarations precede other records. These index settings also apply to ordinary English document searches.
 
 After publication, the daily English MCP monitor saves the original-question report before checking SDK tools. It records each original's rank, missing destinations and request errors. A miss on an answerable full question is diagnostic. Off-topic controls must continue to return zero hits. Publication checks use product and operation keywords, exact identities and previously passing title and search results. The original incident wordings stay in the monitoring fixture. A separate client replay measures the same questions with frozen keyword alternatives. Its passing baseline applies only to that client workload.
 
@@ -73,6 +81,8 @@ Docs and SDK API indexes:
 ```shell
 bun run search:replay -- --out=global-search-replay.json
 ```
+
+The Global search workflow saves the previous searchable attributes, facet settings, custom ranking, indexed punctuation and destination rule in `global-search-previous-ranking.json`. To roll back, rebuild the previous release into a temporary index. Apply the saved settings to that index. Restore the saved rule, or remove `english-published-destination` if the saved rule is null. Replay the previous release's checks before moving the temporary index to the live name.
 
 The sync creates a separate `<docs-index>_tmp_<uuid>` index for each run. It
 copies the live settings, rules and synonyms when the live index exists. It then

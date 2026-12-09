@@ -26,6 +26,10 @@ export function scoreEnglishMcpQuery(row, hits) {
   const rawPages = hits.map((hit) => destination(hit.url));
   const destinations = [...new Set(rawPages)];
   const expectedUrls = row.expectedUrls.map(destination);
+  if (row.expectedPageIds)
+    for (const hit of hits)
+      if (row.expectedPageIds.includes(hit.page_id))
+        expectedUrls.push(destination(hit.url));
   const match = (urls) =>
     urls.findIndex((url) => expectedUrls.includes(url)) + 1 || null;
   const rawRank = match(rawPages);

@@ -31,6 +31,7 @@ const { values } = parseArgs({
     'documents-only': { type: 'boolean' },
     'questions-only': { type: 'boolean' },
     'contracts-only': { type: 'boolean' },
+    'all-titles': { type: 'boolean' },
     'client-queries': { type: 'boolean' },
   },
 });
@@ -47,6 +48,8 @@ const sdkTool = 'algolia_search_index_agora_api_refapirefcrawler';
 const compareClientQueries = values['client-queries'];
 const questionsOnly = values['questions-only'];
 const contractsOnly = values['contracts-only'];
+if (values['all-titles'] && !contractsOnly)
+  throw new Error('--all-titles requires --contracts-only.');
 if (
   [questionsOnly, contractsOnly, compareClientQueries, values.smoke].filter(
     Boolean,
@@ -167,6 +170,13 @@ try {
       ...(await loadContract(
         './english-openapi-contract.ts',
         '--publication-scopes',
+      )),
+    );
+  if (contractsOnly)
+    checks.push(
+      ...(await loadContract(
+        './english-guide-title-replay.ts',
+        ...(values['all-titles'] ? ['--all'] : []),
       )),
     );
   if (fullHosted) {

@@ -44,6 +44,48 @@ describe('buildAlgoliaContentDocsRecords', () => {
     ).toEqual(['RTC', 'Build Live Interaction', 'Voice Calling', 'Reference']);
   });
 
+  it('qualifies published titles only with names owned by their English product', () => {
+    const home = '/en/compute/overview';
+    const setup = '/en/compute/setup';
+    const migration = '/en/compute/migration';
+    const other = '/en/storage/setup';
+    const generic = '/en/compute/generic';
+    const nested = '/en/compute/platform';
+    const chinese = '/zh-CN/compute/setup';
+    const pages = [
+      {
+        url: home,
+        title: 'Compute',
+        overviewNames: ['cloud compute', 'edge runtime'],
+        productHome: true,
+      },
+      { url: setup, title: 'Cloud-Compute quickstart' },
+      { url: migration, title: 'Cloud–Compute migration' },
+      { url: other, title: 'Cloud-Compute quickstart' },
+      { url: generic, title: 'Cloud ComputeX quickstart' },
+      { url: nested, title: 'Edge runtime Platform overview' },
+      { url: chinese, title: 'Cloud-Compute quickstart' },
+    ].map((page) => ({ ...page, content: 'Setup instructions.' }));
+    const nav = new Map(pages.map((page) => [page.url, ['Guides']]));
+    const records = buildAlgoliaContentDocsRecords(
+      pages,
+      new Map([
+        ['en', nav],
+        ['zh-CN', nav],
+      ]),
+      new Set(),
+      (url) => (url === other ? 'storage' : 'compute'),
+    );
+    expect(records.map((page) => [page.url, page.qualifiedTitles])).toEqual([
+      [home, undefined],
+      [setup, ['edge runtime quickstart']],
+      [migration, ['edge runtime migration']],
+      [other, undefined],
+      [generic, undefined],
+      [nested, undefined],
+    ]);
+  });
+
   it('indexes hidden FAQ leaf pages with stable fallback breadcrumbs', () => {
     const records = buildAlgoliaContentDocsRecords(
       [

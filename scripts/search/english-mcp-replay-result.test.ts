@@ -78,3 +78,23 @@ it('distinguishes missing retrieval, low rank, wrong scope and unrelated results
   ).toBe('unexpected-results');
   expect(scoreEnglishMcpQuery(row, [target]).failure).toBeUndefined();
 });
+
+it('accepts a published title on its platform page and records the actual URL', () => {
+  const row = {
+    id: 'title:Setup',
+    group: 'published-title',
+    query: 'Setup',
+    expectedUrls: ['/en/guide/setup'],
+    expectedPageIds: ['docs:/en/guide/setup'],
+    maxRank: 1,
+  };
+  const hit = { url: '/en/guide/setup/web', page_id: 'docs:/en/guide/setup' };
+  expect(scoreEnglishMcpQuery(row, [hit])).toMatchObject({
+    status: 'pass',
+    rawRank: 1,
+    top: [hit.url],
+  });
+  expect(
+    scoreEnglishMcpQuery(row, [{ ...hit, page_id: 'docs:/en/another' }]).status,
+  ).toBe('miss');
+});

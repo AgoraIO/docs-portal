@@ -20,6 +20,7 @@ import { verifyEnglishMcpIndex } from './search/english-mcp-index.mjs';
 const desired = {
   attributesToSnippet: [],
   attributeForDistinct: 'page_id',
+  separatorsToIndex: '-',
   distinct: true,
   removeStopWords: ['en'],
   disableTypoToleranceOnAttributes: ['content'],
@@ -28,6 +29,7 @@ const desired = {
     'filterOnly(error_codes)',
     'filterOnly(is_overview)',
     'filterOnly(declared_product_names)',
+    'filterOnly(published_name)',
     'filterOnly(release_versions)',
     'searchable(product)',
     'searchable(platform)',
@@ -58,6 +60,7 @@ const desired = {
     'category',
   ],
   searchableAttributes: [
+    'published_name',
     'page_labels',
     'unordered(page_title)',
     'unordered(title)',
@@ -92,6 +95,40 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
   } catch (error) {
     if (error.status !== 404) throw error;
   }
+  const objectID = 'english-published-destination';
+  const backupPath = process.env.ALGOLIA_PREVIOUS_RANKING_REPORT;
+  if (current && backupPath) {
+    let rule = null;
+    try {
+      rule = await client.getRule({ indexName, objectID });
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+    const {
+      customRanking = [],
+      separatorsToIndex = '',
+      attributesForFaceting = [],
+      searchableAttributes = null,
+    } = current;
+    await writeFile(
+      backupPath,
+      JSON.stringify(
+        {
+          indexName,
+          objectID,
+          rule,
+          settings: {
+            customRanking,
+            separatorsToIndex,
+            attributesForFaceting,
+            searchableAttributes,
+          },
+        },
+        null,
+        2,
+      ),
+    );
+  }
   let moveRequested = false;
   let moveTaskId;
   try {
@@ -114,6 +151,8 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
         ...desired,
         customRanking: [
           ...new Set([
+            'asc(published_name_length)',
+            'desc(is_rest_operation)',
             ...(current?.customRanking ?? []),
             'desc(shared_platform_count)',
           ]),
@@ -131,6 +170,48 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
       waitForTasks: false,
     });
     for (const task of batches) await wait('records', task);
+    const rule = await client.saveRule({
+      indexName: candidate,
+      objectID,
+      forwardToReplicas: false,
+      rule: {
+        objectID,
+        conditions: [
+          {
+            anchoring: 'is',
+            pattern: '{facet:published_name}',
+            alternatives: false,
+          },
+        ],
+        consequence: {
+          params: {
+            // Only matches in the name count as exact. Other attributes still
+            // retrieve relevant pages when the selected scope has no owner.
+            disableExactOnAttributes: desired.searchableAttributes
+              .slice(1)
+              .map((attribute) =>
+                attribute.replace(/^unordered\((.+)\)$/, '$1'),
+              ),
+            distinct: 1,
+            queryType: 'prefixNone',
+            ranking: [
+              'typo',
+              'geo',
+              'words',
+              'filters',
+              'exact',
+              'attribute',
+              'proximity',
+              'custom',
+            ],
+            removeStopWords: false,
+          },
+        },
+        description:
+          'Rank the owning page first for a complete published name and retain ordinary matches.',
+      },
+    });
+    await wait('published destination rule', rule);
 
     await validate(candidate, Boolean(current));
     // After submission a timeout can mean that the move is already in flight.

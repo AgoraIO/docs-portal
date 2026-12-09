@@ -54,6 +54,7 @@ export type AlgoliaDocsRecord = DocumentRecord & {
   operation?: { method: string; path: string; operationId: string };
   collectionDescription?: string;
   linkedProductNames?: string[];
+  qualifiedTitles?: string[];
   sectionPlatforms?: Record<string, string>;
   errorCodes?: Record<string, string[]>;
   productHome?: boolean;
@@ -334,19 +335,47 @@ export function buildAlgoliaContentDocsRecords(
       },
     ];
   });
-  const namesByProduct = new Map<string, Set<string>>();
+  const namesByProduct = new Map<string, string[][]>();
   for (const record of records) {
     const product = record.extra_data.product;
-    if (record.extra_data.locale !== 'en' || !product || !record.productHome)
+    if (
+      record.extra_data.locale !== 'en' ||
+      !product ||
+      !record.productHome ||
+      !record.overviewNames?.length
+    )
       continue;
-    const names = namesByProduct.get(product) ?? new Set<string>();
-    for (const name of record.overviewNames ?? []) names.add(name);
+    const names = namesByProduct.get(product) ?? [];
+    names.push(record.overviewNames);
     namesByProduct.set(product, names);
   }
+  const restOverviews = new Set(
+    getOpenApiLanes()
+      .filter((lane) => getOpenApiLaneLocales(lane).includes('en'))
+      .map((lane) => lane.parentUrl.en),
+  );
   for (const record of records) {
-    const ownedNames = namesByProduct.get(record.extra_data.product ?? '');
+    const ownedNames =
+      namesByProduct.get(record.extra_data.product ?? '') ?? [];
+    // A title already qualified by the product also identifies that page under
+    // the product's other published names. Keep its displayed title unchanged.
+    const qualified = new Set<string>();
+    for (const [primary, ...aliases] of ownedNames) {
+      if (!aliases.length) continue;
+      const words = primary.split(' ').map(escapePattern).join('[\\s\\p{Pd}]+');
+      const prefix = new RegExp('^' + words + '(?=[\\s:\\p{Pd}])', 'iu').exec(
+        record.title,
+      );
+      if (!prefix) continue;
+      for (const alias of aliases)
+        qualified.add(alias + record.title.slice(prefix[0].length));
+    }
+    if (restOverviews.has(record.url))
+      for (const name of record.overviewNames ?? [])
+        qualified.add(name + ' REST API');
+    if (qualified.size) record.qualifiedTitles = [...qualified].sort();
     const linked = [...(namedLinks.get(record.url) ?? [])].filter((name) =>
-      ownedNames?.has(name),
+      ownedNames.some((names) => names.includes(name)),
     );
     if (linked.length) record.linkedProductNames = linked.sort();
     const labels = landingLabels.get(record.url);
