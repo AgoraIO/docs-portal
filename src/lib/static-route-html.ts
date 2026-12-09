@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { injectStaticSeoHead, type StaticSeoManifestPage } from './static-seo';
 
 export function createStaticRouteHtml({
@@ -11,7 +12,10 @@ export function createStaticRouteHtml({
   routeHtml?: string;
   spaHtml: string;
 }) {
-  const hasPrerenderedBody = hasPrerenderedDocsBody(routeHtml);
+  const hasPrerenderedBody = hasPrerenderedDocsBody(
+    routeHtml,
+    page.allowEmptyBody,
+  );
 
   if (!hasPrerenderedBody && !allowSpaFallback) {
     throw new Error(
@@ -73,39 +77,30 @@ function setHtmlAttribute(tag: string, name: string, value: string) {
   return `${tag.slice(0, -closing.length).trimEnd()} ${name}="${value}"${closing}`;
 }
 
-function hasPrerenderedDocsBody(routeHtml?: string) {
+function hasPrerenderedDocsBody(routeHtml?: string, allowEmptyBody = false) {
   if (!routeHtml) {
     return false;
   }
 
-  const bodyMarkerIndex = routeHtml.indexOf('data-static-docs-body');
-  const bodyStartIndex = routeHtml.indexOf('>', bodyMarkerIndex);
-  const articleEndIndex = routeHtml.indexOf('</article>', bodyMarkerIndex);
+  const $ = load(routeHtml);
+  const body = $(
+    'article[data-static-docs-body], article [data-static-docs-body]',
+  )
+    .first()
+    .clone();
 
-  if (
-    bodyMarkerIndex < 0 ||
-    bodyStartIndex < 0 ||
-    articleEndIndex < bodyStartIndex
-  ) {
+  if (body.length === 0) {
+    return false;
+  }
+  if (body.find('[data-testid="docs-content-skeleton"]').length > 0) {
     return false;
   }
 
-  const bodyHtml = routeHtml.slice(bodyStartIndex + 1, articleEndIndex);
-
-  if (bodyHtml.includes('data-testid="docs-content-skeleton"')) {
-    return false;
-  }
-
-  const textContent = bodyHtml
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  body.find('script, style').remove();
 
   return (
-    textContent.length > 0 ||
-    /<(?:audio|code|img|pre|table|video)\b/i.test(bodyHtml)
+    allowEmptyBody ||
+    body.text().trim().length > 0 ||
+    body.find('audio, code, img, pre, table, video').length > 0
   );
 }
