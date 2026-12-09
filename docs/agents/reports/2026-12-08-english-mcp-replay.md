@@ -1,5 +1,25 @@
 # English MCP search verification, December 8, 2026
 
+## December 9 comparison on the existing plan
+
+The same 94 questions went to the isolated English Algolia Public MCP. The test scored the first three distinct destination URLs in Algolia's response order. Each unrelated question had to return zero hits. All requests completed.
+
+| Inputs prepared for one hosted call | Earlier blind tasks | Independent tasks | Developer tasks | Held-out tasks | Unrelated questions returning zero hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original alone | 1/16 | 1/12 | 0/20 | 0/16 | 30/30 |
+| Original plus short phrases | 8/16 | 8/12 | 10/20 | 11/16 | 30/30 |
+| Original plus directory titles | 9/16 | 8/12 | 17/20 | 15/16 | 30/30 |
+| Original plus directory titles with a confirmed product filter | 9/16 | 8/12 | 18/20 | 16/16 | 30/30 |
+| Original plus titles and short phrases when a title fits | 10/16 | 8/12 | 17/20 | 15/16 | 30/30 |
+
+Claude prepared the short phrases from the question text alone. In the directory test, it selected a product section and then up to two titles from that section. It could see published titles, paths and platform labels. The prompts contained no expected answers or prior search results. The test sent the original alone when no title fit. The selector supplied zero titles for all 30 unrelated questions. This client decision contributes to the negative-control score. In the product-filter run, Claude selected a facet from the tool's published values only if the question and page location supported it. The filter applied only to that title variation. The scores measure hosted retrieval with those inputs. Client adoption of the instructions is a separate measurement.
+
+We saved the directory instruction as the test index description and confirmed it in the hosted tool catalog. A separate Claude Code run used the same four answerable questions and two unrelated questions before and after this change. Both runs produced the four accepted citations and two empty answers. The client included the original wording in zero of six sessions before and five of six after. None of the six sessions opened the directory in either run. For a third run we placed the same workflow in the test project's `CLAUDE.md`. Claude sent the original in all six sessions, read the product directory for all four answerable questions, returned the four accepted citations and rejected both unrelated questions. These six sessions show whether the client followed the instructions. They establish no improvement in final answer accuracy. A repeat of all 94 single-query calls after the description change returned the original baseline.
+
+For example, the speech recognition question asks how to recognize product names and domain-specific terms. The directory supplied “Improve ASR accuracy with keywords”. With that title as a second query, the accepted guide ranked second. In contrast, a question about RTC snapshots selected a similarly titled Cloud Recording guide and missed the requested destination. Product selection still matters when titles overlap.
+
+A separate test added temporary records for 415 English pages. Each record contained text surrounding links to the page in other published guides. The unchanged questions produced the same first five distinct destinations for every request. The temporary records were removed. The tests used strict matching and the existing plan. The original-question release checks remain in force. See the [test tool description](../../search-algolia.md#english-document-tool-description) and the [published directory](https://docs.agora.io/llms.txt).
+
 ## December 9 follow-up on original questions
 
 The isolated Algolia Public MCP searched 47,719 English records. Each request sent one unchanged question. An accepted destination had to appear in the first three distinct pages. Each unrelated question had to return zero hits.

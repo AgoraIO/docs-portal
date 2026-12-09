@@ -186,6 +186,14 @@ Create an Algolia Public MCP server in the Algolia Dashboard and expose the
 domain at a thin HTTP proxy that forwards Streamable HTTP requests to the
 Algolia-managed MCP URL.
 
+### English document tool description
+
+The index description in Algolia Public MCP is visible to assistants through `tools/list`. The isolated English MCP uses this description:
+
+> Search official English Agora guides and REST API documentation. For a full question, use https://docs.agora.io/llms.txt to find the relevant product's page list. Send the original question first and add up to two published titles that cover the task. If no title fits, send the original alone. Preserve the requested vendor, product and platform. For an exact title or identifier, send its original spelling. Check the source before citing it.
+
+Verify the description through `tools/list` on the test endpoint. Replay single queries to measure what Algolia retrieves from the original wording. For clients you control, put the lookup steps in the assistant's project instructions and enable read access to the published documentation. For title variations, use a product filter when both the question and selected page identify a value exposed by the tool. Record whether the client opened the product list, sent the original and used listed titles. Score its final citations separately. See the [hosted and client comparison](agents/reports/2026-12-08-english-mcp-replay.md#december-9-comparison-on-the-existing-plan).
+
 ### English MCP relevance replay
 
 The managed English MCP searches the published documentation index. The
