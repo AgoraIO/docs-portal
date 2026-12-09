@@ -5,6 +5,80 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it } from 'vitest';
 import { FumadocsOpenApiContent } from './FumadocsOpenApiContent';
 
+const responseIdentityProps = {
+  operations: [{ method: 'get', path: '/response-identities' }],
+  payload: {
+    bundled: {
+      openapi: '3.2.0',
+      info: { title: 'Response identities', version: '1' },
+      paths: {
+        '/response-identities': {
+          get: {
+            responses: Object.fromEntries(
+              ['200', '非 200', '非 2XX', '2XX', 'default'].map((status) => [
+                status,
+                {
+                  description: `${status} response`,
+                  headers: {
+                    'X-Status': {
+                      description: `${status} header`,
+                      schema: { type: 'string' },
+                    },
+                  },
+                  content: {
+                    'application/json': {
+                      schema: {
+                        type: 'object',
+                        properties: {
+                          status: {
+                            type: 'string',
+                            description: `${status} field`,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              ]),
+            ),
+          },
+        },
+      },
+    },
+  },
+} as OpenAPIPageProps;
+
+it.each(['zh-CN', 'en'])(
+  'keeps equal response field names unique across authored status keys in %s',
+  (locale) => {
+    const $ = load(
+      renderToStaticMarkup(
+        <FumadocsOpenApiContent
+          locale={locale}
+          pageProps={responseIdentityProps}
+        />,
+      ),
+    );
+    const targets = $('script[data-openapi-search-targets]')
+      .toArray()
+      .flatMap((e) => JSON.parse($(e).text()))
+      .filter((target) => target.name === 'status');
+    expect(targets).toHaveLength(5);
+    expect(new Set(targets.map((target) => target.scope)).size).toBe(5);
+    for (const target of targets) {
+      expect(
+        $('[id]').filter((_, node) => $(node).attr('id') === target.anchor),
+      ).toHaveLength(1);
+    }
+    const headers = $('script[data-openapi-search-targets]')
+      .toArray()
+      .flatMap((e) => JSON.parse($(e).text()))
+      .filter((target) => target.name === 'X-Status');
+    expect(headers).toHaveLength(5);
+    expect(new Set(headers.map((target) => target.anchor)).size).toBe(5);
+  },
+);
+
 it.each(['zh-CN', 'en'])(
   'publishes exact field targets from the actual rendered schema in %s',
   (locale) => {
@@ -248,6 +322,48 @@ afterEach(() => {
   cleanup();
   window.history.replaceState(null, '', '/');
 });
+it.each(['zh-CN', 'en'])(
+  'opens the authored non-success response for its own field and header links in %s',
+  async (locale) => {
+    const $ = load(
+      renderToStaticMarkup(
+        <FumadocsOpenApiContent
+          locale={locale}
+          pageProps={responseIdentityProps}
+        />,
+      ),
+    );
+    const targets = $('script[data-openapi-search-targets]')
+      .toArray()
+      .flatMap((e) => JSON.parse($(e).text()));
+    for (const description of [
+      '非 200 field',
+      '非 200 header',
+      '非 2XX field',
+    ]) {
+      const target = targets.find((item) => item.description === description);
+      expect(target).toBeTruthy();
+      window.history.replaceState(null, '', '/#' + target.anchor);
+      await act(async () => {
+        render(
+          <FumadocsOpenApiContent
+            locale={locale}
+            pageProps={responseIdentityProps}
+          />,
+        );
+      });
+      await waitFor(() => {
+        const row = document
+          .getElementById(target.anchor)
+          ?.closest('.openapi-schema-field-row, .openapi-response-header-row');
+        expect(row).toBeVisible();
+        expect(row).toHaveTextContent(description);
+        expect(row).toHaveAttribute('data-openapi-schema-highlighted');
+      });
+      cleanup();
+    }
+  },
+);
 it.each(['zh-CN', 'en'])(
   'reveals the exact inactive response/media/union field on fresh navigation in %s',
   async (locale) => {

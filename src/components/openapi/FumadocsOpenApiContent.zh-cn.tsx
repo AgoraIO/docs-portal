@@ -74,7 +74,7 @@ import { normalizeDocsHref } from '@/lib/docs-link-normalize';
 import {
   buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
-  slugOpenApiAnchorSegment,
+  getOpenApiResponseStatusAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import {
@@ -1306,7 +1306,7 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
               emptyFallback={
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
               }
-              legacyAnchorPrefix={`responses-${slugOpenApiAnchorSegment(status)}`}
+              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status)}`}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }
@@ -1343,7 +1343,7 @@ function OpenApiStatusResponseHeaders({
   status: string;
 }) {
   const locale = useContext(OpenApiLocaleContext);
-  const anchorPrefix = `response-headers-${slugOpenApiAnchorSegment(status)}`;
+  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status)}`;
   const anchorIds = buildUniqueOpenApiAnchorIds(
     anchorPrefix,
     headers.map((header) => header.name),

@@ -61,6 +61,14 @@ export function buildUniqueOpenApiAnchorIds(prefix: string, values: string[]) {
   });
 }
 
+/** Preserve published HTTP status IDs; authored labels must not lose identity. */
+export function getOpenApiResponseStatusAnchorSegment(status: string) {
+  if (/^[1-5](?:[0-9]{2}|XX)$/.test(status) || status === 'default') {
+    return slugOpenApiAnchorSegment(status);
+  }
+  return `status-${encodeOpenApiAnchorIdentity(status)}`;
+}
+
 export function buildOpenApiResponseSchemaAnchorId(
   status: string,
   mediaType: string,
@@ -68,7 +76,7 @@ export function buildOpenApiResponseSchemaAnchorId(
 ) {
   const index = mediaTypes.indexOf(mediaType);
   return buildUniqueOpenApiAnchorIds(
-    `response-${slugOpenApiAnchorSegment(status)}`,
+    `response-${getOpenApiResponseStatusAnchorSegment(status)}`,
     mediaTypes,
   )[index];
 }

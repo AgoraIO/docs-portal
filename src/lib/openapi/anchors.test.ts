@@ -1,12 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOpenApiAnchorId,
+  buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
+  getOpenApiResponseStatusAnchorSegment,
   getOpenApiSchemaFieldAnchorAliases,
   slugOpenApiAnchorSegment,
 } from './anchors';
 
 describe('openapi anchors', () => {
+  it('preserves HTTP status URLs and distinguishes authored response labels', () => {
+    expect(getOpenApiResponseStatusAnchorSegment('200')).toBe('200');
+    expect(getOpenApiResponseStatusAnchorSegment('2XX')).toBe('2-xx');
+    expect(getOpenApiResponseStatusAnchorSegment('default')).toBe('default');
+    const statuses = [
+      '200',
+      '非 200',
+      '2XX',
+      '非 2XX',
+      '2xx',
+      '2-xx',
+      'Non 200',
+      'non-200',
+      '默认',
+      'default',
+    ];
+    const ids = statuses.map((status) =>
+      buildOpenApiResponseSchemaAnchorId(status, 'application/json', [
+        'application/json',
+      ]),
+    );
+    expect(new Set(ids).size).toBe(statuses.length);
+    expect(
+      [...statuses]
+        .reverse()
+        .map((status) =>
+          buildOpenApiResponseSchemaAnchorId(status, 'application/json', [
+            'application/json',
+          ]),
+        ),
+    ).toEqual([...ids].reverse());
+  });
   it('slugs camel-case and dotted schema paths', () => {
     expect(slugOpenApiAnchorSegment('agentId')).toBe('agent-id');
     expect(slugOpenApiAnchorSegment('properties.llm[0].url')).toBe(

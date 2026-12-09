@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import {
   buildOpenApiResponseSchemaAnchorId,
-  slugOpenApiAnchorSegment,
+  getOpenApiResponseStatusAnchorSegment,
 } from '@/lib/openapi/anchors';
 import {
   getDefaultOpenApiMediaType,
@@ -152,7 +152,9 @@ export function OpenApiResponses({
             const selectedMedia = response.mediaTypes.find(
               (media) => media.mediaType === selectedMediaType,
             );
-            const statusId = slugOpenApiAnchorSegment(response.statusCode);
+            const statusId = getOpenApiResponseStatusAnchorSegment(
+              response.statusCode,
+            );
             const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
             return (
               <TabsContent
@@ -326,7 +328,9 @@ function useResponseHashSelection(
       const response =
         copiedSchemaTarget?.response ??
         responses.find((candidate) => {
-          const status = slugOpenApiAnchorSegment(candidate.statusCode);
+          const status = getOpenApiResponseStatusAnchorSegment(
+            candidate.statusCode,
+          );
           return (
             hash.startsWith(`responses-${status}-`) ||
             hash.startsWith(`response-headers-${status}-`)

@@ -452,11 +452,11 @@ export function extractPublishedCnSections(
     };
     assertValidSearchSection(record);
     const fields: SearchSection[] = [];
-    const fieldIds = new Set(
-      renderedHtml?.('[id]')
-        .toArray()
-        .map((el) => renderedHtml!(el).attr('id')) ?? [],
-    );
+    const fieldIds = new Map<string, number>();
+    renderedHtml?.('[id]').each((_, element) => {
+      const id = renderedHtml(element).attr('id');
+      if (id) fieldIds.set(id, (fieldIds.get(id) ?? 0) + 1);
+    });
     renderedHtml?.('script[data-openapi-search-targets]').each((_, script) => {
       const targets = JSON.parse(
         renderedHtml(script).text(),
@@ -477,6 +477,10 @@ export function extractPublishedCnSections(
         if (!fieldIds.has(target.anchor))
           throw new Error(
             `Missing published field target: ${route.url}#${target.anchor}`,
+          );
+        if (fieldIds.get(target.anchor) !== 1)
+          throw new Error(
+            `Ambiguous published field target: ${route.url}#${target.anchor}`,
           );
         const field: SearchSection = {
           ...metadata,

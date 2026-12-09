@@ -25,6 +25,44 @@ type Document = Extract<
 >['payload']['bundled'];
 type OpenApiOperationItem = NonNullable<OpenAPIPageProps['operations']>[number];
 
+it.each([
+  ['post', '/v1/projects/{appId}/rtls/abr/config/codecs/{codecId}'],
+  ['get', '/v1/projects/{appId}/rtls/abr/config/codecs'],
+])(
+  'publishes both template response status definitions uniquely: %s %s',
+  async (method, path) => {
+    const source = yaml.load(
+      await readFile(
+        'content/openapi/cloud-transcoding/cloud-transcoding.zh-CN.yaml',
+        'utf8',
+      ),
+    ) as Document;
+    const $ = load(
+      renderToStaticMarkup(
+        <FumadocsOpenApiContent
+          locale="zh-CN"
+          pageProps={{
+            operations: [{ method, path } as OpenApiOperationItem],
+            payload: { bundled: source },
+          }}
+        />,
+      ),
+    );
+    const targets = $('script[data-openapi-search-targets]')
+      .toArray()
+      .flatMap((node) => JSON.parse($(node).text()))
+      .filter((target) => target.name === 'status');
+    expect(targets).toHaveLength(2);
+    expect(new Set(targets.map((target) => target.scope)).size).toBe(2);
+    for (const target of targets) {
+      const anchors = $('[id]').filter(
+        (_, node) => $(node).attr('id') === target.anchor,
+      );
+      expect(anchors).toHaveLength(1);
+    }
+  },
+);
+
 function makeMinimalOpenApiPageProps(
   method: string,
   description?: string,

@@ -45,7 +45,7 @@ import {
 import {
   buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
-  slugOpenApiAnchorSegment,
+  getOpenApiResponseStatusAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { highlightOpenApiCode } from '@/lib/openapi/code-highlight';
 import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
@@ -1018,7 +1018,7 @@ function OpenApiEnglishResponses({
                     ?.mediaTypes.map((media) => media.mediaType) ?? [mediaType],
                 ),
               }}
-              legacyAnchorPrefix={`responses-${slugOpenApiAnchorSegment(status)}`}
+              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status)}`}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }
@@ -1056,7 +1056,7 @@ function OpenApiEnglishResponseHeaders({
   status: string;
 }) {
   const locale = useContext(OpenApiLocaleContext);
-  const anchorPrefix = `response-headers-${slugOpenApiAnchorSegment(status)}`;
+  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status)}`;
   const anchorIds = buildUniqueOpenApiAnchorIds(
     anchorPrefix,
     headers.map((header) => header.name),

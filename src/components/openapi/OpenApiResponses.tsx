@@ -11,7 +11,7 @@ import {
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import {
   buildOpenApiResponseSchemaAnchorId,
-  slugOpenApiAnchorSegment,
+  getOpenApiResponseStatusAnchorSegment,
 } from '@/lib/openapi/anchors';
 import {
   getDefaultOpenApiMediaType,
@@ -110,7 +110,9 @@ export function OpenApiResponses({
             (media) => media.mediaType === selectedMediaType,
           );
           const isExpanded = expandedStatuses.has(response.statusCode);
-          const statusId = slugOpenApiAnchorSegment(response.statusCode);
+          const statusId = getOpenApiResponseStatusAnchorSegment(
+            response.statusCode,
+          );
           const triggerId = `${sectionId}-${instanceId}-response-${index}-${statusId}-trigger`;
           const panelId = `${sectionId}-${instanceId}-response-${index}-${statusId}-panel`;
           const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
@@ -283,7 +285,9 @@ function useResponseHashExpansion(
     const expandHashTarget = () => {
       const hash = window.location.hash.slice(1);
       const response = responses.find((candidate) => {
-        const status = slugOpenApiAnchorSegment(candidate.statusCode);
+        const status = getOpenApiResponseStatusAnchorSegment(
+          candidate.statusCode,
+        );
         return (
           hash.startsWith(`response-${status}-`) ||
           hash.startsWith(`responses-${status}-`) ||
