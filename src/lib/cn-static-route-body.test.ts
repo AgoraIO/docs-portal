@@ -29,11 +29,18 @@ function render(body: string, source = true, path = url) {
   });
 }
 describe('Chinese prerendered document body', () => {
-  it('accepts a rendered MDX declaration with its published anchor', () => {
-    expect(
-      render('<div class="docs-body"><a id="old-target"></a></div>'),
-    ).toContain('id="old-target"');
-  });
+  it.each([
+    '<a id="old-target"></a>',
+    '<a name="old-target"></a>',
+    '<span id="old-target"></span>',
+  ])(
+    'accepts the published fragment in Markdown or MDX output: %s',
+    (anchor) => {
+      expect(render(`<div class="docs-body">${anchor}</div>`)).toContain(
+        anchor,
+      );
+    },
+  );
   it('rejects a declaration that lost its anchor, even with text elsewhere in the article', () => {
     expect(() => render('<div class="docs-body"></div>')).toThrow(
       'Missing prerendered HTML',

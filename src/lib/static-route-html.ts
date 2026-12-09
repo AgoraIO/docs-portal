@@ -100,14 +100,14 @@ export function hasPrerenderedDocsBody(
     if (
       mdx.length !== 1 ||
       mdx.text().trim() ||
-      mdx.find('*').not('p, a[id], a[name]').length ||
+      mdx.find('*').not('p, a[id], a[name], span[id]').length ||
       body.closest('article').find('header h1').first().text().trim() !==
         source.title.trim()
     )
       return false;
     const targets = new Set(
       mdx
-        .find('a')
+        .find('[id], a[name]')
         .toArray()
         .flatMap((a) => [$(a).attr('id'), $(a).attr('name')]),
     );
