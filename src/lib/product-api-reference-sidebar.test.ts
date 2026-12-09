@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDocsPagePayload } from './docs-page.server';
 
 type SidebarNode = {
+  activePathOpen?: boolean;
   children?: SidebarNode[];
   defaultOpen?: boolean;
   external?: boolean;
@@ -251,7 +252,6 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     ['solutions', ['art-class'], 'online-art-teaching'],
     ['solutions', ['online-ktv', 'online-ktv-sdk'], 'online-ktv'],
     ['solutions', ['online-music-class'], 'online-music-teaching'],
-    ['solutions', ['one-to-one-live', 'rtm'], 'private-room'],
     ['solutions', ['teleoperation'], 'teleoperation'],
   ])('adds the %s/%s client API link for %s', async (tab, slugs, productId) => {
     const sidebar = await loadSidebar('zh-CN', tab, slugs);
@@ -284,24 +284,30 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     });
   });
 
-  it('replaces both one-to-one live legacy API links with the filtered client API link', async () => {
+  it('keeps the IM one-to-one guide free of legacy CallAPI recommendations', async () => {
     const sidebar = await loadSidebar('zh-CN', 'solutions', [
       'one-to-one-live',
-      'rtm',
     ]);
     const references = findSections(sidebar, ['参考', '参考信息']);
 
-    expect(references).toHaveLength(2);
+    expect(references).toHaveLength(1);
     for (const reference of references) {
       expect(
         reference.children?.filter((child) => child.title === '客户端 API'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
       expect(
         reference.children?.some(
           (child) => child.title === '1v1 私密房 API 参考',
         ),
       ).toBe(false);
     }
+    expect(JSON.stringify(sidebar)).not.toContain('one-to-one-live/rtm');
+    expect(JSON.stringify(sidebar)).not.toContain(
+      'one-to-one-live/custom-signaling',
+    );
+    expect(JSON.stringify(sidebar)).toContain(
+      'one-to-one-live/build/integrate-callkit',
+    );
   });
 
   it('adds the RTC client API link before its metadata service API link', async () => {
@@ -351,6 +357,45 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       type: 'page',
     });
     expect(clientApi?.url).toMatch(/^\/zh-CN\/api-reference\/api(?:\?|$)/);
+  });
+
+  it('shows RTC server guides only under Reference > Server API', async () => {
+    const sidebar = await loadSidebar('zh-CN', 'realtime-media', ['rtc']);
+    const reference = findSection(sidebar, ['参考']);
+    const serviceApi = findSection(reference?.children ?? [], ['服务端 API']);
+    const allUrls = collectUrls(sidebar);
+    const serviceUrls = collectUrls(serviceApi?.children ?? []);
+
+    for (const slug of [
+      'setup-and-access/call-api',
+      'setup-and-access/http-basic-auth',
+      'security-and-auth/channel-management',
+      'security-and-auth/user-privilege',
+      'optimize-and-operate/receive_webhook',
+      'optimize-and-operate/online-user-status',
+      'optimize-and-operate/rest-availability',
+    ]) {
+      const url = `/zh-CN/realtime-media/rtc/build/${slug}`;
+      expect(serviceUrls.filter((entry) => entry === url)).toHaveLength(1);
+      expect(allUrls.filter((entry) => entry === url)).toHaveLength(1);
+      const payload = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+        'rtc',
+        'build',
+        ...slug.split('/'),
+      ]);
+      expect(payload).toMatchObject({ activePath: url });
+      if (!payload || 'redirectUrl' in payload) {
+        throw new Error(`expected a server guide payload for ${url}`);
+      }
+      const directReference = findSection(payload.sidebar, ['参考']);
+      const directServiceApi = findSection(directReference?.children ?? [], [
+        '服务端 API',
+      ]);
+      expect(collectUrls(directServiceApi?.children ?? [])).toContain(url);
+      expect(
+        collectUrls(payload.sidebar).filter((entry) => entry === url),
+      ).toHaveLength(1);
+    }
   });
 
   it.each(zhCnServiceApiEntries)(
@@ -678,7 +723,8 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     expect(
       findSectionWithChild(payload.sidebar, '服务端 API', payload.activePath),
     ).toMatchObject({
-      defaultOpen: true,
+      activePathOpen: true,
+      defaultOpen: false,
       type: 'section',
     });
     const serviceApi = findSectionWithChild(

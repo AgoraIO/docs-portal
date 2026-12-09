@@ -574,8 +574,14 @@
     },
     {
       "route": "/api-reference/api-ref/rtmp-gateway/query-ip-address",
-      "urlTemplate": "https://api.sd-rtn.com/v1/ncs/ip",
-      "query": {}
+      "urlTemplate": "https://api.sd-rtn.com/v2/ncs/ip",
+      "query": {},
+      "legacyUrlTemplate": "https://api.sd-rtn.com/v1/ncs/ip",
+      "changeEvidence": {
+        "reason": "Align the Chinese NCS IP endpoint with the English reference as requested in PR #1552; preserve the independently captured legacy URL above.",
+        "source": "content/openapi/media-gateway/media-gateway.en.yaml at main 4bff82fa432574722fdcf1e76b001abc59958f03, GET /v2/ncs/ip",
+        "pullRequest": "https://github.com/AgoraIO/docs-portal/pull/1552"
+      }
     },
     {
       "route": "/api-reference/api-ref/rtmp-gateway/query-streaming-information",

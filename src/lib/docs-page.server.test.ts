@@ -4352,19 +4352,24 @@ Web body
     expect(revealed[0]).toMatchObject({
       children: [
         {
-          defaultOpen: true,
-          children: [{ defaultOpen: true }],
+          activePathOpen: true,
+          children: [{ activePathOpen: true, defaultOpen: false }],
         },
       ],
     });
     expect(revealed[1]).toMatchObject({
       children: [
         {
-          defaultOpen: false,
-          children: [{ defaultOpen: false }],
+          activePathOpen: false,
+          children: [{ activePathOpen: false, defaultOpen: false }],
         },
       ],
     });
+    expect(revealed[0]).not.toHaveProperty('defaultOpen');
+    expect(revealed[1]).not.toHaveProperty('defaultOpen');
+    expect(
+      revealed[0].type === 'section' && revealed[0].children[0],
+    ).not.toHaveProperty('defaultOpen');
   });
 
   it('preserves REST fallback links when the API tree is unavailable and keeps SDK links unchanged', async () => {

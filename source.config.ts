@@ -57,7 +57,12 @@ const rawDocSchema = z.object({
   searchAliases: z.array(z.string()).optional(),
   defaultPlatform: z.string().optional(),
   _openapi: z.looseObject({}).optional(),
-  _migration: z.object({ generator: z.string().optional() }).optional(),
+  _migration: z
+    .object({
+      generator: z.string().optional(),
+      warnings: z.array(z.object({ code: z.string() })).optional(),
+    })
+    .optional(),
 });
 
 export const docs = defineDocs({

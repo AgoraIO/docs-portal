@@ -870,6 +870,50 @@ describe('DocsShell', () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    'uses the route reveal hint %s without losing the mobile disclosure control',
+    async (activePathOpen) => {
+      const apiPath = '/zh-CN/realtime-media/api';
+      renderDocsShell(
+        {
+          activePath: apiPath,
+          activeTab: 'realtime-media',
+          locale: 'zh-CN',
+          sidebar: [
+            {
+              id: 'service-api',
+              title: '服务端 API',
+              type: 'section',
+              collapsible: true,
+              defaultOpen: !activePathOpen,
+              activePathOpen,
+              children: [
+                {
+                  id: 'operation',
+                  title: '创建规则',
+                  type: 'page',
+                  url: apiPath,
+                },
+              ],
+            },
+          ],
+        },
+        apiPath,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: '打开导航' }));
+      const sheet = await screen.findByRole('dialog');
+      const toggle = within(sheet).getByRole('button', {
+        name: '展开或收起服务端 API子页面',
+      });
+      expect(toggle).toHaveAttribute('aria-expanded', String(activePathOpen));
+      expect(!!within(sheet).queryByRole('link', { name: '创建规则' })).toBe(
+        activePathOpen,
+      );
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', String(!activePathOpen));
+    },
+  );
+
   it('renders embedded service API sections as collapsed mobile disclosures', async () => {
     renderDocsShell(
       {
