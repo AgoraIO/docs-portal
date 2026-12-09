@@ -1,5 +1,25 @@
 # English MCP search verification, December 8, 2026
 
+## December 9 follow-up on unchanged English questions
+
+An independent Algolia Public MCP served all 47,719 candidate records. A full browse matched every source record by ID and content. The separate, opt-in question MCP used the same publication, two local retrieval models, and that hosted service. The caller sent one unchanged question in every check.
+
+| Sample | Algolia Public MCP, original alone | Opt-in question MCP |
+| --- | ---: | ---: |
+| 48 earlier questions, accepted page in the first three | 2/48 | 39/48 |
+| 16 newly held-out questions, same criterion | 0/16 | 9/16 |
+| 30 unrelated questions, empty result | 30/30 | 30/30 |
+
+The additional 16 tasks and eight unrelated questions were written from English page metadata before testing the alternatives. Their fixture digest is `da19b6c0fed4e83076bc8b6f0e525abe243d74f8dee4587ee6691686857a1133`. All 94 final requests completed. The test client measured a median of 0.69 seconds and a 95th percentile of 0.77 seconds on one warmed local process.
+
+Algolia searches individual records. The hosted tool returned no results for 44 of the original 48 useful questions on the original index. Asking about domain-specific speech recognition vocabulary returned no page. The opt-in tool put the published ASR keywords guide first. Relaxing matching on the index produced 301 direct Search API results for that same question. The hosted MCP continued to return zero on the same configuration. The measurements establish different observed behavior. The internal settings used on those requests remain unverified.
+
+Combining source terms by destination and adding model-generated vocabulary at indexing time each returned four accepted pages across the 48 questions in their respective experiments. The final implementation omits both. It retrieves candidates by meaning at request time, then asks the hosted MCP to confirm published routes. The test index exposes `url` as its last searchable attribute. The publisher and the default English MCP have no new runtime dependency.
+
+Of the 16 remaining misses, six returned no results, eight omitted the expected destination, and two placed it fourth. One question about macOS Signaling reconnection returned the state-transition page and missed the expected connection management guide. The standalone comparison reports these misses independently of the existing release checks. These 64 positive examples measure test coverage, not the share of production traffic affected.
+
+The optional weekly monitor starts the candidate on its runner and compares it with a configured read-only Algolia test MCP. The PR checks run its scope and destination tests locally. Setup and replay commands are in the [English document question MCP guide](../../../scripts/search/experiments/english-question-mcp/README.md).
+
 ## Public MCP, separate SDK tools and independent questions
 
 The public English MCP completed 521 unchanged requests across its document, general SDK reference and Swift reference tools. All requests returned complete responses. The isolated managed document index completed the same 470 document checks. The public service exposes its production document index and cannot select the candidate through a query parameter.

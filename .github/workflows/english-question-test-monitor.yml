@@ -1,0 +1,67 @@
+name: English question test MCP monitor
+
+on:
+  schedule:
+    - cron: '37 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'AgoraIO/docs-portal' && vars.ENGLISH_QUESTION_TEST_ALGOLIA_MCP_URL != '' && vars.ENGLISH_QUESTION_TEST_ALGOLIA_TOOL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TOOL_DIR: scripts/search/experiments/english-question-mcp
+      TEST_MCP_URL: ${{ vars.ENGLISH_QUESTION_TEST_ALGOLIA_MCP_URL }}
+      TEST_MCP_TOOL: ${{ vars.ENGLISH_QUESTION_TEST_ALGOLIA_TOOL }}
+      VITE_DOCS_REGION: global
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.0
+      - run: bun install --frozen-lockfile
+      - run: bun run docs:static-payload
+      - name: Prepare the English test publication and local models
+        run: |
+          npm ci --prefix "$TOOL_DIR"
+          bun "$TOOL_DIR/export.ts" "$RUNNER_TEMP/english-records.json"
+          node "$TOOL_DIR/fetch-models.mjs" "$RUNNER_TEMP/english-models"
+      - name: Replay original questions through the local question MCP and its hosted upstream
+        run: |
+          log="$RUNNER_TEMP/english-question-server.log"
+          node "$TOOL_DIR/server.mjs" --port 4317 --records "$RUNNER_TEMP/english-records.json" --models "$RUNNER_TEMP/english-models" --upstream "$TEST_MCP_URL" --tool "$TEST_MCP_TOOL" >"$log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for ((i=0; i<240; i++)); do
+            if grep -q 'English question MCP ready' "$log"; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then cat "$log"; exit 1; fi
+            sleep 1
+          done
+          grep -q 'English question MCP ready' "$log"
+          node "$TOOL_DIR/replay.mjs" --endpoint http://127.0.0.1:4317/mcp --out english-question-test.json
+      - name: Replay the same original questions directly through the hosted MCP
+        if: ${{ !cancelled() }}
+        run: node "$TOOL_DIR/replay.mjs" --endpoint "$TEST_MCP_URL" --hosted-tool "$TEST_MCP_TOOL" --out english-question-native.json
+      - name: Summarize both search paths
+        if: ${{ !cancelled() }}
+        run: |
+          for report in english-question-test.json english-question-native.json; do
+            if [[ -f "$report" ]]; then
+              jq -r '"## \(.mode)", "", (.groups | to_entries[] | "- \(.key): \(.value.pass) passed, \(.value.miss) missed, \(.value.error) errors")' "$report" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: english-question-comparison
+          path: |
+            english-question-test.json
+            english-question-native.json
+          retention-days: 30
