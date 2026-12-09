@@ -32,6 +32,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     smoke: { type: 'boolean' },
     'documents-only': { type: 'boolean' },
+    'questions-only': { type: 'boolean' },
     'client-queries': { type: 'boolean' },
   },
 });
@@ -46,13 +47,30 @@ async function loadContract(file, ...args) {
 }
 const sdkTool = 'algolia_search_index_agora_api_refapirefcrawler';
 const compareClientQueries = values['client-queries'];
-const documentQuestions = values.smoke
-  ? englishMcpQuestions.filter((row) => row.blocker)
-  : values.index
-    ? englishMcpQuestions
-    : [...englishMcpQuestions, ...monitorQuestions];
+const questionsOnly = values['questions-only'];
+if (questionsOnly && (compareClientQueries || values.smoke))
+  throw new Error('--questions-only requires unchanged, full questions.');
+const allQuestions = [...englishMcpQuestions, ...monitorQuestions];
+const fullQuestionGroups = new Set([
+  'fresh-blind',
+  'independent-questions',
+  'developer-questions',
+  'unseen-task',
+  'negative',
+]);
+let documentQuestions = allQuestions;
+if (questionsOnly) {
+  documentQuestions = allQuestions.filter((row) =>
+    fullQuestionGroups.has(row.group),
+  );
+} else if (values.smoke) {
+  documentQuestions = englishMcpQuestions.filter((row) => row.blocker);
+} else if (values.index) {
+  documentQuestions = englishMcpQuestions;
+}
 const checks = [];
-const includeOperations = !values.smoke && !compareClientQueries;
+const includeOperations =
+  !values.smoke && !compareClientQueries && !questionsOnly;
 const fullHosted =
   !values.index && includeOperations && !values['documents-only'];
 const publicEndpoint = 'https://mcp.agora.io/';
@@ -281,7 +299,9 @@ try {
     rows.push(
       ...(await Promise.all(
         batch.map(async (row) => {
-          const blocker = !compareClientQueries && isEnglishMcpRequirement(row);
+          const blocker =
+            questionsOnly ||
+            (!compareClientQueries && isEnglishMcpRequirement(row));
           try {
             return { ...scoreEnglishMcpQuery(row, await search(row)), blocker };
           } catch (error) {

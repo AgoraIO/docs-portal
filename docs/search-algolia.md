@@ -219,3 +219,13 @@ The full document checks generate an additional query for every published REST t
 The full hosted replay checks the general SDK crawler and the Swift reference tool separately. The crawler sample combines reported spellings with a fixed sample of each declaration kind from the English DITA and AppleDoc catalog. Its first distinct URL must be one of the published definitions, including the member anchor or text fragment. The report lists website query forms outside that catalog and the facets available on each tool. A valid reference from another publication can fall outside this bounded measurement.
 
 For iOS and macOS RTC 4.x, the monitor reads the published DocC navigators. It samples methods, classes, properties and enum cases. The request carries the declared platform, version and symbol kind. The first destination and the returned scope must match. A missing reported declaration, unavailable tool, incomplete response or failed requirement makes the hosted check fail. Native document-index and smoke runs record why they omit SDK checks.
+
+#### Replaying original questions on a test MCP
+
+Set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to the isolated English document server and its document search tool. Run the same command before and after changing a setting in Algolia. This replay grades all frozen full questions and unrelated controls. An incorrect destination, a nonempty answer to an unrelated question, or a transport error fails the run.
+
+```sh
+node scripts/search/replay-english-mcp.mjs --questions-only --out=english-questions.json
+```
+
+The daily hosted monitor includes these questions in its full replay. The test above isolates the document tool and sends one unmodified query per call.

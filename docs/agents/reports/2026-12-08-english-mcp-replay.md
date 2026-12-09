@@ -8,8 +8,16 @@ The isolated Algolia Public MCP searched 47,719 English records. Each request se
 | --- | ---: | ---: | ---: |
 | Existing configuration | 2/48 | 0/16 | 30/30 |
 | Set `removeWordsIfNoResults` to `allOptional` in the MCP's AI search settings | 25/48 | 7/16 | 2/30 |
+| Remove trailing words on zero hits (`lastWords`) | 6/48 | 0/16 | 23/30 |
+| Relax matching only when the query contains a published product name | 14/48 | 6/16 | 29/30 |
 
-Both replays completed all 94 requests. The index records were identical between runs. Algolia accepted the setting on the existing test MCP. Relaxing all remaining words recovers relevant pages and also returns documentation for most unrelated tasks. This setting fails the release checks.
+All four replays completed 94 requests. The index records were identical between runs. Algolia accepted the setting on the existing test MCP. Relaxing all remaining words recovers relevant pages and also returns documentation for most unrelated tasks. This setting fails the release checks.
+
+The product rule used the native `{facet:declared_product_names}` condition and the published navigation names. One unrelated question about Zoom cloud recording matched the shared name and returned an Agora Classroom REST operation. Product names alone cannot establish which vendor owns the requested feature. A separate direct Search API control made common corpus words optional while retaining distinctive terms. It reached 23/64 correct destinations and rejected 26/30 unrelated questions. This direct control did not qualify for a release.
+
+The temporary MCP settings and product rule were removed after testing. The prototype-only searchable URL attribute was also removed from the isolated index. A final replay through the managed MCP completed all 94 calls at the original baseline, with 62 relevance failures and zero transport errors. Reproduce this comparison with the [original-question replay](../../search-algolia.md#replaying-original-questions-on-a-test-mcp).
+
+Keep strict matching for the current release. A managed semantic candidate would need to retrieve an answer passage when the query and documentation use different words. It would also need to reject questions about other providers that use the same terminology. Verify both properties on a test index with an active model before changing a production MCP setting. The keyword experiments did not test an active semantic model.
 
 The hosted monitor retains the 16 held-out tasks and eight additional unrelated queries in its original-question fixture. The production publisher and English site use their existing retrieval paths. Algolia documents the separate [Public MCP configuration](https://changelog.algolia.com/date/2026/7) and [word-removal behavior](https://www.algolia.com/doc/api-reference/api-parameters/removeWordsIfNoResults).
 
