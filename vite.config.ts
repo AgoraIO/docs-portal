@@ -69,6 +69,9 @@ export default defineConfig({
         }
       : {}),
   },
+  ...(isStaticDeployment && process.env.VITE_DOCS_REGION !== 'cn'
+    ? { environments: { client: { build: { manifest: true } } } }
+    : {}),
   // The service build must not overwrite the separately published static site.
   ...(isServiceDeployment
     ? { publicDir: false, build: { outDir: 'dist/service' } }
