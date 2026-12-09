@@ -27,7 +27,7 @@ Choose one of the following methods:
 
 | Method | `action` value | Description |
 | --- | --- | --- |
-| [Request an Agora-issued certificate](#request-an-agora-issued-certificate) | `request` | Add a DNS validation record and submit a domain name. Agora issues and manages the certificate. |
+| [Request an Agora-issued certificate](#request-an-agora-issued-certificate) | `request` | Agora issues and manages the certificate. You add a DNS validation record and submit a domain name. |
 | [Import your own certificate](#import-your-own-certificate) | `import` | Upload your PEM-encoded certificate, private key, and certificate chain. |
 
 #### Request an Agora-issued certificate
