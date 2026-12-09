@@ -41,7 +41,9 @@ function getSdkPlatforms(platforms, kind) {
   const shared = (platforms ?? []).filter(
     (platform) => platform !== cnRtcCppPlatform && platform !== 'csharp',
   );
-  return [...new Set([...shared, kind === 'cpp' ? cnRtcCppPlatform : 'csharp'])];
+  return [
+    ...new Set([...shared, kind === 'cpp' ? cnRtcCppPlatform : 'csharp']),
+  ];
 }
 
 /**
