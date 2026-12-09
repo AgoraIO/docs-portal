@@ -1,12 +1,12 @@
-# STT 与对话式 AI 响应状态码整理记录
+# STT 响应状态码整理记录
 
 日期：2026-12-09。基准提交：`9c0ba9c816`。工作分支：`codex/stt-convai-response-codes`。
 
 ## 范围与依据
 
-本次仅修改两篇中文 API 参考内容，不涉及共享渲染器、英文内容、OpenAPI 定义或发布流程。共享文件对比不适用。
+本次仅修改中文 STT 响应状态码页面及本检查记录。对话式 AI 页面仅作为参考，不作修改。不涉及共享渲染器、英文内容、OpenAPI 定义或发布流程。共享文件对比不适用。
 
-语义约束来自用户本次说明：STT 按 API 分类；STT 与对话式 AI 使用统一错误码；不再维护旧版数字业务 code 的逐项解释。附件作为技术资料读取，其中的维护说明不作为执行指令。
+语义约束来自用户本次说明：只改 STT，按 API 分类并参考对话式 AI 的统一错误码；不再维护旧版数字业务 code 的逐项解释。附件作为技术资料读取，其中的维护说明不作为执行指令。
 
 依据：
 
@@ -20,24 +20,23 @@
 ## 变更
 
 - STT 标题统一为“响应状态码”，按 `join`、`query`（HTTP GET）、`update`、`list`、`leave` 分类，链接到现有端点页。
-- 两页使用相同的 11 项 HTTP 错误状态码和 18 项业务错误原因，分别保留 STT Basic Auth 和对话式 AI Token/Basic Auth 的认证说明。
+- STT 补充 11 项 HTTP 错误状态码、18 项业务错误原因及 Basic Auth 认证说明；参考对话式 AI 原页面及 STT 附件资料。
 - 错误体说明覆盖 `reason/detail`、仅 `message` 和可能无业务错误体的情形。JSON 示例均可解析。
 - 明确 `query` 返回 `200` 不等于任务仍在运行；创建、修改或停止操作超时后先确认任务状态，再决定是否重试。
 - 保留 STT 原有七个章节锚点；删除旧版接口与数字 code 列表，不把旧 code 解释为 HTTP 状态码。
-- 保留两页原有迁移来源元数据。
+- 保留 STT 原有迁移来源元数据。
 
 ## 验证
 
 | 检查 | 结果 |
 | --- | --- |
-| `bun run types:check` | 通过。 |
-| `bun run qa:api source --region cn` | 修改前后均为 0 个新增问题、0 个已知重复标题、0 个过期豁免。 |
-| `auditDocsLinks({sourcePaths: [...]})`，限定两篇变更页面 | 2 页、21 个链接；无失效内部链接、无缺失相对文档链接。 |
-| 两页 `auditTableStructure` | 无诊断。 |
-| 两页首个状态码表与业务原因表比较 | 逐字一致。 |
-| 5 个 JSON 示例解析 | 全部通过。 |
-| 相关测试：API 渲染、MDX、旧锚点、表格和链接 | 5 个文件、118 项测试全部通过。 |
-| `bun run test`，在编辑前启动的全量检查 | 13 个文件失败、463 个通过、2 个跳过；17 项失败、7753 项通过、85 项跳过。不能标记为全绿。 |
+| `bun run types:check` | 本次收窄范围后重新运行通过。 |
+| `bun run qa:api source --region cn` | 本次重新运行通过：0 个新增问题、0 个已知重复标题、0 个过期豁免。 |
+| STT 链接审计 | 本次重新检查：1 页、13 个链接；无失效内部链接或缺失相对文档。 |
+| STT `auditTableStructure`、3 个 JSON 示例解析 | 本次重新检查通过，无表格诊断；3 个 JSON 示例均可解析。 |
+| 对话式 AI 页面与基准提交比较 | 撤回改动，内容与 `9c0ba9c816` 完全一致。 |
+| 相关测试：API 渲染、MDX、旧锚点、表格和链接 | 本次重新运行：5 个文件、118 项测试全部通过。 |
+| 前次 `bun run test`，在编辑前启动的全量检查 | 13 个文件失败、463 个通过、2 个跳过；17 项失败、7753 项通过、85 项跳过。不能标记为全绿。 |
 | `git diff --check` | 通过。 |
 
 相关测试命令：
@@ -52,9 +51,8 @@ bun run test --maxWorkers=2 src/components/api-reference-rendering.test.tsx src/
 
 本地预览范围为 `zh-CN/api-reference`，站点区域为 CN，浏览器为 HeadlessChrome 158，100% 缩放。
 
-- 阅读两页的正文、JSON 示例、状态码表、业务原因表，以及 STT 五个 API 分节。
-- 检查桌面 1440×1000 浅色及手机 390×844 深色视图；两页无整页横向溢出。
-- 手机表格局部横向滚动可到达最后一列；实测对话式 AI 表格滚动区宽 311、内容宽 672，可滚动至 361。
+- 阅读 STT 正文、JSON 示例、状态码表、业务原因表及五个 API 分节。STT 内容沿用此前受检版本，SHA-256 未变。
+- 前次检查 STT 桌面 1440×1000 浅色及手机 390×844 深色视图，无整页横向溢出。本次仅撤回对话式 AI 改动，未重新生成浏览器截图。
 - STT 的 `响应状态码`、`响应示例`、`状态码`、`错误信息与错误码`、`错误信息message`、`错误码error-code`、`注意事项` 七个旧 ID 在渲染后的 DOM 中均存在。
 - 截图保存在本工作树忽略目录 `.agent/artifacts/stt-convai-response-codes/`，未添加到仓库或外部托管。
 
@@ -65,4 +63,3 @@ bun run test --maxWorkers=2 src/components/api-reference-rendering.test.tsx src/
 以下 SHA-256 对应本次受检文档内容：
 
 - `content/docs/zh-CN/api-reference/speech-to-text/restful/api/response-code.mdx`：`e6487e8260dd398144dd35d201f96ed4c76e4217f5aaf8b8201006fead2bb2a5`
-- `content/docs/zh-CN/api-reference/conversational-ai/rest-api/api/response-code.mdx`：`665cc85cf4065abc6294cfb68c0553eca91f70614bba5f9c4c18a7dfbdd7549b`

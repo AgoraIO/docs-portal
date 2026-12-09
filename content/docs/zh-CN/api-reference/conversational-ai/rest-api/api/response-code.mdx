@@ -9,83 +9,53 @@ _migration:
   warnings: []
 ---
 
-本文介绍对话式 AI 引擎 RESTful API 的 HTTP 响应状态码、错误原因和处理建议。
+在调用声网对话式 AI 引擎 RESTful API 过程中，你可能收到如下 HTTP 状态码：
 
-对话式 AI 引擎与[实时转录翻译（STT）](/zh-CN/api-reference/speech-to-text/restful/api/response-code)使用统一的 HTTP 状态码和业务错误原因。排查时先判断 HTTP 状态码，再结合响应 Body 中的 `reason`、`detail` 或 `message` 定位问题。
+- 如果状态码为 `200` 表示请求成功。
 
-## 响应状态码
+- 如果状态码不为 `200`，则请求失败。响应 Body 中包含 `detail` 或 `reason` 字段，用于描述失败的具体原因。
 
-- `200 OK` 表示本次 API 请求成功。查询智能体返回 `200` 时，仍需根据响应中的 `status` 判断智能体是否正在运行。
-- 非 `200` 表示本次请求失败。错误响应的字段取决于失败环节，可能包含 `reason` 和 `detail`，也可能仅包含 `message`；服务端异常时还可能没有业务错误体。
-
-## 响应示例
-
-请求参数异常时，例如 HTTP 状态码为 `400 Bad Request`，响应可能为：
+例如，当请求参数异常导致返回 `400` 时，你可能收到如下响应：
 
 ```json
 {
-  "detail": "create agent failed, code: 400, msg: properties: channel not found",
-  "reason": "InvalidRequest"
+    "detail": "create agent failed, code: 400, msg: properties: channel not found",
+    "reason": "InvalidRequest"
 }
 ```
 
-认证失败时，例如 HTTP 状态码为 `401 Unauthorized`，响应可能仅包含 `message`：
+下面展示请求失败时所有可能的 HTTP 响应状态码、描述和建议措施：
 
-```json
-{
-  "message": "Authorization required"
-}
-```
+| 响应状态码 | 描述                    | 建议措施                                                     |
+| :----- | :---------------------- | :----------------------------------------------------------- |
+| 400    | 请求参数异常            | 针对 `detail` 字段提示进行检查。                                |
+| 401    | 认证失败                | 如果使用 Token 认证，确认 Token 以 `007` 开头且格式正确；如果使用 Basic Auth，检查 Authorization 请求头和凭证。 |
+| 403    | 当前账号不允许使用该服务，或 Token 缺少所需服务权限 | 检查项目是否已开通服务；如果使用 Token 认证，确认 Token 包含 ConvoAI service。                                                     |
+| 404    | Agent 未找到或者已经销毁 | 确认任务是否启动成功或者已经退出。                             |
+| 409    | Agent 冲突               | 使用服务返回的任务信息继续后续操作，或改用其他智能体名称重试。 |
+| 422    | 访问超限                | [联系技术支持](https://ticket.shengwang.cn/)提升配额。                                                 |
+| 429    | 请求频率超限            | 使用退避策略重试。                                             |
+| 500    | 服务器内部错误          | 如果问题持续存在，请[联系技术支持](https://ticket.shengwang.cn/)。                                                 |
+| 502    | 网关异常                | [联系技术支持](https://ticket.shengwang.cn/)。                                                 |
+| 503    | Agent 启动错误           | 使用退避策略重试。                                             |
+| 504    | 请求超时                | 使用退避策略重试。                                             |
 
-`reason` 是业务错误原因，`detail` 或 `message` 提供具体说明。请以实际响应为准，不要仅依赖某一种响应体结构判断请求结果。
+下面展示请求失败时所有可能的 `reason` 值和描述，可结合状态码与 `detail` 字段排查问题：
 
-## 通用状态码
-
-| HTTP 状态码 | 说明 | 处理建议 |
-| --- | --- | --- |
-| `400 Bad Request` | 请求参数异常，或请求 Body 不是合法的 JSON。 | 根据 `detail` 或 `message` 检查必填字段、字段类型、取值范围及 JSON 格式，修正请求后再重试。 |
-| `401 Unauthorized` | 认证失败。 | 检查 `Authorization` 请求头、认证方式和凭证，修正或更新凭证后再重试。 |
-| `403 Forbidden` | 当前账号或项目无权使用该服务。 | 检查 App ID、服务开通状态和服务权限；确认权限前不要重复请求。 |
-| `404 Not Found` | 任务不存在，或已经退出并被清理。 | 确认 App ID、任务 ID、请求区域和任务状态，再根据具体 API 处理。 |
-| `409 Conflict` | 任务冲突。 | 优先使用响应中返回的任务信息继续操作；需要重新创建时，先停止已有任务。 |
-| `422 Unprocessable Entity` | 超过任务或资源配额。 | 降低并发、释放已有任务，或[联系技术支持](https://ticket.shengwang.cn/)申请提升配额。 |
-| `429 Too Many Requests` | 请求频率超限。 | 降低调用频率，使用退避策略重试，并设置最大重试次数。 |
-| `500 Internal Server Error` | 服务器内部错误。 | 保存响应和追踪信息；查询请求可退避重试，创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
-| `502 Bad Gateway` | 网关或下游通信异常。 | 查询请求可退避重试；创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
-| `503 Service Unavailable` | 服务暂时不可用，或任务启动失败。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
-| `504 Gateway Timeout` | 请求超时。 | 查询请求可退避重试；创建或修改任务前先查询状态，再决定是否重试。 |
-
-对话式 AI 引擎支持 Token 认证和 HTTP 基本认证。遇到 `401` 时，如果使用 Token 认证，确认 Token 以 `007` 开头且格式正确；如果使用 Basic Auth，检查 `Authorization` 请求头、客户 ID 和客户密钥。遇到 `403` 时，检查项目是否已开通服务；如果使用 Token 认证，还需确认 Token 包含 ConvoAI service。详见[认证方式](/zh-CN/api-reference/conversational-ai/rest-api/authentication)。
-
-## 业务错误原因
-
-响应中的 `reason` 可能包含以下值。请结合 HTTP 状态码和 `detail` 判断原因；同一类问题可能返回不同的 `reason`，不应将某个值当作唯一判断条件。
-
-| `reason` | 说明 |
-| --- | --- |
-| `ServiceNotEnabled` | 当前项目未启用该服务。 |
-| `AccountSuspended` | 账号已被停用，无法使用该服务。 |
-| `InvalidPermission` | 未开通服务，或缺少所需服务权限。 |
-| `InvalidRequest` | 请求不符合接口要求，具体原因见 `detail`。 |
-| `InvalidParameter` | 请求参数不合法，具体字段见 `detail`。 |
-| `InvalidRequestBody` | 请求 Body 不是合法的 JSON。 |
-| `MissingRequiredField` | 请求中缺少必填字段。 |
-| `InvalidFieldValue` | 请求字段缺失或存在非法取值，具体原因见 `detail`。 |
-| `ResourceQuotaLimitExceeded` | 请求所需资源超出配额。 |
-| `ConcurrencyLimitExceeded` | 并发任务或请求数超出配额。 |
-| `QuotaExceeded` | 任务或资源配额不足。 |
-| `TaskConflict` | 已存在同名任务，或当前任务与请求操作冲突。 |
-| `TaskNotFound` | 任务未成功创建、已经退出或已被清理。 |
-| `ServiceUnavailable` | 服务暂时不可用。 |
-| `ResourceAllocationFailed` | 当前无法分配所需资源，请求暂时无法完成。 |
-| `TaskOperationTimeout` | 服务端内部错误。 |
-| `InternalError` | 服务端内部错误。 |
-| `NotImplemented` | 服务端内部错误。 |
-
-## 重试与排查
-
-- `400`、`401`、`403`、`404`、`409` 和 `422` 应先按原因处理，再决定是否重新发起请求。
-- 对查询类请求的临时服务端错误，以及 `429`，可使用退避策略，并设置最大重试次数和总超时时间。
-- [创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)遇到服务端错误或客户端超时后，先查询智能体状态；尚未获得任务 ID 时，可通过[获取智能体列表](/zh-CN/api-reference/api-ref/conversational-ai/list)确认是否已经创建，避免重复创建。
-- 更新或停止智能体遇到服务端错误或客户端超时后，先确认任务状态，再决定是否重试。
-- 排查时保存 HTTP 方法、请求路径、App ID、任务 ID、HTTP 状态码和响应 Body。如果响应头包含 `X-Request-Id` 和 `X-Agora-Trace-Id`，请一并保留。问题持续时，请[联系技术支持](https://ticket.shengwang.cn/)。
+| `reason`                 | 描述                                                         |
+| :------------------------- | :----------------------------------------------------------- |
+| `ServiceNotEnabled`         | 当前项目未启用该服务。                                       |
+| `AccountSuspended`          | 账号已被停用，无法使用该服务。                               |
+| `InternalError`              | 服务端内部错误。                                             |
+| `InvalidPermission`          | 未开通服务，或 Token 缺少所需服务权限。         |
+| `InvalidRequestBody`         | 请求 Body 不是合法的 JSON。                                      |
+| `MissingRequiredField`       | 请求中缺少必填字段。                                         |
+| `InvalidFieldValue`          | 请求字段存在非法取值。                                       |
+| `ResourceQuotaLimitExceeded` | 并发请求过多，超出配额限制。                                 |
+| `ConcurrencyLimitExceeded`   | 并发请求过多，超出配额限制。                                 |
+| `ServiceUnavailable`         | 服务暂时不可用。                                             |
+| `ResourceAllocationFailed`   | 当前无法分配所需资源，请求暂时无法完成。                     |
+| `TaskConflict`               | 已存在同名智能体，或当前已有冲突中的任务在执行。             |
+| `TaskNotFound`               | 并未成功启动智能体、或者启动智能体后中途退出、或者已经销毁智能体。 |
+| `TaskOperationTimeout`       | 服务端内部错误。                                             |
+| `NotImplemented`             | 服务端内部错误。                                             |
