@@ -269,6 +269,10 @@ export async function prepareSearchIndex({
       return {
         ...document,
         distinctKey: hash(getSearchSectionIdentity(records[index])),
+        apiResultGroupKey:
+          document.docType === 'openapi'
+            ? groupKey(document.canonicalUrl ?? document.url)
+            : hash(getSearchSectionIdentity(records[index])),
         canonicalPageGroupKey: groupKey(document.canonicalUrl ?? document.url),
         platformPageGroupKey: groupKey(document.url),
       };

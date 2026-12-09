@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
 import type {
   OpenApiSchemaPathItem,
   OpenApiSchemaViewNode,
@@ -113,6 +114,7 @@ export type OpenApiSchemaTreeLabels = OpenApiSchemaFieldRowLabels & {
 };
 
 export type OpenApiSchemaRevealTarget = {
+  nodeId?: string;
   fieldName: string;
   parentPath: OpenApiSchemaPathItem[];
 };
@@ -125,6 +127,7 @@ export type OpenApiSchemaTreeProps = {
   };
   labels: OpenApiSchemaTreeLabels;
   legacyAnchorIdsByFieldPath?: ReadonlyMap<string, string[]>;
+  fieldAnchorsByNodeId?: ReadonlyMap<string, string>;
   nodes: OpenApiSchemaViewNode[];
   onCopyFieldLink: (node: OpenApiSchemaViewNode) => Promise<boolean>;
   renderRemainingInfoTags: (
@@ -138,6 +141,7 @@ export function OpenApiSchemaTree({
   client,
   labels,
   legacyAnchorIdsByFieldPath,
+  fieldAnchorsByNodeId,
   nodes,
   onCopyFieldLink,
   renderRemainingInfoTags,
@@ -272,7 +276,9 @@ export function OpenApiSchemaTree({
 
     const chain = findNodeChain(
       (node) =>
-        node.name === revealTarget.fieldName &&
+        (revealTarget.nodeId
+          ? node.id === revealTarget.nodeId
+          : node.name === revealTarget.fieldName) &&
         JSON.stringify(node.parentPath) ===
           JSON.stringify(revealTarget.parentPath),
     );
@@ -299,8 +305,11 @@ export function OpenApiSchemaTree({
     row
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
-    row.focus();
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.focus({ preventScroll: true });
+    scrollDocsHashTargetAfterLayout(`#${encodeURIComponent(row.id)}`, {
+      behavior: 'auto',
+      updateHistory: false,
+    });
 
     return () => {
       restoreTabIndex(row, originalTabIndex);
@@ -472,9 +481,14 @@ export function OpenApiSchemaTree({
             domId={stableDomId(rootId, node.id)}
             expanded={expanded}
             labels={labels}
-            legacyAnchorIds={
-              active ? legacyAnchorIdsByFieldPath?.get(node.path) : undefined
-            }
+            legacyAnchorIds={[
+              ...(active
+                ? (legacyAnchorIdsByFieldPath?.get(node.path) ?? [])
+                : []),
+              ...(fieldAnchorsByNodeId?.get(node.id)
+                ? [fieldAnchorsByNodeId.get(node.id)!]
+                : []),
+            ]}
             node={choiceDepth > 0 ? { ...node, variant: undefined } : node}
             onCopy={() => {
               void handleTreeCopy(node);
@@ -721,6 +735,8 @@ function HiddenSearchPath({
       className: 'sr-only',
       'data-openapi-schema-search-path': '',
       hidden: 'until-found',
+      // Native fragment/find navigation can reveal this host before hydration.
+      suppressHydrationWarning: true,
       ref,
     },
     path,
@@ -755,6 +771,8 @@ function HiddenDescendants({
         .join(' '),
       'data-openapi-schema-hidden-children': '',
       hidden: 'until-found',
+      // Native fragment/find navigation can reveal this host before hydration.
+      suppressHydrationWarning: true,
       ref,
     },
     children,

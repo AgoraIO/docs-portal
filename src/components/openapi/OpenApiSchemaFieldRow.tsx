@@ -105,6 +105,7 @@ export function OpenApiSchemaFieldRow({
 
   return (
     <div
+      data-docs-hash-layout="deferred"
       className="openapi-schema-field-row relative min-w-0 scroll-mt-24 border-t border-border py-3 first:border-t-0 [overflow-wrap:anywhere]"
       id={domId ?? node.id}
     >

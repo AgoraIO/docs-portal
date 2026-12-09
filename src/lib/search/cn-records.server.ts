@@ -432,8 +432,8 @@ export function extractPublishedCnSections(
     hidden: false,
   } as const;
   if (metadata.docType === 'openapi') {
-    // OpenAPI Markdown headings differ from the interactive renderer's anchors.
-    // Index the endpoint page so every result resolves to a real target.
+    // Endpoint text remains searchable; field definitions below come from the
+    // renderer's catalog and resolve to the exact same published anchors.
     const content = tree.children
       .filter((node, index) => !(index === 0 && node.type === 'heading'))
       .map(text)
@@ -446,11 +446,75 @@ export function extractPublishedCnSections(
       id: `${route.url}::page`,
       url: route.url,
       sectionTitle: page.title,
+      openapiOperation: page.openapiOperation,
       content,
       headingPath: [page.title],
     };
     assertValidSearchSection(record);
-    return [record];
+    const fields: SearchSection[] = [];
+    const catalogAnchors = new Set<string>();
+    const fieldIds = new Map<string, number>();
+    renderedHtml?.('[id]').each((_, element) => {
+      const id = renderedHtml(element).attr('id');
+      if (id) fieldIds.set(id, (fieldIds.get(id) ?? 0) + 1);
+    });
+    renderedHtml?.('script[data-openapi-search-targets]').each((_, script) => {
+      const targets = JSON.parse(
+        renderedHtml(script).text(),
+      ) as import('../openapi/search-targets').PublishedOpenApiFieldTarget[];
+      for (const target of targets) {
+        // Primitive request/response bodies have no named field declaration.
+        if (!target.name && !target.path) continue;
+        if (
+          !target.name ||
+          !target.path ||
+          !target.scope ||
+          !target.anchor ||
+          typeof target.description !== 'string'
+        )
+          throw new Error(
+            `Invalid published OpenAPI field metadata: ${route.url}`,
+          );
+        if (!fieldIds.has(target.anchor))
+          throw new Error(
+            `Missing published field target: ${route.url}#${target.anchor}`,
+          );
+        if (fieldIds.get(target.anchor) !== 1)
+          throw new Error(
+            `Ambiguous published field target: ${route.url}#${target.anchor}`,
+          );
+        if (catalogAnchors.has(target.anchor))
+          throw new Error(
+            `Duplicate published field metadata: ${route.url}#${target.anchor}`,
+          );
+        catalogAnchors.add(target.anchor);
+        const field: SearchSection = {
+          ...metadata,
+          audience: [...metadata.audience],
+          id: `${route.url}::field:${target.anchor}`,
+          url: `${route.url}#${target.anchor}`,
+          sectionTitle: target.path,
+          headingPath: [
+            page.title,
+            /request-body/.test(target.scope)
+              ? '请求体'
+              : /parameters/.test(target.scope)
+                ? '参数'
+                : '响应',
+            target.path,
+          ],
+          openapiOperation: page.openapiOperation,
+          openapiField: target,
+          content: [target.path, target.type, target.description]
+            .filter(Boolean)
+            .join('\n'),
+          summary: target.description,
+        };
+        assertValidSearchSection(field);
+        fields.push(field);
+      }
+    });
+    return [record, ...fields];
   }
   const records: SearchSection[] = [];
   const parameterOwners = new Map<string, readonly string[]>();

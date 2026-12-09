@@ -61,21 +61,30 @@ describe('optional document-group pagination', () => {
     vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
     vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
     vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-key');
-    const transport = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        hits: [
-          {
-            ...record,
-            canonicalPageGroupKey: 'canonical',
-            platformPageGroupKey: 'platform',
-          },
-        ],
-        totalHits: 11,
-        totalPages: 3,
-        page: 2,
-        facetDistribution: { products: { rtc: 11 } },
-      }),
-    );
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) => {
+        if (JSON.parse(init?.body as string).filter.includes('apiIdentityKeys'))
+          return Response.json({
+            hits: [],
+            totalHits: 0,
+            totalPages: 0,
+            page: 2,
+          });
+        return Response.json({
+          hits: [
+            {
+              ...record,
+              canonicalPageGroupKey: 'canonical',
+              platformPageGroupKey: 'platform',
+            },
+          ],
+          totalHits: 11,
+          totalPages: 3,
+          page: 2,
+          facetDistribution: { products: { rtc: 11 } },
+        });
+      });
     const response = await handleSearchRequest(
       new Request(
         `https://docs.example/api/search?q=Token&type=${type}${platform}&pageSize=5&page=2`,
@@ -91,7 +100,7 @@ describe('optional document-group pagination', () => {
       totalPages: 3,
     });
     expect(data.groups[0].sections[0].url).toBe(record.url);
-    expect(transport).toHaveBeenCalledOnce();
+    expect(transport).toHaveBeenCalledTimes(type === 'api' ? 2 : 1);
     expect(transport.mock.calls[0][0]).toBe(
       'http://meili.internal:7700/indexes/docs_cn/search',
     );

@@ -173,6 +173,27 @@ describe('scrollDocsHashTargetAfterLayout', () => {
     vi.useRealTimers();
   });
 
+  it('waits for a late English field layout when the field reveal requests it', async () => {
+    window.history.replaceState(null, '', '/en/api-reference/example#field');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    document.body.innerHTML =
+      '<section hidden><div id="field" data-docs-hash-layout="deferred">A long field explanation.</div></section>';
+    scrollDocsHashTargetAfterLayout('#field', {
+      behavior: 'auto',
+      updateHistory: false,
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(scrollTo).not.toHaveBeenCalled();
+    document.querySelector('section')!.hidden = false;
+    vi.spyOn(
+      document.getElementById('field')!,
+      'getBoundingClientRect',
+    ).mockReturnValue(DOMRect.fromRect({ y: 1300, width: 300, height: 1878 }));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'auto', top: 1204 });
+    expect(window.location.hash).toBe('#field');
+  });
+
   it('reaches a legacy deep link after hydration names the anchor beneath a taller sticky header', async () => {
     window.history.replaceState(
       null,

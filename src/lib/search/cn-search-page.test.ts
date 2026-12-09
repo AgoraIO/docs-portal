@@ -282,11 +282,15 @@ describe('full CN search adapter', () => {
       totalPages: 1,
       page: 1,
     });
-    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        results: [response([hit]), response([hit]), response([])],
-      }),
-    );
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) =>
+        String(url).endsWith('/search')
+          ? Response.json({ hits: [], totalHits: 0, totalPages: 0, page: 1 })
+          : Response.json({
+              results: [response([hit]), response([hit]), response([])],
+            }),
+      );
     await queryCnSearch(config, parseSearchPageState({ q: 'audioScenario' }));
     const { queries } = JSON.parse(request.mock.calls[0][1]?.body as string);
     expect(queries[0].q).toBe('"audioScenario"');
@@ -360,22 +364,26 @@ describe('full CN search adapter', () => {
       totalPages: 1,
       page: 1,
     });
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        results: [
-          response([
-            {
-              ...hit,
-              id: 'guide',
-              url: '/realtime-media/rtc/build/join',
-              pageTitle: '加入频道',
-              sectionTitle: '调用 joinChannel',
-            },
-          ]),
-          response([{ ...hit, id: 'api', sectionTitle: 'joinChannel [1/2]' }]),
-          response([]),
-        ],
-      }),
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      String(url).endsWith('/search')
+        ? Response.json({ hits: [], totalHits: 0, totalPages: 0, page: 1 })
+        : Response.json({
+            results: [
+              response([
+                {
+                  ...hit,
+                  id: 'guide',
+                  url: '/realtime-media/rtc/build/join',
+                  pageTitle: '加入频道',
+                  sectionTitle: '调用 joinChannel',
+                },
+              ]),
+              response([
+                { ...hit, id: 'api', sectionTitle: 'joinChannel [1/2]' },
+              ]),
+              response([]),
+            ],
+          }),
     );
     const result = await queryCnSearch(
       config,
@@ -548,7 +556,7 @@ describe('full CN search adapter', () => {
     async (platform) => {
       const request = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
+        .mockImplementation(async () =>
           Response.json({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
         );
       await queryCnSearch(
@@ -972,10 +980,11 @@ describe('full CN search adapter', () => {
     const mock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
-        ),
+      .mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
+          ),
       );
     await expect(
       queryCnSearch(config, parseSearchPageState({ q: 'Token', type: 'api' })),
@@ -983,7 +992,7 @@ describe('full CN search adapter', () => {
     await expect(
       queryCnSearch(config, parseSearchPageState({ q: 'none', type: 'api' })),
     ).resolves.toMatchObject({ groups: [], totalHits: 0 });
-    expect(mock).toHaveBeenCalledTimes(2);
+    expect(mock).toHaveBeenCalledTimes(3);
   });
 
   it('rejects malformed engine responses', async () => {
@@ -1065,8 +1074,10 @@ it.each([
 
 it('ranks an exactly spelled field before the PascalCase type on the same API results page', async () => {
   const q = 'qualityAdaptIndication';
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    Response.json({
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    if (JSON.parse(init?.body as string).q)
+      return Response.json({ hits: [], totalHits: 0, totalPages: 0, page: 1 });
+    return Response.json({
       hits: [
         { ...hit, sectionTitle: 'QualityAdaptIndication' },
         {
@@ -1080,8 +1091,8 @@ it('ranks an exactly spelled field before the PascalCase type on the same API re
       totalHits: 2,
       totalPages: 1,
       page: 1,
-    }),
-  );
+    });
+  });
   const result = await queryCnSearch(
     config,
     parseSearchPageState({ q, type: 'api' }),

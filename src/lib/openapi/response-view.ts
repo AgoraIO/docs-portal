@@ -1,3 +1,8 @@
+import {
+  buildOpenApiResponseSchemaAnchorId,
+  buildUniqueOpenApiAnchorIds,
+  getOpenApiResponseStatusAnchorSegment,
+} from './anchors';
 import { resolveLocalOpenApiReference } from './schema-tree';
 
 export type OpenApiResponseHeaderView = {
@@ -22,6 +27,53 @@ export type OpenApiResponseView = {
   source: Record<string, unknown>;
   statusCode: string;
 };
+
+/** Resolve published destinations before falling back to legacy schema aliases. */
+export function findOpenApiResponseHashTarget(
+  responses: OpenApiResponseView[],
+  hash: string,
+):
+  | { response: OpenApiResponseView; media?: OpenApiResponseMediaView }
+  | undefined {
+  const statuses = responses.map((response) => response.statusCode);
+  const schemas = responses.flatMap((response) =>
+    response.mediaTypes.map((media) => ({
+      response,
+      media,
+      root: buildOpenApiResponseSchemaAnchorId(
+        response.statusCode,
+        media.mediaType,
+        response.mediaTypes.map((item) => item.mediaType),
+        statuses,
+      ),
+    })),
+  );
+  const schema =
+    schemas.find((item) => hash === item.root) ??
+    schemas
+      .filter((item) => hash.startsWith(`${item.root}-field-`))
+      .sort((a, b) => b.root.length - a.root.length)[0];
+  if (schema) return { response: schema.response, media: schema.media };
+  for (const response of responses) {
+    const headers = buildUniqueOpenApiAnchorIds(
+      `response-headers-${getOpenApiResponseStatusAnchorSegment(response.statusCode, statuses)}`,
+      response.headers.map((header) => header.name),
+    );
+    if (headers.includes(hash)) return { response };
+  }
+  const legacy = responses
+    .flatMap((response) => {
+      const status = getOpenApiResponseStatusAnchorSegment(
+        response.statusCode,
+        statuses,
+      );
+      return [`responses-${status}-`, `response-headers-${status}-`]
+        .filter((prefix) => hash.startsWith(prefix))
+        .map((prefix) => ({ response, length: prefix.length }));
+    })
+    .sort((a, b) => b.length - a.length)[0];
+  return legacy ? { response: legacy.response } : undefined;
+}
 
 export function buildOpenApiResponseViews(
   responses: unknown,

@@ -252,6 +252,7 @@ jobs:
           npm install --global agent-browser@0.41.1
           agent-browser install --with-deps
           bun run qa:api seal --region "$VITE_DOCS_REGION" --root .vercel/output/static
+          bun run qa:api:fields --region "$VITE_DOCS_REGION" --root .vercel/output/static
           bun run qa:api browser --region "$VITE_DOCS_REGION" --root .vercel/output/static --scope all
 
       - name: Retain API quality evidence

@@ -141,7 +141,11 @@ describe('OpenApiResponses', () => {
       screen.getByRole('heading', { name: '响应', level: 2 }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('200 响应的媒体类型')).toBeInTheDocument();
-    expect(screen.getByText('Schema 中没有字段')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('tabpanel'))
+        .getAllByText('Schema 中没有字段')
+        .filter((el) => !el.closest('[hidden]')),
+    ).toHaveLength(1);
     fireEvent.mouseDown(getResponseTab('204'));
     expect(screen.queryByText('响应 Body 为空')).not.toBeInTheDocument();
     fireEvent.mouseDown(getResponseTab('400'));
@@ -156,7 +160,11 @@ describe('OpenApiResponses', () => {
 
     fireEvent.mouseDown(getResponseTab('Non-200'));
 
-    expect(screen.getAllByText('Schema: application/json')).toHaveLength(1);
+    expect(
+      within(screen.getByRole('tabpanel')).getAllByText(
+        'Schema: application/json',
+      ),
+    ).toHaveLength(1);
     expect(getResponseTab('Non-200')).toHaveAttribute('aria-selected', 'true');
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'false');
   });
@@ -192,7 +200,7 @@ describe('OpenApiResponses', () => {
     }
     expect(screen.getByText('Description: Failure')).toBeVisible();
     expect(screen.queryByText('Description: Success')).not.toBeInTheDocument();
-    expect(screen.queryByText('Headers: 200')).not.toBeInTheDocument();
+    expect(screen.getByText('Headers: 200')).not.toBeVisible();
     expect(
       screen.queryByRole('heading', { name: 'Response Body' }),
     ).not.toBeInTheDocument();
@@ -248,7 +256,8 @@ describe('OpenApiResponses', () => {
     expect(
       screen.queryByRole('heading', { name: 'Response Body' }),
     ).not.toBeInTheDocument();
-    expect(renderSchema).not.toHaveBeenCalled();
+    // Inactive schema definitions stay mounted for search; only the selected panel is exposed.
+    expect(screen.getByText('Schema has no fields')).not.toBeVisible();
     fireEvent.mouseDown(getResponseTab('201'));
     expect(screen.getByText('Schema not provided')).toBeInTheDocument();
     fireEvent.mouseDown(getResponseTab('202'));
@@ -309,7 +318,7 @@ describe('OpenApiResponses', () => {
     expect(select).toHaveValue('application/json');
     fireEvent.change(select, { target: { value: 'text/plain' } });
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'true');
-    expect(renderSchema).toHaveBeenLastCalledWith({
+    expect(renderSchema).toHaveBeenCalledWith({
       mediaType: 'text/plain',
       schema: {},
       status: '200',
@@ -387,6 +396,7 @@ describe('OpenApiResponses', () => {
       '404',
       selectedMediaType,
       mediaTypes,
+      ['200', '404'],
     );
     window.history.replaceState(
       {},
@@ -462,7 +472,10 @@ describe('OpenApiResponses', () => {
     expect(panel).toHaveAttribute('hidden');
     expect(panel).toHaveAttribute('aria-labelledby', trigger.id);
     expect(trigger).toHaveAttribute('aria-selected', 'false');
-    expect(panel).toBeEmptyDOMElement();
+    expect(panel).not.toBeVisible();
+    expect(
+      within(panel!).getByText('Schema: application/json'),
+    ).toBeInTheDocument();
   });
 
   it('generates distinct relationship and media IDs for separate instances', () => {

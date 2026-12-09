@@ -47,7 +47,8 @@ export function getCnSearchResultEntries(
   platform?: string,
 ): CnSearchResultEntry[] {
   const q = normalizeMeilisearchQuery(query);
-  const selectedPlatform = resolveCnSearchQuery(q, platform).platform;
+  // This platform selects a guide's document entry; API members use their own hits.
+  const selectedPlatform = resolveCnSearchQuery(q, platform, 'docs').platform;
   const language = getCnSearchNavigationLanguage(q);
   const families = [...new Set(groups.map(getCnSearchFamily))];
   const entries = groups.flatMap((group) => {

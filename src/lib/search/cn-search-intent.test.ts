@@ -429,3 +429,36 @@ describe('product-qualified tasks', () => {
     });
   });
 });
+
+it.each([
+  'GET /dev/v1/channel/user/app/restful',
+  'GET /dev/v1/restful/channel/app/name',
+])('preserves literal REST words inside an HTTP endpoint: %s', (query) => {
+  expect(resolveCnSearchQuery(query)).toEqual({ query, platform: 'restful' });
+});
+
+it.each(['docs', 'faq'] as const)(
+  'preserves REST prose and explicit platform filters in %s',
+  (family) => {
+    for (const query of ['服务鉴权 RESTful API', 'REST API 鉴权']) {
+      expect(resolveCnSearchQuery(query, undefined, family)).toEqual({ query });
+      expect(resolveCnSearchQuery(query, 'restful', family)).toEqual({
+        query,
+        platform: 'restful',
+      });
+    }
+    expect(
+      resolveCnSearchQuery('iOS REST API 鉴权', undefined, family),
+    ).toEqual({ query: 'REST API 鉴权', platform: 'ios' });
+  },
+);
+
+it.each(['api', 'all'] as const)(
+  'still recognizes REST API syntax in %s',
+  (family) => {
+    expect(resolveCnSearchQuery('avatar RESTful', undefined, family)).toEqual({
+      query: 'avatar',
+      platform: 'restful',
+    });
+  },
+);

@@ -9,8 +9,9 @@ import {
   useState,
 } from 'react';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
-import { slugOpenApiAnchorSegment } from '@/lib/openapi/anchors';
+import { getOpenApiResponseStatusAnchorSegment } from '@/lib/openapi/anchors';
 import {
+  findOpenApiResponseHashTarget,
   getDefaultOpenApiMediaType,
   getDefaultOpenApiResponseStatus,
   type OpenApiResponseHeaderView,
@@ -63,7 +64,12 @@ export function OpenApiResponses({
     setSelectedMediaTypes(getDefaultMediaTypes(responses));
   }, [responses]);
 
-  useResponseHashExpansion(pendingHashRef, responses, setExpandedStatuses);
+  useResponseHashExpansion(
+    pendingHashRef,
+    responses,
+    setExpandedStatuses,
+    setSelectedMediaTypes,
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: A pending hash must scroll after the matching expansion commits.
   useEffect(() => {
@@ -102,7 +108,10 @@ export function OpenApiResponses({
             (media) => media.mediaType === selectedMediaType,
           );
           const isExpanded = expandedStatuses.has(response.statusCode);
-          const statusId = slugOpenApiAnchorSegment(response.statusCode);
+          const statusId = getOpenApiResponseStatusAnchorSegment(
+            response.statusCode,
+            responses.map((item) => item.statusCode),
+          );
           const triggerId = `${sectionId}-${instanceId}-response-${index}-${statusId}-trigger`;
           const panelId = `${sectionId}-${instanceId}-response-${index}-${statusId}-panel`;
           const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
@@ -146,14 +155,14 @@ export function OpenApiResponses({
                 id={panelId}
                 role="region"
               >
-                {isExpanded ? (
+                {
                   <>
-                    {response.description ? (
+                    {isExpanded && response.description ? (
                       <div className="prose-no-margin text-fd-muted-foreground text-sm">
                         {renderDescription(response.description)}
                       </div>
                     ) : null}
-                    {response.mediaTypes.length > 1 ? (
+                    {isExpanded && response.mediaTypes.length > 1 ? (
                       <div className="mt-3">
                         <label className="sr-only" htmlFor={mediaSelectId}>
                           Media type for {response.statusCode} response
@@ -187,14 +196,30 @@ export function OpenApiResponses({
                       </div>
                     ) : null}
                     <div className="mt-4">
-                      <ResponseSchemaState
-                        response={response}
-                        selectedMedia={selectedMedia}
-                        renderSchema={renderSchema}
-                      />
+                      {response.mediaTypes.length ? (
+                        response.mediaTypes.map((media) => (
+                          <div
+                            hidden={
+                              media.mediaType !== selectedMedia?.mediaType
+                            }
+                            key={media.mediaType}
+                          >
+                            <ResponseSchemaState
+                              response={response}
+                              selectedMedia={media}
+                              renderSchema={renderSchema}
+                            />
+                          </div>
+                        ))
+                      ) : (
+                        <ResponseSchemaState
+                          response={response}
+                          renderSchema={renderSchema}
+                        />
+                      )}
                     </div>
                   </>
-                ) : null}
+                }
               </div>
             </div>
           );
@@ -253,19 +278,20 @@ function useResponseHashExpansion(
   pendingHashRef: MutableRefObject<boolean>,
   responses: OpenApiResponseView[],
   setExpandedStatuses: Dispatch<SetStateAction<Set<string>>>,
+  setSelectedMediaTypes: Dispatch<SetStateAction<Map<string, string>>>,
 ) {
   useEffect(() => {
     const expandHashTarget = () => {
-      const hash = window.location.hash.slice(1);
-      const response = responses.find((candidate) => {
-        const status = slugOpenApiAnchorSegment(candidate.statusCode);
-        return (
-          hash.startsWith(`responses-${status}-`) ||
-          hash.startsWith(`response-headers-${status}-`)
+      const target = findOpenApiResponseHashTarget(
+        responses,
+        window.location.hash.slice(1),
+      );
+      if (!target) return;
+      const { response, media } = target;
+      if (media)
+        setSelectedMediaTypes((current) =>
+          new Map(current).set(response.statusCode, media.mediaType),
         );
-      });
-
-      if (!response) return;
       pendingHashRef.current = true;
       setExpandedStatuses((current) => {
         return new Set([...current, response.statusCode]);
@@ -275,5 +301,5 @@ function useResponseHashExpansion(
     expandHashTarget();
     window.addEventListener('hashchange', expandHashTarget);
     return () => window.removeEventListener('hashchange', expandHashTarget);
-  }, [pendingHashRef, responses, setExpandedStatuses]);
+  }, [pendingHashRef, responses, setExpandedStatuses, setSelectedMediaTypes]);
 }

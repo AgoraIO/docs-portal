@@ -1,12 +1,77 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildOpenApiResponseViews,
+  findOpenApiResponseHashTarget,
   getDefaultOpenApiMediaType,
   getDefaultOpenApiResponseStatus,
   getOpenApiResponseStatusLabel,
 } from './response-view';
 
 describe('openapi response view', () => {
+  it('matches complete media roots before field prefixes of a shorter media name', () => {
+    const responses = buildOpenApiResponseViews(
+      {
+        '200': {
+          content: {
+            'application/json': { schema: { type: 'object' } },
+            'application/json-field-extra': { schema: { type: 'object' } },
+          },
+        },
+      },
+      {},
+    );
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-extra',
+      )?.media?.mediaType,
+    ).toBe('application/json-field-extra');
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-extra-field-id',
+      )?.media?.mediaType,
+    ).toBe('application/json-field-extra');
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-id',
+      )?.media?.mediaType,
+    ).toBe('application/json');
+  });
+  it('resolves actual body/header identities before overlapping status prefixes', () => {
+    const responses = buildOpenApiResponseViews(
+      {
+        '200': {
+          headers: { 'extra-X': { schema: { type: 'string' } } },
+          content: { 'application/json': { schema: { type: 'object' } } },
+        },
+        '200-extra': {
+          headers: { Y: { schema: { type: 'string' } } },
+          content: { 'application/json': { schema: { type: 'object' } } },
+        },
+      },
+      {},
+    );
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-extra-application-json-field-id',
+      )?.response.statusCode,
+    ).toBe('200-extra');
+    expect(
+      findOpenApiResponseHashTarget(responses, 'response-headers-200-extra-x')
+        ?.response.statusCode,
+    ).toBe('200');
+    expect(
+      findOpenApiResponseHashTarget(responses, 'response-headers-200-extra-y')
+        ?.response.statusCode,
+    ).toBe('200-extra');
+    expect(
+      findOpenApiResponseHashTarget(responses, 'responses-200-extra-0')
+        ?.response.statusCode,
+    ).toBe('200-extra');
+  });
   it.each([
     ['200', ['200', 'default'], '200', '200'],
     ['default', ['200', 'default'], '非 200', 'Non-200'],

@@ -89,3 +89,19 @@ export function getCnSearchPlatformFilterValues(platform: string): string[] {
     values.push(cnRtcCppPlatform);
   return values;
 }
+
+/** Product categories exposed in the platform filter, shared with read-only acceptance. */
+export function getCnSearchPlatformCategoryProducts(
+  platform: string,
+): string[] | undefined {
+  if (platform === 'general') return ['console'];
+  if (platform === 'iot')
+    return [
+      'voip-call',
+      'teleoperation',
+      'smart-camera',
+      'smart-doorbell',
+      'smart-watch',
+    ];
+  return undefined;
+}

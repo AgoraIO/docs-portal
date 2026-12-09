@@ -18,6 +18,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
+import {
+  decodeOpenApiSchemaPathItems,
+  encodeOpenApiSchemaPath,
+} from '@/lib/openapi/schema-path';
+
+export { encodeOpenApiSchemaPath } from '@/lib/openapi/schema-path';
+
 import {
   buildOpenApiAnchorId,
   getOpenApiSchemaFieldAnchorAliases,
@@ -34,7 +42,12 @@ import {
   type OpenApiSchemaPathItem,
   type OpenApiSchemaViewNode,
 } from '@/lib/openapi/schema-view';
+import {
+  buildOpenApiFieldTargets,
+  publishOpenApiFieldTargets,
+} from '@/lib/openapi/search-targets';
 import { useGlobalSchemaPresentation } from './GlobalSchemaPresentation';
+import { OpenApiFieldCatalog } from './OpenApiFieldCatalog';
 import {
   OpenApiSchemaFieldRow,
   type OpenApiSchemaFieldRowLabels,
@@ -50,9 +63,15 @@ import {
   type OpenApiSchemaTreeLabels,
   stableDomId,
 } from './OpenApiSchemaTree';
+import {
+  getLegacyOpenApiQueryKey,
+  useLegacyOpenApiFieldLink,
+} from './useLegacyOpenApiFieldLink';
 
 type OpenApiSchemaClient = Omit<SchemaUIProps, 'generated'> & {
   rootId?: string;
+  legacyRootId?: string;
+  previousAnchorPrefix?: string;
 };
 
 export type OpenApiSchemaProps = {
@@ -195,6 +214,97 @@ export function OpenApiSchema({
       }),
     [client.as, client.name, client.required, generated, global],
   );
+  const fieldTargets = useMemo(
+    () =>
+      buildOpenApiFieldTargets(
+        rootId,
+        client.as === 'body'
+          ? schemaView
+          : [
+              createOpenApiSchemaRootNode(
+                generated,
+                client.name,
+                client.required ?? false,
+                rootId,
+              ),
+              ...schemaView,
+            ],
+      ),
+    [rootId, schemaView, generated, client.as, client.name, client.required],
+  );
+  const fieldAnchorsByNodeId = useMemo(
+    () => new Map(fieldTargets.map((t) => [t.nodeId, t.canonicalAnchor])),
+    [fieldTargets],
+  );
+  const legacyFieldLinks = useMemo(() => {
+    const aliases = new Map<string, string>();
+    const queries = new Map<
+      string,
+      { anchor: string; oldFieldAnchor: string }
+    >();
+    if (
+      client.as !== 'body' ||
+      !client.legacyRootId ||
+      client.legacyRootId === rootId
+    )
+      return { aliases, query: undefined };
+    const oldView = buildOpenApiSchemaView(generated, client.legacyRootId, {
+      includeRootContainer: true,
+      inlineUnionFields: global,
+      rootRequired: client.required,
+    });
+    const oldTargets = buildOpenApiFieldTargets(client.legacyRootId, oldView);
+    oldTargets.forEach((old, index) => {
+      const current = fieldTargets[index];
+      if (
+        current?.path === old.path &&
+        current.name === old.name &&
+        current.anchor !== old.anchor
+      ) {
+        aliases.set(old.anchor, current.anchor);
+        const key = getLegacyOpenApiQueryKey(
+          encodeOpenApiSchemaPath(old.parentPath),
+          old.name,
+        );
+        if (key)
+          queries.set(key, {
+            anchor: current.anchor,
+            oldFieldAnchor: old.anchor,
+          });
+      }
+    });
+    const oldNavigation = getLegacySchemaNavigation(
+      client.legacyRootId,
+      client.previousAnchorPrefix,
+    );
+    for (const target of buildOpenApiSchemaFindTargets(
+      generated,
+      client.legacyRootId,
+      oldNavigation,
+    )) {
+      const matching = fieldTargets.filter(
+        (field) =>
+          field.path === target.fieldPath && field.name === target.name,
+      );
+      if (matching.length === 1)
+        for (const id of target.legacyAnchorIds ?? [])
+          aliases.set(id, matching[0].anchor);
+    }
+    return {
+      aliases,
+      query: { rootId: client.legacyRootId, targets: queries },
+    };
+  }, [
+    client.as,
+    client.legacyRootId,
+    client.previousAnchorPrefix,
+    client.required,
+    fieldTargets,
+    generated,
+    global,
+    rootId,
+  ]);
+  useLegacyOpenApiFieldLink(legacyFieldLinks.aliases, legacyFieldLinks.query);
   const labels = useMemo(
     () => getOpenApiSchemaLabels(translations),
     [translations],
@@ -231,6 +341,18 @@ export function OpenApiSchema({
       const hash = decodeOpenApiSchemaHash(window.location.hash);
       if (!hash) return;
 
+      const fieldTarget = fieldTargets.find(
+        (candidate) => candidate.canonicalAnchor === hash,
+      );
+      if (fieldTarget) {
+        setNavigationKey((current) => current + 1);
+        setRevealTarget({
+          nodeId: fieldTarget.nodeId,
+          fieldName: fieldTarget.name,
+          parentPath: fieldTarget.parentPath,
+        });
+        return;
+      }
       const target = findTargets.find(
         (candidate) =>
           candidate.legacyAnchorId === hash ||
@@ -258,6 +380,7 @@ export function OpenApiSchema({
     return () =>
       window.removeEventListener('hashchange', revealLegacyHashTarget);
   }, [
+    fieldTargets,
     findTargets,
     generated,
     legacyNavigation,
@@ -303,6 +426,7 @@ export function OpenApiSchema({
 
   return (
     <>
+      <OpenApiFieldCatalog targets={publishOpenApiFieldTargets(fieldTargets)} />
       {rootIsBodyTree && !rootHasContainer
         ? renderOpenApiSchemaDetails(
             rootSchema,
@@ -317,6 +441,7 @@ export function OpenApiSchema({
           key={navigationKey}
           labels={labels}
           legacyAnchorIdsByFieldPath={legacyAnchorIdsByFieldPath}
+          fieldAnchorsByNodeId={fieldAnchorsByNodeId}
           nodes={
             rootIsBodyTree
               ? schemaView
@@ -331,6 +456,7 @@ export function OpenApiSchema({
         <OpenApiSchemaParameterFields
           labels={labels}
           legacyAnchorIdsByFieldPath={legacyAnchorIdsByFieldPath}
+          fieldAnchorsByNodeId={fieldAnchorsByNodeId}
           nodes={[
             rootNode,
             ...flattenOpenApiSchemaView(schemaView).map((node) => ({
@@ -385,6 +511,7 @@ function renderOpenApiSchemaDetails(
 }
 
 function OpenApiSchemaParameterFields({
+  fieldAnchorsByNodeId,
   legacyAnchorIdsByFieldPath,
   labels,
   nodes,
@@ -393,6 +520,7 @@ function OpenApiSchemaParameterFields({
   revealTarget,
   rootId,
 }: {
+  fieldAnchorsByNodeId: ReadonlyMap<string, string>;
   legacyAnchorIdsByFieldPath: ReadonlyMap<string, string[]>;
   labels: OpenApiSchemaFieldRowLabels;
   nodes: OpenApiSchemaViewNode[];
@@ -450,8 +578,11 @@ function OpenApiSchemaParameterFields({
     row
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
-    row.focus();
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.focus({ preventScroll: true });
+    scrollDocsHashTargetAfterLayout(`#${encodeURIComponent(row.id)}`, {
+      behavior: 'auto',
+      updateHistory: false,
+    });
 
     return () => {
       if (originalTabIndex === null) row.removeAttribute('tabindex');
@@ -476,7 +607,12 @@ function OpenApiSchemaParameterFields({
           expanded={false}
           labels={labels}
           key={node.id}
-          legacyAnchorIds={legacyAnchorIdsByFieldPath.get(node.path)}
+          legacyAnchorIds={[
+            ...(legacyAnchorIdsByFieldPath.get(node.path) ?? []),
+            ...(fieldAnchorsByNodeId.get(node.id)
+              ? [fieldAnchorsByNodeId.get(node.id)!]
+              : []),
+          ]}
           node={node}
           onCopy={() => {
             const requestId = copyRequestRef.current + 1;
@@ -765,6 +901,8 @@ export function appendOpenApiSchemaSourceMetadata(
     const rawRecord = isRecord(resolvedRawSchema)
       ? resolvedRawSchema
       : undefined;
+    schema.searchDescription =
+      typeof rawRecord?.description === 'string' ? rawRecord.description : '';
     const sourceBoolean = rawRecord && options.booleanSources?.get(rawRecord);
     if (sourceBoolean !== undefined) {
       const typeName = sourceBoolean ? 'any' : 'never';
@@ -1333,59 +1471,6 @@ function getLegacySchemaNavigation(rootId: string, explicitPrefix?: string) {
   }
 
   return undefined;
-}
-
-export function encodeOpenApiSchemaPath(path: OpenApiSchemaPathItem[]) {
-  return encodeURIComponent(JSON.stringify(path));
-}
-
-function decodeOpenApiSchemaPathItems(encodedPath: string) {
-  try {
-    const decoded = JSON.parse(decodeURIComponent(encodedPath));
-    if (Array.isArray(decoded)) {
-      const path = decoded.map(parseOpenApiSchemaPathItem);
-      if (path.length > 0) return path;
-    }
-  } catch {
-    // Fall through to the previous JSON-per-item and legacy formats.
-  }
-
-  try {
-    const encodedItems = encodedPath.match(/[^|]+/g) ?? [];
-    const path = encodedItems.map((item) =>
-      parseOpenApiSchemaPathItem(JSON.parse(decodeURIComponent(item))),
-    );
-    if (path.length > 0) return path;
-  } catch {
-    // Fall back to the pre-JSON path format below.
-  }
-
-  return decodeLegacyOpenApiSchemaPathItems(encodedPath);
-}
-
-function parseOpenApiSchemaPathItem(decoded: unknown) {
-  if (
-    !isRecord(decoded) ||
-    typeof decoded.name !== 'string' ||
-    typeof decoded.$ref !== 'string' ||
-    (decoded.tabValues !== undefined &&
-      (!Array.isArray(decoded.tabValues) ||
-        !decoded.tabValues.every((value) => typeof value === 'string')))
-  ) {
-    throw new Error('Invalid schema path item');
-  }
-  return {
-    $ref: decoded.$ref,
-    name: decoded.name,
-    ...(decoded.tabValues ? { tabValues: decoded.tabValues } : {}),
-  };
-}
-
-function decodeLegacyOpenApiSchemaPathItems(encodedPath: string) {
-  return encodedPath.split('|').map((encoded) => {
-    const [name, $ref, ...tabValues] = encoded.split('\0');
-    return { $ref, name, tabValues };
-  });
 }
 
 function decodeOpenApiSchemaHash(hash: string) {

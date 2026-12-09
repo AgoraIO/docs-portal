@@ -1,4 +1,5 @@
 import { platformRegistry } from '../platforms/registry';
+import { parseHttpEndpointQuery } from './api-identities';
 import { joinCnApiSymbolWords, normalizeCnApiSymbol } from './cn-api-symbol';
 import { diagnosticQuery, matchesDiagnosticTitle } from './cn-diagnostic-codes';
 import {
@@ -233,8 +234,30 @@ export function resolveCnSearchTask(query: string, selectedProduct?: string) {
   };
 }
 
-export function resolveCnSearchQuery(query: string, platform?: string) {
+export function resolveCnSearchQuery(
+  query: string,
+  platform?: string,
+  family: CnSearchFamily | 'all' = 'all',
+) {
   if (platform) platform = normalizeCnSearchPlatform(platform);
+  // In guides and FAQs, REST is part of the topic (for example authentication),
+  // rather than an instruction to broaden the query to a platform catalog.
+  const apiSyntax = family === 'api' || family === 'all';
+  if (
+    apiSyntax &&
+    (!platform || platform === 'restful') &&
+    parseHttpEndpointQuery(query)
+  )
+    return { query: query.trim(), platform: 'restful' };
+  const rest = /\b(?:restful(?:\s+api)?|rest\s+api)\b/gi;
+  if (apiSyntax && (!platform || platform === 'restful') && rest.test(query)) {
+    return {
+      query: normalizeTopicQuery(
+        query.replace(rest, ' ').replace(/\s+/g, ' ').trim(),
+      ),
+      platform: 'restful',
+    };
+  }
   const original = normalizeCnSearchLanguageTerms(query);
   query = normalizeTopicQuery(original);
   let remaining = query;

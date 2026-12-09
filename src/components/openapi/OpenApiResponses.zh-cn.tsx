@@ -10,11 +10,9 @@ import {
 } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
+import { getOpenApiResponseStatusAnchorSegment } from '@/lib/openapi/anchors';
 import {
-  buildOpenApiResponseSchemaAnchorId,
-  slugOpenApiAnchorSegment,
-} from '@/lib/openapi/anchors';
-import {
+  findOpenApiResponseHashTarget,
   getDefaultOpenApiMediaType,
   getDefaultOpenApiResponseStatus,
   getOpenApiResponseStatusLabel,
@@ -152,18 +150,23 @@ export function OpenApiResponses({
             const selectedMedia = response.mediaTypes.find(
               (media) => media.mediaType === selectedMediaType,
             );
-            const isSelected = selectedStatus === response.statusCode;
-            const statusId = slugOpenApiAnchorSegment(response.statusCode);
+            const statusId = getOpenApiResponseStatusAnchorSegment(
+              response.statusCode,
+              statusCodes,
+            );
             const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
             return (
               <TabsContent
-                className="min-w-0 py-4"
+                className="min-w-0 py-4 data-[state=inactive]:hidden"
+                forceMount
+                hidden={selectedStatus !== response.statusCode}
                 key={response.statusCode}
                 value={encodeURIComponent(response.statusCode)}
               >
-                {isSelected ? (
+                {
                   <>
-                    {response.description ? (
+                    {selectedStatus === response.statusCode &&
+                    response.description ? (
                       <div className="prose-no-margin text-fd-muted-foreground text-sm">
                         {renderDescription(response.description)}
                       </div>
@@ -175,10 +178,13 @@ export function OpenApiResponses({
                     ) : null}
                     {response.hasContent ? (
                       <section className="mt-6">
-                        <h3 className="mb-3 font-semibold text-base">
-                          {labels.responseBody}
-                        </h3>
-                        {response.mediaTypes.length > 1 ? (
+                        {selectedStatus === response.statusCode ? (
+                          <h3 className="mb-3 font-semibold text-base">
+                            {labels.responseBody}
+                          </h3>
+                        ) : null}
+                        {selectedStatus === response.statusCode &&
+                        response.mediaTypes.length > 1 ? (
                           <div className="mb-3">
                             <label className="sr-only" htmlFor={mediaSelectId}>
                               {labels.mediaTypeForResponse(
@@ -215,16 +221,33 @@ export function OpenApiResponses({
                             </select>
                           </div>
                         ) : null}
-                        <ResponseSchemaState
-                          labels={labels}
-                          response={response}
-                          selectedMedia={selectedMedia}
-                          renderSchema={renderSchema}
-                        />
+                        {response.mediaTypes.length ? (
+                          response.mediaTypes.map((media) => (
+                            <div
+                              hidden={
+                                media.mediaType !== selectedMedia?.mediaType
+                              }
+                              key={media.mediaType}
+                            >
+                              <ResponseSchemaState
+                                labels={labels}
+                                response={response}
+                                selectedMedia={media}
+                                renderSchema={renderSchema}
+                              />
+                            </div>
+                          ))
+                        ) : (
+                          <ResponseSchemaState
+                            labels={labels}
+                            response={response}
+                            renderSchema={renderSchema}
+                          />
+                        )}
                       </section>
                     ) : null}
                   </>
-                ) : null}
+                }
               </TabsContent>
             );
           })}
@@ -288,39 +311,16 @@ function useResponseHashSelection(
 ) {
   useEffect(() => {
     const expandHashTarget = () => {
-      const hash = window.location.hash.slice(1);
-      const copiedSchemaTarget = responses
-        .flatMap((response) =>
-          response.mediaTypes.map((media) => ({ media, response })),
-        )
-        .find(({ media, response }) => {
-          return (
-            hash ===
-            buildOpenApiResponseSchemaAnchorId(
-              response.statusCode,
-              media.mediaType,
-              response.mediaTypes.map((item) => item.mediaType),
-            )
-          );
-        });
-      const response =
-        copiedSchemaTarget?.response ??
-        responses.find((candidate) => {
-          const status = slugOpenApiAnchorSegment(candidate.statusCode);
-          return (
-            hash.startsWith(`responses-${status}-`) ||
-            hash.startsWith(`response-headers-${status}-`)
-          );
-        });
-
-      if (!response) return;
-      if (copiedSchemaTarget) {
-        setSelectedMediaTypes((current) => {
-          const next = new Map(current);
-          next.set(response.statusCode, copiedSchemaTarget.media.mediaType);
-          return next;
-        });
-      }
+      const target = findOpenApiResponseHashTarget(
+        responses,
+        window.location.hash.slice(1),
+      );
+      if (!target) return;
+      const { response, media } = target;
+      if (media)
+        setSelectedMediaTypes((current) =>
+          new Map(current).set(response.statusCode, media.mediaType),
+        );
       pendingHashRef.current = true;
       setSelectedStatus(response.statusCode);
       // A second hash can target another field inside the already selected tab.

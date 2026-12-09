@@ -893,6 +893,14 @@ export async function loadDocsPagePayload(
             }
           : {}),
       };
+  const searchOperation =
+    supportedLocale === 'zh-CN' && openApiRoute
+      ? await getOpenApiOperation(
+          openApiRoute.lane,
+          openApiRoute.operationId,
+          supportedLocale,
+        )
+      : undefined;
   const body = isOpenApiPage
     ? {
         kind: 'openapi' as const,
@@ -1029,6 +1037,15 @@ export async function loadDocsPagePayload(
     slug: page.slugs.at(-1),
     tabs: getTabSummaries(pageTree),
     title: page.data.title,
+    ...(searchOperation
+      ? {
+          openapiOperation: {
+            operationId: searchOperation.operationId,
+            method: searchOperation.method,
+            path: searchOperation.path,
+          },
+        }
+      : {}),
     ...(titlePlatforms.length > 0 ? { titlePlatforms } : {}),
     ...(searchAliases.length > 0 ? { searchAliases } : {}),
     toc,

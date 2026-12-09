@@ -1330,7 +1330,7 @@ describe('OpenApiSchema', () => {
       'id',
       expect.stringContaining('parameters.query.filter'),
     );
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(row);
     scrollIntoView.mockRestore();
   });
 
@@ -1634,7 +1634,9 @@ describe('OpenApiSchema', () => {
           expect.stringContaining('parameters.query.filters'),
         );
       });
-      expect(scrollIntoView).toHaveBeenCalled();
+      expect(document.activeElement).toBe(
+        screen.getByText(fieldName).closest('.openapi-schema-field-row'),
+      );
       const path = new URL(window.location.href).searchParams.get('path');
       expect(path).toBeTruthy();
       if (!path) throw new Error('Expected the legacy hash to create a path');
@@ -1697,8 +1699,8 @@ describe('OpenApiSchema', () => {
             expect.stringContaining('parameters.query.filters'),
           );
         });
-        expect(scrollIntoView).toHaveBeenCalledTimes(
-          officialPaths.indexOf(officialPath) + 2,
+        expect(document.activeElement).toBe(
+          screen.getByText(fieldName).closest('.openapi-schema-field-row'),
         );
         next.unmount();
       }

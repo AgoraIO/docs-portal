@@ -1,3 +1,4 @@
+import type { OpenApiSearchOperation } from './search/kb-record';
 export type SearchEntry = {
   breadcrumbs?: string[];
   content?: string;
@@ -9,6 +10,7 @@ export type SearchEntry = {
   titlePlatforms?: string[];
   /** Authored alternate page titles. Only the Chinese search export reads them. */
   searchAliases?: string[];
+  openapiOperation?: OpenApiSearchOperation;
   product?: string;
   tab?: string;
   title: string;

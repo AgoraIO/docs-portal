@@ -43,8 +43,9 @@ import {
   DEFAULT_LOCALE as RELEASE_DEFAULT_LOCALE,
 } from '@/lib/i18n/i18n-config';
 import {
+  buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
-  slugOpenApiAnchorSegment,
+  getOpenApiResponseStatusAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { highlightOpenApiCode } from '@/lib/openapi/code-highlight';
 import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
@@ -60,6 +61,7 @@ import { FumadocsOpenApiContent as ChineseFumadocsOpenApiContent } from './Fumad
 import { GlobalSchemaPresentation } from './GlobalSchemaPresentation';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
 import { OpenApiExamplesRail } from './OpenApiExamplesRail';
+import { OpenApiRequestMedia } from './OpenApiRequestMedia';
 import { OpenApiResponseHeaderRow } from './OpenApiResponseHeaderRow';
 import { OpenApiResponses } from './OpenApiResponses';
 import { OpenApiSchema } from './OpenApiSchema';
@@ -499,7 +501,25 @@ function OpenApiOperationLayout({
         <OpenApiInlineAuthorizationSection operation={method} />
         {slots.parameters}
         <OpenApiDocsSections operation={method} position="after-parameters" />
-        {slots.body}
+        <OpenApiRequestMedia
+          document={method.__document}
+          requestBody={method.requestBody}
+          fallback={slots.body}
+          locale={locale}
+          method={method.method}
+          renderCodeblock={({ code, lang }) =>
+            renderOpenApiCodeBlock(lang, code)
+          }
+          renderMarkdown={(markdown) =>
+            renderOpenApiMarkdown(normalizeOpenApiDescriptionMarkdown(markdown))
+          }
+          renderExtraDescription={(source) => {
+            const data = getRecord(source);
+            return data ? (
+              <OpenApiInlineCallouts callouts={getOpenApiDocsCallouts(data)} />
+            ) : null;
+          }}
+        />
         <OpenApiDocsSections
           operation={method}
           position="before-response-body"
@@ -975,13 +995,18 @@ function OpenApiEnglishResponses({
       buildOpenApiResponseViews(operation?.responses, operation?.__document),
     [operation?.responses, operation?.__document],
   );
+  const statusCodes = responses.map((response) => response.statusCode);
   return (
     <OpenApiResponses
       renderDescription={(markdown) =>
         renderOpenApiMarkdown(normalizeOpenApiDescriptionMarkdown(markdown))
       }
       renderHeaders={(headers, status) => (
-        <OpenApiEnglishResponseHeaders headers={headers} status={status} />
+        <OpenApiEnglishResponseHeaders
+          headers={headers}
+          status={status}
+          statusCodes={statusCodes}
+        />
       )}
       renderSchema={({ mediaType, schema, status }) => {
         return {
@@ -990,9 +1015,25 @@ function OpenApiEnglishResponses({
             <OpenApiSchema
               client={{
                 as: 'body',
-                name: `response-${slugOpenApiAnchorSegment(status)}-${slugOpenApiAnchorSegment(mediaType)}`,
+                name: buildOpenApiResponseSchemaAnchorId(
+                  status,
+                  mediaType,
+                  responses
+                    .find((response) => response.statusCode === status)
+                    ?.mediaTypes.map((media) => media.mediaType) ?? [mediaType],
+                  statusCodes,
+                ),
+                legacyRootId: buildOpenApiResponseSchemaAnchorId(
+                  status,
+                  mediaType,
+                  responses
+                    .find((item) => item.statusCode === status)
+                    ?.mediaTypes.map((item) => item.mediaType) ?? [mediaType],
+                  [status],
+                ),
+                previousAnchorPrefix: `responses-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
               }}
-              legacyAnchorPrefix={`responses-${slugOpenApiAnchorSegment(status)}`}
+              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }
@@ -1025,14 +1066,20 @@ function OpenApiEnglishResponses({
 function OpenApiEnglishResponseHeaders({
   headers,
   status,
+  statusCodes,
 }: {
   headers: OpenApiResponseHeaderView[];
   status: string;
+  statusCodes: string[];
 }) {
   const locale = useContext(OpenApiLocaleContext);
-  const anchorPrefix = `response-headers-${slugOpenApiAnchorSegment(status)}`;
+  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`;
   const anchorIds = buildUniqueOpenApiAnchorIds(
     anchorPrefix,
+    headers.map((header) => header.name),
+  );
+  const legacyIds = buildUniqueOpenApiAnchorIds(
+    `response-headers-${getOpenApiResponseStatusAnchorSegment(status, [status])}`,
     headers.map((header) => header.name),
   );
 
@@ -1049,6 +1096,11 @@ function OpenApiEnglishResponseHeaders({
           >
             <OpenApiResponseHeaderRow
               anchorId={anchorIds[index]}
+              legacyAnchorId={legacyIds[index]}
+              searchTarget={{
+                scope: anchorPrefix,
+                description: header.description ?? '',
+              }}
               copyLinkLabel={getOpenApiLabel('Copy link to', locale)}
               deprecated={header.deprecated}
               deprecatedLabel={getOpenApiLabel('Deprecated', locale)}

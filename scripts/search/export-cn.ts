@@ -84,6 +84,7 @@ const records = await exportPublishedCnRecords({
           page?.objectType ??
           (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
         titlePlatforms: payload.titlePlatforms,
+        openapiOperation: payload.openapiOperation,
         searchAliases: payload.searchAliases,
       };
     }),
