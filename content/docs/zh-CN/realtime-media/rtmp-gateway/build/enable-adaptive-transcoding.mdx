@@ -1,0 +1,70 @@
+---
+title: 配置自适应转码
+description: 根据源流属性设置条件，仅对满足条件的媒体流执行视频转码。
+---
+
+自适应转码根据源流属性判断是否执行视频转码。条件表达式为真时，网关按模板配置的输出参数转码；为假时，透传源视频。
+
+该功能控制是否转码。[自适应码率（ABR）](./enable-adaptive-bitrate)用于生成和订阅多个视频质量层，两者用途不同。也可为单个 ABR 层设置条件，使该层按需转码。
+
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)，并准备好用于推流的[推流码](../get-started/use-gateway#获取推流码)。
+- 已完成 [HTTP 鉴权](./http-auth)，可调用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
+
+## 配置条件表达式
+
+条件表达式可引用以下源流属性：
+
+| 变量 | 说明 |
+| --- | --- |
+| `codec` | 源视频编码的数值类型：`2` 为 H.264，`3` 为 H.265，`12` 为 AV1。 |
+| `width`、`height` | 源视频宽、高，单位为像素。 |
+| `fps` | 源视频帧率。 |
+| `bitrate` | 源视频码率，单位为 Kbps。 |
+| `gop` | 源视频 GOP 属性。 |
+| `bframes` | 源视频中的 B 帧数量。 |
+
+例如，`bitrate > 4000 or bframes > 0` 表示源视频码率超过 4000 Kbps 或包含 B 帧时执行转码。`codec` 使用数值，匹配 AV1 时填写 `codec == 12`。
+
+## 创建或更新模板
+
+调用[创建或重置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)，在 `settings.transcoding.video` 中配置：
+
+| 字段 | 说明 |
+| --- | --- |
+| `enabled` | 设为 `true`，开启视频转码。 |
+| `mode` | 设为 `adaptive`，按源流条件决定是否转码。 |
+| `adaptFilters` | 条件表达式。配置表达式时，网关在条件为真时执行视频转码。 |
+| `codec`、`width`、`height`、`fps`、`bitrate` | 条件匹配时使用的视频转码输出参数。 |
+
+以下示例在源视频码率超过 4000 Kbps 或包含 B 帧时，转为 720p H.264；其他情况下透传源视频：
+
+```bash
+curl --request PUT \
+  --url https://api.sd-rtn.com/${region}/v1/projects/${appId}/rtls/ingress/stream-templates/${templateId} \
+  --header 'Content-Type: application/json' \
+  --header 'Authorization: Basic <credentials>' \
+  --data '{
+    "settings": {
+      "transcoding": {
+        "video": {
+          "enabled": true,
+          "mode": "adaptive",
+          "adaptFilters": "bitrate > 4000 or bframes > 0",
+          "codec": "H.264",
+          "width": 1280,
+          "height": 720,
+          "fps": 30,
+          "bitrate": 1500
+        }
+      }
+    }
+  }'
+```
+
+创建模板后，通过推流码的 `templateId` 关联模板再推流。修改已有模板时，按[更新模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/update-template)的生效要求重新推流。
+
+:::caution
+模板保存时不校验 `adaptFilters`，表达式在评估源流时解析。表达式错误可能导致条件始终不匹配，视频不触发转码。正式使用前，在测试环境验证匹配和不匹配两类源流。
+:::

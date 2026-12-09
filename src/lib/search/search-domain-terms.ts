@@ -1,35 +1,27 @@
-import { compactSearchText } from './search-normalization';
+import { SDK_PRODUCTS_BY_DOCS_PRODUCT } from './english-sdk-scope';
+import { FAQ_ALL_PRODUCTS, faqProducts } from './faq-data';
+import { compactSearchText, tokenizeSearchText } from './search-normalization';
 
-export const PRODUCT_ALIASES = [
-  'cloud recording',
-  'agora cli',
-  'iot sdk',
-  'video sdk',
-  'voice sdk',
-  'real time engagement',
-  'realtime engagement',
-  'voice agent',
-  'voice activity detection',
-  'conversational ai',
-  'real time transcription',
-  'speech to text',
-  'video calling',
-  'interactive live streaming',
-  'broadcast streaming',
-  'flexible classroom',
-] as const;
-
-const SDK_ALIAS_SUFFIX = ' sdk';
-
-const KNOWN_PRODUCT_IDENTITIES = new Set(
-  PRODUCT_ALIASES.flatMap((alias) => [
-    compactSearchText(alias),
-    ...(alias.endsWith(SDK_ALIAS_SUFFIX)
-      ? [compactSearchText(alias.slice(0, -SDK_ALIAS_SUFFIX.length))]
-      : []),
-  ]).filter(Boolean),
-);
+// Use the public product picker and the provider's product IDs. Page names
+// and historical aliases are supplied by the published document index.
+const names = [
+  ...faqProducts.filter((name) => name !== FAQ_ALL_PRODUCTS),
+  ...Object.keys(SDK_PRODUCTS_BY_DOCS_PRODUCT),
+  ...Object.values(SDK_PRODUCTS_BY_DOCS_PRODUCT).flat(),
+];
+const productNames = new Set(names.map(compactSearchText));
 
 export function isKnownProductIdentity(value: string) {
-  return KNOWN_PRODUCT_IDENTITIES.has(compactSearchText(value));
+  return productNames.has(compactSearchText(value));
+}
+
+export function isProductLabel(value: string) {
+  const terms = tokenizeSearchText(value);
+  return (
+    terms.length > 0 &&
+    (names.some(
+      (name) => tokenizeSearchText(name).join(' ') === terms.join(' '),
+    ) ||
+      (terms.length > 1 && /\s(?:sdk|cli)\??$/i.test(value.trim())))
+  );
 }

@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
@@ -47,51 +49,71 @@ function stepIndex(steps: WorkflowStep[], name: string): number {
 }
 
 describe('Vercel deployment workflow', () => {
-  it('publishes the preview URL before replaying global search golden queries', async () => {
-    const steps = await previewSteps();
-    const deployIndex = stepIndex(steps, 'Deploy prebuilt output');
-    const summaryIndex = stepIndex(steps, 'Write workflow summary');
-    const commentIndex = stepIndex(steps, 'Comment preview URL');
-    const replayIndex = stepIndex(steps, 'Replay Global search golden queries');
-    const uploadIndex = stepIndex(
-      steps,
-      'Upload Global search replay evidence',
+  it('checks English search on stacked PRs using repository data', async () => {
+    const workflow = load(
+      await readFile('.github/workflows/english-search-pr.yml', 'utf8'),
+    ) as {
+      on: { pull_request: { branches?: string[] } };
+      jobs: Record<string, { steps: WorkflowStep[] }>;
+    };
+    expect(workflow.on.pull_request.branches).toBeUndefined();
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+    const tests = steps.find((step) => step.run?.includes('vitest run'));
+    expect(tests?.run).toContain('golden-search-*.test.ts');
+    expect(tests?.run).toContain('DocsSearchDialog.test.tsx');
+    expect(tests?.['continue-on-error']).toBeUndefined();
+    expect(JSON.stringify(workflow.jobs)).not.toMatch(
+      /ALGOLIA_[A-Z_]*(?:KEY|APP_ID)|search:(?:sync|replay)|replay-algolia-search\.ts|check-english-search-ui\.ts/,
     );
-    const replay = steps[replayIndex];
-    const upload = steps[uploadIndex];
-
-    expect(deployIndex).toBeGreaterThanOrEqual(0);
-    expect(summaryIndex).toBeGreaterThan(deployIndex);
-    expect(commentIndex).toBeGreaterThan(summaryIndex);
-    expect(replayIndex).toBeGreaterThan(commentIndex);
-    expect(uploadIndex).toBeGreaterThan(replayIndex);
-
-    expect(upload.if).toBe('always()');
-    expect(upload.uses).toBe('actions/upload-artifact@v4');
-    expect(upload.with).toMatchObject({
-      name: 'global-search-replay-preview',
-      path: 'global-search-replay-preview.json',
-    });
-
-    expect(replay.run).toContain(
-      'bun run search:replay -- --gate=preview-blockers --out=global-search-replay-preview.json',
+    expect(JSON.stringify(await previewSteps())).not.toMatch(
+      /search:(?:sync|replay)|gh workflow run global-search\.yml/,
     );
-    expect(replay['continue-on-error']).toBe(true);
+  });
 
-    const previewWorkflow = JSON.stringify(steps);
-    expect(previewWorkflow).not.toContain('ALGOLIA_ADMIN_API_KEY');
-    expect(previewWorkflow).not.toContain('bun run search:sync');
-
-    expect(replay.env).toMatchObject({
-      VITE_ALGOLIA_APP_ID: '$' + '{{ secrets.VITE_ALGOLIA_APP_ID }}',
-      VITE_ALGOLIA_INDEX_NAME: '$' + '{{ vars.ALGOLIA_INDEX_NAME }}',
-      VITE_ALGOLIA_SEARCH_API_KEY:
-        '$' + '{{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}',
-      VITE_SEARCH_RANKING_V2: 'true',
-    });
-    expect(replay.if).toBe(
-      "steps.preview-context.outputs.should_deploy == 'true'",
-    );
+  it('uses the last confirmed publication, including a sync followed by a failing replay', async () => {
+    const workflow = load(
+      await readFile('.github/workflows/global-search-monitor.yml', 'utf8'),
+    ) as { jobs: Record<string, { needs?: string; steps: WorkflowStep[] }> };
+    const select = workflow.jobs.publication.steps[0].run;
+    expect(select).toBeDefined();
+    const directory = await mkdtemp(resolve(tmpdir(), 'search-publication-'));
+    const output = resolve(directory, 'output');
+    const env = {
+      ...process.env,
+      GITHUB_STEP_SUMMARY: resolve(directory, 'summary'),
+      GITHUB_OUTPUT: output,
+      GITHUB_REPOSITORY: 'owner/docs',
+      TRIGGER_SHA: '',
+    };
+    // The newest run failed before publishing. The previous one swapped the index, then failed its replay.
+    const gh = `gh() {
+      case "$2" in
+        */runs?*page=1) printf '42\tnewer\n41\tpublished\n' ;;
+        */runs/42/jobs*) echo false ;;
+        */runs/41/jobs*) echo "$SWAPPED" ;;
+      esac
+    }`;
+    try {
+      execFileSync('bash', ['-eu', '-c', gh + '\n' + select], {
+        env: { ...env, SWAPPED: 'true' },
+      });
+      expect(await readFile(output, 'utf8')).toBe('sha=published\n');
+      expect(() =>
+        execFileSync('bash', ['-eu', '-c', gh + '\n' + select], {
+          env: { ...env, SWAPPED: 'false' },
+          stdio: 'pipe',
+        }),
+      ).toThrow();
+      for (const [name, job] of Object.entries(workflow.jobs)) {
+        if (name === 'publication') continue;
+        expect(job.needs).toBe('publication');
+        expect(job.steps[0].with?.ref).toBe(
+          '${{ needs.publication.outputs.sha }}',
+        );
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   it('dispatches search only after publishing the production site', async () => {
@@ -135,10 +157,19 @@ describe('Vercel deployment workflow', () => {
     expect(steps[verify].run).toContain('git rev-parse HEAD');
     expect(sync).toBeGreaterThan(verify);
     expect(steps[sync].run).toContain('bun run search:sync');
-    expect(replay).toBeGreaterThan(sync);
-    expect(steps[replay].run).toBe(
-      'bun run search:replay -- --out=global-search-replay.json --wait-for-index',
+    expect(steps[sync].env?.ALGOLIA_CANDIDATE_SEARCH_API_KEY).toContain(
+      'secrets.VITE_ALGOLIA_SEARCH_API_KEY',
     );
+    const candidateReport = steps[sync].env?.ALGOLIA_CANDIDATE_REPLAY_REPORT;
+    expect(candidateReport).toBe('global-search-candidate-replay.json');
+    expect(steps[upload].with?.path).toContain(candidateReport);
+    expect(replay).toBeGreaterThan(sync);
+    expect(steps[replay].if).toContain("steps.sync.outcome == 'failure'");
+    expect(steps[replay].run).toContain('--out=global-search-replay.json');
+    expect(
+      stepIndex(steps, 'Verify published English records'),
+    ).toBeGreaterThan(sync);
+    expect(steps[replay].run).toContain('bun run search:replay');
     expect(steps[sync]['continue-on-error']).toBeUndefined();
     expect(steps[replay]['continue-on-error']).toBeUndefined();
     expect(upload).toBeGreaterThan(replay);

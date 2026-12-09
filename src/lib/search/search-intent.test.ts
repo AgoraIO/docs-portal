@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import * as searchIntent from './search-intent';
 import { classifySearchIntent } from './search-intent';
 
 describe('classifySearchIntent', () => {
   it.each([
+    ['CLIENT_ROLE_TYPE', 'api-symbol'],
+    ['CHANNEL_PROFILE_TYPE', 'api-symbol'],
+    ['QUALITY_ADAPT_INDICATION', 'api-symbol'],
+    ['what is CLIENT_ROLE_TYPE?', 'unknown'],
+    ['CLIENT__ROLE', 'unknown'],
     ['joinChannel', 'api-symbol'],
     ['NetworkQuality', 'api-symbol'],
     ['setAudioProfile()', 'api-symbol'],
@@ -19,20 +23,20 @@ describe('classifySearchIntent', () => {
     ['screen sharing', 'task'],
     ['connect your own TTS service', 'task'],
     ['join multiple channels', 'task'],
-    ['black screen', 'support'],
+    ['black screen', 'unknown'],
     ['error code 110', 'support'],
     ['billing policy', 'support'],
     ['firewall requirements', 'support'],
     ['cloud recording', 'product'],
     ['Agora CLI', 'product'],
-    ['voice activity detection', 'product'],
+    ['voice activity detection', 'unknown'],
     ['interactive live streaming', 'product'],
     ['foo bar baz', 'unknown'],
     ['ERROR', 'support'],
     ['URL', 'unknown'],
     ['AI', 'unknown'],
     ['iOS', 'unknown'],
-    ['IoT', 'unknown'],
+    ['IoT', 'product'],
     ['ReactNative', 'unknown'],
     ['ReactJS', 'unknown'],
     ['React-JS', 'unknown'],
@@ -43,9 +47,11 @@ describe('classifySearchIntent', () => {
     ['https://api.example.com', 'unknown'],
     ['1.0', 'unknown'],
     ['v1.0', 'unknown'],
-    ['problem()', 'unknown'],
-    ['error()', 'unknown'],
+    ['problem()', 'api-symbol'],
+    ['error()', 'api-symbol'],
     ['foo:bar', 'unknown'],
+    ['https://example.org/NotAnIdentifier', 'unknown'],
+    ['rtc::leave()', 'api-symbol'],
     ['what.is', 'unknown'],
   ])('%s is classified as %s', (query, intent) => {
     expect(classifySearchIntent(query).intent).toBe(intent);
@@ -110,23 +116,6 @@ describe('classifySearchIntent', () => {
     expect(classifySearchIntent('   ').intent).toBe('unknown');
   });
 
-  it.each([
-    ['billing policy', 'billing policies'],
-    ['real-time transcription', 'speech to text'],
-    ['real time transcription', 'speech to text'],
-    ['billing policies', 'billing policies'],
-    ['voice agent quickstart', 'voice agent quickstart'],
-  ])('rewrites the exact docs retrieval query %s to %s', (query, expected) => {
-    const getDocsRetrievalQuery = (
-      searchIntent as typeof searchIntent & {
-        getDocsRetrievalQuery?: (value: string) => string;
-      }
-    ).getDocsRetrievalQuery;
-
-    expect(getDocsRetrievalQuery).toBeTypeOf('function');
-    expect(getDocsRetrievalQuery?.(query)).toBe(expected);
-  });
-
   it('keeps intent classification based on the original query', () => {
     expect(classifySearchIntent('billing policy')).toMatchObject({
       intent: 'support',
@@ -134,7 +123,7 @@ describe('classifySearchIntent', () => {
       normalizedQuery: 'billing policy',
     });
     expect(classifySearchIntent('real-time transcription')).toMatchObject({
-      intent: 'product',
+      intent: 'unknown',
       originalQuery: 'real-time transcription',
       normalizedQuery: 'real-time transcription',
     });

@@ -20,6 +20,8 @@ jobs:
     name: Sync and verify Global search
     if: github.repository == 'AgoraIO/docs-portal' && github.ref == 'refs/heads/release/prod'
     runs-on: ubuntu-latest
+    env:
+      VITE_ALGOLIA_API_REFERENCE_INDEX_NAME: ${{ vars.VITE_ALGOLIA_API_REFERENCE_INDEX_NAME }}
     steps:
       - name: Checkout current production release branch
         uses: actions/checkout@v7.0.1
@@ -49,28 +51,47 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Sync Algolia search index
+        id: sync
         env:
           VITE_DOCS_REGION: global
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           ALGOLIA_ADMIN_API_KEY: ${{ secrets.ALGOLIA_ADMIN_API_KEY }}
+          ALGOLIA_CANDIDATE_SEARCH_API_KEY: ${{ secrets.ALGOLIA_CANDIDATE_SEARCH_API_KEY || secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          ALGOLIA_PREVIOUS_RANKING_REPORT: global-search-previous-ranking.json
+          ALGOLIA_TITLE_REPLAY_REPORT: global-search-title-replay.json
+          ALGOLIA_CANDIDATE_REPLAY_REPORT: global-search-candidate-replay.json
           ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
         run: |
           : "${VITE_ALGOLIA_APP_ID:?Missing Algolia application ID}"
           : "${ALGOLIA_ADMIN_API_KEY:?Missing Algolia indexing key}"
+          : "${ALGOLIA_CANDIDATE_SEARCH_API_KEY:?Missing candidate search key}"
           bun run search:sync
 
+      - name: Verify published English records
+        if: steps.sync.outcome == 'success'
+        env:
+          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
+          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+        run: bun scripts/search/check-english-index.ts
+
       - name: Replay Global search golden queries
+        if: ${{ !cancelled() && (steps.sync.outcome == 'success' || steps.sync.outcome == 'failure') }}
         env:
           VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
           VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
           VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
           VITE_SEARCH_RANKING_V2: 'true'
-        run: bun run search:replay -- --out=global-search-replay.json --wait-for-index
+        run: bun run search:replay -- --out=global-search-replay.json
 
       - name: Upload Global search replay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: global-search-replay
-          path: global-search-replay.json
+          path: |
+            global-search-previous-ranking.json
+            global-search-title-replay.json
+            global-search-candidate-replay.json
+            global-search-replay.json
           if-no-files-found: warn

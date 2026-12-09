@@ -82,7 +82,9 @@ Your MCP client retrieves the tool catalog through `tools/list`.
 Use the returned names, descriptions, and input schemas when selecting tools and preparing arguments.
 Supply every required field using the declared types. Tool availability and parameter types can change with the server.
 
-Include the product, platform, and task in each search.
+Choose the guide search tool for product tasks. For an SDK declaration, use the reference tool that advertises the requested platform and version. For an iOS or macOS RTC 4.x symbol, the Swift reference tool accepts platform, version, and symbol-kind filters. Send the declared spelling and open the returned member URL to confirm the definition.
+
+For a full question, keep the original query. If the tool accepts query variations, add a short phrase with the product and operation. When results miss the requested task, follow the product index in `llms.txt` to the published guide.
 Open returned documentation URLs when search excerpts do not contain the full answer.
 For a guide on `docs.agora.io`, append `.md` to read its Markdown content.
 
@@ -101,7 +103,7 @@ Use Agora MCP to find the current web quickstart for Conversational AI and expla
 
 If your repository includes `AGENTS.md` or similar instructions, tell your assistant to prefer Agora MCP for product-specific lookups. That turns docs checks into a normal part of the workflow instead of an optional extra step.
 
-If your MCP client is not available, these fallback resources still help:
+Use these resources to open the source documentation directly:
 
 - Use `https://docs.agora.io/llms.txt` as the lightweight documentation index. Its entries link directly to Markdown pages.
 - Append `.md` to a documentation URL to read that page as Markdown. For example, use `https://docs.agora.io/en/ai/get-started/quickstart.md`.
