@@ -18,6 +18,31 @@ const request = (query: string) => {
   return new Request(`https://docs.example/api/search?${params}`);
 };
 
+it.each(['docs', 'faq'])(
+  'retains REST qualifiers in %s text searches',
+  async (type) => {
+    vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
+    vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
+    vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
+    const transport = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(Response.json(empty));
+    const q = '服务鉴权 RESTful API';
+    const response = await handleSearchRequest(
+      request(new URLSearchParams({ q, type }).toString()),
+    );
+    expect(response.status).toBe(200);
+    expect(transport).toHaveBeenCalled();
+    for (const [, init] of transport.mock.calls) {
+      const body = JSON.parse(init?.body as string);
+      for (const query of body.queries ?? [body]) {
+        expect(query.q).toBe(q);
+        expect(query.filter).not.toContain('platform = "restful"');
+      }
+    }
+  },
+);
+
 it.each(['all', 'api', 'docs'])(
   'includes RTC and RTM in client C++ %s searches without including server C++',
   async (type) => {

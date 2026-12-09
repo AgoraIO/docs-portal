@@ -234,12 +234,23 @@ export function resolveCnSearchTask(query: string, selectedProduct?: string) {
   };
 }
 
-export function resolveCnSearchQuery(query: string, platform?: string) {
+export function resolveCnSearchQuery(
+  query: string,
+  platform?: string,
+  family: CnSearchFamily | 'all' = 'all',
+) {
   if (platform) platform = normalizeCnSearchPlatform(platform);
-  if ((!platform || platform === 'restful') && parseHttpEndpointQuery(query))
+  // In guides and FAQs, REST is part of the topic (for example authentication),
+  // rather than an instruction to broaden the query to a platform catalog.
+  const apiSyntax = family === 'api' || family === 'all';
+  if (
+    apiSyntax &&
+    (!platform || platform === 'restful') &&
+    parseHttpEndpointQuery(query)
+  )
     return { query: query.trim(), platform: 'restful' };
   const rest = /\b(?:restful(?:\s+api)?|rest\s+api)\b/gi;
-  if ((!platform || platform === 'restful') && rest.test(query)) {
+  if (apiSyntax && (!platform || platform === 'restful') && rest.test(query)) {
     return {
       query: normalizeTopicQuery(
         query.replace(rest, ' ').replace(/\s+/g, ' ').trim(),

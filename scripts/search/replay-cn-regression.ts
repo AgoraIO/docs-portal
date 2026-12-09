@@ -102,7 +102,7 @@ export function summarizeReplay(c: ReplayCase, responses: ReplayResponse[]) {
     });
   const firstCard = entries.findIndex((e) => matches(e.hit, c));
   const violations: Violation[] = [];
-  const intent = resolveCnSearchQuery(state.q, platform);
+  const intent = resolveCnSearchQuery(state.q, platform, state.type);
   const task = resolveCnSearchTask(intent.query, state.product);
   const categoryProducts = intent.platform
     ? getCnSearchPlatformCategoryProducts(intent.platform)

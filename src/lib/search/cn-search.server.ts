@@ -98,7 +98,7 @@ export async function queryCnSearch(
   signal?: AbortSignal,
 ): Promise<CnSearchPageResponse> {
   const input = normalizeMeilisearchQuery(state.q);
-  const intent = resolveCnSearchQuery(input, state.platform);
+  const intent = resolveCnSearchQuery(input, state.platform, state.type);
   const platform = intent.platform;
   const apiMember =
     state.type === 'api' ? joinCnApiSymbolWords(input) : undefined;
