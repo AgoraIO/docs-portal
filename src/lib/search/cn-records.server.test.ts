@@ -9,6 +9,44 @@ const url = '/zh-CN/api-reference/rtc/web/4.6.0/api';
 const route = { url, canonicalPath: url, markdownPath: `${url}.md` };
 const page = { url, title: 'RTC API', objectType: 'docs' as const };
 
+it.each([false, true])(
+  'rejects repeated field catalog identities even with one DOM target (conflict: %s)',
+  async (conflict) => {
+    const endpoint = '/zh-CN/api-reference/api-ref/sample/operation';
+    const target = {
+      name: 'status',
+      path: 'status',
+      scope: 'response-200-application-json',
+      description: 'Success status.',
+      anchor: 'response-status',
+    };
+    const repeated = conflict
+      ? {
+          ...target,
+          scope: 'response-other-application-json',
+          description: 'Failure status.',
+        }
+      : target;
+    await expect(
+      exportPublishedCnRecords({
+        routes: [
+          {
+            url: endpoint,
+            canonicalPath: endpoint,
+            markdownPath: endpoint + '.md',
+          },
+        ],
+        pages: [{ url: endpoint, title: 'Operation', objectType: 'openapi' }],
+        readMarkdown: async () => '# Operation\n\nResponse status.',
+        readRenderedHtml:
+          async () => `<article data-static-docs-body><span id="${target.anchor}"></span>
+      <script data-openapi-search-targets type="application/json">${JSON.stringify([target])}</script>
+      <script data-openapi-search-targets type="application/json">${JSON.stringify([repeated])}</script></article>`,
+      }),
+    ).rejects.toThrow('Duplicate published field metadata');
+  },
+);
+
 it('rejects an OpenAPI field whose published ID is duplicated in another response panel', async () => {
   const endpoint = '/zh-CN/api-reference/api-ref/sample/operation';
   const target = {

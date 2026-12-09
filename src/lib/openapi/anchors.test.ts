@@ -9,10 +9,48 @@ import {
 } from './anchors';
 
 describe('openapi anchors', () => {
+  it('retains unique authored slugs, including an empty slug, and reserves the encoded namespace', () => {
+    expect(
+      getOpenApiResponseStatusAnchorSegment('非 2XX', ['200', '非 2XX']),
+    ).toBe('2-xx');
+    expect(getOpenApiResponseStatusAnchorSegment('成功', ['200', '成功'])).toBe(
+      '',
+    );
+    const statuses = ['非', '是', 'status-975e'];
+    const segments = statuses.map((status) =>
+      getOpenApiResponseStatusAnchorSegment(status, statuses),
+    );
+    expect(new Set(segments).size).toBe(3);
+    expect(segments[2]).toBe('status-975e');
+  });
   it('preserves HTTP status URLs and distinguishes authored response labels', () => {
-    expect(getOpenApiResponseStatusAnchorSegment('200')).toBe('200');
-    expect(getOpenApiResponseStatusAnchorSegment('2XX')).toBe('2-xx');
-    expect(getOpenApiResponseStatusAnchorSegment('default')).toBe('default');
+    expect(
+      getOpenApiResponseStatusAnchorSegment('200', [
+        '200',
+        '非 200',
+        '2XX',
+        '非 2XX',
+        'default',
+      ]),
+    ).toBe('200');
+    expect(
+      getOpenApiResponseStatusAnchorSegment('2XX', [
+        '200',
+        '非 200',
+        '2XX',
+        '非 2XX',
+        'default',
+      ]),
+    ).toBe('2-xx');
+    expect(
+      getOpenApiResponseStatusAnchorSegment('default', [
+        '200',
+        '非 200',
+        '2XX',
+        '非 2XX',
+        'default',
+      ]),
+    ).toBe('default');
     const statuses = [
       '200',
       '非 200',
@@ -26,18 +64,24 @@ describe('openapi anchors', () => {
       'default',
     ];
     const ids = statuses.map((status) =>
-      buildOpenApiResponseSchemaAnchorId(status, 'application/json', [
+      buildOpenApiResponseSchemaAnchorId(
+        status,
         'application/json',
-      ]),
+        ['application/json'],
+        statuses,
+      ),
     );
     expect(new Set(ids).size).toBe(statuses.length);
     expect(
       [...statuses]
         .reverse()
         .map((status) =>
-          buildOpenApiResponseSchemaAnchorId(status, 'application/json', [
+          buildOpenApiResponseSchemaAnchorId(
+            status,
             'application/json',
-          ]),
+            ['application/json'],
+            statuses,
+          ),
         ),
     ).toEqual([...ids].reverse());
   });

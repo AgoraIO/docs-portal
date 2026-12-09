@@ -9,11 +9,9 @@ import {
   useState,
 } from 'react';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
+import { getOpenApiResponseStatusAnchorSegment } from '@/lib/openapi/anchors';
 import {
-  buildOpenApiResponseSchemaAnchorId,
-  getOpenApiResponseStatusAnchorSegment,
-} from '@/lib/openapi/anchors';
-import {
+  findOpenApiResponseHashTarget,
   getDefaultOpenApiMediaType,
   getDefaultOpenApiResponseStatus,
   type OpenApiResponseHeaderView,
@@ -112,6 +110,7 @@ export function OpenApiResponses({
           const isExpanded = expandedStatuses.has(response.statusCode);
           const statusId = getOpenApiResponseStatusAnchorSegment(
             response.statusCode,
+            responses.map((item) => item.statusCode),
           );
           const triggerId = `${sectionId}-${instanceId}-response-${index}-${statusId}-trigger`;
           const panelId = `${sectionId}-${instanceId}-response-${index}-${statusId}-panel`;
@@ -283,27 +282,12 @@ function useResponseHashExpansion(
 ) {
   useEffect(() => {
     const expandHashTarget = () => {
-      const hash = window.location.hash.slice(1);
-      const response = responses.find((candidate) => {
-        const status = getOpenApiResponseStatusAnchorSegment(
-          candidate.statusCode,
-        );
-        return (
-          hash.startsWith(`response-${status}-`) ||
-          hash.startsWith(`responses-${status}-`) ||
-          hash.startsWith(`response-headers-${status}-`)
-        );
-      });
-
-      if (!response) return;
-      const media = response.mediaTypes.find((candidate) => {
-        const id = buildOpenApiResponseSchemaAnchorId(
-          response.statusCode,
-          candidate.mediaType,
-          response.mediaTypes.map((media) => media.mediaType),
-        );
-        return hash === id || hash.startsWith(`${id}-field-`);
-      });
+      const target = findOpenApiResponseHashTarget(
+        responses,
+        window.location.hash.slice(1),
+      );
+      if (!target) return;
+      const { response, media } = target;
       if (media)
         setSelectedMediaTypes((current) =>
           new Map(current).set(response.statusCode, media.mediaType),

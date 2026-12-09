@@ -1,3 +1,8 @@
+import {
+  buildOpenApiResponseSchemaAnchorId,
+  buildUniqueOpenApiAnchorIds,
+  getOpenApiResponseStatusAnchorSegment,
+} from './anchors';
 import { resolveLocalOpenApiReference } from './schema-tree';
 
 export type OpenApiResponseHeaderView = {
@@ -22,6 +27,46 @@ export type OpenApiResponseView = {
   source: Record<string, unknown>;
   statusCode: string;
 };
+
+/** Resolve published destinations before falling back to legacy schema aliases. */
+export function findOpenApiResponseHashTarget(
+  responses: OpenApiResponseView[],
+  hash: string,
+):
+  | { response: OpenApiResponseView; media?: OpenApiResponseMediaView }
+  | undefined {
+  const statuses = responses.map((response) => response.statusCode);
+  for (const response of responses) {
+    for (const media of response.mediaTypes) {
+      const root = buildOpenApiResponseSchemaAnchorId(
+        response.statusCode,
+        media.mediaType,
+        response.mediaTypes.map((item) => item.mediaType),
+        statuses,
+      );
+      if (hash === root || hash.startsWith(`${root}-field-`)) {
+        return { response, media };
+      }
+    }
+    const headers = buildUniqueOpenApiAnchorIds(
+      `response-headers-${getOpenApiResponseStatusAnchorSegment(response.statusCode, statuses)}`,
+      response.headers.map((header) => header.name),
+    );
+    if (headers.includes(hash)) return { response };
+  }
+  const legacy = responses
+    .flatMap((response) => {
+      const status = getOpenApiResponseStatusAnchorSegment(
+        response.statusCode,
+        statuses,
+      );
+      return [`responses-${status}-`, `response-headers-${status}-`]
+        .filter((prefix) => hash.startsWith(prefix))
+        .map((prefix) => ({ response, length: prefix.length }));
+    })
+    .sort((a, b) => b.length - a.length)[0];
+  return legacy ? { response: legacy.response } : undefined;
+}
 
 export function buildOpenApiResponseViews(
   responses: unknown,

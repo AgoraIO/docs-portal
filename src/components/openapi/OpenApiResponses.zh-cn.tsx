@@ -10,11 +10,9 @@ import {
 } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
+import { getOpenApiResponseStatusAnchorSegment } from '@/lib/openapi/anchors';
 import {
-  buildOpenApiResponseSchemaAnchorId,
-  getOpenApiResponseStatusAnchorSegment,
-} from '@/lib/openapi/anchors';
-import {
+  findOpenApiResponseHashTarget,
   getDefaultOpenApiMediaType,
   getDefaultOpenApiResponseStatus,
   getOpenApiResponseStatusLabel,
@@ -154,6 +152,7 @@ export function OpenApiResponses({
             );
             const statusId = getOpenApiResponseStatusAnchorSegment(
               response.statusCode,
+              statusCodes,
             );
             const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
             return (
@@ -312,39 +311,16 @@ function useResponseHashSelection(
 ) {
   useEffect(() => {
     const expandHashTarget = () => {
-      const hash = window.location.hash.slice(1);
-      const copiedSchemaTarget = responses
-        .flatMap((response) =>
-          response.mediaTypes.map((media) => ({ media, response })),
-        )
-        .find(({ media, response }) => {
-          const rootId = buildOpenApiResponseSchemaAnchorId(
-            response.statusCode,
-            media.mediaType,
-            response.mediaTypes.map((item) => item.mediaType),
-          );
-          return hash === rootId || hash.startsWith(`${rootId}-field-`);
-        });
-      const response =
-        copiedSchemaTarget?.response ??
-        responses.find((candidate) => {
-          const status = getOpenApiResponseStatusAnchorSegment(
-            candidate.statusCode,
-          );
-          return (
-            hash.startsWith(`responses-${status}-`) ||
-            hash.startsWith(`response-headers-${status}-`)
-          );
-        });
-
-      if (!response) return;
-      if (copiedSchemaTarget) {
-        setSelectedMediaTypes((current) => {
-          const next = new Map(current);
-          next.set(response.statusCode, copiedSchemaTarget.media.mediaType);
-          return next;
-        });
-      }
+      const target = findOpenApiResponseHashTarget(
+        responses,
+        window.location.hash.slice(1),
+      );
+      if (!target) return;
+      const { response, media } = target;
+      if (media)
+        setSelectedMediaTypes((current) =>
+          new Map(current).set(response.statusCode, media.mediaType),
+        );
       pendingHashRef.current = true;
       setSelectedStatus(response.statusCode);
       // A second hash can target another field inside the already selected tab.

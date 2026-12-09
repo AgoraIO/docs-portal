@@ -452,6 +452,7 @@ export function extractPublishedCnSections(
     };
     assertValidSearchSection(record);
     const fields: SearchSection[] = [];
+    const catalogAnchors = new Set<string>();
     const fieldIds = new Map<string, number>();
     renderedHtml?.('[id]').each((_, element) => {
       const id = renderedHtml(element).attr('id');
@@ -482,6 +483,11 @@ export function extractPublishedCnSections(
           throw new Error(
             `Ambiguous published field target: ${route.url}#${target.anchor}`,
           );
+        if (catalogAnchors.has(target.anchor))
+          throw new Error(
+            `Duplicate published field metadata: ${route.url}#${target.anchor}`,
+          );
+        catalogAnchors.add(target.anchor);
         const field: SearchSection = {
           ...metadata,
           audience: [...metadata.audience],

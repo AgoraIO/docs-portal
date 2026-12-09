@@ -396,6 +396,7 @@ describe('OpenApiResponses', () => {
       '404',
       selectedMediaType,
       mediaTypes,
+      ['200', '404'],
     );
     window.history.replaceState(
       {},

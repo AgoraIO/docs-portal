@@ -995,13 +995,18 @@ function OpenApiEnglishResponses({
       buildOpenApiResponseViews(operation?.responses, operation?.__document),
     [operation?.responses, operation?.__document],
   );
+  const statusCodes = responses.map((response) => response.statusCode);
   return (
     <OpenApiResponses
       renderDescription={(markdown) =>
         renderOpenApiMarkdown(normalizeOpenApiDescriptionMarkdown(markdown))
       }
       renderHeaders={(headers, status) => (
-        <OpenApiEnglishResponseHeaders headers={headers} status={status} />
+        <OpenApiEnglishResponseHeaders
+          headers={headers}
+          status={status}
+          statusCodes={statusCodes}
+        />
       )}
       renderSchema={({ mediaType, schema, status }) => {
         return {
@@ -1016,9 +1021,10 @@ function OpenApiEnglishResponses({
                   responses
                     .find((response) => response.statusCode === status)
                     ?.mediaTypes.map((media) => media.mediaType) ?? [mediaType],
+                  statusCodes,
                 ),
               }}
-              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status)}`}
+              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }
@@ -1051,12 +1057,14 @@ function OpenApiEnglishResponses({
 function OpenApiEnglishResponseHeaders({
   headers,
   status,
+  statusCodes,
 }: {
   headers: OpenApiResponseHeaderView[];
   status: string;
+  statusCodes: string[];
 }) {
   const locale = useContext(OpenApiLocaleContext);
-  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status)}`;
+  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`;
   const anchorIds = buildUniqueOpenApiAnchorIds(
     anchorPrefix,
     headers.map((header) => header.name),

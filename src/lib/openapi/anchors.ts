@@ -62,21 +62,32 @@ export function buildUniqueOpenApiAnchorIds(prefix: string, values: string[]) {
 }
 
 /** Preserve published HTTP status IDs; authored labels must not lose identity. */
-export function getOpenApiResponseStatusAnchorSegment(status: string) {
-  if (/^[1-5](?:[0-9]{2}|XX)$/.test(status) || status === 'default') {
-    return slugOpenApiAnchorSegment(status);
-  }
-  return `status-${encodeOpenApiAnchorIdentity(status)}`;
+export function getOpenApiResponseStatusAnchorSegment(
+  status: string,
+  statuses: readonly string[],
+) {
+  const slug = slugOpenApiAnchorSegment(status);
+  const collision = statuses.some(
+    (other) => other !== status && slugOpenApiAnchorSegment(other) === slug,
+  );
+  const standard =
+    /^[1-5](?:[0-9]{2}|XX)$/.test(status) || status === 'default';
+  // Double hyphens cannot occur in a legacy slug, so encoded identities cannot
+  // shadow an unrelated authored status whose slug already exists.
+  return collision && !standard
+    ? `status--${encodeOpenApiAnchorIdentity(status)}`
+    : slug;
 }
 
 export function buildOpenApiResponseSchemaAnchorId(
   status: string,
   mediaType: string,
   mediaTypes: string[],
+  statuses: readonly string[],
 ) {
   const index = mediaTypes.indexOf(mediaType);
   return buildUniqueOpenApiAnchorIds(
-    `response-${getOpenApiResponseStatusAnchorSegment(status)}`,
+    `response-${getOpenApiResponseStatusAnchorSegment(status, statuses)}`,
     mediaTypes,
   )[index];
 }

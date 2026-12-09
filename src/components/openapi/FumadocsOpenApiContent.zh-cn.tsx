@@ -1266,6 +1266,7 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
       buildOpenApiResponseViews(operation?.responses, operation?.__document),
     [operation?.responses, operation?.__document],
   );
+  const statusCodes = responses.map((response) => response.statusCode);
   return (
     <OpenApiResponses
       locale={locale}
@@ -1283,7 +1284,11 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
         renderOpenApiMarkdown(normalizeOpenApiDescriptionMarkdown(markdown))
       }
       renderHeaders={(headers, status) => (
-        <OpenApiStatusResponseHeaders headers={headers} status={status} />
+        <OpenApiStatusResponseHeaders
+          headers={headers}
+          status={status}
+          statusCodes={statusCodes}
+        />
       )}
       renderSchema={({ mediaType, schema, status }) => {
         const response = responses.find(
@@ -1301,12 +1306,13 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
                   response?.mediaTypes.map((item) => item.mediaType) ?? [
                     mediaType,
                   ],
+                  statusCodes,
                 ),
               }}
               emptyFallback={
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
               }
-              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status)}`}
+              legacyAnchorPrefix={`responses-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }
@@ -1338,12 +1344,14 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
 function OpenApiStatusResponseHeaders({
   headers,
   status,
+  statusCodes,
 }: {
   headers: OpenApiResponseHeaderView[];
   status: string;
+  statusCodes: string[];
 }) {
   const locale = useContext(OpenApiLocaleContext);
-  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status)}`;
+  const anchorPrefix = `response-headers-${getOpenApiResponseStatusAnchorSegment(status, statusCodes)}`;
   const anchorIds = buildUniqueOpenApiAnchorIds(
     anchorPrefix,
     headers.map((header) => header.name),

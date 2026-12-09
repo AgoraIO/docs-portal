@@ -15,31 +15,33 @@ const responseIdentityProps = {
         '/response-identities': {
           get: {
             responses: Object.fromEntries(
-              ['200', '非 200', '非 2XX', '2XX', 'default'].map((status) => [
-                status,
-                {
-                  description: `${status} response`,
-                  headers: {
-                    'X-Status': {
-                      description: `${status} header`,
-                      schema: { type: 'string' },
+              ['200', '200-extra', '非 200', '非 2XX', '2XX', 'default'].map(
+                (status) => [
+                  status,
+                  {
+                    description: `${status} response`,
+                    headers: {
+                      'X-Status': {
+                        description: `${status} header`,
+                        schema: { type: 'string' },
+                      },
                     },
-                  },
-                  content: {
-                    'application/json': {
-                      schema: {
-                        type: 'object',
-                        properties: {
-                          status: {
-                            type: 'string',
-                            description: `${status} field`,
+                    content: {
+                      'application/json': {
+                        schema: {
+                          type: 'object',
+                          properties: {
+                            status: {
+                              type: 'string',
+                              description: `${status} field`,
+                            },
                           },
                         },
                       },
                     },
                   },
-                },
-              ]),
+                ],
+              ),
             ),
           },
         },
@@ -63,8 +65,8 @@ it.each(['zh-CN', 'en'])(
       .toArray()
       .flatMap((e) => JSON.parse($(e).text()))
       .filter((target) => target.name === 'status');
-    expect(targets).toHaveLength(5);
-    expect(new Set(targets.map((target) => target.scope)).size).toBe(5);
+    expect(targets).toHaveLength(6);
+    expect(new Set(targets.map((target) => target.scope)).size).toBe(6);
     for (const target of targets) {
       expect(
         $('[id]').filter((_, node) => $(node).attr('id') === target.anchor),
@@ -74,8 +76,8 @@ it.each(['zh-CN', 'en'])(
       .toArray()
       .flatMap((e) => JSON.parse($(e).text()))
       .filter((target) => target.name === 'X-Status');
-    expect(headers).toHaveLength(5);
-    expect(new Set(headers.map((target) => target.anchor)).size).toBe(5);
+    expect(headers).toHaveLength(6);
+    expect(new Set(headers.map((target) => target.anchor)).size).toBe(6);
   },
 );
 
