@@ -7,6 +7,7 @@ import {
   type DocVersionScope,
   resolveDocVersion,
 } from '../doc-versions';
+import { isPublishedDocsPath } from '../site-region';
 import { getSitemapBaseUrl } from '../sitemap';
 import type { StaticSeoManifestPage } from '../static-seo';
 import { faqItems } from './faq-data';
@@ -107,12 +108,30 @@ async function buildIsolatedManifest() {
 export async function readEnglishPublication(
   excludedRoots: ReadonlySet<string>,
 ) {
-  let manifest: string;
-  try {
-    manifest = await (currentBuild ?? readFile(manifestPath, 'utf8'));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    manifest = await (currentBuild ?? buildEnglishSearchSite());
+  if (!currentBuild) {
+    let cached: string | undefined;
+    try {
+      cached = await readFile(manifestPath, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (cached !== undefined) {
+      const entries: PublishedPage[] = JSON.parse(cached);
+      // Both regional builds use this path. Preserve a Chinese site's output
+      // and generate the English catalog in the isolated build directory.
+      const fromOtherRegion =
+        entries.length > 0 &&
+        entries.every(
+          ({ url, canonicalUrl, title }) =>
+            url.startsWith('/') &&
+            isPublishedDocsPath(url, 'cn') &&
+            Boolean(title) &&
+            URL.canParse(canonicalUrl),
+        );
+      if (!fromOtherRegion)
+        return canonicalEnglishPages(entries, excludedRoots);
+    }
   }
+  const manifest = await (currentBuild ?? buildEnglishSearchSite());
   return canonicalEnglishPages(JSON.parse(manifest), excludedRoots);
 }
