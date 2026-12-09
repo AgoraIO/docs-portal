@@ -343,6 +343,8 @@ describe('PostHog analytics', () => {
     captureDocsSearchCompleted({
       apiAvailable: true,
       apiResultCount: 2,
+      publishedSdkMatches: 3,
+      publishedSdkFirst: true,
       apiRetrievedCount: 14,
       apiExactHitRetained: true,
       docsResultCount: 4,
@@ -369,6 +371,8 @@ describe('PostHog analytics', () => {
       expect.objectContaining({
         api_available: true,
         api_result_count: 2,
+        published_sdk_matches: 3,
+        published_sdk_first: true,
         api_retrieved_count: 14,
         api_exact_hit_retained: true,
         docs_result_count: 4,

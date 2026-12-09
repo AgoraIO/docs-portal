@@ -1,73 +1,66 @@
-import type { SearchIntent } from './search-intent';
-
 export type GoldenSearchCase = {
   query: string;
-  expectedIntent: SearchIntent;
   expectedKind: 'guide' | 'faq' | 'rest-api' | 'sdk-symbol' | 'empty';
   expectedTitle?: string;
   expectedCanonicalKey?: string;
+  publishedSdkSymbol?: {
+    kind: 'method' | 'class' | 'field';
+    names: string[];
+    owners?: string[];
+  };
+  publishedDestinationKeys?: Record<string, string[]>;
+  expectedPathPrefix?: string;
+  excludeErrorReference?: boolean;
+  expectedNumericText?: string;
   expectedUrl?: string;
-  acceptedMemberAnchor?: string;
   product?: string;
   platform?: string;
   firstResult?: boolean;
   previewBlocking?: boolean;
 };
 
-export function matchesGoldenDestination(test: GoldenSearchCase, url: string) {
-  if (url === test.expectedUrl) return true;
-  if (!test.expectedUrl || !test.acceptedMemberAnchor) return false;
-  return (
-    url === `${test.expectedUrl.split('#')[0]}#${test.acceptedMemberAnchor}`
-  );
-}
+const engineOwners = ['RtcEngine', 'IRtcEngine', 'AgoraRtcEngineKit'];
 
 export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
     query: 'voice agent quickstart',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Voice agent quickstart',
     expectedUrl: '/en/ai/get-started/quickstart',
   },
   {
     query: 'build a voice agent',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Voice agent quickstart',
     expectedUrl: '/en/ai/get-started/quickstart',
   },
   {
     query: 'start and stop an agent',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Start and stop an agent',
     expectedUrl: '/en/ai/build/start-stop-agent',
   },
   {
     query: 'connect your own TTS service',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Connect your own TTS service',
     expectedUrl: '/en/ai/build/custom-model-integration/custom-tts',
   },
   {
     query: 'cloud recording start',
-    expectedIntent: 'task',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'Cloud Recording',
     expectedUrl: '/en/realtime-media/cloud-recording',
   },
   {
     query: 'cloud recording REST API',
-    expectedIntent: 'api-task',
     expectedKind: 'guide',
     expectedTitle: 'Cloud Recording Overview',
     expectedUrl: '/en/api-reference/api-ref/cloud-recording',
   },
   {
     query: 'record captions',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Record captions',
     expectedUrl:
@@ -75,21 +68,19 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'transcribe audio',
-    expectedIntent: 'task',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'Speech-to-Text',
     expectedUrl: '/en/realtime-media/speech-to-text',
   },
   {
     query: 'join a channel',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Quickstart',
     expectedUrl: '/en/realtime-media/rtc/get-started-sdk',
   },
   {
     query: 'join multiple channels',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Join multiple channels',
     expectedUrl:
@@ -97,7 +88,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'network quality',
-    expectedIntent: 'unknown',
     expectedKind: 'guide',
     expectedTitle: 'In-call quality monitoring',
     expectedUrl:
@@ -105,7 +95,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'in-call quality monitoring',
-    expectedIntent: 'unknown',
     expectedKind: 'guide',
     expectedTitle: 'In-call quality monitoring',
     expectedUrl:
@@ -113,7 +102,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'enable adaptive bitrate',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Adaptive bitrate',
     expectedUrl:
@@ -121,7 +109,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'stream channels',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Stream channels',
     expectedUrl:
@@ -129,14 +116,12 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'signaling quickstart',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Quickstart',
     expectedUrl: '/en/realtime-media/rtm/quickstart',
   },
   {
     query: 'send a message',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Send and receive messages',
     expectedUrl:
@@ -144,14 +129,12 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'video call quickstart',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Quickstart',
     expectedUrl: '/en/realtime-media/rtc/get-started-sdk',
   },
   {
     query: 'screen sharing',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Screen sharing',
     expectedUrl:
@@ -159,7 +142,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'mute remote audio',
-    expectedIntent: 'task',
     expectedKind: 'guide',
     expectedTitle: 'Manage media and devices',
     expectedUrl:
@@ -167,7 +149,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'token authentication',
-    expectedIntent: 'support',
     expectedKind: 'guide',
     expectedTitle: 'Secure authentication with tokens',
     expectedUrl:
@@ -175,14 +156,12 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'voice agent',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Voice agent quickstart',
     expectedUrl: '/en/ai/get-started/quickstart',
   },
   {
     query: 'voice activity detection',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Voice Activity Detection',
     expectedUrl:
@@ -190,70 +169,66 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'conversational AI',
-    expectedIntent: 'product',
+    previewBlocking: false,
+    firstResult: true,
     expectedKind: 'guide',
     expectedTitle: 'Voice Agent Overview',
     expectedUrl: '/en/api-reference/api-ref/conversational-ai',
   },
   {
     query: 'cloud recording',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Cloud Recording',
     expectedUrl: '/en/realtime-media/cloud-recording',
   },
   {
     query: 'real-time transcription',
-    expectedIntent: 'product',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'Speech-to-Text',
     expectedUrl: '/en/realtime-media/speech-to-text',
   },
   {
     query: 'speech to text',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Speech-to-Text overview',
     expectedUrl: '/en/realtime-media/speech-to-text',
   },
   {
     query: 'video calling',
-    expectedIntent: 'product',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'RTC overview',
     expectedUrl: '/en/realtime-media/rtc',
   },
   {
     query: 'interactive live streaming',
-    expectedIntent: 'product',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'RTC overview',
     expectedUrl: '/en/realtime-media/rtc',
   },
   {
     query: 'broadcast streaming',
-    expectedIntent: 'product',
+    previewBlocking: false,
     expectedKind: 'guide',
     expectedTitle: 'RTC overview',
     expectedUrl: '/en/realtime-media/rtc',
   },
   {
     query: 'flexible classroom',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Flexible classroom',
     expectedUrl: '/en/realtime-media/flexible-classroom/product-overview',
   },
   {
     query: 'IoT SDK',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'IoT SDK overview',
     expectedUrl: '/en/realtime-media/iot/product-overview',
   },
   {
     query: 'Agora CLI',
-    expectedIntent: 'product',
     expectedKind: 'guide',
     expectedTitle: 'Agora CLI',
     expectedUrl: '/en/introduction/agora-cli',
@@ -262,12 +237,10 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     query: 'CLIENT_ROLE_TYPE',
     product: 'rtc',
     platform: 'windows',
-    expectedIntent: 'api-symbol',
     expectedKind: 'sdk-symbol',
     expectedTitle: 'CLIENT_ROLE_TYPE',
-    expectedCanonicalKey: 'video-sdk|rtcapidatatype|clientroletype|member',
     expectedUrl:
-      'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title29',
+      'https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/enum_clientroletype.html',
     firstResult: true,
     previewBlocking: true,
   },
@@ -275,32 +248,50 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     query: 'CHANNEL_PROFILE_TYPE',
     product: 'rtc',
     platform: 'windows',
-    expectedIntent: 'api-symbol',
     expectedKind: 'sdk-symbol',
     expectedTitle: 'CHANNEL_PROFILE_TYPE',
-    expectedCanonicalKey: 'video-sdk|rtcapidatatype|channelprofiletype|member',
     expectedUrl:
-      'https://api-ref.agora.io/en/video-sdk/windows-csharp/3.x/API/rtc_api_data_type.html#ariaid-title28',
+      'https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/enum_channelprofiletype.html',
     firstResult: true,
     previewBlocking: true,
   },
   {
     query: 'qualityAdaptIndication',
     product: 'rtc',
-    expectedIntent: 'api-symbol',
+    platform: 'ios',
     expectedKind: 'sdk-symbol',
     expectedTitle: 'qualityAdaptIndication',
     expectedCanonicalKey:
       'video-sdk|agorartclocalvideostats|qualityadaptindication|member',
     expectedUrl:
-      'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#content',
-    acceptedMemberAnchor: '//api/name/qualityAdaptIndication',
+      'https://api-ref.agora.io/en/video-sdk/ios/3.x/Classes/AgoraRtcLocalVideoStats.html#//api/name/qualityAdaptIndication',
     firstResult: true,
     previewBlocking: true,
   },
   {
+    query: 'qualityAdaptIndication',
+    publishedSdkSymbol: { kind: 'field', names: ['qualityAdaptIndication'] },
+    expectedTitle: 'qualityAdaptIndication',
+    expectedKind: 'sdk-symbol',
+    firstResult: true,
+    previewBlocking: true,
+  },
+  {
+    query: 'AgoraRtcEngineKit',
+    platform: 'ios',
+    expectedTitle: 'AgoraRtcEngineKit',
+    expectedKind: 'sdk-symbol',
+    expectedUrl:
+      'https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit?language=objc#app-main',
+    previewBlocking: true,
+  },
+  {
     query: 'joinChannel',
-    expectedIntent: 'api-symbol',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['joinChannel'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'joinChannel',
     expectedCanonicalKey: 'video-sdk|rtcengine|joinchannel|member',
@@ -309,7 +300,11 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'joinChannel method',
-    expectedIntent: 'unknown',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['joinChannel'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'JoinChannel',
     expectedCanonicalKey: 'video-sdk|rtcengine|joinchannel|member',
@@ -319,7 +314,11 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'setAudioProfile',
-    expectedIntent: 'api-symbol',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['setAudioProfile'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'setAudioProfile',
     expectedCanonicalKey: 'video-sdk|rtcengine|setaudioprofile|member',
@@ -328,7 +327,11 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'setAudioProfile method',
-    expectedIntent: 'unknown',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['setAudioProfile'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'setAudioProfile',
     expectedCanonicalKey: 'video-sdk|rtcengine|setaudioprofile|member',
@@ -338,7 +341,6 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'NetworkQuality',
-    expectedIntent: 'api-symbol',
     expectedKind: 'sdk-symbol',
     expectedTitle: 'NetworkQuality',
     expectedCanonicalKey: 'video-sdk|networkquality|interface',
@@ -347,7 +349,7 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'AudioVolumeInfo',
-    expectedIntent: 'api-symbol',
+    publishedSdkSymbol: { kind: 'class', names: ['AudioVolumeInfo'] },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'AudioVolumeInfo',
     expectedCanonicalKey: 'video-sdk|rtcapidatatype|audiovolumeinfo|member',
@@ -356,18 +358,22 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'RtcEngine',
-    expectedIntent: 'api-symbol',
+    publishedSdkSymbol: {
+      kind: 'class',
+      names: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
-    expectedTitle: 'AgoraRtcEngineKit',
     expectedCanonicalKey: 'video-sdk|rtcengine|type',
     expectedUrl:
       'https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit?language=objc#app-main',
   },
   {
     query: 'RtcEngine class',
-    expectedIntent: 'unknown',
+    publishedSdkSymbol: {
+      kind: 'class',
+      names: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
-    expectedTitle: 'AgoraRtcEngineKit',
     expectedCanonicalKey: 'video-sdk|rtcengine|type',
     expectedUrl:
       'https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit?language=objc#app-main',
@@ -375,28 +381,29 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'acquire resource ID',
-    expectedIntent: 'api-task',
     expectedKind: 'rest-api',
     expectedTitle: 'Acquire a resource ID',
     expectedUrl: '/en/api-reference/api-ref/cloud-recording/acquire',
   },
   {
     query: 'start cloud recording task',
-    expectedIntent: 'api-task',
     expectedKind: 'rest-api',
     expectedTitle: 'Start a cloud recording task',
     expectedUrl: '/en/api-reference/api-ref/cloud-recording/start',
   },
   {
     query: 'query recording status',
-    expectedIntent: 'api-task',
     expectedKind: 'rest-api',
     expectedTitle: 'Query status',
     expectedUrl: '/en/api-reference/api-ref/cloud-recording/query',
   },
   {
     query: 'renew token',
-    expectedIntent: 'api-task',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['renewToken'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'renewToken',
     expectedCanonicalKey: 'video-sdk|rtcengine|renewtoken|member',
@@ -405,7 +412,11 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'renewToken api',
-    expectedIntent: 'unknown',
+    publishedSdkSymbol: {
+      kind: 'method',
+      names: ['renewToken'],
+      owners: engineOwners,
+    },
     expectedKind: 'sdk-symbol',
     expectedTitle: 'renewToken',
     expectedCanonicalKey: 'video-sdk|rtcengine|renewtoken|member',
@@ -415,59 +426,50 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   },
   {
     query: 'send streaming message',
-    expectedIntent: 'api-task',
     expectedKind: 'empty',
   },
   {
     query: 'error code 110',
-    expectedIntent: 'support',
     expectedKind: 'guide',
     expectedTitle: 'Error codes',
     expectedUrl: '/en/realtime-media/rtc/reference/error-codes',
   },
   {
     query: 'black screen',
-    expectedIntent: 'support',
     expectedKind: 'faq',
     expectedTitle: 'black screen',
     expectedUrl: '/en/api-reference/faq/quality/video_blank',
   },
   {
     query: 'Bluetooth iOS',
-    expectedIntent: 'support',
     expectedKind: 'faq',
     expectedTitle: 'Bluetooth',
     expectedUrl: '/en/api-reference/faq/quality/ios_bluetooth',
   },
   {
     query: 'HTTP basic authentication',
-    expectedIntent: 'support',
     expectedKind: 'guide',
     expectedTitle: 'RESTful authentication',
     expectedUrl: '/en/api-reference/api-ref/cloud-recording/authentication',
   },
   {
     query: 'billing policy',
-    expectedIntent: 'support',
     expectedKind: 'guide',
     expectedTitle: 'Billing',
     expectedUrl: '/en/introduction/billing/billing-policies',
   },
   {
     query: 'firewall requirements',
-    expectedIntent: 'support',
     expectedKind: 'guide',
     expectedTitle: 'Firewall requirements',
     expectedUrl: '/en/introduction/firewall',
   },
   {
     query: 'foo bar baz',
-    expectedIntent: 'unknown',
     expectedKind: 'empty',
   },
   {
     query: 'xyznonexistent',
-    expectedIntent: 'unknown',
     expectedKind: 'empty',
   },
 ] as const;

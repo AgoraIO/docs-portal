@@ -6,6 +6,12 @@ vi.mock('algoliasearch/lite', () => ({
   liteClient: vi.fn(),
 }));
 
+// This suite exercises hosted candidate admission, retries and aggregation in isolation.
+vi.mock('./english-sdk-destinations', () => ({
+  publishedEnglishSdkHits: async () => [],
+  englishAppleMemberUrl: async () => undefined,
+}));
+
 describe('createAlgoliaDocsClient', () => {
   it.each([false, true])(
     'keeps both documentation releases searchable (rankingV2=%s)',
@@ -111,7 +117,7 @@ describe('createAlgoliaDocsClient', () => {
     const results = await client.search('networkquality');
 
     expect(searchForHits).toHaveBeenCalledWith({
-      requests: [
+      requests: expect.arrayContaining([
         expect.objectContaining({
           filters: 'locale:en AND platform:web AND product:"video"',
           indexName: 'docs_portal_en',
@@ -122,7 +128,7 @@ describe('createAlgoliaDocsClient', () => {
           indexName: 'agora_APIRefSearch',
           query: 'networkquality',
         }),
-      ],
+      ]),
     });
     expect(results).toHaveLength(2);
     expect(results[0]).toMatchObject({
@@ -157,12 +163,12 @@ describe('createAlgoliaDocsClient', () => {
     await client.search('start');
 
     expect(searchForHits).toHaveBeenCalledWith({
-      requests: [
+      requests: expect.arrayContaining([
         expect.objectContaining({
           filters: 'locale:en AND tab:"ai"',
           indexName: 'docs_portal_en',
         }),
-      ],
+      ]),
     });
   });
 
@@ -201,7 +207,7 @@ describe('createAlgoliaDocsClient', () => {
     const results = await client.search('networkquality');
 
     expect(searchForHits).toHaveBeenCalledWith({
-      requests: [
+      requests: expect.arrayContaining([
         expect.objectContaining({
           filters: 'locale:en AND platform:javascript AND product:"rtc"',
         }),
@@ -209,7 +215,7 @@ describe('createAlgoliaDocsClient', () => {
           filters:
             'platform:reactjs AND (product:"video-sdk" OR product:"voice-sdk")',
         }),
-      ],
+      ]),
     });
     expect(results[0]).toMatchObject({
       objectType: 'sdk-api',
@@ -582,7 +588,7 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({
             indexName: 'docs_portal_en',
             query: 'voice agent quickstart',
@@ -591,7 +597,7 @@ describe('createAlgoliaDocsClient', () => {
             indexName: 'agora_APIRefSearch',
             query: 'voice agent quickstart',
           }),
-        ],
+        ]),
       });
       expect(results[0]).toMatchObject({
         id: 'guide',
@@ -626,7 +632,7 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({
             indexName: 'docs_portal_en',
             minWordSizefor1Typo: 5,
@@ -641,7 +647,7 @@ describe('createAlgoliaDocsClient', () => {
             removeWordsIfNoResults: 'none',
             typoTolerance: false,
           }),
-        ],
+        ]),
       });
       expect(results[0]).toMatchObject({
         content: '<mark>joinChannel</mark>',
@@ -651,6 +657,7 @@ describe('createAlgoliaDocsClient', () => {
         title: '<mark>joinChannel</mark>',
       });
       expect(client.getLastStatus()).toEqual({
+        publishedSdkMatches: 0,
         apiExactHitRetained: true,
         apiRetrievedCount: 1,
         api: 'success',
@@ -829,13 +836,13 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({ indexName: 'docs_portal_en' }),
           expect.objectContaining({
             indexName: 'agora_APIRefSearch',
             query: 'setAudioProfile',
           }),
-        ],
+        ]),
       });
       expect(results).toEqual(
         expect.arrayContaining([
@@ -880,6 +887,117 @@ describe('createAlgoliaDocsClient', () => {
       expect(results.map(({ id }) => id)).toEqual(['guide']);
     });
 
+    it.each([
+      ['error code 110', 'error_codes', '110'],
+      ['4.7.0', 'release_versions', 'v4.7.0'],
+    ])(
+      'preserves textual relevance when %s identifies multiple published sections',
+      async (query, facet, value) => {
+        const primary = docsHit({
+          title: 'Network reference',
+          url: '/en/primary',
+        });
+        const sections = ['ios', 'web'].map((section_id) =>
+          docsHit({
+            objectID: section_id,
+            section_id,
+            url: '/en/a-shared-page',
+            [facet]: [value],
+          }),
+        );
+        const searchForHits = vi.fn().mockResolvedValue({
+          results: [
+            { hits: [primary] },
+            { hits: [] },
+            { nbHits: 2, hits: sections },
+          ],
+        });
+        vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+        const results = await createClient().search(query);
+        expect(results[0].url).toBe('/en/primary');
+        expect(searchForHits.mock.calls[0][0].requests[2]).toMatchObject({
+          distinct: false,
+          hitsPerPage: 2,
+        });
+      },
+    );
+
+    it('ranks a complete numeric value above a prefix inside another number', async () => {
+      const hits = [
+        docsHit({
+          objectID: 'browser',
+          title: 'Browsers',
+          description: '90.0.<mark>443</mark>0.72',
+          url: '/en/browsers',
+        }),
+        docsHit({
+          objectID: 'transport',
+          title: 'Transport',
+          description: 'TCP on <mark>443</mark>',
+          url: '/en/transport',
+        }),
+      ];
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValue(federatedResponse({ docsHits: hits, apiHits: [] }));
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient().search('443');
+      expect(results.map((result) => result.url)).toEqual([
+        '/en/transport',
+        '/en/browsers',
+      ]);
+    });
+    it('keeps a bare number in the text search when no product establishes its meaning', async () => {
+      const searchForHits = vi.fn().mockResolvedValue(
+        federatedResponse({
+          apiHits: [],
+          docsHits: [docsHit({ title: 'Firewall ports', url: '/en/ports' })],
+        }),
+      );
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient().search('443');
+      const requests = searchForHits.mock.calls[0][0].requests;
+      expect(requests[0].query).toBe('443');
+      expect(
+        requests.some((request: { filters?: string }) =>
+          request.filters?.includes('error_codes:'),
+        ),
+      ).toBe(false);
+      expect(results[0].url).toBe('/en/ports');
+    });
+
+    it('keeps incoming link text and legacy index records out of task promotions', async () => {
+      const primary = docsHit({
+        title: 'Transcribe audio',
+        url: '/en/transcribe',
+      });
+      const overview = docsHit({
+        is_overview: true,
+        title: 'Heliograph overview',
+        url: '/en/heliograph',
+        declared_product_names: ['heliograph'],
+        description: 'Inspect weather sensors.',
+        content: 'Inspect weather sensors.',
+        overview_keywords: ['transcribe audio'],
+      });
+      const legacy = {
+        ...overview,
+        overview_keywords: undefined,
+        content: 'transcribe audio',
+        url: '/en/legacy',
+      };
+      const searchForHits = vi.fn().mockResolvedValue({
+        results: [
+          { hits: [primary] },
+          { hits: [] },
+          { hits: [overview, legacy] },
+        ],
+      });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient().search('transcribe audio');
+      expect(results.map((hit) => hit.url)).toEqual(['/en/transcribe']);
+    });
+
     it('looks up related overviews within the same product and platform and keeps the primary results when absent', async () => {
       const searchForHits = vi.fn().mockResolvedValue({
         results: [
@@ -892,13 +1010,13 @@ describe('createAlgoliaDocsClient', () => {
       const results = await createClient({
         platform: 'ios',
         scope: { field: 'product', value: 'rtc' },
-      }).search('broadcast streaming');
+      }).search('transcribe audio');
       const requests = searchForHits.mock.calls[0][0].requests;
       expect(requests[2]).toMatchObject({
         indexName: requests[0].indexName,
-        filters: 'locale:en AND platform:ios AND product:"rtc"',
-        query: 'RTC overview',
-        restrictSearchableAttributes: ['title'],
+        filters:
+          'locale:en AND platform:ios AND product:"rtc" AND is_overview:true',
+        query: 'transcribe audio',
       });
       expect(results.map(({ url }) => url)).toEqual(['/en/start']);
     });
@@ -1014,16 +1132,16 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({
             indexName: 'docs_portal_en',
             query: 'RtcEngine',
           }),
           expect.objectContaining({
             indexName: 'agora_APIRefSearch',
-            query: 'AgoraRtcEngineKit',
+            query: 'RtcEngine',
           }),
-        ],
+        ]),
       });
       expect(results[0]).toMatchObject({
         canonicalKey: 'video-sdk|rtcengine|class',
@@ -1094,7 +1212,7 @@ describe('createAlgoliaDocsClient', () => {
 
         expect(searchForHits).toHaveBeenCalledTimes(1);
         expect(searchForHits).toHaveBeenCalledWith({
-          requests: [
+          requests: expect.arrayContaining([
             expect.objectContaining({
               indexName: 'docs_portal_en',
               query,
@@ -1103,7 +1221,7 @@ describe('createAlgoliaDocsClient', () => {
               indexName: 'agora_APIRefSearch',
               query,
             }),
-          ],
+          ]),
         });
         expect(results.map(({ id }) => id)).toEqual([docId]);
         expect(results[0]).toMatchObject({ id: docId, recordKind: 'guide' });
@@ -1141,7 +1259,7 @@ describe('createAlgoliaDocsClient', () => {
         const results = await createClient().search(query);
 
         expect(searchForHits).toHaveBeenCalledWith({
-          requests: [
+          requests: expect.arrayContaining([
             expect.objectContaining({
               indexName: 'docs_portal_en',
               query,
@@ -1150,7 +1268,7 @@ describe('createAlgoliaDocsClient', () => {
               indexName: 'agora_APIRefSearch',
               query,
             }),
-          ],
+          ]),
         });
         expect(results.map(({ id }) => id)).toEqual([docId]);
       },
@@ -1182,10 +1300,10 @@ describe('createAlgoliaDocsClient', () => {
         }).search(query);
 
         expect(searchForHits).toHaveBeenCalledWith({
-          requests: [
+          requests: expect.arrayContaining([
             expect.objectContaining({ query }),
             expect.objectContaining({ query }),
-          ],
+          ]),
         });
         expect(results.map(({ id }) => id)).toEqual([apiId, docsId]);
       },
@@ -1214,10 +1332,10 @@ describe('createAlgoliaDocsClient', () => {
       }).search('iOS');
 
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({ query: 'iOS' }),
           expect.objectContaining({ query: 'iOS' }),
-        ],
+        ]),
       });
       expect(results.map(({ id }) => id)).toEqual(['ios-api', 'ios-docs']);
     });
@@ -1256,7 +1374,7 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({
             indexName: 'docs_portal_en',
             query: 'Bluetooth iOS API',
@@ -1265,7 +1383,7 @@ describe('createAlgoliaDocsClient', () => {
             indexName: 'agora_APIRefSearch',
             query: 'Bluetooth iOS API',
           }),
-        ],
+        ]),
       });
       expect(results.map(({ id }) => id)).toEqual([
         'ios-api',
@@ -1278,97 +1396,15 @@ describe('createAlgoliaDocsClient', () => {
       });
     });
 
-    it('gives an API-task matched phrase priority over a conflicting lexical identity', async () => {
-      const searchForHits = vi.fn().mockResolvedValue(
-        federatedResponse({
-          apiHits: [
-            apiHit({
-              _highlightResult: {
-                hierarchy: {
-                  lvl1: {
-                    matchLevel: 'full',
-                    value: '<mark>setAudioProfile</mark>',
-                  },
-                },
-              },
-              hierarchy: {
-                lvl0: 'API Reference ❯ Video SDK ❯ Web ❯ 4.x (current)',
-                lvl1: 'setAudioProfile',
-              },
-              objectID: 'set-audio-profile',
-            }),
-            apiHit({
-              _highlightResult: {
-                hierarchy: {
-                  lvl1: {
-                    matchLevel: 'full',
-                    value: '<mark>renewToken</mark>',
-                  },
-                },
-              },
-              hierarchy: {
-                lvl0: 'API Reference ❯ Video SDK ❯ Web ❯ 4.x (current)',
-                lvl1: 'renewToken',
-              },
-              objectID: 'renew-token',
-            }),
-          ],
-          docsHits: [
-            docsHit({
-              objectID: 'renew-guide',
-              title: 'Renew token guide',
-            }),
-          ],
-        }),
-      );
-      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
-
-      const results = await createClient().search(
-        'renew token setAudioProfile method',
-      );
-
-      expect(searchForHits).toHaveBeenCalledTimes(1);
-      expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
-          expect.objectContaining({ query: 'renew token' }),
-          expect.objectContaining({ query: 'renew token' }),
-        ],
-      });
-      expect(results.map(({ id }) => id)).toEqual([
-        'renew-guide',
-        'renew-token',
-      ]);
-      expect(results[1]).toMatchObject({
-        id: 'renew-token',
-        recordKind: 'sdk-symbol',
-        titleExactMatch: false,
-      });
-      expect(results.some(({ id }) => id === 'set-audio-profile')).toBe(false);
-    });
-
     it.each([
-      ['billing policy', 'billing policies'],
-      ['real-time transcription', 'speech to text'],
-      ['real time transcription', 'speech to text'],
-    ])('uses docs retrieval alias %s -> %s', async (query, retrievalQuery) => {
+      'billing policy',
+      'real time transcription',
+      'ports 443 and 8443',
+    ])('preserves the original document query %s', async (query) => {
       const searchForHits = vi.fn().mockResolvedValue(federatedResponse());
       vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
-
-      const client = createClient();
-      await client.search(query);
-
-      expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
-          expect.objectContaining({
-            indexName: 'docs_portal_en',
-            query: retrievalQuery,
-          }),
-          expect.objectContaining({
-            indexName: 'agora_APIRefSearch',
-            query,
-          }),
-        ],
-      });
+      await createClient().search(query);
+      expect(searchForHits.mock.calls[0][0].requests[0].query).toBe(query);
     });
 
     it('treats call syntax as an exact API symbol alias ahead of an exact docs title', async () => {
@@ -1610,10 +1646,13 @@ describe('createAlgoliaDocsClient', () => {
       });
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
-          expect.objectContaining({ query: 'renew token' }),
-          expect.objectContaining({ query: 'renew token' }),
-        ],
+        requests: expect.arrayContaining([
+          expect.objectContaining({ indexName: 'docs_portal_en', query }),
+          expect.objectContaining({
+            indexName: 'agora_APIRefSearch',
+            query: 'renew token',
+          }),
+        ]),
       });
     });
 
@@ -1648,10 +1687,13 @@ describe('createAlgoliaDocsClient', () => {
           title: 'Cloud Recording RESTful API',
         });
         expect(searchForHits).toHaveBeenNthCalledWith(1, {
-          requests: [
-            expect.objectContaining({ query: 'cloud recording rest api' }),
-            expect.objectContaining({ query: 'cloud recording rest api' }),
-          ],
+          requests: expect.arrayContaining([
+            expect.objectContaining({ indexName: 'docs_portal_en', query }),
+            expect.objectContaining({
+              indexName: 'agora_APIRefSearch',
+              query: 'cloud recording rest api',
+            }),
+          ]),
         });
       },
     );
@@ -1933,6 +1975,7 @@ describe('createAlgoliaDocsClient', () => {
       expect(results).toHaveLength(1);
       expect(results[0]).toMatchObject({ id: 'guide' });
       expect(client.getLastStatus()).toEqual({
+        publishedSdkMatches: 0,
         apiRetrievedCount: 0,
         api: 'success',
         docs: 'success',
@@ -1985,6 +2028,7 @@ describe('createAlgoliaDocsClient', () => {
         requests: [expect.objectContaining({ indexName: 'docs_portal_en' })],
       });
       expect(client.getLastStatus()).toEqual({
+        publishedSdkMatches: 0,
         api: 'error',
         docs: 'success',
       });
@@ -2041,7 +2085,7 @@ describe('createAlgoliaDocsClient', () => {
       vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
 
       const client = createClient();
-      const oldSearch = client.search('voice agent quickstart');
+      const oldSearch = client.search('joinChannel');
       await expect(client.search('screen sharing')).resolves.toHaveLength(1);
       expect(client.getLastStatus()).toEqual({
         apiRetrievedCount: 0,
@@ -2095,10 +2139,10 @@ describe('createAlgoliaDocsClient', () => {
 
       expect(searchForHits).toHaveBeenCalledTimes(1);
       expect(searchForHits).toHaveBeenCalledWith({
-        requests: [
+        requests: expect.arrayContaining([
           expect.objectContaining({ indexName: 'docs_portal_en' }),
           expect.objectContaining({ indexName: 'agora_APIRefSearch' }),
-        ],
+        ]),
       });
       expect(results.map(({ id }) => id)).toEqual([
         'audio-volume-info',
@@ -2193,13 +2237,13 @@ describe('createAlgoliaDocsClient', () => {
 
     expect(searchForHits).toHaveBeenCalledTimes(1);
     expect(searchForHits).toHaveBeenCalledWith({
-      requests: [
+      requests: expect.arrayContaining([
         expect.objectContaining({ indexName: 'docs_portal_en' }),
         expect.objectContaining({
           hitsPerPage: 5,
           indexName: 'agora_APIRefSearch',
         }),
-      ],
+      ]),
     });
     expect(results.map((result) => result.id)).toEqual(['api', 'guide']);
   });

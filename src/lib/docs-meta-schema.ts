@@ -147,6 +147,7 @@ export const docsMetaSchema = metaSchema.extend({
   searchPlatforms: docsSearchPlatformsSchema.optional(),
   navScope: docsNavScopeSchema.optional(),
   openApiSidebarFromMeta: z.boolean().optional(),
+  productSearchAliases: z.array(z.string().trim().min(1)).optional(),
   pages: z
     .array(docsMetaPageEntrySchema)
     .transform((entries) => entries.flat())

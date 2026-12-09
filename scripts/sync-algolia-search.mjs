@@ -1,75 +1,209 @@
+import { randomUUID } from 'node:crypto';
 import { algoliasearch } from 'algoliasearch';
-import { updateDocuments } from 'fumadocs-core/search/algolia';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
 import { shouldSyncAlgoliaSearch } from '../src/lib/search/search-provider.ts';
 import { DOCS_REGION } from '../src/lib/site-region.ts';
+import { replayEnglishSearch } from './replay-algolia-search.ts';
+import { writeReplayReport } from './replay-algolia-search-report.ts';
+import { verifyHostedEnglishIndex } from './search/check-english-index.ts';
+import { englishIndexObjects } from './search/english-index-objects.ts';
 
-const appId = process.env.VITE_ALGOLIA_APP_ID;
-const adminApiKey = process.env.ALGOLIA_ADMIN_API_KEY;
-const indexName = process.env.ALGOLIA_INDEX_NAME ?? 'docs_portal_en';
+const desired = {
+  attributesToSnippet: [],
+  attributeForDistinct: 'page_id',
+  attributesForFaceting: [
+    'filterOnly(locale)',
+    'filterOnly(error_codes)',
+    'filterOnly(is_overview)',
+    'filterOnly(declared_product_names)',
+    'filterOnly(release_versions)',
+    'searchable(product)',
+    'searchable(platform)',
+    'filterOnly(tab)',
+    'filterOnly(objectType)',
+    'filterOnly(category)',
+  ],
+  attributesToRetrieve: [
+    'objectID',
+    'title',
+    'description',
+    'section',
+    'content',
+    'url',
+    'section_id',
+    'error_codes',
+    'declared_product_names',
+    'overview_keywords',
+    'is_overview',
+    'is_product_home',
+    'release_versions',
+    'breadcrumbs',
+    'locale',
+    'product',
+    'platform',
+    'tab',
+    'objectType',
+    'category',
+  ],
+  searchableAttributes: [
+    'unordered(title)',
+    'unordered(declared_product_names)',
+    'unordered(section)',
+    'unordered(description)',
+    'unordered(content)',
+    'unordered(product)',
+    'unordered(platform)',
+    'unordered(overview_keywords)',
+  ],
+};
 
-if (!shouldSyncAlgoliaSearch(DOCS_REGION)) {
-  console.log(`Skipping Algolia search sync for docs region: ${DOCS_REGION}.`);
-  process.exit(0);
+async function publishEnglishIndex({ client, indexName, objects, validate }) {
+  if (
+    !objects.length ||
+    new Set(objects.map((row) => row.objectID)).size !== objects.length
+  )
+    throw new Error(
+      'The English export is empty or contains duplicate object IDs.',
+    );
+
+  const candidate = `${indexName}_tmp_${randomUUID()}`;
+  console.log(`Preparing English documents in ${candidate} for ${indexName}.`);
+  const wait = async (action, { taskID }) => {
+    console.log(`Waiting for Algolia ${action} task ${candidate}/${taskID}.`);
+    await client.waitForTask({ indexName: candidate, taskID, maxRetries: 800 });
+  };
+  let current;
+  try {
+    current = await client.getSettings({ indexName });
+  } catch (error) {
+    if (error.status !== 404) throw error;
+  }
+  let moveRequested = false;
+  let moveTaskId;
+  try {
+    if (current) {
+      const copied = await client.operationIndex({
+        indexName,
+        operationIndexParams: {
+          operation: 'copy',
+          destination: candidate,
+          scope: ['settings', 'rules', 'synonyms'],
+        },
+      });
+      await wait('copy', copied);
+    }
+    // Algolia excludes mode and enableReRanking from a settings copy. Replica
+    // links stay on the live destination and receive the moved data automatically.
+    const configured = await client.setSettings({
+      indexName: candidate,
+      indexSettings: {
+        ...desired,
+        ...(current?.mode !== undefined ? { mode: current.mode } : {}),
+        ...(current?.enableReRanking !== undefined
+          ? { enableReRanking: current.enableReRanking }
+          : {}),
+      },
+    });
+    await wait('settings', configured);
+    const batches = await client.saveObjects({
+      indexName: candidate,
+      objects,
+      waitForTasks: false,
+    });
+    for (const task of batches) await wait('records', task);
+
+    await validate(candidate);
+    // After submission a timeout can mean that the move is already in flight.
+    // Never delete its source while Algolia may still be processing that task.
+    moveRequested = true;
+    const moved = await client.operationIndex({
+      indexName: candidate,
+      operationIndexParams: { operation: 'move', destination: indexName },
+    });
+    moveTaskId = moved.taskID;
+    await wait(`move to ${indexName}`, moved);
+    console.log(
+      `Published ${objects.length} objects to ${indexName} in task ${moved.taskID}.`,
+    );
+  } catch (error) {
+    const rejected =
+      error.status >= 400 && error.status < 500 && error.status !== 408;
+    if (moveRequested && (moveTaskId !== undefined || !rejected)) {
+      console.error(
+        `Check the Algolia move from ${candidate} to ${indexName} before retrying.`,
+      );
+    } else {
+      try {
+        const deleted = await client.deleteIndex({ indexName: candidate });
+        await wait('cleanup', deleted);
+      } catch (cleanupError) {
+        if (cleanupError.status !== 404)
+          console.error(
+            `Could not clean up ${candidate}:`,
+            cleanupError.message,
+          );
+      }
+    }
+    throw error;
+  }
 }
 
-if (process.env.ALGOLIA_SYNC_DISABLED === 'true') {
-  console.log('Skipping Algolia search sync: ALGOLIA_SYNC_DISABLED=true.');
-  process.exit(0);
+export async function syncEnglishSearch() {
+  const appId = process.env.VITE_ALGOLIA_APP_ID;
+  const adminApiKey = process.env.ALGOLIA_ADMIN_API_KEY;
+  const searchApiKey =
+    process.env.ALGOLIA_CANDIDATE_SEARCH_API_KEY ||
+    process.env.VITE_ALGOLIA_SEARCH_API_KEY;
+  const indexName = process.env.ALGOLIA_INDEX_NAME || 'docs_portal_en';
+  if (
+    !shouldSyncAlgoliaSearch(DOCS_REGION) ||
+    process.env.ALGOLIA_SYNC_DISABLED === 'true'
+  ) {
+    console.log(
+      `Skipping Algolia search sync for docs region ${DOCS_REGION} (ALGOLIA_SYNC_DISABLED=${process.env.ALGOLIA_SYNC_DISABLED === 'true'}).`,
+    );
+  } else if (!appId || !adminApiKey) {
+    console.log(
+      'Skipping Algolia search sync: VITE_ALGOLIA_APP_ID or ALGOLIA_ADMIN_API_KEY is not configured.',
+    );
+  } else {
+    if (!searchApiKey)
+      throw new Error(
+        'A search-only key authorized for the temporary English documents index and the SDK index is required.',
+      );
+    const sdkIndex =
+      process.env.VITE_ALGOLIA_API_REFERENCE_INDEX_NAME || 'agora_APIRefSearch';
+    if (indexName === sdkIndex)
+      throw new Error('Docs and SDK indexes must be different.');
+    const readClient = algoliasearch(appId, searchApiKey);
+    const objects = (await getAlgoliaDocsRecords()).flatMap(
+      englishIndexObjects,
+    );
+    await publishEnglishIndex({
+      client: algoliasearch(appId, adminApiKey),
+      indexName,
+      objects,
+      async validate(candidate) {
+        const count = await verifyHostedEnglishIndex(
+          readClient,
+          candidate,
+          objects,
+        );
+        console.log(`Verified all ${count} objects in ${candidate}.`);
+        const report = await replayEnglishSearch(
+          { appId, searchApiKey, indexName: candidate },
+          'all',
+        );
+        if (
+          await writeReplayReport(
+            report,
+            process.env.ALGOLIA_CANDIDATE_REPLAY_REPORT,
+          )
+        )
+          throw new Error(`English runtime replay failed for ${candidate}.`);
+      },
+    });
+  }
 }
 
-if (!appId || !adminApiKey) {
-  console.log(
-    'Skipping Algolia search sync: VITE_ALGOLIA_APP_ID or ALGOLIA_ADMIN_API_KEY is not configured.',
-  );
-  process.exit(0);
-}
-
-const client = algoliasearch(appId, adminApiKey);
-const records = await getAlgoliaDocsRecords();
-
-const { taskID } = await client.setSettings({
-  indexName,
-  indexSettings: {
-    attributesToSnippet: [],
-    attributeForDistinct: 'page_id',
-    attributesForFaceting: [
-      'filterOnly(locale)',
-      'searchable(product)',
-      'searchable(platform)',
-      'filterOnly(tab)',
-      'filterOnly(objectType)',
-      'filterOnly(category)',
-    ],
-    attributesToRetrieve: [
-      'objectID',
-      'title',
-      'description',
-      'section',
-      'content',
-      'url',
-      'section_id',
-      'breadcrumbs',
-      'locale',
-      'product',
-      'platform',
-      'tab',
-      'objectType',
-      'category',
-    ],
-    searchableAttributes: [
-      'unordered(title)',
-      'unordered(section)',
-      'unordered(description)',
-      'unordered(content)',
-      'unordered(product)',
-      'unordered(platform)',
-    ],
-  },
-});
-
-// replaceAllObjects copies these settings to its temporary index and waits for the swap.
-await client.waitForTask({ indexName, taskID });
-await updateDocuments(client, indexName, records);
-
-console.log(`Synced ${records.length} records to Algolia index ${indexName}.`);
+if (import.meta.main) await syncEnglishSearch();

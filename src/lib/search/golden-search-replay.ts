@@ -1,14 +1,14 @@
-import {
-  type GoldenSearchCase,
-  matchesGoldenDestination,
-} from './golden-search-queries';
+import type { GoldenSearchCase } from './golden-search-queries';
 import { normalizeSearchText } from './search-normalization';
 
 export type GoldenReplayResult = {
   canonicalKey?: string;
   platformUrls?: Record<string, string>;
+  platform?: string[];
   recordKind?: string;
   title: string;
+  section?: string;
+  snippet?: string;
   url: string;
 };
 
@@ -37,7 +37,6 @@ export type GoldenReplayGate = {
 };
 
 export type GoldenReplayReport = {
-  readinessError?: string;
   cases: GoldenReplayCaseResult[];
   failed: number;
   gate: GoldenReplayGate;
@@ -58,9 +57,17 @@ function containsExpectedUrl(
   expectedUrl: string | undefined,
 ) {
   if (!expectedUrl) return true;
+  if (expectedUrl.startsWith('/') && expectedUrl.includes('#'))
+    return result.url === expectedUrl;
   const comparableExpectedUrl = comparableUrl(expectedUrl);
   return (
     comparableUrl(result.url) === comparableExpectedUrl ||
+    (expectedUrl.startsWith('/en/') &&
+      !expectedUrl.includes('#') &&
+      result.platform?.some(
+        (platform) =>
+          comparableUrl(result.url) === comparableExpectedUrl + '/' + platform,
+      )) ||
     Object.values(result.platformUrls ?? {}).some(
       (url) => comparableUrl(url) === comparableExpectedUrl,
     )
@@ -85,7 +92,7 @@ export async function replayGoldenSearchCases(
       expectedTitle: goldenCase.expectedTitle,
       expectedKind: goldenCase.expectedKind,
       expectedUrl: goldenCase.expectedUrl,
-      previewBlocking: goldenCase.previewBlocking === true,
+      previewBlocking: goldenCase.previewBlocking !== false,
     };
     try {
       const results = await search(goldenCase.query, goldenCase);
@@ -93,21 +100,50 @@ export async function replayGoldenSearchCases(
       const candidates = goldenCase.firstResult
         ? topThree.slice(0, 1)
         : topThree;
+      const numericText = goldenCase.expectedNumericText;
       const passed =
         goldenCase.expectedKind === 'empty'
           ? results.length === 0
           : candidates.some(
               (result) =>
                 result.recordKind === goldenCase.expectedKind &&
-                (!goldenCase.expectedCanonicalKey ||
-                  result.canonicalKey === goldenCase.expectedCanonicalKey) &&
-                (goldenCase.firstResult
-                  ? matchesGoldenDestination(goldenCase, result.url)
-                  : containsExpectedUrl(result, goldenCase.expectedUrl)) &&
+                (!goldenCase.expectedPathPrefix ||
+                  result.url.startsWith(goldenCase.expectedPathPrefix)) &&
+                (!numericText ||
+                  [result.title, result.section, result.snippet].some((text) =>
+                    text
+                      ?.replace(/<[^>]+>/g, '')
+                      .match(/-?\d+(?:\.\d+)*/g)
+                      ?.includes(numericText),
+                  )) &&
+                (!goldenCase.excludeErrorReference ||
+                  !/\berror[\s-]+codes?\b/i.test(
+                    result.title + ' ' + result.url,
+                  )) &&
+                (goldenCase.publishedDestinationKeys
+                  ? Boolean(
+                      result.canonicalKey &&
+                        (goldenCase.publishedDestinationKeys[
+                          result.url
+                        ]?.includes(result.canonicalKey) ||
+                          (goldenCase.expectedUrl === result.url &&
+                            goldenCase.expectedCanonicalKey ===
+                              result.canonicalKey)),
+                    )
+                  : (!goldenCase.expectedCanonicalKey ||
+                      result.canonicalKey ===
+                        goldenCase.expectedCanonicalKey) &&
+                    (goldenCase.firstResult
+                      ? !goldenCase.expectedUrl ||
+                        goldenCase.expectedUrl === result.url
+                      : containsExpectedUrl(result, goldenCase.expectedUrl))) &&
                 (!goldenCase.expectedTitle ||
-                  normalizeSearchText(result.title).includes(
-                    normalizeSearchText(goldenCase.expectedTitle),
-                  )),
+                  (goldenCase.firstResult
+                    ? normalizeSearchText(result.title) ===
+                      normalizeSearchText(goldenCase.expectedTitle)
+                    : normalizeSearchText(result.title).includes(
+                        normalizeSearchText(goldenCase.expectedTitle),
+                      ))),
             );
       cases.push({
         ...context,
