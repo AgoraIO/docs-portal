@@ -710,7 +710,7 @@ const productBuildMetas = [
   [
     'realtime-media/usage-analytics/build/embed-and-maintain-data-service/meta.json',
     {
-      title: '集成与嵌入',
+      title: '集成水晶球服务',
       pages: ['mcp', 'embeded', 'guarantee-rest'],
     },
   ],
