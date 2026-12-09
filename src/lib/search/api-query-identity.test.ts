@@ -8,6 +8,9 @@ import {
 
 describe('API query identity', () => {
   it.each([
+    ['CLIENT_ROLE_TYPE', 'CLIENT_ROLE_TYPE', 'clientroletype'],
+    ['enum CLIENT_ROLE_TYPE', 'CLIENT_ROLE_TYPE', 'clientroletype'],
+    ['rtc::CLIENT_ROLE_TYPE', 'rtc::CLIENT_ROLE_TYPE', 'rtcclientroletype'],
     ['setAudioProfile method', 'setAudioProfile', 'setaudioprofile'],
     ['renewToken api', 'renewToken', 'renewtoken'],
     ['joinChannel method', 'joinChannel', 'joinchannel'],

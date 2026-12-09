@@ -136,9 +136,10 @@ describe('Vercel deployment workflow', () => {
     expect(sync).toBeGreaterThan(verify);
     expect(steps[sync].run).toContain('bun run search:sync');
     expect(replay).toBeGreaterThan(sync);
-    expect(steps[replay].run).toBe(
-      'bun run search:replay -- --out=global-search-replay.json --wait-for-index',
-    );
+    expect(steps[replay].if).toContain("steps.sync.outcome == 'failure'");
+    expect(steps[replay].run).toContain('--out=global-search-replay.json');
+    expect(steps[replay].run).toContain('args+=(--wait-for-index)');
+    expect(steps[replay].run).toContain('bun run search:replay');
     expect(steps[sync]['continue-on-error']).toBeUndefined();
     expect(steps[replay]['continue-on-error']).toBeUndefined();
     expect(upload).toBeGreaterThan(replay);

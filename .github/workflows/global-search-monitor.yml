@@ -1,0 +1,85 @@
+name: English search quality monitor
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Global production search]
+    types: [completed]
+    branches: [release/prod]
+
+permissions:
+  contents: read
+
+jobs:
+  live-index-replay:
+    if: github.repository == 'AgoraIO/docs-portal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.0
+      - run: bun install --frozen-lockfile
+
+      - name: Replay English search against the live indexes
+        env:
+          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
+          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
+          VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
+        run: bun run search:replay -- --out=global-search-replay.json
+
+      - name: Summarize search quality
+        if: ${{ !cancelled() && hashFiles('global-search-replay.json') != '' }}
+        run: |
+          jq -r '"Golden queries: \(.passed)/\(.total) passed.", (.cases[] | select(.passed == false) | "- \(.query) (expected \(.expectedTitle // .expectedKind))")' global-search-replay.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.cases[] | select(.passed == false) | "::error title=English index replay failed · \(.query)::Expected \(.expectedTitle // .expectedKind). See the replay artifact for results and filters."' global-search-replay.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: global-search-replay
+          path: global-search-replay.json
+          retention-days: 30
+          if-no-files-found: error
+
+  deployed-search-dialog:
+    if: github.repository == 'AgoraIO/docs-portal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26.13.0
+      - run: bun install --frozen-lockfile
+
+      - name: Install Chromium for the production UI check
+        run: bunx playwright-core install --with-deps chromium
+
+      - name: Check the deployed English search dialog and SDK destinations
+        env:
+          SEARCH_UI_REPORT: global-search-ui.json
+        run: bun scripts/check-english-search-ui.ts
+
+      - name: Summarize search quality
+        if: ${{ !cancelled() && hashFiles('global-search-ui.json') != '' }}
+        run: |
+          jq -r '.[] | "- \(.query) — \(if .passed then "passed" else "failed" end)"' global-search-ui.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[] | select(.passed == false) | "::error title=English browser check failed · \(.query)::Expected \(.expectedUrl). See the browser artifact for the observed options."' global-search-ui.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: global-search-ui
+          path: global-search-ui.json
+          retention-days: 30
+          if-no-files-found: error

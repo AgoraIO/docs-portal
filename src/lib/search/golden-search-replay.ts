@@ -1,4 +1,7 @@
-import type { GoldenSearchCase } from './golden-search-queries';
+import {
+  type GoldenSearchCase,
+  matchesGoldenDestination,
+} from './golden-search-queries';
 import { normalizeSearchText } from './search-normalization';
 
 export type GoldenReplayResult = {
@@ -11,6 +14,12 @@ export type GoldenReplayResult = {
 
 export type GoldenReplayCaseResult = {
   actualUrls: string[];
+  product?: string;
+  platform?: string;
+  actualTitles?: string[];
+  actualKinds?: (string | undefined)[];
+  expectedTitle?: string;
+  expectedKind?: string;
   error?: string;
   expectedUrl?: string;
   passed: boolean;
@@ -28,6 +37,7 @@ export type GoldenReplayGate = {
 };
 
 export type GoldenReplayReport = {
+  readinessError?: string;
   cases: GoldenReplayCaseResult[];
   failed: number;
   gate: GoldenReplayGate;
@@ -59,54 +69,59 @@ function containsExpectedUrl(
 
 export async function replayGoldenSearchCases(
   goldenCases: readonly GoldenSearchCase[],
-  search: (query: string) => Promise<readonly GoldenReplayResult[]>,
+  search: (
+    query: string,
+    goldenCase: GoldenSearchCase,
+  ) => Promise<readonly GoldenReplayResult[]>,
   options: GoldenReplayOptions = {},
 ): Promise<GoldenReplayReport> {
   const cases: GoldenReplayCaseResult[] = [];
 
   for (const goldenCase of goldenCases) {
+    const context = {
+      query: goldenCase.query,
+      product: goldenCase.product,
+      platform: goldenCase.platform,
+      expectedTitle: goldenCase.expectedTitle,
+      expectedKind: goldenCase.expectedKind,
+      expectedUrl: goldenCase.expectedUrl,
+      previewBlocking: goldenCase.previewBlocking === true,
+    };
     try {
-      const results = await search(goldenCase.query);
+      const results = await search(goldenCase.query, goldenCase);
       const topThree = results.slice(0, 3);
-      const expectedResult = goldenCase.expectedCanonicalKey
-        ? topThree.find(
-            (result) => result.canonicalKey === goldenCase.expectedCanonicalKey,
-          )
-        : topThree.find((result) =>
-            containsExpectedUrl(result, goldenCase.expectedUrl),
-          );
+      const candidates = goldenCase.firstResult
+        ? topThree.slice(0, 1)
+        : topThree;
       const passed =
         goldenCase.expectedKind === 'empty'
           ? results.length === 0
-          : Boolean(
-              expectedResult &&
-                expectedResult.recordKind === goldenCase.expectedKind &&
-                containsExpectedUrl(expectedResult, goldenCase.expectedUrl) &&
+          : candidates.some(
+              (result) =>
+                result.recordKind === goldenCase.expectedKind &&
+                (!goldenCase.expectedCanonicalKey ||
+                  result.canonicalKey === goldenCase.expectedCanonicalKey) &&
+                (goldenCase.firstResult
+                  ? matchesGoldenDestination(goldenCase, result.url)
+                  : containsExpectedUrl(result, goldenCase.expectedUrl)) &&
                 (!goldenCase.expectedTitle ||
-                  normalizeSearchText(expectedResult.title).includes(
+                  normalizeSearchText(result.title).includes(
                     normalizeSearchText(goldenCase.expectedTitle),
                   )),
             );
-
       cases.push({
+        ...context,
         actualUrls: topThree.map(({ url }) => url),
-        ...(goldenCase.expectedUrl
-          ? { expectedUrl: goldenCase.expectedUrl }
-          : {}),
+        actualTitles: topThree.map(({ title }) => normalizeSearchText(title)),
+        actualKinds: topThree.map(({ recordKind }) => recordKind),
         passed,
-        previewBlocking: goldenCase.previewBlocking === true,
-        query: goldenCase.query,
       });
     } catch (error) {
       cases.push({
+        ...context,
         actualUrls: [],
         error: error instanceof Error ? error.message : String(error),
-        ...(goldenCase.expectedUrl
-          ? { expectedUrl: goldenCase.expectedUrl }
-          : {}),
         passed: false,
-        previewBlocking: goldenCase.previewBlocking === true,
-        query: goldenCase.query,
       });
     }
   }

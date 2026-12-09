@@ -4,6 +4,11 @@ import { classifySearchIntent } from './search-intent';
 
 describe('classifySearchIntent', () => {
   it.each([
+    ['CLIENT_ROLE_TYPE', 'api-symbol'],
+    ['CHANNEL_PROFILE_TYPE', 'api-symbol'],
+    ['QUALITY_ADAPT_INDICATION', 'api-symbol'],
+    ['what is CLIENT_ROLE_TYPE?', 'unknown'],
+    ['CLIENT__ROLE', 'unknown'],
     ['joinChannel', 'api-symbol'],
     ['NetworkQuality', 'api-symbol'],
     ['setAudioProfile()', 'api-symbol'],
