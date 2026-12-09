@@ -98,11 +98,7 @@ describe('English RTM proxy guidance: CN PR #1590 parity', () => {
       expect(proxy).toContain('you provide');
       expect(proxy).toContain('Web SDK does not support');
     }
-    if (sdk === 'unity') {
-      expect(markdown).toContain(
-        'Unity SDK does not currently support Cloud Proxy',
-      );
-    }
+    if (!hasCloudExample) expect(markdown).not.toMatch(/cloud\s*proxy/i);
     if (sdk === 'flutter') expect(cloud).toContain('`agora_rtm` 2.2.6');
   });
 
