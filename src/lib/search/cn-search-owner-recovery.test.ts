@@ -87,7 +87,7 @@ describe('rendered search ownership', () => {
     const csharp = records.find((s) =>
       s.url.endsWith('#csharp-implementation'),
     );
-    expect(csharp?.platform).toEqual(['windows']);
+    expect(csharp?.platform).toEqual(['windows', 'csharp']);
     expect(csharp?.content).not.toContain('nativeOptions');
     expect(
       records.find((s) => s.sectionTitle === '实现步骤')?.platform,

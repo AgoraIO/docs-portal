@@ -458,3 +458,19 @@ Before finishing a docs content change, scan for these issues:
   blocks.
 
 For substantial `content/docs` edits, run `bun run types:check` before handoff.
+
+## Chinese search applicability
+
+Chinese search derives the primary product from the published route. If a guide
+also applies to another product, declare that fact in frontmatter:
+
+```yaml
+searchProducts:
+  - console
+```
+
+This adds a filter relationship without moving the page or classifying its
+siblings. Declare it only on applicable guides. Chinese search also reads the
+page's actual sidebar label, so a maintained navigation name remains searchable
+when it differs from the full document title. Use `searchAliases` for other
+authored alternate guide titles.

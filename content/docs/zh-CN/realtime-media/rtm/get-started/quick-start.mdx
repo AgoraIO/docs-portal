@@ -5948,3 +5948,404 @@ wss://miniapp.agoraio.cn;
 SDK 不使用 `wx.uploadFile` 或 `wx.downloadFile`，因此无需为这两个接口额外配置域名白名单。
 
 </PlatformStructured>
+
+
+<PlatformStructured platform="react-native">
+
+本文介绍如何使用 RTM React Native SDK 快速开始构建一个支持消息收发的应用。示例使用消息频道，通过 `createAgoraRtmClient` 创建客户端，以 `RTMProvider` 提供实例，并通过 `useRtm` 和 `useRtmEvent` 调用 API 和接收事件。
+
+## 准备工作
+
+开始前，请先[开通 RTM 服务](/zh-CN/realtime-media/rtm/build/rtm-initialization/enable-service)，准备项目的 App ID、用户 ID 和与该用户 ID 对应的 RTM Token。正式部署时，请通过服务端生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtm/build/authentication-and-connection/user-authentication)。
+
+按照 [React Native 环境配置文档](https://reactnative.dev/docs/environment-setup)配置 Android 或 iOS 开发环境。
+
+## 创建项目并安装 SDK
+
+1. 使用 React Native Community CLI 创建并进入项目：
+
+   ```bash
+   npx @react-native-community/cli@latest init SignalingQuickstart
+   cd SignalingQuickstart
+   ```
+
+2. 安装 RTM React Native SDK：
+
+   ```bash tab="npm" tabGroup="rn-install"
+   npm install agora-react-native-rtm
+   ```
+
+   ```bash tab="Yarn" tabGroup="rn-install"
+   yarn add agora-react-native-rtm
+   ```
+
+3. 如果构建 iOS 应用，安装 CocoaPods 依赖：
+
+   ```bash
+   cd ios && pod install && cd ..
+   ```
+
+## 实现消息收发
+
+将项目入口 `App.tsx` 的内容替换为下列完整示例。将 `CONFIG` 中的 `APP_ID`、`TOKEN`、`CHANNEL_ID` 和 `USER_ID` 替换为你的配置。频道名和用户 ID 应与测试配置保持一致。
+
+示例包含以下流程：
+
+1. 使用 `createAgoraRtmClient` 和 `RtmConfig` 创建实例，将实例传入 `RTMProvider`。
+2. 在子组件中通过 `useRtm` 获取实例，使用 `useRtmEvent` 监听 `message` 和 `linkState` 事件。
+3. 使用 Token 调用 `login`。连接成功后，订阅 `CONFIG.CHANNEL_ID` 指定的消息频道。
+4. 调用 `publish` 发送字符串消息，在 `message` 回调中接收其他用户发送的消息。
+5. 退出时取消订阅、登出并释放实例。
+
+:::note
+持续监听 `linkState` 可获知连接状态和失败原因。连接中的状态为 `CONNECTING`，连接成功后为 `CONNECTED`。
+:::
+
+:::caution
+用户成功登录后会增加应用的 PCU，影响计费数据。
+:::
+
+<details>
+<summary>完整示例代码</summary>
+
+```tsx
+import React, { useEffect, useRef, useState } from 'react';
+import {
+ View,
+ Text,
+ TextInput,
+ TouchableOpacity,
+ FlatList,
+ KeyboardAvoidingView,
+ Platform,
+ StyleSheet,
+} from 'react-native';
+import {
+ createAgoraRtmClient,
+ RtmConfig,
+ RTMProvider,
+ useRtm,
+ MessageEvent,
+ RtmChannelType,
+ RtmMessageType,
+ useRtmEvent,
+ RtmLinkState,
+} from 'agora-react-native-rtm';
+
+// Configuration - Replace with your actual values
+const CONFIG = {
+ APP_ID: 'YOUR_APP_ID',
+ TOKEN: 'YOUR_AUTH_TOKEN',
+ CHANNEL_ID: 'demo',
+ USER_ID: '1',
+};
+
+interface ChatMessage {
+ id: number;
+ text: string;
+ sender: string;
+ timestamp: number;
+}
+
+export default function SignalingApp() {
+ const client = createAgoraRtmClient(
+   new RtmConfig({
+     userId: CONFIG.USER_ID,
+     appId: CONFIG.APP_ID,
+     useStringUserId: true,
+   })
+ );
+
+ return (
+   <RTMProvider client={client}>
+     <ChatScreen />
+   </RTMProvider>
+ );
+}
+
+function ChatScreen() {
+ const flatListRef = useRef<FlatList<ChatMessage>>(null);
+ const [message, setMessage] = useState('');
+ const [messages, setMessages] = useState<ChatMessage[]>([]);
+ const [isConnected, setIsConnected] = useState(false);
+
+ const engine = useRtm();
+
+ // Login to Signaling - direct approach (more reliable than useLogin hook)
+ useEffect(() => {
+   const login = async () => {
+     if (engine) {
+       try {
+         await engine.login({ token: CONFIG.TOKEN });
+         console.log('✅ Login successful');
+       } catch (error) {
+         console.error('❌ Login failed:', error);
+       }
+     }
+   };
+
+   login();
+ }, [engine]);
+
+ // Handle incoming messages
+ useRtmEvent(engine, 'message', (evt) => {
+   console.log('📨 Message received from:', evt.publisher);
+
+   const msg = new MessageEvent(evt);
+   const newMessage: ChatMessage = {
+     id: Date.now() + Math.random(),
+     text: msg.message ?? '',
+     sender: msg.publisher || 'remote',
+     timestamp: msg.timestamp || Date.now(),
+   };
+
+   setMessages((prev) => [...prev, newMessage]);
+ });
+
+ // Handle connection state
+ useRtmEvent(engine, 'linkState', (eventData) => {
+   console.log('🔗 Connection state:', eventData.currentState);
+
+   if (eventData.currentState === RtmLinkState.connected) {
+     console.log('✅ Connected! Subscribing to channel...');
+     setIsConnected(true);
+     subscribeToChannel();
+   } else if (eventData.currentState === RtmLinkState.connecting) {
+     console.log('🔄 Connecting...');
+     setIsConnected(false);
+   } else if (eventData.currentState === RtmLinkState.failed) {
+     console.error('❌ Connection failed:', eventData.reason);
+     setIsConnected(false);
+   } else {
+     setIsConnected(false);
+   }
+ });
+
+ const subscribeToChannel = async () => {
+   try {
+     await engine.subscribe(CONFIG.CHANNEL_ID, { withMessage: true });
+     console.log('✅ Subscribed to channel:', CONFIG.CHANNEL_ID);
+   } catch (error) {
+     console.error('❌ Subscribe error:', error);
+   }
+ };
+
+ const sendMessage = async () => {
+   if (!message.trim() || !isConnected) return;
+
+   try {
+     await engine.publish(CONFIG.CHANNEL_ID, message, {
+       channelType: RtmChannelType.message,
+       messageType: RtmMessageType.string,
+       customType: 'PlainText',
+     });
+
+     // Add sent message to local state
+     const sentMessage: ChatMessage = {
+       id: Date.now(),
+       text: message,
+       sender: 'local',
+       timestamp: Date.now(),
+     };
+
+     setMessages((prev) => [...prev, sentMessage]);
+     setMessage('');
+     console.log('✅ Message sent successfully');
+   } catch (error) {
+     console.error('❌ Send error:', error);
+   }
+ };
+
+ // Cleanup when component unmounts
+ useEffect(() => {
+   return () => {
+     const cleanup = async () => {
+       try {
+         await engine.unsubscribe(CONFIG.CHANNEL_ID);
+         await engine.logout();
+         engine.release();
+       } catch (error) {
+         console.error('Cleanup error:', error);
+       }
+     };
+     cleanup();
+   };
+ }, [engine]);
+
+ // Auto-scroll to bottom when new messages arrive
+ useEffect(() => {
+   if (messages.length > 0) {
+     flatListRef.current?.scrollToEnd({ animated: true });
+   }
+ }, [messages]);
+
+ return (
+   <KeyboardAvoidingView
+     style={styles.container}
+     behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+     keyboardVerticalOffset={90}
+   >
+     {/* Header */}
+     <View style={styles.header}>
+       <Text style={styles.headerTitle}>Signaling Demo</Text>
+       <View style={[styles.statusDot, { backgroundColor: isConnected ? '#4CAF50' : '#F44336' }]} />
+     </View>
+
+     {/* Messages */}
+     <FlatList
+       ref={flatListRef}
+       data={messages}
+       renderItem={({ item }) => (
+         <View
+           style={[
+             styles.messageBubble,
+             item.sender === 'local' ? styles.localBubble : styles.remoteBubble,
+           ]}
+         >
+           <Text style={[styles.messageText, { color: item.sender === 'local' ? 'white' : 'black' }]}>
+             {item.text}
+           </Text>
+           <Text style={[styles.senderText, { color: item.sender === 'local' ? '#E0E0E0' : '#666' }]}>
+             {item.sender === 'local' ? 'You' : item.sender}
+           </Text>
+         </View>
+       )}
+       keyExtractor={(item) => item.id.toString()}
+       contentContainerStyle={styles.messageList}
+       showsVerticalScrollIndicator={false}
+     />
+
+     {/* Input */}
+     <View style={styles.inputContainer}>
+       <TextInput
+         style={styles.textInput}
+         placeholder={isConnected ? "Type a message..." : "Connecting..."}
+         value={message}
+         onChangeText={setMessage}
+         editable={isConnected}
+         multiline
+       />
+       <TouchableOpacity
+         style={[styles.sendButton, { opacity: (!message.trim() || !isConnected) ? 0.5 : 1 }]}
+         onPress={sendMessage}
+         disabled={!message.trim() || !isConnected}
+       >
+         <Text style={styles.sendButtonText}>Send</Text>
+       </TouchableOpacity>
+     </View>
+   </KeyboardAvoidingView>
+ );
+}
+
+const styles = StyleSheet.create({
+ container: {
+   flex: 1,
+   backgroundColor: '#f5f5f5',
+ },
+ header: {
+   flexDirection: 'row',
+   alignItems: 'center',
+   justifyContent: 'center',
+   paddingVertical: 16,
+   paddingTop: 50,
+   backgroundColor: '#007AFF',
+ },
+ headerTitle: {
+   fontSize: 18,
+   fontWeight: 'bold',
+   color: 'white',
+   marginRight: 8,
+ },
+ statusDot: {
+   width: 12,
+   height: 12,
+   borderRadius: 6,
+ },
+ messageList: {
+   padding: 16,
+   paddingBottom: 8,
+ },
+ messageBubble: {
+   padding: 12,
+   borderRadius: 16,
+   marginVertical: 4,
+   maxWidth: '80%',
+ },
+ localBubble: {
+   alignSelf: 'flex-end',
+   backgroundColor: '#007AFF',
+ },
+ remoteBubble: {
+   alignSelf: 'flex-start',
+   backgroundColor: 'white',
+   borderWidth: 1,
+   borderColor: '#e0e0e0',
+ },
+ messageText: {
+   fontSize: 16,
+ },
+ senderText: {
+   fontSize: 12,
+   marginTop: 4,
+ },
+ inputContainer: {
+   flexDirection: 'row',
+   padding: 16,
+   backgroundColor: 'white',
+   borderTopWidth: 1,
+   borderTopColor: '#e0e0e0',
+   alignItems: 'flex-end',
+ },
+ textInput: {
+   flex: 1,
+   borderWidth: 1,
+   borderColor: '#ddd',
+   borderRadius: 20,
+   paddingHorizontal: 16,
+   paddingVertical: 12,
+   marginRight: 12,
+   backgroundColor: '#f9f9f9',
+   maxHeight: 100,
+ },
+ sendButton: {
+   paddingHorizontal: 20,
+   paddingVertical: 12,
+   borderRadius: 20,
+   backgroundColor: '#007AFF',
+ },
+ sendButtonText: {
+   color: 'white',
+   fontWeight: 'bold',
+   fontSize: 16,
+ },
+});
+```
+
+</details>
+
+## 运行和测试
+
+1. 从项目根目录运行应用：
+
+   ```bash tab="Android" tabGroup="rn-run"
+   npm run android
+   ```
+
+   ```bash tab="iOS" tabGroup="rn-run"
+   npm run ios
+   ```
+
+2. 在第一台设备上启动应用，等待顶部连接状态指示点变绿。连接成功后，应用自动订阅指定频道。
+3. 在第二台设备上使用同一 App ID 和频道名、不同的用户 ID 及对应的 Token 启动应用。
+4. 在第二台设备输入消息并点击 **Send**，确认第一台设备收到消息。
+5. 从第一台设备发送消息，确认第二台设备收到，验证双向消息收发。
+6. 查看控制台日志中的连接状态和消息事件。如果连接失败，检查 App ID、用户 ID、Token 和网络状态。
+
+## 下一步
+
+- [消息频道](/zh-CN/realtime-media/rtm/build/channels-and-topics/message-channel)
+- [React Native 消息 API](/zh-CN/api-reference/rtm/react-native/message)
+- [React Native 频道 API](/zh-CN/api-reference/rtm/react-native/channel)
+- [React Native 组件和 Hook](/zh-CN/api-reference/rtm/react-native/components-hooks)
+
+</PlatformStructured>

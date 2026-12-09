@@ -362,6 +362,13 @@ export function buildCnSearchDocument(
         : { guideUsageSymbols: usageSymbols }
       : {}),
     ...(aliases.length ? { aliases: [...new Set(aliases)] } : {}),
+    // The exporter has already removed renderer tags/configuration. Its body is
+    // visible plain text, including code such as id<Protocol> and vector<Type>.
+    // Meili skips HTML-shaped tokens; index a plain shadow after normal content.
+    // Derive it after platform splitting so hidden sibling code cannot leak.
+    ...(/[<>]/.test(record.content)
+      ? { literalText: record.content.replace(/[<>]/g, ' ') }
+      : {}),
     languageEntryTerms,
     languageEntryRank: languageEntryTerms.length ? languageEntryRank : 1000,
     languageTerms: getCnSearchLanguageTerms(
@@ -381,6 +388,7 @@ export function buildCnSearchDocument(
             ...entryAliases,
             ...(quickStart ? [cnQuickStartNames[0]] : []),
             entryTitle,
+            ...(record.navigationTitle ? [record.navigationTitle] : []),
             // Authored alternate titles of a guide page rank like its title.
             ...(family === 'docs' ? (record.searchAliases ?? []) : []),
           ],

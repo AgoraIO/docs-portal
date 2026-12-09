@@ -209,6 +209,7 @@ describe('CN C++ platform applicability', () => {
     ]);
     expect(records.find((s) => s.sectionTitle === 'CSharp')?.platform).toEqual([
       'windows',
+      'csharp',
     ]);
   });
 

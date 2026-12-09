@@ -1035,6 +1035,11 @@ export async function loadDocsPagePayload(
     title: page.data.title,
     ...(titlePlatforms.length > 0 ? { titlePlatforms } : {}),
     ...(searchAliases.length > 0 ? { searchAliases } : {}),
+    ...(locale === 'zh-CN' &&
+    'searchProducts' in page.data &&
+    page.data.searchProducts?.length
+      ? { searchProducts: page.data.searchProducts }
+      : {}),
     toc,
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };

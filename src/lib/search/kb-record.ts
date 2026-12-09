@@ -25,6 +25,8 @@ export type SearchSection = {
   aliases?: string[];
   /** Authored alternate titles of a guide page. Only its page entry has them. */
   searchAliases?: string[];
+  /** Actual label of this page in its published sidebar. */
+  navigationTitle?: string;
 };
 
 // Platform copies are equivalent only when their document, hierarchy, content,
