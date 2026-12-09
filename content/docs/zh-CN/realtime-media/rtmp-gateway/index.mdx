@@ -2,6 +2,7 @@
 title: RTMP 网关概览
 description: "了解 RTMP 网关的核心能力、适用场景、接入路径和相关参考资源。"
 ---
+
 RTMP 网关（RTMP Gateway）将通过标准推流协议接入的媒体流发布到声网 SD-RTN™。媒体流以主播身份进入指定频道，频道内的其他用户可通过 RTC SDK 订阅。
 
 ![RTMP 网关服务架构图](https://web-cdn.agora.io/doc-cms/uploads/1728458021960-RTMP网关服务架构图.png)
@@ -14,9 +15,9 @@ RTMP 网关（RTMP Gateway）将通过标准推流协议接入的媒体流发布
 ## 开始构建
 
 <Cards>
-  <Card title="快速开始" href="/zh-CN/realtime-media/rtmp-gateway/get-started/use-gateway" description="运行示例或完成最小可用集成，快速验证核心流程。" />
-  <Card title="构建功能" href="/zh-CN/realtime-media/rtmp-gateway/build/enable-service" description="按业务任务接入核心能力，并完成生产环境配置。" />
-  <Card title="参考信息" href="/zh-CN/realtime-media/rtmp-gateway/reference/billing" description="查看版本、计费、限制、错误码、API 和兼容性说明。" />
+  <Card title="快速开始" href="/zh-CN/realtime-media/rtmp-gateway/get-started/use-gateway" description="使用 OBS 配置推流地址和推流码，向声网频道推流。" />
+  <Card title="构建功能" href="/zh-CN/realtime-media/rtmp-gateway/build/enable-service" description="开通服务、配置鉴权，并接入推流、转码和高可用功能。" />
+  <Card title="参考信息" href="/zh-CN/realtime-media/rtmp-gateway/reference/billing" description="查询计费规则、调用限制、事件类型和响应状态码。" />
 </Cards>
 
 
@@ -66,7 +67,7 @@ RTMP 使用 FLV 封装，SRT 使用 MPEG-TS 封装。各协议支持的输入音
 - [自适应码率（Beta）](./build/enable-adaptive-bitrate)：配置 ABR 输出层和观众端订阅，实现不同网络状况下的视频质量切换。
 
 - [使用全球推流码](./build/global-streaming-keys)：创建和撤销跨区域推流码，处理逐区域结果。
-- [配置 RTMPS 域名与证书](./build/rtmps-streaming)：申请或导入 TLS 证书，绑定自定义域名。
+- [配置 RTMPS 域名与证书](./build/rtmps-streaming)：导入已有 TLS 证书，绑定自定义域名。
 - [配置主备双推](./build/enable-dual-stream-ha)：建立主、备连接并选择切换策略。
 - [配置自适应转码](./build/enable-adaptive-transcoding)：按源流属性决定是否执行转码。
 - [配置超级画质](./build/super-quality)：设置 Super Quality 开关和增强强度。

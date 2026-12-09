@@ -3,11 +3,16 @@ title: 配置超级画质
 description: 在流配置模板中开启 Super Quality，并设置画质增强强度。
 ---
 
-超级画质（Super Quality）通过流配置模板中的 `settings.transcoding.video.advancedOptions.superResolution` 配置。该参数用于视频转码。
+超级画质（Super Quality）用于增强视频转码输出的画质。你可以在流配置模板中开启该功能，并调整画质增强强度。
+
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)，并准备好用于推流的[推流码](../get-started/use-gateway#获取推流码)。
+- 已完成 [HTTP 鉴权](./http-auth)，可调用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
 
 ## 配置模板
 
-调用[创建或重置流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)，开启视频转码，并设置 `advancedOptions.superResolution`：
+调用[创建或重置流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)，开启视频转码，并设置 `settings.transcoding.video.advancedOptions.superResolution`：
 
 ```json
 {

@@ -15,7 +15,7 @@ description: 查看 RTMP 网关的功能更新、配置变更和集成参考。
 - **AV1 视频转码**：流配置模板的视频转码输出在 H.264、VP8 之外增加 AV1。输入与输出编码范围见[输入格式与转码输出](../#输入格式与转码输出)。
 - **G.711 音频输入**：RTMP 和 RTMPS 支持 G.711 A-law、u-law，适用于安防摄像头、硬件编码器等来源。网关可将其映射为 PCMA、PCMU，无需额外配置转码模板。
 - **条件转码**：根据源流码率、帧率、B 帧等属性配置表达式，按条件决定是否转码。见[配置自适应转码](../build/enable-adaptive-transcoding)。
-- **自定义域名和 TLS 证书**：通过 REST API 申请或导入证书并绑定 RTMPS 域名。见[配置 RTMPS 域名与证书](../build/rtmps-streaming)。
+- **自定义域名和 TLS 证书**：通过 REST API 导入已有证书并绑定 RTMPS 域名。见[配置 RTMPS 域名与证书](../build/rtmps-streaming)。
 - **主备双推**：两条推流码绑定相同的频道和用户 ID，通过主、备域名同时推流，在主流断开或质量下降时切换。见[配置主备双推](../build/enable-dual-stream-ha)。
 - **全球推流码**：创建和撤销可跨区域使用的推流码。见[使用全球推流码](../build/global-streaming-keys)。
 - **新版本地推流码**：支持以 `sk001` 开头并绑定 App ID 的本地推流码，防止跨项目使用。见[本地生成推流码](../get-started/use-gateway#本地生成推流码)。

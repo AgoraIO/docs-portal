@@ -7,6 +7,11 @@ description: 根据源流属性设置条件，仅对满足条件的媒体流执�
 
 该功能控制是否转码。[自适应码率（ABR）](./enable-adaptive-bitrate)用于生成和订阅多个视频质量层，两者用途不同。也可为单个 ABR 层设置条件，使该层按需转码。
 
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)，并准备好用于推流的[推流码](../get-started/use-gateway#获取推流码)。
+- 已完成 [HTTP 鉴权](./http-auth)，可调用[流配置模板 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)。
+
 ## 配置条件表达式
 
 条件表达式可引用以下源流属性：

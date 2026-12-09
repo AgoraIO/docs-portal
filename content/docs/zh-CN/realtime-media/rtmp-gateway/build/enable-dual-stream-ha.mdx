@@ -7,6 +7,12 @@ description: 同时推送主流和备流，在主流断开或质量下降时切�
 
 [切换域名重试](./rtmp-domain-switch)用于单路连接失败后的重试。需要在直播过程中持续保护推流连接时，使用本页的主备双推配置。
 
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)，并完成 [HTTP 鉴权](./http-auth)。
+- 已准备主、备两个自定义推流域名，配置方式见[RTMPS 域名与证书](./rtmps-streaming)。
+- 已准备可同时向主、备域名推流的客户端或编码器。
+
 ## 配置主备连接
 
 1. 按[RTMPS 域名与证书指南](./rtmps-streaming)配置两个自定义域名，分别设置 `domainType=0`（主）和 `domainType=1`（备）。

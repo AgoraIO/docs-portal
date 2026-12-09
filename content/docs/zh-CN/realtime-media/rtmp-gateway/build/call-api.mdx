@@ -1,12 +1,15 @@
 ---
 title: "调用 RTMP 网关 RESTful API"
-description: "了解如何在 RTMP 网关中调用 RTMP 网关 RESTful API，包括适用场景、配置步骤、实现要点和注意事项。"
+description: "了解 RTMP 网关 RESTful API 的请求配置与响应处理方式。"
 ---
+
+RTMP 网关 RESTful API 用于管理推流码、流配置模板和推流会话。本文以更新流配置模板为例，介绍如何构造请求并处理响应。
+
 ## 前提条件
 
-本文介绍声网 RESTful API 的构成，并引导你如何正确地调用 API。
-
-在调用 RESTful API 之前，请确保已获取声网 App ID 和 Token（可选，用于安全鉴权）；对于服务端产品，还需要获取客户 ID 和客户密钥。可参考[开通服务](/zh-CN/realtime-media/rtmp-gateway/build/enable-service)。
+- 已[开通 RTMP 网关服务](./enable-service)，并获取项目的 App ID。
+- 已从声网控制台获取[客户 ID 和客户密钥](./enable-service#获取客户-id-和客户密钥)。
+- 已参考[实现 HTTP 安全认证](./http-auth)配置 HTTP 基本认证或 HTTP HMAC 鉴权。
 
 ## 配置 URL
 
@@ -89,8 +92,9 @@ curl --location --request PATCH 'https://api.sd-rtn.com/cn/v1/projects/<your_app
 
 响应的 HTTP 状态码分为 2XX 和非 2XX 两种情况，详情可参考[响应状态码](/zh-CN/realtime-media/rtmp-gateway/reference/response-code)。
 
-- 如果返回的 HTTP 状态码为 2XX，表示请求成功。
-- 如果 HTTP 状态码不为 2XX，参考响应状态码排查问题。
+- `200 OK` 表示请求执行成功。
+- 跨区域操作返回 `207 Multi-Status` 时，表示部分区域成功，需要继续检查响应 Body 中的逐区域结果。
+- 返回非 2XX 状态码时，根据[响应状态码](../reference/response-code)排查问题。
 
 ### 响应 Header（可选）
 

@@ -5,6 +5,12 @@ import { loadDocsPagePayload } from './docs-page.server';
 import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 
 type BuildExpectation = { productPath: string; pages: string[] };
+type BuildPageGroup = {
+  type: 'group';
+  title: string;
+  collapsible: boolean;
+  pages: string[];
+};
 type Migration = {
   productPath: string;
   oldRelativePath: string;
@@ -44,18 +50,18 @@ const buildExpectations: BuildExpectation[] = [
       'enable-service',
       'http-auth',
       'call-api',
-      'global-streaming-keys',
       'rtmps-streaming',
       'srt-streaming',
       'whip-streaming',
-      'enable-adaptive-bitrate',
+      'global-streaming-keys',
       'enable-adaptive-transcoding',
+      'enable-adaptive-bitrate',
       'super-quality',
-      'enable-dual-stream-ha',
-      'rtmp-domain-switch',
       'enable-ncs',
-      'checklist',
+      'rtmp-domain-switch',
+      'enable-dual-stream-ha',
       'rest-availability',
+      'checklist',
     ],
   },
   {
@@ -767,7 +773,13 @@ const migrations: Migration[] = [
 ];
 
 const readMeta = (path: string) =>
-  JSON.parse(readFileSync(path, 'utf8')) as { pages?: unknown[] };
+  JSON.parse(readFileSync(path, 'utf8')) as {
+    pages?: (string | BuildPageGroup)[];
+  };
+const getBuildPages = (entries?: (string | BuildPageGroup)[]) =>
+  entries?.flatMap((entry) =>
+    typeof entry === 'string' ? [entry] : entry.pages,
+  );
 const pathFor = (productPath: string, relativePath: string) =>
   resolve(contentRoot, productPath, relativePath);
 const parseOldUrl = (url: string) => {
@@ -777,11 +789,13 @@ const parseOldUrl = (url: string) => {
   return { locale, tab, segments };
 };
 
-describe('zh-CN small Build flat IA migration invariants', () => {
+describe('zh-CN small Build route and navigation invariants', () => {
   it.each(buildExpectations)(
-    '$productPath has the exact direct Build pages order',
+    '$productPath keeps the exact canonical Build pages order',
     ({ productPath, pages }) => {
-      const actual = readMeta(pathFor(productPath, 'build/meta.json')).pages;
+      const actual = getBuildPages(
+        readMeta(pathFor(productPath, 'build/meta.json')).pages,
+      );
       expect(actual).toEqual(pages);
       expect(
         actual?.every(
@@ -854,10 +868,26 @@ describe('zh-CN small Build flat IA migration invariants', () => {
     },
   );
 
-  it('keeps every Build sidebar entry as a direct page, never a group object', () => {
+  it('allows RTMP sidebar groups while keeping the other small Build sections flat', () => {
     for (const { productPath, pages } of buildExpectations) {
       const actual = readMeta(pathFor(productPath, 'build/meta.json')).pages;
-      expect(actual).toEqual(pages);
+      expect(getBuildPages(actual)).toEqual(pages);
+      if (productPath === 'realtime-media/rtmp-gateway') {
+        expect(
+          actual?.map((entry) =>
+            typeof entry === 'string' ? entry : entry.title,
+          ),
+        ).toEqual(['接入准备', '推流接入', '媒体处理', '高可用与运维']);
+        expect(
+          actual?.every(
+            (entry) =>
+              typeof entry !== 'string' &&
+              entry.type === 'group' &&
+              entry.collapsible === true,
+          ),
+        ).toBe(true);
+        continue;
+      }
       expect(actual?.every((entry) => typeof entry === 'string')).toBe(true);
       expect(actual?.some((entry) => typeof entry === 'object')).toBe(false);
     }

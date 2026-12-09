@@ -1,20 +1,19 @@
 ---
 title: "使用 RTMP 网关"
-description: "了解如何快速接入 RTMP 网关，完成环境准备、参数配置、示例运行和核心流程验证。"
+description: "使用 OBS 通过 RTMP 推流，将媒体流发布到声网频道。"
 ---
-声网 RTMP 网关（RTMP Gateway）服务能够把使用标准推流协议的内容推到声网 SD-RTN™，并以主播身份将这些内容发布到对应的频道内。在实时互动场景下，凭借 RTMP 网关，你可以把在线媒体流作为直播视频源输入到声网频道内，构建出更丰富好玩的场景。
 
-在使用 RTMP 网关服务前，你需要在推流软件中配置服务器的域名和推流码。本文以使用 OBS 推流软件输入 RTMP 协议的媒体流为例，介绍如何获取并配置服务器的域名和推流码。
+RTMP 网关将外部媒体流以主播身份发布到指定的声网频道。本文以 OBS 为例，介绍如何配置推流域名和推流码，通过 RTMP 推流。
 
 ![](https://web-cdn.agora.io/docs-files/1687156698789)
 
 ## 前提条件
 
-开始前请确保如下条件：
-
-- 有一个实现了[实时互动](/zh-CN/realtime-media/rtc)功能的项目。
-- 参考[开通服务](/zh-CN/realtime-media/rtmp-gateway/build/enable-service)获取了该项目的 App ID、App 证书、客户证书和密钥，并开通了 RTMP 网关服务。
-- 调用 RTMP 网关 RESTful API 需要通过 [HTTP 鉴权](/zh-CN/realtime-media/rtmp-gateway/build/http-auth)。
+- 已准备一个实现了[实时互动](/zh-CN/realtime-media/rtc)功能的项目。
+- 已[开通 RTMP 网关服务](../build/enable-service)，并获取项目的 App ID。
+- 已安装 OBS 推流软件。
+- 通过 RESTful API 获取推流码时，已获取[客户 ID 和客户密钥](../build/enable-service#获取客户-id-和客户密钥)，并完成 [HTTP 鉴权](../build/http-auth)。
+- 在本地生成推流码时，已获取项目的 [App 证书](../build/enable-service#获取-app-证书)，并联系技术支持完成自定义域名绑定。
 
 ## 获取服务器域名
 

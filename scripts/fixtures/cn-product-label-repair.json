@@ -405,7 +405,13 @@
         {
           "line": 7,
           "before": "本文介绍如何开通 rtmp-gateway服务。",
-          "after": "本文介绍如何开通 RTMP 网关服务。"
+          "after": "使用 RTMP 网关前，需要在声网控制台开通服务。",
+          "previousAfter": "本文介绍如何开通 RTMP 网关服务。",
+          "changeEvidence": {
+            "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+            "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-service.mdx",
+            "date": "2026-12-09"
+          }
         },
         {
           "line": 37,
@@ -430,7 +436,13 @@
         {
           "line": 49,
           "before": "    开通成功后你可以点击**前往查看**按钮看到 rtmp-gateway的使用情况。",
-          "after": "    开通成功后你可以点击**前往查看**按钮看到 RTMP 网关的使用情况。"
+          "after": "   开通成功后，点击**前往查看**可查看 RTMP 网关的使用情况。",
+          "previousAfter": "    开通成功后你可以点击**前往查看**按钮看到 RTMP 网关的使用情况。",
+          "changeEvidence": {
+            "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+            "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-service.mdx",
+            "date": "2026-12-09"
+          }
         }
       ]
     },
@@ -457,8 +469,12 @@
           "line": 27,
           "before": "在有并发任务场景下，rtmp-gateway服务的每秒请求数不能超过最大并发任务数的 10%。",
           "after": "声网服务器限制 RTMP 网关 API 调用速率",
-        "previousAfter": "在有并发任务场景下，RTMP 网关服务的每秒请求数不能超过最大并发任务数的 10%。",
-        "changeEvidence": {"reason": "PR #1552 removes the historical PCW 10% QPS statement to follow the English limits; retain the original repaired sentence above and assert the current Chinese product display name.", "source": "content/docs/en/api-reference/api-ref/rtmp-gateway/limitations.md at main 4bff82fa4", "pullRequest": "https://github.com/AgoraIO/docs-portal/pull/1552"}
+          "previousAfter": "在有并发任务场景下，RTMP 网关服务的每秒请求数不能超过最大并发任务数的 10%。",
+          "changeEvidence": {
+            "reason": "PR #1552 removes the historical PCW 10% QPS statement to follow the English limits; retain the original repaired sentence above and assert the current Chinese product display name.",
+            "source": "content/docs/en/api-reference/api-ref/rtmp-gateway/limitations.md at main 4bff82fa4",
+            "pullRequest": "https://github.com/AgoraIO/docs-portal/pull/1552"
+          }
         }
       ]
     },
@@ -943,19 +959,37 @@
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/checklist.mdx",
       "line": 3,
       "before": "description: \"了解实时消息 RTM 中集成检查清单相关内容的适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解 RTMP 网关中集成检查清单相关内容的适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"上线前检查 RTMP 网关的服务开通、调用频率、并发配额和故障处理配置。\"",
+      "previousAfter": "description: \"了解 RTMP 网关中集成检查清单相关内容的适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/checklist.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-service.mdx",
       "line": 3,
       "before": "description: \"了解如何在声网控制台开通实时消息 RTM，并获取接入所需的项目配置、凭据和服务权限。\"",
-      "after": "description: \"了解如何在声网控制台开通 RTMP 网关，并获取接入所需的项目配置、凭据和服务权限。\""
+      "after": "description: \"开通 RTMP 网关服务，并获取项目的 App ID、App 证书和 RESTful API 调用凭据。\"",
+      "previousAfter": "description: \"了解如何在声网控制台开通 RTMP 网关，并获取接入所需的项目配置、凭据和服务权限。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-service.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/http-auth.mdx",
       "line": 3,
       "before": "description: \"了解如何在实时消息 RTM 中 HTTP 鉴权，包括适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解如何在 RTMP 网关中 HTTP 鉴权，包括适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"为 RTMP 网关 RESTful API 请求配置 HTTP 鉴权。\"",
+      "previousAfter": "description: \"了解如何在 RTMP 网关中 HTTP 鉴权，包括适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/http-auth.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/quota.mdx",
@@ -967,7 +1001,13 @@
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/get-started/use-gateway.mdx",
       "line": 3,
       "before": "description: \"了解如何快速接入实时消息 RTM，完成环境准备、参数配置、示例运行和核心流程验证。\"",
-      "after": "description: \"了解如何快速接入 RTMP 网关，完成环境准备、参数配置、示例运行和核心流程验证。\""
+      "after": "description: \"使用 OBS 通过 RTMP 推流，将媒体流发布到声网频道。\"",
+      "previousAfter": "description: \"了解如何快速接入 RTMP 网关，完成环境准备、参数配置、示例运行和核心流程验证。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/get-started/use-gateway.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/response-code.mdx",
@@ -979,43 +1019,85 @@
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/billing.mdx",
       "line": 3,
       "before": "description: \"了解实时消息 RTM 的计费方式、计费项、免费额度和费用计算规则。\"",
-      "after": "description: \"了解 RTMP 网关的计费方式、计费项、免费额度和费用计算规则。\""
+      "after": "description: \"了解 RTMP 网关的推流单价、计费规则和费用计算示例。\"",
+      "previousAfter": "description: \"了解 RTMP 网关的计费方式、计费项、免费额度和费用计算规则。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/billing.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/ncs-events.mdx",
       "line": 3,
       "before": "description: \"查看实时消息 RTM 的 RTMP 网关事件类型，了解关键概念、参数说明、使用限制和接入注意事项。\"",
-      "after": "description: \"查看 RTMP 网关的 RTMP 网关事件类型，了解关键概念、参数说明、使用限制和接入注意事项。\""
+      "after": "description: \"查询 RTMP 网关事件的回调字段、事件类型和错误码。\"",
+      "previousAfter": "description: \"查看 RTMP 网关的 RTMP 网关事件类型，了解关键概念、参数说明、使用限制和接入注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/ncs-events.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/payment.mdx",
       "line": 3,
       "before": "description: \"了解实时消息 RTM 的计费方式、计费项、免费额度和费用计算规则。\"",
-      "after": "description: \"了解 RTMP 网关的计费方式、计费项、免费额度和费用计算规则。\""
+      "after": "description: \"了解 RTMP 网关的结算流程、媒体服务加油包和后付费方式。\"",
+      "previousAfter": "description: \"了解 RTMP 网关的计费方式、计费项、免费额度和费用计算规则。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/reference/payment.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/rtmp-domain-switch.mdx",
       "line": 3,
       "before": "description: \"了解如何在实时消息 RTM 中推流服务器域名切换，包括适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解如何在 RTMP 网关中推流服务器域名切换，包括适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"按推流区域和协议选择主备域名，并在连接失败时切换入口重试。\"",
+      "previousAfter": "description: \"了解如何在 RTMP 网关中推流服务器域名切换，包括适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/rtmp-domain-switch.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-ncs.mdx",
       "line": 3,
       "before": "description: \"了解实时消息 RTM 中接收 Webhook 事件相关内容的适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解 RTMP 网关中接收 Webhook 事件相关内容的适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"配置 RTMP 网关事件订阅，接收并验证 Webhook 回调。\"",
+      "previousAfter": "description: \"了解 RTMP 网关中接收 Webhook 事件相关内容的适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/enable-ncs.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/rest-availability.mdx",
       "line": 3,
       "before": "description: \"了解如何在实时消息 RTM 中保障 REST 服务高可用，包括适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解如何在 RTMP 网关中保障 REST 服务高可用，包括适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"配置 RESTful API 请求的备用域名和重试策略，提高服务可用性。\"",
+      "previousAfter": "description: \"了解如何在 RTMP 网关中保障 REST 服务高可用，包括适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/rest-availability.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/call-api.mdx",
       "line": 3,
       "before": "description: \"了解如何在实时消息 RTM 中调用 RTMP 网关 RESTful API，包括适用场景、配置步骤、实现要点和注意事项。\"",
-      "after": "description: \"了解如何在 RTMP 网关中调用 RTMP 网关 RESTful API，包括适用场景、配置步骤、实现要点和注意事项。\""
+      "after": "description: \"了解 RTMP 网关 RESTful API 的请求配置与响应处理方式。\"",
+      "previousAfter": "description: \"了解如何在 RTMP 网关中调用 RTMP 网关 RESTful API，包括适用场景、配置步骤、实现要点和注意事项。\"",
+      "changeEvidence": {
+        "reason": "User requested a full Chinese RTMP documentation wording review on 2026-12-09. Replace generic or misplaced wording with page-specific prose while retaining the historical product-label repair in previousAfter.",
+        "source": "content/docs/zh-CN/realtime-media/rtmp-gateway/build/call-api.mdx",
+        "date": "2026-12-09"
+      }
     },
     {
       "path": "content/docs/zh-CN/realtime-media/rtmp-gateway/index.mdx",
