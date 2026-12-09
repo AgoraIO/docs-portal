@@ -989,6 +989,8 @@ function SolutionCardGrid({
   columns?: 2;
   size?: SolutionCardSize;
 }) {
+  // Half the available width caps automatic grids at two columns while
+  // auto-fit still lets a single card fill the row and narrow grids stack.
   return (
     <section
       className={cn(
@@ -1002,8 +1004,8 @@ function SolutionCardGrid({
                 columns === 2
                   ? 'grid-cols-1 sm:grid-cols-2'
                   : size === 'small'
-                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-0.75rem)/2))),1fr))]'
+                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-0.75rem)/2))),1fr))]',
               ),
       )}
     >
@@ -2888,13 +2890,14 @@ function GlobalSolutionCardGrid({
   children: ReactNode;
   size?: 'large' | 'small';
 }) {
+  // Match the automatic two-column limit with the Global grid's own gap.
   return (
     <section
       className={cn(
         'not-prose my-8 grid gap-4',
         size === 'small'
-          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-1rem)/2))),1fr))]'
+          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-1rem)/2))),1fr))]',
       )}
     >
       {children}
