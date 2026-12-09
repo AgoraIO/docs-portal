@@ -99,3 +99,19 @@ function truncateSearchSnippet(value: string | undefined) {
 
   return `${value.slice(0, 360).trim()}...`;
 }
+
+// Keep provider order within each group and preserve the original rank for analytics.
+export function groupEnglishSearchResults(results: RenderedSearchEntry[]) {
+  type Group = {
+    kind: 'sdk-api' | 'documentation';
+    entries: { page: RenderedSearchEntry; rank: number }[];
+  };
+  const groups = new Map<Group['kind'], Group>();
+  results.forEach((page, index) => {
+    const kind = page.objectType === 'sdk-api' ? 'sdk-api' : 'documentation';
+    const group: Group = groups.get(kind) ?? { kind, entries: [] };
+    group.entries.push({ page, rank: index + 1 });
+    groups.set(kind, group);
+  });
+  return Array.from(groups.values());
+}

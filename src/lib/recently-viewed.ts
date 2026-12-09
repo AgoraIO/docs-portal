@@ -41,6 +41,12 @@ export function getRecentPages(): RecentPage[] {
   }
 }
 
+export function getRecentEnglishSearchPages(currentPath: string) {
+  return getRecentPages()
+    .filter((page) => page.url.startsWith('/en/') && page.url !== currentPath)
+    .slice(0, 6);
+}
+
 export function recordRecentPage(entry: RecentPage): void {
   if (typeof window === 'undefined' || !entry.url || !entry.title) {
     return;

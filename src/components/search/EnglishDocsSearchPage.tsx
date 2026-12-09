@@ -1,7 +1,7 @@
 'use client';
 
 import { RotateCwIcon, SearchIcon, XIcon } from 'lucide-react';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { DocVersionBadge } from '@/components/docs-shell/DocVersionBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -11,7 +11,18 @@ import {
   isKnownPlatform,
   normalizePlatformKey,
 } from '@/lib/platforms/registry';
-import type { RenderedSearchEntry } from '@/lib/search/english-search-entry';
+import {
+  getRecentEnglishSearchPages,
+  type RecentPage,
+} from '@/lib/recently-viewed';
+import {
+  groupEnglishSearchResults,
+  type RenderedSearchEntry,
+} from '@/lib/search/english-search-entry';
+import {
+  EnglishSearchFilters,
+  type EnglishSearchFiltersProps,
+} from './EnglishSearchFilters';
 import { HighlightedText } from './HighlightedText';
 
 type Props = {
@@ -21,6 +32,7 @@ type Props = {
   status: 'idle' | 'loading' | 'error' | 'ready';
   apiUnavailable: boolean;
   onRetry: () => void;
+  filters: EnglishSearchFiltersProps;
 };
 
 const SKELETON_ROWS = [0, 1, 2, 3];
@@ -32,7 +44,12 @@ export function EnglishDocsSearchPage({
   status,
   onRetry,
   apiUnavailable,
+  filters,
 }: Props) {
+  const [recent, setRecent] = useState<RecentPage[]>([]);
+  useEffect(() => {
+    if (!query) setRecent(getRecentEnglishSearchPages('/en/search'));
+  }, [query]);
   const headingId = useId();
   const inputId = useId();
   const statusId = useId();
@@ -134,6 +151,9 @@ export function EnglishDocsSearchPage({
             Search
           </Button>
         </form>
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <EnglishSearchFilters {...filters} />
+        </div>
       </search>
 
       <section
@@ -155,6 +175,18 @@ export function EnglishDocsSearchPage({
           {statusMessage}
         </p>
 
+        {showPrompt && recent.length > 0 ? (
+          <>
+            <h2 className="text-sm font-medium text-muted-foreground">
+              Recent
+            </h2>
+            <ul className="mt-2 divide-y divide-border border-y border-border">
+              {recent.map((page) => (
+                <ResultRow key={page.url} result={page} />
+              ))}
+            </ul>
+          </>
+        ) : null}
         {apiUnavailable ? (
           <p role="status" className="mt-2 text-sm text-muted-foreground">
             SDK API search is temporarily unavailable.
@@ -210,36 +242,39 @@ export function EnglishDocsSearchPage({
           </div>
         ) : null}
 
-        {hasResults && (status === 'ready' || isLoading) ? (
-          <ol
-            className={cn(
-              'mt-2 divide-y divide-border border-y border-border transition-opacity',
-              isLoading && 'opacity-60',
-            )}
-          >
-            {results.map((result) => (
-              <ResultRow key={result.id ?? result.url} result={result} />
-            ))}
-          </ol>
-        ) : null}
+        {hasResults && (status === 'ready' || isLoading)
+          ? groupEnglishSearchResults(results).map(({ kind, entries }) => (
+              <section key={kind} className="mt-4">
+                <h2 className="text-sm font-medium text-muted-foreground">
+                  {kind === 'sdk-api' ? 'API Reference' : 'Documentation'}
+                </h2>
+                <ol className="mt-2 divide-y divide-border border-y border-border">
+                  {entries.map(({ page }) => (
+                    <ResultRow key={page.id ?? page.url} result={page} />
+                  ))}
+                </ol>
+              </section>
+            ))
+          : null}
       </section>
     </main>
   );
 }
 
-function ResultRow({ result }: { result: RenderedSearchEntry }) {
+function ResultRow({
+  result,
+}: {
+  result: RecentPage & Partial<RenderedSearchEntry>;
+}) {
   const variants = Object.entries(result.platformUrls ?? {});
-  const [chosenPlatform, setSelectedPlatform] = useState<string>();
-  const selected =
-    variants.find(([key]) => key === chosenPlatform) ??
-    variants.find(([, url]) => url === result.url) ??
-    variants[0];
-  const href = selected?.[1] ?? result.url;
+  const [selectedUrl, setSelectedUrl] = useState<string>();
+  const href =
+    variants.find(([, url]) => url === selectedUrl)?.[1] ?? result.url;
   const selectId = useId();
 
   const path = result.path?.length ? result.path : (result.breadcrumbs ?? []);
   const summary = result.snippet ?? result.description;
-  const docVersion = resolveDocVersion(href)?.version;
+  const docVersion = resolveDocVersion(result.url)?.version;
   const kindLabel = getKindLabel(result.objectType);
   const platformText =
     variants.length > 1
@@ -260,14 +295,14 @@ function ResultRow({ result }: { result: RenderedSearchEntry }) {
         {platformText ? <span>{platformText}</span> : null}
         {docVersion ? <DocVersionBadge version={docVersion} /> : null}
       </div>
-      <h2 className="mt-1 text-base leading-snug font-medium">
+      <h3 className="mt-1 text-base leading-snug font-medium">
         <a
           className="rounded-sm text-foreground underline-offset-4 outline-none hover:text-[color:var(--docs-info)] hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
           href={href}
         >
           <HighlightedText value={result.title} />
         </a>
-      </h2>
+      </h3>
       {summary ? (
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
           <HighlightedText value={summary} />
@@ -281,11 +316,14 @@ function ResultRow({ result }: { result: RenderedSearchEntry }) {
           <select
             className="h-11 max-w-full rounded-md sm:h-8 border border-input bg-transparent px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             id={selectId}
-            onChange={(event) => setSelectedPlatform(event.target.value)}
-            value={selected?.[0] ?? ''}
+            onChange={(event) => setSelectedUrl(event.target.value)}
+            value={href}
           >
-            {variants.map(([key]) => (
-              <option key={key} value={key}>
+            {variants.every(([, url]) => url !== result.url) ? (
+              <option value={result.url}>Default</option>
+            ) : null}
+            {variants.map(([key, url]) => (
+              <option key={key} value={url}>
                 {platformLabel(key)}
               </option>
             ))}

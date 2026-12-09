@@ -51,3 +51,36 @@ it('loads the preview index on demand and retries a failed download', async () =
   expect(loadIndex).toHaveBeenCalledWith('en');
   expect(result.current.results[0].url).toBe('/en/rtc/token');
 });
+
+it('reuses the preview index and reruns the same query when scope or platform changes', async () => {
+  searchConfig.mockReturnValue(null);
+  loadIndex.mockClear().mockResolvedValue([
+    { title: 'Token', url: '/en/rtc/web', product: 'rtc', platform: ['web'] },
+    { title: 'Token', url: '/en/rtc/ios', product: 'rtc', platform: ['ios'] },
+    { title: 'Token', url: '/en/chat/web', product: 'im', platform: ['web'] },
+  ]);
+  const rtc = { field: 'product', value: 'rtc' } as const;
+  const initialProps: { product?: typeof rtc; platform?: string } = {
+    product: rtc,
+    platform: 'ios',
+  };
+  const { result, rerender } = renderHook(
+    ({ product, platform }: typeof initialProps) =>
+      useEnglishSearchResults('token', product, platform),
+    { initialProps },
+  );
+  await waitFor(() =>
+    expect(result.current.results.map((hit) => hit.url)).toEqual([
+      '/en/rtc/ios',
+    ]),
+  );
+  rerender({ product: rtc, platform: 'web' });
+  await waitFor(() =>
+    expect(result.current.results.map((hit) => hit.url)).toEqual([
+      '/en/rtc/web',
+    ]),
+  );
+  rerender({});
+  await waitFor(() => expect(result.current.results).toHaveLength(3));
+  expect(loadIndex).toHaveBeenCalledTimes(1);
+});

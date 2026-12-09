@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { DocsShell } from '@/components/docs-shell/DocsShell';
 import { EnglishDocsSearchPage } from '@/components/search/EnglishDocsSearchPage';
+import { parseEnglishSearchPlatform } from '@/components/search/EnglishSearchFilters';
 import { isPublishedDocLocale } from '@/lib/docs-routing';
 import { readStaticDocsSearchIndex } from '@/lib/docs-search-index';
 import { loadSearchPageShell } from '@/lib/search/search-page-shell';
@@ -8,6 +9,8 @@ import { useEnglishSearchResults } from '@/lib/search/use-english-search-results
 
 export const Route = createFileRoute('/en/search')({
   validateSearch: (search) => ({
+    product: typeof search.product === 'string' ? search.product : undefined,
+    platform: parseEnglishSearchPlatform(search.platform),
     q: typeof search.q === 'string' ? search.q.trim() : undefined,
   }),
   loader: () => {
@@ -25,10 +28,26 @@ export const Route = createFileRoute('/en/search')({
 
 function EnglishSearchRoute() {
   const shell = Route.useLoaderData();
-  const { q: query = '' } = Route.useSearch();
+  const search = Route.useSearch();
+  const { q: query = '', product, platform } = search;
+  const selectedScope = shell.productScopes.find((item) => item.id === product);
   const navigate = Route.useNavigate();
-  const { status, results, retry, apiUnavailable } =
-    useEnglishSearchResults(query);
+  const { status, results, retry, apiUnavailable } = useEnglishSearchResults(
+    query,
+    selectedScope?.scope,
+    platform,
+  );
+  function updateSearch(patch: Partial<typeof search>) {
+    void navigate({
+      search: {
+        q: query || undefined,
+        product: selectedScope?.id,
+        platform,
+        ...patch,
+      },
+    });
+  }
+
   return (
     <DocsShell
       {...shell}
@@ -42,14 +61,23 @@ function EnglishSearchRoute() {
       toc={[]}
     >
       <EnglishDocsSearchPage
+        filters={{
+          productScopes: shell.productScopes,
+          scopeId: selectedScope?.id ?? null,
+          platform: platform ?? null,
+          onScopeChange: (id) => updateSearch({ product: id ?? undefined }),
+          onPlatformChange: (value) =>
+            updateSearch({ platform: parseEnglishSearchPlatform(value) }),
+        }}
         query={query}
         results={results}
         status={status}
         apiUnavailable={apiUnavailable}
         onRetry={retry}
         onSubmit={(q) => {
-          if (q === query) return;
-          void navigate({ search: { q: q || undefined } });
+          if (q !== query || product !== selectedScope?.id) {
+            updateSearch({ q: q || undefined });
+          }
         }}
       />
     </DocsShell>

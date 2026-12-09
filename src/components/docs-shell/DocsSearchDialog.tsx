@@ -6,11 +6,8 @@ import { SearchIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SearchDetailPanel } from '@/components/docs-shell/SearchDetailPanel';
-import {
-  type FilterGroup,
-  SearchFilterDropdown,
-} from '@/components/docs-shell/SearchFilterDropdown';
 import { SearchKeyboardHints } from '@/components/docs-shell/SearchKeyboardHints';
+import { EnglishSearchFilters } from '@/components/search/EnglishSearchFilters';
 import { HighlightedText } from '@/components/search/HighlightedText';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,14 +42,17 @@ import {
   type PlatformKey,
   platformRegistry,
 } from '@/lib/platforms/registry';
-import { getRecentPages, type RecentPage } from '@/lib/recently-viewed';
-import { createAlgoliaDocsClient } from '@/lib/search/algolia-client';
-import { getAlgoliaSearchConfig } from '@/lib/search/algolia-config';
 import {
+  getRecentEnglishSearchPages,
+  type RecentPage,
+} from '@/lib/recently-viewed';
+import { getAlgoliaSearchConfig } from '@/lib/search/algolia-config';
+import { createEnglishSearchClient } from '@/lib/search/english-search-client';
+import {
+  groupEnglishSearchResults,
   type RenderedSearchEntry,
   searchResultToEntry,
 } from '@/lib/search/english-search-entry';
-import { createOramaDocsClient } from '@/lib/search/orama-client';
 import { classifySearchIntent } from '@/lib/search/search-intent';
 import { DocsSearchDialog as ChineseDocsSearchDialog } from './DocsSearchDialog.zh-cn';
 import { DocVersionBadge } from './DocVersionBadge';
@@ -65,9 +65,6 @@ const SEARCH_DEBOUNCE_MS = 200;
 // Capped so a long list never feels slow to appear.
 const STAGGER_MAX = 6;
 const STAGGER_STEP_MS = 30;
-
-// How many recently-viewed pages the empty state shows.
-const RECENT_VISIBLE = 6;
 
 type PagesState =
   | {
@@ -127,7 +124,7 @@ function GlobalDocsSearchDialog({
     pagesState?.locale === searchLocale && pagesState.status === 'error';
   const localSearchStatus =
     pagesState?.locale === searchLocale ? pagesState.status : 'loading';
-  const algoliaConfig = getAlgoliaSearchConfig();
+  const algoliaConfig = useMemo(() => getAlgoliaSearchConfig(), []);
   const algoliaAppId = algoliaConfig?.appId;
   const algoliaApiReferenceIndexName = algoliaConfig?.apiReferenceIndexName;
   const algoliaIndexName = algoliaConfig?.indexName;
@@ -255,23 +252,13 @@ function GlobalDocsSearchDialog({
     [algoliaEnabled, isLatestSearch, platformFilter, scopeId, searchLocale],
   );
   const searchClient = useMemo(() => {
-    const base =
-      algoliaAppId && algoliaIndexName && algoliaSearchApiKey
-        ? createAlgoliaDocsClient({
-            apiReferenceIndexName: algoliaApiReferenceIndexName,
-            appId: algoliaAppId,
-            indexName: algoliaIndexName,
-            locale: searchLocale,
-            platform: platformFilter ?? undefined,
-            rankingV2: algoliaRankingV2,
-            scope: searchScope,
-            searchApiKey: algoliaSearchApiKey,
-          })
-        : createOramaDocsClient({
-            pages,
-            platform: platformFilter ?? undefined,
-            scope: searchScope,
-          });
+    const base = createEnglishSearchClient({
+      config: algoliaConfig,
+      locale: searchLocale,
+      platform: platformFilter ?? undefined,
+      scope: searchScope,
+      loadPages: () => pages,
+    });
     return {
       ...base,
       async search(query: string) {
@@ -349,11 +336,7 @@ function GlobalDocsSearchDialog({
       },
     };
   }, [
-    algoliaAppId,
-    algoliaApiReferenceIndexName,
-    algoliaIndexName,
-    algoliaRankingV2,
-    algoliaSearchApiKey,
+    algoliaConfig,
     algoliaEnabled,
     captureLatestCompletedSearch,
     isLatestSearch,
@@ -453,49 +436,6 @@ function GlobalDocsSearchDialog({
     }
   }, [search]);
   const isBusy = isLoading || debouncePending || pendingRequests > 0;
-  const platformOptions = useMemo(
-    () =>
-      (Object.keys(platformRegistry) as PlatformKey[]).filter((platform) =>
-        [
-          'web',
-          'android',
-          'ios',
-          'javascript',
-          'flutter',
-          'react-native',
-          'windows',
-          'macos',
-          'electron',
-          'unity',
-        ].includes(platform),
-      ),
-    [],
-  );
-
-  const productFilterGroups = useMemo<FilterGroup[]>(
-    () =>
-      groupProductScopes(productScopes).map((group) => ({
-        label: group.label,
-        options: group.scopes.map((scope) => ({
-          description: scope.description,
-          label: scope.label,
-          value: scope.id,
-        })),
-      })),
-    [productScopes],
-  );
-  const platformFilterGroups = useMemo<FilterGroup[]>(
-    () => [
-      {
-        options: platformOptions.map((platform) => ({
-          label: getPlatformLabel(platform, searchLocale),
-          value: platform,
-        })),
-      },
-    ],
-    [platformOptions, searchLocale],
-  );
-
   const invalidateCurrentSearch = useCallback(() => {
     latestSearchRequestRef.current += 1;
     pendingLocalCompletionRef.current = null;
@@ -670,11 +610,7 @@ function GlobalDocsSearchDialog({
         // the user is currently on (offering it back to them makes no sense).
         const currentPath =
           typeof window === 'undefined' ? '' : window.location.pathname;
-        setRecentPages(
-          getRecentPages()
-            .filter((page) => page.url !== currentPath)
-            .slice(0, RECENT_VISIBLE),
-        );
+        setRecentPages(getRecentEnglishSearchPages(currentPath));
       }
 
       if (algoliaConfig || !nextOpen || pages.length > 0) {
@@ -745,34 +681,8 @@ function GlobalDocsSearchDialog({
     !hasQuery || isSearchUnavailable
       ? []
       : normalizedSearchResults.map(searchResultToEntry);
-  const rankedApiReferenceEntries = resultEntries
-    .map((page, index) => ({ page, rank: index + 1 }))
-    .filter(({ page }) => page.objectType === 'sdk-api');
-  const rankedDocumentationEntries = resultEntries
-    .map((page, index) => ({ page, rank: index + 1 }))
-    .filter(({ page }) => page.objectType !== 'sdk-api');
-  const showApiFirst = resultEntries[0]?.objectType === 'sdk-api';
-  const searchSections = showApiFirst
-    ? [
-        {
-          entries: rankedApiReferenceEntries,
-          heading: t('docs.searchApiReference'),
-        },
-        {
-          entries: rankedDocumentationEntries,
-          heading: t('docs.searchDocumentation'),
-        },
-      ]
-    : [
-        {
-          entries: rankedDocumentationEntries,
-          heading: t('docs.searchDocumentation'),
-        },
-        {
-          entries: rankedApiReferenceEntries,
-          heading: t('docs.searchApiReference'),
-        },
-      ];
+  const searchSections = groupEnglishSearchResults(resultEntries);
+  const showApiFirst = searchSections[0]?.kind === 'sdk-api';
   const showRecent = !hasQuery && recentPages.length > 0;
   // Nothing typed and no history yet → a plain prompt instead of fake results.
   const showPrompt = !hasQuery && recentPages.length === 0;
@@ -899,23 +809,12 @@ function GlobalDocsSearchDialog({
         />
         {algoliaConfig ? (
           <div className="flex flex-wrap items-center gap-1 border-b px-3 py-2">
-            {productScopes.length > 0 ? (
-              <SearchFilterDropdown
-                allLabel={t('docs.searchAllProducts')}
-                emptyLabel={t('docs.searchFilterNoResults')}
-                groups={productFilterGroups}
-                onChange={handleScopeChange}
-                searchPlaceholder={t('docs.searchFilterProducts')}
-                value={scopeId}
-              />
-            ) : null}
-            <SearchFilterDropdown
-              allLabel={t('docs.searchAllPlatforms')}
-              emptyLabel={t('docs.searchFilterNoResults')}
-              groups={platformFilterGroups}
-              onChange={handlePlatformFilterChange}
-              searchPlaceholder={t('docs.searchFilterPlatforms')}
-              value={platformFilter}
+            <EnglishSearchFilters
+              productScopes={productScopes}
+              scopeId={scopeId}
+              platform={platformFilter}
+              onScopeChange={handleScopeChange}
+              onPlatformChange={handlePlatformFilterChange}
             />
           </div>
         ) : null}
@@ -998,9 +897,16 @@ function GlobalDocsSearchDialog({
             </CommandGroup>
           ) : null}
           {hasQuery
-            ? searchSections.map(({ entries, heading }) =>
+            ? searchSections.map(({ entries, kind }) =>
                 entries.length > 0 ? (
-                  <CommandGroup heading={heading} key={heading}>
+                  <CommandGroup
+                    heading={t(
+                      kind === 'sdk-api'
+                        ? 'docs.searchApiReference'
+                        : 'docs.searchDocumentation',
+                    )}
+                    key={kind}
+                  >
                     {entries.map(({ page, rank }) => {
                       const stagger = staggerProps(rank - 1);
                       const resultKey = page.id ?? page.url;
@@ -1140,28 +1046,6 @@ function createSearchAnalyticsId() {
   }
 
   return `search-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-// Group scopes by their section header (preserving nav order) for <optgroup>
-// rendering. Tab-level scopes (no group) come through as an unlabelled group.
-function groupProductScopes(scopes: ProductScope[]) {
-  const groups: { label?: string; scopes: ProductScope[] }[] = [];
-  const byLabel = new Map<string, { label?: string; scopes: ProductScope[] }>();
-
-  for (const scope of scopes) {
-    const key = scope.group ?? '';
-    let group = byLabel.get(key);
-
-    if (!group) {
-      group = { label: scope.group, scopes: [] };
-      byLabel.set(key, group);
-      groups.push(group);
-    }
-
-    group.scopes.push(scope);
-  }
-
-  return groups;
 }
 
 export function DocsSearchDialog(
