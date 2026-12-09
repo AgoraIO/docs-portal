@@ -18,9 +18,14 @@ it('builds English navigation without parsing unpublished Chinese metadata', asy
       path.join(docs, 'zh-CN/meta.json'),
       '{"title":"one","title":"two"}',
     );
+    await writeFile(
+      path.join(docs, 'en/guide/meta.json'),
+      JSON.stringify({ pages: ['hello', '!withdrawn'] }),
+    );
     using _cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
-    const { navigationByLocale: navigation } =
+    const { navigationByLocale: navigation, excludedRoots } =
       await getAlgoliaSearchPublication(['en']);
+    expect([...excludedRoots]).toEqual(['/en/guide/withdrawn']);
     expect([...navigation.keys()]).toEqual(['en']);
     expect(navigation.get('en')?.has('/en/guide/hello')).toBe(true);
   } finally {

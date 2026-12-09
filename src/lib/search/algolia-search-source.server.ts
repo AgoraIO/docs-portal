@@ -18,6 +18,7 @@ import {
 import { docsRoute } from '../shared';
 import { getDefaultDocsLocale } from '../site-region';
 import { buildDocsSearchNavigation } from './docs-search-navigation';
+import { readEnglishPublication } from './english-publication.server';
 
 type StaticDocsPageData = {
   _openapi?: Record<string, unknown>;
@@ -31,7 +32,7 @@ type StaticDocsPageData = {
 export async function getAlgoliaSearchPublication(
   locales: readonly AppLocale[],
 ) {
-  const source = await createAlgoliaSearchSource(locales);
+  const { source, excludedRoots } = await createAlgoliaSearchSource(locales);
 
   const publishedUrls = new Set<string>();
   const englishScopes: { label: string; id: string; root: string }[] = [];
@@ -65,7 +66,45 @@ export async function getAlgoliaSearchPublication(
       ] as const;
     }),
   );
-  return { navigationByLocale, publishedUrls, englishScopes };
+  return { navigationByLocale, publishedUrls, englishScopes, excludedRoots };
+}
+
+export async function getEnglishSearchPublication() {
+  return readEnglishPublication(
+    (await getAlgoliaSearchPublication(['en'])).excludedRoots,
+  );
+}
+
+// Count expected destinations from the site build, independently of the search export.
+export async function getEnglishSearchSourceCoverage(
+  indexedUrls: ReadonlySet<string>,
+  publication?: ReadonlyMap<string, string>,
+) {
+  const { pages, excludedPages } = publication
+    ? { pages: publication, excludedPages: [] }
+    : await getEnglishSearchPublication();
+  const missing = [...pages]
+    .filter(([url]) => !indexedUrls.has(url))
+    .map(([url, title]) => ({ url, title }))
+    .sort((a, b) => a.url.localeCompare(b.url));
+  return {
+    canonicalPages: pages.size + excludedPages.length,
+    excludedPages,
+    sourcePages: pages.size,
+    exportedPages: indexedUrls.size,
+    matchedPages: pages.size - missing.length,
+    missing,
+    extra: [...indexedUrls].filter((url) => !pages.has(url)).sort(),
+  };
+}
+
+export function requireEnglishSearchCoverage(
+  coverage: Awaited<ReturnType<typeof getEnglishSearchSourceCoverage>>,
+) {
+  if (!coverage.sourcePages || coverage.missing.length || coverage.extra.length)
+    throw new Error(
+      `English search publication mismatch. Expected ${coverage.sourcePages} pages, missing ${coverage.missing.length}, unexpected ${coverage.extra.length}.`,
+    );
 }
 
 async function createAlgoliaSearchSource(locales: readonly AppLocale[]) {
@@ -73,7 +112,7 @@ async function createAlgoliaSearchSource(locales: readonly AppLocale[]) {
   const docsSource = await createStaticDocsSource(locales);
   const openApiSource = await createLocalizedOpenApiSource(locales);
 
-  return loader({
+  const source = loader({
     source: multiple({ docs: docsSource, openapi: openApiSource }),
     baseUrl: docsRoute,
     i18n: {
@@ -92,6 +131,25 @@ async function createAlgoliaSearchSource(locales: readonly AppLocale[]) {
     },
     plugins: [getOpenApiLoaderPlugin()],
   });
+  const excludedRoots = new Set<string>();
+  for (const file of docsSource.files) {
+    if (file.type !== 'meta') continue;
+    const sourcePath = file.path
+      .split(path.sep)
+      .filter((part) => !/^\(.+\)$/.test(part))
+      .join('/');
+    if (!sourcePath.startsWith('en/')) continue;
+    const directory = path.posix.dirname(sourcePath);
+    for (const entry of file.data.pages ?? []) {
+      if (entry.startsWith('!')) {
+        const url = path.posix
+          .join('/', directory, entry.slice(1))
+          .replace(/\/index$/, '');
+        excludedRoots.add(url);
+      }
+    }
+  }
+  return { source, excludedRoots };
 }
 
 async function createStaticDocsSource(locales: readonly AppLocale[]) {

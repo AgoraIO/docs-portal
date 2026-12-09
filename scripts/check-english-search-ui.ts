@@ -5,6 +5,11 @@ import {
   ENGLISH_DESTINATION_CASES,
 } from '../src/lib/search/english-destination-cases';
 import { GLOBAL_GOLDEN_SEARCH_CASES } from '../src/lib/search/golden-search-queries';
+import {
+  englishOpenApiDefinitions,
+  loadEnglishOpenApiCatalog,
+  loadEnglishOpenApiContractCases,
+} from './search/english-openapi-contract';
 import { includePublishedDestinations } from './search/published-golden-destinations';
 
 // Exercise the deployed dialog, its filters, result ordering and outbound link.
@@ -59,6 +64,50 @@ async function assertInViewport(page: Page, target: Locator) {
   }
 }
 
+// The client replay covers the entire catalog. Exercise each input form and
+// the published product filters in the deployed dialog as well.
+async function openApiBrowserCases(): Promise<DestinationCase[]> {
+  const [definitions, cases] = await Promise.all([
+    loadEnglishOpenApiCatalog().then(englishOpenApiDefinitions),
+    loadEnglishOpenApiContractCases(),
+  ]);
+  const byUrl = new Map(definitions.map((item) => [item.url, item]));
+  const first = definitions.find((definition) =>
+    [
+      definition.title,
+      definition.operationId,
+      `${definition.method} ${definition.path}`,
+    ].every((query) =>
+      cases.some(
+        (row) =>
+          row.query === query && !row.facets && row.expectedUrls.length === 1,
+      ),
+    ),
+  );
+  const probes = new Set(
+    first
+      ? [first.title, first.operationId, `${first.method} ${first.path}`]
+      : [],
+  );
+  return cases
+    .filter(
+      (row) =>
+        row.expectedUrls.length === 1 && (row.facets || probes.has(row.query)),
+    )
+    .map((row) => {
+      const url = row.expectedUrls[0];
+      return {
+        query: row.query,
+        product: row.facets?.product[0],
+        expectedKind: 'rest-api',
+        expectedUrl: new URL(url).pathname,
+        expectedTitle: byUrl.get(url)?.title,
+        firstResult: true,
+        previewBlocking: false,
+      };
+    });
+}
+
 try {
   const cases: DestinationCase[] = [
     ...(await includePublishedDestinations(
@@ -68,6 +117,7 @@ try {
       ),
     )),
     ...ENGLISH_DESTINATION_CASES,
+    ...(await openApiBrowserCases()),
   ];
   const selected = cases.filter(
     (test) => gate === 'all' || test.previewBlocking !== false,

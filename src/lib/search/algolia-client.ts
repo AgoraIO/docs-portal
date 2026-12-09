@@ -15,6 +15,11 @@ import {
   normalizeOverviewName,
   rankEnglishDocs,
 } from './english-docs-ranking';
+import {
+  type EnglishOpenApiLookup,
+  loadEnglishOpenApiLookup,
+  promoteOpenApiDefinitions,
+} from './english-openapi-lookup';
 import { SDK_PRODUCTS_BY_DOCS_PRODUCT } from './english-sdk-scope';
 import { isKnownProductIdentity } from './search-domain-terms';
 import { classifySearchIntent } from './search-intent';
@@ -105,6 +110,8 @@ export function createAlgoliaDocsClient({
         updateLastStatus({ api: 'not-requested', docs: 'success' });
         return [];
       }
+      // Load the published OpenAPI identities while the hosted request runs.
+      const openApi = locale === 'en' ? loadEnglishOpenApiLookup() : undefined;
 
       if (rankingV2) {
         const searchResult = await searchWithRankingV2({
@@ -112,6 +119,7 @@ export function createAlgoliaDocsClient({
           client,
           indexName,
           locale,
+          openApi,
           platform,
           query,
           scope,
@@ -130,6 +138,12 @@ export function createAlgoliaDocsClient({
               // One result per page: a page's best-matching section, never the
               // same page repeated for each matching heading.
               distinct: 1,
+              ...(locale === 'en'
+                ? {
+                    removeStopWords: false,
+                    disableTypoToleranceOnAttributes: [],
+                  }
+                : {}),
               minWordSizefor1Typo: 5,
               typoTolerance: 'min' as const,
               filters: buildFilters({ locale, platform, scope }),
@@ -290,8 +304,13 @@ export function createAlgoliaDocsClient({
 
         // API references are grouped before docs, while each index keeps the
         // ranking Algolia returned. No client-side sorting can disturb relevance
-        // within either result family.
-        return entries;
+        // within either result family. Only an exact published OpenAPI
+        // definition opens before both families.
+        return promoteOpenApiDefinitions(
+          entries,
+          (await openApi)?.(query, { platform, scope }) ?? [],
+          query,
+        );
       } catch (error) {
         updateLastStatus({
           api:
@@ -320,6 +339,7 @@ type RankingV2SearchInput = {
   client: ReturnType<typeof liteClient>;
   indexName: string;
   locale: string;
+  openApi?: Promise<EnglishOpenApiLookup | undefined>;
   platform?: string;
   query: string;
   scope?: DocsSearchScope;
@@ -331,6 +351,7 @@ async function searchWithRankingV2({
   client,
   indexName,
   locale,
+  openApi,
   platform,
   query,
   scope,
@@ -701,9 +722,14 @@ async function searchWithRankingV2({
     );
   const docsSection = rankedDocs.slice(0, 10);
   const apiSection = apiCandidates.slice(0, 10);
-  const ordered = apiFirst
-    ? [...apiSection, ...docsSection]
-    : [...docsSection, ...apiSection];
+  // A published OpenAPI definition with the exact identity opens first.
+  const ordered = promoteOpenApiDefinitions(
+    apiFirst
+      ? [...apiSection, ...docsSection]
+      : [...docsSection, ...apiSection],
+    (await openApi)?.(query, { platform, scope }) ?? [],
+    query,
+  );
   setStatus({
     ...(verifiedUrls.size
       ? {
@@ -789,6 +815,9 @@ function buildDocsSearchRequest({
     indexName,
     query,
     distinct: 1,
+    ...(locale === 'en'
+      ? { removeStopWords: false, disableTypoToleranceOnAttributes: [] }
+      : {}),
     ignorePlurals: ['en'],
     queryLanguages: ['en'],
     minWordSizefor1Typo: 5,
@@ -1016,6 +1045,7 @@ function buildFilters({
 }) {
   return [
     `locale:${locale}`,
+    locale === 'en' ? 'NOT _tags:mcp_shared_passage' : undefined,
     platform ? `platform:${platform}` : undefined,
     scope ? `${scope.field}:"${scope.value}"` : undefined,
   ]

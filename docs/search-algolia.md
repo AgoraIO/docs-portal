@@ -10,6 +10,32 @@ The portal queries both indexes and displays SDK symbols in a separate API
 Reference result group. The docs index is also intended to power the public
 Agora MCP server configured in Algolia Public MCP.
 
+## English search contract
+
+A search result identifies a published destination within the selected product, platform and version. The publishing source supplies the identity and canonical URL. Reports of failed searches belong in regression fixtures.
+
+- **Coverage.** Build the global static site from the release revision. Start with English pages that specify their own canonical URL. Honor explicit navigation exclusions (including subtrees), the published FAQ list, and mapped preview editions. Exclude edition selectors that redirect visitors to their saved edition. A published guide can have a search record even if the sidebar has no entry for it. Only the navigation source supplies breadcrumb labels.
+- **Exact lookup.** A complete current OpenAPI title, operation ID or HTTP method and path identifies its definition. Titles use normalized case and spacing. Operation IDs and paths preserve case. Older reference pages remain searchable in the ordinary results. A mention in another page cannot take precedence over that definition. Keep every applicable definition for a shared identity. Product selection narrows the applicable set. A path without a method can identify several operations.
+- **Task search.** Rank passages that answer the question. A passage retains its published page, section and applicable scope. Replay the original question in the daily relevance monitor. Measure retrieval of the answer separately from its rank and from unrelated queries that should yield no result.
+- **Destination.** Use the current published title. A member with a published anchor opens at that member in the selected SDK language and version. A page match alone cannot establish a member match.
+- **Verification.** Exercise the public website and the hosted MCP separately. Derive exact-query regressions from the catalog on every release, including new definitions and collisions. Keep both paired gains and losses for natural-language queries. A transport failure has its own status.
+
+Before promotion, replay every distinct guide and FAQ title in the release export against production and the candidate. Compare the first result for each original query. Accept a matching published title and its platform sections. Save gains and losses individually in the release artifact. Each previously correct title must retain a valid first destination. Before writing to Algolia, compare eligible destinations with exported page summaries. A missing or unexpected destination stops publication. The artifact lists policy exclusions separately with their reasons. The daily audit rebuilds the catalog for the monitored release and repeats the coverage check.
+
+The daily public MCP contract replay checks one of 30 rotating groups of guide and FAQ titles. The groups cover the current catalog over 30 days when it is stable. Run the full title, REST and keyword workload against a configured English document MCP with:
+
+```shell
+node scripts/search/replay-english-mcp.mjs --documents-only --contracts-only --all-titles --out=english-mcp-contracts.json
+```
+
+The English website builds its exact lookup from the same release as its pages. A matching operation uses the current title and canonical URL even when the hosted index contains an older record. The website replay exercises this behavior. The candidate publisher also queries native Algolia directly, and the production monitor separately calls the public MCP. Neither of those checks runs the website lookup. The native index stores each published title, qualified navigation name, operation ID and HTTP method with its path as a searchable name. Each record retains the canonical page ID, URL and scope. Product aliases come from English navigation metadata. A guide inherits an alias when its title starts with the owning product's primary name. Each published OpenAPI landing page also uses its navigation name followed by “REST API”.
+
+One native Algolia rule handles complete names. It scores exact words in the published name, preserves stop words and groups hits by page ID. Other text can still match inside the selected product. The English index preserves hyphens so two operation IDs with the same words in a different order remain distinguishable. For otherwise tied results, shorter published names and REST declarations precede other records. These index settings also apply to ordinary English document searches.
+
+After publication, the daily English MCP monitor saves the original-question report before checking SDK tools. It records each original's rank, missing destinations and request errors. A miss on an answerable full question is diagnostic. Off-topic controls must continue to return zero hits. Publication checks use product and operation keywords, exact identities and previously passing title and search results. The original incident wordings stay in the monitoring fixture. A separate client replay measures the same questions with frozen keyword alternatives. Its passing baseline applies only to that client workload.
+
+To test a hosted candidate that exposes only an English documents index, set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to its endpoint and document tool. Run `node scripts/search/replay-english-mcp.mjs --documents-only --out=original.json`, then `node scripts/search/replay-english-mcp.mjs --client-queries --out=client.json`. The default production replay also checks the SDK tools.
+
 ## Environment
 
 Client-side search:
@@ -55,6 +81,8 @@ Docs and SDK API indexes:
 ```shell
 bun run search:replay -- --out=global-search-replay.json
 ```
+
+The Global search workflow saves the previous searchable attributes, facet settings, custom ranking, indexed punctuation and destination rule in `global-search-previous-ranking.json`. To roll back, rebuild the previous release into a temporary index. Apply the saved settings to that index. Restore the saved rule, or remove `english-published-destination` if the saved rule is null. Replay the previous release's checks before moving the temporary index to the live name.
 
 The sync creates a separate `<docs-index>_tmp_<uuid>` index for each run. It
 copies the live settings, rules and synonyms when the live index exists. It then
@@ -167,3 +195,54 @@ Create an Algolia Public MCP server in the Algolia Dashboard and expose the
 `docs_portal_en` index. If `mcp.agora.io` is required, point that
 domain at a thin HTTP proxy that forwards Streamable HTTP requests to the
 Algolia-managed MCP URL.
+
+### English document tool description
+
+The index description in Algolia Public MCP is visible to assistants through `tools/list`. The isolated English MCP uses this description:
+
+> Search official English Agora guides and REST API documentation. For a full question, use https://docs.agora.io/llms.txt to find the relevant product's page list. Send the original question first and add up to two published titles that cover the task. If no title fits, send the original alone. Preserve the requested vendor, product and platform. For an exact title or identifier, send its original spelling. Check the source before citing it.
+
+Verify the description through `tools/list` on the test endpoint. Replay single queries to measure what Algolia retrieves from the original wording. For clients you control, put the lookup steps in the assistant's project instructions and enable read access to the published documentation. For title variations, use a product filter when both the question and selected page identify a value exposed by the tool. Record whether the client opened the product list, sent the original and used listed titles. Score its final citations separately. See the [hosted and client comparison](agents/reports/2026-12-08-english-mcp-replay.md#december-9-comparison-on-the-existing-plan).
+
+### English MCP relevance replay
+
+The managed English MCP searches the published documentation index. The
+production search job writes an isolated index, verifies its records, checks
+the English website, and replays the release requirements before promotion.
+A pull request does not write to Algolia.
+
+To reproduce the checks, run either command from the repository root:
+
+```sh
+node scripts/search/replay-english-mcp.mjs --index="$CANDIDATE_INDEX" --out=candidate.json
+node scripts/search/replay-english-mcp.mjs --out=hosted.json
+```
+
+The first command uses the public app ID and a search-only key from
+`VITE_ALGOLIA_APP_ID` and `VITE_ALGOLIA_SEARCH_API_KEY`. Both commands send each
+original question and its facets, request 20 hits, and score the same URLs.
+Reports include raw rank, distinct destination rank, product scope, negative
+controls, and transport errors. Use `--smoke` for the incident checks.
+
+After publication and once a day, the English search monitor runs the hosted
+suite from the revision that published the index. The job retains the report
+for 30 days. The job reports unmet explicit requirements, baseline regressions and transport failures. The monitor scores full-question retrieval separately from publication requirements. The hosted tool can count these synthetic searches
+in query analytics. The direct index replay disables analytics.
+
+#### SDK references on the public MCP
+
+The full document checks generate an additional query for every published REST title, with its navigation product and API tab. This detects references indexed under a different product name than their guides. The publisher and the daily public monitor run these checks.
+
+The full hosted replay checks the general SDK crawler and the Swift reference tool separately. The crawler sample combines reported spellings with a fixed sample of each declaration kind from the English DITA and AppleDoc catalog. Its first distinct URL must be one of the published definitions, including the member anchor or text fragment. The report lists website query forms outside that catalog and the facets available on each tool. A valid reference from another publication can fall outside this bounded measurement.
+
+For iOS and macOS RTC 4.x, the monitor reads the published DocC navigators. It samples methods, classes, properties and enum cases. The request carries the declared platform, version and symbol kind. The first destination and the returned scope must match. A missing reported declaration, unavailable tool, incomplete response or failed requirement makes the hosted check fail. Native document-index and smoke runs record why they omit SDK checks.
+
+#### Replaying original questions on a test MCP
+
+Set `ENGLISH_MCP_URL` and `ENGLISH_MCP_TOOL` to the isolated English document server and its document search tool. Run the same command before and after changing a setting in Algolia. This replay grades all frozen full questions and unrelated controls. The report records each positive question as a hit or a miss. Failed unrelated controls and transport errors fail the run.
+
+```sh
+node scripts/search/replay-english-mcp.mjs --questions-only --out=english-questions.json
+```
+
+The daily hosted monitor runs this command first and uploads its report. It then runs the `--contracts-only` workload for the release fixtures and SDK checks. Both workloads include the release negative controls so each can run independently. Running the CLI without a workload flag still replays both sets.

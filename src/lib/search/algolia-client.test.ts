@@ -44,7 +44,7 @@ describe('createAlgoliaDocsClient', () => {
       });
       const results = await client.search('widget');
       expect(searchForHits.mock.calls[0][0].requests[0].filters).toBe(
-        'locale:en',
+        'locale:en AND NOT _tags:mcp_shared_passage',
       );
       expect(results.map((result) => result.url)).toEqual(
         expect.arrayContaining([
@@ -119,7 +119,8 @@ describe('createAlgoliaDocsClient', () => {
     expect(searchForHits).toHaveBeenCalledWith({
       requests: expect.arrayContaining([
         expect.objectContaining({
-          filters: 'locale:en AND platform:web AND product:"video"',
+          filters:
+            'locale:en AND NOT _tags:mcp_shared_passage AND platform:web AND product:"video"',
           indexName: 'docs_portal_en',
         }),
         expect.objectContaining({
@@ -165,7 +166,7 @@ describe('createAlgoliaDocsClient', () => {
     expect(searchForHits).toHaveBeenCalledWith({
       requests: expect.arrayContaining([
         expect.objectContaining({
-          filters: 'locale:en AND tab:"ai"',
+          filters: 'locale:en AND NOT _tags:mcp_shared_passage AND tab:"ai"',
           indexName: 'docs_portal_en',
         }),
       ]),
@@ -209,7 +210,8 @@ describe('createAlgoliaDocsClient', () => {
     expect(searchForHits).toHaveBeenCalledWith({
       requests: expect.arrayContaining([
         expect.objectContaining({
-          filters: 'locale:en AND platform:javascript AND product:"rtc"',
+          filters:
+            'locale:en AND NOT _tags:mcp_shared_passage AND platform:javascript AND product:"rtc"',
         }),
         expect.objectContaining({
           filters:
@@ -348,7 +350,8 @@ describe('createAlgoliaDocsClient', () => {
         expect.objectContaining({
           attributesToSnippet: ['content:25', 'section:20'],
           distinct: 1,
-          filters: 'locale:en AND platform:web',
+          filters:
+            'locale:en AND NOT _tags:mcp_shared_passage AND platform:web',
           indexName: 'docs_portal_en',
           optionalFilters: [
             'category:default<score=2>',
@@ -1015,7 +1018,7 @@ describe('createAlgoliaDocsClient', () => {
       expect(requests[2]).toMatchObject({
         indexName: requests[0].indexName,
         filters:
-          'locale:en AND platform:ios AND product:"rtc" AND is_overview:true',
+          'locale:en AND NOT _tags:mcp_shared_passage AND platform:ios AND product:"rtc" AND is_overview:true',
         query: 'transcribe audio',
       });
       expect(results.map(({ url }) => url)).toEqual(['/en/start']);

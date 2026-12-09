@@ -1,21 +1,35 @@
+import { writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { algoliasearch } from 'algoliasearch';
 import { getAlgoliaDocsRecords } from '../src/lib/search/algolia-records.server.ts';
+import { buildEnglishSearchSite } from '../src/lib/search/english-publication.server.ts';
+import {
+  getEnglishSearchSourceCoverage,
+  requireEnglishSearchCoverage,
+} from '../src/lib/search/algolia-search-source.server.ts';
 import { shouldSyncAlgoliaSearch } from '../src/lib/search/search-provider.ts';
 import { DOCS_REGION } from '../src/lib/site-region.ts';
 import { replayEnglishSearch } from './replay-algolia-search.ts';
 import { writeReplayReport } from './replay-algolia-search-report.ts';
 import { verifyHostedEnglishIndex } from './search/check-english-index.ts';
+import { compareEnglishGuideTitles } from './search/english-guide-title-replay.ts';
+import { writeEnglishOpenApiLookup } from './search/generate-english-openapi-lookup.ts';
 import { englishIndexObjects } from './search/english-index-objects.ts';
+import { verifyEnglishMcpIndex } from './search/english-mcp-index.mjs';
 
 const desired = {
   attributesToSnippet: [],
   attributeForDistinct: 'page_id',
+  separatorsToIndex: '-',
+  distinct: true,
+  removeStopWords: ['en'],
+  disableTypoToleranceOnAttributes: ['content'],
   attributesForFaceting: [
     'filterOnly(locale)',
     'filterOnly(error_codes)',
     'filterOnly(is_overview)',
     'filterOnly(declared_product_names)',
+    'filterOnly(published_name)',
     'filterOnly(release_versions)',
     'searchable(product)',
     'searchable(platform)',
@@ -46,6 +60,9 @@ const desired = {
     'category',
   ],
   searchableAttributes: [
+    'published_name',
+    'page_labels',
+    'unordered(page_title)',
     'unordered(title)',
     'unordered(declared_product_names)',
     'unordered(section)',
@@ -78,6 +95,40 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
   } catch (error) {
     if (error.status !== 404) throw error;
   }
+  const objectID = 'english-published-destination';
+  const backupPath = process.env.ALGOLIA_PREVIOUS_RANKING_REPORT;
+  if (current && backupPath) {
+    let rule = null;
+    try {
+      rule = await client.getRule({ indexName, objectID });
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+    const {
+      customRanking = [],
+      separatorsToIndex = '',
+      attributesForFaceting = [],
+      searchableAttributes = null,
+    } = current;
+    await writeFile(
+      backupPath,
+      JSON.stringify(
+        {
+          indexName,
+          objectID,
+          rule,
+          settings: {
+            customRanking,
+            separatorsToIndex,
+            attributesForFaceting,
+            searchableAttributes,
+          },
+        },
+        null,
+        2,
+      ),
+    );
+  }
   let moveRequested = false;
   let moveTaskId;
   try {
@@ -98,6 +149,14 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
       indexName: candidate,
       indexSettings: {
         ...desired,
+        customRanking: [
+          ...new Set([
+            'asc(published_name_length)',
+            'desc(is_rest_operation)',
+            ...(current?.customRanking ?? []),
+            'desc(shared_platform_count)',
+          ]),
+        ],
         ...(current?.mode !== undefined ? { mode: current.mode } : {}),
         ...(current?.enableReRanking !== undefined
           ? { enableReRanking: current.enableReRanking }
@@ -111,8 +170,50 @@ async function publishEnglishIndex({ client, indexName, objects, validate }) {
       waitForTasks: false,
     });
     for (const task of batches) await wait('records', task);
+    const rule = await client.saveRule({
+      indexName: candidate,
+      objectID,
+      forwardToReplicas: false,
+      rule: {
+        objectID,
+        conditions: [
+          {
+            anchoring: 'is',
+            pattern: '{facet:published_name}',
+            alternatives: false,
+          },
+        ],
+        consequence: {
+          params: {
+            // Only matches in the name count as exact. Other attributes still
+            // retrieve relevant pages when the selected scope has no owner.
+            disableExactOnAttributes: desired.searchableAttributes
+              .slice(1)
+              .map((attribute) =>
+                attribute.replace(/^unordered\((.+)\)$/, '$1'),
+              ),
+            distinct: 1,
+            queryType: 'prefixNone',
+            ranking: [
+              'typo',
+              'geo',
+              'words',
+              'filters',
+              'exact',
+              'attribute',
+              'proximity',
+              'custom',
+            ],
+            removeStopWords: false,
+          },
+        },
+        description:
+          'Rank the owning page first for a complete published name and retain ordinary matches.',
+      },
+    });
+    await wait('published destination rule', rule);
 
-    await validate(candidate);
+    await validate(candidate, Boolean(current));
     // After submission a timeout can mean that the move is already in flight.
     // Never delete its source while Algolia may still be processing that task.
     moveRequested = true;
@@ -176,31 +277,81 @@ export async function syncEnglishSearch() {
     if (indexName === sdkIndex)
       throw new Error('Docs and SDK indexes must be different.');
     const readClient = algoliasearch(appId, searchApiKey);
-    const objects = (await getAlgoliaDocsRecords()).flatMap(
-      englishIndexObjects,
+    // Build the manifest at this revision before comparing or writing release records.
+    await buildEnglishSearchSite();
+    const pages = await getAlgoliaDocsRecords();
+    const objects = pages.flatMap(englishIndexObjects);
+    const coverage = await getEnglishSearchSourceCoverage(
+      new Set(
+        objects
+          .filter((record) => record.page_title)
+          .map((record) => record.url),
+      ),
     );
+    if (process.env.ALGOLIA_TITLE_REPLAY_REPORT)
+      await writeFile(
+        process.env.ALGOLIA_TITLE_REPLAY_REPORT,
+        JSON.stringify({ coverage }, null, 2),
+      );
+    requireEnglishSearchCoverage(coverage);
+    await writeEnglishOpenApiLookup();
     await publishEnglishIndex({
       client: algoliasearch(appId, adminApiKey),
       indexName,
       objects,
-      async validate(candidate) {
+      async validate(candidate, hasProduction) {
         const count = await verifyHostedEnglishIndex(
           readClient,
           candidate,
           objects,
         );
         console.log(`Verified all ${count} objects in ${candidate}.`);
-        const report = await replayEnglishSearch(
-          { appId, searchApiKey, indexName: candidate },
-          'all',
-        );
-        if (
-          await writeReplayReport(
-            report,
-            process.env.ALGOLIA_CANDIDATE_REPLAY_REPORT,
+        async function checkTitles() {
+          if (!hasProduction) return;
+          const titles = await compareEnglishGuideTitles(
+            readClient,
+            indexName,
+            candidate,
+            pages,
+          );
+          if (process.env.ALGOLIA_TITLE_REPLAY_REPORT) {
+            await writeFile(
+              process.env.ALGOLIA_TITLE_REPLAY_REPORT,
+              JSON.stringify({ ...titles, coverage }, null, 2),
+            );
+          }
+          if (titles.losses.length)
+            throw new Error(
+              'English guide title comparison failed: ' +
+                titles.losses.map((row) => row.query).join(', '),
+            );
+        }
+        async function checkWebsite() {
+          const report = await replayEnglishSearch(
+            { appId, searchApiKey, indexName: candidate },
+            'all',
+          );
+          if (
+            await writeReplayReport(
+              report,
+              process.env.ALGOLIA_CANDIDATE_REPLAY_REPORT,
+            )
           )
-        )
-          throw new Error(`English runtime replay failed for ${candidate}.`);
+            throw new Error(`English runtime replay failed for ${candidate}.`);
+        }
+        const checks = await Promise.allSettled([
+          checkTitles(),
+          verifyEnglishMcpIndex(readClient, candidate),
+          checkWebsite(),
+        ]);
+        const failures = checks
+          .filter((check) => check.status === 'rejected')
+          .map((check) => check.reason);
+        if (failures.length)
+          throw new AggregateError(
+            failures,
+            failures.map((err) => err.message ?? String(err)).join('\n'),
+          );
       },
     });
   }

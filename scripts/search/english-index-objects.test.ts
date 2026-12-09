@@ -8,13 +8,56 @@ import { getAlgoliaSearchPublication } from '../../src/lib/search/algolia-search
 import { normalizeOverviewName } from '../../src/lib/search/english-docs-ranking';
 import { englishIndexObjects } from './english-index-objects';
 
+const englishPublicationObjects = (
+  pages: Parameters<typeof englishIndexObjects>[0][],
+) => pages.flatMap(englishIndexObjects);
+
 type Page = Parameters<typeof buildAlgoliaContentDocsRecords>[0][number];
 function published(pages: Page[]) {
   const nav = new Map(pages.map(({ url }) => [url, ['Products']]));
-  return buildAlgoliaContentDocsRecords(pages, new Map([['en', nav]])).flatMap(
-    englishIndexObjects,
+  return englishPublicationObjects(
+    buildAlgoliaContentDocsRecords(pages, new Map([['en', nav]])),
   );
 }
+
+it('gives each published title and API identity its own record at the canonical destination', () => {
+  const page = buildAlgoliaContentDocsRecords(
+    [
+      {
+        title: 'Track a parcel',
+        url: '/en/courier/track',
+        content: '## Track status\nSee Track a parcel for details.',
+      },
+    ],
+    new Map([['en', new Map([['/en/courier/track', ['Courier']]])]]),
+  )[0];
+  const objects = englishIndexObjects({
+    ...page,
+    operation: {
+      method: 'get',
+      path: '/v1/parcels/{id}',
+      operationId: 'trackParcel',
+    },
+  });
+  const names = objects.filter((item) => item.published_name);
+  expect(names.map((item) => item.published_name)).toEqual([
+    'Track a parcel',
+    'GET /v1/parcels/{id}',
+    'trackParcel',
+  ]);
+  expect(new Set(names.map((item) => item.objectID)).size).toBe(3);
+  for (const item of names) {
+    expect(item).toMatchObject({
+      url: page.url,
+      page_id: page._id,
+      is_rest_operation: true,
+      published_name_length: item.published_name!.length,
+    });
+  }
+  expect(objects.find((item) => item.section)).not.toHaveProperty(
+    'published_name',
+  );
+});
 
 it('indexes numeric identities from the declared column and keeps error code signs distinct', () => {
   const url = '/en/new-products/spectral-agent/observability';
@@ -157,9 +200,11 @@ it('exposes verified C++ samples and declarations without treating all Windows m
   expect(rows.find((r) => r.url === pages[4].url)?.platform).toContain(
     'react-native',
   );
-  expect(
-    rows.filter((r) => r.platform?.includes('cpp')).map((r) => r.url),
-  ).toEqual([pages[0].url, pages[2].url]);
+  expect([
+    ...new Set(
+      rows.filter((r) => r.platform?.includes('cpp')).map((r) => r.url),
+    ),
+  ]).toEqual([pages[0].url, pages[2].url]);
 });
 
 it('keeps repeated published link labels searchable without promoting them to product names', () => {
@@ -184,11 +229,13 @@ it('keeps repeated published link labels searchable without promoting them to pr
     linked('/en/drafts/b', 'Unreleased Technology'),
   ];
   const nav = new Map([['en', new Map([[home, ['Products']]])]]);
-  const records = buildAlgoliaContentDocsRecords(
-    pages,
-    nav,
-    new Set(pages.slice(0, 5).map((p) => p.url)),
-  ).flatMap(englishIndexObjects);
+  const records = englishPublicationObjects(
+    buildAlgoliaContentDocsRecords(
+      pages,
+      nav,
+      new Set(pages.slice(0, 5).map((p) => p.url)),
+    ),
+  );
   const landing = records.find((r) => r.is_overview);
   expect(landing?.declared_product_names).toEqual(['heliograph']);
   expect(landing?.overview_keywords).toContain('solar telemetry and control');
@@ -276,4 +323,171 @@ it('keeps cross-references out of platform-specific document filters', () => {
     ]);
     expect(jobs[0].platform?.sort()).toEqual(expected.sort());
   }
+});
+
+it('adds the authored collection description only to the page summary', () => {
+  const guide = {
+    title: 'Prism',
+    url: '/en/guides/prism',
+    description: 'Configure Prism.',
+    content: '## Settings\n\nChoose the sample rate.',
+  };
+  const before = published([guide]);
+  const after = published([
+    { ...guide, collectionDescription: 'Calibrate optical instruments.' },
+  ]);
+  expect(after[0].content).toBe(
+    before[0].content + '\nCalibrate optical instruments.',
+  );
+  expect(after[0].objectID).toBe(before[0].objectID);
+  expect(after.slice(1)).toEqual(before.slice(1));
+});
+
+it('preserves existing chunk IDs when a page has no description', () => {
+  const page = {
+    title: 'Prism',
+    url: '/en/guides/prism',
+    content: '## Settings\n\nChoose the sample rate.',
+  };
+  const before = published([page]);
+  const after = published([
+    { ...page, collectionDescription: 'Calibrate optical instruments.' },
+  ]);
+  expect(after.filter((record) => !record.page_title)).toEqual(
+    before.filter((record) => !record.page_title),
+  );
+  expect(after.at(-1)?.objectID).toBe(before.at(-1)?.objectID);
+  expect(
+    after
+      .filter((record) => record.page_title)
+      .map((record) => record.page_title),
+  ).toEqual(['Prism']);
+  expect(after.at(-1)?.content).toBe('Calibrate optical instruments.');
+});
+
+it('derives search labels only from the published page and its nearest navigation label', () => {
+  const [first] = published([
+    {
+      title: 'Quickstart',
+      url: '/en/prism/initialize-sensor',
+      description: 'Initialize a new sensor.',
+      content: '## Setup\n\nUse the probe.',
+    },
+  ]);
+  expect(first).toMatchObject({
+    page_labels: ['Quickstart', 'Products Quickstart', 'initialize sensor'],
+  });
+});
+
+it('adds one parent destination only for passages published by multiple platforms', () => {
+  const page = {
+    title: 'Receiver',
+    url: '/en/prism/receiver',
+    description: 'Manage a receiver.',
+    content: [
+      '<PlatformStructured platform="web">',
+      '',
+      '### Adjust gain',
+      '',
+      'Calibrate the receiver.',
+      '',
+      'Browser details.',
+      '',
+      '</PlatformStructured>',
+      '',
+      '<PlatformStructured platform="ios">',
+      '',
+      '### Adjust gain',
+      '',
+      'Calibrate the receiver.',
+      '',
+      'Native details.',
+      '',
+      '</PlatformStructured>',
+    ].join('\n'),
+  };
+  const rows = published([page]);
+  const shared = rows.filter((r) => r.shared_platform_count);
+  expect(shared.map((r) => r.content)).toContain('Adjust gain');
+  expect(
+    shared.every(
+      (r) => r.url === page.url && !r.section_id && !r.platform?.length,
+    ),
+  ).toBe(true);
+  expect(shared.some((r) => /details/.test(r.content))).toBe(false);
+  expect(
+    rows.some(
+      (r) => r.url === page.url + '/web' && r.platform?.includes('web'),
+    ),
+  ).toBe(true);
+  expect(
+    rows.some(
+      (r) => r.url === page.url + '/ios' && r.platform?.includes('ios'),
+    ),
+  ).toBe(true);
+});
+
+it('qualifies canonical titles with only the names of their published product', () => {
+  const pages = [
+    {
+      url: '/en/optics',
+      title: 'Optics',
+      description: 'Telemetry.',
+      content:
+        'See [Optical sensing](optics/starter) and [Other wording](/en/optics/other).',
+      overviewNames: ['optical sensing'],
+      productHome: true,
+    },
+    {
+      url: '/en/optics/starter',
+      title: 'Quickstart',
+      description: 'Start here.',
+      content: '',
+    },
+    {
+      url: '/en/optics/other',
+      title: 'Quickstart',
+      description: 'Set up.',
+      content: '',
+    },
+  ];
+  const nav = new Map(pages.map((p) => [p.url, ['Products']]));
+  const records = buildAlgoliaContentDocsRecords(
+    pages,
+    new Map([['en', nav]]),
+    new Set(),
+    (url) => url.split('/')[2],
+  );
+  const labels = englishPublicationObjects(records).filter((r) => r.page_title);
+  expect(labels.find((r) => r.url === pages[1].url)?.page_labels).toEqual(
+    expect.arrayContaining([
+      'optical sensing Quickstart',
+      'optic sens quickstart',
+    ]),
+  );
+  expect(labels.find((r) => r.url === pages[2].url)?.page_labels).not.toContain(
+    'optical sensing Quickstart',
+  );
+});
+
+it('appends published operation identifiers to the same labels used by every canonical page', () => {
+  const operation = {
+    method: 'post',
+    path: '/v3/jobs/{key}',
+    operationId: 'launchJob',
+  };
+  const page = buildAlgoliaContentDocsRecords(
+    [{ url: '/en/tools/launch', title: 'Launch a job', content: 'Details.' }],
+    new Map([['en', new Map([['/en/tools/launch', ['Tools']]])]]),
+  )[0];
+  const unchanged = englishIndexObjects(page);
+  const result = englishIndexObjects({ ...page, operation });
+  expect(result.filter((r) => !r.published_name)).toEqual(
+    unchanged.filter((r) => !r.published_name),
+  );
+  expect(result.find((r) => r.page_title)?.page_labels).toEqual([
+    ...unchanged.find((r) => r.page_title)!.page_labels!,
+    'POST /v3/jobs/{key}',
+    'launchJob',
+  ]);
 });

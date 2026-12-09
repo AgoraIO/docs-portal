@@ -4,6 +4,10 @@ import { englishIndexObjects } from '../../../scripts/search/english-index-objec
 import { includePublishedDestinations } from '../../../scripts/search/published-golden-destinations';
 import { createAlgoliaDocsClient } from './algolia-client';
 import { getAlgoliaDocsRecords } from './algolia-records.server';
+import {
+  getEnglishSearchSourceCoverage,
+  requireEnglishSearchCoverage,
+} from './algolia-search-source.server';
 import { ENGLISH_DESTINATION_CASES } from './english-destination-cases';
 import { GLOBAL_GOLDEN_SEARCH_CASES } from './golden-search-queries';
 import { normalizeSearchText } from './search-normalization';
@@ -29,6 +33,13 @@ beforeAll(async () => {
 }, 120000);
 
 describe('English candidate publication', () => {
+  it('exports a page summary for every eligible destination in the built site', async () => {
+    const urls = new Set(
+      records.filter((row) => row.page_title).map((row) => row.url),
+    );
+    requireEnglishSearchCoverage(await getEnglishSearchSourceCoverage(urls));
+  });
+
   it('exports every expected document with its current title, requested platform and heading', () => {
     for (const entry of cases) {
       if (!entry.expectedUrl?.startsWith('/en/')) continue;
@@ -67,19 +78,25 @@ describe('English candidate publication', () => {
 type Request = { indexName: string; filters: string; query: string };
 function exactFilterHits(rows: Row[], request: Request) {
   const filters = request.filters.split(' AND ').map((clause) => {
-    const [field, ...rest] = clause.split(':');
+    const negative = clause.startsWith('NOT ');
+    const [field, ...rest] = (negative ? clause.slice(4) : clause).split(':');
     const raw = rest.join(':');
-    return [field, raw.startsWith('"') ? (JSON.parse(raw) as string) : raw];
+    return {
+      field,
+      value: raw.startsWith('"') ? (JSON.parse(raw) as string) : raw,
+      negative,
+    };
   });
   return rows
     .filter((row) => {
       const fields: Record<string, unknown> = row;
       return (
-        filters.every(([key, value]) => {
-          const data = fields[key];
-          return Array.isArray(data)
+        filters.every(({ field, value, negative }) => {
+          const data = fields[field];
+          const matches = Array.isArray(data)
             ? data.includes(value)
             : String(data) === value;
+          return negative ? !matches : matches;
         }) &&
         (!request.query ||
           row.declared_product_names?.includes(

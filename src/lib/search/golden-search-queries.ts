@@ -13,6 +13,7 @@ export type GoldenSearchCase = {
   excludeErrorReference?: boolean;
   expectedNumericText?: string;
   expectedUrl?: string;
+  expectedLeadingUrls?: string[];
   product?: string;
   platform?: string;
   firstResult?: boolean;
@@ -46,13 +47,13 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     expectedTitle: 'Connect your own TTS service',
     expectedUrl: '/en/ai/build/custom-model-integration/custom-tts',
   },
-  {
-    query: 'cloud recording start',
+  ...['cloud recording start', 'start cloud recording'].map((query) => ({
+    query,
     previewBlocking: false,
-    expectedKind: 'guide',
+    expectedKind: 'guide' as const,
     expectedTitle: 'Cloud Recording',
     expectedUrl: '/en/realtime-media/cloud-recording',
-  },
+  })),
   {
     query: 'cloud recording REST API',
     expectedKind: 'guide',

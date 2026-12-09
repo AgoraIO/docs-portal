@@ -5,12 +5,10 @@ import mdx from 'fumadocs-mdx/vite';
 import { build } from 'vite';
 
 const repoRoot = process.cwd();
-const tempRoot = path.join(
-  repoRoot,
-  'node_modules',
-  '.tmp',
-  'docs-static-payload',
-);
+// A search audit can build the same site in an isolated directory.
+const tempRoot = process.env.ENGLISH_SEARCH_BUILD_DIR
+  ? path.join(process.env.ENGLISH_SEARCH_BUILD_DIR, 'bundle-work')
+  : path.join(repoRoot, 'node_modules', '.tmp', 'docs-static-payload');
 const bundledEntry = path.join(tempRoot, 'entry.mjs');
 const bundledConfigEntry = path.join(tempRoot, 'source-config-entry.mjs');
 const bundledConfigDir = path.join(tempRoot, 'config');
