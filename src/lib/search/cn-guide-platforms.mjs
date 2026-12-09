@@ -38,9 +38,10 @@ function getSdkKind(value, label) {
 
 /** @param {string[] | undefined} platforms @param {'cpp' | 'csharp'} kind */
 function getSdkPlatforms(platforms, kind) {
-  return kind === 'cpp'
-    ? [...new Set([...(platforms ?? []), cnRtcCppPlatform])]
-    : platforms?.filter((p) => p !== cnRtcCppPlatform);
+  const shared = (platforms ?? []).filter(
+    (platform) => platform !== cnRtcCppPlatform && platform !== 'csharp',
+  );
+  return [...new Set([...shared, kind === 'cpp' ? cnRtcCppPlatform : 'csharp'])];
 }
 
 /**
