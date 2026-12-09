@@ -15,6 +15,8 @@ import * as yaml from 'js-yaml';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiReferenceContextProvider } from '@/lib/api-reference-context.react';
+import { resolveApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { resources } from '@/lib/i18n/resources';
 import { createLocalizedOpenApiSource } from '@/lib/openapi/fumadocs-source.server';
 import { FumadocsOpenApiContent } from './FumadocsOpenApiContent.zh-cn';
@@ -139,6 +141,36 @@ function getResponseTab(status: string) {
 }
 
 describe('FumadocsOpenApiContent', () => {
+  it('keeps the selected SDK on maintained shared links in OpenAPI descriptions', async () => {
+    const catalog = '/zh-CN/api-reference/rtc-server-sdk/java/overview';
+    const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+    const context = resolveApiReferenceContext(catalog, {
+      sharedPages: [{ url: common, title: 'Errors', catalogHrefs: [catalog] }],
+    });
+    render(
+      <ApiReferenceContextProvider context={context}>
+        <FumadocsOpenApiContent
+          locale="zh-CN"
+          pageProps={makeMinimalOpenApiPageProps(
+            'get',
+            `[Shared errors](${common}#code-2) [External docs](https://example.com/docs)`,
+          )}
+        />
+      </ApiReferenceContextProvider>,
+    );
+    const link = await screen.findByRole('link', { name: 'Shared errors' });
+    const href = new URL(
+      link.getAttribute('href') ?? '',
+      'https://docs.invalid',
+    );
+    expect(href.searchParams.get('apiCatalog')).toBe(catalog);
+    expect(href.hash).toBe('#code-2');
+    expect(screen.getByRole('link', { name: 'External docs' })).toHaveAttribute(
+      'href',
+      'https://example.com/docs',
+    );
+  });
+
   it('marks external and new-window Markdown links inside OpenAPI descriptions', async () => {
     render(
       <FumadocsOpenApiContent

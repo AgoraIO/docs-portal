@@ -1055,3 +1055,125 @@ describe('legacy API deep-link platforms', () => {
     }
   });
 });
+
+it('includes the durable API catalog selection in page loader dependencies', () => {
+  const deps = DocPageRoute.options.loaderDeps;
+  if (typeof deps !== 'function') throw Error('No loader deps');
+  const result = deps({
+    search: { apiCatalog: '/zh-CN/api-reference/rtc-server-sdk/java/overview' },
+  } as never);
+  expect(result).toMatchObject({
+    apiCatalog: '/zh-CN/api-reference/rtc-server-sdk/java/overview',
+  });
+});
+
+it.each(['shared', 'sdk'] as const)(
+  'uses the same API navigation context and pager for a static %s payload without replacing its body',
+  async (mode) => {
+    const { resolveApiReferenceContext } = await import(
+      '@/lib/api-reference-context.zh-cn'
+    );
+    const common = '/zh-CN/api-reference/rtc-server-sdk/error-code';
+    const catalog = '/zh-CN/api-reference/rtc-server-sdk/java/overview';
+    const context = resolveApiReferenceContext(common, {
+      sharedPages: [
+        {
+          url: common,
+          title: 'Shared',
+          catalogHrefs: [
+            catalog,
+            '/zh-CN/api-reference/rtc-server-sdk/python-api/overview.python',
+          ],
+        },
+      ],
+    });
+    if (!context) throw Error('No context');
+    const base = createPlatformPayload('[]');
+    const shared: DocsPagePayload = {
+      ...base,
+      activePath: common,
+      title: 'Shared error reference',
+      body: {
+        kind: 'mdx',
+        contentPath: 'zh-CN/api-reference/rtc-server-sdk/error-code.mdx',
+      },
+      navigation: {
+        previous: {
+          title: 'Wrong Go directory',
+          url: '/zh-CN/api-reference/rtc-server-sdk/go-api/overview.go',
+        },
+      },
+      sidebarHeader: { title: 'Shared', apiNavigation: context },
+    };
+    const nextJavaPage = `${catalog}/fixture-next`;
+    const java: DocsPagePayload = {
+      ...base,
+      activePath: catalog,
+      sidebar: [
+        { id: 'java', type: 'page', title: 'Java', url: catalog },
+        { id: 'shared', type: 'page', title: 'Shared', url: common },
+        {
+          id: 'next-java',
+          type: 'page',
+          title: 'Next Java article',
+          url: nextJavaPage,
+        },
+      ],
+      sidebarHeader: {
+        title: 'Java',
+        apiNavigation: resolveApiReferenceContext(catalog, {
+          sharedPages: context.sharedPages,
+        }),
+      },
+    };
+    const input = mode === 'shared' ? shared : java;
+    const previous = vi
+      .mocked(resolvePlatformStaticDocsPayload)
+      .getMockImplementation();
+    if (!previous) throw Error('Missing static adapter');
+    publishedLocaleOverride.value = true;
+    staticLegacyRedirectOverride.value = null;
+    vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(true);
+    vi.mocked(resolvePlatformStaticDocsPayload)
+      .mockResolvedValueOnce(input)
+      .mockResolvedValueOnce(java);
+    try {
+      const payload = (await getLoader(DocPageRoute)({
+        deps: { apiCatalog: catalog },
+        location: {
+          hash: '',
+          pathname: input.activePath,
+          searchStr: `?apiCatalog=${encodeURIComponent(catalog)}`,
+        },
+        params: {
+          locale: 'zh-CN',
+          tab: 'api-reference',
+          _splat: input.activePath.split('/').slice(3).join('/'),
+        },
+      } as never)) as DocsPagePayload;
+      expect(payload.body).toEqual(input.body);
+      expect(payload.sidebarHeader).toMatchObject({
+        platform: { id: 'java' },
+        apiNavigation: { navigationCatalog: { href: catalog } },
+      });
+      expect(payload.breadcrumb.map((item) => item.title)).toContain('Java');
+      if (mode === 'shared') {
+        expect(payload.navigation).toEqual({
+          previous: { title: 'Java', url: catalog },
+          next: { title: 'Next Java article', url: nextJavaPage },
+        });
+      } else {
+        expect(payload.navigation.next).toEqual({
+          title: 'Shared',
+          url: common,
+          search: { apiCatalog: catalog },
+        });
+      }
+    } finally {
+      publishedLocaleOverride.value = false;
+      staticLegacyRedirectOverride.value = undefined;
+      vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(false);
+      vi.mocked(resolvePlatformStaticDocsPayload).mockImplementation(previous);
+    }
+  },
+);

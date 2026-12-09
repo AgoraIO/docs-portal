@@ -23,8 +23,14 @@ import type {
   ReactNode,
 } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiReferenceContextProvider } from '@/lib/api-reference-context.react';
+import { resolveApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { DOCS_HASH_TARGET_EVENT } from '@/lib/docs-hash';
 import { PLATFORM_PREFERENCE_EVENT } from '@/lib/platforms/preference';
+import {
+  parseDocsSearch,
+  stringifyDocsSearch,
+} from '@/lib/search/search-url-state';
 import {
   getMDXComponents,
   MDXAccordionProvider,
@@ -169,7 +175,11 @@ function createStorageMock(): Storage {
   };
 }
 
-function renderWithMdxRouter(children: ReactNode, initialEntry = '/en/ai') {
+function renderWithMdxRouter(
+  children: ReactNode,
+  initialEntry = '/en/ai',
+  chineseSearch = false,
+) {
   const rootRoute = createRootRoute({
     component: () => <Outlet />,
   });
@@ -185,6 +195,9 @@ function renderWithMdxRouter(children: ReactNode, initialEntry = '/en/ai') {
     component,
   });
   const router = createRouter({
+    ...(chineseSearch
+      ? { parseSearch: parseDocsSearch, stringifySearch: stringifyDocsSearch }
+      : {}),
     routeTree: rootRoute.addChildren([docsIndexRoute, docsRoute]),
     history: createMemoryHistory({
       initialEntries: [initialEntry],
@@ -2660,5 +2673,71 @@ describe('common MDX registry', () => {
     expect(components.OverviewSpotlightGrid).toBeUndefined();
     expect(components.OverviewToolkits).toBeUndefined();
     expect(components.RecipesCatalog).toBeUndefined();
+  });
+});
+
+describe('MDX links project the durable Chinese API navigation context', () => {
+  const shared =
+    '/zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center';
+  const catalog =
+    '/zh-CN/api-reference/online-ktv/ios/online-ktv-sdk/api/rtc-api';
+  const navigation = resolveApiReferenceContext(shared, {
+    sharedPages: [{ url: shared, title: 'Shared', catalogHrefs: [catalog] }],
+    search: `?apiCatalog=${encodeURIComponent(catalog)}`,
+  });
+  it.each(['anchor', 'card'])(
+    'preserves the current solution in a %s href and actual navigation',
+    async (kind) => {
+      const mdx = getMDXComponents(undefined, {
+        contentPath:
+          'zh-CN/api-reference/online-ktv/android/ktv-scenario/api/music-content-center.mdx',
+        locale: 'zh-CN',
+      });
+      const Anchor = mdx.a as AnchorComponent,
+        Card = mdx.Card as CardComponent;
+      const child =
+        kind === 'anchor' ? (
+          <Anchor href={shared}>Shared target</Anchor>
+        ) : (
+          <Card href={shared} title="Shared target" />
+        );
+      const { router } = renderWithMdxRouter(
+        <ApiReferenceContextProvider context={navigation}>
+          {child}
+        </ApiReferenceContextProvider>,
+        shared,
+        true,
+      );
+      const link = await screen.findByRole('link', { name: /Shared target/ });
+      const href = link.getAttribute('href');
+      if (!href) throw Error('No href');
+      expect(
+        new URL(href, 'https://docs.invalid').searchParams.get('apiCatalog'),
+      ).toBe(catalog);
+      await act(async () => {
+        fireEvent.click(link);
+      });
+      await waitFor(() =>
+        expect(router.state.location.search).toMatchObject({
+          apiCatalog: catalog,
+        }),
+      );
+    },
+  );
+  it('leaves English-body links unchanged even when a Chinese context is supplied by a parent', async () => {
+    const mdx = getMDXComponents(undefined, {
+      contentPath: 'en/api-reference/reference.mdx',
+      locale: 'en',
+    });
+    const Anchor = mdx.a as AnchorComponent;
+    renderWithMdxRouter(
+      <ApiReferenceContextProvider context={navigation}>
+        <Anchor href={shared}>English source</Anchor>
+      </ApiReferenceContextProvider>,
+      '/en/api-reference/reference',
+    );
+    expect(
+      await screen.findByRole('link', { name: 'English source' }),
+    ).toHaveAttribute('href', shared);
   });
 });

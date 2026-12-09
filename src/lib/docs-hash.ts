@@ -1,22 +1,39 @@
+import {
+  DOCS_SCROLL_CANCEL_EVENTS,
+  getActiveDocsScrollContainer,
+  restoreDocsHistoryScrollAfterLayout,
+} from './docs-scroll-restoration';
+
+export { getActiveDocsScrollContainer } from './docs-scroll-restoration';
+
 import { isKnownPlatform } from './platforms/registry';
 import { buildPlatformPathname } from './platforms/route';
 
-const DESKTOP_SCROLL_SELECTOR = '[data-testid="docs-main-desktop-scroll"]';
 const DOCS_HEADER_SELECTOR = '[data-testid="docs-shell-header"]';
 const HASH_SCROLL_OFFSET = 24;
 const WINDOW_SCROLL_OFFSET = 96;
-const SCROLLABLE_OVERFLOW_VALUES = new Set(['auto', 'scroll', 'overlay']);
 const STICKY_POSITION_VALUES = new Set(['fixed', 'sticky']);
 const HASH_LAYOUT_TIMEOUT_MS = 30_000;
-const HASH_SCROLL_CANCEL_EVENTS = [
-  'wheel',
-  'touchstart',
-  'pointerdown',
-  'keydown',
-  'pagehide',
-] as const;
+const HASH_SCROLL_CANCEL_EVENTS = DOCS_SCROLL_CANCEL_EVENTS;
 let cancelPendingHashScroll: (() => void) | undefined;
+export function cancelDocsHashScroll() {
+  cancelPendingHashScroll?.();
+}
 export const DOCS_HASH_TARGET_EVENT = 'docs-portal:hash-target';
+export const DOCS_HASH_LAYOUT_EVENT = 'docs-portal:hash-layout';
+
+export function isDocsHashLayoutPending() {
+  return cancelPendingHashScroll !== undefined;
+}
+
+export function getDocsReadingBoundary() {
+  const container = getActiveDocsScrollContainer();
+  return (
+    (container
+      ? container.getBoundingClientRect().top + HASH_SCROLL_OFFSET
+      : getWindowScrollOffset()) + 1
+  );
+}
 
 /** Keep a heading's platform explicit when sharing a preference-driven page. */
 export function getDocsHashHref(hash: string) {
@@ -147,6 +164,7 @@ export function scrollDocsHashTargetAfterLayout(
     }
     if (cancelPendingHashScroll === cancel) {
       cancelPendingHashScroll = undefined;
+      window.dispatchEvent(new Event(DOCS_HASH_LAYOUT_EVENT));
     }
   };
   const waitForLayout = () => {
@@ -196,6 +214,7 @@ export function scrollDocsHashTargetAfterLayout(
   };
 
   cancelPendingHashScroll = cancel;
+  window.dispatchEvent(new Event(DOCS_HASH_LAYOUT_EVENT));
   observer.observe(document.body, {
     attributes: true,
     attributeFilter: [
@@ -221,6 +240,7 @@ export function scrollDocsHashTargetAfterLayout(
 export function syncDocsHashTargetFromLocation(
   behavior: ScrollBehavior = 'auto',
 ) {
+  if (restoreDocsHistoryScrollAfterLayout()) return true;
   if (typeof window === 'undefined' || !window.location.hash) {
     return false;
   }
@@ -237,33 +257,6 @@ export function findDocsHeadingForHash(url: string) {
   }
 
   return getHeadingForUrl(url);
-}
-
-export function getActiveDocsScrollContainer() {
-  const scrollContainer = document.querySelector<HTMLElement>(
-    DESKTOP_SCROLL_SELECTOR,
-  );
-
-  if (!scrollContainer) {
-    return null;
-  }
-
-  const styles = window.getComputedStyle(scrollContainer);
-  const overflowY =
-    styles.overflowY ||
-    styles.overflow ||
-    scrollContainer.style.overflowY ||
-    scrollContainer.style.overflow;
-
-  if (
-    styles.display === 'none' ||
-    styles.visibility === 'hidden' ||
-    !SCROLLABLE_OVERFLOW_VALUES.has(overflowY)
-  ) {
-    return null;
-  }
-
-  return scrollContainer;
 }
 
 // The shell header is sticky, so a heading parked at a fixed offset from the
@@ -359,7 +352,7 @@ function escapeCssIdentifier(value: string) {
 function updateHash(url: string) {
   const href = getDocsHashHref(url);
   window.history.replaceState(
-    null,
+    window.history.state,
     '',
     href.startsWith('#')
       ? `${window.location.pathname}${window.location.search}${href}`
