@@ -252,7 +252,6 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     ['solutions', ['art-class'], 'online-art-teaching'],
     ['solutions', ['online-ktv', 'online-ktv-sdk'], 'online-ktv'],
     ['solutions', ['online-music-class'], 'online-music-teaching'],
-    ['solutions', ['one-to-one-live', 'rtm'], 'private-room'],
     ['solutions', ['teleoperation'], 'teleoperation'],
   ])('adds the %s/%s client API link for %s', async (tab, slugs, productId) => {
     const sidebar = await loadSidebar('zh-CN', tab, slugs);
@@ -285,24 +284,30 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     });
   });
 
-  it('replaces both one-to-one live legacy API links with the filtered client API link', async () => {
+  it('keeps the IM one-to-one guide free of legacy CallAPI recommendations', async () => {
     const sidebar = await loadSidebar('zh-CN', 'solutions', [
       'one-to-one-live',
-      'rtm',
     ]);
     const references = findSections(sidebar, ['参考', '参考信息']);
 
-    expect(references).toHaveLength(2);
+    expect(references).toHaveLength(1);
     for (const reference of references) {
       expect(
         reference.children?.filter((child) => child.title === '客户端 API'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
       expect(
         reference.children?.some(
           (child) => child.title === '1v1 私密房 API 参考',
         ),
       ).toBe(false);
     }
+    expect(JSON.stringify(sidebar)).not.toContain('one-to-one-live/rtm');
+    expect(JSON.stringify(sidebar)).not.toContain(
+      'one-to-one-live/custom-signaling',
+    );
+    expect(JSON.stringify(sidebar)).toContain(
+      'one-to-one-live/build/integrate-callkit',
+    );
   });
 
   it('adds the RTC client API link before its metadata service API link', async () => {

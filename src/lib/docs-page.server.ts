@@ -322,10 +322,6 @@ const ZH_CN_API_REFERENCE_PLACEHOLDER_REDIRECTS: Record<string, string> = {
   'api-ref/meeting/ios/client-api': '/zh-CN/api-reference/meeting/ios',
   'api-ref/meeting/electron/client-api':
     '/zh-CN/api-reference/meeting/electron',
-  'private-room/call-api': '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/android/call-api':
-    '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/ios/call-api': '/zh-CN/api-reference/private-room/ios',
   rtm: '/zh-CN/api-reference/rtm/android/configuration',
   'rtm/components-hooks':
     '/zh-CN/api-reference/rtm/react-native/components-hooks',
@@ -3574,11 +3570,6 @@ const PRODUCT_CLIENT_API_REFERENCE_LINKS = [
   {
     productId: 'online-music-teaching',
     productSlug: 'online-music-class',
-    tab: 'solutions',
-  },
-  {
-    productId: 'private-room',
-    productSlug: 'one-to-one-live',
     tab: 'solutions',
   },
   {
