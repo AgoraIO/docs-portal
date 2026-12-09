@@ -160,7 +160,7 @@ paths:
       tags:
       - 推流码
       summary: 更新推流码信息
-      description: 更新指定推流码关联的流配置模板。
+      description: 更新指定推流码的有效时长或关联的流配置模板。
       operationId: put-region-v1-projects-appId-rtls-ingress-streamkeys-streamkey
       parameters:
       - $ref: '#/components/parameters/Rtmp-gateway_X-request-id'
@@ -189,11 +189,17 @@ paths:
 
 
                         如果想要解除之前绑定的模板，且不再绑定新的模板，可以设置为 `null`。'
-                  required:
-                  - templateId
+                    expiresAfter:
+                      type: integer
+                      minimum: 0
+                      description: 推流码的有效时长，单位为秒，仍从原创建时刻计算，更新不会从本次修改时刻重新计时。`0` 表示永不过期。省略时保留原值。
               required:
               - settings
             examples:
+              更新有效时长:
+                value:
+                  settings:
+                    expiresAfter: 86400
               更新模板 ID:
                 value:
                   settings:
@@ -216,7 +222,7 @@ paths:
       - type: warning
         title: 注意
         position: after-description
-        markdown: 该接口仅支持更新已绑定的流配置模板。
+        markdown: 可更新 `expiresAfter` 或 `templateId`。有效时长始终相对于推流码的原创建时刻计算；`expiresAfter` 为 `0` 时永不过期。
     delete:
       tags:
       - 推流码
@@ -267,10 +273,17 @@ paths:
             schema:
               type: object
               properties:
-                transcoding:
-                  $ref: '#/components/schemas/transcoding'
-                jitterBuffer:
-                  $ref: '#/components/schemas/jitterBuffer'
+                settings:
+                  type: object
+                  required:
+                  - transcoding
+                  properties:
+                    transcoding:
+                      $ref: '#/components/schemas/transcoding'
+                    jitterBuffer:
+                      $ref: '#/components/schemas/jitterBuffer'
+              required:
+              - settings
             examples:
               Example 1:
                 value:
@@ -293,7 +306,6 @@ paths:
                         profile: 3
                     jitterBuffer:
                       size: 500
-                      maxSize: 800
       responses:
         default:
           $ref: '#/components/responses/failure'
@@ -309,7 +321,7 @@ paths:
         markdown: '该方法创建一个流配置模板（Stream Template）。在流配置模板中，你可以配置视频或音频流的转码参数，以及用于缓解网络延迟的参数。
 
 
-          每个 App ID 下最多可以创建 10 个流配置模板，每个流配置模板都有唯一的 ID 标识（templatedId）。在创建流配置模板时，你需要为其指定一个 templateId。如果该 templateId 对应的模板已经存在，则会以传入的 Body 数据重置整个流配置模板的值。
+          每个 App ID 下最多可以创建 10 个流配置模板，每个流配置模板都有唯一的 ID 标识（templateId）。在创建流配置模板时，你需要为其指定一个 templateId。如果该 templateId 对应的模板已经存在，则会以传入的 Body 数据重置整个流配置模板的值。
 
 
           流配置模板有两种使用方式，可结合使用：
@@ -345,16 +357,21 @@ paths:
           >   - `transcoding.audio`
           >   - `jitterBuffer`
           >   举例来说，如果只希望更新 `transcoding.video` 中的 `fps` 字段，也需要再次传入整个 `transcoding.video` ，仅修改 `fps` 字段，其他字段保持不变一起传入。不能单独传入 `fps` 字段。
-          > - `transcoding.video`、`transcoding.audio`、`jitterBuffer` 之间相互独立，互不影响。如果只传入 `transcoding.video`，那么就只会更新它的参数，不会影响 `transcoding.audio` 和 `jitterBuffer` 的参数值。
+          > - 未提供的配置单元保留原值，但视频转码与音频转码存在联动：开启视频转码时会同时开启音频转码。
         content:
           application/json:
             schema:
               type: object
               properties:
-                transcoding:
-                  $ref: '#/components/schemas/transcoding'
-                jitterBuffer:
-                  $ref: '#/components/schemas/jitterBuffer'
+                settings:
+                  type: object
+                  properties:
+                    transcoding:
+                      $ref: '#/components/schemas/transcoding'
+                    jitterBuffer:
+                      $ref: '#/components/schemas/jitterBuffer'
+              required:
+              - settings
             examples:
               仅修改视频转码参数:
                 value:
@@ -805,7 +822,7 @@ paths:
       - type: warning
         title: 注意
         position: after-description
-        markdown: 一定要先销毁推流码，否则单独使用本接口强制断开后，推流软件会立即重连上来，此时会生成一个新的推流会话（对应一个新的 `sid`），断开失败。
+        markdown: 本接口停止指定 SID 的会话。若要禁止客户端继续推流，应先[销毁推流码](delete-streaming-key)，再停止会话。客户端开启自动重连且推流码仍有效时，可能再次连接；后续重连不表示原会话停止失败。若项目配置了重连窗口，SID 是否复用取决于该配置。
   /{region}/{version}/projects/{appId}/rtls/ingress/online-streams/{sid}/mute:
     post:
       summary: 对在推流进行 mute/unmute 操作
@@ -910,23 +927,20 @@ paths:
             schema:
               type: object
               required:
-              - videoMuted
-              - audioMuted
+              - settings
               properties:
-                videoMuted:
-                  type: boolean
-                  description: '是否 mute 视频流：
-
-                    - true：是，mute 在推视频流。
-
-                    - false：否，unmute 在推视频流。'
-                audioMuted:
-                  type: boolean
-                  description: '是否 mute 音频流：
-
-                    - true：是，mute 在推音频流。
-
-                    - false：否，unmute 在推音频流。'
+                settings:
+                  type: object
+                  required:
+                  - videoMuted
+                  - audioMuted
+                  properties:
+                    videoMuted:
+                      type: boolean
+                      description: 是否静音视频发布。`true` 表示静音，`false` 表示取消静音。
+                    audioMuted:
+                      type: boolean
+                      description: 是否静音音频发布。`true` 表示静音，`false` 表示取消静音。
             examples:
               Example 1:
                 value:
@@ -944,7 +958,7 @@ paths:
           - 正常情况下，从发出请求到实际生效的延时在 1s 左右。如果发现操作没有按预期生效，可以重新调用一次接口。
 
           - 每条流的初始状态都是 unmuted（即音视频都正常 publish 到频道内）。每次调用 API，操作的对象是当前在推流，当该主播发生断流重推后，新的流会重新变成初始状态。'
-  /v1/ncs/ip:
+  /v2/ncs/ip:
     get:
       tags:
       - 消息通知服务
@@ -988,6 +1002,7 @@ paths:
       - url: https://api.sd-rtn.com/
       security:
       - Basic Auth: []
+      - API Key: []
       x-docs-sections:
       - position: after-description
         markdown: '查询消息通知服务器的 IP 地址或 IP 地址列表。
@@ -1043,10 +1058,12 @@ components:
     templateId:
       name: templateId
       in: path
-      description: 流配置模板 ID。取值只能为 a-z，A-Z，0-9，且长度不能超过 12 个字节。流配置模板 ID 的值，可根据业务场景需求设置。比如可以根据目标分辨率的不同取值为 "720p", "1080p"；也可以根据不同的游戏场景取值为 "gameA"，"gameB" 等等。
+      description: 流配置模板 ID。允许 a-z、A-Z、0-9、连字符（-）和下划线（_），长度为 1–33 字节。可根据业务场景设置，例如 "720p"、"1080p" 或 "game_A"。
       required: true
       schema:
         type: string
+        minLength: 1
+        maxLength: 33
     region2:
       name: region
       in: path
@@ -1255,7 +1272,7 @@ components:
                 > - "4294967296" → 字符串 uid，"4294967296"
                 > - "123abc" → 字符串 uid，"123abc"
             expiresAfter:
-              type: number
+              type: integer
               description: |-
                 创建的推流码的有效时长，单位为秒。从创建时开始计算。如果填 `0`，则推流码永远有效。
                 > [!CAUTION]
@@ -1281,101 +1298,161 @@ components:
       properties:
         enabled:
           type: boolean
-          description: 是否开启视频转码，默认关闭。
+          description: 是否开启视频转码。提供 `video` 对象时，该字段必填；不提供整个对象时默认关闭视频转码。开启视频转码也会开启音频转码，即使 `audio.enabled` 为 `false`。
           default: false
         mode:
           type: string
-          description: "转码模式。\n- `force`（默认）：强制开启转码。\n- `adaptive`：自适应开启转码。\n    - 当源流有 B 帧时，则开启转码。\n    - 如果推流开始的 2 秒内有 B 帧，则以转码模式开始推流。\n    - 如果推流中途出现 B 帧，则先以不转码模式推流，待有 B 帧后再切换为转码模式，切换过程观众端会感知到主播先暂停发流，再恢复发流。"
+          enum:
+          - force
+          - adaptive
+          description: |-
+            转码模式。
+            - `force`（默认）：强制开启转码。
+            - `adaptive`：按源流条件决定是否转码。配置 `adaptFilters` 时使用指定表达式；未配置时按源流 B 帧检测规则开启转码。
+            未配置表达式时，如果推流开始的 2 秒内检测到 B 帧，则以转码模式开始推流；中途检测到 B 帧时再切换到转码模式，切换期间观众端可能感知到暂停发流。
           default: force
+        adaptFilters:
+          type: string
+          description: 自适应视频转码条件表达式，配合 `mode=adaptive` 使用。条件为真时按模板输出参数转码，否则透传源视频。变量、示例和运行期校验说明见[配置自适应转码](/zh-CN/realtime-media/rtmp-gateway/build/enable-adaptive-transcoding)。
         codec:
           type: string
-          description: 转码的编解码格式。支持取值：`H.264`，`VP8`。
+          description: 视频转码输出的编解码格式，与推流协议及输入编码独立配置。支持 `H.264`、`VP8`、`AV1`。
+          enum:
+          - H.264
+          - VP8
+          - AV1
           default: H.264
         width:
-          type: number
-          description: 视频编码宽度，单位为 px。如不填或填 `0`，则跟随源流的宽度。
+          type: integer
+          description: 视频编码宽度，单位为 px。宽高均不填或为 `0` 时跟随源流；仅指定一边时，另一边按源流宽高比推导，例如 `width=0, height=720`。
           minimum: 0
-          maximum: 1920
+          maximum: 3840
         height:
-          type: number
-          description: |-
-            视频编码高度，单位为 px。如不填或填 `0`，则跟随源流的高度。
-
-            > [!CAUTION]
-            > width 和 height 需要同时填入或同时都不填，目前暂不支持只填其中 1 个。
+          type: integer
+          description: 视频编码高度，单位为 px。宽高均不填或为 `0` 时跟随源流；仅指定一边时，另一边按源流宽高比推导。横屏或竖屏输出按长边与短边规则解析。
           minimum: 0
-          maximum: 1920
+          maximum: 3840
         fps:
-          type: number
+          type: integer
           description: 视频编码帧率，单位为 fps。如不填或填 `0`，则跟随源流的帧率。
           minimum: 0
           maximum: 60
         bitrate:
-          type: number
-          description: "视频编码码率，单位为 Kbps。\n- 如果开启小流（提供下面的 `simulcastStream`），则该字段为必填，且要保证值大于 `simulcastStream.bitrate`。\n- 如果未开启小流（不提供 `simulcastStream`），则该字段为选填。如果不填，会跟随源流码率；如果填 `0`，会根据 `width`、`height` 和 `fps` 三个字段的值自动匹配声网推荐的码率，详见[常用视频属性](/zh-CN/api-reference/rtmp-gateway/restful/api/video-profile)。\n    > [!TIP]\n    > 在不开启小流的情况下，建议使用自动匹配的码率，无需自行设置码率。"
+          type: integer
+          description: |-
+            视频编码码率，单位为 Kbps。开启小流时也可省略此字段。
+            - 省略：跟随源流码率。对于 H.264，跟随值以上述输出分辨率和帧率对应的[常用视频属性](/zh-CN/api-reference/rtmp-gateway/restful/api/video-profile)表值为上限。
+            - `0`：根据输出分辨率和帧率自动匹配目标码率。
+            - 正数：使用显式目标码率，不会为匹配推荐表而自动调整。
+            最终主流目标码率不得低于小流目标码率。编码目标不代表实际测得的发送码率。
           minimum: 0
-          maximum: 14000
+          maximum: 20000
+        advancedOptions:
+          type: object
+          description: 视频转码的画质增强参数。
+          properties:
+            superResolution:
+              type: object
+              description: 超级画质（Super Quality）配置，详见[配置超级画质](/zh-CN/realtime-media/rtmp-gateway/build/super-quality)。
+              properties:
+                enabled:
+                  type: boolean
+                  default: false
+                  description: 是否开启超级画质。
+                alphaBlending:
+                  type: integer
+                  minimum: 1
+                  maximum: 256
+                  default: 128
+                  description: 增强强度，数值越大，强度越高。
         simulcastStream:
           $ref: '#/components/schemas/simulcastStream'
-          description: 视频小流配置项。如果提供，则开启小流，并指定小流的转码参数。
+          description: 视频小流配置项。如果提供，则开启小流，并指定小流的转码参数。与 `simulcastStreamLayers` 同时提供时，此配置不生效。
+        simulcastStreamLayers:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: ABR 输出层配置，提供时开启自适应码率。需开启视频转码，且主流至少指定一个正值的宽度或高度；每层的宽高填写方式应与主流一致：主流同时指定两边时，各层也指定两边；主流只指定一边时，各层指定同一边。与 `simulcastStream` 同时提供时，以本字段为准。配置示例及观众端订阅见[自适应码率（Beta）](/zh-CN/realtime-media/rtmp-gateway/build/enable-adaptive-bitrate)。
+          items:
+            $ref: '#/components/schemas/simulcastStreamLayer'
       required:
       - enabled
     simulcastStream:
       type: object
       properties:
         width:
-          type: number
-          description: 视频小流的宽度，单位为 px。该参数的值需要小于上面 `video.width` 的值。如不填或填 `0`，则采用 `video.width` ÷ 2 的值。
+          type: integer
+          description: 视频小流的宽度，单位为 px。应小于主流的实际目标宽度（包含由源流推导的值）。如不填或填 `0`，则使用主流实际目标宽度的一半。
           minimum: 0
-          maximum: 1920
+          maximum: 3840
         height:
-          type: number
-          description: 视频小流的高度，单位为 px。该参数的值需要小于上面 `video.height` 的值。如不填或填 `0`，则采用 `video.height` ÷ 2 的值。
+          type: integer
+          description: 视频小流的高度，单位为 px。应小于主流的实际目标高度（包含由源流推导的值）。如不填或填 `0`，则使用主流实际目标高度的一半。
           minimum: 0
-          maximum: 1920
+          maximum: 3840
         fps:
-          type: number
-          description: 视频小流的帧率，单位为 fps。该参数的值需要小于等于 `video.fps` 的值。如不填或填 `0`，则使用 `15` 作为默认值。
+          type: integer
+          description: 视频小流的帧率，单位为 fps，最终值不得高于主流的实际目标帧率。如不填或填 `0`，则使用 `max(7, 主流目标帧率 / 2)`，除法取整数。例如，主流为 24 fps 时默认小流为 12 fps，主流为 60 fps 时默认小流为 30 fps。
           minimum: 0
           maximum: 60
-          default: 15
         bitrate:
-          type: number
+          type: integer
           description: |-
-            视频小流的码率，单位为 Kbps。该参数的值需要小于上面 `video.bitrate` 的值。如果不填或填 `0`，则根据 `video.bitrate`、小流的分辨率和 fps，自动计算声网推荐码率。
-            > [!CAUTION]
-            > 当开启小流且指定小流 bitrate 时，需要同时指定 `video.bitrate`。
+            视频小流的码率，单位为 Kbps。如果不填或填 `0`，则根据输出分辨率和帧率自动匹配目标码率；正数表示显式目标值。
+            可以指定小流码率并省略 `video.bitrate`，此时主流跟随源流码率。当 `video.bitrate` 显式为正数时，小流请求码率不得超过该值；运行时还会校验最终输出层的参数关系。
+    simulcastStreamLayer:
+      type: object
+      required:
+      - id
+      - bitrate
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ABR 层标识，同一模板中不可重复。`7` 对应传统小流。
+        width:
+          type: integer
+          description: 层的视频编码宽度，单位为 px。至少指定宽度或高度中的一个正值，并与主流指定同一维度。设置的值应小于主流实际目标宽度，并随 Layer ID 递增而递减。
+        height:
+          type: integer
+          description: 层的视频编码高度，单位为 px。至少指定宽度或高度中的一个正值，并与主流指定同一维度。设置的值应小于主流实际目标高度，并随 Layer ID 递增而递减。
+        fps:
+          type: integer
+          description: 层的视频编码帧率，单位为 fps。不得高于主流或前一层的实际目标帧率，允许相等。省略或为 `0` 时跟随主流，并受主流实际目标帧率上限约束。
+        adaptFilters:
+          type: string
+          description: 此层按源流属性判断是否转码的条件表达式，使用方式见[配置自适应转码](/zh-CN/realtime-media/rtmp-gateway/build/enable-adaptive-transcoding)。
+        bitrate:
+          type: integer
+          description: 层的视频编码码率，单位为 Kbps。应小于主流实际目标码率，并随 Layer ID 递增而递减。主流实际值包括源流跟随及自动目标计算后的结果。
     audio:
       type: object
       description: 音频转码参数。
       properties:
         enabled:
           type: boolean
-          description: 是否开启音频转码，默认开启。
+          description: 是否开启音频转码。提供 `audio` 对象时，该字段必填。视频转码开启时，音频转码也会开启，不受此字段的 `false` 值影响；未提供音频 profile 时会补入 `profile=3`。
           default: true
         profile:
-          type: number
+          type: integer
           description: 编码音频场景。默认值为 `0`，表示 48 KHz 采样率、音乐编码、单声道、编码码率最大值为 64 Kbps。如果要设置其他 `profile`，请[联系技术支持](https://ticket.shengwang.cn)。
           default: 0
         bitrate:
-          type: number
-          description: 编码码率，单位为 Kbps。如果不填，则码率由 `profile` 的值确定。
-          minimum: 64
+          type: integer
+          description: 音频编码码率，单位为 Kbps，流配置模板取值范围为 16–320。不填时由 `profile` 确定。一般场景使用默认码率即可，音乐场景推荐 128 Kbps。
+          minimum: 16
           maximum: 320
       required:
       - enabled
     jitterBuffer:
       type: object
-      description: 网络抖动缓冲，仅在开启视频转码时生效。
+      description: 网络抖动缓冲，配置后生效，与是否开启转码无关。
       properties:
         size:
-          type: number
-          description: '`jitterBuffer` 的数据长谷，单位 ms。默认值为 500，表示 RTMP 网关会增加 500 ms 的端到端延迟，以降低网络抖动带来的卡顿。'
-          default: 500
-        maxSize:
-          type: number
-          description: '`jitterBuffer` 的最大长度，单位 ms，默认值为1000。请确保该字段的值大于 `jitterBuffer.size`。当 `jitterBuffer` 长度超过此值时，网关就会开启加速，直到恢复至 `jitterBuffer.size`。'
-          default: 1000
+          type: integer
+          default: 0
+          description: 最大缓冲长度，单位为毫秒。网关增加相应的端到端延迟，以降低网络抖动带来的卡顿。
     query-body:
       title: v1 版本
       type: object

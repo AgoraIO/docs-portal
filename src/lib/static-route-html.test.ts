@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createStaticRouteHtml } from './static-route-html';
+import { createStaticSeoManifest } from './static-seo';
 
 const QUICKSTART_PAGE = {
   canonicalUrl: 'https://docs.agora.io/en/ai/get-started/quickstart',
@@ -92,6 +93,78 @@ describe('static route HTML', () => {
         spaHtml: SPA_HTML,
       }),
     ).toThrow('Missing prerendered HTML for canonical route');
+  });
+
+  it.each(['en', 'zh-CN'])(
+    'preserves a declared empty source page in %s',
+    (locale) => {
+      const [page] = createStaticSeoManifest({
+        pages: [
+          {
+            title: 'Common',
+            url: `/${locale}/api-reference/common`,
+            migrationWarnings: [{ code: 'empty-source-body' }],
+          },
+        ],
+      });
+      const routeHtml =
+        '<html><head></head><body><article><header>Common</header><div data-static-docs-body><!--$--><div class="docs-body"></div><!--/$--></div></article></body></html>';
+
+      const result = createStaticRouteHtml({
+        page,
+        routeHtml,
+        spaHtml: SPA_HTML,
+      });
+
+      expect(result).toContain('<div class="docs-body"></div>');
+      expect(result).not.toContain('<div id="root"></div>');
+    },
+  );
+
+  it.each([
+    undefined,
+    SPA_HTML,
+    '<html><head></head><body><article>Common</article></body></html>',
+    '<html><head></head><body><article><div data-static-docs-body><div data-testid="docs-content-skeleton"></div></div></article></body></html>',
+  ])(
+    'still rejects incomplete rendering for a declared empty source page (%#)',
+    (routeHtml) => {
+      expect(() =>
+        createStaticRouteHtml({
+          page: { ...QUICKSTART_PAGE, allowEmptyBody: true },
+          routeHtml,
+          spaHtml: SPA_HTML,
+        }),
+      ).toThrow('Missing prerendered HTML for canonical route');
+    },
+  );
+
+  it.each([
+    '<aside>本页目录</aside>',
+    '<aside><img src="/toc.png"></aside>',
+    '<footer><pre>Page controls</pre></footer>',
+  ])(
+    'does not count article controls outside the docs body (%#)',
+    (controls) => {
+      expect(() =>
+        createStaticRouteHtml({
+          page: QUICKSTART_PAGE,
+          routeHtml: `<html><head></head><body><article><div data-static-docs-body><div></div></div>${controls}</article></body></html>`,
+          spaHtml: SPA_HTML,
+        }),
+      ).toThrow('Missing prerendered HTML for canonical route');
+    },
+  );
+
+  it('accepts nested media inside the docs body', () => {
+    expect(() =>
+      createStaticRouteHtml({
+        page: QUICKSTART_PAGE,
+        routeHtml:
+          '<html><head></head><body><article><div data-static-docs-body><div><img src="/diagram.png"></div></div></article></body></html>',
+        spaHtml: SPA_HTML,
+      }),
+    ).not.toThrow();
   });
 
   it('allows the SPA shell for routes omitted by a focused build', () => {
