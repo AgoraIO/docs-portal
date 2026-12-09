@@ -36,18 +36,25 @@ export function findOpenApiResponseHashTarget(
   | { response: OpenApiResponseView; media?: OpenApiResponseMediaView }
   | undefined {
   const statuses = responses.map((response) => response.statusCode);
-  for (const response of responses) {
-    for (const media of response.mediaTypes) {
-      const root = buildOpenApiResponseSchemaAnchorId(
+  const schemas = responses.flatMap((response) =>
+    response.mediaTypes.map((media) => ({
+      response,
+      media,
+      root: buildOpenApiResponseSchemaAnchorId(
         response.statusCode,
         media.mediaType,
         response.mediaTypes.map((item) => item.mediaType),
         statuses,
-      );
-      if (hash === root || hash.startsWith(`${root}-field-`)) {
-        return { response, media };
-      }
-    }
+      ),
+    })),
+  );
+  const schema =
+    schemas.find((item) => hash === item.root) ??
+    schemas
+      .filter((item) => hash.startsWith(`${item.root}-field-`))
+      .sort((a, b) => b.root.length - a.root.length)[0];
+  if (schema) return { response: schema.response, media: schema.media };
+  for (const response of responses) {
     const headers = buildUniqueOpenApiAnchorIds(
       `response-headers-${getOpenApiResponseStatusAnchorSegment(response.statusCode, statuses)}`,
       response.headers.map((header) => header.name),

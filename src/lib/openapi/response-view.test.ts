@@ -8,6 +8,37 @@ import {
 } from './response-view';
 
 describe('openapi response view', () => {
+  it('matches complete media roots before field prefixes of a shorter media name', () => {
+    const responses = buildOpenApiResponseViews(
+      {
+        '200': {
+          content: {
+            'application/json': { schema: { type: 'object' } },
+            'application/json-field-extra': { schema: { type: 'object' } },
+          },
+        },
+      },
+      {},
+    );
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-extra',
+      )?.media?.mediaType,
+    ).toBe('application/json-field-extra');
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-extra-field-id',
+      )?.media?.mediaType,
+    ).toBe('application/json-field-extra');
+    expect(
+      findOpenApiResponseHashTarget(
+        responses,
+        'response-200-application-json-field-id',
+      )?.media?.mediaType,
+    ).toBe('application/json');
+  });
   it('resolves actual body/header identities before overlapping status prefixes', () => {
     const responses = buildOpenApiResponseViews(
       {
