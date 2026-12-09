@@ -63,33 +63,6 @@ STT 与[对话式 AI 引擎](/zh-CN/api-reference/conversational-ai/rest-api/api
 
 STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本认证](/zh-CN/realtime-media/speech-to-text/build/start-transcribing-and-translating/http-basic-auth)，检查客户 ID、客户密钥及生成的 `Authorization` 值。
 
-## 错误信息与错误码
-
-### 业务错误原因 [#错误码error-code]
-
-响应中的 `reason` 可能包含以下值。请结合 HTTP 状态码和 `detail` 判断原因；同一类问题可能返回不同的 `reason`，不应将某个值当作唯一判断条件。
-
-| `reason` | 说明 |
-| --- | --- |
-| `ServiceNotEnabled` | 当前项目未启用该服务。 |
-| `AccountSuspended` | 账号已被停用，无法使用该服务。 |
-| `InvalidPermission` | 未开通服务，或缺少所需服务权限。 |
-| `InvalidRequest` | 请求不符合接口要求，具体原因见 `detail`。 |
-| `InvalidParameter` | 请求参数不合法，具体字段见 `detail`。 |
-| `InvalidRequestBody` | 请求 Body 不是合法的 JSON。 |
-| `MissingRequiredField` | 请求中缺少必填字段。 |
-| `InvalidFieldValue` | 请求字段缺失或存在非法取值，具体原因见 `detail`。 |
-| `ResourceQuotaLimitExceeded` | 请求所需资源超出配额。 |
-| `ConcurrencyLimitExceeded` | 并发任务或请求数超出配额。 |
-| `QuotaExceeded` | 任务或资源配额不足。 |
-| `TaskConflict` | 已存在同名任务，或当前任务与请求操作冲突。 |
-| `TaskNotFound` | 任务未成功创建、已经退出或已被清理。 |
-| `ServiceUnavailable` | 服务暂时不可用。 |
-| `ResourceAllocationFailed` | 当前无法分配所需资源，请求暂时无法完成。 |
-| `TaskOperationTimeout` | 服务端内部错误。 |
-| `InternalError` | 服务端内部错误。 |
-| `NotImplemented` | 服务端内部错误。 |
-
 ## API 调用返回状态码
 
 以下按 API 列出成功响应和主要错误场景。各接口还可能返回上述[通用状态码](#状态码)，例如 `401`、`403` 和 `429`。
@@ -161,6 +134,35 @@ STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本�
 | `400 Bad Request` | 参数或任务状态不允许执行当前操作。 | 根据错误说明检查请求，并查询任务是否仍然存在。 |
 | `404 Not Found` | 任务不存在。 | 确认 App ID、`agentId` 和请求区域无误后，可将本地任务视为已停止，并记录该响应。 |
 | `500`、`502`、`503`、`504` | 停止结果尚不明确。 | 先通过 `query` 或 `list` 确认任务状态；任务已停止时无需重复调用 `leave`。 |
+
+<a id="错误信息与错误码" />
+
+<a id="错误码error-code" />
+
+## 业务错误原因（reason）
+
+响应中的 `reason` 可能包含以下值。请结合 HTTP 状态码和 `detail` 判断原因；同一类问题可能返回不同的 `reason`，不应将某个值当作唯一判断条件。
+
+| `reason` | 说明 |
+| --- | --- |
+| `ServiceNotEnabled` | 当前项目未启用该服务。 |
+| `AccountSuspended` | 账号已被停用，无法使用该服务。 |
+| `InvalidPermission` | 未开通服务，或缺少所需服务权限。 |
+| `InvalidRequest` | 请求不符合接口要求，具体原因见 `detail`。 |
+| `InvalidParameter` | 请求参数不合法，具体字段见 `detail`。 |
+| `InvalidRequestBody` | 请求 Body 不是合法的 JSON。 |
+| `MissingRequiredField` | 请求中缺少必填字段。 |
+| `InvalidFieldValue` | 请求字段缺失或存在非法取值，具体原因见 `detail`。 |
+| `ResourceQuotaLimitExceeded` | 请求所需资源超出配额。 |
+| `ConcurrencyLimitExceeded` | 并发任务或请求数超出配额。 |
+| `QuotaExceeded` | 任务或资源配额不足。 |
+| `TaskConflict` | 已存在同名任务，或当前任务与请求操作冲突。 |
+| `TaskNotFound` | 任务未成功创建、已经退出或已被清理。 |
+| `ServiceUnavailable` | 服务暂时不可用。 |
+| `ResourceAllocationFailed` | 当前无法分配所需资源，请求暂时无法完成。 |
+| `TaskOperationTimeout` | 服务端内部错误。 |
+| `InternalError` | 服务端内部错误。 |
+| `NotImplemented` | 服务端内部错误。 |
 
 ## 注意事项
 
