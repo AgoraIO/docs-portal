@@ -300,7 +300,7 @@ An `eventType` of `103` notifies the history of a user and agent dialogue. The n
       Unix timestamp in milliseconds indicating when the user stopped speaking, or when TTS playback completed or was interrupted. Only returned when `llm.vendor` is `custom`.
     </Parameter>
     <Parameter name="speech_algorithmic_delay" type="integer" required={false}>
-      The total delay in milliseconds introduced by audio processing algorithms, including noise reduction, background voice suppression, and voiceprint locking, after audio is captured from the user's microphone. Use this value to align timestamps with cloud recording audio.
+      The total delay in milliseconds introduced by audio processing algorithms, including noise reduction and background voice suppression, after audio is captured from the user's microphone. Use this value to align timestamps with cloud recording audio.
 
       Only returned when:
 

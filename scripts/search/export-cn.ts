@@ -5,11 +5,17 @@ import { load } from 'cheerio';
 import type { SearchEntry } from '../../src/lib/docs-search';
 import { getStaticDocsPayloadPath } from '../../src/lib/docs-static-manifest';
 import type { PublishedDocsRoute } from '../../src/lib/published-docs-routes';
+import { getCnOpenApiPageSource } from '../../src/lib/search/cn-openapi-record';
 import { exportPublishedCnRecords } from '../../src/lib/search/cn-records.server';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
 } from '../../src/lib/search/cn-search-urls.mjs';
+
+import {
+  findCnRestReferencePages,
+  findLinkedSdkPages,
+} from './linked-sdk-pages.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -42,27 +48,58 @@ const routes: PublishedDocsRoute[] = (
 const canonicalUrls = new Set(
   routes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
 );
+const pages = new Map<string, SearchEntry>(
+  (await readJson('docs-search/zh-CN.json'))
+    .filter((page: SearchEntry) =>
+      canonicalUrls.has(toCnPublicSearchUrl(page.url)),
+    )
+    .map((page: SearchEntry) => [toCnPublicSearchUrl(page.url), page]),
+);
+// Handwritten REST references can sit outside the guide navigation tree. Their
+// maintained REST platform publishes them; their links are followed like navigation.
+const restPages = findCnRestReferencePages(routes);
+const linkedPages = await findLinkedSdkPages(publicRoot, routes, [
+  ...pages.keys(),
+  ...restPages,
+]);
+const searchRoutes = routes.filter(
+  (route) =>
+    pages.has(toCnPublicSearchUrl(route.canonicalPath)) ||
+    restPages.has(toCnPublicSearchUrl(route.url)) ||
+    linkedPages.has(toCnPublicSearchUrl(route.url)) ||
+    (route.searchableSdkPage && route.version),
+);
+const pageUrls = new Set(
+  searchRoutes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
+);
 const records = await exportPublishedCnRecords({
-  routes,
+  routes: searchRoutes,
   pages: await Promise.all(
-    (await readJson('docs-search/zh-CN.json'))
-      .filter((page: SearchEntry) =>
-        canonicalUrls.has(toCnPublicSearchUrl(page.url)),
-      )
-      .map(async (page: SearchEntry) => {
-        const [locale, tab, ...slugSegments] = toCnContentSearchUrl(page.url)
-          .split('/')
-          .filter(Boolean);
-        const payloadPath = getStaticDocsPayloadPath({
-          locale,
-          tab,
-          slugSegments,
-        });
-        const payload = await readJson(
-          payloadPath.replace(/^\/__static\//, ''),
-        );
-        return { ...page, titlePlatforms: payload.titlePlatforms };
-      }),
+    Array.from(pageUrls, async (url) => {
+      const page = pages.get(url);
+      const [locale, tab, ...slugSegments] = toCnContentSearchUrl(url)
+        .split('/')
+        .filter(Boolean);
+      const payloadPath = getStaticDocsPayloadPath({
+        locale,
+        tab,
+        slugSegments,
+      });
+      const payload = await readJson(payloadPath.replace(/^\/__static\//, ''));
+      return {
+        ...page,
+        url: page?.url ?? url,
+        title: page?.title ?? payload.title,
+        description: page?.description ?? payload.description,
+        objectType:
+          page?.objectType ??
+          (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
+        titlePlatforms: payload.titlePlatforms,
+        searchAliases: payload.searchAliases,
+        // Endpoint identity and schema come from the page's own render input.
+        openApi: getCnOpenApiPageSource(payload.body),
+      };
+    }),
   ),
   readMarkdown: (markdownPath) => {
     const file = path.resolve(publicRoot, `.${markdownPath}`);

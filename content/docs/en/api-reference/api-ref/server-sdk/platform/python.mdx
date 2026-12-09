@@ -134,7 +134,7 @@ Creates an [ephemeral session](/en/ai/platform/get-started/start-stop-agent#test
 - **Credentials**: A model without an API key uses [managed mode](/en/ai/platform/build/managed-mode). A model with an API key uses BYOK. A saved agent must use a [`secret_ref()`](#secret-references) as the key. An ephemeral session also accepts a key value.
 - **Instructions and messages**: The LLM's system messages become the agent's `instructions`. Its other messages become `messages`. `greeting_message` and `greeting_configs` become the agent's `greeting`.
 - **Pipeline**: Only cascaded ASR, LLM, and TTS pipelines are supported. An MLLM configuration can't be saved or used in a Platform session.
-- **Unsupported fields**: Builder settings without a Platform equivalent, such as SAL, advanced features, labels, RTC settings, and pipeline IDs, make `save()` raise an `UnsupportedFieldError` that lists them.
+- **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `save()` raise an `UnsupportedFieldError` that lists them.
 
 ## Secret references
 

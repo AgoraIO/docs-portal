@@ -77,10 +77,9 @@ The Convo AI Device Kit employs specialized algorithms to ensure accurate voice 
 
 Filters 95% of environmental noise, enabling accurate recognition even in challenging environments like coffee shops and train stations, preventing interaction errors.
 
-### BHVS and voiceprint algorithms
+### Background human voice separation
 
-- **Background Human Voice Separation (BHVS)**: Filters background voices in multi-person conversation scenarios
-- **Voiceprint recognition**: Locks onto the primary speaker in multi-person conversations
+Background human voice separation (BHVS) filters background voices in multi-person conversation scenarios.
 
 ### Graceful interruption algorithm
 

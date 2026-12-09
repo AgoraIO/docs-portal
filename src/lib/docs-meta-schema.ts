@@ -92,6 +92,8 @@ const docsNavScopeVersionsSchema = z
     },
   );
 
+const docsSearchPlatformsSchema = z.array(z.string().min(1)).min(1);
+
 const docsNavScopeVersionOverrideSchema = z.object({
   path: z
     .string()
@@ -112,6 +114,8 @@ const docsNavScopeVersionOverrideSchema = z.object({
           'Override paths must contain non-empty relative path segments.',
       },
     ),
+  // CN search facets of this nested publication. See cn-search-platform-scopes.mjs.
+  searchPlatforms: docsSearchPlatformsSchema.optional(),
   versions: docsNavScopeVersionsSchema,
 });
 
@@ -120,12 +124,27 @@ export const docsNavScopeSchema = z.object({
   sidebar: z.array(docsNavScopeSidebarEntrySchema).min(1).optional(),
   platformTabs: z.boolean().optional(),
   presentation: z.enum(['dropdown', 'tabs']).optional(),
+  // CN search only: published platform segment -> search facet.
+  searchPlatformAliases: z.record(z.string(), z.string().min(1)).optional(),
+  // CN search only: facets of single pages, by path relative to this directory.
+  searchPlatformOverrides: z
+    .array(
+      z.object({
+        path: z.string().min(1),
+        searchPlatforms: docsSearchPlatformsSchema,
+      }),
+    )
+    .optional(),
+  // CN search only: facets of every page in this SDK reference.
+  searchPlatforms: docsSearchPlatformsSchema.optional(),
   sharedSidebar: z.boolean().optional(),
   versionOverrides: z.array(docsNavScopeVersionOverrideSchema).optional(),
   versions: docsNavScopeVersionsSchema.optional(),
 });
 
 export const docsMetaSchema = metaSchema.extend({
+  // Directory-wide search facets can be published without opening a sidebar scope.
+  searchPlatforms: docsSearchPlatformsSchema.optional(),
   navScope: docsNavScopeSchema.optional(),
   openApiSidebarFromMeta: z.boolean().optional(),
   productSearchAliases: z.array(z.string().trim().min(1)).optional(),

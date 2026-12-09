@@ -94,6 +94,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/tts/xai',
     'models/mllm/azure',
     'models/mllm/gemini',
+    'models/mllm/gemini-live-translate',
     'models/mllm/google-vertex-ai',
     'models/mllm/openai',
     'models/mllm/openai-gpt-live',

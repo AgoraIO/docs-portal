@@ -89,15 +89,25 @@ describe('SDK release search snapshot', () => {
     // The engine boundary returns only the new full snapshot. Exercise the
     // real server grouping and both browser transports; engine swap itself is
     // covered by meilisearch-index.server.test.ts.
-    const engineFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        hits: next,
-        totalHits: next.length,
-        totalPages: 1,
-        page: 1,
-        facetDistribution: { version: { '4.7.1': 3, '2.3.0': 1 } },
-      }),
-    );
+    const engineFetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) => {
+        const { filter } = JSON.parse(init?.body as string);
+        if (filter.includes('apiMemberSpelling'))
+          return Response.json({
+            hits: [],
+            totalHits: 0,
+            totalPages: 0,
+            page: 1,
+          });
+        return Response.json({
+          hits: next,
+          totalHits: next.length,
+          totalPages: 1,
+          page: 1,
+          facetDistribution: { version: { '4.7.1': 3, '2.3.0': 1 } },
+        });
+      });
     const state = parseSearchPageState({
       q: 'joinChannel',
       platform: 'android',

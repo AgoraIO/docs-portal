@@ -8,6 +8,7 @@ import {
 } from '@fumadocs/api-docs/components/accordion';
 import type { ParsedSchema } from '@fumadocs/api-docs/schema';
 import { sample } from '@fumadocs/api-docs/schema/sample';
+import { useRouter } from '@tanstack/react-router';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { type OpenAPIComponents, useOpenAPI } from 'fumadocs-openapi';
 import {
@@ -69,10 +70,8 @@ import {
   TabsTrigger as ChoiceTrigger,
 } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import { normalizeDocsHref } from '@/lib/docs-link-normalize';
 import {
-  buildOpenApiResponseSchemaAnchorId,
   buildUniqueOpenApiAnchorIds,
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
@@ -92,6 +91,7 @@ import {
   type OpenApiResponseHeaderView,
 } from '@/lib/openapi/response-view';
 import { resolveLocalOpenApiReference } from '@/lib/openapi/schema-tree';
+import { syncCnOpenApiHashTarget } from './cn-openapi-hash';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
 import { OpenApiExamplesRail } from './OpenApiExamplesRail';
 import { OpenApiOperationPanels } from './OpenApiOperationPanels';
@@ -252,6 +252,11 @@ function OpenApiGeneratedMarkdown({
   return renderOpenApiMarkdown(md);
 }
 
+function CnOpenApiSchema(props: ComponentProps<typeof OpenApiSchema>) {
+  const router = useRouter({ warn: false });
+  return <OpenApiSchema {...props} fieldRouter={router} />;
+}
+
 function OpenApiGeneratedSchemaUI(
   options: ComponentProps<OpenAPIComponents['SchemaUI']>,
 ) {
@@ -263,7 +268,7 @@ function OpenApiGeneratedSchemaUI(
   };
 
   return (
-    <OpenApiSchema
+    <CnOpenApiSchema
       client={schemaOptions.client}
       document={doc.bundled}
       legacyAnchorPrefix={schemaOptions.legacyAnchorPrefix}
@@ -1262,24 +1267,12 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
       renderHeaders={(headers, status) => (
         <OpenApiStatusResponseHeaders headers={headers} status={status} />
       )}
-      renderSchema={({ mediaType, schema, status }) => {
-        const response = responses.find(
-          (candidate) => candidate.statusCode === status,
-        );
+      renderSchema={({ anchorId, schema, status }) => {
         return {
           hasFields: true,
           node: (
-            <OpenApiSchema
-              client={{
-                as: 'body',
-                name: buildOpenApiResponseSchemaAnchorId(
-                  status,
-                  mediaType,
-                  response?.mediaTypes.map((item) => item.mediaType) ?? [
-                    mediaType,
-                  ],
-                ),
-              }}
+            <CnOpenApiSchema
+              client={{ as: 'body', name: anchorId }}
               emptyFallback={
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
               }
@@ -1742,7 +1735,7 @@ function OpenApiMetadata({ items }: { items: OpenApiMetadataItem[] }) {
 function useOpenApiHashScroll() {
   useEffect(() => {
     const handleHashChange = () => {
-      syncDocsHashTargetFromLocation('auto');
+      syncCnOpenApiHashTarget();
     };
 
     const frame = window.requestAnimationFrame(handleHashChange);

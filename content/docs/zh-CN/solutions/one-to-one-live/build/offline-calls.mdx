@@ -1,0 +1,158 @@
+---
+title: 离线来电与异常处理
+description: 配置离线来电，处理过期邀请、多设备接听、信令丢失和网络异常。
+---
+
+本文介绍如何为 1v1 私密房配置离线来电，以及处理过期邀请、多设备接听、信令丢失和网络异常。无论使用 CallKit 还是自定义 IM 信令，都需按所用平台配置通知服务和权限，并处理用户点击通知后的页面跳转。
+
+## 按平台配置推送
+
+<PlatformStructured platform="android">
+
+配置厂商推送通道、应用标识和凭证，申请通知权限，并向 IM SDK 更新设备 Token。后台通知的展示受系统限制影响。具体步骤请参考[IM 离线推送概述](https://im.shengwang.cn/docs/document/android/push/push_overview.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+分别配置开发和生产环境的 APNs 凭证，并更新设备 Token。需要 VoIP 或系统来电界面时，按 CallKit 指南配置相关系统能力。具体步骤请参考[IM 离线推送概述](https://im.shengwang.cn/docs/document/ios/push/push_overview.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+在线页面通过 IM 长连接接收来电。IM Web SDK 不提供移动端 SDK 的离线推送能力；页面关闭时，需另行接入业务通知或由同账号移动端接收推送。返回页面后查询呼叫有效性，避免展示过期邀请。详见[IM Web 文档](https://im.shengwang.cn/docs/v4/web/)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+使用自定义 IM 信令，配置推送通道、设备 Token 和通知点击回调。具体步骤请参考[IM 离线推送概述](https://im.shengwang.cn/docs/document/harmonyos/push/push_overview.html)。
+
+</PlatformStructured>
+
+通知送达、唤起 App、锁屏来电和自动展示来电界面是不同能力，按各平台官方文档验证实际体验。收到历史邀请后，仍需检查对应的呼叫是否有效。
+
+<PlatformStructured platform="android">
+
+## CallKit
+
+1. 完成该平台 IM 与 CallKit 的推送配置，保持组件处理呼叫信令和通话状态。
+2. 收到推送或从后台恢复时，使用组件公开的来电处理能力恢复当前呼叫。业务层不要额外发送另一套 accept / cancel 信令。
+3. 处理组件报告的超时、对方取消、其他设备接听或通话已结束等结果，关闭过期来电界面。
+4. 需要通过业务通知跳转来电界面时，在服务端保存 CallKit 呼叫标识与业务记录的映射，通知点击后通过该映射查询呼叫状态。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+## CallKit
+
+1. 完成该平台 IM 与 CallKit 的推送配置，保持组件处理呼叫信令和通话状态。
+2. 收到推送或从后台恢复时，使用组件公开的来电处理能力恢复当前呼叫。业务层不要额外发送另一套 accept / cancel 信令。
+3. 处理组件报告的超时、对方取消、其他设备接听或通话已结束等结果，关闭过期来电界面。
+4. 需要通过业务通知跳转来电界面时，在服务端保存 CallKit 呼叫标识与业务记录的映射，通知点击后通过该映射查询呼叫状态。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+## CallKit
+
+1. 页面保持打开时，通过组件的 IM 连接接收来电。
+2. 页面关闭后的通知由你的应用另行实现，或由同账号移动设备接收；IM Web SDK 不提供移动端推送能力。
+3. 用户重新打开页面后先完成 IM 登录，再使用业务记录查询当前呼叫是否仍有效。过期通知只展示结果，不自动加入频道。
+4. 需要从业务通知关联 CallKit 呼叫时，先按[通话记录](/zh-CN/solutions/one-to-one-live/build/call-records)保存标识映射，再跳转到对应页面。
+
+</PlatformStructured>
+## 自定义 IM 信令
+
+邀请使用支持离线投递的文本或自定义消息，按 IM 平台文档设置推送相关配置。CMD 只用于在线动作通知，不作为离线来电的唯一载体。
+
+客户端收到邀请或点击推送后，先请求业务服务端确认以下信息，再展示来电或允许接听：
+
+- 当前登录用户是该呼叫的被叫，邀请发送者与服务端记录匹配。
+- 呼叫仍在有效的待接听状态，未超时、取消或结束。
+- 该呼叫尚未被同账号的其他设备接听。
+
+如果邀请已失效，显示“来电已结束”或未接来电记录，不自动加入 RTC 频道。服务端结束状态优先于离线补发的旧邀请。
+
+支持离线呼叫时，IM 不在线只用于确定是否发送推送通知；黑名单、封禁、忙线和业务频次等仍由服务端判断。
+
+## 多设备接听
+
+使用 CallKit 时，按组件的多设备处理结果更新界面。自定义 IM 信令由服务端以原子操作确定接听设备，只向成功接听的设备提供加入频道所需的凭证，其他设备查询状态后关闭来电界面。
+
+本设备收到“已在其他设备接听”时，应停止响铃并关闭来电界面，不将本设备的处理结果视为整通通话结束。通话状态以组件或你的业务服务端记录为准。通话记录应按呼叫标识汇总，避免多个设备重复记为未接或重复结算。
+
+## 信令丢失与乱序
+
+自定义 IM 信令中，ACK 确认接收，业务服务端保存最终状态。对关键动作按业务协议重试，并让重复动作具有幂等性。
+
+- 邀请晚于取消到达：查询服务端结束状态，不再弹出有效来电。
+- accept 与 cancel 同时发生：由服务端以原子操作检查并更新呼叫状态。接听成功后才加入频道；取消成功后关闭来电界面。
+- 收不到结束 CMD：通过本地超时、业务心跳和服务端状态查询确认呼叫是否结束，并释放相应资源。
+- ACK 丢失后收到重复 accept：再次确认接收，但不重复加入频道。
+- 重新登录后收到历史邀请：校验有效期与当前状态，不把历史消息直接当成新呼叫。
+
+## RTC 网络异常与媒体问题
+
+使用 CallKit 时，通过组件的通话错误、远端用户状态和结束回调更新业务界面，重连与 RTC 生命周期由组件管理。下面的底层 RTC 事件用于自行管理引擎的自定义 IM 信令。
+
+<PlatformStructured platform="android">
+
+监听 `onConnectionStateChanged` 获取 RTC 连接状态，通过 `onUserOffline` 处理远端用户离开。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+监听 `rtcEngine(_:connectionChangedTo:reason:)` 获取 RTC 连接状态，通过 `rtcEngine(_:didOfflineOfUid:reason:)` 处理远端用户离开。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+监听 `connection-state-change` 获取 RTC 连接状态，通过 `user-left` 处理远端用户离开。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+监听 `onConnectionStateChanged` 获取 RTC 连接状态，通过 `onUserOffline` 处理远端用户离开。
+
+</PlatformStructured>
+
+短暂断线时提示网络异常并等待恢复；超过业务设定的重连等待时间后结束并记录异常。RTC 远端离开回调反映媒体连接变化，不能替代本端主动离开频道和资源释放。
+
+视频采集或视频网络质量有问题，而音频仍可用时，可以关闭视频保留语音；整个 RTC 通道不可用时，可回到 IM 文字交流。权限、设备被占用、Token 失效和频道不一致应分别记录，避免统一归因为“信令失败”。
+
+## 上线前检查
+
+<PlatformStructured platform="android">
+
+验证前台、后台、锁屏和 App 未运行时的来电通知，分别检查有效邀请与过期邀请。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+验证前台、后台、锁屏和 App 未运行时的来电通知，分别检查有效邀请与过期邀请。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+验证页面在线、刷新、关闭与重新打开后的通知和状态恢复，分别检查有效邀请与过期邀请。
+
+</PlatformStructured>
+
+<PlatformStructured platform="harmonyos">
+
+验证前台、后台、锁屏和 App 未运行时的来电通知，分别检查有效邀请与过期邀请。
+
+</PlatformStructured>
+
+自定义呼叫还需验证心跳丢失、客户端崩溃、接听 / 取消竞争和多设备同时接听，确认用户的忙碌状态能够正确清除，后续呼叫可正常发起。
+
+通话结果的记录和重复上报处理详见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。

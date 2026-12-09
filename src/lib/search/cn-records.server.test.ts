@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { describe, expect, it, vi } from 'vitest';
 import { addAccordionHeadingsToTocText } from '../mdx/accordion-toc';
 import {
@@ -680,6 +681,42 @@ enableAutoReceive 配置。
     );
     expect(records[0].platform).toEqual(['web']);
   });
+  it('gives authored alternate titles to the guide page entry only', () => {
+    const url = '/zh-CN/realtime-media/cloud-recording/build/playback';
+    const records = extractPublishedCnSections(
+      { url, canonicalPath: url, markdownPath: `${url}.md` },
+      { url, title: '同步回放', searchAliases: ['回看录像'] },
+      '# 同步回放\n\n回放录制文件。\n\n## 前提条件\n\n已完成录制。',
+    );
+    expect(records.map((record) => record.searchAliases)).toEqual([
+      ['回看录像'],
+      undefined,
+    ]);
+    const codeOnly = extractPublishedCnSections(
+      { url, canonicalPath: url, markdownPath: `${url}.md` },
+      { url, title: '回放示例', searchAliases: ['回看录像'] },
+      '# 回放示例\n\n## SDK\n\n```ts\nreplay();\n```',
+    );
+    expect(
+      codeOnly.map(({ url, searchAliases }) => [url, searchAliases]),
+    ).toEqual([
+      [url, ['回看录像']],
+      [`${url}#sdk`, undefined],
+    ]);
+    const api = '/zh-CN/api-reference/api-ref/cloud-recording/start';
+    expect(
+      extractPublishedCnSections(
+        { url: api, canonicalPath: api, markdownPath: `${api}.md` },
+        {
+          url: api,
+          title: '开始录制',
+          objectType: 'openapi',
+          searchAliases: ['回看录像'],
+        },
+        '# 开始录制\n\n开始云端录制。',
+      )[0],
+    ).not.toHaveProperty('searchAliases');
+  });
   it('labels generated OpenAPI endpoints as RESTful without guessing a client SDK platform', () => {
     const url = '/zh-CN/api-reference/api-ref/conversational-ai/join';
     const records = extractPublishedCnSections(
@@ -688,6 +725,101 @@ enableAutoReceive 配置。
       '# 创建对话式智能体\n\n创建一个智能体。',
     );
     expect(records[0].platform).toEqual(['restful']);
+  });
+  it('adds source operations and rendered field anchors to the OpenAPI page record', () => {
+    const url = '/zh-CN/api-reference/api-ref/conversational-ai/join';
+    const openApi = {
+      operations: [{ method: 'post', path: '/v1/items' }],
+      document: {
+        paths: {
+          '/v1/items': {
+            post: {
+              operationId: 'create-item',
+              requestBody: {
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      properties: {
+                        options: {
+                          type: 'object',
+                          properties: { enabled: { type: 'boolean' } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    // Mirrors the published renderer: schema path, field name and alias anchors.
+    const html = load(`
+      <div data-openapi-operation-overview>
+        <span data-openapi-method="POST">POST</span> https://example.com/v1/items
+      </div>
+      <div data-openapi-operation-panel="documentation">
+        <div data-openapi-schema-client="body">
+          <div data-openapi-schema-path="options.enabled">
+            <div class="openapi-schema-field-row" id="openapi-node-1">
+              <span class="openapi-schema-field-content"><code>enabled</code></span>
+              <span aria-hidden="true" id="request.body.options.enabled"></span>
+              <span aria-hidden="true" id="options.enabled"></span>
+              <div class="openapi-schema-field-details">
+                <div class="openapi-schema-field-description"><p>是否启用。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`);
+    const page = {
+      url,
+      title: '创建条目',
+      objectType: 'openapi' as const,
+      openApi,
+    };
+    const route = { url, canonicalPath: url, markdownPath: `${url}.md` };
+    const [record] = extractPublishedCnSections(
+      route,
+      page,
+      '# 创建条目\n\n创建一个条目。',
+      new Set(),
+      html,
+    );
+    expect(record).toMatchObject({
+      url,
+      content: '创建一个条目。',
+      openApiOperations: [
+        { method: 'POST', path: '/v1/items', operationId: 'create-item' },
+      ],
+      openApiFields: [
+        {
+          path: 'options.enabled',
+          anchor: 'options.enabled',
+          description: '是否启用。',
+        },
+      ],
+    });
+    // Without this build's HTML, only the source identity is exported.
+    const [sourceOnly] = extractPublishedCnSections(
+      route,
+      page,
+      '# 创建条目\n\n创建一个条目。',
+    );
+    expect(sourceOnly.openApiOperations).toHaveLength(1);
+    expect(sourceOnly).not.toHaveProperty('openApiFields');
+    html('[data-openapi-method]').attr('data-openapi-method', 'GET');
+    expect(() =>
+      extractPublishedCnSections(
+        route,
+        page,
+        '# 创建条目\n\n创建。',
+        new Set(),
+        html,
+      ),
+    ).toThrow('Rendered OpenAPI operation differs from its payload');
   });
   it('uses real guide prose for a section-only page without a description', () => {
     const url = '/zh-CN/realtime-media/rtsa/build/license';
@@ -1233,7 +1365,7 @@ enableAutoReceive 配置。
     ],
     [
       '/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic',
-      { product: 'rtc', platform: ['cpp-all-platforms'] },
+      { product: 'rtc', platform: ['cpp-all-platforms', 'windows'] },
     ],
     [
       '/zh-CN/api-reference/rtc/react-sdk/web-sdk/overview',
@@ -1273,4 +1405,94 @@ enableAutoReceive 配置。
 
     expect(records[0]).toMatchObject(expected);
   });
+});
+
+it('exports exact field names and enum values with their public anchors', async () => {
+  const definitions = [
+    [
+      'flutter/enum-qualityadaptindication',
+      'QualityAdaptIndication',
+      'adaptNone',
+    ],
+    [
+      'cpp-all-platforms/class-localvideostats',
+      'LocalVideoStats',
+      'qualityAdaptIndication',
+    ],
+    [
+      'csharp-windows/enum-clientroletype',
+      'CLIENT_ROLE_TYPE',
+      'CLIENT_ROLE_AUDIENCE',
+    ],
+  ];
+  for (const [path, title, name] of definitions) {
+    const url = `/api-reference/rtc/${path}`;
+    const anchor = name.toLowerCase();
+    const rows = await exportPublishedCnRecords({
+      routes: [{ url, canonicalPath: url, markdownPath: `${url}.md` }],
+      pages: [{ url, title, description: '定义说明。' }],
+      readMarkdown: async () =>
+        `# ${title}\n\n## 定义 [#values]\n\n- [One](/one)\n- [Two](/two)`,
+      readRenderedHtml:
+        async () => `<article data-static-docs-body><h2 id="values">定义</h2>
+        <table><tr data-parameter-item><th scope="row"><a id="${anchor}"></a><code>${name}</code></th>
+        <td data-parameter-description>取值说明。</td></tr></table></article>`,
+    });
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        url: `${url}#${anchor}`,
+        sectionTitle: name,
+        headingPath: [title, name],
+        summary: '取值说明。',
+      }),
+    );
+    expect(rows.find((row) => row.url.endsWith('#values'))?.summary).toMatch(
+      /One\s+Two/,
+    );
+    if (title === 'CLIENT_ROLE_TYPE') {
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          url,
+          sectionTitle: title,
+          platform: ['csharp', 'windows'],
+        }),
+      );
+    }
+  }
+});
+
+it('uses a unique parameter alias and keeps ambiguous names on their enclosing section', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [route],
+    pages: [page],
+    readMarkdown: async () =>
+      '# RTC API\n\n## Options [#options]\n\nSee options.',
+    readRenderedHtml:
+      async () => `<article data-static-docs-body><h2 id="options">Options</h2>
+      <table><tr data-parameter-item><th scope="row"><a id="options"></a><a id="safe-alias"></a><code>sampleRate</code></th></tr>
+      <tr data-parameter-item><th scope="row"><a id="options"></a><code>sampleType</code></th></tr></table></article>`,
+  });
+  expect(records.find((r) => r.url.endsWith('#safe-alias'))?.sectionTitle).toBe(
+    'sampleRate',
+  );
+  expect(records.find((r) => r.url.endsWith('#options'))).toMatchObject({
+    sectionTitle: 'Options',
+    content: expect.stringContaining('sampleType'),
+  });
+});
+
+it('indexes a visible SDK definition when the body contains only legacy anchors', async () => {
+  const records = await exportPublishedCnRecords({
+    routes: [{ ...route, searchableSdkPage: true }],
+    pages: [{ ...page, description: '音乐资源列表的详细信息。' }],
+    readMarkdown: async () => '# MusicCollection\n\n<a id="prototype"></a>',
+    readRenderedHtml: async () =>
+      '<article><p>音乐资源列表的详细信息。</p><div data-static-docs-body><a id="prototype"></a></div></article>',
+  });
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      sectionTitle: page.title,
+      content: '音乐资源列表的详细信息。',
+    }),
+  );
 });

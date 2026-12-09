@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { load } from 'cheerio';
+import { CN_REST_SEARCH_PLATFORMS, findCnRestReferencePages, findLinkedSdkPages, readCnRestReferenceScope } from './linked-sdk-pages.mjs';
+import { getCnSearchRoutePlatform } from '../../src/lib/search/cn-route-platform.mjs';
+import { applyCnSearchGuidePlatforms, getCnSearchGuidePlatforms } from '../../src/lib/search/cn-guide-platforms.mjs';
 import { isPublicCnSearchUrl, toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 import { getCnSearchPathProduct, isExcludedCnProduct } from '../../src/lib/search/cn-product-policy.mjs';
 
@@ -13,6 +16,8 @@ const { values, positionals } = parseArgs({
     records: { type: 'string' },
     html: { type: 'string', default: 'dist/client' },
     out: { type: 'string', default: 'dist/search/cn-coverage-audit.json' },
+    // Maintained meta.json source of the same build. Tests point it at fixtures.
+    content: { type: 'string' },
   },
 });
 if (positionals.length > 1 || (values.records && positionals.length)) {
@@ -38,21 +43,25 @@ const canonicalUrls = new Set(routes.map(route => route.canonicalPath));
 // Navigation can target the shared page or an existing rendered platform route.
 // Do not infer publication of hidden sibling routes from a concrete entry.
 const navigationWithoutRoutes = [...navigationUrls].filter(url => !canonicalUrls.has(url) && !routesByUrl.has(url));
-const isNavigated = route => navigationUrls.has(route.url) || navigationUrls.has(route.canonicalPath);
-// 已审查的无正文入口：目录由组件渲染，三个 C# 页面只有空锚点。
-// 新增无记录页面必须单独审查，不能自动当作同类豁免。
-const nonTextPages = new Set([
-  '/zh-CN/api-reference/api',
-  '/zh-CN/api-reference/rtc/csharp-windows/device-management/mobile-camera',
-  '/zh-CN/api-reference/rtc/csharp-windows/play/rhythmplayer',
-  '/zh-CN/api-reference/rtc/csharp-windows/video/video-prenpro/face-detection',
-  '/zh-CN/reference/faq', '/zh-CN/reference/faq/account',
-  '/zh-CN/reference/faq/integration', '/zh-CN/reference/faq/other',
-  '/zh-CN/reference/faq/product', '/zh-CN/reference/faq/quality',
-  '/zh-CN/reference/sdks',
-].map(toCnPublicSearchUrl));
+// Version metadata comes from the maintained SDK publication, independently of link discovery.
+const isEligible = route => navigationUrls.has(route.url) || navigationUrls.has(route.canonicalPath) || Boolean(route.searchableSdkPage && route.version);
+// These maintained components render directories of links. Exempt a directory
+// only when its source consists entirely of the component and its frontmatter.
+// Adding guide text to the same page makes coverage mandatory on the next build.
+const catalogOnly = /^<(?:ApiReferenceCards|FaqLanding|FaqCategory|SdksCatalog)\b[^<>]*\/\s*>$/;
+const nonTextPages = new Set(navigation.filter(({ content }) =>
+  typeof content === 'string' && catalogOnly.test(content.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\s|$)/, '').trim())
+).map(({ url }) => toCnPublicSearchUrl(url)));
 const sitemap = load(await readFile(path.join(htmlRoot, 'sitemap.xml'), 'utf8'), { xmlMode: true });
 const published = new Set(sitemap('loc').map((_, e) => toCnPublicSearchUrl(new URL(sitemap(e).text()).pathname)).get());
+// Handwritten REST references published by their maintained REST platform, outside the guide tree.
+const restReferencePages = findCnRestReferencePages(routes.filter(route => published.has(route.url)),
+  readCnRestReferenceScope(values.content && path.resolve(values.content)));
+for (const url of restReferencePages) navigationUrls.add(url);
+const linkedSdkPages = await findLinkedSdkPages(htmlRoot,
+  routes.filter(route => published.has(route.url)).map(route => ({...route, url: route.buildUrl})),
+  navigationUrls);
+for (const url of linkedSdkPages) navigationUrls.add(url);
 const variantCanonical = new Set(routes.filter(r => r.platform).map(r => r.canonicalPath));
 const pages = new Map();
 for (const record of records) {
@@ -60,23 +69,37 @@ for (const record of records) {
   if (!pages.has(url)) pages.set(url, []);
   pages.get(url).push(record);
 }
+// Some published generated declarations have an empty body. Inspect it again
+// every build so adding searchable content removes the exemption automatically.
+for (const route of routes) {
+  if (!route.searchableSdkPage || !route.version || !published.has(route.url) || pages.has(route.url)) continue;
+  const $ = load(await readFile(path.join(htmlRoot, route.buildUrl, 'index.html'), 'utf8'));
+  const body = $('[data-static-docs-body]');
+  if (body.length && !body.text().trim() && !body.find('pre,code,table,img,a[href],audio,video').length)
+    nonTextPages.add(route.url);
+}
 const exclusions = { notPublished: [], notNavigation: [], canonicalReplacedByVariants: [], excludedProducts: [], eligibleWithoutRecords: [] };
 for (const route of routes) {
   if (pages.has(route.url)) continue;
   const category = !published.has(route.url) ? 'notPublished'
-    : !isNavigated(route) ? 'notNavigation'
+    : !isEligible(route) ? 'notNavigation'
     : !route.platform && variantCanonical.has(route.canonicalPath) ? 'canonicalReplacedByVariants'
     : isExcludedCnProduct(getCnSearchPathProduct(route.canonicalPath)) ? 'excludedProducts'
     : 'eligibleWithoutRecords';
   exclusions[category].push(route.url);
 }
+// Report reachable public pages outside the guide navigation policy separately.
+const outsideNavigation = new Set(exclusions.notNavigation);
+const linkedOutsideSearch = new Map();
 const findings = {
   missingHtml: [], unknownRoutes: [], invalidIndexedAnchors: [], brokenTocTargets: [],
   genuineMissingToc: [], otherPlatformToc: [], platformMetadataMismatch: [],
   wrongPanelAnchors: [], duplicateIdsAcrossPanels: [], routeVersionMismatch: [],
-  excludedProductRecords: [], nonSearchableRecords: [],
+  excludedProductRecords: [], nonSearchableRecords: [], missingSdkMembers: [],
+  restPlatformMismatch: [], missingRestFields: [],
 };
 let fragments = 0;
+let restFieldAnchors = 0;
 let tocAnchors = 0;
 let checkedPages = 0;
 for (const [url, rows] of pages) {
@@ -89,6 +112,20 @@ for (const [url, rows] of pages) {
   catch (error) { if (error.code !== 'ENOENT') throw error; findings.missingHtml.push(url); continue; }
   checkedPages++;
   const $ = load(html);
+  const destinations = new Set();
+  for (const anchor of $('[data-static-docs-body] a[href]').toArray()) {
+    if ($(anchor).closest('[hidden], [aria-hidden="true"]').length) continue;
+    const href = $(anchor).attr('href');
+    const target = href && URL.parse(href, 'https://docs.shengwang.cn' + url);
+    if (!target || target.origin !== 'https://docs.shengwang.cn') continue;
+    const dest = toCnPublicSearchUrl(target.pathname).replace(/\/$/, '');
+    if (outsideNavigation.has(dest) && !isExcludedCnProduct(getCnSearchPathProduct(dest))) destinations.add(dest);
+  }
+  for (const dest of destinations) {
+    const previous = linkedOutsideSearch.get(dest) ?? { url: dest, sources: [] };
+    previous.sources.push(url);
+    linkedOutsideSearch.set(dest, previous);
+  }
   const ids = new Map();
   $('[id]').each((_, element) => {
     const id = $(element).attr('id');
@@ -96,11 +133,46 @@ for (const [url, rows] of pages) {
     ids.get(id).push(element);
   });
   const scopesFor = id => [...new Set(ids.get(id).map(e => $(e).closest('[data-platform-panel]').attr('data-platform-panel') ?? 'outside-panel'))];
+  const expectedPlatforms = new Map();
+  if (route.platform) {
+    let markdown = '';
+    if (route.platform === 'windows' && /^\/realtime-media\/rtc(?:\/|$)/.test(route.canonicalPath)) {
+      const markdownPath = path.resolve(htmlRoot, `.${route.markdownPath ?? `${route.buildUrl}.md`}`);
+      if (!markdownPath.startsWith(`${htmlRoot}${path.sep}`)) throw new Error('Unsafe Markdown path');
+      try { markdown = await readFile(markdownPath, 'utf8'); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    // Recompute applicability from this build's content, not from claimed tags.
+    // The publication identity remains mandatory, including on dual-tag guides.
+    const basePlatforms = getCnSearchGuidePlatforms(route.canonicalPath, route.platform, markdown);
+    for (const expected of applyCnSearchGuidePlatforms(rows.map(record => ({
+      ...record, canonicalUrl: route.canonicalPath, platform: basePlatforms,
+    })), $)) expectedPlatforms.set(expected.url, expected.platform ?? []);
+  }
   const indexed = new Set();
+  if (rows.some(record => record.docType === 'openapi')) {
+    const fields = rows.flatMap(record => record.openApiFields ?? []);
+    const paths = new Set(fields.map(field => field.path));
+    const panel = '[data-openapi-operation-panel="documentation"]';
+    for (const { anchor } of fields) {
+      restFieldAnchors++;
+      const targets = ids.get(anchor) ?? [];
+      if (targets.length !== 1 || !$(targets[0]).closest(panel).length)
+        findings.invalidIndexedAnchors.push(`${url}#${anchor}`);
+    }
+    // An independently rendered, unambiguous field permalink must survive export.
+    for (const node of $(panel).find('[data-openapi-schema-path]').toArray()) {
+      const field = $(node).attr('data-openapi-schema-path');
+      const targets = ids.get(field) ?? [];
+      if (targets.length !== 1 || $(node).closest('[role="tabpanel"][hidden],[data-state="inactive"]').length) continue;
+      if ($(targets[0]).closest('[data-openapi-schema-path]')[0] === node && !paths.has(field))
+        findings.missingRestFields.push({ url, field });
+    }
+  }
   for (const record of rows) {
     // Retained SDK history may have valid routes/HTML while the same build's
     // publication policy deliberately omits it from the searchable snapshot.
-    if (!isNavigated(route)) {
+    if (!isEligible(route)) {
       findings.nonSearchableRecords.push(toCnPublicSearchUrl(record.url));
     }
     const products = record.products ?? (record.product ? [record.product] : []);
@@ -108,10 +180,17 @@ for (const [url, rows] of pages) {
       (products.length > 0 && products.every(isExcludedCnProduct))) {
       findings.excludedProductRecords.push(record.url);
     }
-    if (route.platform && (record.platform?.length !== 1 || record.platform[0] !== route.platform)) {
-      findings.platformMetadataMismatch.push({ url: record.url, expected: route.platform, actual: record.platform });
+    if (route.platform) {
+      const expected = expectedPlatforms.get(record.url) ?? [getCnSearchRoutePlatform(route.canonicalPath, route.platform)];
+      if (!Array.isArray(record.platform) || record.platform.length !== expected.length ||
+        new Set(record.platform).size !== expected.length || expected.some(platform => !record.platform.includes(platform))) {
+        findings.platformMetadataMismatch.push({ url: record.url, expected: expected.length === 1 ? expected[0] : expected, actual: record.platform });
+      }
     }
     if (route.version && record.version !== route.version) findings.routeVersionMismatch.push(record.url);
+    // The REST filter finds these records only through a REST platform facet.
+    if (restReferencePages.has(url) && !record.platform?.some(platform => CN_REST_SEARCH_PLATFORMS.includes(platform)))
+      findings.restPlatformMismatch.push({ url: record.url, actual: record.platform ?? null });
     const fragment = record.url.includes('#') ? decodeURIComponent(record.url.split('#')[1]) : undefined;
     if (!fragment) continue;
     fragments++;
@@ -124,6 +203,25 @@ for (const [url, rows] of pages) {
       }
       if (scopes.includes(route.platform) && scopes.some(p => p !== 'outside-panel' && p !== route.platform)) {
         findings.duplicateIdsAcrossPanels.push(record.url);
+      }
+    }
+  }
+  // Check the rendered destination independently of the Markdown/record generator.
+  if (url.startsWith('/api-reference/')) {
+    const titlesByAnchor = new Map(rows.map(record => [record.url.split('#')[1], record.sectionTitle]));
+    const checkedRows = new Set();
+    for (const anchor of $('[data-static-docs-body] [data-parameter-item] a[id]').toArray()) {
+      if ($(anchor).closest('[hidden][data-platform-panel]').length) continue;
+      const item = $(anchor).closest('[data-parameter-item]');
+      const parent = $(anchor).parent();
+      if (!(parent.is('th[scope="row"], [data-parameter-main]') || parent.is(item))) continue;
+      if (checkedRows.has(item[0])) continue;
+      checkedRows.add(item[0]);
+      const name = parent.find('code').first().text().trim().replace(/\?$/, '');
+      const destinations = parent.children('a[id]').map((_, el) => $(el).attr('id')).get()
+        .filter(id => ids.get(id)?.length === 1);
+      if (name && destinations.length && !destinations.some(id => titlesByAnchor.get(id) === name)) {
+        findings.missingSdkMembers.push({ url: `${url}#${destinations[0]}`, name });
       }
     }
   }
@@ -154,13 +252,15 @@ const report = {
     cnRoutes: routes.length, publishedCnRoutes: routes.filter(r => published.has(r.url)).length,
     canonicalScopes: new Set([...pages.keys()].map(u => routesByUrl.get(u)?.canonicalPath).filter(Boolean)).size,
     platformVariantPages: routes.filter(r => r.platform && pages.has(r.url)).length,
-    checkedPages, fragments, tocAnchors,
+    checkedPages, fragments, restFieldAnchors, tocAnchors, linkedSdkPages: linkedSdkPages.size,
+    restReferencePages: restReferencePages.size,
     missingPlatformRecords: records.filter(r => !r.platform?.length).length,
     missingVersionRecords: records.filter(r => !r.version).length,
     exclusions: Object.fromEntries(Object.entries(exclusions).map(([k, v]) => [k, v.length])),
     findings: Object.fromEntries(Object.entries(findings).map(([k, v]) => [k, v.length])),
   },
   exclusions, findings,
+  linkedOutsideSearch: [...linkedOutsideSearch.values()].sort((a, b) => a.url.localeCompare(b.url)),
   limitations: [
     'Navigation exclusions are contractual; reasons require content/meta review, not automatic defect classification.',
     'Missing metadata is not automatically an error. Version check uses published route.version, not source meta.json.',
@@ -178,5 +278,6 @@ console.log(`Coverage report: ${values.out}`);
 if (report.counts.uniqueIds !== records.length || [
   'missingHtml', 'unknownRoutes', 'invalidIndexedAnchors', 'genuineMissingToc',
   'platformMetadataMismatch', 'wrongPanelAnchors', 'routeVersionMismatch',
-  'excludedProductRecords', 'nonSearchableRecords',
+  'excludedProductRecords', 'nonSearchableRecords', 'missingSdkMembers',
+  'restPlatformMismatch', 'missingRestFields',
 ].some(key => findings[key].length) || navigationWithoutRoutes.length || report.coverageExceptions.unexpectedEligibleWithoutRecords.length) process.exitCode = 1;

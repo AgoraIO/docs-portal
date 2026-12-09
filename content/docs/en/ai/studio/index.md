@@ -34,7 +34,7 @@ Agents are the primary objects you configure. Create an agent, then configure it
 
 - **Prompt**: The system prompt, greeting message, and failure message that define your agent's identity and behavior.
 - **Models**: Your ASR, LLM, and TTS providers, or a single realtime MLLM.
-- **Advanced**: Turn detection, speech detection, selective attention locking, filler words, voice format, and conversation history.
+- **Advanced**: Turn detection, speech detection, filler words, voice format, and conversation history.
 - **Actions**: Knowledge bases, Custom Tools, connectors, and MCP servers attached to the agent.
 
 After configuring, test the agent using the **Test** tab, then publish it when ready. See [Customize your agent](build/customize-agent) and [Test your agent](build/test-agent).

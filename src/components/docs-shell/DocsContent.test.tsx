@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -653,6 +654,24 @@ describe('DocsContent', () => {
     expect(header).not.toHaveClass('pb-7');
   });
 
+  it('keeps the compact table of contents in the page header, before a long body', async () => {
+    renderWithRouter(
+      <DocsContent
+        contentPath="en/introduction/about-agora.md"
+        locale="en"
+        title="About Agora"
+        toc={[{ depth: 2, title: 'Setup', url: '#setup' }]}
+      />,
+    );
+    const article = await screen.findByRole('article');
+    const toggle = await screen.findByRole('button', { name: 'On this page' });
+    expect(article.querySelector('header')).toContainElement(toggle);
+    expect(
+      toggle.compareDocumentPosition(screen.getByTestId('docs-content-body')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('renders split-file platform group pages with tabbed panels', async () => {
     renderWithRouter(
       <DocsContent
@@ -707,7 +726,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -726,7 +745,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -1782,69 +1801,125 @@ describe('DocsTableOfContents', () => {
     );
   });
 
-  it('keeps mobile heading links interactive and collapses after a selection', async () => {
-    render(
-      <AppProviders>
-        <div
-          data-testid="docs-main-desktop-scroll"
-          style={{ height: 200, overflow: 'auto' }}
-        >
-          <h2 id="target-heading">Target heading</h2>
-        </div>
-        <DocsTableOfContents
-          toc={[{ depth: 2, title: 'Target heading', url: '#target-heading' }]}
-          variant="mobile"
-        />
-      </AppProviders>,
-    );
+  it.each(['mobile', 'menu'] as const)(
+    'keeps %s heading links interactive and collapses after a selection',
+    async (variant) => {
+      render(
+        <AppProviders>
+          <div
+            data-testid="docs-main-desktop-scroll"
+            style={{ height: 200, overflow: 'auto' }}
+          >
+            <h2 id="target-heading">Target heading</h2>
+          </div>
+          <DocsTableOfContents
+            toc={[
+              { depth: 2, title: 'Target heading', url: '#target-heading' },
+            ]}
+            variant={variant}
+          />
+        </AppProviders>,
+      );
 
-    const scrollContainer = screen.getByTestId('docs-main-desktop-scroll');
-    const heading = document.getElementById('target-heading');
-    const scrollTo = vi.fn();
+      const scrollContainer = screen.getByTestId('docs-main-desktop-scroll');
+      const heading = document.getElementById('target-heading');
+      const scrollTo = vi.fn();
 
-    expect(heading).toBeInstanceOf(HTMLElement);
-    Object.defineProperty(scrollContainer, 'scrollTop', {
-      configurable: true,
-      value: 10,
-      writable: true,
-    });
-    Object.defineProperty(scrollContainer, 'scrollTo', {
-      configurable: true,
-      value: scrollTo,
-    });
-    vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
-      bottom: 300,
-      height: 200,
-      left: 0,
-      right: 800,
-      top: 100,
-      width: 800,
-      x: 0,
-      y: 100,
-      toJSON: () => ({}),
-    });
-    vi.spyOn(heading as HTMLElement, 'getBoundingClientRect').mockReturnValue({
-      bottom: 260,
-      height: 28,
-      left: 0,
-      right: 800,
-      top: 240,
-      width: 800,
-      x: 0,
-      y: 240,
-      toJSON: () => ({}),
-    });
+      expect(heading).toBeInstanceOf(HTMLElement);
+      Object.defineProperty(scrollContainer, 'scrollTop', {
+        configurable: true,
+        value: 10,
+        writable: true,
+      });
+      Object.defineProperty(scrollContainer, 'scrollTo', {
+        configurable: true,
+        value: scrollTo,
+      });
+      vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
+        bottom: 300,
+        height: 200,
+        left: 0,
+        right: 800,
+        top: 100,
+        width: 800,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      });
+      vi.spyOn(heading as HTMLElement, 'getBoundingClientRect').mockReturnValue(
+        {
+          bottom: 260,
+          height: 28,
+          left: 0,
+          right: 800,
+          top: 240,
+          width: 800,
+          x: 0,
+          y: 240,
+          toJSON: () => ({}),
+        },
+      );
 
-    const toggle = await screen.findByRole('button', {
-      name: 'On this page',
-    });
+      const toggle = await screen.findByRole('button', {
+        name: 'On this page',
+      });
 
-    fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole('link', { name: 'Target heading' }));
+      fireEvent.click(toggle);
+      fireEvent.click(
+        await screen.findByRole('link', { name: 'Target heading' }),
+      );
 
-    expect(scrollTo).toHaveBeenCalledWith({ behavior: 'auto', top: 126 });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: 'Target heading' })).toBeNull();
+      expect(scrollTo).toHaveBeenCalledWith({ behavior: 'auto', top: 126 });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('link', { name: 'Target heading' }),
+        ).toBeNull(),
+      );
+    },
+  );
+
+  it('closes a compact menu when its fixed desktop rail becomes available', async () => {
+    let desktop = false;
+    const query = new EventTarget() as MediaQueryList;
+    Object.defineProperty(query, 'matches', { get: () => desktop });
+    const original = window.matchMedia.bind(window);
+    const spy = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation((value) =>
+        value === '(min-width: 87.5rem)' ? query : original(value),
+      );
+    try {
+      render(
+        <AppProviders>
+          <DocsTableOfContents
+            variant="menu"
+            toc={[
+              { depth: 2, title: 'Target heading', url: '#target-heading' },
+            ]}
+          />
+        </AppProviders>,
+      );
+      const toggle = await screen.findByRole('button', {
+        name: 'On this page',
+      });
+      fireEvent.click(toggle);
+      expect(
+        await screen.findByRole('link', { name: 'Target heading' }),
+      ).toBeInTheDocument();
+      act(() => {
+        desktop = true;
+        query.dispatchEvent(new Event('change'));
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('link', { name: 'Target heading' }),
+        ).toBeNull(),
+      );
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('updates the active item from the desktop container scroll position', async () => {
@@ -2463,10 +2538,10 @@ describe('DocsTocRail', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
 
