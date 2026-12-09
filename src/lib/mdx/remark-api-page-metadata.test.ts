@@ -6,14 +6,18 @@ import { describe, expect, it } from 'vitest';
 import type { ApiPageMetadata } from '../api-correspondence/page-navigation';
 import { createDocsMdxOptions } from './docs-preset';
 
-async function metadata(value: string, filePath: string) {
+async function metadata(
+  value: string,
+  filePath: string,
+  parsedFrontmatter?: unknown,
+) {
   const options = await createDocsMdxOptions('cn')('bundler');
   const parsed = frontmatter(value);
   const compiled = await compile(
     {
       path: filePath,
       value: parsed.content,
-      data: { frontmatter: parsed.data },
+      data: { frontmatter: parsedFrontmatter ?? parsed.data },
     },
     { ...options, rehypePlugins: [] },
   );
@@ -24,6 +28,46 @@ async function metadata(value: string, filePath: string) {
   return exports?.find((item) => item.name === 'apiPageMetadata')?.value;
 }
 describe('page navigation identity from actual compilation', () => {
+  it.each(['cpp', 'java'])(
+    'keeps pinned %s document-family fingerprints aligned with the real frontmatter schema',
+    async (platform) => {
+      const { docs } = await import('../../../source.config');
+      const registry = JSON.parse(
+        await readFile(
+          path.join(
+            process.cwd(),
+            'content/api-correspondence/page-groups.zh-cn.json',
+          ),
+          'utf8',
+        ),
+      ) as {
+        groups: {
+          members: {
+            url: string;
+            fingerprint: string;
+            evidence: { sourcePath: string };
+          }[];
+        }[];
+      };
+      const member = registry.groups[0].members.find((entry) =>
+        entry.url.includes(`/${platform}/`),
+      );
+      if (!member) throw new Error('Missing registered document family');
+      const filename = path.join(
+        process.cwd(),
+        'content/docs',
+        member.evidence.sourcePath,
+      );
+      const source = await readFile(filename, 'utf8');
+      const schema = docs.docs.schema;
+      if (!schema || typeof schema === 'function')
+        throw new Error('Expected the maintained frontmatter schema');
+      const parsed = schema.parse(frontmatter(source).data);
+      const compiled = await metadata(source, filename, parsed);
+      expect(compiled?.fingerprint).toBe(member.fingerprint);
+    },
+  );
+
   it('captures the same document identity for actual macOS/Android publish pages', async () => {
     for (const platform of ['macos', 'android']) {
       const relative = `zh-CN/api-reference/rtc/${platform}/(current)/publishnsubscribe.mdx`;
