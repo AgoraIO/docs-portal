@@ -1470,6 +1470,7 @@ This section shows you how to integrate token authentication in your app.
         const [token, setToken] = useState<string>(''); // RTC Token
         const [isJoined, setIsJoined] = useState(false); // Whether the local user has joined the channel
         const [isHost, setIsHost] = useState(true); // User role
+        const isHostRef = useRef(isHost);
         const [remoteUid, setRemoteUid] = useState(0); // Uid of remote user
         const [message, setMessage] = useState(''); // Message to the user
 
@@ -1477,10 +1478,11 @@ This section shows you how to integrate token authentication in your app.
         const fetchToken = useCallback(() => {
             // Token server URL example: http://12.123.1.123:8082/fetch_rtc_token
             const url = '<Your host URL and port>/fetch_rtc_token';
+            const requestedAsHost = isHostRef.current;
             const body = JSON.stringify({
             uid,
             ChannelName: channelName,
-            role: isHost
+            role: requestedAsHost
                 ? ClientRoleType.ClientRoleBroadcaster
                 : ClientRoleType.ClientRoleAudience,
             });
@@ -1492,12 +1494,12 @@ This section shows you how to integrate token authentication in your app.
             .then((res) => res.json())
             .then((res) => {
                 showMessage('token ' + res.token + 'Already refreshed');
-                if (+res.code === 200) {
+                if (+res.code === 200 && requestedAsHost === isHostRef.current) {
                 setToken(res.token);
                 }
                 return res;
             });
-            }, [isHost]);
+            }, []);
 
         // Use the obtained token to join the channel
         const join = useCallback(async () => {
@@ -1623,6 +1625,7 @@ This section shows you how to integrate token authentication in your app.
                 <Text>Audience</Text>
                 <Switch
                 onValueChange={(switchValue) => {
+                    isHostRef.current = switchValue;
                     setIsHost(switchValue);
                     if (isJoined) {
                     leave();

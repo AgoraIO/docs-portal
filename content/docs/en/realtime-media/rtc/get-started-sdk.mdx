@@ -5637,15 +5637,40 @@ import {
 ### Initialize the engine
 For real-time communication, call `createAgoraRtcEngine` to create an `RtcEngine` instance, and then `initialize` the engine using `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate).
 
+Request Android permissions before creating the engine. If the component unmounts during the permission request or initialization, the effect stops setup and cleans up any engine already created.
+
 ```tsx
 const appId = '<-- Insert app ID -->';
 
-const setupVideoSDKEngine = async () => {
-    if (Platform.OS === 'android') { await getPermission(); }
-    agoraEngineRef.current = createAgoraRtcEngine();
-    const agoraEngine = agoraEngineRef.current;
-    await agoraEngine.initialize({ appId: appId });
-};
+useEffect(() => {
+    let active = true;
+
+    const init = async () => {
+        try {
+            if (Platform.OS === 'android') {
+                await getPermission();
+            }
+            if (!active) {
+                return;
+            }
+
+            const agoraEngine = createAgoraRtcEngine();
+            agoraEngineRef.current = agoraEngine;
+            await agoraEngine.initialize({ appId });
+            if (active) {
+                setupEventHandler();
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    };
+    init();
+
+    return () => {
+        active = false;
+        cleanupAgoraEngine();
+    };
+}, []);
 ```
 
 ### Join a channel
@@ -5863,6 +5888,7 @@ const cleanupAgoraEngine = () => {
     }
     if (eventHandler.current) {
         agoraEngine.unregisterEventHandler(eventHandler.current);
+        eventHandler.current = undefined;
     }
     agoraEngine.release();
     agoraEngineRef.current = undefined;
@@ -5925,15 +5951,34 @@ const App = () => {
     const eventHandler = useRef<IRtcEngineEventHandler>(); // Implement callback functions
 
     useEffect(() => {
+        let active = true;
+
         const init = async () => {
-            await setupVideoSDKEngine();
-            setupEventHandler();
+            try {
+                if (Platform.OS === 'android') {
+                    await getPermission();
+                }
+                if (!active) {
+                    return;
+                }
+
+                const agoraEngine = createAgoraRtcEngine();
+                agoraEngineRef.current = agoraEngine;
+                await agoraEngine.initialize({ appId });
+                if (active) {
+                    setupEventHandler();
+                }
+            } catch (error) {
+                console.error(error);
+            }
         };
         init();
+
         return () => {
-            cleanupAgoraEngine(); // Ensure this is synchronous
+            active = false;
+            cleanupAgoraEngine();
         };
-    }, []); // Empty dependency array ensures it runs only once
+    }, []);
 
     const setupEventHandler = () => {
         eventHandler.current = {
@@ -5952,17 +5997,6 @@ const App = () => {
             },
         };
         agoraEngineRef.current?.registerEventHandler(eventHandler.current);
-    };
-
-    const setupVideoSDKEngine = async () => {
-        try {
-            if (Platform.OS === 'android') { await getPermission(); }
-            agoraEngineRef.current = createAgoraRtcEngine();
-            const agoraEngine = agoraEngineRef.current;
-            await agoraEngine.initialize({ appId: appId });
-        } catch (e) {
-            console.error(e);
-        }
     };
 
     const setupLocalVideo = () => {
@@ -6036,6 +6070,7 @@ const App = () => {
         }
         if (eventHandler.current) {
             agoraEngine.unregisterEventHandler(eventHandler.current);
+            eventHandler.current = undefined;
         }
         agoraEngine.release();
         agoraEngineRef.current = undefined;

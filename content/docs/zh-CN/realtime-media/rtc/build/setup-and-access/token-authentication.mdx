@@ -8507,6 +8507,7 @@ const App = () => {
   const [token, setToken] = useState<string>(''); // 音视频 Token
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
+  const isHostRef = useRef(isHost);
   const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
   const [message, setMessage] = useState(''); // 用户提示信息
 
@@ -8514,10 +8515,11 @@ const App = () => {
     const fetchToken = useCallback(() => {
     // Token 服务器 URL 示例：http://12.123.1.123:8082/fetch_rtc_token
     const url = '<Your Host URL and port>/fetch_rtc_token';
+    const requestedAsHost = isHostRef.current;
     const body = JSON.stringify({
       uid,
       ChannelName: channelName,
-      role: isHost
+      role: requestedAsHost
         ? ClientRoleType.ClientRoleBroadcaster
         : ClientRoleType.ClientRoleAudience,
     });
@@ -8529,12 +8531,12 @@ const App = () => {
       .then((res) => res.json())
       .then((res) => {
         showMessage('token ' + res.token + '已经刷新');
-        if (+res.code === 200) {
+        if (+res.code === 200 && requestedAsHost === isHostRef.current) {
           setToken(res.token);
         }
         return res;
       });
-  }, [isHost]);
+  }, []);
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
@@ -8660,6 +8662,7 @@ const App = () => {
         <Text>Audience</Text>
         <Switch
           onValueChange={(switchValue) => {
+            isHostRef.current = switchValue;
             setIsHost(switchValue);
             if (isJoined) {
               leave();
