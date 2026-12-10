@@ -770,13 +770,12 @@ https://github.com/AgoraIO/AgoraRtm_Apple.git
 <PlatformStructured platform="android">
 
 ```java
-RtmConfig rtmConfig = new RtmConfig();
-rtmConfig.userId = "your_userId";
-rtmConfig.appId = "your_appId";
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .build();
 try {
     mRtmClient = RtmClient.create(rtmConfig);
 } catch(Exception e) {
-    log(INFO, "create rtm client failed with exception: " e.toString());
+    log(INFO, "create rtm client failed with exception: " + e.toString());
 }
 ```
 
@@ -940,22 +939,21 @@ do {
 当你的应用处于开发、测试阶段时，你可能需要 SDK 输出更详细的信息来定位并修复问题。你可以在初始化 RTM 实例的时候通过设置 `RtmConfig` 中的 `RtmLogLevel` 来开启日志输出并设置日志信息等级，之后即可在相应平台的日志输出位置查看日志信息。
 
 ```java
-RtmLogConfig logConfig = new RtmLogConfig()
+RtmLogConfig logConfig = new RtmLogConfig();
 // set log file path.
-logConfig.filePath = "./logfile/";
+logConfig.setFilePath("./logfile/");
 // set log file size.
-logConfig.fileSizeInKB = 512;
+logConfig.setFileSize(512);
 // set log report level.
-logConfig.level = RtmLogLevel.INFO;
+logConfig.setLevel(RtmLogLevel.INFO);
 
-RtmConfig rtmConfig = new RtmConfig();
-rtmConfig.userId = "your_userId";
-rtmConfig.appId = "your_appId";
-rtmConfig.logConfig = logConfig; // set log config
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .logConfig(logConfig) // set log config
+    .build();
 try {
     mRtmClient = RtmClient.create(rtmConfig);
 } catch(Exception e) {
-    log(INFO, "create rtm client failed with exception: " e.toString());
+    log(INFO, "create rtm client failed with exception: " + e.toString());
 }
 ```
 

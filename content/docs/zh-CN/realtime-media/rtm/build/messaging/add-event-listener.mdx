@@ -42,8 +42,9 @@ RtmEventListener eventListener = new RtmEventListener() {
       public void onTokenPrivilegeWillExpire(String channelName) {
       }
     };
-RtmConfig rtmConfig = new RtmConfig();
-rtmConfig.eventListener = eventListener;
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .eventListener(eventListener)
+    .build();
 mRtmClient = RtmClient.create(rtmConfig);
 ```
 
