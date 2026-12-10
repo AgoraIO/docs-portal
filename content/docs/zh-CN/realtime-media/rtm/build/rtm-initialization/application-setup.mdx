@@ -771,7 +771,6 @@ https://github.com/AgoraIO/AgoraRtm_Apple.git
 
 ```java
 RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
-    .eventListener(eventListener)
     .build();
 try {
     mRtmClient = RtmClient.create(rtmConfig);
@@ -949,7 +948,6 @@ logConfig.setFileSize(512);
 logConfig.setLevel(RtmLogLevel.INFO);
 
 RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
-    .eventListener(eventListener)
     .logConfig(logConfig) // set log config
     .build();
 try {
