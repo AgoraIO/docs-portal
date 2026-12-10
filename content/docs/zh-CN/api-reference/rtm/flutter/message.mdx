@@ -157,7 +157,7 @@ class RtmStatus {
 你可以通过以下方式调用 `publishBinaryMessage` 方法：
 
 ```dart
-Future<PublishResult> publishBinaryMessage(
+Future<(RtmStatus, PublishResult?)> publishBinaryMessage(
     String channelName,
     Uint8List message,
     {
