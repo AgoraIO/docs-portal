@@ -4503,10 +4503,15 @@ Before closing your app, unregister the event handler and call `release` to free
 
 ```tsx
 const cleanupAgoraEngine = () => {
-  return () => {
-    agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-    agoraEngineRef.current?.release();
-  };
+  const agoraEngine = agoraEngineRef.current;
+  if (!agoraEngine) {
+    return;
+  }
+  if (eventHandler.current) {
+    agoraEngine.unregisterEventHandler(eventHandler.current);
+  }
+  agoraEngine.release();
+  agoraEngineRef.current = undefined;
 };
 ```
 :::note
@@ -4632,10 +4637,15 @@ const App = () => {
   };
 
   const cleanupAgoraEngine = () => {
-    return () => {
-      agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-      agoraEngineRef.current?.release();
-    };
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine) {
+      return;
+    }
+    if (eventHandler.current) {
+      agoraEngine.unregisterEventHandler(eventHandler.current);
+    }
+    agoraEngine.release();
+    agoraEngineRef.current = undefined;
   };
 
   // Render user interface

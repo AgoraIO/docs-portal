@@ -8470,9 +8470,9 @@ $ go run server.go
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token，并调用 `renewToken` 恢复频道连接。
 
-```typescript
+```tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PermissionsAndroid,
@@ -8602,7 +8602,7 @@ const App = () => {
           },
           onRequestToken(connection: RtcConnection) {
             showMessage('token ' + '已过期');
-            setToken('');
+            fetchToken();
           },
         };
         const agoraEngine = agoraEngineRef.current;
@@ -8628,16 +8628,20 @@ const App = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const checkJoined = () => {
-      if (isJoined) {
-        console.log('renewToken');
-        // agoraEngineRef.current?.renewToken(token);
-      } else {
-        console.log('joinChannel');
-        join();
-      }
-    };
-    checkJoined();
+    if (!isJoined) {
+      join();
+      return;
+    }
+
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine || !token) {
+      return;
+    }
+
+    const result = agoraEngine.renewToken(token);
+    if (result < 0) {
+      showMessage('更新 Token 失败，错误码：' + result);
+    }
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 渲染用户界面

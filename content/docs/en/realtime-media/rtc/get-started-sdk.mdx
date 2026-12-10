@@ -5857,10 +5857,15 @@ Before closing your client, unregister the event handler and call `release` to f
 
 ```tsx
 const cleanupAgoraEngine = () => {
-    return () => {
-        agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-        agoraEngineRef.current?.release();
-    };
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine) {
+        return;
+    }
+    if (eventHandler.current) {
+        agoraEngine.unregisterEventHandler(eventHandler.current);
+    }
+    agoraEngine.release();
+    agoraEngineRef.current = undefined;
 };
 ```
 
@@ -6025,10 +6030,15 @@ const App = () => {
     };
 
     const cleanupAgoraEngine = () => {
-        return () => {
-            agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-            agoraEngineRef.current?.release();
-        };
+        const agoraEngine = agoraEngineRef.current;
+        if (!agoraEngine) {
+            return;
+        }
+        if (eventHandler.current) {
+            agoraEngine.unregisterEventHandler(eventHandler.current);
+        }
+        agoraEngine.release();
+        agoraEngineRef.current = undefined;
     };
 
     // Render user interface

@@ -1436,7 +1436,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `ProjectName.tsx` replace the contents with the following:
 
-    ```js
+    ```tsx
     import React, { useCallback, useEffect, useRef, useState } from 'react';
         import {
             PermissionsAndroid,
@@ -1565,7 +1565,7 @@ This section shows you how to integrate token authentication in your app.
                 },
                 onRequestToken(connection: RtcConnection) {
                     showMessage('token expired');
-                    setToken('');
+                    fetchToken();
                 },
                 };
                 const agoraEngine = agoraEngineRef.current;
@@ -1591,16 +1591,20 @@ This section shows you how to integrate token authentication in your app.
         }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
         useEffect(() => {
-            const checkJoined = () => {
-            if (isJoined) {
-                console.log('renewToken');
-                // agoraEngineRef.current?.renewToken(token);
-            } else {
-                console.log('joinChannel');
+            if (!isJoined) {
                 join();
+                return;
             }
-            };
-            checkJoined();
+
+            const agoraEngine = agoraEngineRef.current;
+            if (!agoraEngine || !token) {
+                return;
+            }
+
+            const result = agoraEngine.renewToken(token);
+            if (result < 0) {
+                showMessage('Failed to renew token: ' + result);
+            }
         }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
         // Render the user interface
@@ -1702,7 +1706,7 @@ The sample code implements the following logic:
 
 * The SDK triggers an `onTokenPrivilegeWillExpire` callback 30 seconds before the token expires. After receiving the callback, you obtain a new token from the server and call `renewToken` to pass the newly generated token to the SDK.
 
-* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `joinChannel` with the new token to rejoin the channel.
+* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `renewToken` to restore the channel connection.
 
 Build and run the project on the local device, the app performs the following operations:
 
