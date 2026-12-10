@@ -3130,9 +3130,10 @@ export function normalizeZhCnEmbeddedApiSidebar(
   nodes: DocsSidebarNode[],
   apiEntryUrl: string,
 ): DocsSidebarNode[] {
+  const serviceApiNodes = flattenSidebarSectionByTitle(nodes, '服务端 API');
   const flattened = apiEntryUrl.startsWith(ZH_CN_RTM_EMBEDDED_API_PREFIX)
-    ? flattenSidebarSectionByTitle(nodes, 'RESTful API')
-    : nodes;
+    ? flattenSidebarSectionByTitle(serviceApiNodes, 'RESTful API')
+    : serviceApiNodes;
   const withGuideLinks =
     apiEntryUrl === ZH_CN_RTC_REST_API_ENTRY_URL
       ? groupZhCnRtcRestSidebarNodes(flattened)
@@ -4925,7 +4926,9 @@ async function getFocusedOpenApiLaneSidebarNodes({
     lane.parentUrl[locale] === ZH_CN_RTC_REST_API_ENTRY_URL
       ? operationNodes
       : [parentNode, ...manualNodes, ...operationNodes];
-  const laneFolder = findFolderByIndexUrl(pageTree, parentUrl);
+  const laneFolder =
+    findFolderBySourcePath(pageTree, lane.routePrefix) ??
+    findFolderByIndexUrl(pageTree, parentUrl);
   const laneMeta = laneFolder
     ? getDocsMetaData(source.getNodeMeta(laneFolder, locale))
     : undefined;
@@ -4954,6 +4957,20 @@ async function getFocusedOpenApiLaneSidebarNodes({
       (node) => node.type !== 'page' || !metaNodeUrls.has(node.url),
     ),
   ];
+}
+
+// Match the owning directory, not another product's link to the lane root.
+function findFolderBySourcePath(
+  node: Folder | Root,
+  folderPath: string,
+): Folder | null {
+  for (const child of node.children) {
+    if (child.type !== 'folder') continue;
+    if (child.$ref?.folder === folderPath) return child;
+    const match = findFolderBySourcePath(child, folderPath);
+    if (match) return match;
+  }
+  return null;
 }
 
 function findFolderByIndexUrl(node: Folder | Root, url: string): Folder | null {

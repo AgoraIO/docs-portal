@@ -459,6 +459,34 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     );
   });
 
+  it('keeps one service API group with unique cloud transcoding entries', async () => {
+    const sidebar = await loadSidebar('zh-CN', 'realtime-media', [
+      'transcoding',
+    ]);
+    const serviceApis = findSections(sidebar, ['服务端 API']);
+    expect(serviceApis).toHaveLength(1);
+
+    const urls = collectUrls(serviceApis[0].children ?? []);
+    for (const leaf of [
+      'acquire',
+      'create',
+      'query',
+      'update',
+      'destroy',
+      'template-create',
+      'template-query',
+      'ncs-query-ip',
+      'ncs-events',
+    ]) {
+      expect(
+        urls.filter(
+          (url) =>
+            url === `/zh-CN/api-reference/api-ref/cloud-transcoding/${leaf}`,
+        ),
+      ).toHaveLength(1);
+    }
+  });
+
   it('hides the Whiteboard RESTful API landing page from the embedded sidebar', async () => {
     const sidebar = await loadSidebar('zh-CN', 'realtime-media', [
       'whiteboard',
@@ -899,6 +927,11 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       title: '服务端 API',
       type: 'section',
     });
+    expect(reference?.children?.[1]?.children).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: '服务端 API', type: 'section' }),
+      ]),
+    );
     const joinApi = findNode(
       reference?.children?.[1]?.children ?? [],
       '创建对话式智能体',
@@ -910,6 +943,31 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       url: '/zh-CN/api-reference/api-ref/conversational-ai/join',
     });
     expect(joinApi?.search?.fromScope).toBeUndefined();
+    const responseCodes = findNode(
+      reference?.children?.[1]?.children ?? [],
+      '响应状态码',
+    );
+    expect(responseCodes).toMatchObject({
+      search: { from: '/zh-CN/ai' },
+      type: 'page',
+      url: '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+    });
+    const responseCodesPage = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      ['conversational-ai', 'rest-api', 'api', 'response-code'],
+      new URLSearchParams(responseCodes?.search).toString(),
+    );
+    expect(responseCodesPage).toMatchObject({
+      activeTab: 'ai',
+      title: '响应状态码',
+    });
+    if (!responseCodesPage || 'redirectUrl' in responseCodesPage) {
+      throw new Error('Missing response-code page');
+    }
+    expect(collectUrls(responseCodesPage.sidebar)).toEqual(
+      collectUrls(sidebar),
+    );
     expect(collectUrls(reference?.children?.[1]?.children ?? [])).toEqual(
       expect.arrayContaining([
         '/zh-CN/api-reference/api-ref/conversational-ai/join',

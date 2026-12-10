@@ -6313,6 +6313,39 @@ describe('normalizeZhCnEmbeddedApiSidebar', () => {
     },
   );
 
+  it('flattens the embedded service API group while preserving nested event groups', () => {
+    const endpoint = page(
+      'acquire',
+      '/zh-CN/api-reference/api-ref/cloud-transcoding/acquire',
+    );
+    const webhook: DocsSidebarNode = {
+      children: [
+        page(
+          'events',
+          '/zh-CN/api-reference/api-ref/cloud-transcoding/ncs-events',
+        ),
+      ],
+      id: 'webhook',
+      title: 'Webhook 回调事件',
+      type: 'section',
+    };
+    const nodes: DocsSidebarNode[] = [
+      {
+        children: [endpoint, webhook],
+        id: 'service-api',
+        title: '服务端 API',
+        type: 'section',
+      },
+    ];
+    const result = normalizeZhCnEmbeddedApiSidebar(
+      nodes,
+      '/zh-CN/api-reference/api-ref/cloud-transcoding',
+    );
+
+    expect(result).toEqual([endpoint, webhook]);
+    expect(collectPageUrls(result)).toEqual(collectPageUrls(nodes));
+  });
+
   it('does not normalize unrelated embedded API sidebars', () => {
     const landing = page(
       'landing',

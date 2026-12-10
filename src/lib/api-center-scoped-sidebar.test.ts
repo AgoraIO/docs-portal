@@ -826,6 +826,19 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
     },
   );
 
+  it('links response codes from the Chinese ConvoAI RESTful endpoint sidebar', async () => {
+    const sidebar = await loadApiReferenceSidebar([
+      'api-ref',
+      'conversational-ai',
+      'join',
+    ]);
+
+    expect(findNode(sidebar, '响应状态码')).toMatchObject({
+      type: 'page',
+      url: '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+    });
+  });
+
   it.each(['android', 'ios', 'macos', 'flutter'])(
     'preserves RTC %s first-level groups with second-level pages',
     async (platform) => {
