@@ -4499,14 +4499,12 @@ const leave = () => {
 
 ### Clean up resources
 
-Before closing your app, unregister the event handler and call `release` to free up resources.
+When the component unmounts, unregister the event handler and call `release` to free up resources. Call this function from the cleanup returned by `useEffect`, as shown in the complete sample.
 
 ```tsx
 const cleanupAgoraEngine = () => {
-  return () => {
-    agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-    agoraEngineRef.current?.release();
-  };
+  agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
+  agoraEngineRef.current?.release();
 };
 ```
 :::note
@@ -4632,10 +4630,8 @@ const App = () => {
   };
 
   const cleanupAgoraEngine = () => {
-    return () => {
-      agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
-      agoraEngineRef.current?.release();
-    };
+    agoraEngineRef.current?.unregisterEventHandler(eventHandler.current!);
+    agoraEngineRef.current?.release();
   };
 
   // Render user interface
