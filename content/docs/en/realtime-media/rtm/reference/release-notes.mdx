@@ -4123,6 +4123,7 @@ Topics exist only in stream channels, not in message channels or user channels.
 Starting from v2.2.0, the Signaling SDK and Video SDK (version 4.3.0 or later) both include the aosl library: `libaosl.so` on Android and `aosl.xcframework` on iOS. If you use both SDKs, make sure that your project includes only the newer version of the aosl library. For more information, see [How do I handle issues when integrating the Signaling SDK and RTC SDK simultaneously?](/en/api-reference/faq/integration/rtm2_rtc_integration_issue)
 
 - Signaling SDK v2.3.1 aosl version: 1.3.5.
+- Signaling SDK v2.2.6 aosl version: 1.2.13.
 
 ### Versions
 
@@ -4130,9 +4131,9 @@ Starting from v2.2.0, the Signaling SDK and Video SDK (version 4.3.0 or later) b
 
 <Accordion title="v2.3.1" id="v231" headingLevel={3} value="v231">
 
-Released on December 7, 2026.
+Released on December 10, 2026.
 
-This release upgrades the native Signaling SDK for Android and iOS from v2.2.4 to v2.3.1.
+This release upgrades the native Signaling SDK for Android and iOS from v2.2.6 to v2.3.1.
 
 #### Compatibility changes
 
@@ -4157,19 +4158,10 @@ You can now call `getUserOnlineStatus` to check whether a user is logged in to S
 
 `setState` now accepts an array of `StateItem` objects, which sets multiple temporary user states in a single request. Calls that pass a single `StateItem` still work. For details, see [`setState`](/en/api-reference/api-ref/signaling/react-native#setstate).
 
-**Token events**
-
-The new `token` event notifies you when the token is about to expire or when the token's read permission is revoked. For details, see [Event Listener](/en/api-reference/api-ref/signaling/react-native#event-listener).
-
-**IoT device domain allowlist**
-
-In IoT scenarios, devices may be restricted by Internet Service Providers (ISPs). The new `ispPolicyEnabled` field in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig) addresses this limitation. When you set it to `true`, the SDK connects only to servers whose domain names or IP addresses have been registered with the ISP and are included in the allowlist.
-
 #### Improvements
 
 This release includes the following improvements:
 
-- The new `reconnectTimeout` field in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig) sets the timeout in seconds for login and reconnection. When login or reconnection exceeds this duration, the SDK returns a timeout error and reports the current connection state through the `linkState` event.
 - You can now enable or disable Presence in Agora Console. Presence is enabled by default. If you disable it, calls to Presence APIs and any subscription options that depend on Presence return an error.
 - If the Presence service is still preparing when `login` succeeds, the SDK automatically waits and retries `getOnlineUsers`, `getUserChannels`, and remote user `getState` queries once the service becomes available.
 - When the number of online users in a channel exceeds 512, the SDK continuously synchronizes details for up to 512 members and reports the total number of online users through `totalOccupancy` in interval events. You can still use `getOnlineUsers` with pagination to query the complete member list.
@@ -4181,8 +4173,6 @@ This release includes the following improvements:
 **Added**
 
 - [`getUserOnlineStatus`](/en/api-reference/api-ref/signaling/react-native#getuseronlinestatus)
-- `reconnectTimeout` and `ispPolicyEnabled` in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig)
-- The `token` event and [`RtmTokenEventType`](/en/api-reference/api-ref/signaling/react-native#rtmtokeneventtype)
 - Error codes: `duplicateUserId` (-10027), `channelSubscribeCanceled` (-11040), `presenceInactive` (-13014), `presencePendingRequestCancelled` (-13015), and `presencePendingRequestExceedLimitation` (-13016). For descriptions, see [Error code tables](/en/api-reference/api-ref/signaling/react-native#error-code-tables).
 
 **Modified**
@@ -4206,6 +4196,40 @@ This release fixes the following issues:
 - In certain scenarios, abnormal service connection states occurred when an app resumed from the background to the foreground while a network switch was in progress.
 - In some cases, event notifications failed to be delivered properly after setting a temporary user state with Presence.
 - On some device models running Android 16, the permission request occasionally exceeded the necessary scope.
+
+</Accordion>
+
+<Accordion title="v2.2.6" id="v226" headingLevel={3} value="v226">
+
+Released on August 28, 2025.
+
+This release upgrades the native Signaling SDK for Android and iOS from v2.2.4 to v2.2.6.
+
+#### New features
+
+**Token events**
+
+The new `token` event notifies you when the token is about to expire or when the token's read permission is revoked. For details, see [Event Listener](/en/api-reference/api-ref/signaling/react-native#event-listener).
+
+**IoT device domain allowlist**
+
+In IoT scenarios, devices may be restricted by Internet Service Providers (ISPs). The new `ispPolicyEnabled` field in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig) addresses this limitation. When you set it to `true`, the SDK connects only to servers whose domain names or IP addresses have been registered with the ISP and are included in the allowlist.
+
+#### Improvements
+
+The new `reconnectTimeout` field in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig) sets the timeout in seconds for login and reconnection. When login or reconnection exceeds this duration, the SDK reports the current connection state and reason through the `linkState` event.
+
+#### API changes
+
+**Added**
+
+- `reconnectTimeout` and `ispPolicyEnabled` in [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig)
+- The `token` event and [`RtmTokenEventType`](/en/api-reference/api-ref/signaling/react-native#rtmtokeneventtype)
+
+#### Issues fixed
+
+This release fixes the following issues:
+
 - In some scenarios, the token expiration notification was triggered multiple times.
 - In some scenarios, a peer-to-peer message was delivered to the recipient but the sender received a timeout error.
 
