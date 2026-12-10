@@ -247,10 +247,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -421,12 +421,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -675,8 +675,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -696,6 +694,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -727,6 +727,10 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | macOS | x86_64 | `AgoraLipSyncExtension.xcframework` | 6528 |
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
+
+</Accordion>
+
+</Accordions>
 
 ### Integrating extensions into your project
 
@@ -817,9 +821,7 @@ When you install the Android SDK with Gradle, you can modify the `dependencies` 
 ### Frequently asked questions
 
 - [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
-</Accordion>
 
-</Accordions>
 
 </PlatformStructured>
 
@@ -1063,10 +1065,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -1237,12 +1239,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -1488,8 +1490,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -1509,6 +1509,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -1540,6 +1542,10 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | macOS | x86_64 | `AgoraLipSyncExtension.xcframework` | 6528 |
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
+
+</Accordion>
+
+</Accordions>
 
 ### Integrating extensions into your project
 
@@ -1622,9 +1628,7 @@ When integrating the iOS/macOS SDK through CocoaPods, you can use the `subspecs`
 ### Frequently asked questions
 
 - [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
-</Accordion>
 
-</Accordions>
 
 </PlatformStructured>
 
@@ -1848,10 +1852,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -2022,12 +2026,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -2273,8 +2277,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -2294,6 +2296,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -2325,6 +2329,10 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | macOS | x86_64 | `AgoraLipSyncExtension.xcframework` | 6528 |
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
+
+</Accordion>
+
+</Accordions>
 
 ### Integrating extensions into your project
 
@@ -2382,9 +2390,7 @@ When integrating the iOS/macOS SDK through CocoaPods, you can use the `subspecs`
 ### Frequently asked questions
 
 - [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
-</Accordion>
 
-</Accordions>
 
 </PlatformStructured>
 
@@ -2680,10 +2686,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -2854,12 +2860,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -3105,8 +3111,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -3126,6 +3130,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -3158,12 +3164,14 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
 
-### Frequently asked questions
-
-- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
 </Accordion>
 
 </Accordions>
+
+### Frequently asked questions
+
+- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
+
 
 </PlatformStructured>
 
@@ -3340,10 +3348,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -3514,12 +3522,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -3765,8 +3773,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -3786,6 +3792,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -3818,12 +3826,14 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
 
-### Frequently asked questions
-
-- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
 </Accordion>
 
 </Accordions>
+
+### Frequently asked questions
+
+- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
+
 
 </PlatformStructured>
 
@@ -3882,7 +3892,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
 
       targets_to_weaklink=['Pods-Runner', "agora_rtc_engine"]
       # Add more -weak_framework flags for other unnecessary extensions if needed
-      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
 
       next unless targets_to_weaklink.include?(target.name)
 
@@ -3910,7 +3920,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
         ```shell
         $stderr.puts "Removing Unnecessary Frameworks"
         # The extensions listed in frameworks_to_weaklink here should match those in Step 1.
-        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
         for framework in frameworks_to_weaklink
           framework_path = "#{ENV['BUILT_PRODUCTS_DIR']}/#{ENV['FRAMEWORKS_FOLDER_PATH']}/#{framework}.framework"
           `rm -Rf "#{framework_path}"`
@@ -4079,10 +4089,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -4253,12 +4263,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -4504,8 +4514,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -4525,6 +4533,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -4557,12 +4567,14 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
 
-### Frequently asked questions
-
-- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
 </Accordion>
 
 </Accordions>
+
+### Frequently asked questions
+
+- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
+
 
 </PlatformStructured>
 
@@ -4621,7 +4633,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
 
       targets_to_weaklink=['Pods-Runner', "agora_rtc_engine"]
       # Add more -weak_framework flags for other unnecessary extensions if needed
-      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
 
       next unless targets_to_weaklink.include?(target.name)
 
@@ -4649,7 +4661,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
         ```shell
         $stderr.puts "Removing Unnecessary Frameworks"
         # The extensions listed in frameworks_to_weaklink here should match those in Step 1.
-        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
         for framework in frameworks_to_weaklink
           framework_path = "#{ENV['BUILT_PRODUCTS_DIR']}/#{ENV['FRAMEWORKS_FOLDER_PATH']}/#{framework}.framework"
           `rm -Rf "#{framework_path}"`
@@ -4818,10 +4830,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -4992,12 +5004,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -5243,8 +5255,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -5264,6 +5274,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -5296,12 +5308,14 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
 
-### Frequently asked questions
-
-- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
 </Accordion>
 
 </Accordions>
+
+### Frequently asked questions
+
+- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
+
 
 </PlatformStructured>
 
@@ -5500,10 +5514,10 @@ The name of the extension for each platform and the increase in the size of your
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:------------------------------------ |:-------------------------- |
-| Android | arm64-v8a | `libagora_content_inspect_extensio.so` | 1078 |
-| Android | armeabi-v7a | `libagora_content_inspect_extensio.so` | 971 |
-| Android | x86 | `libagora_content_inspect_extensio.so` | 57 |
-| Android | x86_64 | `libagora_content_inspect_extensio.so` | 56 |
+| Android | arm64-v8a | `libagora_content_inspect_extension.so` | 1078 |
+| Android | armeabi-v7a | `libagora_content_inspect_extension.so` | 971 |
+| Android | x86 | `libagora_content_inspect_extension.so` | 57 |
+| Android | x86_64 | `libagora_content_inspect_extension.so` | 56 |
 | iOS | arm64 | `AgoraContentInspectExtension.xcframework` | 988 |
 | iOS | armv7 | `AgoraContentInspectExtension.xcframework` | 932 |
 | macOS | arm64 | `AgoraContentInspectExtension.xcframework` | 1296 |
@@ -5674,12 +5688,12 @@ The name of the extension for each platform and the increase in the size of your
 <Accordion title="Super Resolution">
 
 
-After integrating the Super Resolution extension, call `enableRemoteSuperResolution` to improve the image resolution of the remote video.
 :::warning
 
 Since version 4.1.1, the SDK statically compiles the Super Resolution library by default, and no longer provides an extension method. The `enableRemoteSuperResolution` API has been deleted from the SDK, and Super Resolution no longer requires calling the method to enable it. If you have previously integrated the Super Resolution extension, delete the extension from the project dependencies after upgrading and recompile the project.
 :::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
+
+For SDK versions before v4.1.1, integrate the Super Resolution extension and call `enableRemoteSuperResolution` to improve the resolution of remote video. The following table describes the separate extension used by these older versions:
 
 | Platform | Architecture | Library name | App size increase (KB) |
 | ------- | ----------- | ------------------------------------ | ------------------ |
@@ -5925,8 +5939,6 @@ To use the Video Decoding extension, integrate **both** the libraries listed in 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Encoding extension that enables encoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
 
-Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder` library has been moved to the SDK and is no longer supported for cropping in AV1 stream decoding plugins.
-
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
 | Android | arm64-v8a | `libagora_video_av1_encoder_extension.so` | 726 |
@@ -5946,6 +5958,8 @@ Starting with v4.6.2, to improve the video decoding experience, the `av1_decoder
 
 
 Since version 4.3.0, the SDK includes an AV1 Stream Decoding extension that enables decoding of video streams in the AV1 format. To use this feature, please [contact technical support](mailto:support@agora.io).
+
+Starting with v4.6.2, the `av1_decoder` library is included in the SDK and cannot be removed as a separate AV1 decoding extension. The following size table describes the historical separate extension.
 
 | Platform | Architecture | Library name | App size increase (KB) |
 |:------ |:---------- |:-------------------------------------------- |:-------------------------- |
@@ -5978,11 +5992,13 @@ Since version 4.3.1, the SDK provides a Voice Driver extension that converts voi
 | Windows | x86 | `libagora_lip_sync_extension.dll` | 6826 |
 | Windows | x86_64 | `libagora_lip_sync_extension.dll` | 7038 |
 
-### Frequently asked questions
-
-- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
 </Accordion>
 
 </Accordions>
+
+### Frequently asked questions
+
+- [Why are dynamic libraries preferred over static libraries in the RTC SDK](/en/api-reference/faq/integration/dynamic_or_static_library)
+
 
 </PlatformStructured>
