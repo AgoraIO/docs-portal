@@ -88,6 +88,16 @@ describe('published hotfix legacy URLs', () => {
 
   it.each([
     [
+      DocRoute,
+      'one-to-one-live/android/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
+    [
+      DocRoute,
+      'one-to-one-live/ios/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
+    [
       FaqRoute,
       'general-product-inquiry/rtm2-user-online-status',
       '/reference/faq/product/rtm2_user_online_status',

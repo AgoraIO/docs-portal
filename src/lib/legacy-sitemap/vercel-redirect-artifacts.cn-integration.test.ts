@@ -207,6 +207,24 @@ describe('legacy redirect Vercel artifacts', () => {
     readFileSync('vercel-legacy-redirects.json', 'utf8'),
   ) as VercelRedirect[];
 
+  it.each(['android', 'ios'])(
+    'redirects the %s 1v1 RTM landing page before the old-host fallback',
+    (platform) => {
+      const source = `/doc/one-to-one-live/${platform}/rtm/landing-page`;
+      const redirects = vercelConfig.redirects ?? [];
+      const ruleIndex = redirects.findIndex((rule) => rule.source === source);
+      expect(redirects[ruleIndex]).toEqual({
+        source,
+        destination: '/solutions/one-to-one-live',
+        statusCode: 301,
+      });
+      const fallbackIndex = redirects.findIndex((rule) =>
+        rule.source.startsWith('/doc/:path'),
+      );
+      expect(ruleIndex).toBeLessThan(fallbackIndex);
+    },
+  );
+
   it('redirects RTC mini-program setup before the generic old-host fallback', () => {
     const source = '/doc/rtc/mini-program/get-started/enable-service';
     const redirects = vercelConfig.redirects ?? [];

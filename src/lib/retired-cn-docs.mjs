@@ -91,7 +91,8 @@ const retiredCnLegacyPages = [
 ];
 
 export const retiredCnLegacyDocsRoute = {
-  src: `^/(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
+  // Preserve the two overview entry points while retiring the old solution guides.
+  src: `^/(?!doc/one-to-one-live/(?:android|ios)/rtm/landing-page/?$)(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
   dest: '/404.html',
   status: 404,
 };

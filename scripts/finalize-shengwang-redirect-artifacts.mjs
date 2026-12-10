@@ -86,11 +86,12 @@ for (const [legacyPath, target] of Object.entries(guideRedirects)) {
   }
 }
 const records = candidate.records.map((record) => {
+  const reviewedTarget = guideRedirects[record.legacyPath];
   // The historical route snapshot includes products retired since collection.
   // Keep that evidence immutable; apply the current publication policy explicitly.
   if (
     isRetiredCnLegacyDocsPath(record.legacyPath) ||
-    isRetiredCnDocsPath(record.target)
+    isRetiredCnDocsPath(reviewedTarget ? `/zh-CN${reviewedTarget}` : record.target)
   ) {
     return {
       ...record,
@@ -102,7 +103,7 @@ const records = candidate.records.map((record) => {
     };
   }
   const target =
-    guideRedirects[record.legacyPath] ?? toPublicRedirectTarget(record.target);
+    reviewedTarget ?? toPublicRedirectTarget(record.target);
   if (
     record.status === 'candidate' &&
     record.legacyPath === target.split(/[?#]/, 1)[0]
