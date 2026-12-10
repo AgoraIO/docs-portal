@@ -156,27 +156,32 @@ RTC SDK provides a `client.on("is-using-cloud-proxy")` event that triggers the c
 
 ```javascript
 const client = AgoraRTC.createClient({mode: 'live',codec: 'vp8'});
+// Use the channel and UID for which your token was generated.
+const appId = "<YOUR APP ID>";
+const channelName = "<YOUR CHANNEL>";
+const token = "<YOUR TOKEN>";
+const uid = 123456;
 // Enable cloud proxy
 client.startProxyServer(3);
 // Join channel
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
+client.join(appId, channelName, token, uid).then(() => {
 /** ... **/
 });
 ```
 
-To stop using the proxy server, call `stopProxyServer` after leaving the channel.
+Replace the placeholders with your App ID, channel name, and token, and set `uid` to the user ID used to generate the token.
+
+To stop using the proxy server, wait for `leave` to complete before calling `stopProxyServer` and rejoining with the same App ID, channel, token, and UID.
 
 ```javascript
-// Leave channel
-client.leave();
+async function rejoinWithoutProxy() {
+    // Leave the channel before changing the proxy setting.
+    await client.leave();
+    client.stopProxyServer();
+    await client.join(appId, channelName, token, uid);
+}
 
-// Turn off the cloud proxy service
-client.stopProxyServer();
-
-// Rejoin channel
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-/** ... **/
-});
+rejoinWithoutProxy().catch(console.error);
 ```
 
 ### v4.0.0-v4.2.1

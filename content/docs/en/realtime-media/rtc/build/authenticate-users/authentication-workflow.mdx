@@ -111,9 +111,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // Request to generate a fresh token
-        String token = getToken();
+        String newToken = getToken();
         // Update token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```
@@ -519,7 +519,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `renderer.js` replace the contents with the following:
 
-    ```dart
+    ```javascript
     const {
             createAgoraRtcEngine,
             VideoMirrorModeType,
@@ -579,7 +579,8 @@ This section shows you how to integrate token authentication in your app.
             // Listen for the token expired event
             onRequestToken: ({ channelId, localUid }) => {
                 console.log('token expired');
-                token = ''
+                isJoined = false;
+                fetchToken(channelId, localUid, ClientRoleType.ClientRoleBroadcaster);
             }
         };
 
@@ -965,6 +966,7 @@ For a complete implementation of token authentication, replace the content in `V
         var remoteView: UIView!
 
         var agoraKit: AgoraRtcEngineKit!
+        private let uid: UInt = 1234
 
         override func viewDidLoad() {
             super.viewDidLoad()
@@ -973,7 +975,7 @@ For a complete implementation of token authentication, replace the content in `V
             initializeAgoraEngine()
             setClientRole()
             setupLocalVideo()
-            fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            fetchToken(channelName: "test", userId: uid, role: 1){ result in
                 switch result {
                 case .success(let token):
                     print("token is: \(token)")
@@ -1032,7 +1034,7 @@ For a complete implementation of token authentication, replace the content in `V
 
         func joinChannel(token:String){
             let option = AgoraRtcChannelMediaOptions()
-            agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+            agoraKit.joinChannel(byToken: token, channelId: "test", uid: uid, mediaOptions: option)
         }
 
         func leaveChannel(){
@@ -1099,7 +1101,7 @@ For a complete implementation of token authentication, replace the content in `V
         }
 
         func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-            self.fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            self.fetchToken(channelName: "test", userId: uid, role: 1){ result in
                 switch result {
                 case .success(let token):
                     print("token is: \(token)")
@@ -1117,7 +1119,7 @@ For a complete implementation of token authentication, replace the content in `V
         }
 
         func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-            fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            fetchToken(channelName: "test", userId: uid, role: 1){ result in
                 switch result {
                     case .success(let token):
                         print("token is: \(token)")
@@ -1203,6 +1205,7 @@ class ViewController: UIViewController {
     var remoteView: UIView!
 
     var agoraKit: AgoraRtcEngineKit!
+    private let uid: UInt = 1234
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1211,7 +1214,7 @@ class ViewController: UIViewController {
         initializeAgoraEngine()
         setClientRole()
         setupLocalVideo()
-        fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        fetchToken(channelName: "test", userId: uid, role: 1) { result in
             switch result {
                 case .success(let token):
                     print("token is: \\(token)")
@@ -1269,7 +1272,7 @@ class ViewController: UIViewController {
 
     func joinChannel(token: String) {
         let option = AgoraRtcChannelMediaOptions()
-        agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+        agoraKit.joinChannel(byToken: token, channelId: "test", uid: uid, mediaOptions: option)
     }
 
     func leaveChannel() {
@@ -1336,7 +1339,7 @@ extension ViewController: AgoraRtcEngineDelegate {
     }
 
     func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-        self.fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        self.fetchToken(channelName: "test", userId: uid, role: 1) { result in
             switch result {
                 case .success(let token):
                     print("token is: \\(token)")
@@ -1358,7 +1361,7 @@ extension ViewController: AgoraRtcEngineDelegate {
     }
 
     func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-        fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        fetchToken(channelName: "test", userId: uid, role: 1) { result in
             switch result {
                 case .success(let token):
                     print("token is: \\(token)")
@@ -1436,7 +1439,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `ProjectName.tsx` replace the contents with the following:
 
-    ```js
+    ```tsx
     import React, { useCallback, useEffect, useRef, useState } from 'react';
         import {
             PermissionsAndroid,
@@ -1592,10 +1595,12 @@ This section shows you how to integrate token authentication in your app.
 
         useEffect(() => {
             const checkJoined = () => {
-            if (isJoined) {
-                console.log('renewToken');
-                // agoraEngineRef.current?.renewToken(token);
-            } else {
+            if (isJoined && token) {
+                const result = agoraEngineRef.current?.renewToken(token);
+                if (result !== undefined && result < 0) {
+                    showMessage('Failed to renew the token: ' + result);
+                }
+            } else if (!isJoined) {
                 console.log('joinChannel');
                 join();
             }
@@ -1719,7 +1724,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `joinChannelVideo.cs` replace the contents with the following:
 
-    ```cpp
+    ```csharp
     using UnityEngine;
         using UnityEngine.UI;
         using UnityEngine.Serialization;
@@ -2002,7 +2007,6 @@ This section shows you how to integrate token authentication in your app.
                 }
             }
 
-            #endregion
         }
 
         namespace Agora.Util
@@ -2061,9 +2065,9 @@ Build and run the project on the local device, the app performs the following op
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "<Your channel name>";
 // User ID
-int uid = 0
+int uid = 0;
 // Request a token from the server corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options
@@ -2100,12 +2104,12 @@ class CJoinChannelVideoByTokenRtcEngineEventHandler
 public:
     // Triggered when a token is about to expire
     virtual void onTokenPrivilegeWillExpire(const char* token) {
-    // Request to generate a fresh token
-    const char* token = getToken();
-    // Renew token
-    m_rtcEngine->renewToken(token);
+        // Request to generate a fresh token
+        const char* newToken = getToken();
+        // Renew token
+        m_rtcEngine->renewToken(newToken);
     }
-}
+};
 ```
 </PlatformStructured>
 
@@ -2115,9 +2119,9 @@ public:
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "<Your channel name>";
 // User ID
-int uid = 0
+int uid = 0;
 // Request a token from the server corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options
@@ -2154,12 +2158,12 @@ class CJoinChannelVideoByTokenRtcEngineEventHandler
 public:
     // Triggered when a token is about to expire
     virtual void onTokenPrivilegeWillExpire(const char* token) {
-    // Request to generate a fresh token
-    const char* token = getToken();
-    // Renew token
-    m_rtcEngine->renewToken(token);
+        // Request to generate a fresh token
+        const char* newToken = getToken();
+        // Renew token
+        m_rtcEngine->renewToken(newToken);
     }
-}
+};
 ```
 </PlatformStructured>
 <PlatformStructured platform="web">
@@ -2374,9 +2378,9 @@ Build and run the project on the local device, the app performs the following op
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "<Your channel name>";
 // User ID
-int uid = 0
+int uid = 0;
 // Request the server to generate a token corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options

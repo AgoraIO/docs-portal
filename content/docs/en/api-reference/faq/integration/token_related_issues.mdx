@@ -30,7 +30,14 @@ The token has expired.
 
 **Solution**
 
-If the token has expired, generate a new token on the server and call `renewToken` to rejoin the channel.
+If `joinChannel` fails because the token has expired, generate a new token on the server for the same App ID, channel name, and user ID, then retry joining with the new token.
+
+For an established connection, follow the **Token expiration** section of [Use tokens](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow) for your SDK platform:
+
+- [Single-channel recovery](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/android#single-channel-use-case) describes renewal, channel media option updates, and leaving/rejoining.
+- [Multi-channel recovery](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/android#multi-channel-use-case) describes updating the token for the corresponding connection.
+
+These links open the Android example. Select your SDK platform in the guide for the method names used by your binding.
 
 ## 110: Token invalid
 
@@ -42,7 +49,7 @@ The SDK for native platforms triggers the `onError` event and returns the `ERR_I
 
 The generated token is invalid. This may happen for one of the following reasons:
 
-- Primary/secondary certificate **is enabled** in your project, but the token is **not passed** when joining the channel. Alternatively, primary/secondary certificate **is not** enabled, but the token **is passed** to join the channel.
+- Primary/secondary certificate **is enabled** and App Id-only joining is **not allowed** in your project, but the token is **not passed** when joining the channel. Alternatively, primary/secondary certificate **is not** enabled, but the token **is passed** to join the channel.
 
 - The App Id, user ID, and channel name you used when generating the token on the server do not match the values you filled in when initializing and joining the channel.
 
@@ -63,7 +70,7 @@ When confirming the use of a token to join the channel, also confirm the followi
 To improve the communication experience, Agora provides the following two callbacks to inform the client that their token is about to expire or has expired:
 
 - `onTokenPrivilegeWillExpire`: This callback indicates that the token will expire within 30 seconds. When you receive this callback, generate a new token on the server side and call `renewToken` to pass the newly generated token to the SDK.
-- `onRequestToken`: This callback indicates that the token has expired. When you receive this callback, generate a new token on the server side and call `joinChannel` to rejoin the channel.
+- `onRequestToken`: This callback indicates that the token has expired. Generate a new token on the server side, then use the single-channel or multi-channel recovery path described above for your SDK platform and connection state.
 
 ## Error code comparison
 

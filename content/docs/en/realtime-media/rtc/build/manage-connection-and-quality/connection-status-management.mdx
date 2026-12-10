@@ -181,7 +181,7 @@ In the diagram:
 
 - **T0**: The RTC SDK receives a `JoinChannel` request from `UID1`.
 
-- **T1**: After 200 ms of calling `JoinChannel`, `UID1` joins the channel. At the same time, `UID1` receives `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_CONNECTING)` callback. After successfully joining the channel, `UID1` receives `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_JOIN_SUCCESS)` and `OnJoinChannelSuccess` callbacks.
+- **T1**: After 200 ms of calling `JoinChannel`, `UID1` joins the channel. At the same time, `UID1` receives `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_CONNECTING)` callback. After successfully joining the channel, `UID1` receives `OnConnectionStateChanged(CONNECTION_STATE_CONNECTED, CONNECTION_CHANGED_JOIN_SUCCESS)` and `OnJoinChannelSuccess` callbacks.
 
 - **T2**: Due to the transmission delay between networks, `UID2` observes a delay of about 100 milliseconds for `UID1` to join the channel, and at this point `UID2` receives a `OnUserJoined` callback.
 
@@ -206,13 +206,13 @@ In the diagram:
 
 - **T3**: When `UID1` client's connection deteriorates due to a network issue or some other reason, the RTC SDK automatically tries to rejoin the channel.
 
-- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `onConnectionStateChanged(RECONNCTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `onConnectionStateChanged(RECONNECTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
-- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `onConnectionStateChanged(RECONNCTING, INTERRUPTED)`, `UID1` receives the `onConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `onConnectionStateChanged(RECONNECTING, INTERRUPTED)`, `UID1` receives the `onConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
 - **T6**: If `UID2` does not receive any data from `UID1` for 20 consecutive seconds, the RTC SDK determines that `UID1` is offline. So `UID2` receives the `onUserOffline` callback.
 
-- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `onConnectionStateChanged(RECONNCTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `onConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
+- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `onConnectionStateChanged(RECONNECTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `onConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
 </PlatformStructured>
 <PlatformStructured platform="web">
 ![Disconnection Connection](https://assets-docs.agora.io/images/video-sdk/connection-state-web.svg)
@@ -252,13 +252,13 @@ In the diagram:
 
 - **T3**: When `UID1` client's connection deteriorates due to a network issue or some other reason, the RTC SDK automatically tries to rejoin the channel.
 
-- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `onConnectionStateChanged(RECONNCTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `onConnectionStateChanged(RECONNECTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
-- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `onConnectionStateChanged(RECONNCTING, INTERRUPTED)`, `UID1` receives the `onConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `onConnectionStateChanged(RECONNECTING, INTERRUPTED)`, `UID1` receives the `onConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
 - **T6**: If `UID2` does not receive any data from `UID1` for 20 consecutive seconds, the RTC SDK determines that `UID1` is offline. So `UID2` receives the `onUserOffline` callback.
 
-- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `onConnectionStateChanged(RECONNCTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `onConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
+- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `onConnectionStateChanged(RECONNECTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `onConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
 </PlatformStructured>
 <PlatformStructured platform="blueprint">
 ![Disconnection Connection](https://assets-docs.agora.io/images/video-sdk/connection-state-blueprint.svg)
@@ -273,13 +273,13 @@ In the diagram:
 
 - **T3**: When `UID1` client's connection deteriorates due to a network issue or some other reason, the RTC SDK automatically tries to rejoin the channel.
 
-- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `FOnConnectionStateChanged(RECONNCTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T4**: If `UID1` does not receive any data from the server for 4 consecutive seconds, `UID1` receives the `FOnConnectionStateChanged(RECONNECTING, INTERRUPTED)` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
-- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `FOnConnectionStateChanged(RECONNCTING, INTERRUPTED)`, `UID1` receives the `FOnConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
+- **T5**: If `UID1` does not receive any data from the server for 10 consecutive seconds after receiving `FOnConnectionStateChanged(RECONNECTING, INTERRUPTED)`, `UID1` receives the `FOnConnectionLost` callback. Meanwhile, the RTC SDK continues to try to rejoin the channel.
 
 - **T6**: If `UID2` does not receive any data from `UID1` for 20 consecutive seconds, the RTC SDK determines that `UID1` is offline. So `UID2` receives the `FOnUserOffline` callback.
 
-- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `FOnConnectionStateChanged(RECONNCTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `FOnConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
+- **T7**: If `UID1` fails to rejoin the channel for 20 consecutive minutes after receiving `FOnConnectionStateChanged(RECONNECTING, INTERRUPTED)`, the SDK stops retrying. `UID1` receives the `FOnConnectionStateChanged(FAILED, JOIN_FAILED)` callback and the user must exit and then rejoin the channel.
 </PlatformStructured>
 
 ## Prerequisites
@@ -379,6 +379,7 @@ internal class UserEventHandler : IRtcEngineEventHandler
         CONNECTION_CHANGED_REASON_TYPE reason)
     {
         _helloVideoTokenAgora._state = state;
+        Debug.Log($"Connection state changed: {state}, reason: {reason}");
     }
 }
 ```
@@ -391,6 +392,19 @@ When the connection status changes, RTC SDK triggers the `onConnectionStateChang
 In your project, open the file with the Agora Engine event handler, and add the `onConnectionStateChanged` callback to the `IRtcEngineEventHandler` instance initialization.
 
 The `state` parameter in `onConnectionStateChanged` reports the current connection state. The `reason` parameter indicates why the connection state changed to help you troubleshoot your network. See [State description and troubleshooting](#state-description-and-troubleshooting).
+</PlatformStructured>
+<PlatformStructured platform="web">
+Read `client.connectionState` to get the current connection state. Listen for `connection-state-change` to track subsequent changes and the disconnect reason, when provided.
+
+```javascript
+console.log("Current connection state:", client.connectionState);
+
+client.on("connection-state-change", (currentState, previousState, reason) => {
+    console.log("Connection state changed:", previousState, "->", currentState, reason);
+});
+```
+
+See [Connection states](#connection-states) for the states reported by the Web SDK.
 </PlatformStructured>
 <PlatformStructured platform="windows">
 When the connection status changes, RTC SDK triggers the `onConnectionStateChanged` callback. This section describes how to use the `onConnectionStateChanged` callback to monitor changes in a channel's connection state.
