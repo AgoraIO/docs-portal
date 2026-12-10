@@ -9,7 +9,7 @@ description: "通过水晶球 MCP，在 AI 助手中查询通话、用户会话�
 
 ## 前提条件
 
-- 已订阅水晶球专业版或旗舰版套餐包，支持内嵌和 RESTful 数据查询功能。套餐详情及订阅步骤见[计费说明](/zh-CN/realtime-media/usage-analytics/reference/billing#套餐包详情)。
+- 已订阅[水晶球专业版或旗舰版套餐包](/zh-CN/realtime-media/usage-analytics/reference/billing#套餐包详情)，支持内嵌和 RESTful 数据查询功能。套餐详情及订阅步骤见[计费说明](/zh-CN/realtime-media/usage-analytics/reference/billing#套餐包详情)。
 - MCP 客户端支持通过 Streamable HTTP 连接服务。
 - 已获取待查询项目的 App ID，以及通话发生的时间范围和时区。按频道查询时，还需提供频道名。
 
@@ -60,36 +60,86 @@ Authorization: Basic <BASE64_CLIENT_ID_CLIENT_SECRET>
 
 已有 MCP 配置时，将示例中的 `analytics-lab` 服务项添加到现有配置中，保留其他服务项。
 
-<Tabs defaultValue="trae" groupId="analytics-mcp-client">
+<Tabs defaultValue="dsh" groupId="analytics-mcp-client">
 <TabsList>
-  <TabsTrigger value="trae">TRAE</TabsTrigger>
-  <TabsTrigger value="kimi">Kimi Code</TabsTrigger>
-  <TabsTrigger value="cursor">Cursor</TabsTrigger>
-  <TabsTrigger value="vscode">VS Code 与 Copilot</TabsTrigger>
+  <TabsTrigger value="dsh">DSH</TabsTrigger>
+  <TabsTrigger value="workbuddy">WorkBuddy</TabsTrigger>
   <TabsTrigger value="codex">Codex</TabsTrigger>
   <TabsTrigger value="claude-code">Claude Code</TabsTrigger>
+  <TabsTrigger value="kimi">Kimi Code</TabsTrigger>
+  <TabsTrigger value="cursor">Cursor</TabsTrigger>
+  <TabsTrigger value="trae">TRAE</TabsTrigger>
+  <TabsTrigger value="vscode">VS Code 与 Copilot</TabsTrigger>
   <TabsTrigger value="claude-desktop">Claude Desktop</TabsTrigger>
-  <TabsTrigger value="workbuddy">WorkBuddy</TabsTrigger>
-  <TabsTrigger value="dsh">DSH</TabsTrigger>
 </TabsList>
 
-<TabsContent value="trae">
+<TabsContent value="dsh">
 
-在 TRAE 的 **设置 > MCP** 中手动添加以下配置：
+编辑当前配置档案（profile）的 Cordis patch 文件。DSH 桌面版的文件路径为 `~/.dsh/profiles/desktop/cordis.patch.yml`。在顶层数组末尾添加以下配置项：
+
+```yaml
+- id: mcp-analytics-lab
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: analytics-lab
+    transport: streamable-http
+    url: https://analytics-lab.shengwang.cn/mcp
+    headers:
+      Authorization: !!js '`Basic ${process.env.ANALYTICS_LAB_BASIC_AUTH}`'
+    failOnStartupError: true
+```
+
+在 DSH 启动环境中设置环境变量 `ANALYTICS_LAB_BASIC_AUTH`，值为 `clientId:clientSecret` 的 Base64 编码结果，不包含 `Basic` 前缀。`!!js` 表示 DSH 的运行时表达式。保存配置后，重启 DSH。工具名称示例为 `mcp__analytics-lab__list_calls`。
+
+</TabsContent>
+
+<TabsContent value="workbuddy">
+
+编辑用户级配置文件 `~/.workbuddy/mcp.json`：
 
 ```json
 {
   "mcpServers": {
     "analytics-lab": {
-      "type": "http",
+      "type": "streamableHttp",
       "url": "https://analytics-lab.shengwang.cn/mcp",
       "headers": {
-        "Authorization": "<BASIC_AUTH_VALUE>"
-      }
+        "Authorization": "Basic ${ANALYTICS_LAB_BASIC_AUTH}"
+      },
+      "timeout": 60000
     }
   }
 }
 ```
+
+在 WorkBuddy 启动环境中设置环境变量 `ANALYTICS_LAB_BASIC_AUTH`，值为 `clientId:clientSecret` 的 Base64 编码结果，不包含 `Basic` 前缀。`headers` 支持环境变量插值，`timeout` 的单位为毫秒。保存配置后，重启 WorkBuddy。
+
+</TabsContent>
+
+<TabsContent value="codex">
+
+编辑 `~/.codex/config.toml`，加入以下配置：
+
+```toml
+[mcp_servers.analytics-lab]
+enabled = true
+url = "https://analytics-lab.shengwang.cn/mcp"
+http_headers = { "Authorization" = "<BASIC_AUTH_VALUE>" }
+```
+
+保存后，重启 Codex 或重新加载 MCP 服务。
+
+</TabsContent>
+
+<TabsContent value="claude-code">
+
+在本机终端运行以下命令添加服务：
+
+```bash
+claude mcp add --transport http --scope local analytics-lab https://analytics-lab.shengwang.cn/mcp --header "Authorization: <BASIC_AUTH_VALUE>"
+```
+
+`--scope local` 表示配置仅在本机的当前项目中生效。如需在本机多个项目中使用，可改用 `--scope user`。运行 `claude mcp list` 检查服务状态。
 
 </TabsContent>
 
@@ -132,6 +182,26 @@ Authorization: Basic <BASE64_CLIENT_ID_CLIENT_SECRET>
 ```
 
 保存后，在 Cursor 的 MCP 设置中重新加载该服务。
+
+</TabsContent>
+
+<TabsContent value="trae">
+
+在 TRAE 的 **设置 > MCP** 中手动添加以下配置：
+
+```json
+{
+  "mcpServers": {
+    "analytics-lab": {
+      "type": "http",
+      "url": "https://analytics-lab.shengwang.cn/mcp",
+      "headers": {
+        "Authorization": "<BASIC_AUTH_VALUE>"
+      }
+    }
+  }
+}
+```
 
 </TabsContent>
 
@@ -188,33 +258,6 @@ Copilot 原生配置使用 `mcpServers` 格式。在用户级配置文件 `~/.co
 
 </TabsContent>
 
-<TabsContent value="codex">
-
-编辑 `~/.codex/config.toml`，加入以下配置：
-
-```toml
-[mcp_servers.analytics-lab]
-enabled = true
-url = "https://analytics-lab.shengwang.cn/mcp"
-http_headers = { "Authorization" = "<BASIC_AUTH_VALUE>" }
-```
-
-保存后，重启 Codex 或重新加载 MCP 服务。
-
-</TabsContent>
-
-<TabsContent value="claude-code">
-
-在本机终端运行以下命令添加服务：
-
-```bash
-claude mcp add --transport http --scope local analytics-lab https://analytics-lab.shengwang.cn/mcp --header "Authorization: <BASIC_AUTH_VALUE>"
-```
-
-`--scope local` 表示配置仅在本机的当前项目中生效。如需在本机多个项目中使用，可改用 `--scope user`。运行 `claude mcp list` 检查服务状态。
-
-</TabsContent>
-
 <TabsContent value="claude-desktop">
 
 Claude Desktop 通过本地 `mcp-remote` 代理连接服务。本示例使用 Node.js 22.16.0（22 LTS）和 `mcp-remote@0.18.0`。配置前，请确认 Claude Desktop 运行环境中可执行 `npx` 命令。
@@ -242,49 +285,6 @@ Claude Desktop 通过本地 `mcp-remote` 代理连接服务。本示例使用 No
 ```
 
 将步骤 1 生成的完整鉴权值填入 `env.BASIC_AUTH_VALUE`。`--header` 参数中的冒号两侧不添加空格，以避免 Windows 版 Claude Desktop 截断含空格的参数。保存配置后，重启 Claude Desktop。
-
-</TabsContent>
-
-<TabsContent value="workbuddy">
-
-编辑用户级配置文件 `~/.workbuddy/mcp.json`：
-
-```json
-{
-  "mcpServers": {
-    "analytics-lab": {
-      "type": "streamableHttp",
-      "url": "https://analytics-lab.shengwang.cn/mcp",
-      "headers": {
-        "Authorization": "Basic ${ANALYTICS_LAB_BASIC_AUTH}"
-      },
-      "timeout": 60000
-    }
-  }
-}
-```
-
-在 WorkBuddy 启动环境中设置环境变量 `ANALYTICS_LAB_BASIC_AUTH`，值为 `clientId:clientSecret` 的 Base64 编码结果，不包含 `Basic` 前缀。`headers` 支持环境变量插值，`timeout` 的单位为毫秒。保存配置后，重启 WorkBuddy。
-
-</TabsContent>
-
-<TabsContent value="dsh">
-
-编辑当前配置档案（profile）的 Cordis patch 文件。DSH 桌面版的文件路径为 `~/.dsh/profiles/desktop/cordis.patch.yml`。在顶层数组末尾添加以下配置项：
-
-```yaml
-- id: mcp-analytics-lab
-  name: '@deepseek-ai/dsh-mcp-client'
-  config:
-    serverName: analytics-lab
-    transport: streamable-http
-    url: https://analytics-lab.shengwang.cn/mcp
-    headers:
-      Authorization: !!js '`Basic ${process.env.ANALYTICS_LAB_BASIC_AUTH}`'
-    failOnStartupError: true
-```
-
-在 DSH 启动环境中设置环境变量 `ANALYTICS_LAB_BASIC_AUTH`，值为 `clientId:clientSecret` 的 Base64 编码结果，不包含 `Basic` 前缀。`!!js` 表示 DSH 的运行时表达式。保存配置后，重启 DSH。工具名称示例为 `mcp__analytics-lab__list_calls`。
 
 </TabsContent>
 </Tabs>
