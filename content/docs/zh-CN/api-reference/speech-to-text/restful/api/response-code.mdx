@@ -54,12 +54,11 @@ _migration:
 | `409 Conflict` | 任务冲突。 | 优先使用响应中返回的任务信息继续操作；需要重新创建时，先停止已有任务。 |
 | `422 Unprocessable Entity` | 超过任务或资源配额。 | 降低并发、释放已有任务，或[联系技术支持](https://ticket.shengwang.cn/)申请提升配额。 |
 | `429 Too Many Requests` | 请求频率超限。 | 降低调用频率，使用退避策略重试，并设置最大重试次数。 |
+| `499` | 客户端主动断开连接，通常是由于等待响应时间过长。 | 检查客户端超时设置；重试前先确认任务状态。 |
 | `500 Internal Server Error` | 服务器内部错误。 | 保存响应和追踪信息；查询请求可退避重试，创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
 | `502 Bad Gateway` | 网关或下游通信异常。 | 查询请求可退避重试；创建或修改任务前先确认任务状态。问题持续时[联系技术支持](https://ticket.shengwang.cn/)。 |
 | `503 Service Unavailable` | 服务暂时不可用，或任务启动失败。 | 使用退避策略重试；创建任务前先确认是否已有任务，避免重复创建。 |
 | `504 Gateway Timeout` | 请求超时。 | 查询请求可退避重试；创建或修改任务前先查询状态，再决定是否重试。 |
-
-`499` 表示客户端主动断开连接，通常是由于等待响应时间过长。
 
 STT 使用 HTTP 基本认证。遇到 `401` 时，请参考[实现 HTTP 基本认证](/zh-CN/realtime-media/speech-to-text/build/start-transcribing-and-translating/http-basic-auth)，检查客户 ID、客户密钥及生成的 `Authorization` 值。
 
