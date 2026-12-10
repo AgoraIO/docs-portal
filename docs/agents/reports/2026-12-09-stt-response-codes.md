@@ -10,7 +10,7 @@
 
 依据：
 
-- 用户提供的[网关状态码说明](https://confluence.agoralab.co/pages/viewpage.action?pageId=2073002572)，版本 5：本次仅采用其中 `499` 的含义及可见范围，即客户端主动断开连接、Nginx 私有码、仅在网关日志中记录。
+- 用户于 2026-12-10 提供的 `499` 说明截图：客户端主动断开连接，通常因等待响应时间过长；对外文案按该描述简化。
 
 - [云端录制响应状态码](https://docs.shengwang.cn/realtime-media/cloud-recording/reference/response-code#acquire)：参考“通用状态码 + 按 API 分类”的结构。
 - [STT 原响应码页面](https://docs.shengwang.cn/api-reference/speech-to-text/restful/api/response-code)：确认原文仍含旧版 `acquire/start/tokenName` 和数字 code。
@@ -31,7 +31,7 @@
 - 根据用户截图，将导语精简为“本文介绍你在调用实时转录翻译 RESTful API 过程中可能会收到的错误码及其含义。”，删除原开头两段。
 - 将业务错误原因表移到所有 API 分节之后，标题合并为二级“业务错误原因（reason）”；保留旧“错误信息与错误码”和“错误码error-code”锚点。
 
-- 在通用状态码表后补充一段 `499` 日志说明，明确客户端不会收到该响应状态码。
+- 在通用状态码表后补充 `499` 的简短说明：“客户端主动断开连接，通常是由于等待响应时间过长。”
 
 ## 验证
 
@@ -39,17 +39,17 @@
 | --- | --- |
 | `bun run types:check` | 本次收窄范围后重新运行通过。 |
 | `bun run qa:api source --region cn` | 本次重新运行通过：0 个新增问题、0 个已知重复标题、0 个过期豁免。 |
-| STT 链接审计 | 499 补充后重新检查：1 页、11 个链接；无失效内部链接或缺失相对文档。 |
+| STT 链接审计 | 499 文案简化后重新检查：1 页、11 个链接；无失效内部链接或缺失相对文档。 |
 | STT `auditTableStructure`、3 个 JSON 示例解析 | 本次重新检查通过，无表格诊断；3 个 JSON 示例均可解析。 |
 | 对话式 AI 页面与基准提交比较 | 撤回改动，内容与 `9c0ba9c816` 完全一致。 |
 | 相关测试：API 渲染、MDX、旧锚点、表格和链接 | 前次收窄范围后：5 个文件、118 项通过。本次章节调整后：旧锚点回归测试 1 个文件、14 项通过；类型、源码、链接及表格检查重新通过。 |
 | 前次 `bun run test`，在编辑前启动的全量检查 | 13 个文件失败、463 个通过、2 个跳过；17 项失败、7753 项通过、85 项跳过。不能标记为全绿。 |
 | 导语与用户截图比较 | 文案完全一致。 |
 | 删除注意事项 | 标题和五条内容全部删除；其余正文与前一提交逐字一致。 |
-| `499` 补充范围 | 除新增的一段普通正文外，STT 页面与补充前逐字一致，状态码表、示例和 API 分节均未变。 |
+| `499` 补充范围 | 本次仅替换 499 说明这一句，其余正文与修改前逐字一致；状态码表、示例和 API 分节均未变。 |
 | `git diff --check` | 通过。 |
 
-`499` 本次仅补充普通正文，未重复运行类型检查、源码门禁或渲染测试；重新核对正文差异和链接，以上其他检查保留为此前记录。未重新生成浏览器截图。
+`499` 本次仅简化一句普通正文，未重复运行类型检查、源码门禁或渲染测试；重新核对正文差异和链接，以上其他检查保留为此前记录。未重新生成浏览器截图。
 
 相关测试命令：
 
@@ -74,4 +74,4 @@ bun run test --maxWorkers=2 src/components/api-reference-rendering.test.tsx src/
 
 以下 SHA-256 对应本次受检文档内容：
 
-- `content/docs/zh-CN/api-reference/speech-to-text/restful/api/response-code.mdx`：`eb311cc7056fdbbe5ec30ead5120e1c6d2087083a2bc2fd7bf35e118e73cb474`
+- `content/docs/zh-CN/api-reference/speech-to-text/restful/api/response-code.mdx`：`d17775df3a3e2d78beb74311ad2938c06510a1c6a10b09b08aafc49f5e10e3a3`
