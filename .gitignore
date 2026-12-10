@@ -1,10 +1,12 @@
 node_modules
 
 .vscode
+.idea/
 
 .DS_Store
 .env
 .env.*
+!/.env.example
 .cache
 dist
 .vercel
@@ -18,6 +20,7 @@ dist
 /public/en
 /public/en.md
 /public/zh-CN/
+/public/zh-CN.md
 /public/llms-full.txt
 /public/llms.txt
 /public/llms/
@@ -26,22 +29,52 @@ dist
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/playwright/.auth/
+/.playwright-mcp/
+/coverage/
+*.log
+*.tsbuildinfo
 /.agent/artifacts/
-/.github/pr-assets/cn-release-notes-20261019/
-/output/og/
-/tmp/pdfs/
+/.github/pr-assets/
+/.playwright-cli/
+/artifacts/**/screenshots/
+/artifacts/**/*.png
+/artifacts/**/*.jpg
+/artifacts/**/*.jpeg
+/artifacts/**/*.webp
+/artifacts/**/*.gif
+/artifacts/**/*.webm
+/artifacts/**/*.mp4
+/artifacts/**/*.har
+/docs/migration/screenshots/
+/docs/agents/reports/**/*.png
+/docs/agents/reports/**/*.jpg
+/docs/agents/reports/**/*.jpeg
+/docs/agents/reports/**/*.webp
+/docs/agents/reports/**/*.gif
+/docs/agents/reports/**/*.webm
+/docs/agents/reports/**/*.mp4
+/docs/assets/chinese-search-error-code.png
+/output/
+/tmp/
+/.worktrees/
 .tanstack
 
 .source
 /public/openapi/
 /src/lib/search/generated/english-openapi-lookup.json
 
-# Local-only superpowers workspace
-docs/superpowers/*
+# Local agent plans and progress notes
+/docs/superpowers/
+/task_plan.md
+/progress.md
+/findings.md
 .agents/local/
 .agents/skills-local/
 .codex-write-check
 .claude/settings.json
+.claude/settings.local.json
+/.claude/worktrees/
 
 # Agora Signaling SDK runtime artifacts (written to cwd when the SDK runs)
 agora_rtm_cache.db
