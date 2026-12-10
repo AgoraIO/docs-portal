@@ -98,11 +98,6 @@ The local build is served at `http://127.0.0.1:3022`.
   errors appeared in these checks. This is browser emulation, not a physical
   device test.
 
-![Unified Main/Preview guide control](convoai-switcher-preview/unified-desktop.jpg)
-
-[Reference catalog](convoai-switcher-preview/reference-products-only.jpg) ·
-[Mobile navigation](convoai-switcher-preview/unified-mobile.jpg)
-
 ## Demonstration removal follow-up
 
 The API versioning demo and ordinary-guide demo have been removed entirely
@@ -124,8 +119,7 @@ Introduction navigation match main after removing the demos.
 
 Browser checks confirm the former API and guide demo URLs return 404 on the
 local build, Reference has no Test API entry/callout, and its real Preview
-choice still opens the Platform Go SDK with the correct notice. Updated
-Reference evidence is in `convoai-switcher-preview/reference-products-only.jpg`.
+choice still opens the Platform Go SDK with the correct notice.
 
 ## Delivery scope
 

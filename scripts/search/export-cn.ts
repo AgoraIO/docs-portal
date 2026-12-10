@@ -5,13 +5,17 @@ import { load } from 'cheerio';
 import type { SearchEntry } from '../../src/lib/docs-search';
 import { getStaticDocsPayloadPath } from '../../src/lib/docs-static-manifest';
 import type { PublishedDocsRoute } from '../../src/lib/published-docs-routes';
+import { getCnOpenApiPageSource } from '../../src/lib/search/cn-openapi-record';
 import { exportPublishedCnRecords } from '../../src/lib/search/cn-records.server';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
 } from '../../src/lib/search/cn-search-urls.mjs';
 
-import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+import {
+  findCnRestReferencePages,
+  findLinkedSdkPages,
+} from './linked-sdk-pages.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -51,11 +55,19 @@ const pages = new Map<string, SearchEntry>(
     )
     .map((page: SearchEntry) => [toCnPublicSearchUrl(page.url), page]),
 );
-const linkedPages = await findLinkedSdkPages(publicRoot, routes, pages.keys());
+// Handwritten REST references can sit outside the guide navigation tree. Their
+// maintained REST platform publishes them; their links are followed like navigation.
+const restPages = findCnRestReferencePages(routes);
+const linkedPages = await findLinkedSdkPages(publicRoot, routes, [
+  ...pages.keys(),
+  ...restPages,
+]);
 const searchRoutes = routes.filter(
   (route) =>
     pages.has(toCnPublicSearchUrl(route.canonicalPath)) ||
-    linkedPages.has(toCnPublicSearchUrl(route.url)),
+    restPages.has(toCnPublicSearchUrl(route.url)) ||
+    linkedPages.has(toCnPublicSearchUrl(route.url)) ||
+    (route.searchableSdkPage && route.version),
 );
 const pageUrls = new Set(
   searchRoutes.map((route) => toCnPublicSearchUrl(route.canonicalPath)),
@@ -83,6 +95,9 @@ const records = await exportPublishedCnRecords({
           page?.objectType ??
           (payload.body?.kind === 'openapi' ? 'openapi' : 'docs'),
         titlePlatforms: payload.titlePlatforms,
+        searchAliases: payload.searchAliases,
+        // Endpoint identity and schema come from the page's own render input.
+        openApi: getCnOpenApiPageSource(payload.body),
       };
     }),
   ),

@@ -1,0 +1,38 @@
+/* Prose and components share the same responsive document canvas. */
+:root {
+  --docs-content-max: 800px;
+}
+
+/* A wide canvas starts when the TOC fits, so neither text nor tables shrink
+   when the fixed rail first appears. */
+@media (min-width: 87.5rem) {
+  :root {
+    --docs-content-max: 960px;
+  }
+}
+
+.docs-body
+  :where(p, ul, ol, blockquote, .docs-callout):not(
+    :where(table *, .not-prose, .not-prose *, p:has([data-docs-image]))
+  ) {
+  max-inline-size: 100%;
+}
+
+/* Mixed Markdown paragraphs keep block text runs within their current
+   container, including nested lists and narrow-screen layouts. */
+.docs-body
+  [data-docs-prose-run]:not(:where(table *, .not-prose, .not-prose *)) {
+  display: block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Native fragment navigation must clear the measured sticky header too.
+   Keep this unlayered so Fumadocs' scroll-m-28 utility cannot override it. */
+[data-static-docs-body]
+  :where(h1, h2, h3, h4, h5, h6, a[id]:not([href]):empty) {
+  scroll-margin-top: max(
+    7rem,
+    calc(var(--docs-shell-header-offset, 0px) + 1.5rem)
+  );
+}

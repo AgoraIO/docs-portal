@@ -989,6 +989,8 @@ function SolutionCardGrid({
   columns?: 2;
   size?: SolutionCardSize;
 }) {
+  // Balance four-card groups into two columns without limiting other counts.
+  // Matching DOM children also ignores MDX comments and empty React children.
   return (
     <section
       className={cn(
@@ -1002,8 +1004,8 @@ function SolutionCardGrid({
                 columns === 2
                   ? 'grid-cols-1 sm:grid-cols-2'
                   : size === 'small'
-                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-0.75rem)/2))),1fr))]'
+                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-0.75rem)/2))),1fr))]',
               ),
       )}
     >
@@ -2888,13 +2890,14 @@ function GlobalSolutionCardGrid({
   children: ReactNode;
   size?: 'large' | 'small';
 }) {
+  // Apply the four-card limit with the Global grid's own gap.
   return (
     <section
       className={cn(
         'not-prose my-8 grid gap-4',
         size === 'small'
-          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-1rem)/2))),1fr))]'
+          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-1rem)/2))),1fr))]',
       )}
     >
       {children}

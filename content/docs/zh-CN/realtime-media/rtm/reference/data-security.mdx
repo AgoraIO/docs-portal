@@ -62,21 +62,19 @@ const rtm = new RTM(appId, userId, rtmConfig);
 ```
 
 ```java tab="Java" tabGroup="rtm-reference-data-security-1"
-RtmEncryptionConfig config = new RtmEncryptionConfig()
+RtmEncryptionConfig encryptionConfig = new RtmEncryptionConfig();
 // 设置端侧加密模式，可以是 `AES_256_GCM` 或者 `NONE`，默认值为 `NONE`，即不开启加密。
-config.encryptionMode = RTM_ENCRYPTION_MODE.AES_256_GCM;
+encryptionConfig.setEncryptionMode(RtmEncryptionMode.AES_256_GCM);
 // 将 your_encryptionKey 替换为你使用的密钥
-config.encryptionKey = "your_encryptionKey";
+encryptionConfig.setEncryptionKey("your_encryptionKey");
 // 将 your_salt 替换为你使用的盐
 byte[] salt = your_salt;
-config.encryptionSalt = salt;
+encryptionConfig.setEncryptionSalt(salt);
 
-RtmConfig rtmConfig = new RtmConfig();
-rtmConfig.encryptionConfig = config;
-// 将 your_appId 替换为你使用的 App ID
-rtmConfig.appId = "your_appId";
-// 将 your_userId 替换为你使用的 User ID
-rtmConfig.userId = "your_userId";
+// 将 your_appId 和 your_userId 替换为你使用的 App ID 和 User ID
+RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+    .encryptionConfig(encryptionConfig)
+    .build();
 mRtmClient = RtmClient.create(rtmConfig);
 ```
 

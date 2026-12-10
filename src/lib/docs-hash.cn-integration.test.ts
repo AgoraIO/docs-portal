@@ -324,6 +324,23 @@ describe('scrollDocsHashTargetAfterLayout', () => {
     },
   );
 
+  it('lets a late-mounted target handle its own scroll after layout', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const shouldScroll = vi.fn(() => false);
+    scrollDocsHashTargetAfterLayout('#late-schema', {
+      behavior: 'auto',
+      shouldScroll,
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    document.body.innerHTML =
+      '<section id="late-schema"><code>field</code></section>';
+    await vi.advanceTimersByTimeAsync(250);
+    expect(shouldScroll).toHaveBeenCalledWith(
+      document.getElementById('late-schema'),
+    );
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('follows the newest hash request when content arrives', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     scrollDocsHashTargetAfterLayout('#old', { behavior: 'auto' });

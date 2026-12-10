@@ -13,6 +13,24 @@ const ORAMA_DOCS_SCHEMA = {
   url: 'string',
 } as const;
 
+// Product and platform filters query the same immutable page snapshot.
+const indexes = new WeakMap<
+  SearchEntry[],
+  ReturnType<typeof createOramaDocsIndex>
+>();
+
+function getOramaDocsIndex(pages: SearchEntry[]) {
+  let index = indexes.get(pages);
+  if (!index) {
+    index = createOramaDocsIndex(pages).catch((error) => {
+      indexes.delete(pages);
+      throw error;
+    });
+    indexes.set(pages, index);
+  }
+  return index;
+}
+
 export function createOramaDocsClient({
   pages,
   platform,
@@ -22,9 +40,6 @@ export function createOramaDocsClient({
   platform?: string;
   scope?: DocsSearchScope;
 }): SearchClient {
-  let database: ReturnType<typeof createOramaDocsDatabase> | undefined;
-  const pagesByUrl = new Map(pages.map((page) => [page.url, page]));
-
   return {
     deps: [pages],
     async search(query) {
@@ -32,9 +47,9 @@ export function createOramaDocsClient({
         return [];
       }
 
-      database ??= createOramaDocsDatabase(pages);
+      const { database, pagesByUrl } = await getOramaDocsIndex(pages);
       const { search } = await import('@orama/orama');
-      const result = await search(await database, {
+      const result = await search(database, {
         boost: {
           title: 4,
           description: 2,
@@ -61,7 +76,7 @@ export function createOramaDocsClient({
   };
 }
 
-async function createOramaDocsDatabase(pages: SearchEntry[]) {
+async function createOramaDocsIndex(pages: SearchEntry[]) {
   const { create, insertMultiple } = await import('@orama/orama');
   const database = create({
     components: {
@@ -84,7 +99,10 @@ async function createOramaDocsDatabase(pages: SearchEntry[]) {
     })),
   );
 
-  return database;
+  return {
+    database,
+    pagesByUrl: new Map(pages.map((page) => [page.url, page])),
+  };
 }
 
 function buildWhereFilter({

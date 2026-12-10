@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createOramaDocsClient } from './orama-client';
 
 describe('createOramaDocsClient', () => {
@@ -25,6 +25,31 @@ describe('createOramaDocsClient', () => {
       '/en/api-reference/versioning-demo/v2/list-widgets',
     );
   });
+  it('builds a page snapshot once across concurrent platform searches', async () => {
+    const readContent = vi.fn(() => 'shared-token');
+    const pages = [
+      {
+        title: 'Calls',
+        url: '/en/calls',
+        platform: ['web'],
+        get content() {
+          return readContent();
+        },
+      },
+    ];
+    const searchWeb = createOramaDocsClient({ pages, platform: 'web' });
+    const searchAndroid = createOramaDocsClient({ pages, platform: 'android' });
+    const [web, android] = await Promise.all([
+      searchWeb.search('shared-token'),
+      searchAndroid.search('shared-token'),
+    ]);
+    expect(web.map((hit) => hit.url)).toEqual(['/en/calls']);
+    expect(android).toEqual([]);
+    expect(readContent).toHaveBeenCalledTimes(1);
+    await createOramaDocsClient({ pages: [...pages] }).search('shared-token');
+    expect(readContent).toHaveBeenCalledTimes(2);
+  });
+
   it('finds Chinese documentation by body text', async () => {
     const client = createOramaDocsClient({
       pages: [

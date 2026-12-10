@@ -7,6 +7,8 @@ export type SearchEntry = {
   platformUrls?: Record<string, string>;
   /** Maintained applicability from the published page, not inferred body words. */
   titlePlatforms?: string[];
+  /** Authored alternate page titles. Only the Chinese search export reads them. */
+  searchAliases?: string[];
   product?: string;
   tab?: string;
   title: string;

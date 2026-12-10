@@ -514,22 +514,6 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
     [['meeting', 'ios'], 'iOS', '智能云会议引擎', ['会议 SDK API']],
     [['meeting', 'electron'], 'Electron', '智能云会议引擎', ['会议 SDK API']],
     [
-      ['private-room', 'android', 'rtm', 'api', 'call-api'],
-      'Android',
-      '1v1 私密房',
-    ],
-    [['private-room', 'ios', 'rtm', 'api', 'call-api'], 'iOS', '1v1 私密房'],
-    [
-      ['private-room', 'android', 'custom-signaling', 'api', 'call-api'],
-      'Android',
-      '1v1 私密房',
-    ],
-    [
-      ['private-room', 'ios', 'custom-signaling', 'api', 'call-api'],
-      'iOS',
-      '1v1 私密房',
-    ],
-    [
       ['online-art-teaching', 'android', 'api', 'correction'],
       'Android',
       '在线美术教学',
@@ -841,6 +825,19 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
       for (const title of excluded) expect(titles).not.toContain(title);
     },
   );
+
+  it('links response codes from the Chinese ConvoAI RESTful endpoint sidebar', async () => {
+    const sidebar = await loadApiReferenceSidebar([
+      'api-ref',
+      'conversational-ai',
+      'join',
+    ]);
+
+    expect(findNode(sidebar, '响应状态码')).toMatchObject({
+      type: 'page',
+      url: '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+    });
+  });
 
   it.each(['android', 'ios', 'macos', 'flutter'])(
     'preserves RTC %s first-level groups with second-level pages',

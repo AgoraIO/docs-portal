@@ -252,7 +252,7 @@ describe('FumadocsOpenApiContent', () => {
     expect(screen.getByText('queryLimit')).not.toHaveClass('line-through');
   });
 
-  it('renders normalized method badges with semantic variants outside endpoint scrolling', () => {
+  it('renders normalized method badges with semantic variants outside endpoint scrolling', async () => {
     const cases = [
       {
         input: 'get',
@@ -312,11 +312,15 @@ describe('FumadocsOpenApiContent', () => {
     ] as const;
 
     for (const { colorClasses, input, label } of cases) {
-      const { unmount } = render(
-        <FumadocsOpenApiContent
-          pageProps={makeMinimalOpenApiPageProps(input)}
-        />,
-      );
+      let view!: ReturnType<typeof render>;
+      await act(async () => {
+        view = render(
+          <FumadocsOpenApiContent
+            pageProps={makeMinimalOpenApiPageProps(input)}
+          />,
+        );
+      });
+      const { unmount } = view;
       const badge = document.querySelector<HTMLElement>(
         `[data-openapi-method="${label}"]`,
       );
@@ -338,7 +342,7 @@ describe('FumadocsOpenApiContent', () => {
       expect(endpointBar?.firstElementChild).toBe(badge);
       expect(endpointScroller).not.toContainElement(badge);
 
-      unmount();
+      await act(async () => unmount());
     }
   });
 

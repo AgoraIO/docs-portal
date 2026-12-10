@@ -412,6 +412,18 @@ describe('DocsSearchPage', () => {
   });
   afterEach(() => vi.clearAllMocks());
 
+  it('explains exact signed numbers only for the submitted negative query', () => {
+    const page = (q: string) => (
+      <DocsSearchPage state={parseSearchPageState({ q })} onChange={vi.fn()} />
+    );
+    const { rerender } = render(page('返回值 -2301'));
+    expect(screen.getByText(/英文双引号可省略/)).toHaveTextContent('再查正文');
+    for (const q of ['2301', '4.7.0', '2026-12-04', 'Token']) {
+      rerender(page(q));
+      expect(screen.queryByText(/英文双引号可省略/)).toBeNull();
+    }
+  });
+
   it('labels canonical product facets and hides excluded products', async () => {
     const labels = [
       ['analytics', '水晶球'],

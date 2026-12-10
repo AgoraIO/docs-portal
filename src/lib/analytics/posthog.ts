@@ -321,6 +321,10 @@ export function captureDocsSearchOpened({
 
 export function captureDocsSearchCompleted({
   apiAvailable,
+  publishedSdkFirst,
+  publishedSdkMatches,
+  apiRetrievedCount,
+  apiExactHitRetained,
   apiResultCount,
   docsResultCount,
   latencyMs,
@@ -337,6 +341,10 @@ export function captureDocsSearchCompleted({
   status,
 }: {
   apiAvailable?: boolean;
+  publishedSdkFirst?: boolean;
+  publishedSdkMatches?: number;
+  apiRetrievedCount?: number;
+  apiExactHitRetained?: boolean;
   apiResultCount?: number;
   docsResultCount?: number;
   latencyMs?: number;
@@ -354,6 +362,10 @@ export function captureDocsSearchCompleted({
 }) {
   captureStructuredDocsEvent('docs_search_completed', locale, {
     api_available: apiAvailable,
+    published_sdk_first: publishedSdkFirst,
+    published_sdk_matches: publishedSdkMatches,
+    api_retrieved_count: apiRetrievedCount,
+    api_exact_hit_retained: apiExactHitRetained,
     api_result_count: apiResultCount,
     docs_result_count: docsResultCount,
     latency_ms: latencyMs,
