@@ -471,10 +471,15 @@ rtmClient.addListener(
         const timestamp = event.timestamp;                      // event trigger timestamp.
     },
     // Handle token event
-    token : (TokenEvent event) {
-        const channelName = event.channelName;                  // Which channel's token token will expire, if it is '', message service token will expire or stream service token will expire
+    token: (TokenEvent event) {
+        print('Token event: ${event.eventType}');
+        print('Reason: ${event.reason}');
+        print('Affected message channels: ${event.affectedResources?.messageChannels?.channels}');
+        print('Timestamp: ${event.timestamp}');
     });
 ```
+
+`TokenEvent` 的 `eventType` 表示事件类型，`affectedResources` 表示受影响的资源；它不包含 `channelName`。Token 续期示例见[更新 Token](/zh-CN/api-reference/rtm/flutter/token#基本用法)。
 
 :::info[消息格式转换]
 `MessageEvent` 中的 `message` 字段为 `Uint8List` 类型，当你收到字符串类型的消息后，可以使用 `dart:convert` 库中的 `utf8.decode()` 方法将其转换成 `String` 类型：
