@@ -495,18 +495,18 @@ class RtmEventHandler: public IRtmEventHandler {
     void onMessageEvent(const MessageEvent &event) override {}
     void onTopicEvent(const TopicEvent &event) override {}
     void onLinkStateEvent(const LinkStateEvent& event) override {}
-    void onLoginResult(RTM_ERROR_CODE errorCode) override {}
+    void onLoginResult(const uint64_t requestId, RTM_ERROR_CODE errorCode) override {}
     void onStorageEvent(const StorageEvent &event) override {}
     void onLockEvent(const LockEvent &event) override {}
-}
+};
 
 RtmConfig config;
 config.appId = "your_appid";
 config.userId = "your_name";
 config.eventHandler = new RtmEventHandler();
 
-uint64_t requestId;
-IRtmClient* rtmClient = createAgoraRtmClient(config, requestId);
+int errorCode = 0;
+IRtmClient* rtmClient = createAgoraRtmClient(config, errorCode);
 if (!rtmClient || errorCode != 0) {
   // create rtm client failed
 }
