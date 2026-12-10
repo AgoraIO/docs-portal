@@ -270,7 +270,7 @@ rtm.publish(channelName: channel, message: payload, option: nil) { response, err
 <PlatformStructured platform="android">
 
 ```java
-eventListener = new RtmEventListener {
+eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
@@ -545,7 +545,7 @@ rtm.publish(channelName: channel, message: jsonString, option: nil) { response, 
 <PlatformStructured platform="android">
 
 ```java
-eventListener = new RtmEventListener {
+eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
@@ -741,7 +741,7 @@ mRtmClient.publish("msChannelName", message, options, new ResultCallback<Void>()
 3. 当你接收到消息时，需要对消息进行反序列化。示例代码如下：
 
 ```java
-eventListener = new RtmEventListener {
+eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");

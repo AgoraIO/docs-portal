@@ -61,7 +61,7 @@ mRtmClient.publish("channel_name", message, options, new ResultCallback<Void>() 
 });
 // When receiving a message, use the custom Type field to parse the message type
 
-new RtmEventListener {
+new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
