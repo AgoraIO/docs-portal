@@ -111,6 +111,10 @@ export default defineConfig({
               : {}),
             pages: prerenderPages,
             prerender: {
+              // Static deployments prerender only the paths listed above.
+              // Discovery would add every fixed-path route with a component,
+              // such as /en/search, to builds that do not publish it.
+              autoStaticPathsDiscovery: !isStaticDeployment,
               // The stream renderer waits for all Suspense content for crawlers.
               headers: { 'User-Agent': 'DocsPortal Prerender' },
               // Recover transient preview-server disconnects without skipping pages.
