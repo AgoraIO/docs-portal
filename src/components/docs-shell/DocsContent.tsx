@@ -378,13 +378,8 @@ export function DocsContent({
               </ol>
             </nav>
           ) : null}
-          <div
-            className={cn(
-              'flex flex-col gap-3',
-              canCopyMarkdownContent && 'lg:flex-row lg:items-start lg:gap-6',
-            )}
-          >
-            <div className="min-w-0 flex-1">
+          <div className="grid grid-cols-1 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0">
               <div className="flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 className="min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]">
                   {displayTitle}
@@ -419,16 +414,16 @@ export function DocsContent({
                   </time>
                 </p>
               )}
-              {description && !isDemoGallery ? (
-                <p className="mt-3 max-w-2xl text-[17.5px] leading-[1.55] text-[color:var(--ink-3)] [overflow-wrap:anywhere]">
-                  {description}
-                </p>
-              ) : null}
             </div>
+            {description && !isDemoGallery ? (
+              <p className="max-w-[var(--docs-content-max)] text-[17.5px] leading-[1.55] text-[color:var(--ink-3)] [overflow-wrap:anywhere] lg:col-span-2">
+                {description}
+              </p>
+            ) : null}
             {!contentFillsWidth || (canCopyMarkdownContent && markdownUrl) ? (
               <div
                 className={cn(
-                  'flex min-w-0 flex-wrap items-start gap-2 self-start lg:ml-auto lg:shrink-0 lg:translate-y-1',
+                  'flex min-w-0 flex-wrap items-start gap-2 self-start justify-self-start lg:col-start-2 lg:row-start-1 lg:ml-6 lg:translate-y-1',
                   !(canCopyMarkdownContent && markdownUrl) &&
                     'min-[87.5rem]:hidden',
                 )}
