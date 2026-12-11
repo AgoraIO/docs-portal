@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isRedirect } from '@tanstack/react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   isRetiredCnDocsPath,
   isRetiredCnLegacyDocsPath,
@@ -9,18 +9,23 @@ import { Route } from '../src/routes/doc/$';
 import regressions from './fixtures/shengwang-one-to-one-redirects.json';
 import { collectCurrentDocTargets } from './shengwang-redirect-targets.mjs';
 
+vi.mock('../src/lib/site-region', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/lib/site-region')>()),
+  DOCS_REGION: 'cn',
+}));
+
 const inputRoot = 'docs/migration/redirect-inputs';
 const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const finalMap = readJson(`${inputRoot}/legacy-url-map.json`);
 const vercel = readJson(`${inputRoot}/legacy-url-redirects.vercel.json`);
-const appConfig = readJson('vercel.json');
+const appConfig = readJson('vercel.cn.json');
 const migrationConfig = readJson(`${inputRoot}/legacy-url-retired.vercel.json`);
 const nginx = readFileSync(
   `${inputRoot}/legacy-url-redirects.nginx.conf`,
   'utf8',
 );
 const fallback = {
-  source: '/doc/one-to-one-live/:path*',
+  source: '/doc/one-to-one-live/:path*{/}?',
   destination: '/solutions/one-to-one-live',
   statusCode: 301,
 };
@@ -92,26 +97,30 @@ describe('legacy one-to-one solution entrances', () => {
         preserveQueryParams: record.preserveQuery,
       });
       for (const config of [appConfig, migrationConfig]) {
-        const exactIndex = config.redirects.findIndex(
-          (rule: { source: string }) => rule.source === source,
-        );
-        const fallbackIndex = config.redirects.findIndex(
-          (rule: { source: string }) => rule.source === fallback.source,
-        );
-        expect(config.redirects[exactIndex]).toEqual({
-          source,
-          destination: target,
-          statusCode: 301,
-        });
-        expect(exactIndex).toBeLessThan(fallbackIndex);
-        expect(
-          config.routes.some(
-            (rule: { src: string; status?: number }) =>
-              rule.status === 404 && new RegExp(rule.src).test(source),
-          ),
-        ).toBe(false);
+        for (const alias of ['', '.html']) {
+          const aliasSource = source + alias;
+          const ruleSource = `${source}{.html}?{/}?`;
+          const exactIndex = config.redirects.findIndex(
+            (rule: { source: string }) => rule.source === ruleSource,
+          );
+          const fallbackIndex = config.redirects.findIndex(
+            (rule: { source: string }) => rule.source === fallback.source,
+          );
+          expect(config.redirects[exactIndex]).toEqual({
+            source: ruleSource,
+            destination: target,
+            statusCode: 301,
+          });
+          expect(exactIndex).toBeLessThan(fallbackIndex);
+          expect(
+            config.routes.some(
+              (rule: { src: string; status?: number }) =>
+                rule.status === 404 && new RegExp(rule.src).test(aliasSource),
+            ),
+          ).toBe(false);
+        }
       }
-      for (const ending of ['', '/']) {
+      for (const ending of ['', '/', '.html', '.html/']) {
         let caught: unknown;
         try {
           loader({
@@ -140,6 +149,7 @@ describe('legacy one-to-one solution entrances', () => {
     'one-to-one-live',
     'one-to-one-live/',
     'one-to-one-live/android/rtm/unknown-page',
+    'one-to-one-live/android/rtm/unknown-page/',
   ])('falls back to the current overview for %s', (splat) => {
     let caught: unknown;
     try {

@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  getLegacyOneToOneDocsSource,
   isLegacyOneToOneDocsPath,
   legacyOneToOneDocsRedirect,
 } from '../src/lib/legacy-one-to-one-docs.mjs';
@@ -228,7 +229,11 @@ const nginxConfig = toNginx(redirects, retired, candidate.targetCommit);
 // Include exact 1v1 moves so this fragment never depends on bulk lookup order.
 const oneToOneRedirects = Object.entries(guideRedirects)
   .filter(([source]) => isLegacyOneToOneDocsPath(source))
-  .map(([source, destination]) => ({ source, destination, statusCode: 301 }));
+  .map(([source, destination]) => ({
+    source: getLegacyOneToOneDocsSource(source),
+    destination,
+    statusCode: 301,
+  }));
 const retiredVercelJson = `${JSON.stringify(
   {
     redirects: [...oneToOneRedirects, legacyOneToOneDocsRedirect],
@@ -468,6 +473,11 @@ function toNginx(items, retired, targetCommit) {
       lines.push(`location = ${item.legacyPath}/ {`);
       lines.push(`  return 301 ${target};`);
       lines.push('}', '');
+      for (const ending of ['.html', '.html/']) {
+        lines.push(`location = ${item.legacyPath}${ending} {`);
+        lines.push(`  return 301 ${target};`);
+        lines.push('}', '');
+      }
     }
   }
   return lines.join('\n');

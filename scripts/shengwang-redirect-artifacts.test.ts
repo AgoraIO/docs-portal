@@ -297,10 +297,10 @@ describe('Shengwang redirect artifacts', () => {
           const destination =
             target + (historicalSources.has(source) ? '' : '$is_args$args');
           return source.startsWith('/doc/one-to-one-live/')
-            ? [
-                [source, destination],
-                [`${source}/`, destination],
-              ]
+            ? ['', '/', '.html', '.html/'].map((ending) => [
+                source + ending,
+                destination,
+              ])
             : [[source, destination]];
         }),
       ),

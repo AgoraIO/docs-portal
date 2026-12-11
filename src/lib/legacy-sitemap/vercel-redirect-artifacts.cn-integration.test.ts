@@ -186,7 +186,7 @@ describe('legacy redirect Vercel artifacts', () => {
       !isRetiredCnDocsPath(rule.legacyPath) &&
       !isRetiredCnDocsPath(rule.target),
   );
-  const vercelConfig = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+  const vercelConfig = JSON.parse(readFileSync('vercel.cn.json', 'utf8')) as {
     bulkRedirectsPath: string;
     redirects?: VercelRedirect[];
     rewrites?: unknown[];
@@ -212,9 +212,11 @@ describe('legacy redirect Vercel artifacts', () => {
     (platform) => {
       const source = `/doc/one-to-one-live/${platform}/rtm/landing-page`;
       const redirects = vercelConfig.redirects ?? [];
-      const ruleIndex = redirects.findIndex((rule) => rule.source === source);
+      const ruleIndex = redirects.findIndex(
+        (rule) => rule.source === `${source}{.html}?{/}?`,
+      );
       expect(redirects[ruleIndex]).toEqual({
-        source,
+        source: `${source}{.html}?{/}?`,
         destination: '/solutions/one-to-one-live',
         statusCode: 301,
       });
