@@ -71,16 +71,17 @@ To do this, take the following steps:
     )
 
     type WebhookRequest struct {
-        NoticeID   string `json:"noticeId"`
-        ProductID  int64  `json:"productId"`
-        EventType  int    `json:"eventType"`
-        Payload    Payload `json:"payload"`
+        NoticeID  string  `json:"noticeId"`
+        ProductID int64   `json:"productId"`
+        EventType int     `json:"eventType"`
+        Payload   Payload `json:"payload"`
     }
 
     type Payload struct {
-        ClientSeq   int64  `json:"clientSeq"`
-        UID         int    `json:"uid"`
-        ChannelName string `json:"channelName"`
+        CName    string `json:"cname"`
+        UID      string `json:"uid"`
+        SID      string `json:"sid"`
+        Sequence int64  `json:"sequence"`
     }
 
     func rootHandler(w http.ResponseWriter, r *http.Request) {
@@ -105,11 +106,12 @@ To do this, take the following steps:
             return
         }
 
-        fmt.Printf("Event code: %d Uid: %d Channel: %s ClientSeq: %d\n",
-            req.EventType, req.Payload.UID, req.Payload.ChannelName, req.Payload.ClientSeq)
+        fmt.Printf("Product: %d Event: %d Channel: %s UID: %s SID: %s Sequence: %d\n",
+            req.ProductID, req.EventType, req.Payload.CName, req.Payload.UID, req.Payload.SID, req.Payload.Sequence)
 
+        w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(http.StatusOK)
-        w.Write([]byte("Ok"))
+        w.Write([]byte(`{"status":"ok"}`))
     }
 
     func main() {
@@ -159,44 +161,39 @@ To do this, take the following steps:
 
 5. **Test the server**
 
-    Open a web browser and navigate to the public URL provided by `ngrok` to see the root handler response.
+   Open the public URL provided by `ngrok` in your browser to check the root handler.
 
-    Use curl, [Postman](https://www.postman.com/), or another tool to send a `POST` request to `https://<ngrok_url>/ncsNotify` with the required `JSON` payload.
+   Before adding signature verification, send a sample `recorder_started` event to your local server.
 
-    Example using `curl`:
+   ```bash
+   curl --request POST 'http://localhost:8080/ncsNotify' \
+     --header 'Content-Type: application/json' \
+     --data-raw '{
+       "noticeId": "some_notice_id",
+       "productId": 3,
+       "eventType": 40,
+       "notifyMs": 1710000001000,
+       "payload": {
+         "cname": "test_channel",
+         "uid": "123",
+         "sid": "test_recording_id",
+         "serviceScene": "rtsc/raw-recording",
+         "sequence": 4,
+         "sendts": 1710000000000,
+         "serviceType": 1,
+         "details": {
+           "msgName": "recorder_started",
+           "status": 0
+         }
+       }
+     }'
+   ```
 
-    ```sh
-    curl -X POST <ngrok_url>/ncsNotify \
-    -H "Content-Type: application/json" \
-    -H "Agora-Signature: your_signature" \
-    -d '{
-      "noticeId": "some_notice_id",
-      "productId": 12345,
-      "eventType": 1,
-      "payload": {
-        "clientSeq": 67890,
-        "uid": 123,
-        "channelName": "test_channel"
-      }
-    }'
-    ```
+   The server returns HTTP `200` with `{"status":"ok"}` and logs the decoded fields in the terminal.
 
-    Make sure you replace `ngrok_url` with the forwarding url.
-
-    Once the HTTP request is successful, you see the following `JSON` payload in your browser:
-
-    ```json
-    {
-      "noticeId": "some_notice_id",
-      "productId": 12345,
-      "eventType": 1,
-      "payload": {
-        "clientSeq": 67890,
-        "uid": 123,
-        "channelName": "test_channel"
-      }
-    }
-    ```
+   ```text
+   Product: 3 Event: 40 Channel: test_channel UID: 123 SID: test_recording_id Sequence: 4
+   ```
 
 ### Set up Webhook notifications
 
@@ -278,14 +275,14 @@ To add signature verification to your server, take the following steps:
     // Replace with your NCS secret
     const secret = "<Replace with your secret code>"
 
-    // calcSignatureV1 computes the HMAC/SHA256 signature for a given payload and secret
+    // calcSignatureV1 computes the HMAC/SHA1 signature for a given payload and secret
     func calcSignatureV1(secret, payload string) string {
         mac := hmac.New(sha1.New, []byte(secret))
         mac.Write([]byte(payload))
         return hex.EncodeToString(mac.Sum(nil))
     }
 
-    // verify checks if the provided signature matches the HMAC/SHA256 signature of the request body
+    // verify checks the Agora-Signature header against the HMAC/SHA1 signature of the request body
     func verify(requestBody, signature string) bool {
         calculatedSignature := calcSignatureV1(secret, requestBody)
         fmt.Println("Calculated Signature:", calculatedSignature)
@@ -306,7 +303,7 @@ To add signature verification to your server, take the following steps:
 
 4. To test the server, follow the steps given in the [Set up Webhook notifications](#set-up-webhook-notifications) section.
 
-5. When you receive an event from the console, and if the signature matches, the event details are displayed in your browser.
+5. When the server receives an event with a matching signature, it logs the decoded fields in the terminal.
 
 ## Reference
 
@@ -344,15 +341,26 @@ The product ID:
 </Slot>
 
 #### Example
+
 ```json
 {
-   "noticeId":"2000001428:4330:107",
-   "productId":1,
-   "eventType":101,
-   "notifyMs":1611566412672,
-   "payload":{
-      ...
-   }
+  "noticeId": "some_notice_id",
+  "productId": 3,
+  "eventType": 40,
+  "notifyMs": 1710000001000,
+  "payload": {
+    "cname": "test_channel",
+    "uid": "123",
+    "sid": "test_recording_id",
+    "serviceScene": "rtsc/raw-recording",
+    "sequence": 4,
+    "sendts": 1710000000000,
+    "serviceType": 1,
+    "details": {
+      "msgName": "recorder_started",
+      "status": 0
+    }
+  }
 }
 ```
 

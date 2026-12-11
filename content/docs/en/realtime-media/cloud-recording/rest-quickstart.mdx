@@ -73,6 +73,13 @@ To implement Cloud Recording, ensure that you have:
 
 - If your network has a firewall, follow the instructions in [Firewall Requirements](/en/realtime-media/cloud-recording/reference/firewall).
 
+### Prepare an RTC channel to record
+
+1. Follow the [RTC Web quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web) to join a channel under the same Agora project and publish audio and video. Use a numeric user ID for the publishing client.
+2. Join the same channel from a second client with a different numeric user ID. Confirm that this client can see and hear the publisher. Keep the publisher connected and streaming while you test recording.
+
+Use that channel name as `cname` in the recording requests. Use a different numeric ID for the recording client and, if your project requires a token, generate it for that UID and channel.
+
 ## Implement cloud recording
 
 The following figure shows the API call sequence to start and manage cloud recording:
@@ -89,6 +96,8 @@ The following APIs are optional and can be called multiple times. However, they 
 
 The Cloud Recording RESTful APIs require basic HTTP authentication. You need to set the `Authorization` parameter in every HTTP request header. For details, see [Basic HTTP authentication](/en/api-reference/api-ref/cloud-recording/authentication).
 
+In all four examples, replace `<appid>` with your project's App ID and `<Authorization>` with the Base64-encoded basic authentication credentials. Use the same channel name (`<YourChannelName>`) and recording client ID (`<YourRecordingUID>`) in the `acquire`, `start`, and `stop` request bodies.
+
 ### Get a resource ID [#acquire]
 
 Call the [`acquire`](/en/api-reference/api-ref/cloud-recording#acquire) method to request a resource ID for Cloud Recording.
@@ -102,19 +111,16 @@ After calling this method successfully, you receive a resource ID in the respons
 #### Sample code
 
 For testing purposes, use the following command in the terminal to call the `acquire` method.
-``` bash
-# Replace <appid> with the App ID of your Agora project
+
+```bash
 curl --location --request POST 'https://api.agora.io/v1/apps/<appid>/cloud_recording/acquire' \
-# Replace <Authorization> with the Base64-encoded credential in basic HTTP authentication
---header 'Authorization: Basic <Authorization>' \
---header 'Content-Type: application/json' \
---data-raw '{
-    # Replace <YourChannelName> with the name of the channel you need to record
+  --header 'Authorization: Basic <Authorization>' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
     "cname": "<YourChannelName>",
-    # Replace <YourRecordingUID> with your user ID
     "uid": "<YourRecordingUID>",
-    "clientRequest":{}
-}'
+    "clientRequest": {}
+  }'
 ```
 
 ### Start recording [#start]
@@ -129,38 +135,33 @@ After you obtain the recording ID `sid`, you can call the `query`, `updateLayout
 
 #### Sample code
 
-For testing purposes, use the following command in the terminal to call the `start` method.
-``` bash
-# Replace <appid> with the App ID of your Agora project
-# Replace <resourceid> with the resource ID obtained through the acquire method
-# Replace "<mode>" with "raw" for individual recording or "mix" for composite recording
-curl --location --request POST  'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/mode/<mode>/start' \
-# Replace <Authorization> with the Base64-encoded credential in basic HTTP authentication
---header 'Authorization: Basic <Authorization>' \
---header 'Content-Type: application/json' \
---data-raw '{
-    # Replace <YourChannelName> with the name of the channel you need to record.
+Replace `<resourceid>` with the resource ID returned by `acquire`. Set `<mode>` to `raw` for individual recording or `mix` for composite recording.
+
+Replace `<YourToken>` with the token for the recording client. If your project allows App ID-only authentication, omit `token`. Set the storage credentials and bucket name in `storageConfig`. The sample uses Amazon S3 in US East (N. Virginia). For other configurations, look up the numbers for your [storage provider and region](/en/realtime-media/cloud-recording/reference/region-vendor).
+
+Match the RTC client profile by setting `recordingConfig.channelType` to `0` for communication or `1` for live streaming.
+
+```bash
+curl --location --request POST 'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/mode/<mode>/start' \
+  --header 'Authorization: Basic <Authorization>' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
     "cname": "<YourChannelName>",
-	# Replace <YourRecordingUID> with your user ID that identifies the recording service.
     "uid": "<YourRecordingUID>",
     "clientRequest": {
-		# Replace <YourToken> with the temporary token you obtain from the console.
-	    "token": "<YourToken>",
-		# Set the storageConfig related parameters.
-        "storageConfig": {
-            "secretKey": "<YourSecretKey>",
-            "vendor": 0,
-            "region": 0,
-            "bucket": "<YourBucketName>",
-            "accessKey": "<YourAccessKey>"
-        },
-		# Set the recordingConfig related parameters.
-        "recordingConfig": {
-		   # Which is consistent with the "channelType" of the Agora RTC SDK.
-            "channelType": 0
-        }
+      "token": "<YourToken>",
+      "storageConfig": {
+        "secretKey": "<YourSecretKey>",
+        "vendor": 1,
+        "region": 0,
+        "bucket": "<YourBucketName>",
+        "accessKey": "<YourAccessKey>"
+      },
+      "recordingConfig": {
+        "channelType": 0
+      }
     }
-}'
+  }'
 ```
 
 ### Query recording status [#query]
@@ -171,16 +172,12 @@ When you call this method successfully, you receive the current recording status
 
 #### Sample code
 
-For testing purposes, use the following command in the terminal to call the `query` method.
+Use the same resource ID and mode as in `start`, and replace `<sid>` with the recording ID returned by `start`.
+
 ```bash
-# Replace <appid> with the App ID of your Agora project
-# Replace <resourceid> with the resource ID obtained through the acquire method
-# Replace <sid> with the sid obtained through the start method
-# Replace "<mode>" with "raw" for individual recording or "mix" for composite recording
 curl --location --request GET 'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/sid/<sid>/mode/<mode>/query' \
-# Replace <Authorization> with the Base64-encoded credential in basic HTTP authentication
---header 'Authorization: Basic <Authorization>' \
---header 'Content-Type: application/json'
+  --header 'Authorization: Basic <Authorization>' \
+  --header 'Content-Type: application/json'
 ```
 
 ### Stop recording [#stop]
@@ -191,25 +188,17 @@ When you call this method successfully, you receive the status of the recording 
 
 #### Sample code
 
-For testing purposes, use the following command in the terminal to call the `stop` method.
+Use the same resource ID, recording ID, and mode as in `query`.
+
 ```bash
-# Replace <appid> with the App ID of your Agora project
-# Replace <resourceid> with the resource ID obtained through the acquire method
-# Replace <sid> with the sid obtained through the start method
-# Replace "<mode>" with "raw" for individual recording or "mix" for composite recording
-curl --location --request POST
-'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/sid/<sid>/mode/<mode>/stop' \
---header 'Content-Type: application/json;charset=utf-8' \
-# Replace <Authorization> with the Base64-encoded credential in basic HTTP authentication
---header 'Authorization: Basic <Authorization>' \
---data-raw '{
-    # Replace <YourRecordingUID> with your user ID that identifies the recording service.
-    "uid": "<YourRecordingUID>",
-	# Replace <YourChannelName> with the name of the channel you are recording.
+curl --location --request POST 'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/sid/<sid>/mode/<mode>/stop' \
+  --header 'Content-Type: application/json;charset=utf-8' \
+  --header 'Authorization: Basic <Authorization>' \
+  --data-raw '{
     "cname": "<YourChannelName>",
-	"clientRequest":{
-    }
-}'
+    "uid": "<YourRecordingUID>",
+    "clientRequest": {}
+  }'
 ```
 
 :::info[Parameter settings]
