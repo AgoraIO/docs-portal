@@ -1,11 +1,24 @@
 ---
 title: "Signaling overview"
-description: "Understand the features and functionality supplied by Signaling."
+description: "Send low-latency messages at scale and synchronize state globally across apps, servers, and devices without building or running your own persistent connection infrastructure."
 ---
 
-Agora's Signaling API enables low-latency metadata synchronization and real-time event notifications. With features like channel management, presence updates, and attribute synchronization, it enhances real-time applications with ultra-low latency and high scalability.
+Agora **Signaling** (Real-Time Messaging, RTM) provides infrastructure for reliable real-time messaging and state synchronization across devices with low latency and high concurrency. Powered by Agora's Software-Defined Real-Time Network (SDRTN®), Signaling offers a 99.95% uptime SLA on [eligible packages](/en/realtime-media/rtm/reference/pricing#package-feature-comparison). It provides six core capabilities: user channels for point-to-point signaling, message channels for large-scale broadcasting, stream channels and topics for high-frequency data streams, presence for user online status, persistent attribute storage for user and channel metadata, and distributed locks for exclusive access to shared resources.
 
-Extend Agora's Signaling SDKs with advanced capabilities such as stream channels, attribute storage and distribution, and integration with third-party services via webhooks to create dynamic and interactive real-time experiences.
+## How Signaling compares with related products
+
+In a real-time interaction architecture, choose or combine the following products based on the type of data you transmit and how participants interact:
+
+| Product | Core role | Typical payloads |
+| --- | --- | --- |
+| **Signaling** | Infrastructure for real-time signaling, message data channels, and state synchronization across devices with low latency | Live-stream comments and virtual gifts; voice-room speaker slots and co-host controls; live auction bids and bidding state; remote driving and robot control commands and IoT device state; and state synchronization for VR avatars, multiplayer games, and whiteboards |
+| **Real-Time Communication** (RTC) | Real-time audio and video transport with ultra-low latency | Voice calls; video co-hosting; screen sharing; interactive live streaming; and audio and video streams for remote monitoring |
+| **Chat** (IM) | Full-featured messaging built around social relationships, for social, customer support, community, and AI conversation apps | Chat messages in text, image, audio, video, and other formats; streamed AI responses; conversation history; contact and group management; and offline push notifications |
+
+Use the following guidelines to choose or combine products:
+
+- **Signaling with RTC**: RTC handles audio and video transport. Signaling handles the associated room control signals, state synchronization across devices, and remote control commands for voice rooms, interactive live streaming, online classes, and remote operation scenarios.
+- **Signaling, Chat, or both**: If your core requirements are social contacts, conversation lists, rich-media chat, and offline push notifications, choose Chat. Larger interactive applications can use both: Chat handles private conversations and social relationships outside a room, while Signaling handles low-latency control signals and high-frequency state synchronization inside it.
 
 ## Start building
 
