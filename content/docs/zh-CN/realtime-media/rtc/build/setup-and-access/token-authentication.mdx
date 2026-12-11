@@ -8470,9 +8470,9 @@ $ go run server.go
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token，并调用 `renewToken` 恢复频道连接。
 
-```typescript
+```tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PermissionsAndroid,
@@ -8507,6 +8507,7 @@ const App = () => {
   const [token, setToken] = useState<string>(''); // 音视频 Token
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
+  const isHostRef = useRef(isHost);
   const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
   const [message, setMessage] = useState(''); // 用户提示信息
 
@@ -8514,10 +8515,11 @@ const App = () => {
     const fetchToken = useCallback(() => {
     // Token 服务器 URL 示例：http://12.123.1.123:8082/fetch_rtc_token
     const url = '<Your Host URL and port>/fetch_rtc_token';
+    const requestedAsHost = isHostRef.current;
     const body = JSON.stringify({
       uid,
       ChannelName: channelName,
-      role: isHost
+      role: requestedAsHost
         ? ClientRoleType.ClientRoleBroadcaster
         : ClientRoleType.ClientRoleAudience,
     });
@@ -8529,12 +8531,12 @@ const App = () => {
       .then((res) => res.json())
       .then((res) => {
         showMessage('token ' + res.token + '已经刷新');
-        if (+res.code === 200) {
+        if (+res.code === 200 && requestedAsHost === isHostRef.current) {
           setToken(res.token);
         }
         return res;
       });
-  }, [isHost]);
+  }, []);
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
@@ -8602,7 +8604,7 @@ const App = () => {
           },
           onRequestToken(connection: RtcConnection) {
             showMessage('token ' + '已过期');
-            setToken('');
+            fetchToken();
           },
         };
         const agoraEngine = agoraEngineRef.current;
@@ -8628,16 +8630,20 @@ const App = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const checkJoined = () => {
-      if (isJoined) {
-        console.log('renewToken');
-        // agoraEngineRef.current?.renewToken(token);
-      } else {
-        console.log('joinChannel');
-        join();
-      }
-    };
-    checkJoined();
+    if (!isJoined) {
+      join();
+      return;
+    }
+
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine || !token) {
+      return;
+    }
+
+    const result = agoraEngine.renewToken(token);
+    if (result < 0) {
+      showMessage('更新 Token 失败，错误码：' + result);
+    }
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 渲染用户界面
@@ -8656,6 +8662,7 @@ const App = () => {
         <Text>Audience</Text>
         <Switch
           onValueChange={(switchValue) => {
+            isHostRef.current = switchValue;
             setIsHost(switchValue);
             if (isJoined) {
               leave();

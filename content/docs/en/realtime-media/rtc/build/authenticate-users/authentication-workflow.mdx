@@ -1436,7 +1436,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `ProjectName.tsx` replace the contents with the following:
 
-    ```js
+    ```tsx
     import React, { useCallback, useEffect, useRef, useState } from 'react';
         import {
             PermissionsAndroid,
@@ -1470,6 +1470,7 @@ This section shows you how to integrate token authentication in your app.
         const [token, setToken] = useState<string>(''); // RTC Token
         const [isJoined, setIsJoined] = useState(false); // Whether the local user has joined the channel
         const [isHost, setIsHost] = useState(true); // User role
+        const isHostRef = useRef(isHost);
         const [remoteUid, setRemoteUid] = useState(0); // Uid of remote user
         const [message, setMessage] = useState(''); // Message to the user
 
@@ -1477,10 +1478,11 @@ This section shows you how to integrate token authentication in your app.
         const fetchToken = useCallback(() => {
             // Token server URL example: http://12.123.1.123:8082/fetch_rtc_token
             const url = '<Your host URL and port>/fetch_rtc_token';
+            const requestedAsHost = isHostRef.current;
             const body = JSON.stringify({
             uid,
             ChannelName: channelName,
-            role: isHost
+            role: requestedAsHost
                 ? ClientRoleType.ClientRoleBroadcaster
                 : ClientRoleType.ClientRoleAudience,
             });
@@ -1492,12 +1494,12 @@ This section shows you how to integrate token authentication in your app.
             .then((res) => res.json())
             .then((res) => {
                 showMessage('token ' + res.token + 'Already refreshed');
-                if (+res.code === 200) {
+                if (+res.code === 200 && requestedAsHost === isHostRef.current) {
                 setToken(res.token);
                 }
                 return res;
             });
-            }, [isHost]);
+            }, []);
 
         // Use the obtained token to join the channel
         const join = useCallback(async () => {
@@ -1565,7 +1567,7 @@ This section shows you how to integrate token authentication in your app.
                 },
                 onRequestToken(connection: RtcConnection) {
                     showMessage('token expired');
-                    setToken('');
+                    fetchToken();
                 },
                 };
                 const agoraEngine = agoraEngineRef.current;
@@ -1591,16 +1593,20 @@ This section shows you how to integrate token authentication in your app.
         }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
         useEffect(() => {
-            const checkJoined = () => {
-            if (isJoined) {
-                console.log('renewToken');
-                // agoraEngineRef.current?.renewToken(token);
-            } else {
-                console.log('joinChannel');
+            if (!isJoined) {
                 join();
+                return;
             }
-            };
-            checkJoined();
+
+            const agoraEngine = agoraEngineRef.current;
+            if (!agoraEngine || !token) {
+                return;
+            }
+
+            const result = agoraEngine.renewToken(token);
+            if (result < 0) {
+                showMessage('Failed to renew token: ' + result);
+            }
         }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
         // Render the user interface
@@ -1619,6 +1625,7 @@ This section shows you how to integrate token authentication in your app.
                 <Text>Audience</Text>
                 <Switch
                 onValueChange={(switchValue) => {
+                    isHostRef.current = switchValue;
                     setIsHost(switchValue);
                     if (isJoined) {
                     leave();
@@ -1702,7 +1709,7 @@ The sample code implements the following logic:
 
 * The SDK triggers an `onTokenPrivilegeWillExpire` callback 30 seconds before the token expires. After receiving the callback, you obtain a new token from the server and call `renewToken` to pass the newly generated token to the SDK.
 
-* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `joinChannel` with the new token to rejoin the channel.
+* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `renewToken` to restore the channel connection.
 
 Build and run the project on the local device, the app performs the following operations:
 

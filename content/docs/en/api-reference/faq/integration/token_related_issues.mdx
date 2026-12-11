@@ -42,7 +42,7 @@ The SDK for native platforms triggers the `onError` event and returns the `ERR_I
 
 The generated token is invalid. This may happen for one of the following reasons:
 
-- Primary/secondary certificate **is enabled** in your project, but the token is **not passed** when joining the channel. Alternatively, primary/secondary certificate **is not** enabled, but the token **is passed** to join the channel.
+- Your project has a primary or secondary certificate enabled and does not allow App ID-only joins, but you join the channel without passing a token. Alternatively, you pass a token to join a channel in a project that has neither certificate enabled.
 
 - The App Id, user ID, and channel name you used when generating the token on the server do not match the values you filled in when initializing and joining the channel.
 
@@ -63,7 +63,11 @@ When confirming the use of a token to join the channel, also confirm the followi
 To improve the communication experience, Agora provides the following two callbacks to inform the client that their token is about to expire or has expired:
 
 - `onTokenPrivilegeWillExpire`: This callback indicates that the token will expire within 30 seconds. When you receive this callback, generate a new token on the server side and call `renewToken` to pass the newly generated token to the SDK.
-- `onRequestToken`: This callback indicates that the token has expired. When you receive this callback, generate a new token on the server side and call `joinChannel` to rejoin the channel.
+- `onRequestToken`: This callback indicates that the token has expired. When you receive it, generate a new token on the server. For AccessToken2, follow the recovery steps for your connection:
+  - **Single channel:** Call `renewToken` or use your SDK's channel media options update method. To rejoin with the new token, leave the current channel before calling the join method again.
+  - **Multiple channels joined with `joinChannelEx`:** Update the token for the affected connection using `updateChannelMediaOptionsEx` on Android and Windows, or `updateChannelExWithMediaOptions` on iOS and macOS.
+
+  For the SDK-specific methods and recovery steps, see **Token expiration** for [Android](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/android#token-expiration), [iOS](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/ios#token-expiration-1), [macOS](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/macos#token-expiration-2), or [Windows](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/windows#token-expiration-6).
 
 ## Error code comparison
 
