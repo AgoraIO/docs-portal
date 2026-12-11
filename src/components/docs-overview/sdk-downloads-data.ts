@@ -2528,10 +2528,22 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
-            id: '2.2.4-signaling-sdk-react-native',
-            label: 'Version 2.2.4 (Latest)',
+            id: '2.3.1-signaling-sdk-react-native',
+            label: 'Version 2.3.1 (Latest)',
             packageManager:
-              'https://www.npmjs.com/package/agora-react-native-rtm',
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.3.1',
+          },
+          {
+            id: '2.2.6-signaling-sdk-react-native',
+            label: 'Version 2.2.6',
+            packageManager:
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.2.6',
+          },
+          {
+            id: '2.2.4-signaling-sdk-react-native',
+            label: 'Version 2.2.4',
+            packageManager:
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.2.4',
           },
         ],
       },
