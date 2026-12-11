@@ -165,7 +165,7 @@ RtmEncryptionConfig({
 | ---- | ------ | -- | ------ | --------------- |
 | `encryptionMode`    | `RtmEncryptionMode` | 选填 | `none` | 加密方式。详见 [`RtmEncryptionMode`](/zh-CN/api-reference/rtm/flutter/enumv#encryptionmode)。 |
 | `encryptionKey`     | String     | 选填 |    -   | 用户自定义加密密钥，长度无限制。声网推荐使用 32 字节的密钥。                     |
-| `encryptionKdfSalt` | Uint8List  | 选填 | `null`  | 用户自定义加密盐，长度为 32 字节。声网推荐你在服务端使用 OpenSSL 生成盐。        |
+| `encryptionSalt` | Uint8List  | 选填 | `null`  | 用户自定义加密盐，长度为 32 字节。声网推荐你在服务端使用 OpenSSL 生成盐。        |
 
 #### RtmPrivateConfig
 
@@ -187,9 +187,11 @@ RtmPrivateConfig({
 
 ### 基本用法
 
+以下示例中的 `yourSalt` 是从服务端获取的 32 字节 `Uint8List`。
+
 ```dart
 final proxyConfig = RtmProxyConfig(
-      protocolType : RtmProxyType.http,
+      proxyType : RtmProxyType.http,
       server : "x.x.x.x",
       port : 8080,
       account : "Tony",
@@ -197,13 +199,13 @@ final proxyConfig = RtmProxyConfig(
 
 final logConfig = RtmLogConfig(
       filePath : "xxxx",
-      fileSizeInKB : 1024;
-      leave : RtmLogLevel.info );
+      fileSizeInKB : 1024,
+      level : RtmLogLevel.info );
 
 final encryptionConfig = RtmEncryptionConfig(
       encryptionMode : RtmEncryptionMode.aes256Gcm,
       encryptionKey : "XXXXX",
-      encryptionSalt : [1,2,3,4,5]);
+      encryptionSalt : yourSalt);
 
 final rtmConfig = RtmConfig(
       heartbeatInterval : 10,
@@ -238,7 +240,7 @@ Future<(RtmStatus,RtmClient)> RTM(
     String appId,
     String userId,
     {
-        RtmConfig rtmConfig
+        RtmConfig? config
     }
 )
 ```
@@ -247,13 +249,15 @@ Future<(RtmStatus,RtmClient)> RTM(
 | ---------- | ---------- | -- | ---- | --------------- |
 | `appId`     | String          |  是  |   -    | 你在声网控制台创建项目时获得的 App ID。                      |
 | `userId`    | String          |  是  |   -    | 用户 ID，用于标识用户或设备。为区分各用户和设备，你需要确保 `userId` 全局唯一，并且在用户或设备的生命周期内保持不变。 |
-| `rtmConfig` | `RtmConfig` | 选填 |   -    | 初始化 RTM Client 的配置参数。详见 `RtmConfig`。       |
+| `config` | `RtmConfig?` | 选填 |   -    | 初始化 RTM Client 的配置参数。详见 `RtmConfig`。       |
 
 ### 基本用法
 
+以下示例中的 `yourSalt` 是从服务端获取的 32 字节 `Uint8List`。
+
 ```dart
 final proxyConfig = RtmProxyConfig(
-      protocolType : RtmProxyType.http,
+      proxyType : RtmProxyType.http,
       server : "x.x.x.x",
       port : 8080,
       account : "Tony",
@@ -262,12 +266,12 @@ final proxyConfig = RtmProxyConfig(
 final logConfig = RtmLogConfig(
       filePath : "xxxx",
       fileSizeInKB : 1024,
-      leave : RtmLogLevel.info );
+      level : RtmLogLevel.info );
 
 final encryptionConfig = RtmEncryptionConfig(
-      encryptionMode : RtmEncryptionMode.aes256gcm,
+      encryptionMode : RtmEncryptionMode.aes256Gcm,
       encryptionKey : "XXXXX",
-      encryptionSalt : [1,2,3,4,5]);
+      encryptionSalt : yourSalt);
 
 final rtmConfig = RtmConfig(
       heartbeatInterval : 10,
@@ -277,11 +281,11 @@ final rtmConfig = RtmConfig(
       areaCode : {RtmAreaCode.cn, RtmAreaCode.na},
       encryptionConfig : encryptionConfig );
 
-var (status,rtmClient) = await RTM("myAppId", "Tony", rtmConfig:rtmConfig);
+var (status,rtmClient) = await RTM("myAppId", "Tony", config: rtmConfig);
 if (status.error == true) {
     print(status);
 } else {
-    print(response);
+    print(rtmClient);
 }
 ```
 
@@ -327,15 +331,15 @@ RTM 总共有 7 种事件通知类型，如下表所示：
 你可以在 App 生命周期的任意时间调用 `addListener` 方法添加一个或多个事件监听对象。
 
 ```dart
-rtmClient.addListener({
-    Function(MessageEvent event)? message = null,
-    Function(PresenceEvent event)? presence = null,
-    Function(TopicEvent event)? topic = null,
-    Function(StorageEvent event)? storage = null,
-    Function(LockEvent event)? lock = null,
-    Function(LinkStateEvent event)? linkState = null,
-    Function(TokenEvent event)? token = null,
-})
+void addListener({
+    void Function(LinkStateEvent event)? linkState,
+    void Function(MessageEvent event)? message,
+    void Function(PresenceEvent event)? presence,
+    void Function(TopicEvent event)? topic,
+    void Function(LockEvent event)? lock,
+    void Function(StorageEvent event)? storage,
+    void Function(TokenEvent event)? token,
+});
 ```
 
 <a id="删除监听"></a>

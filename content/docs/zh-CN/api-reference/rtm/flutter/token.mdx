@@ -9,7 +9,7 @@ title: "用户鉴权"
 - `MESSAGE` 服务：使用 RTM 实例下的 `renewToken()` 方法更新 token，为 `Message Channel`、`User Channel`、`Presence`、`Storage`、`Lock`等特性提供鉴权服务。
 - `STREAM` 服务： 使用 `streamChannel` 实例下的`renewToken()` 方法更新 Token，为 `Stream Channel`、`Topic` 等功能特性提供健全服务。
 
-这两种服务都会通过 `token` 事件返回 Token 即将过期通知。你可以通过监听此事件实现 Token 自动续期的业务逻辑。Token 的有效期最长为 24 小时，声网推荐你在 Token 过期前更新 Token。本文介绍如何更新 Token。
+Token 的有效期最长为 24 小时，声网推荐你在 Token 过期前更新 Token。本文分别展示 MESSAGE 服务的事件续期示例，以及 STREAM 服务按已知频道主动续期的示例。
 
 想要了解生成和使用 Token 的更多信息，可以查看：
 
@@ -19,7 +19,7 @@ title: "用户鉴权"
 
 ### 接口描述
 
-为保证及时更新 Token，声网推荐你监听 `token` 回调，详见[事件监听](/zh-CN/api-reference/rtm/flutter/configuration#事件监听)。成功添加事件监听后，当 Token 还有 30 秒过期时，SDK 会触发 `token` 回调，提醒用户及时更新。
+MESSAGE 服务的示例监听 `token` 回调，并在事件类型为 `RtmTokenEventType.willExpire` 时获取新 Token，详见[事件监听](/zh-CN/api-reference/rtm/flutter/configuration#事件监听)。STREAM 服务的示例由业务根据服务端返回的 Token 到期时间，在过期前为相应频道主动更新 Token。
 
 - 通过调用 `rtmClient.renewToken(String token)` 为 `MESSAGE` 服务更新 Token。
 - 通过调用 `streamChannel.renewToken(String token)` 为 `STREAM` 服务更新 Token。
@@ -47,32 +47,61 @@ Future<(RtmStatus, RenewTokenResult?)> renewToken(String token);
 
 ### 基本用法
 
-```dart
-class TokenResult {
-    final String status;
-    final String token;
-    TokenResult(this.status, this.token);
-}
-// 定义获取 token 函数
-Future<TokenResult> fetchToken({required String channelName}) async {
-    // 向 Token Provider 请求 Token
-    ......
-    String status = "success";
-    String token = "your_token_here";
-    return TokenResult(status, token);
-}
+以下示例按 `agora_rtm` 2.2.6 编写。Token 由你的业务服务端签发，示例通过函数参数接入获取 Token 的逻辑。
 
-rtmClient.addListener({
-    token:(event) => {
-        if(event.channelName == '') {                                        // 当 event 中 channelName 为空时，表示 MESSAGE 服务 Token 过期
-            var result = await fetchToken();                                 // 获取 MESSAGE 服务 Token
-            rtmClient.renewToken(result.token);                              // 更新 MESSAGE 服务 Token
-        } else {                                                             // 当 event 中 channelName 不为空时，表示 `STREAM` 服务 Token 过期
-            var result = await fetchToken(channelName: event.channelName);   // 获取 STREAM 服务 Token
-            streamChannel.renewToken(result.token);                          // 更新 STREAM 服务 Token
+#### MESSAGE 服务
+
+以下回调示例用于仅使用 MESSAGE 服务的场景。初始化 `rtmClient` 后，调用 `registerMessageTokenRenewal` 并传入获取 RTM Token 的函数；该函数返回 `Future<String>`，供登录和续期使用。事件类型为 `readPermissionRevoked` 时，应由业务另行处理权限变更，本示例仅处理 `willExpire`。 同一客户端应只注册一次该监听；如果已有 `token` 回调，请将续期逻辑合并到现有回调。
+
+```dart
+import 'package:agora_rtm/agora_rtm.dart';
+
+void registerMessageTokenRenewal(
+  RtmClient rtmClient,
+  Future<String> Function() fetchMessageToken,
+) {
+  rtmClient.addListener(
+    token: (event) async {
+      if (event.eventType != RtmTokenEventType.willExpire) {
+        return;
+      }
+
+      try {
+        final newToken = await fetchMessageToken();
+        final (status, _) = await rtmClient.renewToken(newToken);
+        if (status.error) {
+          print('MESSAGE Token 续期失败：${status.errorCode} ${status.reason}');
         }
-    }
-});
+      } catch (error) {
+        print('获取或更新 MESSAGE Token 失败：$error');
+      }
+    },
+  );
+}
+```
+
+#### STREAM 服务
+
+创建 Stream Channel 时，由业务保存频道名与 `StreamChannel` 实例的对应关系，并根据服务端返回的 Token 到期时间，在过期前调用以下函数。`fetchStreamToken` 根据传入的频道名获取新的 RTC Token；`streamChannel` 必须是该频道对应的实例。多个频道需要分别维护和更新，调用方应捕获获取 Token 或续期失败时抛出的异常。
+
+`TokenEvent` 不提供 `channelName`。此处显式传入业务保存的频道名和实例，不从 `eventType`、`reason` 或 `affectedResources` 推断 STREAM 频道。
+
+```dart
+import 'package:agora_rtm/agora_rtm.dart';
+
+Future<void> renewStreamToken({
+  required String channelName,
+  required StreamChannel streamChannel,
+  required Future<String> Function(String channelName) fetchStreamToken,
+}) async {
+  final newToken = await fetchStreamToken(channelName);
+  final (status, _) = await streamChannel.renewToken(newToken);
+  if (status.error) {
+    throw StateError(
+      'STREAM Token 续期失败：${status.errorCode} ${status.reason}',
+    );
+  }
+}
 ```
 
 ### 返回值

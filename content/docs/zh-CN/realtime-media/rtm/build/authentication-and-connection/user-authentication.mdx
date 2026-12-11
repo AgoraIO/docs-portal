@@ -607,44 +607,49 @@ RTM Token 在 App 服务器上生成，其最长有效期为 24 小时。当用�
 - 生成 RTM Token 时填入的用户 ID 和 App ID，需要和初始化实例时填入的用户 ID 和 App ID 一致。
 :::
 
-使用获取到的 RTM Token，通过 `login` 方法登录。
+以下示例按 `agora_rtm` 2.2.6 编写，展示仅使用 MESSAGE 服务时的登录和 Token 续期。初始化 `rtmClient` 后，调用 `loginWithTokenRenewal`，并传入从业务服务端获取 RTM Token 的函数 `fetchMessageToken`。该函数返回 `Future<String>`，登录和续期均传入 Token 字符串。
 
 ```dart
-class TokenResult {
-    final String status;
-    final String token;
-    TokenResult(this.status, this.token);
-}
-// 定义获取 token 函数
-Future<TokenResult> fetchToken({required String channelName}) async {
-    // 向 Token Provider 请求 token
-    ......
-    String status = "success";
-    String token = "your_token_here";
-    return TokenResult(status, token);
-}
+import 'package:agora_rtm/agora_rtm.dart';
 
-rtmClient.addListener({
-    token:(event) => {
-        if(event.channelName == '') {                                        // 当 event 中 channelName 为空时，表示 `MESSAGE` 服务 Token 过期
-            var result = await fetchToken();                                    // 获取 `MESSAGE` 服务 Token
-            rtmClient.renewToken(result.token);                                 // 更新 `MESSAGE` 服务 Token
-        } else {                                                              // 当 event 中 channelName 不为空时，表示 `STREAM` 服务 Token 过期
-            var result = await fetchToken(channelName: event.channelName);      // 获取 `STREAM` 服务 Token
-            streamChannel.renewToken(result.token);                             // 更新 `STREAM` 服务 Token
+void registerMessageTokenRenewal(
+  RtmClient rtmClient,
+  Future<String> Function() fetchMessageToken,
+) {
+  rtmClient.addListener(
+    token: (event) async {
+      if (event.eventType != RtmTokenEventType.willExpire) {
+        return;
+      }
+
+      try {
+        final newToken = await fetchMessageToken();
+        final (status, _) = await rtmClient.renewToken(newToken);
+        if (status.error) {
+          print('MESSAGE Token 续期失败：${status.errorCode} ${status.reason}');
         }
-    }
-});
+      } catch (error) {
+        print('获取或更新 MESSAGE Token 失败：$error');
+      }
+    },
+  );
+}
 
-var token = await fetchToken();
+Future<void> loginWithTokenRenewal(
+  RtmClient rtmClient,
+  Future<String> Function() fetchMessageToken,
+) async {
+  registerMessageTokenRenewal(rtmClient, fetchMessageToken);
 
-var (status,response) = await rtmClient.login(token);
-if (status.error == true) {
-    print(status);
-} else {
-    print(response);
+  final token = await fetchMessageToken();
+  final (status, _) = await rtmClient.login(token);
+  if (status.error) {
+    throw StateError('RTM 登录失败：${status.errorCode} ${status.reason}');
+  }
 }
 ```
+
+本示例只处理 `willExpire`，`readPermissionRevoked` 等权限变更事件应由业务另行处理。使用 STREAM 服务时，需由业务维护频道名、`StreamChannel` 实例及 Token 到期时间，在过期前为对应频道主动续期，详见[更新 Token](/zh-CN/api-reference/rtm/flutter/token#stream-服务)。`TokenEvent` 没有 `channelName`，不能沿用按该字段空值区分 MESSAGE 和 STREAM 的写法。
 
 ## 开发注意事项
 
