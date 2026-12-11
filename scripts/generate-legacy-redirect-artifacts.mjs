@@ -3,6 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  getLegacyOneToOneDocsSource,
+  isLegacyOneToOneDocsPath,
+  legacyOneToOneDocsRedirect,
+} from '../src/lib/legacy-one-to-one-docs.mjs';
+import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
 } from '../src/lib/retired-cn-docs.mjs';
@@ -38,8 +43,9 @@ const rtcFolderRedirectsPath = path.join(
 const bulkRedirectsPath = path.join(repoRoot, 'vercel-legacy-redirects.json');
 const vercelBasePath = path.join(repoRoot, 'vercel.base.json');
 const vercelPath = path.join(repoRoot, 'vercel.json');
+const vercelCnPath = path.join(repoRoot, 'vercel.cn.json');
 const VERCEL_BULK_REDIRECT_LIMIT = 1_000;
-const VERCEL_CONFIG_REDIRECT_LIMIT = 2_048;
+const VERCEL_CONFIG_ROUTE_LIMIT = 2_048;
 const shengwangGuideRedirectsPath = path.join(
   repoRoot,
   'src/lib/shengwang-guide-redirects.json',
@@ -69,7 +75,10 @@ const artifactRules = [
   ...gscObservedRedirects,
   ...posthogRevalidatedRedirects,
   ...posthogObservedRedirects,
-].filter((rule) => !isRetiredCnDocsPath(rule.legacyPath) && !isRetiredCnDocsPath(rule.target));
+].filter(
+  (rule) =>
+    !isRetiredCnDocsPath(rule.legacyPath) && !isRetiredCnDocsPath(rule.target),
+);
 
 const staticRedirects = createStaticRedirects(artifactRules);
 const {
@@ -79,22 +88,40 @@ const {
   queryRedirectRoutes,
   querySplitPaths,
 } = createVercelRedirects(artifactRules);
-const vercelConfig = {
-  buildCommand: baseConfig.buildCommand,
-  outputDirectory: baseConfig.outputDirectory,
-  framework: baseConfig.framework,
-  bulkRedirectsPath: 'vercel-legacy-redirects.json',
-  ...createRedirectsConfig(
-    [...baseConfig.redirects, ...rtcFolderRedirects.redirects],
-    configRedirects,
-  ),
-  ...createRoutesConfig(queryRedirectRoutes, [...(baseConfig.routes ?? [])]),
-  ...(baseConfig.rewrites ? { rewrites: baseConfig.rewrites } : {}),
-};
+function createVercelConfig(region) {
+  const config = {
+    buildCommand: baseConfig.buildCommand,
+    outputDirectory: baseConfig.outputDirectory,
+    framework: baseConfig.framework,
+    bulkRedirectsPath: 'vercel-legacy-redirects.json',
+    ...createRedirectsConfig(
+      [...baseConfig.redirects, ...rtcFolderRedirects.redirects],
+      configRedirects,
+      region,
+    ),
+    ...createRoutesConfig(queryRedirectRoutes, [...(baseConfig.routes ?? [])]),
+    ...(baseConfig.rewrites ? { rewrites: baseConfig.rewrites } : {}),
+  };
+  const routeCount = ['redirects', 'routes', 'rewrites', 'headers'].reduce(
+    (total, key) => total + (config[key]?.length ?? 0),
+    0,
+  );
+  if (routeCount > VERCEL_CONFIG_ROUTE_LIMIT) {
+    throw new Error(
+      `Vercel ${region} config exceeds the ${VERCEL_CONFIG_ROUTE_LIMIT} total route limit (${routeCount} routes)`,
+    );
+  }
+  return config;
+}
 
+const globalConfig = createVercelConfig('global');
+const cnConfig = createVercelConfig('cn');
 await writeOrCheck(staticRedirectsPath, `${JSON.stringify(staticRedirects)}\n`);
 await writeOrCheck(bulkRedirectsPath, `${JSON.stringify(bulkRedirects)}\n`);
-await writeOrCheck(vercelPath, `${JSON.stringify(vercelConfig, null, 2)}\n`, {
+await writeOrCheck(vercelPath, `${JSON.stringify(globalConfig, null, 2)}\n`, {
+  compareJson: true,
+});
+await writeOrCheck(vercelCnPath, `${JSON.stringify(cnConfig, null, 2)}\n`, {
   compareJson: true,
 });
 
@@ -218,32 +245,40 @@ function getBulkRedirectPreserveQueryParams(pathRules) {
   return false;
 }
 
-function createRedirectsConfig(baseRedirects = [], configRedirects) {
+function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
   // Reviewed guide moves must precede the generic Shengwang old-host fallback.
-  const guideRedirects = Object.entries(shengwangGuideRedirects).map(
-    ([source, destination]) => ({ source, destination, statusCode: 301 }),
+  const guideRedirects = Object.entries(shengwangGuideRedirects).flatMap(
+    ([source, destination]) => {
+      const isOneToOne = isLegacyOneToOneDocsPath(source);
+      if (isOneToOne && region !== 'cn') return [];
+      return [
+        {
+          source: isOneToOne ? getLegacyOneToOneDocsSource(source) : source,
+          destination,
+          statusCode: 301,
+        },
+      ];
+    },
   );
   const redirects = [
     ...guideRedirects,
+    ...(region === 'cn' ? [legacyOneToOneDocsRedirect] : []),
     ...baseRedirects.filter(
       (rule) => !Object.hasOwn(shengwangGuideRedirects, rule.source),
     ),
     ...configRedirects,
-  ].filter(
-    (rule) => !isRetiredCnDocsPath(rule.destination),
-  );
-
-  if (redirects.length > VERCEL_CONFIG_REDIRECT_LIMIT) {
-    throw new Error(
-      `Vercel config redirects exceed the ${VERCEL_CONFIG_REDIRECT_LIMIT} rule limit`,
-    );
-  }
+  ].filter((rule) => !isRetiredCnDocsPath(rule.destination));
 
   return redirects.length > 0 ? { redirects } : {};
 }
 
 function createRoutesConfig(queryRedirectRoutes, baseRoutes = []) {
-  const routes = [...baseRoutes.filter((route) => route.status === 404), retiredCnLegacyDocsRoute, ...queryRedirectRoutes, ...baseRoutes.filter((route) => route.status !== 404)];
+  const routes = [
+    ...baseRoutes.filter((route) => route.status === 404),
+    retiredCnLegacyDocsRoute,
+    ...queryRedirectRoutes,
+    ...baseRoutes.filter((route) => route.status !== 404),
+  ];
   return routes.length > 0 ? { routes } : {};
 }
 

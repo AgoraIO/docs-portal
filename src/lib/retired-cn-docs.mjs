@@ -59,7 +59,6 @@ export const retiredCnDocPaths = [
 // Old Shengwang namespaces stay retired even when their migration mapping
 // points to a shared introduction page (for example MCP or Skills).
 const retiredCnLegacyDirectories = [
-  'doc/one-to-one-live',
   'api-ref/private-room',
   'doc/rtsa/java',
   'api-ref/rtsa/java',

@@ -17,10 +17,6 @@ const retiredRoutes = readJson('legacy-url-retired.vercel.json').routes;
 
 describe('retired Chinese products in legacy redirect delivery', () => {
   it.each([
-    '/doc/one-to-one-live/android/rtm/overview/product-overview',
-    '/doc/one-to-one-live/ios/custom-signaling/overview/product-overview',
-    '/doc/one-to-one-live/android/rtm/api/call-api',
-    '/doc/one-to-one-live/ios/custom-signaling/api/rtc-api',
     '/doc/fusion-cdn/restful/overview/product-overview',
     '/doc/fusion-cdn/restful/mcp-integrate',
     '/doc/flexible-classroom/android/advanced-features/custom-ui',
@@ -53,7 +49,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     const retired = finalMap.records.filter(
       (record: { status: string }) => record.status === 'retired',
     );
-    expect(retired).toHaveLength(1166);
+    expect(retired).toHaveLength(1100);
     const nginx = readFileSync(
       `${inputRoot}legacy-url-redirects.nginx.conf`,
       'utf8',
@@ -87,10 +83,10 @@ describe('retired Chinese products in legacy redirect delivery', () => {
       ).toBe(false);
     }
     expect(finalMap.summary).toMatchObject({
-      total: 8221 + 707,
-      redirect: 7053 + 707,
+      total: 8221 + 715,
+      redirect: 7119 + 715,
       noRedirect: 2,
-      retired: 1166,
+      retired: 1100,
     });
   });
 

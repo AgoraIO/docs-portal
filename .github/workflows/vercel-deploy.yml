@@ -20,6 +20,7 @@ on:
       - ".github/workflows/vercel-deploy.yml"
       - ".github/workflows/global-search.yml"
       - "vercel.json"
+      - "vercel.cn.json"
       - "vercel.base.json"
       - "vercel-legacy-redirects.json"
     types:
@@ -46,6 +47,7 @@ on:
       - ".github/workflows/vercel-deploy.yml"
       - ".github/workflows/global-search.yml"
       - "vercel.json"
+      - "vercel.cn.json"
       - "vercel.base.json"
       - "vercel-legacy-redirects.json"
   workflow_dispatch:
@@ -206,6 +208,18 @@ jobs:
           bun run test scripts/cn-link-browser.test.ts
           bun run qa:api prepare --region "$DOCS_QA_REGION"
 
+      - name: Select Vercel configuration
+        if: steps.preview-context.outputs.should_deploy == 'true'
+        id: vercel-config
+        env:
+          DOCS_REGION: ${{ inputs.docs_region || steps.preview-context.outputs.docs_region || 'global' }}
+        run: |
+          case "$DOCS_REGION" in
+            cn) echo "path=vercel.cn.json" >> "$GITHUB_OUTPUT" ;;
+            global) echo "path=vercel.json" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unsupported docs region: $DOCS_REGION" >&2; exit 1 ;;
+          esac
+
       - name: Pull Vercel preview environment
         if: steps.preview-context.outputs.should_deploy == 'true'
         run: vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
@@ -230,7 +244,7 @@ jobs:
           VERCEL_GIT_REPO_SLUG: ${{ github.event.repository.name }}
           VERCEL_GIT_COMMIT_REF: ${{ github.head_ref || github.ref_name }}
           VERCEL_GIT_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: vercel build --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        run: vercel build --local-config="${{ steps.vercel-config.outputs.path }}" --yes --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Verify Vercel output
         if: steps.preview-context.outputs.should_deploy == 'true'
@@ -269,6 +283,7 @@ jobs:
         id: vercel-deploy
         run: |
           url="$(vercel deploy \
+            --local-config="${{ steps.vercel-config.outputs.path }}" \
             --prebuilt \
             --archive=tgz \
             --yes \
@@ -452,7 +467,7 @@ jobs:
           VERCEL_GIT_REPO_SLUG: ${{ github.event.repository.name }}
           VERCEL_GIT_COMMIT_REF: release/prod
           VERCEL_GIT_COMMIT_SHA: ${{ inputs.release_sha || github.sha }}
-        run: vercel build --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        run: vercel build --local-config=vercel.json --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Verify Vercel output
         run: |
@@ -465,6 +480,7 @@ jobs:
         id: vercel-deploy
         run: |
           url="$(vercel deploy \
+            --local-config=vercel.json \
             --prebuilt \
             --archive=tgz \
             --prod \

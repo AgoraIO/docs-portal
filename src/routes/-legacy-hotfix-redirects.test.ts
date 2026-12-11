@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { isNotFound, isRedirect } from '@tanstack/react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { collectCurrentDocTargets } from '../../scripts/shengwang-redirect-targets.mjs';
 import { isRetiredCnLegacyDocsPath } from '../lib/retired-cn-docs.mjs';
 import reviewed from '../lib/shengwang-guide-redirects.json';
 import { Route as ApiRoute } from './api-ref/$';
 import { Route as DocRoute } from './doc/$';
 import { Route as FaqRoute } from './faq/$';
+
+vi.mock('../lib/site-region', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/site-region')>()),
+  DOCS_REGION: 'cn',
+}));
 
 const csv = readFileSync(
   'docs/agents/reports/2026-11-18-hotfix-new-doc-redirect-audit-missing-301.csv',
@@ -87,6 +92,16 @@ describe('published hotfix legacy URLs', () => {
   });
 
   it.each([
+    [
+      DocRoute,
+      'one-to-one-live/android/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
+    [
+      DocRoute,
+      'one-to-one-live/ios/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
     [
       FaqRoute,
       'general-product-inquiry/rtm2-user-online-status',

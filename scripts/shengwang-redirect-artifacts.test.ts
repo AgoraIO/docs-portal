@@ -89,10 +89,12 @@ describe('Shengwang redirect artifacts', () => {
     const bySource = new Map(
       finalMap.records.map((record) => [record.legacyPath, record]),
     );
-    const retired = candidate.records.filter((record) =>
-      isRetiredCnDocsPath(record.target),
+    const retired = candidate.records.filter(
+      (record) =>
+        isRetiredCnDocsPath(record.target) &&
+        !Object.hasOwn(reviewedGuideRedirects, record.legacyPath),
     );
-    expect(retired).toHaveLength(1134);
+    expect(retired).toHaveLength(1076);
     for (const record of retired) {
       expect(bySource.get(record.legacyPath)).toMatchObject({
         target: '',
@@ -132,7 +134,7 @@ describe('Shengwang redirect artifacts', () => {
     });
     expect(search?.notes).toContain('公开路径未变化，由新站直接服务');
     expect(finalMap.summary.redirect).toBe(
-      7053 + additionalReviewedEntries.length,
+      7119 + additionalReviewedEntries.length,
     );
     expect(finalMap.summary.noRedirect).toBe(2);
   });
@@ -182,12 +184,16 @@ describe('Shengwang redirect artifacts', () => {
     expect(finalMap.snapshot).toEqual(candidate.snapshot);
     expect(finalMap.targetUrlTransform).toBe('remove-zh-CN-prefix');
     expect(finalMap.summary.redirect).toBe(
-      7053 + additionalReviewedEntries.length,
+      7119 + additionalReviewedEntries.length,
     );
     expect(finalMap.summary.noRedirect).toBe(2);
     const expectedRecords = candidate.records.map((record) =>
       isRetiredCnLegacyDocsPath(record.legacyPath) ||
-      isRetiredCnDocsPath(record.target)
+      isRetiredCnDocsPath(
+        reviewedGuideRedirects[record.legacyPath]
+          ? `/zh-CN${reviewedGuideRedirects[record.legacyPath]}`
+          : record.target,
+      )
         ? {
             ...record,
             target: '',
@@ -246,7 +252,7 @@ describe('Shengwang redirect artifacts', () => {
     );
     expect(vercel.every((rule) => rule.statusCode === 301)).toBe(true);
     expect(vercel.some((rule) => rule.source === rule.destination)).toBe(false);
-    expect(vercel).toHaveLength(7053 + additionalReviewedEntries.length);
+    expect(vercel).toHaveLength(7119 + additionalReviewedEntries.length);
     expect(
       vercel.every(
         (rule) =>
@@ -287,10 +293,16 @@ describe('Shengwang redirect artifacts', () => {
     expect(new Map(nginxRules).size).toBe(nginxRules.length);
     expect(new Map(nginxRules)).toEqual(
       new Map(
-        [...expectedRules].map(([source, target]) => [
-          source,
-          target + (historicalSources.has(source) ? '' : '$is_args$args'),
-        ]),
+        [...expectedRules].flatMap(([source, target]) => {
+          const destination =
+            target + (historicalSources.has(source) ? '' : '$is_args$args');
+          return source.startsWith('/doc/one-to-one-live/')
+            ? ['', '/', '.html', '.html/'].map((ending) => [
+                source + ending,
+                destination,
+              ])
+            : [[source, destination]];
+        }),
       ),
     );
 
