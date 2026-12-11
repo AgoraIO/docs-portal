@@ -16,48 +16,7 @@ const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
 const retiredRoutes = readJson('legacy-url-retired.vercel.json').routes;
 
 describe('retired Chinese products in legacy redirect delivery', () => {
-  it.each(['android', 'ios'])(
-    'keeps only the %s RTM landing page available as an overview redirect',
-    (platform) => {
-      const source = `/doc/one-to-one-live/${platform}/rtm/landing-page`;
-      const target = '/solutions/one-to-one-live';
-      for (const ending of ['', '/']) {
-        expect(isRetiredCnLegacyDocsPath(`${source}${ending}`)).toBe(false);
-        for (const rules of [config.routes, retiredRoutes]) {
-          expect(
-            rules.some(
-              (rule: { src: string; status?: number }) =>
-                rule.status === 404 &&
-                new RegExp(rule.src).test(`${source}${ending}`),
-            ),
-          ).toBe(false);
-        }
-      }
-      for (const ending of ['.html', '/child', '-other']) {
-        expect(isRetiredCnLegacyDocsPath(`${source}${ending}`)).toBe(true);
-      }
-      expect(
-        finalMap.records.find(
-          (record: { legacyPath: string }) => record.legacyPath === source,
-        ),
-      ).toMatchObject({ status: 'candidate', target, targetExists: true });
-      expect(redirects).toContainEqual({
-        source,
-        destination: target,
-        statusCode: 301,
-        preserveQueryParams: false,
-      });
-      expect(
-        readFileSync(`${inputRoot}legacy-url-redirects.nginx.conf`, 'utf8'),
-      ).toContain(`location = ${source} {\n  return 301 ${target};\n}`);
-    },
-  );
-
   it.each([
-    '/doc/one-to-one-live/android/rtm/overview/product-overview',
-    '/doc/one-to-one-live/ios/custom-signaling/overview/product-overview',
-    '/doc/one-to-one-live/android/rtm/api/call-api',
-    '/doc/one-to-one-live/ios/custom-signaling/api/rtc-api',
     '/doc/fusion-cdn/restful/overview/product-overview',
     '/doc/fusion-cdn/restful/mcp-integrate',
     '/doc/flexible-classroom/android/advanced-features/custom-ui',
@@ -90,7 +49,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     const retired = finalMap.records.filter(
       (record: { status: string }) => record.status === 'retired',
     );
-    expect(retired).toHaveLength(1164);
+    expect(retired).toHaveLength(1100);
     const nginx = readFileSync(
       `${inputRoot}legacy-url-redirects.nginx.conf`,
       'utf8',
@@ -124,10 +83,10 @@ describe('retired Chinese products in legacy redirect delivery', () => {
       ).toBe(false);
     }
     expect(finalMap.summary).toMatchObject({
-      total: 8221 + 707,
-      redirect: 7055 + 707,
+      total: 8221 + 715,
+      redirect: 7119 + 715,
       noRedirect: 2,
-      retired: 1164,
+      retired: 1100,
     });
   });
 

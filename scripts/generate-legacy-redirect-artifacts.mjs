@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { legacyOneToOneDocsRedirect } from '../src/lib/legacy-one-to-one-docs.mjs';
 import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
@@ -225,6 +226,7 @@ function createRedirectsConfig(baseRedirects = [], configRedirects) {
   );
   const redirects = [
     ...guideRedirects,
+    legacyOneToOneDocsRedirect,
     ...baseRedirects.filter(
       (rule) => !Object.hasOwn(shengwangGuideRedirects, rule.source),
     ),

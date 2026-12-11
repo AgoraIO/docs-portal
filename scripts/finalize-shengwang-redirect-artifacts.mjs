@@ -3,6 +3,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  isLegacyOneToOneDocsPath,
+  legacyOneToOneDocsRedirect,
+} from '../src/lib/legacy-one-to-one-docs.mjs';
+import {
   isRetiredCnDocsPath,
   isRetiredCnLegacyDocsPath,
   retiredCnLegacyDocsRoute,
@@ -91,7 +95,9 @@ const records = candidate.records.map((record) => {
   // Keep that evidence immutable; apply the current publication policy explicitly.
   if (
     isRetiredCnLegacyDocsPath(record.legacyPath) ||
-    isRetiredCnDocsPath(reviewedTarget ? `/zh-CN${reviewedTarget}` : record.target)
+    isRetiredCnDocsPath(
+      reviewedTarget ? `/zh-CN${reviewedTarget}` : record.target,
+    )
   ) {
     return {
       ...record,
@@ -102,8 +108,7 @@ const records = candidate.records.map((record) => {
       notes: `${record.notes}；按 PR #1248 下线策略直接返回 HTTP 404，不生成 301。原始目标：${record.target || '无'}。`,
     };
   }
-  const target =
-    reviewedTarget ?? toPublicRedirectTarget(record.target);
+  const target = reviewedTarget ?? toPublicRedirectTarget(record.target);
   if (
     record.status === 'candidate' &&
     record.legacyPath === target.split(/[?#]/, 1)[0]
@@ -218,10 +223,17 @@ const vercelJson = `${JSON.stringify(
   2,
 )}\n`;
 const nginxConfig = toNginx(redirects, retired, candidate.targetCommit);
-// Vercel redirect entries cannot return 404. Install these routing rules
-// alongside the 301 file, ahead of the site's filesystem / SPA fallback.
+// Bulk redirects cannot express wildcards or return 404. Install this config
+// alongside the exact 301 file, ahead of the site's filesystem / SPA fallback.
+// Include exact 1v1 moves so this fragment never depends on bulk lookup order.
+const oneToOneRedirects = Object.entries(guideRedirects)
+  .filter(([source]) => isLegacyOneToOneDocsPath(source))
+  .map(([source, destination]) => ({ source, destination, statusCode: 301 }));
 const retiredVercelJson = `${JSON.stringify(
-  { routes: [retiredCnLegacyDocsRoute] },
+  {
+    redirects: [...oneToOneRedirects, legacyOneToOneDocsRedirect],
+    routes: [retiredCnLegacyDocsRoute],
+  },
   null,
   2,
 )}\n`;
@@ -432,6 +444,11 @@ function toNginx(items, retired, targetCommit) {
   lines.push(`location ~ ${retiredCnLegacyDocsRoute.src} {`);
   lines.push('  return 404;');
   lines.push('}', '');
+  lines.push('location ~ ^/doc/one-to-one-live(?:/|$) {');
+  lines.push(
+    `  return 301 ${legacyOneToOneDocsRedirect.destination}$is_args$args;`,
+  );
+  lines.push('}', '');
   for (const item of retired) {
     lines.push(`location = ${item.legacyPath} {`);
     lines.push('  return 404;');
@@ -447,6 +464,11 @@ function toNginx(items, retired, targetCommit) {
     lines.push(`  return 301 ${target};`);
     lines.push('}');
     lines.push('');
+    if (isLegacyOneToOneDocsPath(item.legacyPath)) {
+      lines.push(`location = ${item.legacyPath}/ {`);
+      lines.push(`  return 301 ${target};`);
+      lines.push('}', '');
+    }
   }
   return lines.join('\n');
 }

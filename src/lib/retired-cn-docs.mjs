@@ -59,7 +59,6 @@ export const retiredCnDocPaths = [
 // Old Shengwang namespaces stay retired even when their migration mapping
 // points to a shared introduction page (for example MCP or Skills).
 const retiredCnLegacyDirectories = [
-  'doc/one-to-one-live',
   'api-ref/private-room',
   'doc/rtsa/java',
   'api-ref/rtsa/java',
@@ -91,8 +90,7 @@ const retiredCnLegacyPages = [
 ];
 
 export const retiredCnLegacyDocsRoute = {
-  // Preserve the two overview entry points while retiring the old solution guides.
-  src: `^/(?!doc/one-to-one-live/(?:android|ios)/rtm/landing-page/?$)(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
+  src: `^/(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
   dest: '/404.html',
   status: 404,
 };

@@ -94,7 +94,7 @@ describe('Shengwang redirect artifacts', () => {
         isRetiredCnDocsPath(record.target) &&
         !Object.hasOwn(reviewedGuideRedirects, record.legacyPath),
     );
-    expect(retired).toHaveLength(1132);
+    expect(retired).toHaveLength(1076);
     for (const record of retired) {
       expect(bySource.get(record.legacyPath)).toMatchObject({
         target: '',
@@ -134,7 +134,7 @@ describe('Shengwang redirect artifacts', () => {
     });
     expect(search?.notes).toContain('公开路径未变化，由新站直接服务');
     expect(finalMap.summary.redirect).toBe(
-      7055 + additionalReviewedEntries.length,
+      7119 + additionalReviewedEntries.length,
     );
     expect(finalMap.summary.noRedirect).toBe(2);
   });
@@ -184,7 +184,7 @@ describe('Shengwang redirect artifacts', () => {
     expect(finalMap.snapshot).toEqual(candidate.snapshot);
     expect(finalMap.targetUrlTransform).toBe('remove-zh-CN-prefix');
     expect(finalMap.summary.redirect).toBe(
-      7055 + additionalReviewedEntries.length,
+      7119 + additionalReviewedEntries.length,
     );
     expect(finalMap.summary.noRedirect).toBe(2);
     const expectedRecords = candidate.records.map((record) =>
@@ -252,7 +252,7 @@ describe('Shengwang redirect artifacts', () => {
     );
     expect(vercel.every((rule) => rule.statusCode === 301)).toBe(true);
     expect(vercel.some((rule) => rule.source === rule.destination)).toBe(false);
-    expect(vercel).toHaveLength(7055 + additionalReviewedEntries.length);
+    expect(vercel).toHaveLength(7119 + additionalReviewedEntries.length);
     expect(
       vercel.every(
         (rule) =>
@@ -293,10 +293,16 @@ describe('Shengwang redirect artifacts', () => {
     expect(new Map(nginxRules).size).toBe(nginxRules.length);
     expect(new Map(nginxRules)).toEqual(
       new Map(
-        [...expectedRules].map(([source, target]) => [
-          source,
-          target + (historicalSources.has(source) ? '' : '$is_args$args'),
-        ]),
+        [...expectedRules].flatMap(([source, target]) => {
+          const destination =
+            target + (historicalSources.has(source) ? '' : '$is_args$args');
+          return source.startsWith('/doc/one-to-one-live/')
+            ? [
+                [source, destination],
+                [`${source}/`, destination],
+              ]
+            : [[source, destination]];
+        }),
       ),
     );
 
