@@ -5,12 +5,12 @@ description: "了解如何在实时消息 RTM 中消息负载序列化，包括�
 
 当你为消息负载构建结构化的格式后，还需要将消息数据进行序列化转换成字符串类型或二进制类型，以满足 RTM 中发送消息的格式要求。你可以自己实现或使用第三方的插件，我们有以下两种推荐做法：
 
-- 使用 Json.Net
+- 使用 JSON
 - 使用 Protocol Buffers
 
-## 使用 Json.Net
+## 使用 JSON [#使用-jsonnet]
 
-Json.Net 是 .NET 平台上一个强大、灵活、易用和高性能的 JSON 框架，可用于序列化和反序列化 JSON 数据，支持多种数据格式和数据类型。
+JSON 是一种文本数据交换格式。各平台可以使用相应的 JSON 库或应用自定义的序列化方法，把对象转换为 JSON 字符串，并在接收时恢复对象。Android 示例使用 `org.json`，Unity 示例使用 Json.Net。
 
 <PlatformStructured platform="android">
 
@@ -56,51 +56,19 @@ Json.Net 是 .NET 平台上一个强大、灵活、易用和高性能的 JSON �
 
 ### 使用自定义类
 
-<PlatformStructured platform="android">
+以下步骤展示了如何将包含问题和答案选项的投票消息转换为 JSON 字符串，并发布到消息频道。
 
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `publish` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-<PlatformStructured platform="ios">
-
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `publish` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-<PlatformStructured platform="unity">
-
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `PublishAsync` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-<PlatformStructured platform="flutter">
-
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `publish` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-<PlatformStructured platform="cpp">
-
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `publish` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-<PlatformStructured platform="swift">
-
-以下步骤展示了如何使用自定义类把包含问题和答案选项的投票消息序列化为 JSON 格式，并通过 `publish` 方法发布到指定的消息通道中。
-
-</PlatformStructured>
-
-1. 定义一个 `PollMessage` 类，该类包含了投票消息的所有属性，包括 `type`（消息类型）、`question`（问题内容）、`answer`（答案选项）和 `sender`（消息发送者）。
-2. 使用 `Dictionary<string, string>` 类型的 `answer` 变量定义答案选项，并将其赋值给 `PollMessage` 对象的 `answer` 属性。
-3. 使用 `Newtonsoft.Json` 包中的 `JsonConvert.SerializeObject` 方法将 `PollMessage` 对象序列化为 JSON 格式的字符串，并赋值给 `payload` 变量。
-4. 使用 `customType` 来标识数据结构是自定义的 `PollMessage` 数据类型。
-5. 调用 `PublishAsync` 方法将 payload 字符串发布到指定的频道中。
+1. 定义业务模型 `PollMessage`，包含 `type`（消息类型）、`question`（问题内容）、`answer`（答案选项）和 `sender`（消息发送者）。
+2. 使用所选平台的映射或字典类型保存答案选项，并赋值给 `PollMessage` 的 `answer` 属性。
+3. 使用平台 JSON 库或应用实现的序列化方法，将模型转换为 JSON 字符串。
+4. 使用 `customType` 标识消息的业务类型，例如 `PollMessage`。
+5. 调用当前平台的发送接口，例如 Android 的 `publish` 或 Unity 的 `PublishAsync`，发布该字符串。
 
 示例代码如下：
 
 <PlatformStructured platform="android">
+
+`PollMessage` 是应用自定义模型，不是 RTM SDK 类型。以下示例约定：实例方法 `serialize()` 返回 JSON `String`；静态方法 `deserialize(String)` 将该字符串恢复为 `PollMessage`。这两个方法由应用实现，并在内部处理 JSON 解析错误，例如转换为 `IllegalArgumentException`。请先实现模型并填入投票内容。
 
 ```java
 PollMessage message = new PollMessage();
@@ -109,7 +77,7 @@ PollMessage message = new PollMessage();
 String payload = message.serialize(); // 自定义类型的序列化
 
 PublishOptions options = new PublishOptions();
-options.customType = "PollMessage";
+options.setCustomType("PollMessage");
 
 mRtmClient.publish(msChannelName, payload, options, new ResultCallback<Void>() {
     @Override
@@ -270,16 +238,22 @@ rtm.publish(channelName: channel, message: payload, option: nil) { response, err
 <PlatformStructured platform="android">
 
 ```java
-eventListener = new RtmEventListener() {
+RtmEventListener eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
-        if (event.message.getType() == RtmMessageType.STRING) {
-            // 调用自定义的反序列化接口
-            PollMessage message = PollMessage.deserialize(event.message.getData());
+        RtmMessage receivedMessage = event.getMessage();
+        if (receivedMessage.getType() == RtmMessageType.STRING) {
+            try {
+                // 调用应用自定义的反序列化方法
+                PollMessage message = PollMessage.deserialize((String) receivedMessage.getData());
+            } catch (IllegalArgumentException e) {
+                log(ERROR, e.toString());
+            }
         }
     }
-}
+};
+mRtmClient.addEventListener(eventListener);
 ```
 
 </PlatformStructured>
@@ -393,7 +367,7 @@ extension YourClassName: AgoraRtmDelegate {
 
 ### 使用 JSON Object
 
-你也可以直接利用 JSON Object 类型对消息进行序列化。JSON Object 是一种轻量级、简单、易读、跨平台的数据交换格式，具有广泛的应用性。 Newtonsoft.Json.Linq 中包含了对 JSON Object 类型的支持。
+你也可以使用所选平台 JSON 库的对象类型保存键值对，再转换为 JSON 字符串发送。Android 使用 `org.json.JSONObject`，Unity 使用 `Newtonsoft.Json.Linq.JObject`。
 
 <PlatformStructured platform="android">
 
@@ -408,7 +382,7 @@ try {
 }
 
 PublishOptions options = new PublishOptions();
-options.customType = "customType";
+options.setCustomType("customType");
 mRtmClient.publish(msChannelName, jsonObject.toString(), options, new ResultCallback<Void>() {
     @Override
     public void onSuccess(Void responseInfo) {
@@ -540,23 +514,28 @@ rtm.publish(channelName: channel, message: jsonString, option: nil) { response, 
 
 </PlatformStructured>
 
-接收到消息时，你需要定义一个 JObject 对象，对接收到的字符串进行反序列化。示例代码如下：
+接收到字符串消息时，使用相应平台的 JSON 解析接口恢复对象，再读取所需字段。示例代码如下：
 
 <PlatformStructured platform="android">
 
 ```java
-eventListener = new RtmEventListener() {
+RtmEventListener eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
-        if (event.message.getType() == RtmMessageType.STRING) {
-            // Json Object 类型的反序列化
-            JSONObject jsonObject = new JSONObject(event.message.getData());
-            String name = jsonObject.getString("name");
-            int age = jsonObject.getInt("age");
+        RtmMessage receivedMessage = event.getMessage();
+        if (receivedMessage.getType() == RtmMessageType.STRING) {
+            try {
+                JSONObject jsonObject = new JSONObject((String) receivedMessage.getData());
+                String name = jsonObject.getString("name");
+                int age = jsonObject.getInt("age");
+            } catch (JSONException e) {
+                log(ERROR, e.toString());
+            }
         }
     }
-}
+};
+mRtmClient.addEventListener(eventListener);
 ```
 
 </PlatformStructured>
@@ -719,40 +698,60 @@ message Direction {
 
 <PlatformStructured platform="android">
 
-2. 在程序中引用 `Google.Protobuf` 和定义好的 `MessageType`，把消息序列化成二进制格式后使用 RTM 的 `publish` 发送消息。示例代码如下：
+2. 将上面的消息结构保存为 `message.proto`，使用 Protobuf 的 Java 生成器生成代码，并在 Android 项目中添加 `com.google.protobuf:protobuf-java` 运行库。请选择相互兼容的编译器和运行库版本，详见 [Java 代码生成指南](https://protobuf.dev/reference/java/java-generated/)和[跨版本运行时兼容规则](https://protobuf.dev/support/cross-version-runtime-guarantee/)。
 
-```java
-byte[] message = position.ToByteArray(); // 二进制类型的数据
-PublishOptions options = new PublishOptions();
-options.customType = "customType";
-mRtmClient.publish("msChannelName", message, options, new ResultCallback<Void>() {
-    @Override
-    public void onSuccess(Void responseInfo) {
-        log(CALLBACK, "send message to channel success");
-    }
+   ```bash
+   mkdir -p generated
+   protoc --java_out=generated message.proto
+   ```
 
-    @Override
-    public void onFailure(ErrorInfo errorInfo) {
-        log(ERROR, errorInfo.toString());
-    }
-});
-```
+   未设置 Java 专用选项时，文件名 `message.proto` 默认生成外层类 `MessageType.Message`，其中嵌套了 `Position`、`Data`、`Coordinate` 和 `Direction`。将生成代码加入项目，并导入 `MessageType.Message.Position`、`MessageType.Message.Data`、`MessageType.Message.Coordinate`、`MessageType.Message.Direction` 以及 `com.google.protobuf.InvalidProtocolBufferException`。使用生成类的 Builder 创建消息，再通过 `toByteArray()` 转为二进制数据并调用 RTM 的 `publish`：
 
-3. 当你接收到消息时，需要对消息进行反序列化。示例代码如下：
+   ```java
+   Position position = Position.newBuilder()
+       .setType("position")
+       .setData(Data.newBuilder()
+           .setCoordinate(Coordinate.newBuilder().setX(10).setY(5).setZ(100))
+           .setDirection(Direction.newBuilder().setPitch(100).setRoll(200).setYaw(50)))
+       .addMentionedUsers("Tony")
+       .addMentionedUsers("Lily")
+       .setSender("Tony")
+       .build();
+   byte[] message = position.toByteArray();
+   PublishOptions options = new PublishOptions();
+   options.setCustomType("customType");
+   mRtmClient.publish("msChannelName", message, options, new ResultCallback<Void>() {
+       @Override
+       public void onSuccess(Void responseInfo) {
+           log(CALLBACK, "send message to channel success");
+       }
 
-```java
-eventListener = new RtmEventListener() {
-    @Override
-    public void onMessageEvent(MessageEvent event) {
-        log(INFO, "onMessageEvent");
-        if (event.message.getType() == RtmMessageType.BINARY) {
-            // 把二进制格式的消息反序列化为 Position 对象
-            Position position = new Position();
-            position = Position.ParseFrom(event.message.getData());
-        }
-    }
-}
-```
+       @Override
+       public void onFailure(ErrorInfo errorInfo) {
+           log(ERROR, errorInfo.toString());
+       }
+   });
+   ```
+
+3. 当你接收到二进制消息时，调用生成类的 `parseFrom(byte[])` 反序列化，并处理无效消息数据：
+
+   ```java
+   RtmEventListener eventListener = new RtmEventListener() {
+       @Override
+       public void onMessageEvent(MessageEvent event) {
+           log(INFO, "onMessageEvent");
+           RtmMessage receivedMessage = event.getMessage();
+           if (receivedMessage.getType() == RtmMessageType.BINARY) {
+               try {
+                   Position position = Position.parseFrom((byte[]) receivedMessage.getData());
+               } catch (InvalidProtocolBufferException e) {
+                   log(ERROR, e.toString());
+               }
+           }
+       }
+   };
+   mRtmClient.addEventListener(eventListener);
+   ```
 
 </PlatformStructured>
 
