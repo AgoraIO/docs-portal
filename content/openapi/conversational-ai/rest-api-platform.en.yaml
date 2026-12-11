@@ -3074,8 +3074,8 @@ components:
     EndOfSpeech:
       description: >-
         How the agent detects that the user has finished speaking. Pass the fields of one
-        detection type only. If you omit it, the agent uses `semantic` detection with its
-        defaults.
+        detection type only. When you create an agent or start an ephemeral session, omitting
+        this field selects `semantic` detection.
       oneOf:
         - $ref: "#/components/schemas/SemanticEndOfSpeech"
         - $ref: "#/components/schemas/VadEndOfSpeech"
@@ -3101,8 +3101,12 @@ components:
           type: integer
           minimum: 120
           maximum: 2000
-          default: 320
-          description: The silence in milliseconds that ends the turn.
+          description: >-
+            The silence in milliseconds that ends the turn. When you create an agent or start
+            an ephemeral session, the default is 240 ms if the ASR language is exactly
+            `en-US`, and 320 ms otherwise. If you omit ASR, the managed ASR configuration uses
+            `en-US`. If you supply an ASR configuration without a language, the default is
+            320 ms. An explicit silence duration takes precedence.
         max_wait_ms:
           oneOf:
             - type: integer
@@ -3116,10 +3120,11 @@ components:
             to `-1` to wait without a timeout.
         pause_state_enabled:
           type: boolean
-          default: true
+          default: false
           description: >-
             Whether the agent detects a pause within an utterance, such as "hold on", and waits for
-            more input.
+            more input. When you create an agent or start an ephemeral session, pause detection is
+            off by default. Set this field to `true` to enable it with semantic end-of-speech detection.
     VadEndOfSpeech:
       type: object
       title: VAD
@@ -3328,6 +3333,81 @@ components:
           $ref: "#/components/schemas/Pipeline"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
+    EphemeralSemanticEndOfSpeech:
+      type: object
+      title: Semantic
+      required:
+        - type
+      properties:
+        type:
+          $ref: "#/components/schemas/SemanticEndOfSpeech/properties/type"
+        silence_duration_ms:
+          description: >-
+            The semantic silence duration. Omission defaults to 240 ms for ASR language exactly
+            `en-US` and 320 ms otherwise. Omitted ASR uses managed `en-US`. Set this field to
+            `null` to omit the silence duration from the runtime session configuration.
+          anyOf:
+            - $ref: "#/components/schemas/SemanticEndOfSpeech/properties/silence_duration_ms"
+            - type: "null"
+        max_wait_ms:
+          $ref: "#/components/schemas/SemanticEndOfSpeech/properties/max_wait_ms"
+        pause_state_enabled:
+          default: false
+          description: >-
+            Whether the agent detects a pause within an utterance and waits for more input.
+            Omission defaults to `false`. Set this field to `null` to omit the setting from
+            the runtime session configuration.
+          anyOf:
+            - $ref: "#/components/schemas/SemanticEndOfSpeech/properties/pause_state_enabled"
+            - type: "null"
+    EphemeralEndOfSpeech:
+      description: >-
+        How the agent detects that the user has finished speaking. Omitting this field
+        selects semantic detection.
+      oneOf:
+        - $ref: "#/components/schemas/EphemeralSemanticEndOfSpeech"
+        - $ref: "#/components/schemas/VadEndOfSpeech"
+        - $ref: "#/components/schemas/ManualEndOfSpeech"
+      discriminator:
+        propertyName: type
+        mapping:
+          semantic: "#/components/schemas/EphemeralSemanticEndOfSpeech"
+          vad: "#/components/schemas/VadEndOfSpeech"
+          manual: "#/components/schemas/ManualEndOfSpeech"
+    EphemeralTurnDetection:
+      type: object
+      description: How the agent detects speech and handles interruptions in an ephemeral session.
+      properties:
+        speech_threshold:
+          $ref: "#/components/schemas/TurnDetection/properties/speech_threshold"
+        start_of_speech:
+          $ref: "#/components/schemas/StartOfSpeech"
+        end_of_speech:
+          $ref: "#/components/schemas/EphemeralEndOfSpeech"
+        interruption:
+          $ref: "#/components/schemas/Interruption"
+    EphemeralPipeline:
+      type: object
+      required:
+        - mode
+        - llm
+        - tts
+      description: The ASR, LLM, and TTS stages for an ephemeral session.
+      properties:
+        mode:
+          $ref: "#/components/schemas/Pipeline/properties/mode"
+        asr:
+          $ref: "#/components/schemas/AsrConfig"
+        llm:
+          $ref: "#/components/schemas/LlmConfig"
+        tts:
+          $ref: "#/components/schemas/TtsConfig"
+        turn_detection:
+          $ref: "#/components/schemas/EphemeralTurnDetection"
+        silence_config:
+          $ref: "#/components/schemas/SilenceConfig"
+        avatar:
+          $ref: "#/components/schemas/AvatarConfig"
     EphemeralAgent:
       type: object
       description: >-
@@ -3344,7 +3424,7 @@ components:
         greeting:
           $ref: "#/components/schemas/Greeting"
         pipeline:
-          $ref: "#/components/schemas/Pipeline"
+          $ref: "#/components/schemas/EphemeralPipeline"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
     AgentUpdate:
