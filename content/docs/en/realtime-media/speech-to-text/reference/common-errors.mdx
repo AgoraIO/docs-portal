@@ -3,27 +3,29 @@ title: "Common errors"
 description: "HTTP status codes, error responses, and recovery guidance for the Speech-to-Text v7 REST API."
 ---
 
-This page describes the response status codes and error reasons you may encounter when calling the Speech-to-Text v7 REST API. For the deprecated APIs, see the [v6.x reference](/en/api-reference/api-ref/speech-to-text/rest-api-v6/acquire) or [v5.x reference](/en/api-reference/api-ref/speech-to-text/rest-api-v5/acquire).
+This page describes the response status codes and error reasons you might encounter when calling the Speech-to-Text v7 REST API.
+
+:::note
+For the deprecated APIs, see the [v6.x reference](/en/api-reference/api-ref/speech-to-text/rest-api-v6/acquire) or [v5.x reference](/en/api-reference/api-ref/speech-to-text/rest-api-v5/acquire). To migrate from the deprecated APIs, see [Migrate from Real-Time STT 6.x to 7.x](/en/realtime-media/speech-to-text/reference/migration-guide-6-to-7).
+:::
 
 ## Response status codes
 
 - `200 OK` means the API request succeeded. When a query returns `200`, check the response's `status` to determine whether the task is running.
-- A status other than `200` means the request failed. The error response fields depend on where the failure occurred: the body may contain `reason` and `detail`, or only `message`. A server error may have no application error body.
+- A status other than `200` means the request failed. The error response fields depend on where the failure occurred: the body might contain `reason` and `detail`, or only `message`. A server error might have no application error body.
 
 ## Response examples
 
-<a id="message"></a>
-
-When parameter validation fails, for example with HTTP `400 Bad Request`, the response may be:
+When parameter validation fails, for example with HTTP `400 Bad Request`, the response looks like this:
 
 ```json
 {
   "reason": "InvalidFieldValue",
-  "detail": "name: value is required"
+  "detail": "Invalid value at name: required field is missing"
 }
 ```
 
-When authentication fails, for example with HTTP `401 Unauthorized`, the response may contain only `message`:
+When authentication fails, for example with HTTP `401 Unauthorized`, the response might contain only `message`:
 
 ```json
 {
@@ -33,18 +35,16 @@ When authentication fails, for example with HTTP `401 Unauthorized`, the respons
 
 `reason` identifies the application error, while `detail` or `message` provides additional information. Use the actual response rather than relying on a single error body structure to determine the request result.
 
-<a id="status-codes"></a>
-
 ## Common status codes
 
 The following table summarizes common HTTP status codes and recovery guidance. See [API response status codes](#api-response-status-codes) for operation-specific behavior.
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
-| `400 Bad Request` | Invalid request parameters or a request body that is not valid JSON. | Check required fields, field types, allowed values, and JSON syntax using `detail` or `message`. Correct the request before retrying. |
+| `400 Bad Request` | Invalid request parameters or a request body that isn't valid JSON. | Check required fields, field types, allowed values, and JSON syntax using `detail` or `message`. Correct the request before retrying. |
 | `401 Unauthorized` | Authentication failed. | Check the `Authorization` header, authentication method, and credentials. Correct or update the credentials before retrying. |
-| `403 Forbidden` | The account or project does not have permission to use the service. | Check the App ID, service enablement, and service permissions. Confirm access before sending more requests. |
-| `404 Not Found` | The task does not exist, or has stopped and been cleaned up. | Check the App ID, agent ID, request region, and task status, then follow the guidance for the specific API. |
+| `403 Forbidden` | The account or project doesn't have permission to use the service. | Check the App ID, service enablement, and service permissions. Confirm access before sending more requests. |
+| `404 Not Found` | The task doesn't exist, or has stopped and been cleaned up. | Check the App ID, agent ID, and task status, then follow the guidance for the specific API. |
 | `409 Conflict` | A task conflict occurred. | Use the task information returned in the response to continue. If you need to create a replacement, stop the existing task first. |
 | `422 Unprocessable Entity` | The task or resource quota has been exceeded. | Reduce concurrency, release existing tasks, or contact [Agora technical support](mailto:support@agora.io) to request a quota increase. |
 | `429 Too Many Requests` | The request rate limit has been exceeded. | Reduce the request rate and retry with backoff and a maximum retry count. |
@@ -54,17 +54,15 @@ The following table summarizes common HTTP status codes and recovery guidance. S
 | `503 Service Unavailable` | The service is temporarily unavailable, or the task failed to start. | Retry with backoff. Before creating a task, check whether one already exists to avoid duplicates. |
 | `504 Gateway Timeout` | The request timed out. | Retry queries with backoff. Before retrying task creation or updates, query the task status to decide whether another attempt is needed. |
 
-STT uses HTTP Basic Authentication. For `401` errors, see [RESTful authentication](/en/api-reference/api-ref/speech-to-text/authentication) and check your Customer ID, Customer Secret, and generated `Authorization` value.
+STT uses Basic HTTP authentication. For `401` errors, see [RESTful authentication](/en/api-reference/api-ref/speech-to-text/authentication) and check your customer ID, customer secret, and generated `Authorization` value.
 
 ## API response status codes
 
-The following sections describe successful responses and major error scenarios for each API. Each API may also return the [common status codes](#status-codes), such as `401`, `403`, and `429`.
-
-<a id="join"></a>
+The following sections describe successful responses and major error scenarios for each API. Each API might also return the [common status codes](#common-status-codes), such as `401`, `403`, and `429`.
 
 ### Join: Start a task
 
-After calling [Start a Real-time STT agent](/en/api-reference/api-ref/speech-to-text/join), you may receive the following responses:
+After calling [Start a Real-time STT agent](/en/api-reference/api-ref/speech-to-text/join), you can receive the following responses:
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
@@ -72,99 +70,87 @@ After calling [Start a Real-time STT agent](/en/api-reference/api-ref/speech-to-
 | `400 Bad Request` | The request body or parameters are invalid. | Check configurations such as `name`, `languages`, and `rtcConfig` using `detail`. Correct the request before retrying. |
 | `409 Conflict` | A conflicting task already exists. The `reason` is typically `TaskConflict`. | Reuse the returned `agent_id` where possible. To create a replacement, first call `leave` to stop the existing task. |
 | `422 Unprocessable Entity` | The task or resource quota has been exceeded. | Release existing tasks, reduce concurrency, or request a quota increase. |
-| `500`, `502`, `503`, `504` | A server error, communication error, or timeout occurred. It may be unclear whether the task was created. | Use `query` or `list` to check whether the task exists before deciding whether to call `join` again. |
+| `500`, `502`, `503`, `504` | A server error, communication error, or timeout occurred. It might be unclear whether the task was created. | Use `query` or `list` to check whether the task exists before deciding whether to call `join` again. |
 
-For a task conflict, the response may also contain the existing task's `agent_id`:
+For a task conflict, the response might also contain the existing task's `agent_id`:
 
 ```json
 {
   "agent_id": "existing-agent-id",
-  "detail": "Use returned taskId or delete the same task and recreate",
+  "detail": "A session with the same name already exists, or another operation is already in progress.",
   "reason": "TaskConflict"
 }
 ```
 
-`join` creates a task. Repeating it immediately after a server error or client timeout may create duplicate tasks. If you do not have an agent ID yet, use `list` to look for an existing task first.
-
-<a id="query"></a>
+`join` creates a task. Repeating it immediately after a server error or client timeout might create duplicate tasks. If you don't have an agent ID yet, use `list` to look for an existing task first.
 
 ### Query: Check task status
 
-After calling [Query the task status](/en/api-reference/api-ref/speech-to-text/query), an HTTP GET operation, you may receive the following responses:
+After calling [Query the task status](/en/api-reference/api-ref/speech-to-text/query), you can receive the following responses:
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
-| `200 OK` | The query succeeded. It may return a running task or historical information about a stopped task. | Check `status`. A value of `STOPPED` means the task has stopped, even though the query succeeded. |
-| `404 Not Found` | The task was not found. The `reason` may be `TaskNotFound`. | Check the App ID, `agentId`, and request region. If no matching task exists, stop tracking it locally. |
+| `200 OK` | The query succeeded. It might return a running task or historical information about a stopped task. | Check `status`. A value of `STOPPED` means the task has stopped, even though the query succeeded. |
+| `404 Not Found` | The task wasn't found. The `reason` might be `TaskNotFound`. | Check the App ID and agent ID. If no matching task exists, stop tracking it locally. |
 | `500`, `502`, `503`, `504` | The query temporarily failed. | Retry with backoff and a maximum retry count. |
 
-A stopped task with a retained historical record may return `200` with `STOPPED`. If neither the live task nor its historical record exists, the response is `404`. Do not use the HTTP status code alone to determine whether a task is running.
-
-<a id="update"></a>
+A stopped task with a retained historical record might return `200` with `STOPPED`. If neither the live task nor its historical record exists, the response is `404`. Don't use the HTTP status code alone to determine whether a task is running.
 
 ### Update: Change task configuration
 
-After calling [Update task configuration](/en/api-reference/api-ref/speech-to-text/update), you may receive the following responses:
+After calling [Update task configuration](/en/api-reference/api-ref/speech-to-text/update), you can receive the following responses:
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
 | `200 OK` | The update request succeeded. | Query the task to confirm its current status as needed. |
-| `400 Bad Request` | The update does not meet the API requirements. | Check configurations such as `languages`, `rtcConfig.subscribeAudioUids`, and `translateConfig` using `detail`. |
-| `404 Not Found` | The task does not exist or has stopped. | Check the App ID, `agentId`, request region, and task status. Do not continue updating a task that does not exist. |
+| `400 Bad Request` | The update doesn't meet the API requirements. | Check configurations such as `languages`, `rtcConfig.subscribeAudioUids`, and `translateConfig` using `detail`. |
+| `404 Not Found` | The task doesn't exist or has stopped. | Check the App ID, agent ID, and task status. Don't continue updating a task that doesn't exist. |
 | `500`, `502`, `503`, `504` | The update result is unclear. | Query task status first, then decide whether to retry to avoid repeated changes. |
-
-<a id="list"></a>
 
 ### List: Retrieve tasks
 
-After calling [List Real-time STT agents](/en/api-reference/api-ref/speech-to-text/list), you may receive the following responses:
+After calling [List Real-time STT agents](/en/api-reference/api-ref/speech-to-text/list), you can receive the following responses:
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
 | `200 OK` | The query succeeded. | Read the task list and pagination information. An empty list means no tasks match the query conditions. |
-| `500 Internal Server Error` | The query could not be executed. | Check that `state`, `limit`, `from_time`, and `to_time` meet the API requirements. Values that cannot be converted to numbers may cause a query failure. If the parameters are valid, retry with backoff. |
+| `500 Internal Server Error` | The query could not be executed. | Check that `state`, `limit`, `from_time`, and `to_time` meet the API requirements. Values that cannot be converted to numbers might cause a query failure. If the parameters are valid, retry with backoff. |
 | `502`, `503`, `504` | A communication error, service unavailability, or timeout occurred. | Retry with backoff and a maximum retry count. |
-
-<a id="leave"></a>
 
 ### Leave: Stop a task
 
-After calling [Stop a Real-time STT agent](/en/api-reference/api-ref/speech-to-text/leave), you may receive the following responses:
+After calling [Stop a Real-time STT agent](/en/api-reference/api-ref/speech-to-text/leave), you can receive the following responses:
 
 | HTTP status code | Description | Recommended action |
 | --- | --- | --- |
 | `200 OK` | The stop request succeeded. | Update local task status. Call `query` if you need to confirm the final status. |
-| `400 Bad Request` | The parameters or task status do not allow the operation. | Check the error details and query whether the task still exists. |
-| `404 Not Found` | The task does not exist. | After confirming the App ID, `agentId`, and request region are correct, treat the task as stopped locally and record the response. |
-| `500`, `502`, `503`, `504` | The stop result is unclear. | Use `query` or `list` to confirm task status. If it has stopped, you do not need to call `leave` again. |
+| `400 Bad Request` | The parameters or task status don't allow the operation. | Check the error details and query whether the task still exists. |
+| `404 Not Found` | The task doesn't exist. | After confirming the App ID and agent ID are correct, treat the task as stopped locally and record the response. |
+| `500`, `502`, `503`, `504` | The stop result is unclear. | Use `query` or `list` to confirm task status. If it has stopped, you don't need to call `leave` again. |
 
-<a id="error-messages-and-codes"></a>
+## Error reasons
 
-<a id="error-code"></a>
-
-## Error reasons (reason)
-
-The response's `reason` may contain the following values. Interpret it together with the HTTP status code and `detail`. Similar problems may return different `reason` values, so do not treat a single value as the only indicator of a particular error.
+The response's `reason` might contain the following values. Interpret it together with the HTTP status code and `detail`. Similar problems might return different `reason` values. Don't treat a single value as the only indicator of a particular error.
 
 | `reason` | Description |
 | --- | --- |
-| `ServiceNotEnabled` | The service is not enabled for the current project. |
+| `ServiceNotEnabled` | The service isn't enabled for the current project. |
 | `AccountSuspended` | The account has been suspended and cannot use the service. |
-| `InvalidPermission` | The service is not enabled, or the required service permissions are missing. |
-| `InvalidRequest` | The request does not meet the API requirements. See `detail` for the specific cause. |
+| `InvalidPermission` | The service isn't enabled, or the required service permissions are missing. |
+| `InvalidRequest` | The request doesn't meet the API requirements. See `detail` for the specific cause. |
 | `InvalidParameter` | A request parameter is invalid. See `detail` for the affected field. |
-| `InvalidRequestBody` | The request body is not valid JSON. |
+| `InvalidRequestBody` | The request body isn't valid JSON. |
 | `MissingRequiredField` | A required field is missing from the request. |
 | `InvalidFieldValue` | A request field is missing or has an invalid value. See `detail` for the specific cause. |
 | `ResourceQuotaLimitExceeded` | The resources required by the request exceed the quota. |
 | `ConcurrencyLimitExceeded` | The concurrent task or request quota has been exceeded. |
 | `QuotaExceeded` | The task or resource quota is insufficient. |
 | `TaskConflict` | A task with the same name already exists, or the current task conflicts with the requested operation. |
-| `TaskNotFound` | The task was not created successfully, has stopped, or has been cleaned up. |
+| `TaskNotFound` | The task wasn't created successfully, has stopped, or has been cleaned up. |
 | `ServiceUnavailable` | The service is temporarily unavailable. |
 | `ResourceAllocationFailed` | The required resources cannot currently be allocated. The request cannot be completed at this time. |
 | `TaskOperationTimeout` | An internal server error occurred. |
 | `InternalError` | An internal server error occurred. |
 | `NotImplemented` | An internal server error occurred. |
 
-<a id="notes"></a>
+If you receive an error that this page doesn't describe, contact [Agora technical support](mailto:support@agora.io) with the full response.
