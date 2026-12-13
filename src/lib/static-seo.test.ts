@@ -7,6 +7,36 @@ import {
 } from './static-seo';
 
 describe('static SEO metadata', () => {
+  it('allows empty bodies only for the exact empty-source-body migration warning', () => {
+    const pages = createStaticSeoManifest({
+      pages: [
+        {
+          url: '/zh-CN/api-reference/empty',
+          migrationWarnings: [{ code: 'empty-source-body' }],
+        },
+        {
+          url: '/en/api-reference/empty',
+          migrationWarnings: [{ code: 'empty-source-body' }],
+        },
+        { url: '/zh-CN/api-reference/ordinary' },
+        {
+          url: '/zh-CN/api-reference/other-warning',
+          migrationWarnings: [{ code: 'source-empty' }],
+        },
+      ],
+    });
+
+    expect(
+      pages.filter((page) => page.allowEmptyBody).map((page) => page.url),
+    ).toEqual(['/en/api-reference/empty', '/zh-CN/api-reference/empty']);
+    expect(
+      pages.find((page) => page.url.endsWith('/ordinary')),
+    ).not.toHaveProperty('allowEmptyBody');
+    expect(
+      pages.find((page) => page.url.endsWith('/other-warning')),
+    ).not.toHaveProperty('allowEmptyBody');
+  });
+
   it('creates page-specific crawler metadata from docs pages', () => {
     expect(
       createStaticSeoManifest({
@@ -35,6 +65,32 @@ describe('static SEO metadata', () => {
         url: '/en/introduction',
       },
     ]);
+  });
+
+  it('brands Chinese titles and sharing metadata as Shengwang', () => {
+    const head = createStaticSeoHead({
+      title: '快速开始',
+      url: '/zh-CN/ai/get-started/quick-start',
+    });
+    expect(head.meta).toContainEqual({ title: '快速开始 | 声网文档中心' });
+    expect(head.meta).toContainEqual({
+      property: 'og:site_name',
+      content: '声网文档中心',
+    });
+    expect(head.meta).toContainEqual({
+      property: 'og:image',
+      content: 'https://docs.agora.io/shengwang-docs-og.png',
+    });
+    const homeHead = createStaticSeoHead({
+      title: '声网文档中心',
+      url: '/zh-CN/introduction',
+    });
+    expect(homeHead.meta).toContainEqual({ title: '声网文档中心' });
+    expect(homeHead.meta).toContainEqual({
+      name: 'description',
+      content:
+        '声网文档中心：对话式 AI、实时音视频、实时消息、SDK 下载与 API 参考。',
+    });
   });
 
   it('injects route metadata into the static SPA shell', () => {
@@ -86,7 +142,7 @@ describe('static SEO metadata', () => {
       'https://assets-docs.agora.io/og/agora-docs-og-voice-agent.png',
     );
     expect(getDocsOgImageUrl('/zh-CN/realtime-media/rtc/android')).toBe(
-      'https://assets-docs.agora.io/og/agora-docs-og-realtime-media.png',
+      'https://docs.agora.io/shengwang-docs-og.png',
     );
     expect(
       getDocsOgImageUrl('/en/api-reference/api-ref/server-sdk/python'),

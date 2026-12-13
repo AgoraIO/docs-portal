@@ -102,7 +102,7 @@ This page lists the details of the pricing plans for Chat.
 | :---------- | :---: | :-----: | :---: | :--------: |
 | ISO27001    |  ✓   |    ✓    |  ✓   |     ✓      |
 | GDPR        |  ✓   |    ✓    |  ✓   |     ✓      |
-| HIPPA       |  ✓   |    ✓    |  ✓   |     ✓      |
+| HIPAA       |  ✓   |    ✓    |  ✓   |     ✓      |
 | SOC 2       |  ✓   |    ✓    |  ✓   |     ✓      |
 
 ## RESTful APIs

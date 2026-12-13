@@ -32,6 +32,36 @@ describe('deriveInstallCommand', () => {
     });
   });
 
+  it('derives a Gradle command from an Agora Maven repository file URL', () => {
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.1/full-sdk-4.7.1.pom',
+        ),
+      ),
+    ).toEqual({
+      tool: 'Gradle',
+      command: "implementation 'io.agora.rtc:full-sdk:4.7.1'",
+    });
+  });
+
+  it('returns null for an Agora Maven URL that is not a versioned artifact file', () => {
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/maven/io/agora/rtc/full-sdk/maven-metadata.xml',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
+        ),
+      ),
+    ).toBeNull();
+  });
+
   it('derives a pinned Flutter command from a pub.dev versions URL', () => {
     expect(
       deriveInstallCommand(
@@ -102,6 +132,17 @@ describe('deriveInstallCommand', () => {
     ).toEqual({ tool: 'pip', command: 'pip install agora-python-server-sdk' });
   });
 
+  it('pins the pip command to the version in a versioned pypi URL', () => {
+    expect(
+      deriveInstallCommand(
+        v('https://pypi.org/project/agora-python-server-sdk/2.2.4/'),
+      ),
+    ).toEqual({
+      tool: 'pip',
+      command: 'pip install agora-python-server-sdk==2.2.4',
+    });
+  });
+
   it('derives a Go command from a versioned pkg.go.dev URL', () => {
     expect(
       deriveInstallCommand(
@@ -111,6 +152,35 @@ describe('deriveInstallCommand', () => {
       tool: 'Go',
       command: 'go get github.com/AgoraIO/agora-agents-go/v2@v2.3.1',
     });
+  });
+
+  it('derives a Gradle command from a custom gradle protocol URL', () => {
+    expect(
+      deriveInstallCommand(
+        v('gradle://io.github.agora-apaas/AgoraClassSDK/2.8.101'),
+      ),
+    ).toEqual({
+      tool: 'Gradle',
+      command: "implementation 'io.github.agora-apaas:AgoraClassSDK:2.8.101'",
+    });
+  });
+
+  it('derives a CocoaPods command from a custom cocoapods protocol URL', () => {
+    expect(
+      deriveInstallCommand(v('cocoapods://FcrUIScene?version=3.1.0')),
+    ).toEqual({
+      tool: 'CocoaPods',
+      command: "pod 'FcrUIScene', '3.1.0'",
+    });
+  });
+
+  it('derives an npm command from a custom npm protocol URL', () => {
+    expect(deriveInstallCommand(v('npm://fcr-ui-scene?version=3.1.0'))).toEqual(
+      {
+        tool: 'npm',
+        command: 'npm i fcr-ui-scene@3.1.0',
+      },
+    );
   });
 
   it('derives an unpinned Go command from a bare pkg.go.dev URL', () => {

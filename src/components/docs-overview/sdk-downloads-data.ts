@@ -1,8 +1,14 @@
 export type SdkDownloadVersion = {
   downloadLink?: string;
   id: string;
+  latestVariant?: true;
   label: string;
+  md5?: string;
+  nativeVersion?: string;
+  packageSize?: string;
+  packageName?: string;
   packageManager?: string;
+  releaseDate?: string;
 };
 
 export type SdkDownloadProduct = {
@@ -55,6 +61,27 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
           },
         ],
       },
+      {
+        id: 'server-gateway-sdk-python',
+        label: 'Server Gateway SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: '2.2.4-server-gateway-sdk-python',
+            label: 'Version 2.2.4 (Latest)',
+            downloadLink:
+              'https://github.com/AgoraIO-Extensions/Agora-Python-Server-SDK/tree/release/2.2.4',
+            packageManager:
+              'https://pypi.org/project/agora-python-server-sdk/2.2.4/',
+          },
+          {
+            id: '2.1.0-server-gateway-sdk-python',
+            label: 'Version 2.1.0',
+            downloadLink:
+              'https://github.com/AgoraIO-Extensions/Agora-Python-Server-SDK/tree/release/2.1.0',
+          },
+        ],
+      },
     ],
   },
   {
@@ -74,6 +101,31 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
           },
         ],
       },
+      {
+        id: 'server-gateway-sdk-go',
+        label: 'Server Gateway SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: '2.2.8-server-gateway-sdk-go',
+            label: 'Version 2.2.8 (Latest)',
+            downloadLink:
+              'https://github.com/AgoraIO-Extensions/Agora-Golang-Server-SDK/tree/release/2.2.8',
+          },
+          {
+            id: '2.2.4-server-gateway-sdk-go',
+            label: 'Version 2.2.4',
+            downloadLink:
+              'https://github.com/AgoraIO-Extensions/Agora-Golang-Server-SDK/tree/release/2.2.4',
+          },
+          {
+            id: '2.1.0-server-gateway-sdk-go',
+            label: 'Version 2.1.0',
+            downloadLink:
+              'https://github.com/AgoraIO-Extensions/Agora-Golang-Server-SDK/tree/release/2.1.0',
+          },
+        ],
+      },
     ],
   },
   {
@@ -86,12 +138,20 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'Voice only SDK for Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-voice-sdk-android',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_VOICE.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.1/voice-sdk-4.7.1.pom',
+          },
+          {
             id: '4.7.0-voice-sdk-android',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_VOICE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/voice-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.0/voice-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-voice-sdk-android',
@@ -285,20 +345,36 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-video-sdk-android',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.1/full-sdk-4.7.1.pom',
+          },
+          {
+            id: '4.7.1-video-sdk-android-lite',
+            label: 'Version 4.7.1 Lite (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_LITE.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.1/lite-sdk-4.7.1.pom',
+          },
+          {
             id: '4.7.0-video-sdk-android',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_FULL.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/full-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.0/full-sdk-4.7.0.pom',
           },
           {
             id: '4.7.0-video-sdk-android-lite',
-            label: 'Version 4.7.0 Lite (Latest)',
+            label: 'Version 4.7.0 Lite',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_LITE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/lite-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.0/lite-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-video-sdk-android',
@@ -580,8 +656,14 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-android',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Android_v2.3.1.zip',
+          },
+          {
             id: '2.3.0-rtm-sdk-android',
-            label: 'Version 2.3.0 (Latest)',
+            label: 'Version 2.3.0',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Android_v2.3.0.zip',
             packageManager:
@@ -851,8 +933,16 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Voice Calling, Interactive Live Streaming (voice only), and Broadcast Streaming (voice only)',
         versions: [
           {
+            id: '4.7.1-voice-sdk-ios',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_VOICE.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraAudio_iOS',
+          },
+          {
             id: '4.7.0-voice-sdk-ios',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_VOICE.zip',
             packageManager:
@@ -1026,8 +1116,24 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-video-sdk-ios',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_FULL.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraRtcEngine_iOS',
+          },
+          {
+            id: '4.7.1-video-sdk-ios-lite',
+            label: 'Version 4.7.1 Lite (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_LITE.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraLite_iOS',
+          },
+          {
             id: '4.7.0-video-sdk-ios',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_FULL.zip',
             packageManager:
@@ -1035,7 +1141,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
           },
           {
             id: '4.7.0-video-sdk-ios-lite',
-            label: 'Version 4.7.0 Lite (Latest)',
+            label: 'Version 4.7.0 Lite',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_LITE.zip',
             packageManager:
@@ -1265,8 +1371,16 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-ios',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_OC_SDK_v2.3.1.zip',
+            packageManager:
+              'https://github.com/AgoraIO/AgoraRTM_iOS/tree/2.3.1',
+          },
+          {
             id: '2.3.0-rtm-sdk-ios',
-            label: 'Version 2.3.0 (Latest)',
+            label: 'Version 2.3.0',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_OC_SDK_v2.3.0.zip',
             packageManager:
@@ -1492,8 +1606,24 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.24.10-video-sdk-web',
+            label: 'Version 4.24.10 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10',
+          },
+          {
+            id: '4.24.9-video-sdk-web',
+            label: 'Version 4.24.9',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_9_FULL.zip',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.9',
+          },
+          {
             id: '4.24.8-video-sdk-web',
-            label: 'Version 4.24.8 (Latest)',
+            label: 'Version 4.24.8',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_8_FULL.zip',
             packageManager:
@@ -2164,8 +2294,16 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-macos',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_OC_SDK_v2.3.1.zip',
+            packageManager:
+              'https://github.com/AgoraIO/AgoraRTM_macOS/tree/2.3.1',
+          },
+          {
             id: '2.3.0-rtm-sdk-macos',
-            label: 'Version 2.3.0 (Latest)',
+            label: 'Version 2.3.0',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_OC_SDK_v2.3.0.zip',
             packageManager:
@@ -2716,8 +2854,14 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-windows',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_C%2B%2B_SDK_for_Windows_v2.3.1.zip',
+          },
+          {
             id: '2.3.0-rtm-sdk-windows',
-            label: 'Version 2.3.0 (Latest)',
+            label: 'Version 2.3.0',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_C%2B%2B_SDK_for_Windows_v2.3.0.zip',
           },
@@ -3127,137 +3271,80 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         ],
       },
     ],
-    addOns: [
-      {
-        id: 'on-premise-recording-sdk-linux',
-        label: 'Agora On-Premise Recording SDK',
-        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
-        versions: [
-          {
-            id: 'c++-x86_64',
-            label: 'x86_64 Version 4.4.151 for C++ (Latest)',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.151-20250919_101833-891308.tgz',
-          },
-          {
-            id: 'c++-arm-x64',
-            label: 'arm64 Version 4.4.151 for C++ (Latest)',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-aarch64-linux-gnu-v4.4.151-20250919_102817-891319.tgz',
-          },
-          {
-            id: 'java-x86_64',
-            label: 'x86_64 Version 4.4.151 for Java (Latest)',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora-Linux-Recording-Java-SDK-v4.4.151.1-x86_64-891308-28c706d74a-20250919_142050.zip',
-          },
-          {
-            id: 'java-arm-x64',
-            label: 'arm64 Version 4.4.151 for Java (Latest)',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora-Linux-Recording-Java-SDK-v4.4.151-aarch64-891319-952e64402b-20250919_140753.zip',
-          },
-        ],
-      },
-      {
-        id: 'server-gateway-sdk-linux',
-        label: 'Server Gateway SDK',
-        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
-        versions: [
-          {
-            id: 'java-server-gateway-sdk-linux',
-            label: 'Version 4.4.32 for Java (Latest)',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora-Linux-Java-SDK-v4.4.32-x86_64-675656-ccd9be501d-20250526_180235.zip',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux-arm',
-            label: 'Version 4.4.32 aarch64 for C++ (Latest)',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-aarch64-linux-gnu-v4.4.32-20250425_150503-675674.tgz',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux',
-            label: 'Version 4.4.32 x86_64 for C++ (Latest)',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.32-20250425_144419-675648.tgz',
-          },
-          {
-            id: 'go-server-gateway-sdk-linux',
-            label: 'Version 2.2.8 for Go (Latest)',
-            downloadLink:
-              'https://github.com/AgoraIO-Extensions/Agora-Golang-Server-SDK/tree/release/2.2.8',
-          },
-          {
-            id: 'python-server-gateway-sdk-linux',
-            label: 'Version 2.2.4 for Python (Latest)',
-            downloadLink:
-              'https://github.com/AgoraIO-Extensions/Agora-Python-Server-SDK/tree/release/2.2.4',
-            packageManager: 'https://pypi.org/project/agora-python-server-sdk/',
-          },
-          {
-            id: 'java-server-gateway-sdk-linux',
-            label: 'Version 4.4.30 for Java',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora-Linux-Java-SDK-v4.4.30-x86_64-398537-0440223121-20241024_121033.jar',
-          },
-          {
-            id: 'go-server-gateway-sdk-linux',
-            label: 'Version 2.1.0 for Go',
-            downloadLink: '../en/server-gateway/reference/download?platform=go',
-          },
-          {
-            id: 'python-server-gateway-sdk-linux',
-            label: 'Version 2.1.0 for Python',
-            downloadLink:
-              '../en/server-gateway/reference/download?platform=python',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux',
-            label: 'Version 4.4.30 for C++',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.30-20241024_101940-398537.tgz',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux',
-            label: 'Version 4.2.32 for C++',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.2.32-20240814_113547-328017.tgz',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux',
-            label: 'Version 4.2.30 for C++',
-            downloadLink:
-              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.2.30-20240202_172130-292462.tgz',
-          },
-          {
-            id: 'cpp-server-gateway-sdk-linux',
-            label: 'Version 3.8.2 for C++',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora-RTC-x86_64-linux-gnu-v3.8.202.20-20220627_152601-214165.tgz',
-          },
-          {
-            id: 'java-server-gateway-sdk-linux',
-            label: 'Version 3.7.2 for Java',
-            packageManager:
-              'https://mvnrepository.com/artifact/io.agora.rtc/linux-sdk',
-          },
-        ],
-      },
-    ],
   },
   {
     id: 'linux-cpp',
     label: 'Linux C++',
     core: [
       {
+        id: 'server-gateway-sdk-linux-cpp',
+        label: 'Server Gateway SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: '4.4.33-server-gateway-sdk-linux-cpp-x86_64',
+            label: 'Version 4.4.33 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Linux_x64_rel.v4.4.33_28664_SERVER_20260921_1453_ubuntu14_04_5_1307703_external.zip',
+          },
+          {
+            id: '4.4.33-server-gateway-sdk-linux-cpp-aarch64',
+            label: 'Version 4.4.33 for aarch64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Linux_aarch64-linux-gnu_v4.4.33_20260921_172649_1307883.zip',
+          },
+          {
+            id: '4.4.32-server-gateway-sdk-linux-cpp-x86_64',
+            label: 'Version 4.4.32 for x86_64',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.32-20250425_144419-675648.tgz',
+          },
+          {
+            id: '4.4.32-server-gateway-sdk-linux-cpp-aarch64',
+            label: 'Version 4.4.32 for aarch64',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-aarch64-linux-gnu-v4.4.32-20250425_150503-675674.tgz',
+          },
+          {
+            id: '4.4.30-server-gateway-sdk-linux-cpp',
+            label: 'Version 4.4.30 for x86_64',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.30-20241024_101940-398537.tgz',
+          },
+          {
+            id: '4.2.32-server-gateway-sdk-linux-cpp',
+            label: 'Version 4.2.32 for x86_64',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.2.32-20240814_113547-328017.tgz',
+          },
+          {
+            id: '4.2.30-server-gateway-sdk-linux-cpp',
+            label: 'Version 4.2.30 for x86_64',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.2.30-20240202_172130-292462.tgz',
+          },
+          {
+            id: '3.8.2-server-gateway-sdk-linux-cpp',
+            label: 'Version 3.8.2 for x86_64',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora-RTC-x86_64-linux-gnu-v3.8.202.20-20220627_152601-214165.tgz',
+          },
+        ],
+      },
+      {
         id: 'rtm-sdk-linux-cpp',
         label: 'Signaling SDK',
         info: 'SDK for: Real-Time Messaging',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-linux-cpp',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_C%2B%2B_SDK_for_Linux_v2.3.1.zip',
+          },
+          {
             id: '2.3.0-rtm-sdk-linux-cpp',
-            label: 'Version 2.3.0 (Latest)',
+            label: 'Version 2.3.0',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_C%2B%2B_SDK_for_Linux_v2.3.0.zip',
           },
@@ -3318,11 +3405,61 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         ],
       },
     ],
+    addOns: [
+      {
+        id: 'on-premise-recording-sdk-linux-cpp',
+        label: 'Agora On-Premise Recording SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: 'c++-x86_64',
+            label: 'Version 4.4.151 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-x86_64-linux-gnu-v4.4.151-20250919_101833-891308.tgz',
+          },
+          {
+            id: 'c++-arm-x64',
+            label: 'Version 4.4.151 for arm64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtsasdk/release/Agora-RTC-aarch64-linux-gnu-v4.4.151-20250919_102817-891319.tgz',
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'linux-java',
     label: 'Linux Java',
     core: [
+      {
+        id: 'server-gateway-sdk-linux-java',
+        label: 'Server Gateway SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: '4.4.32-server-gateway-sdk-linux-java',
+            label: 'Version 4.4.32 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora-Linux-Java-SDK-v4.4.32-x86_64-675656-ccd9be501d-20250526_180235.zip',
+            packageManager:
+              'https://central.sonatype.com/artifact/io.agora.rtc/linux-java-sdk/4.4.32',
+          },
+          {
+            id: '4.4.30-server-gateway-sdk-linux-java',
+            label: 'Version 4.4.30 for x86_64',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora-Linux-Java-SDK-v4.4.30-x86_64-398537-0440223121-20241024_121033.jar',
+            packageManager:
+              'https://central.sonatype.com/artifact/io.agora.rtc/linux-java-sdk/4.4.30',
+          },
+          {
+            id: '3.7.2-server-gateway-sdk-linux-java',
+            label: 'Version 3.7.2 for x86_64',
+            packageManager:
+              'https://mvnrepository.com/artifact/io.agora.rtc/linux-sdk',
+          },
+        ],
+      },
       {
         id: 'rtm-sdk-linux-java',
         label: 'Signaling SDK',
@@ -3335,6 +3472,27 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
               'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_aarch64_v2.3.0.zip',
             packageManager:
               'https://central.sonatype.com/artifact/io.agora/rtm-java-aarch64/2.3.0',
+          },
+        ],
+      },
+    ],
+    addOns: [
+      {
+        id: 'on-premise-recording-sdk-linux-java',
+        label: 'Agora On-Premise Recording SDK',
+        info: 'Compatible with: Voice Calling, Video Calling, or Interactive Live Streaming',
+        versions: [
+          {
+            id: 'java-x86_64',
+            label: 'Version 4.4.151 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora-Linux-Recording-Java-SDK-v4.4.151.1-x86_64-891308-28c706d74a-20250919_142050.zip',
+          },
+          {
+            id: 'java-arm-x64',
+            label: 'Version 4.4.151 for arm64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora-Linux-Recording-Java-SDK-v4.4.151-aarch64-891319-952e64402b-20250919_140753.zip',
           },
         ],
       },

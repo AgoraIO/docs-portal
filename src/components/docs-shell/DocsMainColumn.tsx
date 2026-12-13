@@ -42,20 +42,23 @@ export function DocsMainColumn({
         data-reset-key={resetKey}
       >
         <div
-          className="flex flex-col px-4 py-8 sm:px-6 lg:px-10"
+          className="flex flex-col px-4 py-8 sm:px-6 lg:px-6"
           data-testid="docs-main-mobile-flow"
         >
           <div className="min-w-0">{children}</div>
           <DocsPageFooter
+            key={resetKey}
             contentFillsWidth={contentFillsWidth}
             includeFeedback
-            key={resetKey}
             layoutMode={layoutMode}
             locale={locale}
             next={next}
             previous={previous}
           />
-          <DocsSiteFooter className="relative left-1/2 w-screen -translate-x-1/2 lg:hidden" />
+          <DocsSiteFooter
+            className="relative left-1/2 w-screen -translate-x-1/2 lg:hidden"
+            locale={locale}
+          />
         </div>
       </div>
     </main>
@@ -85,7 +88,7 @@ function DocsPageFooter({
     <footer
       className={cn(
         'mt-10 flex flex-col gap-5 border-t border-[color:var(--line-soft)] pt-6',
-        footerFillsWidth ? 'max-w-none' : 'max-w-[var(--content-max)]',
+        footerFillsWidth ? 'max-w-none' : 'max-w-[var(--docs-content-max)]',
       )}
       data-testid="docs-page-footer"
     >
@@ -122,7 +125,7 @@ function FooterLink({
   return (
     <Link
       className={cn(
-        'flex min-w-0 flex-1 flex-col rounded-lg border border-[color:var(--line-soft)] bg-card px-4 py-3 text-sm transition-colors hover:border-[color:var(--line-strong)] hover:bg-[color:var(--surface-muted)]',
+        'docs-card-surface docs-card-interactive flex min-w-0 flex-1 flex-col px-4 py-3 text-sm',
         align === 'end' && 'items-end text-right',
       )}
       params={{}}

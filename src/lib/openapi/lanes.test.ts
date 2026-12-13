@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getOpenApiEndpointUrl,
+  getOpenApiLaneLocales,
   getOpenApiLanes,
   getOpenApiOperationIds,
   getOpenApiPrerenderPaths,
@@ -10,17 +11,21 @@ import {
 
 describe('openapi lanes', () => {
   it('describes each YAML lane as one IA mapping record', () => {
-    expect(getOpenApiLanes()).toEqual([
+    expect(
+      getOpenApiLanes().filter((lane) =>
+        getOpenApiLaneLocales(lane).includes('en'),
+      ),
+    ).toEqual([
       expect.objectContaining({
         id: 'convoai',
         publicSourceUrl: {
           en: '/openapi/conversational-ai/rest-api.en.yaml',
-          'zh-CN': '/openapi/conversational-ai/rest-api.en.yaml',
+          'zh-CN': '/openapi/conversational-ai/rest-api.zh-CN.yaml',
         },
         routePrefix: 'api-reference/api-ref/conversational-ai',
         sourcePath: {
           en: 'content/openapi/conversational-ai/rest-api.en.yaml',
-          'zh-CN': 'content/openapi/conversational-ai/rest-api.en.yaml',
+          'zh-CN': 'content/openapi/conversational-ai/rest-api.zh-CN.yaml',
         },
         tab: 'api-reference',
       }),
@@ -72,6 +77,11 @@ describe('openapi lanes', () => {
         routePrefix: 'api-reference/api-ref/speech-to-text',
         tab: 'api-reference',
       }),
+      expect.objectContaining({
+        id: 'convoai-platform',
+        routePrefix: 'api-reference/api-ref/conversational-ai/platform',
+        tab: 'api-reference',
+      }),
     ]);
   });
 
@@ -102,6 +112,33 @@ describe('openapi lanes', () => {
       routeLeaf: 'join',
       url: '/en/api-reference/api-ref/conversational-ai/join',
     });
+  });
+
+  it('resolves a nested Platform lane ahead of its parent lane', () => {
+    const platformSlug = [
+      'api-ref',
+      'conversational-ai',
+      'platform',
+      'start-session',
+    ];
+
+    expect(
+      resolveOpenApiEndpointRoute('en', 'api-reference', platformSlug),
+    ).toMatchObject({
+      lane: expect.objectContaining({ id: 'convoai-platform' }),
+      operationId: 'start-session',
+      url: '/en/api-reference/api-ref/conversational-ai/platform/start-session',
+    });
+    expect(
+      resolveOpenApiLaneRoute('en', 'api-reference', platformSlug)?.id,
+    ).toBe('convoai-platform');
+    expect(
+      resolveOpenApiLaneRoute('en', 'api-reference', [
+        'api-ref',
+        'conversational-ai',
+        'join',
+      ])?.id,
+    ).toBe('convoai');
   });
 
   it('derives operation order and static paths from lane operations', () => {
@@ -140,7 +177,18 @@ describe('openapi lanes', () => {
     expect(getOpenApiPrerenderPaths()).toContain(
       '/en/api-reference/api-ref/speech-to-text/join',
     );
-    expect(getOpenApiPrerenderPaths()).toHaveLength(91);
+    expect(getOpenApiPrerenderPaths()).not.toContain(
+      '/en/api-reference/versioning-demo/v1/widgets',
+    );
+    expect(getOpenApiPrerenderPaths()).not.toContain(
+      '/en/api-reference/versioning-demo/v2/list-widgets',
+    );
+    expect(
+      getOpenApiPrerenderPaths().filter((url) => url.startsWith('/en/')),
+    ).toHaveLength(86);
+    expect(
+      getOpenApiPrerenderPaths().filter((url) => url.startsWith('/zh-CN/')),
+    ).toHaveLength(140);
   });
 
   it('resolves RTC REST endpoint routes in the api-reference tab', () => {

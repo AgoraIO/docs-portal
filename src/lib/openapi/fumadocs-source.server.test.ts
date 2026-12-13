@@ -6,6 +6,15 @@ import {
 import { OPENAPI_LANES } from './lanes';
 
 describe('fumadocs openapi source', () => {
+  it('limits generated navigation files to the requested search locales', async () => {
+    const { files } = await createLocalizedOpenApiSource(['en']);
+    const paths = files.map((file) => file.path);
+    expect(paths).toContain(
+      'en/api-reference/api-ref/cloud-recording/acquire.mdx',
+    );
+    expect(paths.every((path) => path.startsWith('en/'))).toBe(true);
+  });
+
   it('generates localized operation pages with existing route leaves', async () => {
     const source = await createLocalizedOpenApiSource();
     const pagePaths = source.files
@@ -22,7 +31,7 @@ describe('fumadocs openapi source', () => {
     expect(pagePaths).toContain(
       'en/api-reference/api-ref/rtc/query-channel-list.mdx',
     );
-    expect(pagePaths).not.toContain(
+    expect(pagePaths).toContain(
       'zh-CN/api-reference/api-ref/rtc/query-channel-list.mdx',
     );
     expect(pagePaths).toContain(
@@ -37,13 +46,25 @@ describe('fumadocs openapi source', () => {
     expect(pagePaths).toContain(
       'en/api-reference/api-ref/rtmp-gateway/create-streaming-key.mdx',
     );
-    expect(pagePaths).not.toContain(
+    expect(pagePaths).toContain(
       'zh-CN/api-reference/api-ref/rtmp-gateway/create-streaming-key.mdx',
     );
     expect(pagePaths).toContain(
       'en/api-reference/api-ref/speech-to-text/join.mdx',
     );
-    expect(pagePaths).toHaveLength(91);
+    expect(pagePaths).not.toContain(
+      'en/api-reference/versioning-demo/v1/widgets.mdx',
+    );
+    expect(pagePaths).not.toContain(
+      'en/api-reference/versioning-demo/v2/list-widgets.mdx',
+    );
+    expect(pagePaths).toContain(
+      'en/api-reference/api-ref/conversational-ai/platform/create-agent.mdx',
+    );
+    expect(pagePaths.filter((path) => path.startsWith('en/'))).toHaveLength(86);
+    expect(pagePaths.filter((path) => path.startsWith('zh-CN/'))).toHaveLength(
+      126,
+    );
   });
 
   it('uses locale-specific document IDs in client page props', async () => {
@@ -67,7 +88,7 @@ describe('fumadocs openapi source', () => {
         path: '/v2/projects/{appid}/join',
       },
     ]);
-    expect(props.payload.bundled.info?.title).toBe(
+    expect(props.payload.bundled?.info?.title).toBe(
       'Conversational AI RESTful API',
     );
   });
@@ -107,9 +128,17 @@ describe('fumadocs openapi source', () => {
         BasicAuth:
           '/en/api-reference/api-ref/speech-to-text/authentication#recommended-pattern',
       },
+      'convoai-platform': {
+        basicAuth:
+          '/en/api-reference/api-ref/conversational-ai/platform/authentication#basic-http-authentication',
+        tokenAuth:
+          '/en/api-reference/api-ref/conversational-ai/platform/authentication#token-authentication',
+      },
     } as const;
 
-    for (const lane of OPENAPI_LANES) {
+    for (const lane of OPENAPI_LANES.filter(
+      (lane) => lane.id in expectedAuthLinks,
+    )) {
       const firstOperation = Object.values(lane.operations)[0];
       const page = source.files.find(
         (file) =>
@@ -145,15 +174,15 @@ describe('fumadocs openapi source', () => {
 
     const props = await acquirePage.data.getOpenAPIPageProps();
     const acquireOperation =
-      props.payload.bundled.paths?.['/v1/apps/{appid}/cloud_recording/acquire']
+      props.payload.bundled?.paths?.['/v1/apps/{appid}/cloud_recording/acquire']
         ?.post;
     const acquireRecord = acquireOperation as Record<string, unknown>;
     const updateLayoutOperation =
-      props.payload.bundled.paths?.[
+      props.payload.bundled?.paths?.[
         '/v1/apps/{appid}/cloud_recording/resourceid/{resourceid}/sid/{sid}/mode/{mode}/updateLayout'
       ]?.post;
     const updateLayoutRecord = updateLayoutOperation as Record<string, unknown>;
-    const schemas = props.payload.bundled.components?.schemas as
+    const schemas = props.payload.bundled?.components?.schemas as
       | Record<string, Record<string, unknown>>
       | undefined;
 
@@ -207,9 +236,7 @@ describe('fumadocs openapi source', () => {
       ]),
     );
     expect(updateLayoutRecord['x-docs-callouts']).toBeUndefined();
-    expect(
-      schemas?.['updateLayout-clientRequest']?.properties,
-    ).toMatchObject({
+    expect(schemas?.['updateLayout-clientRequest']?.properties).toMatchObject({
       maxResolutionUid: expect.objectContaining({
         description: expect.stringContaining('from 1 to (2³²−1)'),
       }),
@@ -271,8 +298,19 @@ describe('fumadocs openapi source', () => {
         file.path.startsWith('en/api-reference/api-ref/'),
     );
     const overloaded: string[] = [];
+    // Match "call this endpoint"-style instructions, not "call" as a noun such
+    // as "phone call", which Platform telephony summaries legitimately use.
     const proceduralPattern =
-      /\b(if|only|required|must|cannot|valid|invalid|success|failed|error|returns?|before|after|wait|call|use this endpoint|use this method)\b/i;
+      /\b(if|only|required|must|cannot|valid|invalid|success|failed|error|returns?|before|after|wait|call (this|the|that) (endpoint|api|method|operation)|use this endpoint|use this method)\b/i;
+
+    expect(
+      proceduralPattern.test('Call this endpoint to stop the agent.'),
+    ).toBe(true);
+    expect(
+      proceduralPattern.test(
+        'Starts a session in an RTC channel or a phone call.',
+      ),
+    ).toBe(false);
 
     for (const page of englishPages) {
       if (page.type !== 'page') {
@@ -281,7 +319,7 @@ describe('fumadocs openapi source', () => {
 
       const props = await page.data.getOpenAPIPageProps();
       for (const operation of props.operations ?? []) {
-        const pathItem = props.payload.bundled.paths?.[operation.path];
+        const pathItem = props.payload.bundled?.paths?.[operation.path];
         const method = operation.method.toLowerCase();
         const operationObject = pathItem?.[method as keyof typeof pathItem] as
           | { description?: unknown; operationId?: unknown }
@@ -326,7 +364,8 @@ describe('fumadocs openapi source', () => {
         'zh-CN/api-reference/api-ref/speech-to-text/leave.mdx',
         {
           description: '停止实时转录翻译任务并离开频道。',
-          prose: '开始实时转录翻译后，你可以调用 `leave` 方法离开频道，停止转写。',
+          prose:
+            '开始实时转录翻译后，你可以调用 `leave` 方法离开频道，停止转写。',
         },
       ],
       [
@@ -334,7 +373,7 @@ describe('fumadocs openapi source', () => {
         {
           description: '更新实时转录翻译任务配置。',
           prose:
-            '通过 [`join`](./join) 方法开始转写任务后，你可以发起 `update` 请求更新转写任务配置。',
+            '通过 [`join`](join) 方法开始转写任务后，你可以发起 `update` 请求更新转写任务配置。',
         },
       ],
       [
@@ -363,10 +402,10 @@ describe('fumadocs openapi source', () => {
         throw new Error(`Missing operation payload for ${pagePath}`);
       }
 
-      const pathItem = props.payload.bundled.paths?.[operation.path];
+      const pathItem = props.payload.bundled?.paths?.[operation.path];
       const method = operation.method.toLowerCase();
       const operationObject = pathItem?.[method as keyof typeof pathItem] as
-        | { description?: unknown; ['x-docs-sections']?: unknown }
+        | { description?: unknown; 'x-docs-sections'?: unknown }
         | undefined;
 
       expect(
@@ -411,10 +450,10 @@ describe('fumadocs openapi source', () => {
 
       const props = await page.data.getOpenAPIPageProps();
       for (const operation of props.operations ?? []) {
-        const pathItem = props.payload.bundled.paths?.[operation.path];
+        const pathItem = props.payload.bundled?.paths?.[operation.path];
         const method = operation.method.toLowerCase();
         const operationObject = pathItem?.[method as keyof typeof pathItem] as
-          | { ['x-docs-sections']?: unknown; operationId?: unknown }
+          | { 'x-docs-sections'?: unknown; operationId?: unknown }
           | undefined;
         const sections = Array.isArray(operationObject?.['x-docs-sections'])
           ? operationObject['x-docs-sections']

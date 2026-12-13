@@ -1,13 +1,80 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { OpenAPIPageProps } from 'fumadocs-openapi/ui';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FumadocsOpenApiContent } from './FumadocsOpenApiContent';
+
+const captureDocsCodeCopiedMock = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics/posthog')>()),
+  captureDocsCodeCopied: captureDocsCodeCopiedMock,
+  createDocsCodeCopyCapture: (properties: { locale: string }) => () => {
+    if (properties.locale === 'en') captureDocsCodeCopiedMock(properties);
+  },
+}));
+
+beforeEach(() => {
+  captureDocsCodeCopiedMock.mockReset();
+  window.history.replaceState({}, '', '/en/api-reference/api-ref/rtc');
+});
+
+it('captures an explicit OpenAPI sample only after clipboard success, never on rejection', async () => {
+  const props = makeMinimalOpenApiPageProps('get');
+  if (!('payload' in props)) throw new Error('Missing fixture payload');
+  const operation = props.payload.bundled?.paths?.['/method-get']?.get;
+  if (!operation) throw new Error('Missing fixture operation');
+  const source = 'curl --request GET https://example.com/test';
+  Object.assign(operation, {
+    'x-codeSamples': [{ lang: 'bash', label: 'Shell', source }],
+  });
+  let resolveCopy!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    resolveCopy = resolve;
+  });
+  const writeText = vi
+    .fn()
+    .mockReturnValueOnce(pending)
+    .mockRejectedValue(new Error('Clipboard denied'));
+  const clipboard = vi
+    .spyOn(navigator, 'clipboard', 'get')
+    .mockReturnValue({ writeText } as unknown as Clipboard);
+  try {
+    render(<FumadocsOpenApiContent pageProps={props} />);
+    const code = await screen.findByText(
+      (_text, element) =>
+        element?.tagName === 'CODE' && element.textContent === source,
+    );
+    const button = within(code.closest('figure') as HTMLElement).getByRole(
+      'button',
+      { name: 'Copy Text' },
+    );
+    fireEvent.click(button);
+    expect(captureDocsCodeCopiedMock).not.toHaveBeenCalled();
+    await act(async () => resolveCopy());
+    expect(writeText).toHaveBeenCalledWith(source);
+    expect(captureDocsCodeCopiedMock).toHaveBeenCalledOnce();
+    expect(captureDocsCodeCopiedMock).toHaveBeenCalledWith({
+      language: 'bash',
+      locale: 'en',
+      source: 'code-block',
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(captureDocsCodeCopiedMock).toHaveBeenCalledOnce();
+    expect(JSON.stringify(captureDocsCodeCopiedMock.mock.calls)).not.toContain(
+      source,
+    );
+  } finally {
+    clipboard.mockRestore();
+  }
+});
 
 type Document = Extract<
   OpenAPIPageProps,
@@ -145,7 +212,8 @@ describe('FumadocsOpenApiContent', () => {
       ['parameters-header', 'traceId'],
       ['parameters-cookie', 'sessionId'],
     ]) {
-      const section = document.getElementById(id)?.nextElementSibling;
+      const section =
+        document.getElementById(id)?.parentElement?.nextElementSibling;
       expect(section).toBeTruthy();
       expect(section).toHaveTextContent(name);
       expect(section).not.toHaveTextContent('Filter Properties');
@@ -184,7 +252,7 @@ describe('FumadocsOpenApiContent', () => {
     expect(screen.getByText('queryLimit')).not.toHaveClass('line-through');
   });
 
-  it('renders normalized method badges with semantic variants outside endpoint scrolling', () => {
+  it('renders normalized method badges with semantic variants outside endpoint scrolling', async () => {
     const cases = [
       {
         input: 'get',
@@ -244,11 +312,15 @@ describe('FumadocsOpenApiContent', () => {
     ] as const;
 
     for (const { colorClasses, input, label } of cases) {
-      const { unmount } = render(
-        <FumadocsOpenApiContent
-          pageProps={makeMinimalOpenApiPageProps(input)}
-        />,
-      );
+      let view!: ReturnType<typeof render>;
+      await act(async () => {
+        view = render(
+          <FumadocsOpenApiContent
+            pageProps={makeMinimalOpenApiPageProps(input)}
+          />,
+        );
+      });
+      const { unmount } = view;
       const badge = document.querySelector<HTMLElement>(
         `[data-openapi-method="${label}"]`,
       );
@@ -270,7 +342,7 @@ describe('FumadocsOpenApiContent', () => {
       expect(endpointBar?.firstElementChild).toBe(badge);
       expect(endpointScroller).not.toContainElement(badge);
 
-      unmount();
+      await act(async () => unmount());
     }
   });
 
@@ -586,7 +658,7 @@ describe('FumadocsOpenApiContent', () => {
     );
   });
 
-  it('keeps generated language tabs when an operation does not define x-codeSamples', async () => {
+  it('keeps generated language selection when an operation does not define x-codeSamples', async () => {
     render(
       <FumadocsOpenApiContent
         pageProps={{
@@ -637,20 +709,22 @@ describe('FumadocsOpenApiContent', () => {
       />,
     );
 
-    expect(
-      await screen.findByRole('tab', { name: 'cURL' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'JavaScript' })).toBeInTheDocument();
-    const generatedPreview = screen.getByTestId('openapi-code-preview');
+    const generatedPreview = await screen.findByTestId('openapi-code-preview');
+    const languageSelector = within(generatedPreview).getByRole('combobox');
+    expect(languageSelector).toHaveTextContent('cURL');
+    const user = userEvent.setup();
+    await user.click(languageSelector);
+    await user.click(await screen.findByRole('option', { name: 'JavaScript' }));
+    await waitFor(() =>
+      expect(languageSelector).toHaveTextContent('JavaScript'),
+    );
     expect(
       within(generatedPreview)
-        .getByRole('tabpanel')
-        .querySelector('.fd-scroll-container'),
+        .getByRole('region')
+        .closest('.fd-scroll-container'),
     ).toHaveAttribute('data-openapi-code-viewport', '');
     expect(
-      screen
-        .getByRole('tab', { name: 'cURL' })
-        .closest('.openapi-request-examples'),
+      languageSelector.closest('.openapi-request-examples'),
     ).not.toHaveAttribute('data-markdown-ignore');
     expect(
       screen.getByText('Response example').closest('.openapi-response-example'),
@@ -1415,7 +1489,7 @@ describe('FumadocsOpenApiContent', () => {
       />,
     );
 
-    expect(await screen.findAllByText('注意')).toHaveLength(4);
+    expect(await screen.findAllByText('说明')).toHaveLength(4);
     const channelCode = screen.getAllByText('channel').at(0);
     expect(channelCode?.tagName).toBe('CODE');
     const channelNote = screen.getByText((_content, node) =>
@@ -1923,10 +1997,10 @@ describe('FumadocsOpenApiContent', () => {
 
     const pathSection = screen.getByRole('heading', {
       name: 'Path Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     const headerSection = screen.getByRole('heading', {
       name: 'Header Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
 
     expect(within(pathSection).getByText('appid')).toBeInTheDocument();
     expect(within(pathSection).getByText('resourceid')).toBeInTheDocument();
@@ -2502,10 +2576,11 @@ describe('FumadocsOpenApiContent', () => {
     const pathParameters = await screen.findByRole('heading', {
       name: 'Path Parameters',
     });
-    const pathSection = pathParameters.nextElementSibling as HTMLElement;
+    const pathSection = pathParameters.parentElement
+      ?.nextElementSibling as HTMLElement;
     const headerSection = screen.getByRole('heading', {
       name: 'Header Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     const responseHeaderSection = screen
       .getByRole('heading', { name: 'Response Headers' })
       .closest('section') as HTMLElement;
@@ -2529,7 +2604,7 @@ describe('FumadocsOpenApiContent', () => {
 
     const querySection = screen.getByRole('heading', {
       name: 'Query Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     expect(within(querySection).getByText('page_size')).toBeInTheDocument();
     expect(within(querySection).getAllByText('Range:')).toHaveLength(2);
     expect(
@@ -2991,7 +3066,11 @@ describe('FumadocsOpenApiContent', () => {
     expect(examplesScope.getByRole('tabpanel')).not.toHaveTextContent(
       'curl --request POST https://example.com/join',
     );
-    expect(screen.getByRole('tab', { name: '200' })).toBeInTheDocument();
+    expect(
+      within(
+        document.querySelector('.openapi-response-example') as HTMLElement,
+      ).getByText('200'),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText('x-docs-code-sample-groups'),
     ).not.toBeInTheDocument();
@@ -3124,7 +3203,11 @@ describe('FumadocsOpenApiContent', () => {
         'Sends a custom text instruction to a specified Conversational AI agent instance.',
       ),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '200' })).toBeInTheDocument();
+    expect(
+      within(
+        document.querySelector('.openapi-response-example') as HTMLElement,
+      ).getByText('200'),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText('x-docs-code-sample-groups'),
     ).not.toBeInTheDocument();
@@ -3249,7 +3332,14 @@ describe('FumadocsOpenApiContent', () => {
                         },
                         description:
                           'The request succeeded and returned the created streaming key.',
+                        headers: {
+                          'x-request-id': {
+                            description: 'Request correlation ID.',
+                            schema: { type: 'string' },
+                          },
+                        },
                       },
+                      '204': { description: 'No response content.' },
                       '401': {
                         content: {
                           'application/json': {
@@ -3280,22 +3370,31 @@ describe('FumadocsOpenApiContent', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: '响应 Body' }),
+      await screen.findByRole('heading', { name: '响应' }),
     ).toBeInTheDocument();
-    expect(document.querySelector('[data-openapi-responses]')).toBeNull();
+    expect(
+      document.querySelector('[data-openapi-responses]'),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Response schema' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: '响应 Schema' }),
     ).not.toBeInTheDocument();
-    for (const button of screen.getAllByRole('button', {
-      name: /^(200|401)$/,
-    })) {
-      fireEvent.click(button);
-    }
-    const responseScope = within(document.body);
+    expect(
+      screen.getByRole('heading', { name: '响应 Header' }),
+    ).toBeInTheDocument();
+    expect(
+      document.getElementById('response-headers-200-x-request-id'),
+    ).toBeInTheDocument();
+    const responseScope = within(
+      document.querySelector('[data-openapi-responses]') as HTMLElement,
+    );
 
+    expect(responseScope.getByRole('tab', { name: '200' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(
       responseScope.getByText(
         'The request succeeded and returned the created streaming key.',
@@ -3332,12 +3431,21 @@ describe('FumadocsOpenApiContent', () => {
         'Unix timestamp, in seconds, when the streaming key was created.',
       ),
     ).toBeInTheDocument();
+    fireEvent.mouseDown(responseScope.getByRole('tab', { name: '401' }));
+    expect(
+      responseScope.queryByText(
+        'The request succeeded and returned the created streaming key.',
+      ),
+    ).not.toBeInTheDocument();
     expect(document.body).toHaveTextContent(
       'A 401 (Unauthorized) response status code means the request is not authorized.',
     );
     expect(
       responseScope.getByText('Description of why the request failed.'),
     ).toBeInTheDocument();
+    fireEvent.mouseDown(responseScope.getByRole('tab', { name: '204' }));
+    expect(screen.getByText('No response content.')).toBeInTheDocument();
+    expect(screen.queryByText('响应 Body 为空')).not.toBeInTheDocument();
   });
 
   it('keeps English response schemas inside the response body accordion', async () => {
@@ -3549,7 +3657,7 @@ describe('FumadocsOpenApiContent', () => {
 
     const pathSection = (
       await screen.findByRole('heading', { name: 'Path Parameters' })
-    ).nextElementSibling as HTMLElement;
+    ).parentElement?.nextElementSibling as HTMLElement;
 
     expect(
       within(pathSection).getByText('The App ID used by this request.'),
@@ -3638,16 +3746,16 @@ describe('FumadocsOpenApiContent', () => {
 
     const pathSection = (
       await screen.findByRole('heading', { name: 'Path Parameters' })
-    ).nextElementSibling as HTMLElement;
+    ).parentElement?.nextElementSibling as HTMLElement;
     const querySection = screen.getByRole('heading', {
       name: 'Query Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     const headerSection = screen.getByRole('heading', {
       name: 'Header Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     const cookieSection = screen.getByRole('heading', {
       name: 'Cookie Parameters',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
 
     const pathRow = within(pathSection)
       .getByText('itemId')
@@ -3734,10 +3842,10 @@ describe('FumadocsOpenApiContent', () => {
 
     const pathSection = (
       await screen.findByRole('heading', { name: '路径参数' })
-    ).nextElementSibling as HTMLElement;
+    ).parentElement?.nextElementSibling as HTMLElement;
     const querySection = screen.getByRole('heading', {
       name: '查询参数',
-    }).nextElementSibling as HTMLElement;
+    }).parentElement?.nextElementSibling as HTMLElement;
     expect(within(pathSection).getByText('必填')).toBeVisible();
     expect(within(querySection).queryByText('可选')).not.toBeInTheDocument();
     expect(

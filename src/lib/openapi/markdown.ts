@@ -1,8 +1,9 @@
 import type { AppLocale } from '@/lib/i18n/i18n-config';
 import {
-  isMachineReadableLocale,
+  isPublicMarkdownLocale,
   MACHINE_READABLE_LOCALE,
 } from '@/lib/machine-readable-docs';
+import { withDocVersionMetadata } from '../doc-versions';
 import {
   getOpenApiEndpointUrl,
   getOpenApiLaneLocales,
@@ -159,7 +160,7 @@ export function serializeOpenApiOperationMarkdown({
   }
   appendOperationDocsFragments(lines, operation, 'after-response-example');
 
-  return `${lines.join('\n').trim()}\n`;
+  return withDocVersionMetadata(`${lines.join('\n').trim()}\n`, url);
 }
 
 export async function getOpenApiMarkdownPages() {
@@ -211,7 +212,7 @@ export async function getOpenApiMarkdownByContentPath(path: string) {
   const fileName = rest.at(-1);
 
   if (
-    !isMachineReadableLocale(locale) ||
+    !isPublicMarkdownLocale(locale) ||
     tab !== 'api-reference' ||
     fileName?.endsWith('.md') !== true
   ) {

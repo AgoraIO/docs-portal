@@ -1,7 +1,55 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createOramaDocsClient } from './orama-client';
 
 describe('createOramaDocsClient', () => {
+  it('keeps both documentation releases searchable with distinct URLs', async () => {
+    const client = createOramaDocsClient({
+      pages: [
+        {
+          title: 'Widget baseline',
+          content: 'widgetbaseline',
+          url: '/en/api-reference/versioning-demo/v1/widgets',
+        },
+        {
+          title: 'Widget preview',
+          content: 'widgetpreview',
+          url: '/en/api-reference/versioning-demo/v2/list-widgets',
+        },
+      ],
+    });
+    expect(await client.search('widget')).toHaveLength(2);
+    expect((await client.search('widgetbaseline'))[0]?.url).toBe(
+      '/en/api-reference/versioning-demo/v1/widgets',
+    );
+    expect((await client.search('widgetpreview'))[0]?.url).toBe(
+      '/en/api-reference/versioning-demo/v2/list-widgets',
+    );
+  });
+  it('builds a page snapshot once across concurrent platform searches', async () => {
+    const readContent = vi.fn(() => 'shared-token');
+    const pages = [
+      {
+        title: 'Calls',
+        url: '/en/calls',
+        platform: ['web'],
+        get content() {
+          return readContent();
+        },
+      },
+    ];
+    const searchWeb = createOramaDocsClient({ pages, platform: 'web' });
+    const searchAndroid = createOramaDocsClient({ pages, platform: 'android' });
+    const [web, android] = await Promise.all([
+      searchWeb.search('shared-token'),
+      searchAndroid.search('shared-token'),
+    ]);
+    expect(web.map((hit) => hit.url)).toEqual(['/en/calls']);
+    expect(android).toEqual([]);
+    expect(readContent).toHaveBeenCalledTimes(1);
+    await createOramaDocsClient({ pages: [...pages] }).search('shared-token');
+    expect(readContent).toHaveBeenCalledTimes(2);
+  });
+
   it('finds Chinese documentation by body text', async () => {
     const client = createOramaDocsClient({
       pages: [

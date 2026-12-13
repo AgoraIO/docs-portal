@@ -1,6 +1,7 @@
 import {
   getPlatformLabel,
   isKnownPlatform,
+  normalizePlatformKey,
   type PlatformKey,
 } from './registry';
 
@@ -208,34 +209,39 @@ function dedentMarkdownBlock(markdown: string) {
 }
 
 function stripGeneratedHeadingAnchors(markdown: string) {
-  return markdown.replace(/ \[#[^\]\n]+\](?=\n|$)/g, '');
+  let fence: { char: string; length: number } | undefined;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+      if (marker) {
+        if (!fence) fence = { char: marker[0], length: marker.length };
+        else if (marker[0] === fence.char && marker.length >= fence.length)
+          fence = undefined;
+        return line;
+      }
+      return !fence && /^ {0,3}#{1,6}\s/.test(line)
+        ? line.replace(/ \[#[^\]\n]+\]$/, '')
+        : line;
+    })
+    .join('\n');
 }
 
 export function extractStructuredPlatformTabs(
   processedText: string,
 ): ProcessedPlatformTabs | undefined {
-  const platforms: PlatformKey[] = [];
+  const platforms = extractStructuredPlatformKeys(processedText);
   let canonicalPlatform: PlatformKey | undefined;
 
   for (const match of processedText.matchAll(PLATFORM_MARKER_PATTERN)) {
-    const { canonical, mode, platform } = match.groups ?? {};
+    const { canonical, mode } = match.groups ?? {};
 
-    if (
-      mode !== 'structured' ||
-      !canonical ||
-      !platform ||
-      !isKnownPlatform(canonical) ||
-      !isKnownPlatform(platform)
-    ) {
+    if (mode !== 'structured' || !canonical || !isKnownPlatform(canonical)) {
       continue;
     }
 
     if (!canonicalPlatform) {
-      canonicalPlatform = canonical;
-    }
-
-    if (!platforms.includes(platform)) {
-      platforms.push(platform);
+      canonicalPlatform = normalizePlatformKey(canonical) as PlatformKey;
     }
   }
 
@@ -251,6 +257,28 @@ export function extractStructuredPlatformTabs(
     defaultPlatform: getDefaultStructuredPlatform(platforms),
     platforms,
   };
+}
+
+export function extractStructuredPlatformKeys(
+  processedText: string,
+): PlatformKey[] {
+  const platforms: PlatformKey[] = [];
+
+  for (const match of processedText.matchAll(PLATFORM_MARKER_PATTERN)) {
+    const { mode, platform } = match.groups ?? {};
+
+    if (mode !== 'structured' || !platform || !isKnownPlatform(platform)) {
+      continue;
+    }
+
+    const normalizedPlatform = normalizePlatformKey(platform) as PlatformKey;
+
+    if (!platforms.includes(normalizedPlatform)) {
+      platforms.push(normalizedPlatform);
+    }
+  }
+
+  return platforms;
 }
 
 function getDefaultStructuredPlatform(platforms: PlatformKey[]) {

@@ -1,0 +1,34 @@
+---
+title: 常用视频属性
+_migration:
+  type: manual-mdx
+  status: migrated
+  sourceUrl: https://doc.shengwang.cn/doc/rtmp-gateway/restful/api/video-profile
+  sourcePath: docs/rtmp-gateway/api/video-profile.mdx
+  generator: legacy-mdx
+  warnings: []
+---
+
+通过[流配置模板](/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template)中的 `settings.transcoding.video` 设置视频参数时，可参考下表。表值适用于直播场景下的 H.264 视频转码。
+
+| 分辨率（宽 × 高） | 帧率 (fps) | 直播场景下码率（Kbps） |
+| ----------------- | ----------- | ---------------------------- |
+| 640 × 360         | 15          | 680                          |
+| 640 × 360         | 30          | 1030                         |
+| 848 × 480         | 15          | 920                         |
+| 848 × 480         | 30          | 1400                         |
+| 960 × 540         | 15          | 1100                         |
+| 960 × 540         | 30          | 1670                         |
+| 1280 × 720        | 15          | 1600                         |
+| 1280 × 720        | 30          | 2400                         |
+| 1920 × 1080       | 15          | 2500                         |
+| 1920 × 1080       | 30          | 3780                         |
+| 1920 × 1080       | 60          | 5730                         |
+
+## 码率参数的取值方式
+
+- 将 `video.bitrate` 设为受支持的正数：使用显式目标码率，服务器不会为了匹配本表而自动调整该值。
+- 省略 `video.bitrate`：跟随源流码率。对于 H.264，跟随源流时以表中对应值为上限。
+- 将 `video.bitrate` 设为 `0`：根据输出分辨率和帧率计算编码目标码率。
+
+编码目标码率不等于实际发送码率。画面复杂度较低时，实际输出码率可能低于目标值。

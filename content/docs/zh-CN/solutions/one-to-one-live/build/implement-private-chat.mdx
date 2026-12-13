@@ -1,0 +1,268 @@
+---
+title: 实现私聊消息收发
+description: 在 1v1 私密房中复用 IM 连接，实现私聊文本收发、会话已读回执和未读数更新。
+---
+
+私聊是 1v1 私密房的可选能力，可供用户在通话前后进行文字交流。本文介绍如何在已有工程中复用 IM 连接，实现文本消息收发、会话已读回执和未读数更新。
+
+## 1. 确认接入条件
+
+<PlatformStructured platform="android">
+
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有 IM 客户端，SDK 安装和初始化步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/android)。
+
+本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息监听，登录成功后再发送消息。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+在已有的 CallKit 或自定义 IM 信令工程中，确认已完成 IM SDK 初始化和用户登录逻辑。本文复用现有 IM 客户端，SDK 安装和初始化步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/ios)。
+
+本文使用 IM SDK `4.26.0`，通过 `EMClient` 收发消息。在 IM 登录前注册消息代理，登录成功后再发送消息。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+本文在使用 `easemob-chat-uikit@3.0.3` 的 React 工程中增加 `Chat` 组件，复用现有 `Provider` 创建的 IM 连接。从 `rootStore` 获取 IM 客户端。SDK 安装和登录步骤请参考[通话接入示例](/zh-CN/solutions/one-to-one-live/get-started/quick-start/web)。
+
+</PlatformStructured>
+
+在两个客户端分别使用 `alice` 和 `bob` 的 IM User Token 登录同一 IM 项目。A 端的聊天对象是 `bob`，B 端是 `alice`。聊天对象和呼叫邀请的目标都使用 IM 用户 ID；RTC UID 只在音视频频道内使用。
+
+## 2. 接入消息收发
+
+<PlatformStructured platform="android">
+
+新建 `PrivateChat.kt`，将 `package` 改为工程包名。接收回调只处理当前单聊对象的文本消息，日志标签为 `PrivateChat`：
+
+```kotlin
+package com.example.onetoone
+
+import android.util.Log
+import com.hyphenate.EMCallBack
+import com.hyphenate.EMConversationListener
+import com.hyphenate.EMMessageListener
+import com.hyphenate.chat.EMClient
+import com.hyphenate.chat.EMConversation
+import com.hyphenate.chat.EMMessage
+import com.hyphenate.chat.EMTextMessageBody
+
+class PrivateChat(private val peerUserId: String) {
+    private val manager = EMClient.getInstance().chatManager()
+    private val listener = object : EMMessageListener {
+        override fun onMessageReceived(messages: MutableList<EMMessage>) {
+            messages.filter {
+                it.chatType == EMMessage.ChatType.Chat && it.from == peerUserId
+            }.forEach { message ->
+                val body = message.body as? EMTextMessageBody ?: return@forEach
+                Log.d("PrivateChat", "收到 ${message.from}：${body.message}")
+            }
+        }
+    }
+
+    private val conversationListener = object : EMConversationListener {
+        override fun onConversationUpdate() {}
+        override fun onConversationRead(from: String, to: String) {
+            Log.d("PrivateChat", "$from 已读会话 $to")
+        }
+    }
+
+    fun start() {
+        manager.addMessageListener(listener)
+        manager.addConversationListener(conversationListener)
+    }
+    fun stop() {
+        manager.removeMessageListener(listener)
+        manager.removeConversationListener(conversationListener)
+    }
+
+    fun sendText(text: String) {
+        val message = EMMessage.createTextSendMessage(text, peerUserId)
+        message.setMessageStatusCallback(object : EMCallBack {
+            override fun onSuccess() { Log.d("PrivateChat", "发送成功") }
+            override fun onError(code: Int, error: String?) {
+                Log.e("PrivateChat", "发送失败：$code $error")
+            }
+            override fun onProgress(progress: Int, status: String?) {}
+        })
+        manager.sendMessage(message)
+    }
+
+    fun markRead() {
+        Thread {
+            val conversation = manager.getConversation(
+                peerUserId, EMConversation.EMConversationType.Chat, true
+            )
+            if (conversation.unreadMsgCount > 0) {
+                try {
+                    manager.ackConversationRead(peerUserId)
+                } catch (error: Exception) {
+                    Log.e("PrivateChat", "会话已读回执发送失败", error)
+                }
+                conversation.markAllMessagesAsRead()
+                Log.d("PrivateChat", "本地未读数：${conversation.unreadMsgCount}")
+            }
+        }.start()
+    }
+}
+```
+
+在 `MainActivity` 中声明成员属性 `private lateinit var privateChat: PrivateChat`。IM SDK 初始化后，在 `onCreate` 中赋值 `privateChat = PrivateChat("bob")`，并在登录前调用 `privateChat.start()`。登录成功后，将发送按钮绑定到 `privateChat.sendText("你好，可以视频聊聊吗？")`。B 端将目标改为 `alice`。
+
+界面销毁时调用 `privateChat.stop()`，移除当前页面的消息监听，保留应用共用的 IM 连接。示例输出到 Logcat；在回调中更新界面时切回主线程。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+新建 `PrivateChat.swift`。消息代理通过主队列回调，只展示当前单聊对象的文本消息：
+
+```swift
+import Foundation
+import HyphenateChat
+
+final class PrivateChat: NSObject, EMChatManagerDelegate {
+    private let peerUserId: String
+
+    init(peerUserId: String) {
+        self.peerUserId = peerUserId
+        super.init()
+    }
+
+    func start() {
+        EMClient.shared().chatManager?.add(self, delegateQueue: .main)
+    }
+
+    func stop() {
+        EMClient.shared().chatManager?.remove(self)
+    }
+
+    func sendText(_ text: String) {
+        let message = EMChatMessage(
+            conversationID: peerUserId,
+            body: EMTextMessageBody(text: text),
+            ext: nil
+        )
+        message.chatType = .chat
+        EMClient.shared().chatManager?.send(
+            message, progress: nil
+        ) { _, error in
+            if let error {
+                print("发送失败：\(error)")
+            } else {
+                print("发送成功")
+            }
+        }
+    }
+
+    func messagesDidReceive(_ messages: [EMChatMessage]) {
+        for message in messages where message.chatType == .chat && message.from == peerUserId {
+            if let body = message.body as? EMTextMessageBody {
+                print("收到 \(message.from)：\(body.text)")
+            }
+        }
+    }
+
+    func markRead() {
+        let conversation = EMClient.shared().chatManager?.getConversation(
+            peerUserId, type: .chat, createIfNotExist: true
+        )
+        guard let conversation, conversation.unreadMessagesCount > 0 else { return }
+        EMClient.shared().chatManager?.ackConversationRead(peerUserId, completion: nil)
+        conversation.markAllMessages(asRead: nil)
+        print("本地未读数：\(conversation.unreadMessagesCount)")
+    }
+
+    func onConversationRead(_ from: String, to: String) {
+        print("\(from) 已读会话 \(to)")
+    }
+}
+```
+
+在控制器中声明成员属性 `private let privateChat = PrivateChat(peerUserId: "bob")`，IM SDK 初始化之后、登录之前调用 `start()`。登录成功后，在发送按钮中调用 `sendText("你好，可以视频聊聊吗？")`。B 端将目标改为 `alice`，接收消息后在 Xcode 控制台确认输出。
+
+控制器释放或移除消息功能时调用 `stop()`，避免重复注册代理。消息监听期间需持续持有该实例。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+新建 `PrivateChat.tsx`，封装私聊组件。现有 `Provider` 完成 IM 登录后，组件选择目标单聊会话，并显示消息列表和输入框：
+
+```tsx
+import React from 'react';
+import { observer } from 'mobx-react-lite';
+import { Chat, rootStore } from 'easemob-chat-uikit';
+import 'easemob-chat-uikit/style.css';
+
+interface PrivateChatProps {
+  peerUserId: string;
+}
+
+export const PrivateChat = observer(function PrivateChat({ peerUserId }: PrivateChatProps) {
+  const { client, loginState } = rootStore;
+
+  React.useEffect(() => {
+    if (!loginState || !client) return;
+    rootStore.conversationStore.setCurrentCvs({
+      chatType: 'singleChat',
+      conversationId: peerUserId,
+    });
+  }, [client, loginState, peerUserId]);
+
+  if (!loginState) return <p>正在登录 IM</p>;
+  return <div style={{ height: 600 }}>
+    <p>聊天对象：{peerUserId}</p>
+    <Chat useCallkit={false} />
+  </div>;
+});
+```
+
+在现有 `Provider` 内渲染 `<PrivateChat peerUserId="bob" />`，沿用原有通话组件。B 端传入 `alice`，两端继续使用各自的 IM 用户和 Token。
+
+在输入框发送“你好，可以视频聊聊吗？”，检查对方的消息列表，并回复文本。私聊组件与 `CallKit` 共用同一个 `rootStore` 和 IM 连接。
+
+</PlatformStructured>
+
+## 3. 处理会话已读与未读数
+
+接收消息与阅读消息是两个动作。用户进入对应会话并实际阅读后，再更新已读状态；在后台收到消息时不自动标记为已读。
+
+<PlatformStructured platform="android">
+
+在会话页面已展示消息后调用 `privateChat.markRead()`，检查 Logcat 中本地未读数为 `0`。`ackConversationRead` 发送会话已读回执，`markAllMessagesAsRead` 将本地消息标记为已读，界面再根据更新后的未读数刷新红点。
+
+初始化 IM SDK 时，`EMOptions.requireAck` 默认值为 `true`。若已有工程将其关闭，请在初始化前设置 `options.requireAck = true`。发送方通过示例中注册的 `EMConversationListener.onConversationRead` 确认对方已读，不能仅凭本端未读数为 `0` 判断。`stop()` 会同时移除消息与会话监听。
+
+接口与回调详见[会话已读回执](https://im.shengwang.cn/docs/v4/android/conversation_receipt.html)、[接收消息](https://im.shengwang.cn/docs/v4/android/message_receive.html)及[发送消息](https://im.shengwang.cn/docs/v4/android/message_send.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+在会话页面已展示消息后调用 `markRead()`，检查控制台中本地未读数为 `0`。`ackConversationRead(_:completion:)` 发送会话已读回执，`markAllMessages(asRead:)` 更新本地未读状态。示例通过 `completion: nil` 省略回执结果处理。如果需要确认回执是否发送成功，可在 `completion` 回调中处理错误。
+
+`markAllMessages(asRead:)` 是同步方法，参数用于接收本地操作的错误，传入 `nil` 表示不读取该错误。它不会发送回执，也不会通知对方。发送方通过 `onConversationRead(_:to:)` 确认对方已读；示例的 `start()` 已注册该代理，`stop()` 会移除它。初始化 IM SDK 时需保持 `EMOptions.enableRequireReadAck` 开启，默认值为 `true`。
+
+接口与回调详见[会话已读回执](https://im.shengwang.cn/docs/v4/ios/conversation_receipt.html)、[接收消息](https://im.shengwang.cn/docs/v4/ios/message_receive.html)及[发送消息](https://im.shengwang.cn/docs/v4/ios/message_send.html)。
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+示例通过 `Chat` 和 `rootStore.conversationStore` 管理当前会话。打开会话时，组件更新本地未读状态并调用 SDK 同步服务端未读数；消息已读回执由组件处理。需要显示会话红点时，可使用同一 UIKit 的会话列表组件。
+
+组件的集成步骤请参考[React UIKit 指南](https://im.shengwang.cn/docs/uikit/chatuikit/v4/web/chatuikit_overview.html)。会话已读回执与本地未读数的区别见[会话已读回执](https://im.shengwang.cn/docs/v4/web/conversation_receipt.html)，组件的 SDK 调用由 UIKit 管理。
+
+</PlatformStructured>
+
+## 检查集成结果
+
+- 两端均登录成功，文本只投递到配置的目标用户。
+- 发送方可确认发送结果，接收方能看到同一条文本并回复。
+- 接收方阅读消息后更新本地未读状态；会话已读回执与本地红点分别验证。
+- 离开并重新进入消息页面后，消息监听不重复触发。
+
+完成消息收发与已读处理后，可按业务需要接入[离线来电与异常处理](/zh-CN/solutions/one-to-one-live/build/offline-calls)或[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。

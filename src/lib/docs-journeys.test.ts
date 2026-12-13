@@ -1,8 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { maskFencedCode } from '../../scripts/lib/markdown-code.mjs';
 import { normalizeDocsHref } from './docs-link-normalize';
-import { source } from './source.server';
+import { createPublishedDocsRoutes } from './published-docs-routes';
+import { getPagePlatformKeys, source } from './source.server';
 
 const contentRoot = path.join(process.cwd(), 'content', 'docs');
 
@@ -34,6 +36,7 @@ function listMarkdownFiles(root: string): string[] {
 }
 
 function extractDocHrefs(markdown: string) {
+  const linkSource = maskFencedCode(markdown);
   const patterns = [
     /(?<!!)\[[^\]\n]*\]\(([^)\n]+)\)/g,
     /\bhref="([^"]+)"/g,
@@ -43,15 +46,30 @@ function extractDocHrefs(markdown: string) {
   return patterns.flatMap((pattern) => {
     pattern.lastIndex = 0;
 
-    return [...markdown.matchAll(pattern)]
+    return [...linkSource.matchAll(pattern)]
       .map((match) => match[1]?.trim() ?? '')
       .filter(Boolean);
   });
 }
 
 describe('docs journeys', () => {
-  it('keeps internal links under /en/ai pointed at existing docs routes', () => {
-    const validRoutes = new Set(source.getPages('en').map((page) => page.url));
+  it('checks links around fenced SDK examples without treating code arguments as links', () => {
+    const source = [
+      '[Overview](/en/ai)',
+      '```python',
+      'session.call(to="+14155550123")',
+      '```',
+      '<Link to="/en/missing">Broken destination</Link>',
+    ].join('\n');
+    expect(extractDocHrefs(source)).toEqual(['/en/ai', '/en/missing']);
+  });
+
+  it('keeps internal links under /en/ai pointed at existing docs routes', async () => {
+    const pages = new Map(
+      source.getPages('en').map((page) => [page.url, page]),
+    );
+    const validRoutes = new Set(pages.keys());
+    const checkedPlatformPages = new Set<string>();
     const aiDocsRoot = path.join(contentRoot, 'en', 'ai');
     const markdownFiles = listMarkdownFiles(aiDocsRoot);
     const failures: Array<{
@@ -75,6 +93,23 @@ describe('docs journeys', () => {
         }
 
         const route = normalized.href.split(/[?#]/, 1)[0];
+
+        const parent = pages.get(route.slice(0, route.lastIndexOf('/')));
+        if (
+          !validRoutes.has(route) &&
+          parent &&
+          !checkedPlatformPages.has(parent.url)
+        ) {
+          checkedPlatformPages.add(parent.url);
+          for (const published of createPublishedDocsRoutes({
+            canonicalPaths: [parent.url],
+            platformPages: [
+              { url: parent.url, platforms: await getPagePlatformKeys(parent) },
+            ],
+          })) {
+            validRoutes.add(published.url);
+          }
+        }
 
         if (!validRoutes.has(route)) {
           failures.push({
@@ -115,7 +150,7 @@ describe('docs journeys', () => {
 
     expect(intro).toContain('## Build a Voice Agent');
     expect(intro).toMatch(
-      /title="Explore Voice Agents"[\s\S]*?href="\/en\/ai"[\s\S]*?title="Build a Voice Agent App"[\s\S]*?href="\/en\/ai\/get-started\/quickstart"/,
+      /title="Explore Voice Agents"[\s\S]*?href="\/en\/ai\/documentation-versions"[\s\S]*?title="Build a Voice Agent App"[\s\S]*?href="\/en\/ai\/get-started\/quickstart"/,
     );
   });
 
@@ -148,14 +183,15 @@ describe('docs journeys', () => {
     const realtimeRtcMeta = JSON.parse(
       readDoc('zh-CN/realtime-media/rtc/meta.json'),
     );
-    expect(realtimeRtcMeta.pages).toEqual(['android', 'macOS']);
+    expect(realtimeRtcMeta.pages).toEqual(
+      expect.arrayContaining(['index', 'get-started', 'build', 'reference']),
+    );
 
-    const androidReferenceMeta = JSON.parse(
-      readDoc('zh-CN/realtime-media/rtc/android/reference/meta.json'),
+    const rtcReferenceMeta = JSON.parse(
+      readDoc('zh-CN/realtime-media/rtc/reference/meta.json'),
     );
-    expect(androidReferenceMeta.pages).toEqual(
-      expect.arrayContaining(['api-reference', 'release-notes']),
-    );
+    expect(realtimeRtcMeta.pages).toContain('reference/release-notes');
+    expect(rtcReferenceMeta.pages).not.toContain('release-notes');
 
     const englishRtcReferenceMeta = JSON.parse(
       readDoc('en/realtime-media/rtc/reference/meta.json'),

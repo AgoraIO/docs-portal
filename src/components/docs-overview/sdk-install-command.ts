@@ -4,10 +4,7 @@ export type InstallCommand = { tool: string; command: string };
 
 /**
  * Derive a copyable install command from a version's package-registry URL.
- * The version is pinned only when the URL itself carries it (Maven, pub, unpkg);
- * npmjs / Swift Package Index / pypi URLs have no version, so those are
- * unpinned. Unknown hosts (github release pages, easemob, etc.) and a missing
- * URL return null, which the UI renders as a download-only product.
+ * Known registries yield an install command; pin the version when present in the URL.
  */
 export function deriveInstallCommand(
   version: SdkDownloadVersion,
@@ -27,6 +24,17 @@ export function deriveInstallCommand(
   const segments = url.pathname.split('/').filter(Boolean);
 
   switch (url.hostname) {
+    case 'github.com': {
+      const podspec = url.pathname.match(
+        /^\/CocoaPods\/Specs\/blob\/[^/]+\/Specs\/[^/]+\/[^/]+\/[^/]+\/([^/]+)\/([^/]+)\/[^/]+\.podspec\.json$/,
+      );
+      return podspec
+        ? {
+            tool: 'CocoaPods',
+            command: `pod '${podspec[1]}', '${podspec[2]}'`,
+          }
+        : null;
+    }
     case 'central.sonatype.com':
     case 'search.maven.org': {
       // /artifact/<group>/<artifact>/<version>/...
@@ -36,6 +44,22 @@ export function deriveInstallCommand(
           tool: 'Gradle',
           command: `implementation '${group}:${artifact}:${mavenVersion}'`,
         };
+      }
+      return null;
+    }
+    case 'download.agora.io': {
+      // Agora Maven repository: /maven/<group path>/<artifact>/<version>/<file>
+      if (segments[0] === 'maven' && segments.length >= 5) {
+        const groupEnd = segments.length - 3;
+        const group = segments.slice(1, groupEnd).join('.');
+        const artifact = segments[groupEnd];
+        const mavenVersion = segments[groupEnd + 1];
+        if (group && segments[groupEnd + 2].startsWith(`${artifact}-`)) {
+          return {
+            tool: 'Gradle',
+            command: `implementation '${group}:${artifact}:${mavenVersion}'`,
+          };
+        }
       }
       return null;
     }
@@ -88,9 +112,10 @@ export function deriveInstallCommand(
       return null;
     }
     case 'pypi.org': {
-      // /project/<name>/
+      // /project/<name>[/<version>]/
       if (segments[0] === 'project' && segments[1]) {
-        return { tool: 'pip', command: `pip install ${segments[1]}` };
+        const pinned = segments[2] ? `==${segments[2]}` : '';
+        return { tool: 'pip', command: `pip install ${segments[1]}${pinned}` };
       }
       return null;
     }
@@ -102,6 +127,43 @@ export function deriveInstallCommand(
         return null;
       }
       return { tool: 'Go', command: `go get ${modulePath}` };
+    }
+    default:
+      break;
+  }
+
+  switch (url.protocol) {
+    case 'gradle:': {
+      if (url.hostname && segments.length >= 2) {
+        const [artifact, gradleVersion] = segments;
+        return {
+          tool: 'Gradle',
+          command: `implementation '${url.hostname}:${artifact}:${gradleVersion}'`,
+        };
+      }
+      return null;
+    }
+    case 'cocoapods:': {
+      const pod = url.hostname;
+      const version = url.searchParams.get('version');
+      if (!pod) {
+        return null;
+      }
+      return {
+        tool: 'CocoaPods',
+        command: version ? `pod '${pod}', '${version}'` : `pod '${pod}'`,
+      };
+    }
+    case 'npm:': {
+      const name = url.hostname;
+      const version = url.searchParams.get('version');
+      if (!name) {
+        return null;
+      }
+      return {
+        tool: 'npm',
+        command: version ? `npm i ${name}@${version}` : `npm i ${name}`,
+      };
     }
     default:
       return null;

@@ -1,6 +1,6 @@
 import { TranslationProvider } from '@fuma-translate/react';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
-import type { RenderContext } from 'fumadocs-openapi';
+import { type OpenAPIComponents, useOpenAPI } from 'fumadocs-openapi';
 import type { InlineCodeUsageGenerator } from 'fumadocs-openapi/requests/generators';
 import {
   type CreateOpenAPIPageOptions,
@@ -23,7 +23,6 @@ import {
   createContext,
   isValidElement,
   type ReactNode,
-  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -34,18 +33,31 @@ import {
 import * as JsxRuntime from 'react/jsx-runtime';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
+import { Callout as OpenApiCallout } from '@/components/Callout';
+import { DocsCodeCopyButton } from '@/components/DocsCodeBlock';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
+import {
+  normalizeLocale as normalizeReleaseLocale,
+  DEFAULT_LOCALE as RELEASE_DEFAULT_LOCALE,
+} from '@/lib/i18n/i18n-config';
 import {
   buildUniqueOpenApiAnchorIds,
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { highlightOpenApiCode } from '@/lib/openapi/code-highlight';
+import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
+import {
+  getOpenApiQuoteCallout,
+  remarkOpenApiCallouts,
+} from '@/lib/openapi/remark-callouts';
 import {
   buildOpenApiResponseViews,
   type OpenApiResponseHeaderView,
 } from '@/lib/openapi/response-view';
+import { FumadocsOpenApiContent as ChineseFumadocsOpenApiContent } from './FumadocsOpenApiContent.zh-cn';
+import { GlobalSchemaPresentation } from './GlobalSchemaPresentation';
 import { OpenApiCodePreview } from './OpenApiCodePreview';
 import { OpenApiExamplesRail } from './OpenApiExamplesRail';
 import { OpenApiResponseHeaderRow } from './OpenApiResponseHeaderRow';
@@ -63,13 +75,13 @@ const GENERATED_CODE_SAMPLE_IDS = [
   'python',
   'java',
   'csharp',
+  'rust',
 ] as const;
 const removeGeneratedCodeSamples = GENERATED_CODE_SAMPLE_IDS.map((id) => ({
   id,
   lang: id,
   source: false,
 })) satisfies InlineCodeUsageGenerator[];
-const OpenApiCallout = defaultMdxComponents.Callout;
 const OpenApiOperationContext = createContext<OpenApiOperation | undefined>(
   undefined,
 );
@@ -79,13 +91,6 @@ const OpenApiSourceOperationContext = createContext<
 const OpenApiLocaleContext = createContext<string | undefined>(undefined);
 const OpenApiCodeSourceContext = createContext<string | undefined>(undefined);
 const OPENAPI_MAJOR_SECTION_HEADING_CLASS = 'font-semibold text-2xl';
-const OPENAPI_METHOD_BADGE_CLASSES = {
-  GET: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100',
-  POST: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100',
-  PUT: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100',
-  PATCH: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100',
-  DELETE: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100',
-} as const;
 const ZH_CN_OPENAPI_LABELS: Record<string, string> = {
   Authorization: '鉴权',
   'Collapse all': '折叠全部',
@@ -101,7 +106,15 @@ const ZH_CN_OPENAPI_LABELS: Record<string, string> = {
   required: '必填',
   properties: '属性',
   'Header Parameters': '请求 Header',
-  Note: '注意',
+  Note: '说明',
+  Info: '提示',
+  Tip: '建议',
+  Success: '成功',
+  Important: '重要',
+  Warning: '警告',
+  Caution: '注意',
+  Danger: '危险',
+  Error: '错误',
   'Path Parameters': '路径参数',
   'Query Parameters': '查询参数',
   'Request Body': '请求 Body',
@@ -170,17 +183,12 @@ const OpenAPIPage = createOpenAPIPage({
         }}
       />
     ),
-    renderOperationLayout: (
-      slots,
-      { ctx, method: operationMethod, operation },
-    ) => (
+    renderOperationLayout: (slots, { method: operationMethod, operation }) => (
       <OpenApiOperationLayoutWithSource
         method={
           {
             ...(operation as OpenApiOperation),
             method: operationMethod,
-            __documentSecurity: ctx.schema.dereferenced.security,
-            __document: ctx.schema.dereferenced as OpenApiRecord,
           } as OpenApiOperation
         }
         slots={slots}
@@ -192,12 +200,22 @@ const OpenAPIPage = createOpenAPIPage({
   playground: {
     enabled: false,
   },
-  renderHeading: renderOpenApiHeading,
-  renderMarkdown: renderOpenApiMarkdown,
-  schemaUI: {
-    render: (options, ctx) => {
+  components: {
+    Heading: ({ depth, ...props }) => {
+      const locale = useContext(OpenApiLocaleContext);
+      const label = isZhCnLocale(locale)
+        ? ZH_CN_OPENAPI_GENERATED_HEADING_LABELS[props.id]
+        : undefined;
+      return renderOpenApiHeading(
+        { ...props, children: label ?? props.children },
+        depth,
+      );
+    },
+    Markdown: ({ md }) => renderOpenApiMarkdown(md),
+    SchemaUI: (options) => {
+      const { doc } = useOpenAPI();
       const schemaOptions = options as typeof options & {
-        client: ComponentProps<RenderContext['SchemaUI']>['client'];
+        client: ComponentProps<OpenAPIComponents['SchemaUI']>['client'];
         legacyAnchorPrefix?: string;
         showExample?: boolean;
       };
@@ -205,7 +223,7 @@ const OpenAPIPage = createOpenAPIPage({
       return (
         <OpenApiSchema
           client={schemaOptions.client}
-          document={ctx.schema.bundled}
+          document={doc.bundled}
           legacyAnchorPrefix={schemaOptions.legacyAnchorPrefix}
           readOnly={schemaOptions.readOnly}
           renderCodeblock={({ code, lang }) =>
@@ -241,7 +259,7 @@ function getGeneratedCodeSampleOverrides({
   return operation['x-codeSamples']?.length ? removeGeneratedCodeSamples : [];
 }
 
-export function FumadocsOpenApiContent({
+function GlobalFumadocsOpenApiContent({
   className,
   locale,
   pageProps,
@@ -258,7 +276,6 @@ export function FumadocsOpenApiContent({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useOpenApiHashScroll();
-  useLocalizedOpenApiGeneratedChrome(containerRef, locale);
 
   return (
     <div
@@ -285,6 +302,7 @@ function adaptOpenApiParameterSchemaExtensions(
 ): OpenAPIPageProps {
   if (!('payload' in pageProps)) return pageProps;
   const document = pageProps.payload.bundled;
+  if (!document) throw new Error('OpenAPI pages require a bundled document');
   const paths = getRecord(document.paths);
   const components = getRecord(document.components);
   const componentParameters = getRecord(components?.parameters);
@@ -434,13 +452,32 @@ function OpenApiOperationLayoutWithSource({
   slots: OpenApiOperationLayoutSlots;
 }) {
   const sourceOperation = useContext(OpenApiSourceOperationContext);
+  const { doc } = useOpenAPI();
 
   return (
     <OpenApiOperationLayout
-      method={mergeOpenApiOperationExtensions(method, sourceOperation)}
+      method={mergeOpenApiOperationExtensions(
+        {
+          ...method,
+          __documentSecurity: doc.dereferenced.security,
+          __document: doc.dereferenced as OpenApiRecord,
+        },
+        sourceOperation,
+      )}
       slots={slots}
     />
   );
+}
+
+function renderOpenApiOperationHeader(header: ReactNode) {
+  // Fumadocs uses a warning callout for a deprecated endpoint without a title.
+  if (
+    isValidElement<ComponentProps<typeof OpenApiCallout>>(header) &&
+    (header.props.type === 'warn' || header.props.type === 'warning')
+  ) {
+    return <OpenApiCallout {...header.props} />;
+  }
+  return header;
 }
 
 function OpenApiOperationLayout({
@@ -455,7 +492,7 @@ function OpenApiOperationLayout({
   return (
     <div className="openapi-operation-layout gap-6">
       <div className="min-w-0 flex-1">
-        {slots.header}
+        {renderOpenApiOperationHeader(slots.header)}
         <OpenApiEndpointBar operation={method} />
         <OpenApiDocsSections operation={method} position="after-description" />
         <OpenApiDocsCallouts operation={method} position="after-description" />
@@ -523,42 +560,6 @@ function getOpenApiLabel(label: string, locale?: string) {
 
 function getOpenApiFumaTranslations(locale?: string) {
   return isZhCnLocale(locale) ? ZH_CN_FUMADOCS_SCHEMA_TRANSLATIONS : {};
-}
-
-function useLocalizedOpenApiGeneratedChrome(
-  containerRef: RefObject<HTMLDivElement | null>,
-  locale?: string,
-) {
-  useEffect(() => {
-    const container = containerRef.current;
-
-    if (!container || !isZhCnLocale(locale)) {
-      return;
-    }
-
-    const syncLabels = () => {
-      for (const [id, label] of Object.entries(
-        ZH_CN_OPENAPI_GENERATED_HEADING_LABELS,
-      )) {
-        const heading = container.querySelector<HTMLElement>(`h2#${id}`);
-        const link = heading?.querySelector<HTMLElement>('a');
-
-        if (link && link.textContent !== label) {
-          link.textContent = label;
-        }
-      }
-    };
-
-    syncLabels();
-
-    const observer = new MutationObserver(syncLabels);
-    observer.observe(container, {
-      childList: true,
-      subtree: true,
-    });
-
-    return () => observer.disconnect();
-  }, [containerRef, locale]);
 }
 
 function isZhCnLocale(locale?: string) {
@@ -740,9 +741,7 @@ function OpenApiEndpointBar({ operation }: { operation: OpenApiOperation }) {
         <Badge
           className={cn(
             'openapi-method-badge shrink-0 normal-case tracking-normal',
-            OPENAPI_METHOD_BADGE_CLASSES[
-              method as keyof typeof OPENAPI_METHOD_BADGE_CLASSES
-            ] ?? 'bg-muted text-muted-foreground',
+            getOpenApiMethodBadgeClassName(method),
           )}
           data-method={method}
           data-openapi-method={method}
@@ -879,7 +878,7 @@ function getCurrentOperation(
 
   const operation = pageProps.operations?.at(0);
   const pathItem = operation
-    ? getRecord(pageProps.payload.bundled.paths)?.[operation.path]
+    ? getRecord(pageProps.payload.bundled?.paths)?.[operation.path]
     : undefined;
 
   if (!operation || !isRecord(pathItem)) {
@@ -1769,15 +1768,18 @@ function OpenApiMarkdownCodeBlock({
   return (
     <CodeBlock
       {...props}
-      Actions={
-        source === undefined
-          ? undefined
-          : ({ className }) => (
-              <div className={cn('empty:hidden', className)}>
-                <OpenApiCodeCopyButton source={source} />
-              </div>
-            )
-      }
+      Actions={({ className, children }) => (
+        <div className={cn('empty:hidden', className)}>
+          {children && (
+            <DocsCodeCopyButton
+              source={source}
+              language={language}
+              locale="en"
+              className="inline-flex items-center justify-center rounded-md p-1 text-sm font-medium text-fd-muted-foreground transition-colors duration-100 hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:pointer-events-none disabled:opacity-50 data-checked:text-fd-accent-foreground [&_svg]:size-4"
+            />
+          )}
+        </div>
+      )}
     >
       <Pre>
         {source === undefined || language === undefined
@@ -1792,24 +1794,6 @@ function getCodeBlockLanguage(className: string | undefined) {
   const match = className?.match(/(?:^|\s)language-([^\s]+)/);
 
   return match?.[1];
-}
-
-function OpenApiCodeCopyButton({ source }: { source: string }) {
-  const [checked, onClick] = useOpenApiCopyButton(() =>
-    navigator.clipboard.writeText(source),
-  );
-
-  return (
-    <button
-      aria-label={checked ? 'Copied Text' : 'Copy Text'}
-      className="inline-flex items-center justify-center rounded-md p-1 text-sm font-medium text-fd-muted-foreground transition-colors duration-100 hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:pointer-events-none disabled:opacity-50 data-checked:text-fd-accent-foreground [&_svg]:size-4"
-      data-checked={checked || undefined}
-      onClick={onClick}
-      type="button"
-    >
-      {checked ? <Check /> : <Clipboard />}
-    </button>
-  );
 }
 
 function useOpenApiCopyButton(onCopy: () => void | Promise<void>) {
@@ -1860,16 +1844,26 @@ function useOpenApiCopyButton(onCopy: () => void | Promise<void>) {
   return [checked, onClick] as const;
 }
 
-function OpenApiMarkdownBlockquote({ children }: { children?: ReactNode }) {
+function OpenApiMarkdownBlockquote({
+  children,
+  'data-callout': marker,
+}: {
+  children?: ReactNode;
+  'data-callout'?: string;
+}) {
   const locale = useContext(OpenApiLocaleContext);
+  const callout = getOpenApiQuoteCallout(marker);
 
-  if (!isZhCnLocale(locale)) {
+  if (!callout && !isZhCnLocale(locale)) {
     return <blockquote>{children}</blockquote>;
   }
 
   return (
     <div className="openapi-markdown-blockquote">
-      <OpenApiCallout title={getOpenApiLabel('Note', locale)} type="info">
+      <OpenApiCallout
+        title={getOpenApiLabel(callout?.title ?? 'Note', locale)}
+        type={callout?.type ?? 'info'}
+      >
         <div className="prose-no-margin">{children}</div>
       </OpenApiCallout>
     </div>
@@ -1894,7 +1888,11 @@ function createOpenApiMarkdownProcessor() {
       });
   }
 
-  return remark().use(remarkGfm).use(remarkRehype).use(rehypeReact);
+  return remark()
+    .use(remarkGfm)
+    .use(remarkOpenApiCallouts)
+    .use(remarkRehype)
+    .use(rehypeReact);
 }
 
 function toCalloutType(type: string | undefined) {
@@ -1904,10 +1902,13 @@ function toCalloutType(type: string | undefined) {
     case 'warn':
     case 'warning':
       return 'warning';
+    case 'danger':
     case 'error':
       return 'error';
     case 'idea':
       return 'idea';
+    case 'ok':
+    case 'tip':
     case 'success':
       return 'success';
     default:
@@ -1966,4 +1967,17 @@ function resolveLocalReference(document: unknown, value: unknown) {
 
 function isRecord(value: unknown): value is OpenApiRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function FumadocsOpenApiContent(
+  props: Parameters<typeof ChineseFumadocsOpenApiContent>[0],
+) {
+  return normalizeReleaseLocale(props.locale ?? RELEASE_DEFAULT_LOCALE) ===
+    'zh-CN' ? (
+    <ChineseFumadocsOpenApiContent {...props} />
+  ) : (
+    <GlobalSchemaPresentation value>
+      <GlobalFumadocsOpenApiContent {...props} />
+    </GlobalSchemaPresentation>
+  );
 }

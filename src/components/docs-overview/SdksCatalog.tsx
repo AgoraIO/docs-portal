@@ -1,8 +1,13 @@
 import { ChevronDownIcon, DownloadIcon } from 'lucide-react';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/cn';
+import {
+  normalizeLocale as normalizeReleaseLocale,
+  DEFAULT_LOCALE as RELEASE_DEFAULT_LOCALE,
+} from '@/lib/i18n/i18n-config';
 import { subscribeToLocationChange } from '@/lib/location-change';
 import { SolutionCardIcon, type SolutionCardIconKind } from './mdx-components';
+import { SdksCatalog as ChineseSdksCatalog } from './SdksCatalog.zh-cn';
 import {
   type SdkDownloadProduct,
   type SdkDownloadVersion,
@@ -28,6 +33,19 @@ const platformGroups = [
 ] as const;
 
 const PLATFORM_ORDER = platformGroups.flatMap((group) => group.platformIds);
+// Product card order. Products not listed keep their first-seen order after these.
+const PRODUCT_ORDER = [
+  'agents',
+  'voice',
+  'video',
+  'signaling',
+  'chat',
+  'iot',
+  'whiteboard',
+  'fastboard',
+  'on-premise-recording',
+  'server-gateway',
+];
 const SDKS_CATALOG_PATH = '/en/api-reference/sdks';
 
 const productFilters = {
@@ -111,6 +129,11 @@ function platformRank(platformId: string) {
   return index === -1 ? PLATFORM_ORDER.length : index;
 }
 
+function productRank(productId: string) {
+  const index = PRODUCT_ORDER.indexOf(productId);
+  return index === -1 ? PRODUCT_ORDER.length : index;
+}
+
 type ProductPlatformEntry = {
   platformId: string;
   platformLabel: string;
@@ -149,6 +172,8 @@ function buildProductGroups(): ProductGroup[] {
     }
   }
 
+  order.sort((a, b) => productRank(a) - productRank(b));
+
   return order.map((productId) => {
     const platforms = (entriesByProductId.get(productId) ?? [])
       .slice()
@@ -163,7 +188,7 @@ function buildProductGroups(): ProductGroup[] {
   });
 }
 
-export function SdksCatalog() {
+function GlobalSdksCatalog() {
   const productGroups = useMemo(buildProductGroups, []);
   const queryFilters = useSdkCatalogQueryFilters();
   const productFilter = queryFilters.productId
@@ -580,4 +605,13 @@ function getVersionMeta(version: SdkDownloadVersion) {
       ? `${displayLabel} - ${states.join(', ')}`
       : displayLabel,
   };
+}
+
+export function SdksCatalog(props: Parameters<typeof ChineseSdksCatalog>[0]) {
+  return normalizeReleaseLocale(props.locale ?? RELEASE_DEFAULT_LOCALE) ===
+    'zh-CN' ? (
+    <ChineseSdksCatalog {...props} />
+  ) : (
+    <GlobalSdksCatalog />
+  );
 }

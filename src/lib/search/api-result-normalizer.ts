@@ -119,7 +119,7 @@ function stripDoxygenPagePrefix(value: string) {
     : { name: value };
 }
 
-function canonicalRootClientAlias(value: string) {
+function canonicalApiName(value: string) {
   return canonicalizeApiSymbol(stripDoxygenPagePrefix(value).name);
 }
 
@@ -263,8 +263,7 @@ function isDoxygenPageHash(hash: string, container: string) {
   if (DOXYGEN_PAGE_SECTION_HASH.test(decodedHash)) return true;
   const pageHash = stripDoxygenPagePrefix(decodedHash);
   return pageHash.kind
-    ? canonicalRootClientAlias(pageHash.name) ===
-        canonicalRootClientAlias(container)
+    ? canonicalApiName(pageHash.name) === canonicalApiName(container)
     : decodedHash === container.toLowerCase();
 }
 
@@ -379,8 +378,7 @@ function titleAndSymbol(hit: UnknownRecord, url: string) {
     !identity.isMember &&
     identity.container &&
     /^[\p{L}\p{M}\p{N}_]+$/u.test(rawTitle) &&
-    canonicalRootClientAlias(rawTitle) ===
-      canonicalRootClientAlias(identity.container)
+    canonicalApiName(rawTitle) === canonicalApiName(identity.container)
       ? (identity.pageKind ?? 'class')
       : undefined;
   const memberKind = normalizeMemberKind(
@@ -423,9 +421,9 @@ function matchesTerms(fields: string[], intent: SearchIntentResult) {
 }
 
 function symbolMatches(fields: string[], intent: SearchIntentResult) {
-  const queryCompact = canonicalRootClientAlias(intent.normalizedQuery);
+  const queryCompact = canonicalApiName(intent.normalizedQuery);
   return fields.some((field) => {
-    const fieldCompact = canonicalRootClientAlias(field);
+    const fieldCompact = canonicalApiName(field);
     return fieldCompact === queryCompact;
   });
 }
@@ -495,18 +493,15 @@ export function normalizeApiHit(
     (record(hit._snippetResult) && record(hit._snippetResult.content)
       ? text(hit._snippetResult.content.value)
       : undefined) ?? text(hit.content);
-  const canonicalNamespace = canonicalRootClientAlias(namespace) || 'unknown';
+  const canonicalNamespace = canonicalApiName(namespace) || 'unknown';
   const canonicalSymbol = compact(symbol) || 'unknown';
-  const isRootClientPage =
+  const isTypePage =
     PAGE_KINDS.has(memberKind.toLowerCase()) &&
-    canonicalNamespace === 'rtcengine' &&
-    canonicalRootClientAlias(symbol) === 'rtcengine';
+    canonicalNamespace === canonicalApiName(symbol);
   const key = [
     normalizeProductKey(product),
     canonicalNamespace,
-    ...(isRootClientPage ||
-    (PAGE_KINDS.has(memberKind.toLowerCase()) &&
-      compact(namespace) === compact(symbol))
+    ...(isTypePage
       ? [memberKind.toLowerCase()]
       : [canonicalSymbol, memberKind.toLowerCase()]),
   ].join('|');

@@ -1,0 +1,500 @@
+/* Component neighbours and semantic containers own their block spacing.
+   Consecutive prose paragraphs use the shared paragraph rhythm instead. */
+:root {
+  --docs-space-related: 1rem;
+  --docs-space-contained: 0.75rem;
+}
+
+/* Flat :has() branches intentionally avoid nesting :has() inside :has().
+   The overflow/prose wrapper is the native Global Markdown table frame. */
+.docs-body
+  > :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  ):has(
+    + :is(
+        .docs-table-container,
+        .prose-no-margin.overflow-auto,
+        [data-parameter-list],
+        [data-api-returns],
+        ul,
+        ol,
+        figure.shiki,
+        [data-docs-image],
+        .docs-callout,
+        [data-mdx-tabs-root],
+        .docs-code-tabs,
+        .fd-steps
+      ),
+    + p [data-docs-image]
+  ) {
+  margin-block-end: 0;
+}
+
+.docs-body
+  > :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  )
+  + :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  ) {
+  margin-block-start: var(--docs-space-related);
+}
+
+/* Parameter/return sections delegate their margin to the native table. */
+.docs-body
+  > :is([data-parameter-list], [data-api-returns]):has(
+    + :is(
+        .docs-table-container,
+        .prose-no-margin.overflow-auto,
+        [data-parameter-list],
+        [data-api-returns],
+        ul,
+        ol,
+        figure.shiki,
+        [data-docs-image],
+        .docs-callout,
+        [data-mdx-tabs-root],
+        .docs-code-tabs,
+        .fd-steps
+      ),
+    + p [data-docs-image]
+  )
+  > .docs-table-container {
+  margin-block-end: 0;
+}
+
+.docs-body
+  > :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  )
+  + :is([data-parameter-list], [data-api-returns])
+  > .docs-table-container {
+  margin-block-start: 0;
+}
+
+/* A list item's nested lists retain their existing item rhythm. Its loose
+   paragraphs and embedded components use the smaller contained rhythm. */
+.docs-body
+  li:not(:where(.not-prose, .not-prose *))
+  > :where(
+    p:not(.not-prose),
+    blockquote,
+    figure.shiki,
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs
+  ) {
+  margin-block: var(--docs-space-contained);
+}
+
+/* A continuation paragraph belongs to the same list item. Keep images and
+   embedded components on the contained-block rhythm, including their edges. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  li:not(:where(.not-prose, .not-prose *))
+  > p:not(:where(.not-prose)):has(+ p:not(.not-prose)):not(
+    :has([data-docs-image], + p [data-docs-image])
+  ),
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  li:not(:where(.not-prose, .not-prose *))
+  > p:not(:where(.not-prose)):not(:has([data-docs-image])):has(
+    + :is(a, span)[data-docs-prose-gap="paragraph"]
+  ) {
+  margin-block-end: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  li:not(:where(.not-prose, .not-prose *))
+  > p:not(:where(.not-prose)):not(:has([data-docs-image]))
+  + p:not(:where(.not-prose)):not(:has([data-docs-image])),
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  li:not(:where(.not-prose, .not-prose *))
+  > :is(a, span)[data-docs-prose-gap="paragraph"]
+  + p:not(:where(.not-prose)):not(:has([data-docs-image])) {
+  margin-block-start: var(--docs-space-paragraph);
+}
+
+/* Custom UI owns its internal rhythm, including first/last-child edges. */
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :where(
+    p:not(.not-prose),
+    ul,
+    ol,
+    dl,
+    blockquote,
+    figure.shiki,
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs
+  ):not(
+    :where(
+      [data-parameter-possible-values],
+      [role="tabpanel"] > figure:only-child
+    )
+  ) {
+  margin-block: var(--docs-space-contained);
+}
+
+/* Container padding owns its outer edges. In particular, a final list may
+   not reintroduce the unlayered reference-list margin below its description.
+   The single-code Tabs panel keeps Fumadocs' original full-bleed treatment. */
+.docs-body
+  :is(
+    li:not(:where(.not-prose, .not-prose *)),
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :where(
+    p:not(.not-prose),
+    blockquote,
+    figure.shiki,
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs
+  ):not(:where([role="tabpanel"] > figure:only-child)):not(
+    :where(:not(:is(a, span[id]):empty) ~ *)
+  ) {
+  margin-block-start: 0;
+}
+
+.docs-body
+  :is(
+    li:not(:where(.not-prose, .not-prose *)),
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :where(
+    p:not(.not-prose),
+    blockquote,
+    figure.shiki,
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs
+  ):not(:where([role="tabpanel"] > figure:only-child)):not(
+    :has(~ :not(:is(a, span[id]):empty))
+  ) {
+  margin-block-end: 0;
+}
+
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :where(ul, ol, dl):not([data-parameter-possible-values]):not(
+    :where(:not(:is(a, span[id]):empty) ~ *)
+  ) {
+  margin-block-start: 0;
+}
+
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :where(ul, ol, dl):not([data-parameter-possible-values]):not(
+    :has(~ :not(:is(a, span[id]):empty))
+  ) {
+  margin-block-end: 0;
+}
+
+/* The image block owns its gap. Clear the button/img's duplicate margins
+   only in compositions, keeping standalone image/prose spacing intact. */
+.docs-body
+  :is(
+    li,
+    td,
+    th,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout,
+    [role="region"]
+  ):not(:where(.not-prose, .not-prose *))
+  :where(
+    p > [data-docs-image],
+    p > a > [data-docs-image],
+    [data-docs-image] > img
+  ):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 0;
+}
+
+.docs-body
+  > :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  )
+  + :is(p, [data-docs-image])
+  :where([data-docs-image], img) {
+  margin-block-start: 0;
+}
+
+.docs-body
+  > :is(p, [data-docs-image]):has(
+    + :is(
+        .docs-table-container,
+        .prose-no-margin.overflow-auto,
+        [data-parameter-list],
+        [data-api-returns],
+        ul,
+        ol,
+        figure.shiki,
+        [data-docs-image],
+        .docs-callout,
+        [data-mdx-tabs-root],
+        .docs-code-tabs,
+        .fd-steps
+      ),
+    + p [data-docs-image]
+  )
+  :where([data-docs-image], img) {
+  margin-block-end: 0;
+}
+
+/* A type-only return is compact metadata, not two independent prose blocks. */
+.docs-body [data-api-returns][data-api-return-layout="type"] > p {
+  margin-block: 0;
+}
+
+.docs-body
+  [data-api-returns][data-api-return-layout="type"]
+  > [data-api-return-type] {
+  margin-block-start: var(--docs-space-item, 0.5rem);
+}
+
+/* A build-time annotation makes zero-height aliases transparent without a
+   limit on their count. The targets themselves remain unchanged/linkable. */
+.docs-body
+  > :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  ):has(+ [data-docs-related-gap]:is([id], [name])) {
+  margin-block-end: 0;
+}
+.docs-body
+  > [data-docs-related-gap]:is([id], [name])
+  + :is(
+    .docs-table-container,
+    .prose-no-margin.overflow-auto,
+    [data-parameter-list],
+    [data-api-returns],
+    ul,
+    ol,
+    figure.shiki,
+    [data-docs-image],
+    .docs-callout,
+    [data-mdx-tabs-root],
+    .docs-code-tabs,
+    .fd-steps,
+    p:has([data-docs-image])
+  ) {
+  margin-block-start: var(--docs-space-related);
+}
+.docs-body
+  > :is([data-parameter-list], [data-api-returns]):has(
+    + [data-docs-related-gap]:is([id], [name])
+  )
+  > .docs-table-container {
+  margin-block-end: 0;
+}
+.docs-body
+  > [data-docs-related-gap]:is([id], [name])
+  + :is([data-parameter-list], [data-api-returns])
+  > .docs-table-container {
+  margin-block-start: 0;
+}
+.docs-body
+  > [data-docs-related-gap]:is([id], [name])
+  + :is(p, [data-docs-image])
+  :where([data-docs-image], img) {
+  margin-block-start: 0;
+}
+.docs-body
+  > :is(p, [data-docs-image]):has(+ [data-docs-related-gap]:is([id], [name]))
+  :where([data-docs-image], img) {
+  margin-block-end: 0;
+}
+
+/* Global native API tables previously touch when --docs-space-block is not
+   defined. Keep that compact boundary instead of introducing a larger gap. */
+.docs-body
+  > :is([data-parameter-list], [data-api-returns]):has(> .docs-table-container)
+  + :is([data-parameter-list], [data-api-returns]):has(> .docs-table-container),
+.docs-body
+  > [data-docs-related-gap="api-table"]:is([id], [name])
+  + :is([data-parameter-list], [data-api-returns]):has(
+    > .docs-table-container
+  ) {
+  margin-block-start: min(
+    var(--docs-space-related),
+    var(--docs-space-block, 0px)
+  );
+}
+
+/* A zero outer list margin alone still lets its first/last li collapse out
+   into the container padding. Trim only boundary items; inter-item gaps stay. */
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :is(ul, ol):not([data-parameter-possible-values]):not(
+    :where(:not(:is(a, span[id]):empty) ~ *)
+  )
+  > li:first-child {
+  margin-block-start: 0;
+}
+
+.docs-body
+  :is(
+    td,
+    th,
+    td > .prose-no-margin,
+    th > .prose-no-margin,
+    .fd-step,
+    [data-parameter-description],
+    [data-api-return-description],
+    [data-mdx-tabs-root] > [role="tabpanel"],
+    .docs-callout > div:last-child > div,
+    [role="region"] .prose-no-margin
+  ):not(:where(.not-prose, .not-prose *))
+  > :is(ul, ol):not([data-parameter-possible-values]):not(
+    :has(~ :not(:is(a, span[id]):empty))
+  )
+  :is(li:last-child, ul:last-child, ol:last-child) {
+  margin-block-end: 0;
+}

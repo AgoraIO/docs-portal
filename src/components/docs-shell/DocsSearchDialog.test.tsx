@@ -10,17 +10,22 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import type { SortedResult } from 'fumadocs-core/search';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { EnglishDocsSearchPage } from '@/components/search/EnglishDocsSearchPage';
+import { DOC_VERSION_STORAGE_KEY } from '@/lib/doc-version-preference';
 import { RECENTLY_VIEWED_STORAGE_KEY } from '@/lib/recently-viewed';
 import {
   type AlgoliaSearchStatus,
   createAlgoliaDocsClient,
 } from '@/lib/search/algolia-client';
+import { useEnglishSearchResults } from '@/lib/search/use-english-search-results';
 import { DocsSearchDialog } from './DocsSearchDialog';
 
 const analyticsMocks = vi.hoisted(() => ({
@@ -139,6 +144,113 @@ describe('DocsSearchDialog', () => {
     vi.stubEnv('VITE_ALGOLIA_SEARCH_API_KEY', '');
     window.localStorage.clear();
     window.sessionStorage.clear();
+  });
+
+  it('shows both release labels regardless of the saved browsing version', async () => {
+    vi.stubEnv('VITE_ALGOLIA_APP_ID', 'test-app');
+    vi.stubEnv('VITE_ALGOLIA_SEARCH_API_KEY', 'test-key');
+    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v2"}');
+    vi.mocked(createAlgoliaDocsClient).mockReturnValue({
+      deps: [],
+      getLastStatus: successfulAlgoliaStatus,
+      search: vi.fn().mockResolvedValue([
+        {
+          id: 'old',
+          type: 'page',
+          content: 'Old widget documentation',
+          url: '/en/ai/build/managed-mode',
+        },
+        {
+          id: 'new',
+          type: 'page',
+          content: 'New widget documentation',
+          url: '/en/ai/platform/build/managed-mode',
+        },
+      ]),
+    });
+    renderAlgoliaSearchDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Search docs' }));
+    fireEvent.change(
+      screen.getByPlaceholderText('Search docs, APIs, guides...'),
+      { target: { value: 'widget' } },
+    );
+    expect(await screen.findByText('Main')).toBeVisible();
+    expect(await screen.findByText('Preview')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /documentation versions/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps group order, destinations, and release labels consistent with the full page', async () => {
+    vi.stubEnv('VITE_ALGOLIA_APP_ID', 'test-app');
+    vi.stubEnv('VITE_ALGOLIA_SEARCH_API_KEY', 'test-key');
+    const hits = [
+      {
+        title: 'Managed mode',
+        url: '/en/ai/build/managed-mode',
+        objectType: 'docs',
+      },
+      {
+        title: 'SDK symbol',
+        url: 'https://api-ref.agora.io/example#symbol',
+        objectType: 'sdk-api',
+      },
+      {
+        title: 'Managed mode preview',
+        url: '/en/ai/platform/build/managed-mode',
+        objectType: 'docs',
+      },
+    ].map((hit) => ({
+      ...hit,
+      id: hit.url,
+      type: 'page' as const,
+      content: hit.title,
+    }));
+    vi.mocked(createAlgoliaDocsClient).mockReturnValue({
+      deps: [],
+      getLastStatus: successfulAlgoliaStatus,
+      search: vi.fn().mockResolvedValue(hits),
+    });
+    renderAlgoliaSearchDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Search docs' }));
+    fireEvent.change(
+      screen.getByPlaceholderText('Search docs, APIs, guides...'),
+      { target: { value: 'managed' } },
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByText('Preview');
+    const dialogRows = dialog.getAllByRole('option');
+    const dialogUrls = dialogRows.map((row) => row.getAttribute('data-value'));
+    const badges = (row: HTMLElement) =>
+      within(row).queryByText(/^(Preview|Main)$/)?.textContent;
+    const dialogBadges = dialogRows.map(badges);
+    expect(dialogUrls).toEqual([hits[0].url, hits[2].url, hits[1].url]);
+    expect(dialogBadges).toEqual(['Main', 'Preview', undefined]);
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    const { result } = renderHook(() => useEnglishSearchResults('managed'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const view = render(
+      <EnglishDocsSearchPage
+        {...result.current}
+        query="managed"
+        onRetry={result.current.retry}
+        onSubmit={vi.fn()}
+        filters={{
+          productScopes: [],
+          scopeId: null,
+          platform: null,
+          onScopeChange: vi.fn(),
+          onPlatformChange: vi.fn(),
+        }}
+      />,
+    );
+    const pageRows = within(view.container).getAllByRole('listitem');
+    expect(
+      pageRows.map((row) => within(row).getByRole('link').getAttribute('href')),
+    ).toEqual(dialogUrls);
+    expect(pageRows.map(badges)).toEqual(dialogBadges);
   });
 
   it('renders compact trigger variants and lets the mobile trigger navigate through the same dialog', async () => {
@@ -661,7 +773,8 @@ describe('DocsSearchDialog', () => {
     expect(screen.queryByText('No matching pages found.')).toBeNull();
     await waitFor(() => expect(loadPagesFailure).toHaveBeenCalledOnce());
     await act(async () => {
-      resolveLocalSearch[1]?.([]);
+      // An index-state change can restart the active query in Fumadocs.
+      resolveLocalSearch.at(-1)?.([]);
     });
     await waitFor(() => {
       expect(analyticsMocks.captureDocsSearchCompleted).toHaveBeenCalledOnce();

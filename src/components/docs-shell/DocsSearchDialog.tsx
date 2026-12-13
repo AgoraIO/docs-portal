@@ -6,11 +6,9 @@ import { SearchIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SearchDetailPanel } from '@/components/docs-shell/SearchDetailPanel';
-import {
-  type FilterGroup,
-  SearchFilterDropdown,
-} from '@/components/docs-shell/SearchFilterDropdown';
 import { SearchKeyboardHints } from '@/components/docs-shell/SearchKeyboardHints';
+import { EnglishSearchFilters } from '@/components/search/EnglishSearchFilters';
+import { HighlightedText } from '@/components/search/HighlightedText';
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
@@ -29,35 +27,47 @@ import {
 } from '@/lib/analytics/posthog';
 import { savePendingSearchLanding } from '@/lib/analytics/search-attribution';
 import { cn } from '@/lib/cn';
+import { resolveDocVersion } from '@/lib/doc-versions';
 import type { SearchEntry } from '@/lib/docs-search';
 import type { ProductScope } from '@/lib/docs-tree';
 import {
   type AppLocale,
   DEFAULT_LOCALE,
   normalizeLocale,
+  normalizeLocale as normalizeReleaseLocale,
+  DEFAULT_LOCALE as RELEASE_DEFAULT_LOCALE,
 } from '@/lib/i18n/i18n-config';
 import {
   getPlatformLabel,
   type PlatformKey,
   platformRegistry,
 } from '@/lib/platforms/registry';
-import { getRecentPages, type RecentPage } from '@/lib/recently-viewed';
-import { createAlgoliaDocsClient } from '@/lib/search/algolia-client';
+import {
+  getRecentEnglishSearchPages,
+  type RecentPage,
+} from '@/lib/recently-viewed';
 import { getAlgoliaSearchConfig } from '@/lib/search/algolia-config';
-import { createOramaDocsClient } from '@/lib/search/orama-client';
+import {
+  createEnglishSearchClient,
+  ENGLISH_SEARCH_DEBOUNCE_MS,
+  getEnglishSearchDelay,
+} from '@/lib/search/english-search-client';
+import {
+  groupEnglishSearchResults,
+  type RenderedSearchEntry,
+  searchResultToEntry,
+} from '@/lib/search/english-search-entry';
 import { classifySearchIntent } from '@/lib/search/search-intent';
+import { DocsSearchDialog as ChineseDocsSearchDialog } from './DocsSearchDialog.zh-cn';
+import { DocVersionBadge } from './DocVersionBadge';
 
 // Delay before an Algolia query fires after the last keystroke. The skeleton
 // "busy" bridge below runs slightly longer so it always outlasts this window.
-const SEARCH_DEBOUNCE_MS = 200;
 
 // First-open cascade: how many leading rows animate, and the per-row offset.
 // Capped so a long list never feels slow to appear.
 const STAGGER_MAX = 6;
 const STAGGER_STEP_MS = 30;
-
-// How many recently-viewed pages the empty state shows.
-const RECENT_VISIBLE = 6;
 
 type PagesState =
   | {
@@ -71,7 +81,7 @@ type PagesState =
       status: 'error';
     };
 
-export function DocsSearchDialog({
+function GlobalDocsSearchDialog({
   loadPages,
   locale = DEFAULT_LOCALE,
   mode = 'desktop',
@@ -117,7 +127,7 @@ export function DocsSearchDialog({
     pagesState?.locale === searchLocale && pagesState.status === 'error';
   const localSearchStatus =
     pagesState?.locale === searchLocale ? pagesState.status : 'loading';
-  const algoliaConfig = getAlgoliaSearchConfig();
+  const algoliaConfig = useMemo(() => getAlgoliaSearchConfig(), []);
   const algoliaAppId = algoliaConfig?.appId;
   const algoliaApiReferenceIndexName = algoliaConfig?.apiReferenceIndexName;
   const algoliaIndexName = algoliaConfig?.indexName;
@@ -170,11 +180,19 @@ export function DocsSearchDialog({
       query,
       requestId,
       apiAvailable,
+      publishedSdkFirst,
+      publishedSdkMatches,
+      apiRetrievedCount,
+      apiExactHitRetained,
       resultCount,
       results,
       status,
     }: {
       apiAvailable?: boolean;
+      publishedSdkFirst?: boolean;
+      publishedSdkMatches?: number;
+      apiRetrievedCount?: number;
+      apiExactHitRetained?: boolean;
       query: string;
       requestId: number;
       resultCount?: number;
@@ -206,6 +224,10 @@ export function DocsSearchDialog({
 
       captureDocsSearchCompleted({
         apiAvailable,
+        publishedSdkFirst,
+        publishedSdkMatches,
+        apiRetrievedCount,
+        apiExactHitRetained,
         apiResultCount: Array.isArray(results) ? apiResultCount : undefined,
         docsResultCount: Array.isArray(results) ? docsResultCount : undefined,
         locale: searchLocale,
@@ -245,23 +267,13 @@ export function DocsSearchDialog({
     [algoliaEnabled, isLatestSearch, platformFilter, scopeId, searchLocale],
   );
   const searchClient = useMemo(() => {
-    const base =
-      algoliaAppId && algoliaIndexName && algoliaSearchApiKey
-        ? createAlgoliaDocsClient({
-            apiReferenceIndexName: algoliaApiReferenceIndexName,
-            appId: algoliaAppId,
-            indexName: algoliaIndexName,
-            locale: searchLocale,
-            platform: platformFilter ?? undefined,
-            rankingV2: algoliaRankingV2,
-            scope: searchScope,
-            searchApiKey: algoliaSearchApiKey,
-          })
-        : createOramaDocsClient({
-            pages,
-            platform: platformFilter ?? undefined,
-            scope: searchScope,
-          });
+    const base = createEnglishSearchClient({
+      config: algoliaConfig,
+      locale: searchLocale,
+      platform: platformFilter ?? undefined,
+      scope: searchScope,
+      loadPages: () => pages,
+    });
     return {
       ...base,
       async search(query: string) {
@@ -298,6 +310,10 @@ export function DocsSearchDialog({
 
           if (completionStatus) {
             captureLatestCompletedSearch({
+              publishedSdkFirst: searchStatus?.publishedSdkFirst,
+              publishedSdkMatches: searchStatus?.publishedSdkMatches,
+              apiRetrievedCount: searchStatus?.apiRetrievedCount,
+              apiExactHitRetained: searchStatus?.apiExactHitRetained,
               apiAvailable:
                 searchStatus?.api === 'success'
                   ? true
@@ -339,11 +355,7 @@ export function DocsSearchDialog({
       },
     };
   }, [
-    algoliaAppId,
-    algoliaApiReferenceIndexName,
-    algoliaIndexName,
-    algoliaRankingV2,
-    algoliaSearchApiKey,
+    algoliaConfig,
     algoliaEnabled,
     captureLatestCompletedSearch,
     isLatestSearch,
@@ -386,7 +398,7 @@ export function DocsSearchDialog({
   } = useDocsSearch(
     {
       client: searchClient,
-      delayMs: algoliaConfig ? SEARCH_DEBOUNCE_MS : 0,
+      delayMs: getEnglishSearchDelay(algoliaEnabled),
     },
     searchDeps,
   );
@@ -426,7 +438,7 @@ export function DocsSearchDialog({
     setDebouncePending(true);
     const id = window.setTimeout(
       () => setDebouncePending(false),
-      SEARCH_DEBOUNCE_MS + 30,
+      ENGLISH_SEARCH_DEBOUNCE_MS + 30,
     );
     return () => window.clearTimeout(id);
   }, [algoliaEnabled, search]);
@@ -443,49 +455,6 @@ export function DocsSearchDialog({
     }
   }, [search]);
   const isBusy = isLoading || debouncePending || pendingRequests > 0;
-  const platformOptions = useMemo(
-    () =>
-      (Object.keys(platformRegistry) as PlatformKey[]).filter((platform) =>
-        [
-          'web',
-          'android',
-          'ios',
-          'javascript',
-          'flutter',
-          'react-native',
-          'windows',
-          'macos',
-          'electron',
-          'unity',
-        ].includes(platform),
-      ),
-    [],
-  );
-
-  const productFilterGroups = useMemo<FilterGroup[]>(
-    () =>
-      groupProductScopes(productScopes).map((group) => ({
-        label: group.label,
-        options: group.scopes.map((scope) => ({
-          description: scope.description,
-          label: scope.label,
-          value: scope.id,
-        })),
-      })),
-    [productScopes],
-  );
-  const platformFilterGroups = useMemo<FilterGroup[]>(
-    () => [
-      {
-        options: platformOptions.map((platform) => ({
-          label: getPlatformLabel(platform, searchLocale),
-          value: platform,
-        })),
-      },
-    ],
-    [platformOptions, searchLocale],
-  );
-
   const invalidateCurrentSearch = useCallback(() => {
     latestSearchRequestRef.current += 1;
     pendingLocalCompletionRef.current = null;
@@ -660,11 +629,7 @@ export function DocsSearchDialog({
         // the user is currently on (offering it back to them makes no sense).
         const currentPath =
           typeof window === 'undefined' ? '' : window.location.pathname;
-        setRecentPages(
-          getRecentPages()
-            .filter((page) => page.url !== currentPath)
-            .slice(0, RECENT_VISIBLE),
-        );
+        setRecentPages(getRecentEnglishSearchPages(currentPath));
       }
 
       if (algoliaConfig || !nextOpen || pages.length > 0) {
@@ -735,34 +700,8 @@ export function DocsSearchDialog({
     !hasQuery || isSearchUnavailable
       ? []
       : normalizedSearchResults.map(searchResultToEntry);
-  const rankedApiReferenceEntries = resultEntries
-    .map((page, index) => ({ page, rank: index + 1 }))
-    .filter(({ page }) => page.objectType === 'sdk-api');
-  const rankedDocumentationEntries = resultEntries
-    .map((page, index) => ({ page, rank: index + 1 }))
-    .filter(({ page }) => page.objectType !== 'sdk-api');
-  const showApiFirst = resultEntries[0]?.objectType === 'sdk-api';
-  const searchSections = showApiFirst
-    ? [
-        {
-          entries: rankedApiReferenceEntries,
-          heading: t('docs.searchApiReference'),
-        },
-        {
-          entries: rankedDocumentationEntries,
-          heading: t('docs.searchDocumentation'),
-        },
-      ]
-    : [
-        {
-          entries: rankedDocumentationEntries,
-          heading: t('docs.searchDocumentation'),
-        },
-        {
-          entries: rankedApiReferenceEntries,
-          heading: t('docs.searchApiReference'),
-        },
-      ];
+  const searchSections = groupEnglishSearchResults(resultEntries);
+  const showApiFirst = searchSections[0]?.kind === 'sdk-api';
   const showRecent = !hasQuery && recentPages.length > 0;
   // Nothing typed and no history yet → a plain prompt instead of fake results.
   const showPrompt = !hasQuery && recentPages.length === 0;
@@ -889,23 +828,12 @@ export function DocsSearchDialog({
         />
         {algoliaConfig ? (
           <div className="flex flex-wrap items-center gap-1 border-b px-3 py-2">
-            {productScopes.length > 0 ? (
-              <SearchFilterDropdown
-                allLabel={t('docs.searchAllProducts')}
-                emptyLabel={t('docs.searchFilterNoResults')}
-                groups={productFilterGroups}
-                onChange={handleScopeChange}
-                searchPlaceholder={t('docs.searchFilterProducts')}
-                value={scopeId}
-              />
-            ) : null}
-            <SearchFilterDropdown
-              allLabel={t('docs.searchAllPlatforms')}
-              emptyLabel={t('docs.searchFilterNoResults')}
-              groups={platformFilterGroups}
-              onChange={handlePlatformFilterChange}
-              searchPlaceholder={t('docs.searchFilterPlatforms')}
-              value={platformFilter}
+            <EnglishSearchFilters
+              productScopes={productScopes}
+              scopeId={scopeId}
+              platform={platformFilter}
+              onScopeChange={handleScopeChange}
+              onPlatformChange={handlePlatformFilterChange}
             />
           </div>
         ) : null}
@@ -953,6 +881,7 @@ export function DocsSearchDialog({
             <CommandGroup heading={t('docs.searchRecent')}>
               {recentPages.map((page, index) => {
                 const stagger = staggerProps(index);
+                const docVersion = resolveDocVersion(page.url)?.version;
                 return (
                   <CommandItem
                     className={cn('items-start', stagger.className)}
@@ -965,6 +894,9 @@ export function DocsSearchDialog({
                       <span className="line-clamp-1 font-medium">
                         {page.title}
                       </span>
+                      {docVersion ? (
+                        <DocVersionBadge version={docVersion} />
+                      ) : null}
                       {page.description ? (
                         <div className="line-clamp-1 text-[0.7rem] text-muted-foreground">
                           {page.description}
@@ -984,9 +916,16 @@ export function DocsSearchDialog({
             </CommandGroup>
           ) : null}
           {hasQuery
-            ? searchSections.map(({ entries, heading }) =>
+            ? searchSections.map(({ entries, kind }) =>
                 entries.length > 0 ? (
-                  <CommandGroup heading={heading} key={heading}>
+                  <CommandGroup
+                    heading={t(
+                      kind === 'sdk-api'
+                        ? 'docs.searchApiReference'
+                        : 'docs.searchDocumentation',
+                    )}
+                    key={kind}
+                  >
                     {entries.map(({ page, rank }) => {
                       const stagger = staggerProps(rank - 1);
                       const resultKey = page.id ?? page.url;
@@ -994,6 +933,7 @@ export function DocsSearchDialog({
                       const platformOptions = Object.entries(platformUrls);
                       const selectedUrl =
                         resultPlatformSelections[resultKey] ?? page.url;
+                      const docVersion = resolveDocVersion(page.url)?.version;
                       return (
                         <div key={resultKey}>
                           <CommandItem
@@ -1027,14 +967,21 @@ export function DocsSearchDialog({
                               ) : null}
                               {page.context.length > 0 ? (
                                 <div className="flex flex-wrap gap-1">
-                                  {page.context.map((item) => (
-                                    <span
-                                      className="rounded border border-border bg-background/70 px-1.5 py-0.5 text-[0.68rem] leading-none text-muted-foreground"
-                                      key={`${resultKey}:${item}`}
-                                    >
-                                      <HighlightedText value={item} />
-                                    </span>
-                                  ))}
+                                  {docVersion ? (
+                                    <DocVersionBadge version={docVersion} />
+                                  ) : null}
+                                  {page.context
+                                    .filter(
+                                      (item) => item !== docVersion?.label,
+                                    )
+                                    .map((item) => (
+                                      <span
+                                        className="rounded border border-border bg-background/70 px-1.5 py-0.5 text-[0.68rem] leading-none text-muted-foreground"
+                                        key={`${resultKey}:${item}`}
+                                      >
+                                        <HighlightedText value={item} />
+                                      </span>
+                                    ))}
                                 </div>
                               ) : null}
                             </div>
@@ -1095,13 +1042,6 @@ export function DocsSearchDialog({
   );
 }
 
-type RenderedSearchEntry = SearchEntry & {
-  context: string[];
-  id?: string;
-  path: string[];
-  snippet?: string;
-};
-
 // The active-item detail shown in the floating panel / footer strip, one per
 // rendered tab or result. `value` matches the item's cmdk value.
 type DetailEntry = {
@@ -1111,102 +1051,12 @@ type DetailEntry = {
   value: string;
 };
 
-function searchResultToEntry(result: {
-  breadcrumbs?: unknown[];
-  content: unknown;
-  id?: unknown;
-  objectType?: unknown;
-  path?: unknown[];
-  platform?: unknown;
-  platformUrls?: unknown;
-  product?: unknown;
-  section?: unknown;
-  snippet?: unknown;
-  tab?: unknown;
-  title?: unknown;
-  url: string;
-  version?: unknown;
-}): RenderedSearchEntry {
-  const breadcrumbs = getStringArray(result.breadcrumbs);
-  const platforms = getStringArray(result.platform);
-  const objectType = getString(result.objectType);
-  const version = getString(result.version);
-
-  return {
-    context: uniqueStrings([
-      objectType === 'openapi' ? 'API' : undefined,
-      ...formatPlatformContext(platforms ?? []),
-      version,
-    ]),
-    description: truncateSearchSnippet(
-      typeof result.snippet === 'string'
-        ? result.snippet
-        : breadcrumbs?.filter(Boolean).join(' / '),
-    ),
-    id: getString(result.id),
-    objectType:
-      objectType === 'docs' ||
-      objectType === 'openapi' ||
-      objectType === 'sdk-api'
-        ? objectType
-        : undefined,
-    path: getStringArray(result.path) ?? [],
-    platformUrls:
-      result.platformUrls && typeof result.platformUrls === 'object'
-        ? Object.fromEntries(
-            Object.entries(result.platformUrls).filter(
-              ([platform, url]) =>
-                typeof platform === 'string' && typeof url === 'string',
-            ),
-          )
-        : undefined,
-    title:
-      typeof result.title === 'string'
-        ? result.title
-        : typeof result.content === 'string'
-          ? result.content
-          : result.url,
-    url: result.url,
-    version,
-  };
-}
-
 function isExternalUrl(url: string) {
   try {
     return new URL(url, window.location.href).origin !== window.location.origin;
   } catch {
     return false;
   }
-}
-
-function getString(value: unknown) {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getStringArray(value: unknown) {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : undefined;
-}
-
-function uniqueStrings(values: (string | undefined)[]) {
-  return [...new Set(values.filter(Boolean))] as string[];
-}
-
-function formatPlatformContext(platforms: string[]) {
-  if (platforms.length <= 3) {
-    return platforms;
-  }
-
-  return [...platforms.slice(0, 3), `+${platforms.length - 3}`];
-}
-
-function truncateSearchSnippet(value: string | undefined) {
-  if (!value || value.length <= 360) {
-    return value;
-  }
-
-  return `${value.slice(0, 360).trim()}...`;
 }
 
 function createSearchAnalyticsId() {
@@ -1217,89 +1067,13 @@ function createSearchAnalyticsId() {
   return `search-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function HighlightedText({
-  className,
-  value,
-}: {
-  className?: string;
-  value: string;
-}) {
-  return (
-    <span className={className}>
-      {getHighlightParts(value).map((part) =>
-        part.highlight ? (
-          <mark
-            className="rounded-[3px] bg-primary/25 px-0.5 font-semibold text-primary"
-            key={part.key}
-          >
-            {part.text}
-          </mark>
-        ) : (
-          <span key={part.key}>{part.text}</span>
-        ),
-      )}
-    </span>
+export function DocsSearchDialog(
+  props: Parameters<typeof ChineseDocsSearchDialog>[0],
+) {
+  return normalizeReleaseLocale(props.locale ?? RELEASE_DEFAULT_LOCALE) ===
+    'zh-CN' ? (
+    <ChineseDocsSearchDialog {...props} />
+  ) : (
+    <GlobalDocsSearchDialog {...props} />
   );
-}
-
-function getHighlightParts(value: string) {
-  const parts: { highlight: boolean; key: string; text: string }[] = [];
-  const pattern = /<mark>(.*?)<\/mark>/g;
-  let cursor = 0;
-
-  for (const match of value.matchAll(pattern)) {
-    const start = match.index;
-
-    if (start > cursor) {
-      const text = value.slice(cursor, start);
-      parts.push({
-        highlight: false,
-        key: `${cursor}:text:${text}`,
-        text,
-      });
-    }
-
-    const text = match[1];
-    parts.push({
-      highlight: true,
-      key: `${start}:mark:${text}`,
-      text,
-    });
-    cursor = start + match[0].length;
-  }
-
-  if (cursor < value.length) {
-    const text = value.slice(cursor);
-    parts.push({
-      highlight: false,
-      key: `${cursor}:text:${text}`,
-      text,
-    });
-  }
-
-  return parts.length > 0
-    ? parts
-    : [{ highlight: false, key: `0:text:${value}`, text: value }];
-}
-
-// Group scopes by their section header (preserving nav order) for <optgroup>
-// rendering. Tab-level scopes (no group) come through as an unlabelled group.
-function groupProductScopes(scopes: ProductScope[]) {
-  const groups: { label?: string; scopes: ProductScope[] }[] = [];
-  const byLabel = new Map<string, { label?: string; scopes: ProductScope[] }>();
-
-  for (const scope of scopes) {
-    const key = scope.group ?? '';
-    let group = byLabel.get(key);
-
-    if (!group) {
-      group = { label: scope.group, scopes: [] };
-      byLabel.set(key, group);
-      groups.push(group);
-    }
-
-    group.scopes.push(scope);
-  }
-
-  return groups;
 }

@@ -96,6 +96,21 @@ export const faqProducts = [
 export const faqItems: FaqItem[] = [
   {
     category: 'integration-issues',
+    href: '/en/api-reference/faq/integration/cocoapods_problems',
+    platforms: ['All Platforms', 'iOS', 'macOS'],
+    products: [
+      'All Products',
+      'Video Calling',
+      'Voice Calling',
+      'Interactive Live Streaming',
+      'Broadcast Streaming',
+    ],
+    summary:
+      'Configure the Agora CocoaPods source, refresh source indexes, and check SDK versions and sources in Podfile.lock.',
+    title: "Why can't CocoaPods install the required RTC SDK version?",
+  },
+  {
+    category: 'integration-issues',
     href: '/en/api-reference/faq/integration/empty_deviceId',
     platforms: ['All Platforms', 'Web'],
     products: [
@@ -1330,6 +1345,25 @@ export const faqItems: FaqItem[] = [
     summary:
       'If you cannot find any recorded files in the cloud storage after a cloud recording session, check if any of the following situations occurred:',
     title: 'Why are there no recorded files in the cloud storage?',
+  },
+  {
+    category: 'integration-issues',
+    href: '/en/api-reference/faq/integration/call_browser',
+    platforms: ['All Platforms', 'RESTful API'],
+    products: ['All Products', 'Cloud Recording'],
+    summary:
+      'To call the Cloud Recording RESTful API from a web page, the browser must send a cross-origin request. The Cloud Recording RESTful API does not support the OPTIONS method, so you cannot call it from a browser.',
+    title: "Why can't I call the Cloud Recording RESTful API from a browser?",
+  },
+  {
+    category: 'integration-issues',
+    href: '/en/api-reference/faq/integration/high_availability',
+    platforms: ['All Platforms', 'RESTful API'],
+    products: ['All Products', 'Cloud Recording'],
+    summary:
+      'If a recording server is disconnected or its process is killed, Cloud Recording enables its high availability mechanism. The service switches to a new server within 90 seconds and resumes the recording automatically.',
+    title:
+      'How does Cloud Recording handle a disconnected server or a killed process?',
   },
   {
     category: 'integration-issues',

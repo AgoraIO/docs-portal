@@ -2,6 +2,122 @@ import { describe, expect, it } from 'vitest';
 import { getLLMText, getPlatformLLMText, source } from './source.server';
 
 describe('fumadocs source loader', () => {
+  it('does not publish former demonstration pages in the source collection', () => {
+    expect(
+      source
+        .getPages('en')
+        .filter((page) => page.url.includes('/versioning-demo')),
+    ).toEqual([]);
+    expect(
+      source.getPage(['api-reference', 'versioning-demo', 'v2'], 'en'),
+    ).toBeUndefined();
+    expect(
+      source.getPage(['introduction', 'versioning-demo', 'new'], 'en'),
+    ).toBeUndefined();
+  });
+  it.each(['canonical', 'android'] as const)(
+    'cleans versioned %s exports while retaining their documentation identity',
+    async (variant) => {
+      const page = source.getPage(
+        ['ai', 'platform', 'build', 'managed-mode'],
+        'en',
+      );
+      if (page?.type !== 'docs') {
+        throw new Error('Expected the versioned guide page');
+      }
+      const processed = `<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="android" platform="android" />
+<Tabs items={['Java']}>
+<Tab>
+
+\`\`\`java
+if (ready) {
+  connect();
+}
+\`\`\`
+
+</Tab>
+</Tabs>
+<_PlatformProcessedMarker close="true" />
+<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="android" platform="web" />
+Web instructions only.
+<_PlatformProcessedMarker close="true" />`;
+      const versionedPage = {
+        ...page,
+        data: { ...page.data, getText: async () => processed },
+      };
+      const markdown =
+        variant === 'canonical'
+          ? await getLLMText(versionedPage)
+          : await getPlatformLLMText(versionedPage, variant);
+
+      expect(markdown).toContain('**Java**');
+      expect(markdown).toContain('```java\nif (ready) {\n  connect();\n}\n```');
+      expect(markdown).not.toMatch(/<\/?(?:Tabs|Tab|_Platform)/);
+      expect(markdown).not.toContain('Web instructions only.');
+      expect(markdown).toContain('Documentation: Conversational AI.');
+      expect(markdown).toContain('Documentation version: Preview.');
+      expect(markdown).toContain('/llms/doc-versions-convoai-guides-v2.txt');
+      expect(markdown?.match(/Documentation version:/g)).toHaveLength(1);
+    },
+  );
+
+  it('exports Start with AI as clean Markdown with labeled installation alternatives', async () => {
+    const page = source.getPage(['introduction', 'start-with-ai'], 'en');
+    if (!page) throw new Error('Expected the Start with AI page');
+
+    const markdown = await getLLMText(page);
+
+    expect(markdown).not.toMatch(
+      /<\/?(?:Tabs|TabsList|TabsTrigger|TabsContent)\b/,
+    );
+    expect(markdown).toContain('**macOS and Linux**');
+    expect(markdown).toContain('**Windows (PowerShell)**');
+    expect(markdown).toContain(
+      '```bash\ncurl -fsSL https://dl.agora.io/cli/install.sh | sh\nagora --help\n```',
+    );
+    expect(markdown).toContain(
+      '```powershell\nirm https://dl.agora.io/cli/install.ps1 | iex\nagora --help\n```',
+    );
+    expect(markdown).toContain('**Manual installation**');
+    expect(markdown).toContain(
+      'git clone https://github.com/AgoraIO/skills.git ~/agora-skills',
+    );
+  });
+  it.each(['en', 'zh-CN'])(
+    'exports only the selected platform in the published %s format',
+    async (locale) => {
+      const processed = `<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="web" platform="android" />
+<Tabs items={['Java']}>
+<Tab>
+
+\`\`\`java
+if (ready) {
+  connect();
+}
+\`\`\`
+
+</Tab>
+</Tabs>
+<_PlatformProcessedMarker close="true" />
+<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="web" platform="web" />
+Web instructions only.
+<_PlatformProcessedMarker close="true" />`;
+      const page = {
+        data: { getText: async () => processed, title: 'Quickstart' },
+        path: `${locale}/test.mdx`,
+        url: `/${locale}/test`,
+      } as unknown as Parameters<typeof getPlatformLLMText>[0];
+      const markdown = await getPlatformLLMText(page, 'android');
+      expect(markdown).toContain(
+        locale === 'en' ? '**Java**' : "<Tabs items={['Java']}>",
+      );
+      expect(markdown).toContain('```java\nif (ready) {\n  connect();\n}\n```');
+      expect(markdown).not.toContain('Web instructions only.');
+      expect(markdown).not.toContain('_Platform');
+      if (locale === 'en') expect(markdown).not.toMatch(/<\/?Tabs?\b/);
+    },
+  );
+
   it('keeps RTC extensions and notes within their platform markdown', async () => {
     const page = source.getPage(
       ['realtime-media', 'rtc', 'reference', 'release-notes'],
@@ -80,7 +196,7 @@ describe('fumadocs source loader', () => {
     expect(Buffer.byteLength(markdown)).toBeLessThan(50_000);
   });
 
-  it('preserves processed Markdown for Chinese pages', async () => {
+  it('retains Chinese landing card destinations and descriptive text in source exports', async () => {
     const page = source.getPage(['introduction'], 'zh-CN');
 
     expect(page).toBeDefined();
@@ -88,16 +204,16 @@ describe('fumadocs source loader', () => {
       throw new Error('Expected the Chinese introduction page');
     }
 
-    const processed = await page.data.getText('processed');
-
-    await expect(
-      getLLMText(page),
-    ).resolves.toBe(`# ${page.data.title} (${page.url})
-
-${processed}`);
+    const markdown = await getLLMText(page);
+    expect(markdown).toContain(`# ${page.data.title} (${page.url})`);
+    expect(markdown).toContain('title="对话式 AI 引擎"');
+    expect(markdown).toContain('href="/zh-CN/ai/get-started/quick-start"');
+    expect(markdown).toContain('完成后端调用和客户端接入');
+    expect(markdown).toContain('开发实时互动应用');
+    expect(markdown).toContain('实时消息 RTM');
   });
 
-  it('preserves source formatting for Chinese platform Markdown', async () => {
+  it('preserves the selected Chinese platform heading, anchor and source indentation', async () => {
     const page = {
       data: {
         getText:

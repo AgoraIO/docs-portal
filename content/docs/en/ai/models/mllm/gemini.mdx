@@ -12,10 +12,24 @@ The following Gemini Live models are supported:
 
 | Model | Description |
 | --- | --- |
-| `models/gemini-3.8-live` | General-purpose Gemini Live model. |
-| `models/gemini-3.8-live-extended-thinking` | Gemini Live model with an adjustable reasoning budget. |
+| `gemini-4-live` | Gemini 4 model. Optionally, set a reasoning budget with `thinking_level`. |
+| `models/gemini-3.8-live` | General-purpose model. |
+| `models/gemini-3.8-live-extended-thinking` | Model with an adjustable reasoning budget. Use it when the conversation benefits from additional reasoning, and set the budget with `thinking_level`. |
 
-Use `models/gemini-3.8-live-extended-thinking` when the conversation benefits from additional reasoning. Set `thinking_level` to `low`, `medium`, or `high`. Omit `thinking_level` when using `models/gemini-3.8-live`.
+Unlike the Gemini 3.8 models, `gemini-4-live` has no `models/` prefix and no separate extended-thinking model.
+
+For live speech translation, see [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate).
+
+:::info[Preview endpoint]
+`gemini-4-live` runs on a preview endpoint. The Agora Agents SDKs send sessions that use this model to the preview endpoint automatically. This requires Python SDK 2.16.0, TypeScript SDK 2.16.1, Go SDK 2.16.0, or later.
+
+If you call the REST API directly, send your [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) request to the following preview endpoint instead of the standard endpoint, and include the required header:
+
+- **URL**: `https://us-west-1-preview.ai.agora.io/api/conversational-ai-agent/v2/projects/<APP_ID>/join`
+- **Header**: `agora-feature: gemini`
+
+Send all later requests for this agent to the preview host with the same header.
+:::
 
 ### Sample configuration
 
@@ -39,7 +53,7 @@ agent = (
     Agent(client)
     .with_mllm(GeminiLive(
         api_key='your-google-api-key',
-        model='models/gemini-3.8-live-extended-thinking',
+        model='gemini-4-live',
         thinking_level='medium',
         voice='Charon',
         instructions='You are a friendly assistant.',
@@ -60,7 +74,7 @@ import { Agent, GeminiLive } from 'agora-agents';
 const agent = new Agent({ client })
   .withMllm(new GeminiLive({
     apiKey: 'your-google-api-key',
-    model: 'models/gemini-3.8-live-extended-thinking',
+    model: 'gemini-4-live',
     thinkingLevel: 'medium',
     voice: 'Charon',
     instructions: 'You are a friendly assistant.',
@@ -84,7 +98,7 @@ import (
 agent := agentkit.NewAgent(client).WithMllm(
     vendors.NewGeminiLive(vendors.GeminiLiveOptions{
         APIKey:         "your-google-api-key",
-        Model:          "models/gemini-3.8-live-extended-thinking",
+        Model:          "gemini-4-live",
         ThinkingLevel:  vendors.GeminiThinkingLevelMedium,
         Voice:          "Charon",
         Instructions:   "You are a friendly assistant.",
@@ -111,7 +125,7 @@ Use the following `mllm` configuration in your request:
     }
   ],
   "params": {
-    "model": "models/gemini-3.8-live-extended-thinking",
+    "model": "gemini-4-live",
     "thinking_level": "medium",
     "instructions": "You are a friendly assistant.",
     "voice": "Charon",
@@ -140,6 +154,8 @@ Use the following `mllm` configuration in your request:
 
 </TabsContent>
 </Tabs>
+
+For a complete working example, see the Gemini Live quickstart for [Next.js](https://github.com/AgoraIO-Community/agora-gemini-mllm-nextjs), [Python](https://github.com/AgoraIO-Community/agora-gemini-mllm-python), or [Go](https://github.com/AgoraIO-Community/agora-gemini-mllm-go).
 
 ### Turn detection
 
@@ -200,11 +216,11 @@ The following examples show the supported configurations for Google Gemini Live.
   </Parameter>
   <Parameter name="params" type="object" required={true}>
      Configuration object for the Gemini Live model.
-    <Parameter name="model" type="string" required={true} possibleValues="models/gemini-3.8-live, models/gemini-3.8-live-extended-thinking">
-      The Gemini Live model identifier. Set to `models/gemini-3.8-live-extended-thinking` to enable Extended Thinking. See [Supported models](#supported-models) for all available options.
+    <Parameter name="model" type="string" required={true} possibleValues="gemini-4-live, models/gemini-3.8-live, models/gemini-3.8-live-extended-thinking">
+      The Gemini Live model identifier. Set to `models/gemini-3.8-live-extended-thinking` to enable Extended Thinking, or to `gemini-4-live` to use Gemini 4. See [Supported models](#supported-models) for all available options.
     </Parameter>
     <Parameter name="thinking_level" type="string" required={false} possibleValues="low, medium, high">
-      The reasoning budget for `models/gemini-3.8-live-extended-thinking`. Do not set this parameter with `models/gemini-3.8-live`.
+      The reasoning budget for `models/gemini-3.8-live-extended-thinking` and `gemini-4-live`. Optional for `gemini-4-live`. If you don't set it, the model uses its default behavior. Do not set this parameter with `models/gemini-3.8-live`.
     </Parameter>
     <Parameter name="instructions" type="string" required={false}>
       System instructions that define the agent's behavior or tone.

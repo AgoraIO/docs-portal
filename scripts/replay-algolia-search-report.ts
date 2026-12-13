@@ -18,14 +18,7 @@ export async function writeReplayReport(
     `Global Algolia replay gate (${report.gate.mode}): ${report.gate.passed}/${report.gate.total} passed, ${report.gate.failed} failed.`,
   );
   for (const result of report.cases.filter(({ passed }) => !passed)) {
-    io.error(
-      JSON.stringify({
-        actualUrls: result.actualUrls,
-        error: result.error,
-        expectedUrl: result.expectedUrl,
-        query: result.query,
-      }),
-    );
+    io.error(JSON.stringify(result));
   }
 
   return report.gate.failed > 0 ? 1 : 0;

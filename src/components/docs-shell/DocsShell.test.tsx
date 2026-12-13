@@ -177,7 +177,7 @@ function renderDocsShell(
   );
   const docsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/$locale/$tab/$slug',
+    path: '/$locale/$tab/$',
     component: shellComponent,
   });
   const docsIndexRoute = createRoute({
@@ -290,6 +290,92 @@ function renderRealtimeMediaDocsShell(
   };
 }
 
+function ShellWithTabSwitcher() {
+  const [activeTab, setActiveTab] = useState<'introduction' | 'ai'>(
+    'introduction',
+  );
+
+  return (
+    <>
+      <button onClick={() => setActiveTab('ai')} type="button">
+        Switch tab
+      </button>
+      <DocsShell
+        activePath="/en/introduction"
+        activeTab={activeTab}
+        localeLinks={[
+          {
+            href: '/en/introduction',
+            isActive: true,
+            locale: 'en',
+          },
+          {
+            href: '/zh-CN/introduction',
+            isActive: false,
+            locale: 'zh-CN',
+          },
+        ]}
+        locale="en"
+        loadPages={loadSearchPages}
+        sidebar={
+          activeTab === 'introduction'
+            ? sidebar
+            : [
+                {
+                  id: 'ai-intro',
+                  title: 'AI Intro',
+                  type: 'page' as const,
+                  url: '/en/ai/get-started/quickstart',
+                },
+              ]
+        }
+        tabs={tabs}
+        toc={[]}
+      >
+        <article>Body</article>
+      </DocsShell>
+    </>
+  );
+}
+
+function ShellWithPathSwitcher() {
+  const [activePath, setActivePath] = useState('/en/introduction/about-agora');
+
+  return (
+    <>
+      <button
+        onClick={() => setActivePath('/en/introduction/quick-start')}
+        type="button"
+      >
+        Switch page
+      </button>
+      <DocsShell
+        activePath={activePath}
+        activeTab="introduction"
+        localeLinks={[
+          {
+            href: '/en/introduction',
+            isActive: true,
+            locale: 'en',
+          },
+          {
+            href: '/zh-CN/introduction',
+            isActive: false,
+            locale: 'zh-CN',
+          },
+        ]}
+        locale="en"
+        loadPages={loadSearchPages}
+        sidebar={sidebar}
+        tabs={tabs}
+        toc={[]}
+      >
+        <article>{activePath}</article>
+      </DocsShell>
+    </>
+  );
+}
+
 describe('DocsShell', () => {
   afterEach(async () => {
     vi.useRealTimers();
@@ -339,7 +425,7 @@ describe('DocsShell', () => {
 
     const mainHeaderRow = await screen.findByTestId('docs-main-header-row');
     const brandHomeLink = within(mainHeaderRow).getByRole('link', {
-      name: 'Agora Docs',
+      name: '声网文档中心',
     });
 
     expect(brandHomeLink).toHaveAttribute('href', '/zh-CN/introduction');
@@ -479,6 +565,54 @@ describe('DocsShell', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps documentation preview controls out of the global navigation', async () => {
+    renderDocsShell({
+      activePath: '/en/api-reference/api-ref/conversational-ai/authentication',
+      activeTab: 'api-reference',
+    });
+    const strip = await screen.findByTestId('docs-tabs-strip');
+    expect(
+      within(strip).queryByRole('button', { name: /^Documentation:/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('docs-sidebar')).getByRole('button', {
+        name: 'Documentation: Main',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('switches ordinary documentation from the collapsed mobile sidebar and closes it after selection', async () => {
+    const currentPath = '/en/ai/platform/get-started/start-stop-agent';
+    const { router } = renderDocsShell(
+      { activePath: currentPath, activeTab: 'ai' },
+      currentPath,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Open navigation' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const selector = within(dialog).getByRole('button', {
+      name: 'Documentation: Preview',
+    });
+    expect(
+      within(dialog).getByText('Documentation version'),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(selector, { key: 'ArrowDown' });
+    const previous = await screen.findByRole('menuitem', {
+      name: 'Main',
+    });
+    expect(previous).toHaveAttribute('href', '/en/ai/build/start-stop-agent');
+    fireEvent.click(previous);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        '/en/ai/build/start-stop-agent',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
   it('renders a separate desktop header row and docs tabs strip', async () => {
     renderDocsShell();
 
@@ -526,18 +660,18 @@ describe('DocsShell', () => {
     expect(mainHeaderRow).not.toContainElement(docsTabsStrip);
     expect(docsTabsStrip).toHaveClass('hidden', 'md:block');
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass('grid');
     expect(docsBodyShell).toHaveClass('lg:grid-cols-[256px_minmax(0,1fr)]');
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsSidebar).toHaveStyle({
       '--sidebar-width': '16rem',
@@ -564,7 +698,7 @@ describe('DocsShell', () => {
       'dark:hover:bg-[color:var(--docs-soft-fill)]',
     );
     expect(tabsIntroductionLink).toHaveAttribute('href', '/en/introduction');
-    expect(tabsAiLink).toHaveAttribute('href', '/en/ai');
+    expect(tabsAiLink).toHaveAttribute('href', '/en/ai/documentation-versions');
     expect(tabsIntroductionLink.className).toContain('after:!bottom-[-3px]');
     expect(tabsIntroductionLink.className).toContain('after:h-0.5');
 
@@ -795,10 +929,10 @@ describe('DocsShell', () => {
 
     expect(docsBodyShell).toBeInTheDocument();
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.getByTestId('docs-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('docs-main-column')).toBeInTheDocument();
@@ -855,11 +989,11 @@ describe('DocsShell', () => {
     expect(siteFooter).toHaveClass(
       'w-full',
       'border-t',
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
       'lg:block',
     );
     expect(siteFooter).not.toHaveClass('w-screen', '-ml-8');
-    expect(footerContent).toHaveClass('mx-auto', 'lg:px-10');
+    expect(footerContent).toHaveClass('mx-auto', 'lg:px-6');
 
     expect(
       within(siteFooter).getByRole('link', { name: 'LinkedIn' }),
@@ -957,17 +1091,19 @@ describe('DocsShell', () => {
     const docsTabsStrip = screen.getByTestId('docs-tabs-strip');
 
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsStrip.firstElementChild).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('docs-page-actions')).not.toBeInTheDocument();
@@ -1019,10 +1155,10 @@ describe('DocsShell', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
     expect(screen.getByTestId('docs-toc-rail-scroll')).toHaveClass(
@@ -1084,54 +1220,6 @@ describe('DocsShell', () => {
   });
 
   it('resets desktop sidebar scroll position when the active tab changes', async () => {
-    function ShellWithTabSwitcher() {
-      const [activeTab, setActiveTab] = useState<'introduction' | 'ai'>(
-        'introduction',
-      );
-
-      return (
-        <>
-          <button onClick={() => setActiveTab('ai')} type="button">
-            Switch tab
-          </button>
-          <DocsShell
-            activePath="/en/introduction"
-            activeTab={activeTab}
-            localeLinks={[
-              {
-                href: '/en/introduction',
-                isActive: true,
-                locale: 'en',
-              },
-              {
-                href: '/zh-CN/introduction',
-                isActive: false,
-                locale: 'zh-CN',
-              },
-            ]}
-            locale="en"
-            loadPages={loadSearchPages}
-            sidebar={
-              activeTab === 'introduction'
-                ? sidebar
-                : [
-                    {
-                      id: 'ai-intro',
-                      title: 'AI Intro',
-                      type: 'page' as const,
-                      url: '/en/ai/get-started/quickstart',
-                    },
-                  ]
-            }
-            tabs={tabs}
-            toc={[]}
-          >
-            <article>Body</article>
-          </DocsShell>
-        </>
-      );
-    }
-
     renderWithRouter(<ShellWithTabSwitcher />);
 
     expect(await screen.findByText('Agora Docs')).toBeInTheDocument();
@@ -1147,46 +1235,6 @@ describe('DocsShell', () => {
   });
 
   it('delegates desktop main-column scroll restoration to the router', async () => {
-    function ShellWithPathSwitcher() {
-      const [activePath, setActivePath] = useState(
-        '/en/introduction/about-agora',
-      );
-
-      return (
-        <>
-          <button
-            onClick={() => setActivePath('/en/introduction/quick-start')}
-            type="button"
-          >
-            Switch page
-          </button>
-          <DocsShell
-            activePath={activePath}
-            activeTab="introduction"
-            localeLinks={[
-              {
-                href: '/en/introduction',
-                isActive: true,
-                locale: 'en',
-              },
-              {
-                href: '/zh-CN/introduction',
-                isActive: false,
-                locale: 'zh-CN',
-              },
-            ]}
-            locale="en"
-            loadPages={loadSearchPages}
-            sidebar={sidebar}
-            tabs={tabs}
-            toc={[]}
-          >
-            <article>{activePath}</article>
-          </DocsShell>
-        </>
-      );
-    }
-
     const windowScrollTo = vi.fn();
     Object.defineProperty(window, 'scrollTo', {
       configurable: true,
@@ -1403,7 +1451,7 @@ describe('DocsShell', () => {
     ).toHaveAttribute('data-active', 'true');
   });
 
-  it('does not expose China site or alternate zh-CN navigation in desktop chrome', async () => {
+  it('offers cross-site switching without local alternate zh-CN routes in desktop chrome', async () => {
     renderDocsShell({
       activePath: '/en/ai/get-started/quickstart',
       activeTab: 'ai',
@@ -1427,8 +1475,8 @@ describe('DocsShell', () => {
     );
 
     expect(
-      within(desktopHeaderActions).queryByRole('button', { name: 'Site' }),
-    ).toBeNull();
+      within(desktopHeaderActions).getByRole('button', { name: 'Switch site' }),
+    ).toBeInTheDocument();
     expect(
       within(desktopHeaderActions).queryByText('China site'),
     ).not.toBeInTheDocument();
@@ -1850,12 +1898,14 @@ describe('DocsShell', () => {
     const pageFooter = within(mainColumn).getByTestId('docs-page-footer');
 
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).not.toHaveClass('max-w-[min(100%,1600px)]');
     expect(pageFooter).toHaveClass('max-w-none');
@@ -1894,7 +1944,7 @@ describe('DocsShell', () => {
       within(mainColumn).getByRole('link', { name: /Next Advanced Setup/i }),
     ).toBeInTheDocument();
     expect(tocRail).toBeInTheDocument();
-    expect(tocRail).toHaveClass('hidden', 'xl:block');
+    expect(tocRail).toHaveClass('hidden', 'min-[87.5rem]:block');
     expect(within(tocRail).getByText('On this page')).toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type    | Description      | Required |
 | :-------- | :------ |:-----------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).              | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).              | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -840,7 +840,6 @@ curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' -
 }
 ```
 
-<a id="unbanning-a-user"></a>
 ## Forcing a user offline
 
 This method forcibly moves a user offline. The offline user must log in again to use the Chat service.
