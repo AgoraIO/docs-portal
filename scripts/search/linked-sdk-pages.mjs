@@ -1,10 +1,98 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { load } from 'cheerio';
+import { readCnDocsMetaScopes } from '../../src/lib/search/cn-docs-meta-scopes.server.mjs';
+import {
+  getCnSearchPathProduct,
+  isExcludedCnProduct,
+} from '../../src/lib/search/cn-product-policy.mjs';
+import { readCnMaintainedMetaScopes } from '../../src/lib/search/cn-route-platform.mjs';
+import { createCnSearchPlatformPolicy } from '../../src/lib/search/cn-search-platform-scopes.mjs';
 import {
   isPublicCnSearchUrl,
+  toCnContentSearchUrl,
   toCnPublicSearchUrl,
 } from '../../src/lib/search/cn-search-urls.mjs';
+
+/** Search facets that mean a REST API (see platforms/registry.ts). */
+export const CN_REST_SEARCH_PLATFORMS = ['restful', 'restful-api'];
+
+/** @param {unknown[] | undefined} pages @returns {string[]} */
+const metaEntries = (pages) =>
+  (pages ?? []).flatMap((entry) =>
+    typeof entry === 'string'
+      ? [entry]
+      : entry && typeof entry === 'object' && 'pages' in entry
+        ? metaEntries(/** @type {{ pages?: unknown[] }} */ (entry).pages)
+        : [],
+  );
+
+// A handwritten REST reference page is published by its search platform, the
+// metadata that also tags its records: the deepest navScope.searchPlatforms of
+// its directory, else the REST platform segment of its route (`/restful/`).
+// Sidebar links never make a page REST. `!name` entries stay excluded. The
+// OpenAPI tree (`api-ref`) is published through navigation only.
+/**
+ * @param {import('../../src/lib/search/cn-docs-meta-scopes.server.mjs').CnDocsMetaScope[]} metas
+ * @returns {(path: string) => boolean}
+ */
+export function createCnRestReferenceScope(metas) {
+  const platformsOf = createCnSearchPlatformPolicy(metas);
+  const hidden = metas.flatMap(({ scopeUrl, pages }) =>
+    metaEntries(pages)
+      .filter((entry) => entry.startsWith('!'))
+      .map((entry) => `${scopeUrl}/${entry.slice(1)}`),
+  );
+  return (value) => {
+    const pathname = toCnContentSearchUrl(value.split(/[?#]/, 1)[0]).replace(
+      /\/$/,
+      '',
+    );
+    const platforms =
+      platformsOf(pathname).searchPlatforms ?? pathname.split('/');
+    return (
+      pathname.startsWith('/zh-CN/api-reference/') &&
+      !pathname.startsWith('/zh-CN/api-reference/api-ref/') &&
+      platforms.some((platform) => CN_REST_SEARCH_PLATFORMS.includes(platform)) &&
+      !hidden.some(
+        (entry) => pathname === entry || pathname.startsWith(`${entry}/`),
+      )
+    );
+  };
+}
+
+/** @param {string} [contentRoot] Defaults to the maintained content. */
+export function readCnRestReferenceScope(contentRoot) {
+  return createCnRestReferenceScope(
+    contentRoot
+      ? readCnDocsMetaScopes('', contentRoot)
+      : readCnMaintainedMetaScopes(),
+  );
+}
+
+/**
+ * Public URLs of published, searchable handwritten REST reference routes.
+ * Callers pass routes that are already in the sitemap.
+ * @param {Array<{ url: string, canonicalPath: string, platform?: string, searchableSdkPage?: boolean }>} routes
+ * @param {(path: string) => boolean} [isRestReference]
+ */
+export function findCnRestReferencePages(
+  routes,
+  isRestReference = readCnRestReferenceScope(),
+) {
+  const pages = new Set();
+  for (const route of routes) {
+    const url = toCnPublicSearchUrl(route.url);
+    // Platform variants of guides keep their navigation-based publication.
+    if (!route.searchableSdkPage || route.platform || !isPublicCnSearchUrl(url))
+      continue;
+    if (!isRestReference(route.canonicalPath)) continue;
+    if (isExcludedCnProduct(getCnSearchPathProduct(route.canonicalPath)))
+      continue;
+    pages.add(url);
+  }
+  return pages;
+}
 
 // The sidebar contains chapter entries. A published SDK chapter can link to
 // types and enum definitions that only appear inside its rendered body.

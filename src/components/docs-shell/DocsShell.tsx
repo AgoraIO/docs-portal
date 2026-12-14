@@ -1,6 +1,6 @@
 'use client';
 
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation, useRouterState } from '@tanstack/react-router';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import {
   ArrowRightIcon,
@@ -43,6 +43,10 @@ import type { DocsLayoutMode } from '@/lib/docs-layout';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import { buildDocPath } from '@/lib/docs-routing';
 import type { SearchEntry } from '@/lib/docs-search';
+import {
+  isSidebarPageActive,
+  resolveSidebarActiveSearch,
+} from '@/lib/docs-sidebar-context';
 import type {
   DocsSidebarNode,
   ProductScope,
@@ -69,11 +73,16 @@ import { DocsTocRail } from './DocsTocRail';
 import { DocVersionSelector } from './DocVersionControls';
 import { getDocsSourceLinks } from './docs-source-links';
 import { SiteLogoMark } from './SiteLogoMark';
+import { useDocVersionSelections } from './useDocVersionSelections';
 
 const DOCS_SHELL_MAX_WIDTH_CLASS_NAME =
-  'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]';
-const DOCS_DESKTOP_GRID_CLASS_NAME = 'xl:grid-cols-[256px_minmax(0,1fr)_220px]';
-const DOCS_FILL_DESKTOP_GRID_CLASS_NAME = 'xl:grid-cols-[256px_minmax(0,1fr)]';
+  'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]';
+// 256 sidebar + 800 readable content + 48 gutters + 220 TOC + 32 shell.
+// At 1400px the TOC fits without taking space away from the 800px measure.
+const DOCS_DESKTOP_GRID_CLASS_NAME =
+  'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)_220px]';
+const DOCS_FILL_DESKTOP_GRID_CLASS_NAME =
+  'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]';
 const ENABLED_DOCS_CHROME_LOCALES = new Set<AppLocale>([DEFAULT_LOCALE]);
 export const LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY =
   'agora-docs:legacy-docs-banner-dismissed';
@@ -116,6 +125,23 @@ export function getDocsSidebarResetKey(
   ].join('\0');
 }
 
+function CnNavigationProgress() {
+  const changingPage = useRouterState({
+    select: ({ isLoading, location, resolvedLocation }) =>
+      isLoading &&
+      resolvedLocation !== undefined &&
+      location.pathname !== resolvedLocation.pathname,
+  });
+
+  if (!changingPage) return null;
+
+  return (
+    <div className="docs-navigation-progress" role="status">
+      <span className="sr-only">正在加载文档</span>
+    </div>
+  );
+}
+
 function isLegacyDocsBannerDismissed() {
   if (typeof window === 'undefined') {
     return false;
@@ -144,7 +170,7 @@ export function DocsShell({
   productScopes,
   sidebar,
   sidebarHeader,
-  tabs,
+  tabs: sourceTabs,
   toc,
   tocMaxDepth,
   layoutMode = 'docs',
@@ -169,6 +195,11 @@ export function DocsShell({
   tocMaxDepth?: number;
 }) {
   const { i18n } = useTranslation('common');
+  const entrySelections = useDocVersionSelections();
+  const tabs = sourceTabs.map((tab) => ({
+    ...tab,
+    url: getDocVersionEntryHref(tab.url, entrySelections),
+  }));
   const currentLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const sourceLinks = getDocsSourceLinks(contentPath);
   const t = i18n.getFixedT(currentLocale, 'common');
@@ -374,7 +405,7 @@ export function DocsShell({
   const desktopGridClassName = contentFillsWidth
     ? DOCS_FILL_DESKTOP_GRID_CLASS_NAME
     : currentLocale === 'en'
-      ? 'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]'
+      ? 'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]'
       : DOCS_DESKTOP_GRID_CLASS_NAME;
   const docsChromeLocaleLinks = localeLinks.filter((item) =>
     ENABLED_DOCS_CHROME_LOCALES.has(item.locale),
@@ -386,6 +417,7 @@ export function DocsShell({
       style={shellOffsetStyle}
     >
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {currentLocale === 'zh-CN' && <CnNavigationProgress />}
         <header
           className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl"
           data-testid="docs-shell-header"
@@ -626,7 +658,7 @@ export function DocsShell({
                         className="group/tab h-10 rounded-none px-3.5 text-[13.5px] font-medium after:!bottom-[-3px] group-data-[pointer-focus=true]/header-tabs:focus-visible:border-transparent group-data-[pointer-focus=true]/header-tabs:focus-visible:ring-0 group-data-[pointer-focus=true]/header-tabs:focus-visible:outline-none"
                         params={{}}
                         search={{}}
-                        to={getDocVersionEntryHref(tab.url)}
+                        to={tab.url}
                       >
                         {tab.icon ? (
                           <span className="docs-tab-icon">
@@ -704,7 +736,7 @@ export function DocsShell({
             'mx-auto hidden w-full shrink-0 lg:block',
             shellWidthClassName,
           )}
-          contentClassName="px-4 sm:px-6 lg:px-10"
+          contentClassName="px-4 sm:px-6 lg:px-6"
           locale={currentLocale}
         />
       </div>
@@ -748,6 +780,7 @@ function MobileSidebar({
   tabs: TabSummary[];
   toggleTheme: () => void;
 }) {
+  const search = useLocation({ select: (location) => location.search });
   const { i18n } = useTranslation('common');
   const t = i18n.getFixedT(currentLocale, 'common');
   const currentTab = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
@@ -756,6 +789,11 @@ function MobileSidebar({
     locale: currentLocale,
     nodes: sidebar,
   });
+  const activeSearch = resolveSidebarActiveSearch(
+    sidebarNodes,
+    activePath,
+    search,
+  );
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -810,7 +848,7 @@ function MobileSidebar({
                             onClick={onSelectPath}
                             params={{}}
                             search={{}}
-                            to={getDocVersionEntryHref(tab.url)}
+                            to={tab.url}
                           >
                             <span className="min-w-0 truncate">
                               {tab.title}
@@ -848,6 +886,7 @@ function MobileSidebar({
                   {sidebarNodes.map((node) => (
                     <MobileSidebarNode
                       activePath={activePath}
+                      activeSearch={activeSearch}
                       depth={0}
                       key={node.id}
                       node={node}
@@ -909,19 +948,21 @@ function MobileSidebar({
 
 function MobileSidebarNode({
   activePath,
+  activeSearch,
   depth,
   node,
   onSelectPath,
   sectionDisclosureLabel,
 }: {
   activePath: string;
+  activeSearch: Record<string, unknown>;
   depth: number;
   node: DocsSidebarNode;
   onSelectPath: () => void;
   sectionDisclosureLabel: (title: string) => string;
 }) {
   if (node.type === 'page') {
-    const isActive = node.url === activePath;
+    const isActive = isSidebarPageActive(node, activePath, activeSearch);
     const content = (
       <>
         {node.method ? (
@@ -983,6 +1024,7 @@ function MobileSidebarNode({
   return (
     <MobileSidebarSectionNode
       activePath={activePath}
+      activeSearch={activeSearch}
       depth={depth}
       node={node}
       onSelectPath={onSelectPath}
@@ -993,22 +1035,25 @@ function MobileSidebarNode({
 
 function MobileSidebarSectionNode({
   activePath,
+  activeSearch,
   depth,
   node,
   onSelectPath,
   sectionDisclosureLabel,
 }: {
   activePath: string;
+  activeSearch: Record<string, unknown>;
   depth: number;
   node: Extract<DocsSidebarNode, { type: 'section' }>;
   onSelectPath: () => void;
   sectionDisclosureLabel: (title: string) => string;
 }) {
   const hasActiveChild = node.children.some((child) =>
-    isMobileSidebarNodeActive(child, activePath),
+    isMobileSidebarNodeActive(child, activePath, activeSearch),
   );
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
   const shouldRevealActivePath =
-    node.defaultOpen !== false && (hasActiveChild || node.url === activePath);
+    disclosureDefault !== false && (hasActiveChild || node.url === activePath);
   const [isOpen, setIsOpen] = useState(
     !node.collapsible || shouldRevealActivePath,
   );
@@ -1049,6 +1094,7 @@ function MobileSidebarSectionNode({
             {node.children.map((child) => (
               <MobileSidebarNode
                 activePath={activePath}
+                activeSearch={activeSearch}
                 depth={depth + 1}
                 key={child.id}
                 node={child}
@@ -1107,6 +1153,7 @@ function MobileSidebarSectionNode({
             {node.children.map((child) => (
               <MobileSidebarNode
                 activePath={activePath}
+                activeSearch={activeSearch}
                 depth={depth + 1}
                 key={child.id}
                 node={child}
@@ -1132,6 +1179,7 @@ function MobileSidebarSectionNode({
         {node.children.map((child) => (
           <MobileSidebarNode
             activePath={activePath}
+            activeSearch={activeSearch}
             depth={depth + 1}
             key={child.id}
             node={child}
@@ -1153,9 +1201,10 @@ function getMobileSidebarNestedListClassName(depth: number) {
 function isMobileSidebarNodeActive(
   node: DocsSidebarNode,
   activePath: string,
+  search: Record<string, unknown>,
 ): boolean {
   if (node.type === 'page') {
-    return node.url === activePath;
+    return isSidebarPageActive(node, activePath, search);
   }
 
   if (node.url === activePath) {
@@ -1163,6 +1212,6 @@ function isMobileSidebarNodeActive(
   }
 
   return node.children.some((child) =>
-    isMobileSidebarNodeActive(child, activePath),
+    isMobileSidebarNodeActive(child, activePath, search),
   );
 }

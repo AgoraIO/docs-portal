@@ -92,6 +92,29 @@ it('returns the request identity and logs redacted completion facts independentl
   );
 });
 
+it.each([
+  ['invalid_search_filter', 'Attribute `apiMember` is not filterable', 200],
+  ['invalid_search_sort', 'Attribute `apiMemberLength` is not sortable', 200],
+  ['invalid_search_filter', 'Attribute `platform` is not filterable', 502],
+  ['invalid_search_sort', 'Invalid sort syntax', 502],
+])(
+  'only falls back for unavailable member metadata (%s, %s)',
+  async (code, message, status) => {
+    vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
+    vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
+    vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
+    const engine = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ code, message }, { status: 400 }))
+      .mockResolvedValue(Response.json(empty));
+    const response = await handleSearchRequest(
+      request('q=motion+range&type=api'),
+    );
+    expect(response.status).toBe(status);
+    expect(engine).toHaveBeenCalledTimes(status === 200 ? 2 : 1);
+  },
+);
+
 it('records an upstream failure as a failure rather than a zero-result response', async () => {
   vi.stubEnv('MEILI_HOST', 'http://meili.internal:7700');
   vi.stubEnv('MEILI_INDEX_UID', 'docs_cn');
@@ -285,7 +308,7 @@ describe('Start search API', () => {
       vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
       const fetchMock = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(Response.json(empty));
+        .mockImplementation(async () => Response.json(empty));
 
       const response = await handleSearchRequest(
         request(`q=joinChannel&type=${type}`),

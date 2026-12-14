@@ -27,6 +27,22 @@ async function compileDirectiveCallout(
 }
 
 describe('source config', () => {
+  it('passes through source-declared migration warning codes', async () => {
+    const { docs } = await import('../../source.config');
+    const schema = docs.docs.schema;
+    if (!schema || typeof schema === 'function') {
+      throw new Error(
+        'Expected an object schema for documentation frontmatter.',
+      );
+    }
+    const warnings = [
+      { code: 'empty-source-body' },
+      { code: 'another-warning' },
+    ];
+    const parsed = schema.parse({ title: 'Example', _migration: { warnings } });
+    expect(parsed._migration?.warnings).toEqual(warnings);
+  });
+
   afterEach(() => {
     delete process.env.DOCS_DEV_SCOPE;
     vi.resetModules();

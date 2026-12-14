@@ -29,9 +29,9 @@ RTC Demo 封面和 iOS 二维码复用已验证可加载的 `web-cdn.agora.io/do
 - 首轮全量 Vitest：2797 通过、38 失败、2 跳过；37 项失败在不含下载页后续补丁的 `c7832eeb7` 基线复现，剩余 1 项是 Fastboard API 侧栏测试的 5 秒超时。使用 `--testTimeout=20000` 单独复测该组，23 项通过、40 项未选中。最终提交的 CI 和复测结果以 PR 描述为准，不把基线失败计为通过。
 - 审计修复后全量复测：2807 通过、39 失败、2 跳过；37 项失败与上述基线相同，额外 2 项是发布/同步脚本的 5 秒超时，单独以 20 秒超时均复测通过。78 项相关测试、类型检查、修改 TS 文件 Biome 均通过；26 个 RTC/RTSA 下载 URL 全部返回 200。
 
-## 本地页面截图
+## 本地页面验证结果
 
-- [Fastboard Android：正文与卡片均为 1.7.2](screenshots/cn-downloads-20261019/fastboard.png)
-- [RTC iOS：封面与二维码已实际加载](screenshots/cn-downloads-20261019/rtc-ios.png)
-- [在线 KTV Android：正文与卡片均为 4.4.1](screenshots/cn-downloads-20261019/ktv-android.png)
-- [RTSA：18 张 C SDK 卡片和 Java 已下架说明](screenshots/cn-downloads-20261019/rtsa.png)
+- Fastboard Android：正文与卡片均为 1.7.2
+- RTC iOS：封面与二维码已实际加载
+- 在线 KTV Android：正文与卡片均为 4.4.1
+- RTSA：18 张 C SDK 卡片和 Java 已下架说明

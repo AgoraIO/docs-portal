@@ -55,17 +55,3 @@
 3. 旧版指南的“开始录制”请求示例仍使用 `acquire` URL；此为源 PR 保留的旧版示例内容。
 
 这些问题需要产品/API 负责人确认，不应在迁移中推断新的产品行为。
-
-## 页面截图
-
-### 新版指南中的旧版入口
-
-![新版指南中的旧版入口](./cloud-recording-pr2091/individual-recording-legacy-link.png)
-
-### 保留的旧版文件命名
-
-![保留的旧版文件命名](./cloud-recording-pr2091/legacy-recording-files.png)
-
-### 更新后的 API 页面
-
-![更新后的 API 页面](./cloud-recording-pr2091/cloud-recording-start.png)

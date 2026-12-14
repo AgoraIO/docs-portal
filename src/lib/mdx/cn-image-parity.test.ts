@@ -177,7 +177,13 @@ describe('reviewed Chinese image sizing', () => {
       expect(fixture.legacySource.length).toBeGreaterThan(0);
       expect(fixture.images).toHaveLength(fixture.count);
       expect(fixture.displayWidth).not.toBe('100%');
-      expect(isRetiredCnDocsPath(`zh-CN/${fixture.file}`)).toBe(false);
+      // Retain historical sizing evidence for the withdrawn 1v1 guide sources.
+      expect(isRetiredCnDocsPath(`zh-CN/${fixture.file}`)).toBe(
+        fixture.file ===
+          'solutions/one-to-one-live/rtm/get-started/run-example.mdx' ||
+          fixture.file ===
+            'solutions/one-to-one-live/custom-signaling/get-started/run-example.mdx',
+      );
     }
   });
 
@@ -245,7 +251,12 @@ describe('reviewed Chinese image sizing', () => {
       }
     }
     for (const fixture of [...dimensions.restore, ...dimensions.deferred]) {
-      expect(isRetiredCnDocsPath(`zh-CN/${fixture.file}`)).toBe(false);
+      expect(isRetiredCnDocsPath(`zh-CN/${fixture.file}`)).toBe(
+        fixture.file ===
+          'solutions/one-to-one-live/rtm/get-started/run-example.mdx' ||
+          fixture.file ===
+            'solutions/one-to-one-live/custom-signaling/get-started/run-example.mdx',
+      );
     }
   });
 

@@ -17,6 +17,7 @@ import {
   readDocsPrerenderPaths,
   readPublishedDocsRoutes,
 } from './src/lib/published-docs-routes.server';
+import { readCnSdkNestedPublications } from './src/lib/search/cn-sdk-nested-publications.server';
 
 const isTest = process.env.VITEST === 'true';
 const buildTarget = process.env.DOCS_BUILD_TARGET;
@@ -40,7 +41,9 @@ const docsPrerenderPaths =
     : isStaticDeployment
       ? [
           ...readDocsPrerenderPaths(),
-          ...(process.env.VITE_DOCS_REGION === 'cn' ? ['/zh-CN/search'] : []),
+          process.env.VITE_DOCS_REGION === 'cn'
+            ? '/zh-CN/search'
+            : '/en/search',
         ]
       : createDocsPrerenderPaths({
           openApiPaths: getOpenApiPrerenderPaths(),
@@ -58,6 +61,15 @@ export default defineConfig({
       isStaticDeployment && !isTest
         ? JSON.stringify(createPlatformQueryIndex(publishedDocsRoutes))
         : 'undefined',
+    // Nested SDK publications (navScope.versionOverrides) named in CN search.
+    // Only Chinese builds and tests read this metadata and receive the constant.
+    ...(isTest || process.env.VITE_DOCS_REGION === 'cn'
+      ? {
+          __CN_SDK_NESTED_PUBLICATIONS__: JSON.stringify(
+            readCnSdkNestedPublications(),
+          ),
+        }
+      : {}),
   },
   // The service build must not overwrite the separately published static site.
   ...(isServiceDeployment
@@ -99,6 +111,10 @@ export default defineConfig({
               : {}),
             pages: prerenderPages,
             prerender: {
+              // Static deployments prerender only the paths listed above.
+              // Discovery would add every fixed-path route with a component,
+              // such as /en/search, to builds that do not publish it.
+              autoStaticPathsDiscovery: !isStaticDeployment,
               // The stream renderer waits for all Suspense content for crawlers.
               headers: { 'User-Agent': 'DocsPortal Prerender' },
               // Recover transient preview-server disconnects without skipping pages.

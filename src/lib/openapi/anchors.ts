@@ -1,3 +1,5 @@
+import type { OpenApiResponseView } from './response-view';
+
 function encodeOpenApiAnchorIdentity(value: string) {
   return Array.from(value)
     .map((character) => character.codePointAt(0)?.toString(16) ?? '')
@@ -71,4 +73,26 @@ export function buildOpenApiResponseSchemaAnchorId(
     `response-${slugOpenApiAnchorSegment(status)}`,
     mediaTypes,
   )[index];
+}
+
+/** Preserve the first owner of a published fragment and distinguish later response schemas. */
+export function getCnOpenApiResponseSchemaTargets(
+  responses: OpenApiResponseView[],
+) {
+  const used = new Set<string>();
+  return responses.flatMap((response) => {
+    const mediaTypes = response.mediaTypes.map((media) => media.mediaType);
+    return response.mediaTypes.map((media) => {
+      const legacy = buildOpenApiResponseSchemaAnchorId(
+        response.statusCode,
+        media.mediaType,
+        mediaTypes,
+      );
+      const id = used.has(legacy)
+        ? `${legacy}--status-${encodeOpenApiAnchorIdentity(response.statusCode)}`
+        : legacy;
+      used.add(legacy);
+      return { response, media, id };
+    });
+  });
 }

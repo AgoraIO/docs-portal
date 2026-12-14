@@ -1,0 +1,134 @@
+/* Basic prose rhythm. Component frames keep their own padding and spacing. */
+:root {
+  --docs-space-paragraph: 0.5rem;
+}
+
+article:not([data-docs-home]) > .prose[data-static-docs-body] {
+  padding-block-start: 0.5rem;
+}
+
+/* The article already supplies a gap. Empty historical anchors do not own
+   another leading margin before the first paragraph or list. */
+:is([data-static-docs-body] > .docs-body, .docs-body[data-platform-panel]):not(
+    :where([data-docs-home] *, .not-prose, .not-prose *)
+  )
+  > :where(p, ul, ol):not(:where(.not-prose, .not-prose *)):not(
+    :where(:not(a:empty, span[id]:empty) ~ *)
+  ) {
+  margin-block-start: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(p:not(.not-prose)):has(+ p:not(.not-prose)):not(
+    :has([data-docs-image], + p [data-docs-image])
+  ) {
+  margin-block-end: var(--docs-space-paragraph);
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(p:not(.not-prose):not(:has([data-docs-image])))
+  + :where(p:not(.not-prose):not(:has([data-docs-image]))) {
+  margin-block-start: var(--docs-space-paragraph);
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(p:not(.not-prose):not(:has([data-docs-image]))):has(
+    + :is(ul:not(.not-prose), ol:not(.not-prose))
+  ),
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(ul:not(.not-prose), ol:not(.not-prose)):has(+ p:not(.not-prose)):not(
+    :has(+ p [data-docs-image])
+  ) {
+  margin-block-end: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(p:not(.not-prose):not(:has([data-docs-image])))
+  + :where(ul:not(.not-prose), ol:not(.not-prose)),
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(ul:not(.not-prose), ol:not(.not-prose))
+  + :where(p:not(.not-prose):not(:has([data-docs-image]))) {
+  margin-block-start: 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  :where(li):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 0.25rem;
+}
+
+/* Direct headings are section boundaries; nested component headings and
+   the established first-heading resets retain their component rules. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(h2):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 2rem 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(h3):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 1.5rem 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(h4):not(:where(.not-prose, .not-prose *)) {
+  margin-block: 1.25rem 0.5rem;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :where(h2, h3, h4):not(:where(.not-prose))
+  + p:not(:where(.not-prose)) {
+  margin-block-start: 0;
+}
+
+/* Keep a leading H2 flush even when historical a/span aliases precede it.
+   This must share the unlayered cascade of the section defaults above. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > h2:not(:where(.not-prose, .not-prose *)):not(
+    :where(:not(a:empty, span[id]:empty) ~ h2)
+  ) {
+  margin-block-start: 0;
+}
+
+/* A panel's flush leading H2 must not erase the section boundary when shared
+   content (for example Cards) precedes the platform group. The outer group
+   owns this margin so it collapses with the preceding block's margin. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :not(:where(a:empty, span[id]:empty, [hidden]))
+  ~ [data-platform-group="structured"]:not(:where(.not-prose)):has(
+    > [data-platform-panel]:not([hidden])
+      > h2:not(:where(.not-prose)):not(
+        :where(:not(a:empty, span[id]:empty) ~ h2)
+      )
+  ) {
+  margin-block-start: 2rem;
+}
+
+/* Named empty targets are transparent between prose blocks too. Preserve the
+   anchors themselves and let the following block own exactly one gap. */
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :is(p, ul, ol, h2, h3, h4):not(:where(.not-prose)):has(
+    + :is(a, span)[data-docs-prose-gap]
+  ) {
+  margin-block-end: 0;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :is(a, span)[data-docs-prose-gap="paragraph"]
+  + p:not(:where(.not-prose)) {
+  margin-block-start: var(--docs-space-paragraph);
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :is(a, span):is(
+    [data-docs-prose-gap="list"],
+    [data-docs-prose-gap="heading-2"],
+    [data-docs-prose-gap="heading-3"]
+  )
+  + :is(p, ul, ol):not(:where(.not-prose)) {
+  margin-block-start: 0.75rem;
+}
+
+.docs-body:not(:where([data-docs-home] *, .not-prose, .not-prose *))
+  > :is(a, span)[data-docs-prose-gap="heading-4"]
+  + :is(p, ul, ol):not(:where(.not-prose)) {
+  margin-block-start: 0.5rem;
+}

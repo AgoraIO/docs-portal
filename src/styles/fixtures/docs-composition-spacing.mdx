@@ -1,0 +1,653 @@
+<style>{`.not-prose-boundary-image [data-review-image] { margin-block: 8px; }`}</style>
+
+<section className="docs-body" data-spacing-case="direct-not-prose-paragraphs">
+<table><tbody><tr><td>
+<p className="not-prose my-2">自定义表格首段。</p>
+<p className="not-prose">自定义表格中段。</p>
+<p className="not-prose my-2">自定义表格末段。</p>
+</td></tr></tbody></table>
+<ul><li>
+<p className="not-prose my-2">自定义列表首段。</p>
+<p className="not-prose">自定义列表中段。</p>
+<p className="not-prose my-2">自定义列表末段。</p>
+</li></ul>
+</section>
+
+<section className="docs-body" data-spacing-case="nested-not-prose-image">
+
+:::note[普通提示中的自定义图片]
+普通提示正文。
+
+<div className="not-prose not-prose-boundary-image">
+<p><span>自定义界面图片。</span><img data-docs-image data-review-image src="/.agent/artifacts/docs-spacing-v2/sample.svg" alt="自定义图片" /></p>
+<p><span>自定义界面图片按钮。</span><button type="button" data-docs-image data-review-image><img src="/.agent/artifacts/docs-spacing-v2/sample.svg" alt="自定义图片按钮" /></button></p>
+</div>
+:::
+
+</section>
+
+<section className="docs-body" data-spacing-case="paragraph-control">
+
+普通正文第一段。普通段落之间使用 8px 间距。
+
+普通正文第二段，继续说明同一主题。
+
+</section>
+
+<section className="docs-body" data-spacing-case="anchored-prose-paragraphs">
+
+Paragraphs in the same section share a compact reading rhythm.
+
+<a id="spacing-prose-paragraph-alias" />
+<span id="spacing-prose-paragraph-target" />
+
+Historical link targets keep the same paragraph gap.
+
+</section>
+
+<section className="docs-body" data-spacing-case="anchored-list-paragraphs">
+
+- Enable the selected service.
+
+  <a id="spacing-list-paragraph-alias" />
+  <span id="spacing-list-paragraph-target" />
+
+  This explanation belongs to the same list item.
+
+  The next paragraph continues the explanation.
+
+- Continue to the next item.
+
+</section>
+
+<section className="docs-body" data-spacing-case="prose-pairs">
+
+第一段介绍。
+
+第二段引出列表：
+
+- 第一个项目。
+- 第二个项目。
+
+列表之后继续说明。
+
+</section>
+
+<section className="docs-body" data-spacing-case="section-rhythm">
+
+前一个小节的说明。
+
+## 二级小节
+
+二级小节的正文。
+
+### 三级小节
+
+三级小节的正文。
+
+#### 四级小节
+
+四级小节的正文。
+
+</section>
+
+<section className="docs-body" data-spacing-case="leading-prose-alias">
+
+<article className="flex flex-col gap-4">
+<header>正文页头分隔线</header>
+<div data-static-docs-body className="prose">
+<div className="docs-body">
+
+<a id="prose-alias" />
+
+首段之前只有一个历史锚点。
+
+</div>
+</div>
+</article>
+
+</section>
+
+<section data-spacing-case="leading-section">
+<div className="docs-body">
+
+## 正文直接以标题开始
+
+标题之后的说明。
+
+</div>
+<div className="docs-body">
+
+<a id="prose-heading-alias" />
+<span id="prose-heading-span" />
+
+## 空锚点之后的首标题
+
+标题之后的说明。
+
+</div>
+</section>
+
+<section className="docs-body" data-spacing-case="paragraph-code-control">
+
+普通正文引出一个独立代码示例。
+
+```ts
+const client = connect();
+```
+
+示例之后继续普通正文。
+
+</section>
+
+<section className="docs-body" data-spacing-case="paragraph-image-control">
+
+普通正文引出一张独立插图。
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+图片之后继续普通正文。
+
+</section>
+
+<section className="docs-body" data-spacing-case="table-list">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+- 第一个说明项目。
+- 第二个说明项目。
+
+</section>
+
+<section className="docs-body" data-spacing-case="list-table">
+
+- 第一个说明项目。
+- 第二个说明项目。
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+</section>
+
+<section className="docs-body" data-spacing-case="code-list">
+
+```ts
+const state = client.state;
+```
+
+- 第一个说明项目。
+- 第二个说明项目。
+
+</section>
+
+<section className="docs-body" data-spacing-case="list-code">
+
+- 先获取连接状态。
+- 再打印连接状态。
+
+```ts
+console.log(client.state);
+```
+
+</section>
+
+<section className="docs-body" data-spacing-case="list-image">
+
+1. 打开配置面板。
+2. 保存配置。
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+</section>
+
+<section className="docs-body" data-spacing-case="image-list">
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+1. 检查配置结果。
+2. 继续下一步。
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-code">
+
+1. 配置客户端：
+
+   ```ts
+   const client = connect();
+   ```
+
+2. 继续下一步操作。
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-image">
+
+1. 打开配置面板：
+
+   ![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+2. 继续下一步操作。
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-paragraphs">
+
+1. 第一步的主要说明。
+
+   第一步的补充说明，两段文字仍属于同一步。
+
+2. 第二步的说明。
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-list-control">
+
+- 父级项目。
+  - 嵌套项目一。
+  - 嵌套项目二。
+- 下一个父级项目。
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-table">
+
+1. 检查字段：
+
+   | 字段 | 说明 |
+   | --- | --- |
+   | state | 连接状态 |
+
+2. 继续下一步操作。
+
+</section>
+
+<section className="docs-body" data-spacing-case="rich-cell">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | <Slot name="spacing-rich-cell" /> |
+
+<Slot for="spacing-rich-cell">
+
+字段的主要说明。
+
+- 一个可能的状态。
+- 另一个可能的状态。
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+```ts
+console.log(state);
+```
+
+</Slot>
+
+</section>
+
+<section className="docs-body" data-spacing-case="parameter">
+
+<ParameterList>
+<Parameter name="enabled">
+
+参数的主要说明。
+
+- true：开启。
+- false：关闭。
+
+</Parameter>
+</ParameterList>
+
+</section>
+
+<section className="docs-body" data-spacing-case="returns">
+
+<ApiReturns>
+<ApiReturnType>number</ApiReturnType>
+
+返回值的主要说明。
+
+- 0：成功。
+- 其他值：失败。
+
+</ApiReturns>
+
+</section>
+
+<section className="docs-body" data-spacing-case="callout">
+
+:::note[操作提示]
+先阅读以下说明。
+
+```ts
+const state = client.state;
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+- 一个补充说明。
+:::
+
+</section>
+
+<section className="docs-body" data-spacing-case="tabs">
+
+<Tabs defaultValue="mixed">
+<TabsList><TabsTrigger value="mixed">示例</TabsTrigger></TabsList>
+<TabsContent value="mixed">
+
+先阅读当前页签内的说明。
+
+```ts
+const state = client.state;
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+- 页签内的补充说明。
+
+</TabsContent>
+</Tabs>
+
+</section>
+
+<section className="docs-body" data-spacing-case="code-only-tabs-control">
+
+<Tabs defaultValue="code">
+<TabsList><TabsTrigger value="code">代码</TabsTrigger></TabsList>
+<TabsContent value="code">
+
+```ts
+const state = client.state;
+```
+
+</TabsContent>
+</Tabs>
+
+</section>
+
+<section className="docs-body" data-spacing-case="accordion">
+
+<Accordions type="single" defaultValue="expanded">
+<Accordion title="展开的说明" value="expanded">
+
+折叠内容中的说明。
+
+```ts
+const state = client.state;
+```
+
+- 一个补充说明。
+
+</Accordion>
+</Accordions>
+
+</section>
+
+<section className="docs-body" data-spacing-case="steps">
+
+<Steps>
+<Step>
+
+### 第一步
+
+步骤中的主要说明。
+
+```ts
+const client = connect();
+```
+
+</Step>
+<Step>
+
+### 第二步
+
+继续下一步操作。
+
+</Step>
+</Steps>
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-parameters">
+
+<ParameterList>
+<Parameter name="options">
+
+对象参数的说明。
+
+<ParameterList>
+<Parameter name="enabled">
+
+子字段的说明。
+
+```ts
+options.enabled = true;
+```
+
+</Parameter>
+</ParameterList>
+
+</Parameter>
+</ParameterList>
+
+</section>
+
+<section className="docs-body" data-spacing-case="parameter-list-related">
+
+<ParameterList>
+<Parameter name="state">
+
+连接状态。
+
+</Parameter>
+</ParameterList>
+
+- 补充说明。
+
+</section>
+
+<section className="docs-body" data-spacing-case="list-parameter-related">
+
+- 前置说明。
+
+<ParameterList>
+<Parameter name="state">
+
+连接状态。
+
+</Parameter>
+</ParameterList>
+
+</section>
+
+<section className="docs-body" data-spacing-case="parameter-returns-related">
+
+<ParameterList>
+<Parameter name="state">
+
+连接状态。
+
+</Parameter>
+</ParameterList>
+
+<ApiReturns>
+<ApiReturnType>number</ApiReturnType>
+
+结果说明。
+
+</ApiReturns>
+
+</section>
+
+<section className="docs-body" data-spacing-case="image-table">
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+</section>
+
+<section className="docs-body" data-spacing-case="table-image">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+</section>
+
+<section className="docs-body" data-spacing-case="type-only-return">
+
+<ApiReturns>
+<ApiReturnType>Promise&lt;void&gt;</ApiReturnType>
+</ApiReturns>
+
+</section>
+
+<section className="docs-body" data-spacing-case="anchored-tabs">
+
+<Tabs defaultValue="anchored">
+<TabsList><TabsTrigger value="anchored">含历史锚点</TabsTrigger></TabsList>
+<TabsContent value="anchored">
+
+<a id="spacing-legacy-first"></a>
+
+历史锚点之后的说明。
+
+```ts
+const state = client.state;
+```
+
+<a id="spacing-legacy-last"></a>
+
+</TabsContent>
+</Tabs>
+
+</section>
+
+<section className="docs-body" data-spacing-case="paragraph-image-table">
+
+普通正文引出图片。
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+</section>
+
+<section className="docs-body" data-spacing-case="table-image-paragraph">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 连接状态 |
+
+![契约样例图](/.agent/artifacts/docs-spacing-v2/sample.svg)
+
+图片后继续普通正文。
+
+</section>
+
+<section className="docs-body" data-spacing-case="anchored-components">
+
+<ParameterList>
+<Parameter name="state">
+
+连接状态。
+
+</Parameter>
+</ParameterList>
+
+<a id="component-gap-one"></a>
+
+<a id="component-gap-two"></a>
+
+<a id="component-gap-three"></a>
+
+<ParameterList>
+<Parameter name="state">
+
+连接状态。
+
+</Parameter>
+</ParameterList>
+
+</section>
+
+<section className="docs-body" data-spacing-case="list-only-cell">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | <Slot name="spacing-list-only" /> |
+
+<Slot for="spacing-list-only">
+
+- 第一个可能的值。
+- 第二个可能的值。
+- 第三个可能的值。
+
+</Slot>
+
+</section>
+
+<section className="docs-body" data-spacing-case="nested-list-cell">
+
+| 字段 | 说明 |
+| --- | --- |
+| state | <Slot name="spacing-nested-cell" /> |
+
+<Slot for="spacing-nested-cell">
+
+嵌套值的说明。
+
+- 一组可能的值。
+  - 第一个嵌套值。
+  - 第二个嵌套值。
+- 另一组可能的值。
+  - 最后一个嵌套值。
+
+</Slot>
+
+</section>
+
+
+<section className="docs-body" data-spacing-case="nested-not-prose">
+<div className="not-prose">
+<table><tbody><tr><td>
+<p>自定义表格首段。</p>
+<p>自定义表格中段。</p>
+<p>自定义表格末段。</p>
+</td></tr></tbody></table>
+<div className="fd-step">
+<p>自定义步骤首段。</p>
+<p>自定义步骤中段。</p>
+<p>自定义步骤末段。</p>
+</div>
+</div>
+<table><tbody><tr><td className="not-prose">
+<p>自定义单元格首段。</p>
+<p>自定义单元格中段。</p>
+<p>自定义单元格末段。</p>
+</td></tr></tbody></table>
+</section>
+
+<section className="docs-body" data-spacing-case="nested-not-prose-edges">
+<div className="not-prose">
+<table><tbody><tr><td>
+<p className="my-2">组件自有段落间距。</p>
+<ul className="my-2"><li>组件自有列表间距。</li></ul>
+</td></tr></tbody></table>
+</div>
+</section>

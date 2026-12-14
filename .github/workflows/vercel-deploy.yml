@@ -20,6 +20,7 @@ on:
       - ".github/workflows/vercel-deploy.yml"
       - ".github/workflows/global-search.yml"
       - "vercel.json"
+      - "vercel.cn.json"
       - "vercel.base.json"
       - "vercel-legacy-redirects.json"
     types:
@@ -46,6 +47,7 @@ on:
       - ".github/workflows/vercel-deploy.yml"
       - ".github/workflows/global-search.yml"
       - "vercel.json"
+      - "vercel.cn.json"
       - "vercel.base.json"
       - "vercel-legacy-redirects.json"
   workflow_dispatch:
@@ -206,6 +208,18 @@ jobs:
           bun run test scripts/cn-link-browser.test.ts
           bun run qa:api prepare --region "$DOCS_QA_REGION"
 
+      - name: Select Vercel configuration
+        if: steps.preview-context.outputs.should_deploy == 'true'
+        id: vercel-config
+        env:
+          DOCS_REGION: ${{ inputs.docs_region || steps.preview-context.outputs.docs_region || 'global' }}
+        run: |
+          case "$DOCS_REGION" in
+            cn) echo "path=vercel.cn.json" >> "$GITHUB_OUTPUT" ;;
+            global) echo "path=vercel.json" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unsupported docs region: $DOCS_REGION" >&2; exit 1 ;;
+          esac
+
       - name: Pull Vercel preview environment
         if: steps.preview-context.outputs.should_deploy == 'true'
         run: vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
@@ -230,7 +244,7 @@ jobs:
           VERCEL_GIT_REPO_SLUG: ${{ github.event.repository.name }}
           VERCEL_GIT_COMMIT_REF: ${{ github.head_ref || github.ref_name }}
           VERCEL_GIT_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: vercel build --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        run: vercel build --local-config="${{ steps.vercel-config.outputs.path }}" --yes --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Verify Vercel output
         if: steps.preview-context.outputs.should_deploy == 'true'
@@ -269,6 +283,7 @@ jobs:
         id: vercel-deploy
         run: |
           url="$(vercel deploy \
+            --local-config="${{ steps.vercel-config.outputs.path }}" \
             --prebuilt \
             --archive=tgz \
             --yes \
@@ -368,24 +383,6 @@ jobs:
               body,
             });
 
-      - name: Replay Global search golden queries
-        if: steps.preview-context.outputs.should_deploy == 'true'
-        continue-on-error: true
-        env:
-          VITE_ALGOLIA_APP_ID: ${{ secrets.VITE_ALGOLIA_APP_ID }}
-          VITE_ALGOLIA_SEARCH_API_KEY: ${{ secrets.VITE_ALGOLIA_SEARCH_API_KEY }}
-          VITE_ALGOLIA_INDEX_NAME: ${{ vars.ALGOLIA_INDEX_NAME }}
-          VITE_SEARCH_RANKING_V2: 'true'
-        run: bun run search:replay -- --gate=preview-blockers --out=global-search-replay-preview.json
-
-      - name: Upload Global search replay evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: global-search-replay-preview
-          path: global-search-replay-preview.json
-          if-no-files-found: warn
-
       - name: Report Global API reference quality failure
         if: always() && steps.api-browser.outcome == 'failure' && (inputs.docs_region || steps.preview-context.outputs.docs_region || 'global') == 'global'
         run: exit 1
@@ -470,7 +467,7 @@ jobs:
           VERCEL_GIT_REPO_SLUG: ${{ github.event.repository.name }}
           VERCEL_GIT_COMMIT_REF: release/prod
           VERCEL_GIT_COMMIT_SHA: ${{ inputs.release_sha || github.sha }}
-        run: vercel build --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
+        run: vercel build --local-config=vercel.json --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
 
       - name: Verify Vercel output
         run: |
@@ -483,6 +480,7 @@ jobs:
         id: vercel-deploy
         run: |
           url="$(vercel deploy \
+            --local-config=vercel.json \
             --prebuilt \
             --archive=tgz \
             --prod \

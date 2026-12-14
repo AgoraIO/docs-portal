@@ -24,6 +24,8 @@ import { Route as ApiOauthRouteImport } from './routes/api/oauth'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as ApiUserinfoRouteImport } from './routes/api/userinfo'
 import { Route as DocSplatRouteImport } from './routes/doc/$'
+import { Route as EnSearchRouteImport } from './routes/en/search'
+import { Route as EnSearchNewRouteImport } from './routes/en/search-new'
 import { Route as FaqSplatRouteImport } from './routes/faq/$'
 import { Route as LlmsSplatRouteImport } from './routes/llms/$'
 import { Route as LocaleTabIndexRouteImport } from './routes/$locale/$tab/index'
@@ -106,6 +108,16 @@ const DocSplatRoute = DocSplatRouteImport.update({
   path: '/doc/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnSearchRoute = EnSearchRouteImport.update({
+  id: '/en/search',
+  path: '/en/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnSearchNewRoute = EnSearchNewRouteImport.update({
+  id: '/en/search-new',
+  path: '/en/search-new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaqSplatRoute = FaqSplatRouteImport.update({
   id: '/faq/$',
   path: '/faq/$',
@@ -153,6 +165,8 @@ export interface FileRoutesByFullPath {
   '/api/search': typeof ApiSearchRoute
   '/api/userinfo': typeof ApiUserinfoRoute
   '/doc/$': typeof DocSplatRoute
+  '/en/search': typeof EnSearchRoute
+  '/en/search-new': typeof EnSearchNewRoute
   '/faq/$': typeof FaqSplatRoute
   '/llms/$': typeof LlmsSplatRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -175,6 +189,8 @@ export interface FileRoutesByTo {
   '/api/search': typeof ApiSearchRoute
   '/api/userinfo': typeof ApiUserinfoRoute
   '/doc/$': typeof DocSplatRoute
+  '/en/search': typeof EnSearchRoute
+  '/en/search-new': typeof EnSearchNewRoute
   '/faq/$': typeof FaqSplatRoute
   '/llms/$': typeof LlmsSplatRoute
   '/$locale': typeof LocaleIndexRoute
@@ -199,6 +215,8 @@ export interface FileRoutesById {
   '/api/search': typeof ApiSearchRoute
   '/api/userinfo': typeof ApiUserinfoRoute
   '/doc/$': typeof DocSplatRoute
+  '/en/search': typeof EnSearchRoute
+  '/en/search-new': typeof EnSearchNewRoute
   '/faq/$': typeof FaqSplatRoute
   '/llms/$': typeof LlmsSplatRoute
   '/$locale/': typeof LocaleIndexRoute
@@ -224,6 +242,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/userinfo'
     | '/doc/$'
+    | '/en/search'
+    | '/en/search-new'
     | '/faq/$'
     | '/llms/$'
     | '/$locale/'
@@ -246,6 +266,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/userinfo'
     | '/doc/$'
+    | '/en/search'
+    | '/en/search-new'
     | '/faq/$'
     | '/llms/$'
     | '/$locale'
@@ -269,6 +291,8 @@ export interface FileRouteTypes {
     | '/api/search'
     | '/api/userinfo'
     | '/doc/$'
+    | '/en/search'
+    | '/en/search-new'
     | '/faq/$'
     | '/llms/$'
     | '/$locale/'
@@ -293,6 +317,8 @@ export interface RootRouteChildren {
   ApiSearchRoute: typeof ApiSearchRoute
   ApiUserinfoRoute: typeof ApiUserinfoRoute
   DocSplatRoute: typeof DocSplatRoute
+  EnSearchRoute: typeof EnSearchRoute
+  EnSearchNewRoute: typeof EnSearchNewRoute
   FaqSplatRoute: typeof FaqSplatRoute
   LlmsSplatRoute: typeof LlmsSplatRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
@@ -407,6 +433,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/search': {
+      id: '/en/search'
+      path: '/en/search'
+      fullPath: '/en/search'
+      preLoaderRoute: typeof EnSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/search-new': {
+      id: '/en/search-new'
+      path: '/en/search-new'
+      fullPath: '/en/search-new'
+      preLoaderRoute: typeof EnSearchNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faq/$': {
       id: '/faq/$'
       path: '/faq/$'
@@ -481,6 +521,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSearchRoute: ApiSearchRoute,
   ApiUserinfoRoute: ApiUserinfoRoute,
   DocSplatRoute: DocSplatRoute,
+  EnSearchRoute: EnSearchRoute,
+  EnSearchNewRoute: EnSearchNewRoute,
   FaqSplatRoute: FaqSplatRoute,
   LlmsSplatRoute: LlmsSplatRoute,
   LocaleIndexRoute: LocaleIndexRoute,

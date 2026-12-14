@@ -10,19 +10,28 @@ import { isKnownPlatform, platformRegistry } from '../platforms/registry';
 import type { PublishedDocsRoute } from '../published-docs-routes';
 import { getCnFaqMetadata } from './cn-faq-metadata';
 import {
+  applyCnSearchGuidePlatforms,
+  getCnSearchGuidePlatforms,
+} from './cn-guide-platforms.mjs';
+import {
+  assertRenderedCnOpenApiOperations,
+  type CnOpenApiPageSource,
+  extractCnOpenApiFields,
+  getCnOpenApiOperations,
+} from './cn-openapi-record';
+import {
   getCnSearchPathProduct,
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
-import { applyCnRtcCppWindowsApplicability } from './cn-rtc-cpp-applicability';
-import { isPublicCnSearchUrl } from './cn-search-page';
-import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
-  applyCnSearchGuidePlatforms,
-  getCnSearchGuidePlatforms,
   getCnSearchRoutePlatform,
   getCnSearchSdkPlatforms,
-} from './cn-search-sdk-platforms';
+} from './cn-route-platform.mjs';
+import { applyCnRtcCppWindowsApplicability } from './cn-rtc-cpp-applicability';
+import { getCnSearchFamily } from './cn-search-family';
+import { isPublicCnSearchUrl } from './cn-search-page';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -34,7 +43,9 @@ import {
   stripSearchProseMarkers,
 } from './search-prose';
 
-const rtcCppScope = `/zh-CN/api-reference/rtc/${cnRtcCppPlatform}`;
+/** A search page plus the structured source of an OpenAPI endpoint page. */
+export type CnSearchPage = SearchEntry & { openApi?: CnOpenApiPageSource };
+
 function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
   const card = zhCNApiReferenceCards.all.find(
     (entry) => entry.href === route.canonicalPath,
@@ -51,15 +62,6 @@ function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
     scopePlatforms.size === 1 ? [...scopePlatforms][0] : undefined;
   const product =
     card?.productId ?? getCnSearchPathProduct(route.canonicalPath);
-  if (scope === rtcCppScope && !route.platform) {
-    return {
-      product: normalizeCnProduct(product),
-      // This native publication is the maintained Windows C++ SDK reference
-      // (cpp-all-platforms/meta.json). Member restrictions are applied below.
-      platforms: [cnRtcCppPlatform, 'windows'],
-      version: route.version,
-    };
-  }
   const platform =
     route.platform ??
     (card?.platformId && isKnownPlatform(card.platformId)
@@ -284,7 +286,7 @@ function proseText(node: Root | RootContent, keepInlineCode = false): string {
 
 export function extractPublishedCnSections(
   route: PublishedDocsRoute,
-  page: SearchEntry,
+  page: CnSearchPage,
   markdown: string,
   renderedHeadingIds?: ReadonlySet<string>,
   renderedHtml?: ReturnType<typeof load>,
@@ -455,6 +457,7 @@ export function extractPublishedCnSections(
       sectionTitle: page.title,
       content,
       headingPath: [page.title],
+      ...getOpenApiRecordMetadata(route.url, page.openApi, renderedHtml),
     };
     assertValidSearchSection(record);
     return [record];
@@ -495,7 +498,8 @@ export function extractPublishedCnSections(
     firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
-        !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
+        (route.searchableSdkPage ||
+          !toCnPublicSearchUrl(route.url).startsWith('/api-reference/'))
           ? firstProse.slice(0, 700)
           : '')
       : '';
@@ -686,7 +690,7 @@ export function extractPublishedCnSections(
   const sections = [...unique.values()];
   if (renderedHtml)
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
-  return applyCnRtcCppWindowsApplicability(
+  const published = applyCnRtcCppWindowsApplicability(
     applyCnSearchGuidePlatforms(sections, renderedHtml),
     parameterOwners,
   ).filter((section) => {
@@ -694,6 +698,47 @@ export function extractPublishedCnSections(
     assertValidSearchSection(section);
     return true;
   });
+  if (
+    published.length &&
+    page.searchAliases?.length &&
+    getCnSearchFamily({ pageUrl: route.url, docType: metadata.docType }) ===
+      'docs'
+  ) {
+    let entry = published.find((section) => section.url === route.url);
+    if (!entry) {
+      // A code-only guide can have searchable sections and no introduction.
+      entry = {
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::page`,
+        url: route.url,
+        sectionTitle: page.title,
+        headingPath: [page.title],
+        content: page.title,
+      };
+      published.unshift(entry);
+    }
+    entry.searchAliases = page.searchAliases;
+  }
+  return published;
+}
+
+// Identity comes from the page payload and bundled document. Field anchors are
+// accepted only when this build's rendered HTML proves they are reachable.
+function getOpenApiRecordMetadata(
+  url: string,
+  source: CnOpenApiPageSource | undefined,
+  renderedHtml: ReturnType<typeof load> | undefined,
+): Pick<SearchSection, 'openApiOperations' | 'openApiFields'> {
+  if (!source) return {};
+  const operations = getCnOpenApiOperations(source);
+  if (renderedHtml)
+    assertRenderedCnOpenApiOperations(url, operations, renderedHtml);
+  const fields = renderedHtml ? extractCnOpenApiFields(renderedHtml) : [];
+  return {
+    ...(operations.length ? { openApiOperations: operations } : {}),
+    ...(fields.length ? { openApiFields: fields } : {}),
+  };
 }
 
 function resolveRenderedSearchAnchors(
@@ -829,7 +874,7 @@ export async function exportPublishedCnRecords({
   readRenderedHtml,
 }: {
   routes: PublishedDocsRoute[];
-  pages: SearchEntry[];
+  pages: CnSearchPage[];
   readMarkdown: (markdownPath: string) => Promise<string>;
   readRenderedHtml?: (url: string) => Promise<string>;
 }): Promise<SearchSection[]> {

@@ -225,7 +225,7 @@ AGORA_API IRtmClient* AGORA_CALL createAgoraRtmClient(const RtmConfig& config, i
 
 ```cpp
 RtmConfig config;
-config.appId = "your_appid"
+config.appId = "your_appid";
 config.userId = "your_name";
 config.eventHandler = eventHandler_.get();
 
@@ -267,7 +267,7 @@ RTM 总共有 7 种事件通知类型，如下表所示：
 class RtmEventHandler: public IRtmEventHandler {
     void onMessageEvent(const MessageEvent &event) {}
     void onTopicEvent(const TopicEvent &event) {}
-    void onLoginResult(RTM_ERROR_CODE errorCode) {}
+    void onLoginResult(const uint64_t requestId, RTM_ERROR_CODE errorCode) {}
     void onStorageEvent(const StorageEvent &event) {}
     void onLockEvent(const LockEvent &event) {}
     void onLinkStateEvent(const LinkStateEvent& event) {}
@@ -481,6 +481,7 @@ virtual void login(const char* token, uint64_t& requestId) = 0;
 
 | 参数 | 类型 | 描述 |
 | --- | --- | --- |
+| `requestId` | `const uint64_t` | 请求标识符。 |
 | `errorCode` | `RTM_ERROR_CODE` | 错误码，详见[错误排查](/zh-CN/realtime-media/rtm/build/troubleshooting)。 |
 
 ### 基本用法

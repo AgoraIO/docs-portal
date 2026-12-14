@@ -1220,7 +1220,7 @@ export function PlatformPanel({
       aria-hidden={!isActive}
       hidden={!isActive}
       inert={isActive ? undefined : true}
-      className="min-w-0 [overflow-wrap:anywhere]"
+      className="docs-body min-w-0 [overflow-wrap:anywhere]"
       data-platform-panel={platform}
     >
       {children}

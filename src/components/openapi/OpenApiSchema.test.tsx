@@ -1163,7 +1163,9 @@ describe('OpenApiSchema', () => {
       '#request-body-properties-config-idle-timeout',
     );
 
-    render(
+    const registrations = vi.spyOn(window, 'addEventListener');
+    const removals = vi.spyOn(window, 'removeEventListener');
+    const view = render(
       <AnchorSection segments={['request-body', 'application-json']}>
         <OpenApiSchema
           client={{ as: 'body', name: 'body' }}
@@ -1201,6 +1203,15 @@ describe('OpenApiSchema', () => {
     expect(
       screen.getByText('idleTimeout').closest('.openapi-schema-field-row'),
     ).toHaveAttribute('data-openapi-schema-highlighted');
+    view.unmount();
+    const listeners = registrations.mock.calls.filter(
+      ([name]) => name === 'hashchange',
+    );
+    expect(listeners.length).toBeGreaterThan(0);
+    for (const [, listener] of listeners)
+      expect(removals).toHaveBeenCalledWith('hashchange', listener);
+    registrations.mockRestore();
+    removals.mockRestore();
   });
 
   it.each([

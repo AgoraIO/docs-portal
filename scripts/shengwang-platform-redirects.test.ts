@@ -12,7 +12,7 @@ const nginx = readFileSync(
   'docs/migration/redirect-inputs/legacy-url-redirects.nginx.conf',
   'utf8',
 );
-const appConfig = readJson('vercel.json');
+const appConfig = readJson('vercel.cn.json');
 
 describe('reviewed platform destinations from the cutover content audit', () => {
   it('covers all 81 distinct affected entrances with admitted current destinations', async () => {

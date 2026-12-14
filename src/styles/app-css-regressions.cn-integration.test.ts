@@ -168,6 +168,42 @@ function getRuleBodyContainingInContainer(
 }
 
 describe('app prose CSS regressions', () => {
+  it('shares one versioned MiSans CDN file across the four Chinese docs weights', () => {
+    const weights = new Map<string, string>();
+    const urls = new Set<string>();
+    appCssRoot.walkAtRules('font-face', (face) => {
+      const properties = new Map<string, string>();
+      face.walkDecls(({ prop, value }) => {
+        properties.set(prop, value);
+      });
+      if (properties.get('font-family') !== '"MiSans"') return;
+
+      expect(properties.get('font-display')).toBe('swap');
+      const source = properties
+        .get('src')
+        ?.match(
+          /^local\("MiSans-\w+"\),\s*url\("([^"]+)"\)\s+format\("woff2"\)$/,
+        );
+      expect(source).toBeTruthy();
+      if (source) urls.add(source[1]);
+      weights.set(
+        properties.get('font-weight') ?? '',
+        properties.get('font-variation-settings') ?? '',
+      );
+    });
+    expect(Object.fromEntries(weights)).toEqual({
+      400: '"wght" 330',
+      500: '"wght" 380',
+      600: '"wght" 520',
+      700: '"wght" 630',
+    });
+    expect([...urls]).toEqual([
+      expect.stringMatching(
+        /^https:\/\/web-cdn\.agora\.io\/docs-portal\/fonts\/misans\/MiSans-CN-[a-f0-9]{12}\.woff2$/,
+      ),
+    ]);
+  });
+
   it('keeps the console API entry heading compact', () => {
     const heading = getRuleBody(
       '.prose .docs-body > .docs-console-api-entry + h2',

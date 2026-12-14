@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -36,6 +42,30 @@ beforeEach(() => {
 afterEach(() => rmSync(temp, { recursive: true, force: true }));
 
 describe('cross-locale API reference contract', () => {
+  it('detects footer implementation drift through the maintained manifest', () => {
+    const manifestPath = 'scripts/api-reference-shared-files.json';
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
+    for (const root of [cn, global]) {
+      for (const file of manifest.files as string[]) {
+        write(root, file, 'identical shared bytes\n');
+      }
+      write(root, manifestPath, JSON.stringify(manifest));
+      write(root, 'package.json', JSON.stringify({ scripts }));
+    }
+    expect(compareSharedReference(cn, global).status).toBe('PASS');
+
+    const footer = 'src/components/docs-shell/DocsMainColumn.tsx';
+    write(global, footer, 'different footer implementation\n');
+    const report = compareSharedReference(cn, global);
+    expect(report.status).toBe('FAIL');
+    expect(
+      report.files
+        .filter((file: { equal: boolean }) => !file.equal)
+        .map((file: { file: string }) => file.file),
+    ).toEqual([footer]);
+  });
+
   it('accepts identical shared bytes while allowing regional content and commands', () => {
     write(cn, 'content/page.mdx', '中文');
     write(global, 'content/page.mdx', 'English');

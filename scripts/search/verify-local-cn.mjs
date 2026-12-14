@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import fixedJourneys from './fixtures/cn-user-journeys.json' with { type: 'json' };
 import { zhCnFaqItems } from '../../src/components/faq/faq-data.zh-cn.ts';
 import { toCnPublicSearchUrl } from '../../src/lib/search/cn-search-urls.mjs';
 
@@ -11,7 +12,9 @@ const faqMissing = zhCnFaqItems.filter(item => !indexedPages.has(toCnPublicSearc
 const queries = [
   { q: 'adaptNone', product: 'rtc', platform: 'flutter', type: 'api', target: '/api-reference/rtc/flutter/enum-qualityadaptindication#adaptnone', maxRank: 1 },
   { q: 'qualityAdaptIndication', product: 'rtc', targetPattern: /^\/api-reference\/rtc\/[^/]+\/class-localvideostats#qualityadaptindication$/i, maxRank: 1 },
-  ...['csharp', 'windows'].map(platform => ({ q: 'CLIENT_ROLE_TYPE', product: 'rtc', platform, type: 'api', target: '/api-reference/rtc/csharp-windows/enum-clientroletype', maxRank: 1 })),
+  ...fixedJourneys.filter(journey => journey.q === 'CLIENT_ROLE_TYPE').map(({ path, ...query }) => ({
+    ...query, targets: Array.isArray(path) ? path : [path], maxRank: 1,
+  })),
   { q: 'manualSOS', target: '/zh-CN/api-reference/conversational-ai/web/conversationalaiapi#manualsos' },
   { q: 'manualSOS', platform: 'ios', target: '/zh-CN/api-reference/conversational-ai/ios/conversationalaiapi#manualsos' },
   { q: 'removeHandler', platform: 'android', target: '/zh-CN/api-reference/conversational-ai/android/iconversationalaiapi#removehandler' },
@@ -45,8 +48,9 @@ for (const query of queries) {
   if (!response.ok) throw new Error(`Search API HTTP ${response.status}`);
   const data = await response.json();
   const hits = data.groups.flatMap(group => group.sections).sort((a, b) => a.resultRank - b.resultRank);
-  const matches = hit => query.target ? toCnPublicSearchUrl(hit.url) === toCnPublicSearchUrl(query.target) : query.targetPattern ? query.targetPattern.test(toCnPublicSearchUrl(hit.url)) : query.prefix ? toCnPublicSearchUrl(hit.url).startsWith(toCnPublicSearchUrl(query.prefix)) : true;
+  const matches = hit => query.targets ? query.targets.includes(toCnPublicSearchUrl(hit.url)) : query.target ? toCnPublicSearchUrl(hit.url) === toCnPublicSearchUrl(query.target) : query.targetPattern ? query.targetPattern.test(toCnPublicSearchUrl(hit.url)) : query.prefix ? toCnPublicSearchUrl(hit.url).startsWith(toCnPublicSearchUrl(query.prefix)) : true;
   const rank = hits.findIndex(matches) + 1 || null;
+  const allTargetsMatch = !query.targets || query.targets.every(url => hits.some(hit => toCnPublicSearchUrl(hit.url) === url));
   const violations = hits.filter(hit =>
     hit.locale !== 'zh-CN' || hit.hidden !== false || hit.status !== 'published' ||
     (query.platform && !hit.platform?.includes(query.platform)) ||
@@ -55,7 +59,7 @@ for (const query of queries) {
     (query.type === 'api' ? !toCnPublicSearchUrl(hit.url).startsWith('/api-reference/') : query.type && hit.docType !== query.type));
   const result = {
     query, totalHits: data.totalHits, firstPageSectionCount: hits.length, rank,
-    passed: query.observe ? null : hits.length > 0 && violations.length === 0 && rank !== null && rank <= (query.maxRank ?? 10),
+    passed: query.observe ? null : hits.length > 0 && allTargetsMatch && violations.length === 0 && rank !== null && rank <= (query.maxRank ?? 10),
     filterViolations: violations.length,
     top: hits.slice(0, 5).map(hit => ({ title: hit.sectionTitle, url: hit.url, product: hit.product, platform: hit.platform, version: hit.version })),
   };
@@ -66,7 +70,7 @@ const allFaq = new Set(zhCnFaqItems.map(item => item.href));
 const linkChecks = [];
 const publishedRoutes = JSON.parse(await readFile('dist/client/__static/docs-routes.json', 'utf8'));
 const routesByPublicUrl = new Map(publishedRoutes.map(route => [toCnPublicSearchUrl(route.url), route]));
-const urls = new Set(results.flatMap(result => [result.query.target, ...result.top.map(hit => hit.url)]).filter(Boolean).map(toCnPublicSearchUrl));
+const urls = new Set(results.flatMap(result => [result.query.target, ...(result.query.targets ?? []), ...result.top.map(hit => hit.url)]).filter(Boolean).map(toCnPublicSearchUrl));
 for (const url of urls) {
   const [pageUrl, anchor] = url.split('#');
   let html;

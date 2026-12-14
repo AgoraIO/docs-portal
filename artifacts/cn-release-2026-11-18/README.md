@@ -21,10 +21,8 @@ Compared titles, all article headings, article and sidebar link targets, image s
 
 ## Tests and remaining findings
 
-The [site comparison](screenshots/checks-sites.jpg), [test and QA summary](screenshots/checks-tests.jpg) and [search results](screenshots/checks-search.jpg) are screenshots of the recorded checks.
-
 - TypeScript passed. Biome completed with 75 warnings. Vitest passed 7,134 tests, failed 8 and skipped 23. All eight failing assertions also failed on the English reference (1,991 passed). Their full names are in the [machine-readable results](verification.json).
-- The English API gate remains **FAIL** with 69 page-overflow findings and 84 table findings. The same browser harness on the English reference before #1445 found all of these on the same routes, viewports and themes. The reference ran 3,400 states. #1445 updates a separate Cloud Recording guide, included in the full-site content comparison. One example is captured [before](screenshots/english-api-finding-before.jpg) and [after](screenshots/english-api-finding-after.jpg).
+- The English API gate remains **FAIL** with 69 page-overflow findings and 84 table findings. The same browser harness on the English reference before #1445 found all of these on the same routes, viewports and themes. The reference ran 3,400 states. #1445 updates a separate Cloud Recording guide, included in the full-site content comparison.
 - The Chinese API gate returned **PASS**. Source QA retained one allowlisted duplicate heading and found no new violations.
 - The built Chinese link audit found 5 occurrences of the existing `#fastlogger` missing fragment in Fastboard Android release notes. The same target and referring page reproduce on the Chinese reference. The full-route source and rendered link comparisons cover the subsequent English-only UI fixes and the final CN routing changes. External sites and authenticated destinations are outside the built-link audit.
 - All 1,775 previous redirect rules kept their destinations and status codes. All 90 original advanced routing rules were retained.
@@ -39,26 +37,7 @@ The [site comparison](screenshots/checks-sites.jpg), [test and QA summary](scree
 
 ## Browser screenshots
 
-Each of the first seven rows contains side-by-side captures. The baseline is on the left and the integrated site on the right. Desktop captures use 1440 × 1000 and mobile captures use 390 × 844. Other rows show the integrated site after the listed interaction.
-
-| Surface | English | Chinese |
-| --- | --- | --- |
-| Home · desktop | [View](screenshots/en-home-desktop.jpg) | [View](screenshots/cn-home-desktop.jpg) |
-| Home · mobile | [View](screenshots/en-home-mobile.jpg) | [View](screenshots/cn-home-mobile.jpg) |
-| SDK catalog | [View](screenshots/en-sdks-desktop.jpg) | [View](screenshots/cn-sdks-desktop.jpg) |
-| RTC guide | [View](screenshots/en-guide-desktop.jpg) | [View](screenshots/cn-guide-desktop.jpg) |
-| OpenAPI · desktop | [View](screenshots/en-openapi-desktop.jpg) | [View](screenshots/cn-openapi-desktop.jpg) |
-| OpenAPI · mobile | [View](screenshots/en-openapi-mobile.jpg) | [View](screenshots/cn-openapi-mobile.jpg) |
-| Search dialog | [View](screenshots/en-search.jpg) | [View](screenshots/cn-search.jpg) |
-| Search query and results | [View](screenshots/en-live-search.jpg) | [View](screenshots/cn-live-search.jpg) |
-| FAQ filter | [View](screenshots/en-faq-filter.jpg) | [View](screenshots/cn-faq-filter.jpg) |
-| Platform switch | [View](screenshots/en-platform-switch.jpg) | [View](screenshots/cn-platform-switch.jpg) |
-| OpenAPI code tab | [View](screenshots/en-openapi-response.jpg) | [View](screenshots/cn-openapi-response.jpg) |
-| Schema expansion | [View](screenshots/en-schema-expand.jpg) | [View](screenshots/cn-schema-expand.jpg) |
-| Mobile navigation | [View](screenshots/en-mobile-menu.jpg) | [View](screenshots/cn-mobile-menu.jpg) |
-| Copy Markdown | [View](screenshots/en-copy.jpg) | [View](screenshots/cn-copy.jpg) |
-| Dark theme | [View](screenshots/en-theme.jpg) | [View](screenshots/cn-theme.jpg) |
-| MCP setup guide | [View](screenshots/en-mcp-guide.jpg) | [View](screenshots/cn-mcp-guide.jpg) |
+The [archived browser captures](https://github.com/AgoraIO/docs-portal/tree/9c7d404aa2c53aa656ca747c8b7e205e0cde0f3c/artifacts/cn-release-2026-11-18/screenshots) show the baseline and integrated sites at 1440 × 1000 and 390 × 844.
 
 ## CDN image publication — November 18
 

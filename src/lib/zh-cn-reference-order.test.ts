@@ -113,6 +113,7 @@ const expectedReferencePages: Record<string, MetaPage[]> = {
   ],
   'realtime-media/rtmp-gateway/reference/meta.json': [
     '[服务端 API](/zh-CN/api-reference/api-ref/rtmp-gateway)',
+    'release-notes',
     'response-code',
     'ncs-events',
     'quota',

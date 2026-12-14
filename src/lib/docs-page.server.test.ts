@@ -2017,6 +2017,7 @@ Web body
 
   it('adds title platform badges for zh-CN selected platform routes', async () => {
     const page = createZhPage();
+    Object.assign(page.data, { searchAliases: [' 另一个标题 ', ''] });
 
     const docsPage = page as PageWithSource & {
       data: { getText: (kind: 'processed') => Promise<string> };
@@ -2054,6 +2055,8 @@ Web body
       activePath: '/zh-CN/introduction/about-agora',
       markdownUrl: '/zh-CN/introduction/about-agora/web.md',
       titlePlatforms: ['web'],
+      // Authored alternate titles reach the Chinese search export.
+      searchAliases: ['另一个标题'],
     });
   });
 
@@ -2186,6 +2189,7 @@ Web body
     ]);
 
     expect(unwrapPayload(payload)).not.toHaveProperty('titlePlatforms');
+    expect(unwrapPayload(payload)).not.toHaveProperty('searchAliases');
   });
 
   it('resolves platform alias URL segments to their canonical platform tabs', async () => {
@@ -4348,19 +4352,24 @@ Web body
     expect(revealed[0]).toMatchObject({
       children: [
         {
-          defaultOpen: true,
-          children: [{ defaultOpen: true }],
+          activePathOpen: true,
+          children: [{ activePathOpen: true, defaultOpen: false }],
         },
       ],
     });
     expect(revealed[1]).toMatchObject({
       children: [
         {
-          defaultOpen: false,
-          children: [{ defaultOpen: false }],
+          activePathOpen: false,
+          children: [{ activePathOpen: false, defaultOpen: false }],
         },
       ],
     });
+    expect(revealed[0]).not.toHaveProperty('defaultOpen');
+    expect(revealed[1]).not.toHaveProperty('defaultOpen');
+    expect(
+      revealed[0].type === 'section' && revealed[0].children[0],
+    ).not.toHaveProperty('defaultOpen');
   });
 
   it('preserves REST fallback links when the API tree is unavailable and keeps SDK links unchanged', async () => {
@@ -6303,6 +6312,39 @@ describe('normalizeZhCnEmbeddedApiSidebar', () => {
       expect(urls).toContain(endpointUrl);
     },
   );
+
+  it('flattens the embedded service API group while preserving nested event groups', () => {
+    const endpoint = page(
+      'acquire',
+      '/zh-CN/api-reference/api-ref/cloud-transcoding/acquire',
+    );
+    const webhook: DocsSidebarNode = {
+      children: [
+        page(
+          'events',
+          '/zh-CN/api-reference/api-ref/cloud-transcoding/ncs-events',
+        ),
+      ],
+      id: 'webhook',
+      title: 'Webhook 回调事件',
+      type: 'section',
+    };
+    const nodes: DocsSidebarNode[] = [
+      {
+        children: [endpoint, webhook],
+        id: 'service-api',
+        title: '服务端 API',
+        type: 'section',
+      },
+    ];
+    const result = normalizeZhCnEmbeddedApiSidebar(
+      nodes,
+      '/zh-CN/api-reference/api-ref/cloud-transcoding',
+    );
+
+    expect(result).toEqual([endpoint, webhook]);
+    expect(collectPageUrls(result)).toEqual(collectPageUrls(nodes));
+  });
 
   it('does not normalize unrelated embedded API sidebars', () => {
     const landing = page(
