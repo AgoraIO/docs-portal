@@ -93,8 +93,8 @@ describe('Cloud Recording PR 2091 canonical guide fidelity', () => {
     );
     const configuration = section(
       body,
-      '#### 录制文件生成规则',
-      '#### 音频输出',
+      '#### 请求示例',
+      '### 单流直接生成 MP4',
     );
     expect(configuration).toContain('`["hls", "mp3"]`');
     expect(configuration).toContain('`["hls", "mp4"]`');
