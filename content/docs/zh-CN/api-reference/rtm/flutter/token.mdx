@@ -51,7 +51,7 @@ Future<(RtmStatus, RenewTokenResult?)> renewToken(String token);
 
 #### MESSAGE 服务
 
-以下回调示例用于仅使用 MESSAGE 服务的场景。初始化 `rtmClient` 后，调用 `registerMessageTokenRenewal` 并传入获取 RTM Token 的函数；该函数返回 `Future<String>`，供登录和续期使用。事件类型为 `readPermissionRevoked` 时，应由业务另行处理权限变更，本示例仅处理 `willExpire`。 同一客户端应只注册一次该监听；如果已有 `token` 回调，请将续期逻辑合并到现有回调。
+以下回调示例用于仅使用 MESSAGE 服务的场景。初始化 `rtmClient` 后，调用 `registerMessageTokenRenewal` 并传入获取 RTM Token 的函数；该函数返回 `Future<String>`，供登录和续期使用。本示例仅处理 Token 即将过期事件 `willExpire`。同一客户端应只注册一次该监听；如果已有 `token` 回调，请将续期逻辑合并到现有回调。
 
 ```dart
 import 'package:agora_rtm/agora_rtm.dart';
