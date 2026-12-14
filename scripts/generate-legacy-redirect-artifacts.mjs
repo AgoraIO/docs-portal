@@ -10,6 +10,7 @@ import {
 import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
+  retiredGlobalLegacyDocsRoute,
 } from '../src/lib/retired-cn-docs.mjs';
 
 const repoRoot = path.resolve(
@@ -99,7 +100,7 @@ function createVercelConfig(region) {
       configRedirects,
       region,
     ),
-    ...createRoutesConfig(queryRedirectRoutes, [...(baseConfig.routes ?? [])]),
+    ...createRoutesConfig(region, queryRedirectRoutes, baseConfig.routes),
     ...(baseConfig.rewrites ? { rewrites: baseConfig.rewrites } : {}),
   };
   const routeCount = ['redirects', 'routes', 'rewrites', 'headers'].reduce(
@@ -272,10 +273,10 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
   return redirects.length > 0 ? { redirects } : {};
 }
 
-function createRoutesConfig(queryRedirectRoutes, baseRoutes = []) {
+function createRoutesConfig(region, queryRedirectRoutes, baseRoutes = []) {
   const routes = [
     ...baseRoutes.filter((route) => route.status === 404),
-    retiredCnLegacyDocsRoute,
+    region === 'cn' ? retiredCnLegacyDocsRoute : retiredGlobalLegacyDocsRoute,
     ...queryRedirectRoutes,
     ...baseRoutes.filter((route) => route.status !== 404),
   ];

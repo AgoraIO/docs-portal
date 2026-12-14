@@ -89,11 +89,23 @@ const retiredCnLegacyPages = [
   'faq/quality-issues/class-audio-video',
 ];
 
-export const retiredCnLegacyDocsRoute = {
-  src: `^/(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
-  dest: '/404.html',
-  status: 404,
-};
+/** @param {string[]} directories */
+function createRetiredLegacyRoute(directories) {
+  return {
+    src: `^/(?:${[...directories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
+    dest: '/404.html',
+    status: 404,
+  };
+}
+
+export const retiredCnLegacyDocsRoute = createRetiredLegacyRoute(
+  retiredCnLegacyDirectories,
+);
+// Only CN redirects the old 1v1 guides. Global must stop the /doc passthrough.
+export const retiredGlobalLegacyDocsRoute = createRetiredLegacyRoute([
+  'doc/one-to-one-live',
+  ...retiredCnLegacyDirectories,
+]);
 const retiredCnLegacyMatcher = new RegExp(retiredCnLegacyDocsRoute.src);
 
 /** @param {string} value A path from the old Shengwang documentation site. */

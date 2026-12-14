@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isRedirect } from '@tanstack/react-router';
+import { getTransformedRoutes } from '@vercel/routing-utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
   isRetiredCnDocsPath,
@@ -31,7 +32,47 @@ const fallback = {
 };
 const loader = Route.options.loader as (input: unknown) => unknown;
 
+function compileFirstMatch(file: string) {
+  const { routes, error } = getTransformedRoutes(readJson(file));
+  expect(error).toBeNull();
+  const compiled = (routes ?? []).flatMap((route) =>
+    route.src ? [{ pattern: new RegExp(route.src), route }] : [],
+  );
+  return (path: string) =>
+    compiled.find(({ pattern }) => pattern.test(path))?.route;
+}
+
 describe('legacy one-to-one solution entrances', () => {
+  it('matches Global 404s and CN 301s before the compiled /doc passthrough', () => {
+    const globalMatch = compileFirstMatch('vercel.json');
+    const cnMatch = compileFirstMatch('vercel.cn.json');
+    const entrances = [
+      { source: '/doc/one-to-one-live', target: fallback.destination },
+      { source: '/doc/one-to-one-live/unknown', target: fallback.destination },
+      ...regressions,
+    ];
+    for (const { source, target } of entrances) {
+      const endings =
+        source === '/doc/one-to-one-live'
+          ? ['', '/']
+          : ['', '/', '.html', '.html/'];
+      for (const ending of endings) {
+        const path = source + ending;
+        expect(globalMatch(path), path).toMatchObject({
+          status: 404,
+          dest: '/404.html',
+        });
+        expect(cnMatch(path), path).toMatchObject({
+          status: 301,
+          headers: { Location: target },
+        });
+      }
+    }
+    for (const match of [globalMatch, cnMatch]) {
+      expect(match('/doc/one-to-one-live-other')?.status).toBe(308);
+    }
+  });
+
   it('covers every collected entrance with a published current destination', async () => {
     const targets = await collectCurrentDocTargets('content/docs/zh-CN');
     expect(regressions).toHaveLength(74);
