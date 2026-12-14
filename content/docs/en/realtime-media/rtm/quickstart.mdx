@@ -3289,81 +3289,86 @@ Create the following folder structure for your project:
 
 ```bash
 RTM_quickstart/
-├── src/main/java/io/agora/
-└── lib/
+└── src/main/java/io/agora/
 ```
 
-### Integrate the SDK using Maven Central
+### Integrate the SDK using Maven
 
-To integrate the Linux Java Signaling SDK into your project using Maven:
+To integrate the Linux Java Signaling SDK into your project using Maven, create a `pom.xml` file in the `RTM_quickstart` folder with the following content:
 
-1. Create a `pom.xml` file in the `RTM_quickstart` folder with the following content:
+<Accordions>
+<Accordion title="pom.xml">
 
-    <Accordions>
-    <Accordion title="pom.xml">
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
 
-    ```xml
-    <?xml version="1.0" encoding="UTF-8"?>
-    <project xmlns="http://maven.apache.org/POM/4.0.0"
-             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-             xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-        <modelVersion>4.0.0</modelVersion>
+    <groupId>io.agora</groupId>
+    <artifactId>RTM-Java-Demo</artifactId>
+    <version>1.0-SNAPSHOT</version>
 
-        <groupId>io.agora</groupId>
-        <artifactId>RTM-Java-Demo</artifactId>
-        <version>1.0-SNAPSHOT</version>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+    </properties>
 
-        <properties>
-            <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-            <maven.compiler.source>1.8</maven.compiler.source>
-            <maven.compiler.target>1.8</maven.compiler.target>
-        </properties>
+    <!-- [!code highlight:6] -->
+    <repositories>
+        <repository>
+            <id>agora</id>
+            <url>https://download.agora.io/maven/</url>
+        </repository>
+    </repositories>
 
-        <!-- [!code highlight:7] -->
-        <dependencies>
-            <dependency>
-                <groupId>io.agora</groupId>
-                <artifactId>rtm-java-aarch64</artifactId>
-                <version>x.y.z</version>
-            </dependency>
-        </dependencies>
+    <!-- [!code highlight:7] -->
+    <dependencies>
+        <dependency>
+            <groupId>io.agora</groupId>
+            <artifactId>rtm-java-aarch64</artifactId>
+            <version>x.y.z</version>
+        </dependency>
+    </dependencies>
 
-        <build>
-            <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-shade-plugin</artifactId>
-                    <version>3.2.0</version>
-                    <executions>
-                        <!-- Attach the shade into the package phase -->
-                        <execution>
-                            <phase>package</phase>
-                            <goals>
-                                <goal>shade</goal>
-                            </goals>
-                            <configuration>
-                                <transformers>
-                                    <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                        <mainClass>io.agora.RtmJavaDemo</mainClass>
-                                    </transformer>
-                                </transformers>
-                            </configuration>
-                        </execution>
-                    </executions>
-                </plugin>
-            </plugins>
-        </build>
-    </project>
-    ```
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <!-- Attach the shade into the package phase -->
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>io.agora.RtmJavaDemo</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+```
 
-    </Accordion>
-    </Accordions>
+</Accordion>
+</Accordions>
 
-    Replace `x.y.z` with the specific SDK version number, such as `2.3.0`. To get the latest version number, check the [Release notes](/en/realtime-media/rtm/reference/release-notes).
+Replace `x.y.z` with the specific SDK version number, such as `2.3.1`. To get the latest version number, check the [Release notes](/en/realtime-media/rtm/reference/release-notes).
 
-    The `artifactId` is architecture-specific. Use `rtm-java-aarch64` for aarch64 (arm64) devices, or `rtm-java-x86_64` for x86-64 devices.
+The `artifactId` is architecture-specific. Use `rtm-java` for x86-64 devices, or `rtm-java-aarch64` for aarch64 (arm64) devices. The x86-64 artifact requires v2.3.1 or later.
 
-1. Maven doesn't distribute the native libraries the SDK depends on, so [download](/en/api-reference/sdks?product=signaling&platform=linux-java) the SDK package separately, unzip it, and copy the `*.so` files to the project's `lib` folder.
+The SDK is distributed through the Agora Maven repository, `https://download.agora.io/maven/`. The Maven artifact includes the native libraries (`*.so`) that the SDK depends on, and the SDK loads them at runtime.
 
 ## Implement Signaling
 
@@ -3685,10 +3690,9 @@ Take the following steps to test the sample code:
     mvn package
     ```
 
-1. Set the library path and run the app:
+1. Run the app:
 
     ```bash
-    export LD_LIBRARY_PATH=<path to your lib folder>
     java -jar target/RTM-Java-Demo-1.0-SNAPSHOT.jar
     ```
 
