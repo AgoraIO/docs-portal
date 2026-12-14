@@ -37,17 +37,17 @@ description: "了解如何在实时消息 RTM 中消息负载结构化，包括�
 现在你可以根据接收到消息负载中的 `type` 字段来解析消息格式和数据，并对不同消息类型进行不同的处理。你也可以充分利用 `publish` 方法中的 `customType` 字段将你自定义的附加信息随着消息一起发送给接收端。用户接收到 Message Event 后可以通过 `customType` 字段来解析出数据。详见：[消息负载序列化](/zh-CN/realtime-media/rtm/build/message-design-and-history/serialized)。
 
 ```java
-String message = {
-    "type": "image",
-    "asset_url": "https://my.app/image.png",
-    "thumb_url": "https://my.app/thumbnail/image.png",
-    "mentionedUsers": ["Tony","Lily"],
-    "sender": "Max"
-};
+String message = "{"
+    + "\"type\":\"image\","
+    + "\"asset_url\":\"https://my.app/image.png\","
+    + "\"thumb_url\":\"https://my.app/thumbnail/image.png\","
+    + "\"mentionedUsers\":[\"Tony\",\"Lily\"],"
+    + "\"sender\":\"Max\""
+    + "}";
 
 // Send message with customType
 PublishOptions options = new PublishOptions();
-options.customType = "image";
+options.setCustomType("image");
 mRtmClient.publish("channel_name", message, options, new ResultCallback<Void>() {
     @Override
     public void onSuccess(Void responseInfo) {
@@ -60,19 +60,20 @@ mRtmClient.publish("channel_name", message, options, new ResultCallback<Void>() 
     }
 });
 // When receiving a message, use the custom Type field to parse the message type
-
-new RtmEventListener() {
+RtmEventListener eventListener = new RtmEventListener() {
     @Override
     public void onMessageEvent(MessageEvent event) {
         log(INFO, "onMessageEvent");
-        if (event.customType == "image") {
-            log(INFO, "It is a image message!");
-            // precess message
-            log(INFO, "message: " + event.message.getData());
+        RtmMessage receivedMessage = event.getMessage();
+        if ("image".equals(event.getCustomType())
+                && receivedMessage.getType() == RtmMessageType.STRING) {
+            String payload = (String) receivedMessage.getData();
+            log(INFO, "It is an image message!");
+            log(INFO, "message: " + payload);
         }
     }
-}
-
+};
+mRtmClient.addEventListener(eventListener);
 ```
 
 </PlatformStructured>

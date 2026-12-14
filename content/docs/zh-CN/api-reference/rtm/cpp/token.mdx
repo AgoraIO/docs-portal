@@ -33,7 +33,7 @@ virtual void renewToken(const char* token, uint64_t& requestId) = 0;
 
 | 参数 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `token` | string | 必填 | - | 新生成的 RTM Token。 |
+| `token` | const char* | 必填 | - | 新生成的 RTM Token。 |
 | `requestId` | uint64_t& | 必填 | - | （输出参数）请求标识符，后续用于识别和处理相应的请求。 |
 
 ### 异步回调
@@ -72,7 +72,7 @@ virtual void renewToken(const char* token, uint64_t& requestId) = 0;
 
 | 参数 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `token` | string | 必填 | - | 新生成的 RTC Token。 |
+| `token` | const char* | 必填 | - | 新生成的 RTC Token。 |
 | `requestId` | uint64_t& | 必填 | - | （输出参数）请求标识符，后续用于识别和处理相应的请求。 |
 
 ### 异步回调
