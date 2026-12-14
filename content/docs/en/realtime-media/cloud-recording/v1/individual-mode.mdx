@@ -149,7 +149,7 @@ When a recording finishes, call [`stop`](/en/api-reference/api-ref/cloud-recordi
 
 In individual recording mode, the audio and video profiles of the recorded file are as follows:
 
--   Audio profile: The sample rate is 48 kHz, and the bitrate and number of audio channels are the same as those of the original audio stream.
+-   Audio profile: With `streamMode` set to `default` or `standard`, Cloud Recording transcodes audio to mono at 48 kHz, even if the source is stereo. For audio-only recording (`streamTypes=0`), you can set `streamMode` to `original` to [record without transcoding](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).
 
 -   Video profile: The video profile of the recorded file is the same as that of the original video stream.
 
@@ -162,8 +162,6 @@ The recorded files vary according to the recorded content. See the table below.
 | Audio and video, and standard mode | Set [`streamTypes`](/en/api-reference/api-ref/cloud-recording#recordingconfig) to `2` and `streamMode` to `standard`. | One M3U8 audio index file, one M3U8 video index file, a combined M3U8 audio and video index file, multiple TS audio slice files and multiple TS video slice files are generated per user ID. If VP9 encoding is used on the web side, a combined MPD audio and video index file and multiple WebM video slice files are generated per user ID. |
 
 For detailed information about the naming conventions of the recorded files, see [Legacy recorded files](/en/realtime-media/cloud-recording/v1/recorded-files).
-
-To record audio only without transcoding, see [Legacy individual audio non-transcoding recording](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).
 
 ## Considerations
 
