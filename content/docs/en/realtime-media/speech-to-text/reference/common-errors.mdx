@@ -25,6 +25,8 @@ When parameter validation fails, for example with HTTP `400 Bad Request`, the re
 }
 ```
 
+<a id="message"></a>
+
 When authentication fails, for example with HTTP `401 Unauthorized`, the response might contain only `message`:
 
 ```json
@@ -34,6 +36,8 @@ When authentication fails, for example with HTTP `401 Unauthorized`, the respons
 ```
 
 `reason` identifies the application error, while `detail` or `message` provides additional information. Use the actual response rather than relying on a single error body structure to determine the request result.
+
+<a id="status-codes"></a>
 
 ## Common status codes
 
@@ -82,7 +86,9 @@ For a task conflict, the response might also contain the existing task's `agent_
 }
 ```
 
-`join` creates a task. Repeating it immediately after a server error or client timeout might create duplicate tasks. If you don't have an agent ID yet, use `list` to look for an existing task first.
+If `join` times out or returns a server error, check whether the task already exists before retrying to avoid creating a duplicate. If you have the agent ID, call `query` to check the task status.
+
+If you don't have the agent ID, call `list` for the channel. By default, `list` returns only `RUNNING` tasks (`state=2`). Make a separate request with `state=1` to check for `STARTING` tasks. An empty result from the default request alone doesn't mean that `join` failed.
 
 ### Query: Check task status
 
@@ -126,7 +132,11 @@ After calling [Stop a Real-time STT agent](/en/api-reference/api-ref/speech-to-t
 | `200 OK` | The stop request succeeded. | Update local task status. Call `query` if you need to confirm the final status. |
 | `400 Bad Request` | The parameters or task status don't allow the operation. | Check the error details and query whether the task still exists. |
 | `404 Not Found` | The task doesn't exist. | After confirming the App ID and agent ID are correct, treat the task as stopped locally and record the response. |
-| `500`, `502`, `503`, `504` | The stop result is unclear. | Use `query` or `list` to confirm task status. If it has stopped, you don't need to call `leave` again. |
+| `500`, `502`, `503`, `504` | The stop result is unclear. | Call `query` with the agent ID before retrying `leave`. If the status is `STOPPING`, wait and query again with backoff. If it's `STOPPED`, you don't need to call `leave` again. |
+
+<a id="error-messages-and-codes"></a>
+
+<a id="error-code"></a>
 
 ## Error reasons
 
@@ -152,5 +162,7 @@ The response's `reason` might contain the following values. Interpret it togethe
 | `TaskOperationTimeout` | An internal server error occurred. |
 | `InternalError` | An internal server error occurred. |
 | `NotImplemented` | An internal server error occurred. |
+
+<a id="notes"></a>
 
 If you receive an error that this page doesn't describe, contact [Agora technical support](mailto:support@agora.io) with the full response.
