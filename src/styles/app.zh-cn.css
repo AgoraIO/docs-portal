@@ -41,39 +41,49 @@
   --color-fd-diff-add-symbol: var(--docs-diff-add-symbol);
 }
 
+/*! This site uses MiSans by Xiaomi. https://hyperos.mi.com/font/download */
+/* Match the original named weights to the MiSans variable font's wght axis. */
 @font-face {
   font-family: "MiSans";
   font-display: swap;
-  font-style: normal;
   font-weight: 400;
-  src: url("https://assets-docs.agora.io/fonts/misans/MiSans-Regular.woff2")
+  font-variation-settings: "wght" 330;
+  src:
+    local("MiSans-Regular"),
+    url("https://web-cdn.agora.io/docs-portal/fonts/misans/MiSans-CN-48388866f7f7.woff2")
     format("woff2");
 }
 
 @font-face {
   font-family: "MiSans";
   font-display: swap;
-  font-style: normal;
   font-weight: 500;
-  src: url("https://assets-docs.agora.io/fonts/misans/MiSans-Medium.woff2")
+  font-variation-settings: "wght" 380;
+  src:
+    local("MiSans-Medium"),
+    url("https://web-cdn.agora.io/docs-portal/fonts/misans/MiSans-CN-48388866f7f7.woff2")
     format("woff2");
 }
 
 @font-face {
   font-family: "MiSans";
   font-display: swap;
-  font-style: normal;
   font-weight: 600;
-  src: url("https://assets-docs.agora.io/fonts/misans/MiSans-Semibold.woff2")
+  font-variation-settings: "wght" 520;
+  src:
+    local("MiSans-Semibold"),
+    url("https://web-cdn.agora.io/docs-portal/fonts/misans/MiSans-CN-48388866f7f7.woff2")
     format("woff2");
 }
 
 @font-face {
   font-family: "MiSans";
   font-display: swap;
-  font-style: normal;
   font-weight: 700;
-  src: url("https://assets-docs.agora.io/fonts/misans/MiSans-Bold.woff2")
+  font-variation-settings: "wght" 630;
+  src:
+    local("MiSans-Bold"),
+    url("https://web-cdn.agora.io/docs-portal/fonts/misans/MiSans-CN-48388866f7f7.woff2")
     format("woff2");
 }
 
@@ -1810,6 +1820,38 @@
     --tw-inset-ring-shadow: 0 0 #0000;
     --tw-ring-offset-shadow: 0 0 #0000;
     box-shadow: none;
+  }
+}
+
+.docs-navigation-progress {
+  position: fixed;
+  z-index: 50;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.docs-navigation-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-navigation-progress::before {
+    width: 35%;
+    animation: docs-navigation-slide 1.2s ease-in-out 150ms infinite backwards;
+  }
+}
+
+@keyframes docs-navigation-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
   }
 }
 
