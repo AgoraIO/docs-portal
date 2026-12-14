@@ -117,11 +117,15 @@ counterparts or mark an entire header tab as Preview.
 
 ### Navigation and related content
 
-`entryLinks` identifies ordinary navigation destinations that should resolve
-through the neutral entry. Desktop header tabs and the mobile section picker
-use `getDocVersionEntryHref`; introductory and REST catalog cards also use
-neutral entries. Article links, search results and exports retain explicit
-canonical URLs.
+Desktop header tabs and the mobile section picker use `getDocVersionEntryHref`
+to link directly to the saved version's overview or the default overview.
+They match both `entryUrl` and the paths in `entryLinks`. A `SolutionCard`
+such as Explore Voice Agents uses the same direct link only when its `href`
+matches `entryUrl`. An explicit card link such as `/en/ai` always opens Main.
+
+The REST catalog action and existing bookmarks can still use the neutral
+entry URL. Article links, search results and exports retain explicit canonical
+URLs.
 
 `catalog.rootUrl` and `catalog.sectionId` attach a control to a Reference
 section. The ConvoAI catalog is `separator-Voice Agents` under
