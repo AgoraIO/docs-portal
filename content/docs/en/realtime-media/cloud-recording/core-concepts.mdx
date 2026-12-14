@@ -112,23 +112,19 @@ Web page recording is commonly used in the following use-cases:
 
 ### Transcoding and non-transcoding modes
 
-Check the `mode` in your `start` request URL. Only legacy individual recording (`mode=individual`) lets you record audio without transcoding.
+The following comparison applies only to legacy individual recording (`mode=individual`). For the current version (`mode=raw`), see [Audio output](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output).
 
 **Individual recording with transcoding**: This mode is used in use-cases where unified audio encoding parameters are needed to ensure consistent recording file formats and parameters for easier post-processing and playback. It is commonly used in cases requiring high compatibility and standardized output, such as wide player support and standardized storage.
 
 **Individual recording without transcoding**: This mode is used when the original audio encoding parameters must be preserved to maintain the sound quality and performance. It is often used in use-cases with high demands for real-time performance and original sound quality, such as high-fidelity audio recording.
 
-| Feature | [Current version](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output) | Legacy with transcoding | Legacy without transcoding |
-| --- | --- | --- | --- |
-| `mode` | `raw` | `individual` | `individual` |
-| `recordingConfig.streamMode` | Omit this field | `default` or `standard` | `original` (audio only, `streamTypes=0`) |
-| Audio transcoding | Yes | Yes | No |
-| Sample rate | 48 kHz | 48 kHz | Set by the sender's `AudioProfile` |
-| Audio channels | Mono | Mono | Set by the sender's `AudioProfile` |
-| Audio bitrate | 64 kbps | 48 kbps | Set by the sender's `AudioProfile` |
-| Audio codec | Audio-only HLS uses AAC. With video, H.264, H.265, and AV1 use AAC. VP8 and VP9 use Opus. | LC-AAC for audio-only recording | Set by the sender's `AudioProfile` |
-| Recorded files per user | HLS for audio only. HLS or DASH for audio and video, depending on the video codec. | One M3U8 audio index and multiple TS audio segments | Same as legacy recording with transcoding. When the user calls `muteLocalAudioStream` or `leaveChannel`, recording stops immediately without adding 15 seconds of silence. |
-| Player compatibility | The player must support the recording's HLS or DASH format and codecs. | HLS-compatible players | The player must support the sender's audio codec. |
+| Feature | Individual recording with transcoding | Individual recording without transcoding |
+|:---------|:-------------------------------------------|:----------------------------------|
+| Transcoding  during audio encoding | Yes | No |
+| Raw audio data | The sampling rate, number of channels, and bitrate are fixed at 48 kHz, mono, and 48 Kbps respectively. | The bitrate, sampling rate and number of channels are determined by the audio encoding parameters of the streaming end `AudioProfile`. |
+| Audio encoding format	| LC-AAC | Determined by the configuration of the source end `AudioProfile` |
+| Generated recording files | Each UID generates an audio file in `M3U8` format and multiple audio files in `TS` format. | Same as transcoding recording. If the user stops streaming using `muteLocalAudioStream` or `leaveChannel` audio recording stops immediately, and there is no 15 seconds of silent data. |
+| Player compatibility | The recorded file can be played by any mainstream player that supports the HLS protocol. | The audio encoding format is determined by the configuration of the streaming end `AudioProfile`. Different audio encoding formats have different compatibility. |
 
 ### Delayed transcoding
 Delayed transcoding is designed for audio-only recording use-cases. When you enable this mode, the recording service merges and transcodes the audio files of all users in the specified channel into an `MP3`, `M4A`, or `AAC` file within 24 hours after the recording ends (or up to 48 hours in special cases) and uploads it to the specified third-party cloud storage.
