@@ -2,13 +2,23 @@
 title: "Individual recording"
 description: "Use the Cloud Recording RESTful API to make an individual recording"
 ---
-Use individual recording (`mode=raw`) to record each user in a channel separately. Cloud Recording preserves the original video encoding and **converts stereo audio to mono**.
+This guide includes the key steps in using the Cloud Recording RESTful API to make an individual recording and generate files in specific formats. For more information, see [Get started](/en/realtime-media/cloud-recording/index).
 
-If your request URL contains `/mode/individual/`, see [Legacy individual recording](/en/realtime-media/cloud-recording/v1/individual-mode) or [Migrate from legacy individual recording](#migrate-from-legacy-individual-recording).
+Agora Cloud Recording supports three recording modes:
+
+-   Individual recording
+-   Composite recording
+-   Web page recording
+
+In individual recording mode, the audio and video of each user ID in a channel are recorded in separate files.
+
+:::info
+If you use legacy individual recording, where the `mode` path parameter in the request URL is `individual`, see [Legacy individual recording](/en/realtime-media/cloud-recording/v1/individual-mode). To move to the current version, see [Migrate from legacy individual recording](#migrate-from-legacy-individual-recording).
+:::
 
 ## Audio output
 
-The `raw` mode has no option to pass audio through without transcoding. Whether you record audio alone or together with video, the audio track is mono at 48 kHz and 64 kbps. Changing the sender's `AudioProfile` has no effect on these three settings.
+Individual recording (`mode=raw`) always outputs mono audio at 48 kHz and 64 kbps, even when the source audio is stereo.
 
 | What you record | Audio codec |
 | --- | --- |
@@ -255,14 +265,7 @@ If the sender disables the video track during the recording, the recording effec
 
 ## Migrate from legacy individual recording
 
-Check `recordingConfig.streamMode` in your legacy request to see how migration affects the recorded audio.
-
-- `original` (audio only): The legacy service preserved the source channel count. After migration, a stereo source produces a mono recording, so you can no longer process the original left and right channels separately.
-- `default` or `standard`: Whether you record audio alone or together with video, the audio stays mono at 48 kHz. The bitrate increases from 48 kbps to 64 kbps.
-
-In v2, audio-only HLS recordings use AAC. If you also record video, check the [audio codec for your source video](#audio-output).
-
-Update how your app processes [recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files#individual-recording) and make the following changes:
+To migrate from legacy individual recording, update how your app processes the [recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files#individual-recording), and make the following changes:
 
 - In the request URLs of `start`, `update`, `query`, and `stop`, change `mode/individual` to `mode/raw`.
 - Remove `recordingConfig.streamMode`. The current version does not support `standard`, `default`, or `original`.

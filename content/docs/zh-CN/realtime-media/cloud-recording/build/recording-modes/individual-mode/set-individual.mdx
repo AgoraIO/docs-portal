@@ -1,15 +1,17 @@
 ---
 title: "实现单流录制"
 ---
-[单流录制](/zh-CN/realtime-media/cloud-recording/reference/concepts#单流录制)（`mode=raw`）为频道内的每个用户单独生成录制文件。录制服务保留视频的原始编码，**将双声道音频转换为单声道**。
+云端录制支持单流录制、合流录制和页面录制三种模式，其中[单流录制](/zh-CN/realtime-media/cloud-recording/reference/concepts#单流录制)模式指分别录制频道中每个用户 ID 的音频流和视频流，录制结束后每个用户 ID 会生成对应的音频文件和视频文件。
 
-:::info[版本说明]
-本文内容适用于新单流录制。如果请求 URL 中包含 `/mode/individual/`，请参阅[旧版实现单流录制](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/legacy-set-individual)或[从旧版单流录制迁移](#从旧版单流录制迁移)。
+本文介绍如何使用云端录制的 RESTful API 并设置核心字段，进行单流录制并生成特定格式的文件。
+
+:::info[信息]
+本文内容适用于新单流录制。旧版单流录制文档请参阅[旧版实现单流录制](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/legacy-set-individual)。
 :::
 
 ## 音频输出
 
-`raw` 模式不提供音频不转码选项。仅录制音频或同时录制音视频时，音频输出均固定为单声道、48 kHz、64 kbps。调整发流端的 `AudioProfile` 无法改变这三项参数。
+新版单流录制（`mode=raw`）的音频输出固定为 48 kHz、单声道、64 kbps。即使源音频为双声道，录制后也只有一个声道。
 
 | 录制内容 | 输出音频编码格式 |
 | --- | --- |
@@ -19,14 +21,7 @@ title: "实现单流录制"
 
 ## 从旧版单流录制迁移
 
-迁移前，请检查旧版请求中的 `recordingConfig.streamMode`，了解迁移对录制音频的影响。
-
-- `original`（仅录制音频）：旧版保留源音频的声道数。迁移后，双声道输入会录成单声道，无法再分别处理原来的左、右声道。
-- `default` 或 `standard`：无论仅录制音频还是同时录制音视频，迁移后音频仍为单声道，采样率仍为 48 kHz，码率从 48 kbps 提高到 64 kbps。
-
-迁移到 v2 后，仅录制音频时，HLS 录制文件采用 AAC 编码。同时录制音视频时，请根据源视频编码格式查看[音频输出](#音频输出)。
-
-迁移时，除调整录制文件处理逻辑外，还需要更新以下配置：
+从旧版单流录制迁移至 v2 时，除调整录制文件处理逻辑外，还需要更新以下配置：
 
 - 将 `start`、`update`、`query` 和 `stop` 请求 URL 中的 `mode/individual` 改为 `mode/raw`。
 - 删除 `recordingConfig.streamMode`。v2 不再支持 `standard`、`default` 和 `original`。
