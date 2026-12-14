@@ -46,7 +46,7 @@ description: "查看云端录制的核心概念，了解关键概念、参数说
 
 ### 单流录制模式中的转码与不转码
 
-使用**新版单流录制**（`mode=raw`）同时录制音视频时，即使源音频为双声道，录制服务也只输出单声道音频，采样率为 48 kHz，码率为 64 kbps。[输出音频的编码格式](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/set-individual#同时录制音视频时的音频输出)取决于源视频的编码格式。
+**新版单流录制**（`mode=raw`）输出的音频为单声道，采样率为 48 kHz，码率为 64 kbps。双声道输入也会录成单声道。仅录制音频时，HLS 录制文件中的音频采用 AAC 编码。同时录制音视频时，[输出音频的编码格式](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/set-individual#音频输出)取决于源视频的编码格式。
 
 下表仅适用于**旧版单流录制的纯音频场景**（`mode=individual`，`streamTypes=0`）。旧版通过 [`streamMode`](/zh-CN/realtime-media/cloud-recording/reference/api-reference#媒体流输出模式设置) 指定是否对音频转码。
 

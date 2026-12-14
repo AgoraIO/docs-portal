@@ -16,14 +16,17 @@ In individual recording mode (`mode=raw`), Cloud Recording records each user's s
 If you use legacy individual recording, where the `mode` path parameter in the request URL is `individual`, see [Legacy individual recording](/en/realtime-media/cloud-recording/v1/individual-mode). To move to the current version, see [Migrate from legacy individual recording](#migrate-from-legacy-individual-recording).
 :::
 
-## Audio output when recording audio and video
+## Audio output
 
-When you record both audio and video (`recordingConfig.streamTypes=2`), Cloud Recording outputs **mono audio even if the source is stereo**. The sample rate is 48 kHz and the bitrate is 64 kbps. The source video codec determines the output audio codec.
+In individual recording mode (`mode=raw`), Cloud Recording outputs **mono audio even if the source is stereo**. The sample rate is 48 kHz and the bitrate is 64 kbps.
 
-| Source video codec | Output audio codec |
-| --- | --- |
-| H.264, H.265, or AV1 | AAC |
-| VP8 or VP9 | Opus |
+| Recording type (`recordingConfig.streamTypes`) | Source video codec | Output audio codec |
+| --- | --- | --- |
+| Audio only (`0`) | N/A | AAC in the HLS recording |
+| Audio and video (`2`) | H.264, H.265, or AV1 | AAC |
+| Audio and video (`2`) | VP8 or VP9 | Opus |
+
+For audio-only recording, setting `avFileType` to `["hls","mp3"]` also generates a separate MP3 file for each user.
 
 ## Prerequisites
 
@@ -267,7 +270,7 @@ If the sender disables the video track during the recording, the recording effec
 To migrate from legacy individual recording, update how your app processes the [recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files#individual-recording), and make the following changes:
 
 - In the request URLs of `start`, `update`, `query`, and `stop`, change `mode/individual` to `mode/raw`.
-- Remove `recordingConfig.streamMode`. The current version does not support `standard`, `default`, or `original`. When you record audio and video together, `mode=raw` produces [mono audio](#audio-output-when-recording-audio-and-video) even for stereo sources.
+- Remove `recordingConfig.streamMode`. The current version does not support `standard`, `default`, or `original`. If you previously used `original` for audio-only recording, expect [mono AAC audio](#audio-output) in the HLS recording, even for stereo sources.
 - Remove `clientRequest.extensionServiceConfig`. Requests that contain this field are rejected.
 - If you use [notifications](/en/realtime-media/cloud-recording/build/handle-events/receive-notifications), identify individual recording callbacks by the `payload.serviceScene` value `rtsc/raw-recording` instead of `rtc_record` or `rtc_snapshot`. Otherwise, your app might ignore these callbacks.
 - Remove any dependency on event 33 (`uploading_progress`). Individual recording does not send this event.

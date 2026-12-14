@@ -112,7 +112,7 @@ Web page recording is commonly used in the following use-cases:
 
 ### Transcoding and non-transcoding modes
 
-In **v2** (`mode=raw`), recording audio and video together produces mono audio at 48 kHz and 64 kbps, even for stereo sources. The source video codec determines the [output audio codec](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output-when-recording-audio-and-video).
+In **v2** (`mode=raw`), Cloud Recording outputs mono audio at 48 kHz and 64 kbps, even for stereo sources. Audio-only HLS recordings use AAC. When you record audio and video together, the source video codec determines the [output audio codec](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output).
 
 The following table applies only to **legacy audio-only recording** (`mode=individual`, `streamTypes=0`). In this version, [`streamMode`](/en/realtime-media/cloud-recording/v1/stream-mode) determines whether Cloud Recording transcodes the audio.
 
