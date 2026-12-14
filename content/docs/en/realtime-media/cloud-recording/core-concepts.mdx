@@ -112,7 +112,9 @@ Web page recording is commonly used in the following use-cases:
 
 ### Transcoding and non-transcoding modes
 
-The following comparison applies only to legacy individual recording (`mode=individual`). For the current version (`mode=raw`), see [Audio output](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output).
+The current version of individual recording (`mode=raw`) always outputs mono audio at 48 kHz and 64 kbps. Audio-only HLS recordings use AAC. When you record audio and video together, the [audio codec](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output) is AAC for H.264, H.265, or AV1 video and Opus for VP8 or VP9 video.
+
+The following comparison of audio transcoding and non-transcoding applies only to legacy individual recording (`mode=individual`).
 
 **Individual recording with transcoding**: This mode is used in use-cases where unified audio encoding parameters are needed to ensure consistent recording file formats and parameters for easier post-processing and playback. It is commonly used in cases requiring high compatibility and standardized output, such as wide player support and standardized storage.
 
