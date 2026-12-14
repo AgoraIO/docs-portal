@@ -112,17 +112,15 @@ Web page recording is commonly used in the following use-cases:
 
 ### Transcoding and non-transcoding modes
 
-In **v2** (`mode=raw`), Cloud Recording outputs mono audio at 48 kHz and 64 kbps, even for stereo sources. Audio-only HLS recordings use AAC. When you record audio and video together, the source video codec determines the [output audio codec](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output).
+Check the `mode` in your `start` request URL to see how Cloud Recording handles audio. In the current version, **a stereo source produces a mono recording**. The option to record audio without transcoding belongs to the legacy API.
 
-The following table applies only to **legacy audio-only recording** (`mode=individual`, `streamTypes=0`). In this version, [`streamMode`](/en/realtime-media/cloud-recording/v1/stream-mode) determines whether Cloud Recording transcodes the audio.
+| Request URL | Audio settings | Recorded audio |
+| --- | --- | --- |
+| [`/mode/raw/start`](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output) (v2) | Audio only or audio and video. Omit `streamMode`. | Mono, 48 kHz, 64 kbps. Audio-only HLS uses AAC. With video, the audio codec is AAC or Opus. |
+| [`/mode/individual/start`](/en/realtime-media/cloud-recording/v1/stream-mode) (v1) | `streamMode=default` or `standard` | Cloud Recording transcodes the audio to mono at 48 kHz. For audio-only recording, it uses LC-AAC at 48 kbps. |
+| `/mode/individual/start` (v1) | `streamMode=original`, audio only (`streamTypes=0`) | Cloud Recording records without transcoding. The sender's `AudioProfile` determines the codec, sample rate, bitrate, and number of channels. |
 
-| Feature | Individual recording with transcoding | Individual recording without transcoding |
-|:---------|:-------------------------------------------|:----------------------------------|
-| `streamMode` | `default` or `standard` | `original` |
-| Audio output | Mono, 48 kHz, 48 kbps | The sender's `AudioProfile` determines the number of channels, sample rate, and bitrate. |
-| Audio encoding format	| LC-AAC | Determined by the configuration of the source end `AudioProfile` |
-| Generated recording files | Each UID generates an audio file in `M3U8` format and multiple audio files in `TS` format. | Same as transcoding recording. If the user stops streaming using `muteLocalAudioStream` or `leaveChannel` audio recording stops immediately, and there is no 15 seconds of silent data. |
-| Player compatibility | The recorded file can be played by any mainstream player that supports the HLS protocol. | The audio encoding format is determined by the configuration of the streaming end `AudioProfile`. Different audio encoding formats have different compatibility. |
+For details on legacy file formats, silence handling, and player compatibility, see [Legacy individual audio non-transcoding recording](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).
 
 ### Delayed transcoding
 Delayed transcoding is designed for audio-only recording use-cases. When you enable this mode, the recording service merges and transcodes the audio files of all users in the specified channel into an `MP3`, `M4A`, or `AAC` file within 24 hours after the recording ends (or up to 48 hours in special cases) and uploads it to the specified third-party cloud storage.
