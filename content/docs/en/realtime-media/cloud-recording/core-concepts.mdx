@@ -117,7 +117,7 @@ Check the `mode` in your `start` request URL to see how Cloud Recording handles 
 | Request URL | Audio settings | Recorded audio |
 | --- | --- | --- |
 | [`/mode/raw/start`](/en/realtime-media/cloud-recording/build/start-a-recording/individual-mode#audio-output) (v2) | Audio only or audio and video. Omit `streamMode`. | Mono, 48 kHz, 64 kbps. Audio-only HLS uses AAC. With video, the audio codec is AAC or Opus. |
-| [`/mode/individual/start`](/en/realtime-media/cloud-recording/v1/stream-mode) (v1) | `streamMode=default` or `standard` | Cloud Recording transcodes the audio to mono at 48 kHz. For audio-only recording, it uses LC-AAC at 48 kbps. |
+| [`/mode/individual/start`](/en/realtime-media/cloud-recording/v1/stream-mode) (v1) | `streamMode=default` or `standard` | Cloud Recording transcodes audio to mono at 48 kHz and 48 kbps whether you record audio alone or together with video. Audio-only recordings use LC-AAC. |
 | `/mode/individual/start` (v1) | `streamMode=original`, audio only (`streamTypes=0`) | Cloud Recording records without transcoding. The sender's `AudioProfile` determines the codec, sample rate, bitrate, and number of channels. |
 
 For details on legacy file formats, silence handling, and player compatibility, see [Legacy individual audio non-transcoding recording](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).

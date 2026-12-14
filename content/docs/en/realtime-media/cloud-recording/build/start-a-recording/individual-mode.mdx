@@ -255,12 +255,14 @@ If the sender disables the video track during the recording, the recording effec
 
 ## Migrate from legacy individual recording
 
-If you record audio only, check `recordingConfig.streamMode` in your legacy request. In v2, all audio-only HLS recordings use AAC.
+Check `recordingConfig.streamMode` in your legacy request to see how migration affects the recorded audio.
 
-- `original`: The legacy service preserved the source channel count. After migration, a stereo source produces a mono recording, so you can no longer process the original left and right channels separately.
-- `default` or `standard`: The recording is still mono at 48 kHz. The bitrate increases from 48 kbps to 64 kbps.
+- `original` (audio only): The legacy service preserved the source channel count. After migration, a stereo source produces a mono recording, so you can no longer process the original left and right channels separately.
+- `default` or `standard`: Whether you record audio alone or together with video, the audio stays mono at 48 kHz. The bitrate increases from 48 kbps to 64 kbps.
 
-For audio and video recordings, check the [audio codec for your source video](#audio-output). Update how your app processes [recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files#individual-recording) and make the following changes:
+In v2, audio-only HLS recordings use AAC. If you also record video, check the [audio codec for your source video](#audio-output).
+
+Update how your app processes [recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files#individual-recording) and make the following changes:
 
 - In the request URLs of `start`, `update`, `query`, and `stop`, change `mode/individual` to `mode/raw`.
 - Remove `recordingConfig.streamMode`. The current version does not support `standard`, `default`, or `original`.

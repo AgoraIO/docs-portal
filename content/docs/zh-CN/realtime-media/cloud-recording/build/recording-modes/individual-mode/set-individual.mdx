@@ -19,12 +19,14 @@ title: "实现单流录制"
 
 ## 从旧版单流录制迁移
 
-如果你仅录制音频，迁移前请先检查旧版请求中的 `recordingConfig.streamMode`。迁移到 v2 后，HLS 录制文件中的音频统一采用 AAC 编码。
+迁移前，请检查旧版请求中的 `recordingConfig.streamMode`，了解迁移对录制音频的影响。
 
-- `original`：旧版保留源音频的声道数。迁移后，双声道输入会录成单声道，无法再分别处理原来的左、右声道。
-- `default` 或 `standard`：采样率仍为 48 kHz，声道数仍为 1，码率从 48 kbps 提高到 64 kbps。
+- `original`（仅录制音频）：旧版保留源音频的声道数。迁移后，双声道输入会录成单声道，无法再分别处理原来的左、右声道。
+- `default` 或 `standard`：无论仅录制音频还是同时录制音视频，迁移后音频仍为单声道，采样率仍为 48 kHz，码率从 48 kbps 提高到 64 kbps。
 
-如果同时录制音视频，请根据源视频编码格式查看[音频输出](#音频输出)。迁移时，除调整录制文件处理逻辑外，还需要更新以下配置：
+迁移到 v2 后，仅录制音频时，HLS 录制文件采用 AAC 编码。同时录制音视频时，请根据源视频编码格式查看[音频输出](#音频输出)。
+
+迁移时，除调整录制文件处理逻辑外，还需要更新以下配置：
 
 - 将 `start`、`update`、`query` 和 `stop` 请求 URL 中的 `mode/individual` 改为 `mode/raw`。
 - 删除 `recordingConfig.streamMode`。v2 不再支持 `standard`、`default` 和 `original`。

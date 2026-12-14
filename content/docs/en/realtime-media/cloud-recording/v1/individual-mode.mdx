@@ -149,7 +149,7 @@ When a recording finishes, call [`stop`](/en/api-reference/api-ref/cloud-recordi
 
 In individual recording mode, the audio and video profiles of the recorded file are as follows:
 
--   Audio profile: With `streamMode` set to `default` or `standard`, Cloud Recording transcodes audio to mono at 48 kHz, even if the source is stereo. For audio-only recording (`streamTypes=0`), you can set `streamMode` to `original` to [record without transcoding](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).
+-   Audio profile: With `streamMode` set to `default` or `standard`, Cloud Recording transcodes audio to mono at 48 kHz and 48 kbps, even if the source is stereo. These settings apply whether you record audio alone or together with video. For audio-only recording (`streamTypes=0`), you can set `streamMode` to `original` to [record without transcoding](/en/realtime-media/cloud-recording/v1/individual-nontranscoding).
 
 -   Video profile: The video profile of the recorded file is the same as that of the original video stream.
 

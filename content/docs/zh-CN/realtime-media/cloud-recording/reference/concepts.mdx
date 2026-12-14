@@ -51,7 +51,7 @@ description: "查看云端录制的核心概念，了解关键概念、参数说
 | 请求 URL | 音频相关配置 | 录制文件中的音频 |
 | --- | --- | --- |
 | [`/mode/raw/start`](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/set-individual#音频输出)（v2） | 仅录制音频或同时录制音视频，省略 `streamMode` | 单声道、48 kHz、64 kbps。仅录制音频时，HLS 采用 AAC 编码。同时录制音视频时，音频采用 AAC 或 Opus 编码。 |
-| [`/mode/individual/start`](/zh-CN/realtime-media/cloud-recording/reference/api-reference#媒体流输出模式设置)（v1） | `streamMode` 为 `default` 或 `standard` | 转码为单声道音频，采样率为 48 kHz。仅录制音频时，编码格式为 LC-AAC，码率为 48 kbps。 |
+| [`/mode/individual/start`](/zh-CN/realtime-media/cloud-recording/reference/api-reference#媒体流输出模式设置)（v1） | `streamMode` 为 `default` 或 `standard` | 仅录制音频或同时录制音视频时，转码后的音频均为单声道、48 kHz、48 kbps。仅录制音频时采用 LC-AAC 编码。 |
 | `/mode/individual/start`（v1） | `streamMode=original`，仅适用于纯音频录制（`streamTypes=0`） | 音频不转码。编码格式、采样率、码率和声道数由发流端的 [`AudioProfile`](/zh-CN/api-reference/rtc/cpp-all-platforms/enum-audioprofiletype) 决定。 |
 
 旧版仅录制音频时，每个用户对应一个 M3U8 索引文件和多个 TS 切片。使用[单流不转码录制](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/set-individual-without-transcoding)时，发流端停止发流后，录制服务立即停止录制音频，不补充 15 秒静音。播放时，播放器需要支持发流端使用的音频编码格式。
