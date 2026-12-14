@@ -1,6 +1,6 @@
 'use client';
 
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useRouterState } from '@tanstack/react-router';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import {
   ArrowRightIcon,
@@ -123,6 +123,23 @@ export function getDocsSidebarResetKey(
     sidebarHeader.backHref,
     sidebarHeader.versionSwitcher?.currentId ?? '',
   ].join('\0');
+}
+
+function CnNavigationProgress() {
+  const changingPage = useRouterState({
+    select: ({ isLoading, location, resolvedLocation }) =>
+      isLoading &&
+      resolvedLocation !== undefined &&
+      location.pathname !== resolvedLocation.pathname,
+  });
+
+  if (!changingPage) return null;
+
+  return (
+    <div className="docs-navigation-progress" role="status">
+      <span className="sr-only">正在加载文档</span>
+    </div>
+  );
 }
 
 function isLegacyDocsBannerDismissed() {
@@ -400,6 +417,7 @@ export function DocsShell({
       style={shellOffsetStyle}
     >
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {currentLocale === 'zh-CN' && <CnNavigationProgress />}
         <header
           className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl"
           data-testid="docs-shell-header"
