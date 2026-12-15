@@ -35,7 +35,7 @@ titlePlatforms:
 <Accordions>
 <Accordion title="点击查看完整的示例代码">
 
-调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。示例使用同一个 Client 入会成功后，再发布合成轨道。
+调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会并关闭已创建的轨道。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
 
 ```typescript
 // 创建 Client 对象
@@ -55,122 +55,140 @@ let sourceVideoTrack1 = null;
 let sourceVideoTrack2 = null;
 
 async function join(appId, channel, token, uid) {
-  await client.join(appId, channel, token, uid);
-  // 创建屏幕共享视频轨道
-  screenShareTrack = await AgoraRTC.createScreenVideoTrack({
-    encoderConfig: { frameRate: 15 },
-  });
+  try {
+    // 创建屏幕共享视频轨道
+    screenShareTrack = await AgoraRTC.createScreenVideoTrack({
+      encoderConfig: { frameRate: 15 },
+    });
 
-  // 创建源视频轨道 1
-  sourceVideoTrack1 = await AgoraRTC.createCameraVideoTrack({
-    cameraId: videoSelect.value,
-    encoderConfig: "720p_1",
-  });
+    await client.join(appId, channel, token, uid);
 
-  // 创建源视频轨道 2
-  const width = 1280,
-    height = 720;
-  const videoElement = await createVideoElement(
-    width,
-    height,
-    "./assets/loop-video.mp4"
-  );
-  const mediaStream = videoElement.captureStream();
-  const msTrack = mediaStream.getVideoTracks()[0];
-  sourceVideoTrack2 = AgoraRTC.createCustomVideoTrack({
-    mediaStreamTrack: msTrack,
-  });
+    // 创建源视频轨道 1
+    sourceVideoTrack1 = await AgoraRTC.createCameraVideoTrack({
+      cameraId: videoSelect.value,
+      encoderConfig: "720p_1",
+    });
 
-  // 按 z 轴从下到上的顺序创建视频轨道和图片的输入图层
-  const screenShareEndpoint = compositor.createInputEndpoint({
-    x: 0,
-    y: 0,
-    width: 1280,
-    height: 720,
-    fit: "cover",
-  });
-  compositor.addImage("./assets/city.jpg", {
-    x: 960,
-    y: 0,
-    width: 320,
-    height: 180,
-    fit: "cover",
-  });
-  compositor.addImage("./assets/space.jpg", {
-    x: 0,
-    y: 540,
-    width: 320,
-    height: 180,
-    fit: "cover",
-  });
-  const endpoint1 = compositor.createInputEndpoint({
-    x: 0,
-    y: 0,
-    width: 320,
-    height: 180,
-    fit: "cover",
-  });
-  const endpoint2 = compositor.createInputEndpoint({
-    x: 960,
-    y: 540,
-    width: 320,
-    height: 180,
-    fit: "cover",
-  });
+    // 创建源视频轨道 2
+    const width = 1280,
+      height = 720;
+    const videoElement = await createVideoElement(
+      width,
+      height,
+      "./assets/loop-video.mp4"
+    );
+    const mediaStream = videoElement.captureStream();
+    const msTrack = mediaStream.getVideoTracks()[0];
+    sourceVideoTrack2 = AgoraRTC.createCustomVideoTrack({
+      mediaStreamTrack: msTrack,
+    });
 
-  // 移除源视频轨道 1 的背景
-  if (!vbProcessor) {
-    vbProcessor = vbExtension.createProcessor();
-    await vbProcessor.init("./assets/wasms");
-    vbProcessor.enable();
-    vbProcessor.setOptions({ type: "none" });
+    // 按 z 轴从下到上的顺序创建视频轨道和图片的输入图层
+    const screenShareEndpoint = compositor.createInputEndpoint({
+      x: 0,
+      y: 0,
+      width: 1280,
+      height: 720,
+      fit: "cover",
+    });
+    compositor.addImage("./assets/city.jpg", {
+      x: 960,
+      y: 0,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
+    compositor.addImage("./assets/space.jpg", {
+      x: 0,
+      y: 540,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
+    const endpoint1 = compositor.createInputEndpoint({
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
+    const endpoint2 = compositor.createInputEndpoint({
+      x: 960,
+      y: 540,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
+
+    // 移除源视频轨道 1 的背景
+    if (!vbProcessor) {
+      vbProcessor = vbExtension.createProcessor();
+      await vbProcessor.init("./assets/wasms");
+      vbProcessor.enable();
+      vbProcessor.setOptions({ type: "none" });
+    }
+    // 连接视频输入管线
+    screenShareTrack
+      .pipe(screenShareEndpoint)
+      .pipe(screenShareTrack.processorDestination);
+    sourceVideoTrack1
+      .pipe(vbProcessor)
+      .pipe(endpoint1)
+      .pipe(sourceVideoTrack1.processorDestination);
+    sourceVideoTrack2
+      .pipe(endpoint2)
+      .pipe(sourceVideoTrack2.processorDestination);
+
+    // 将合并后的视频注入到本地视频轨道
+    const canvas = document.createElement("canvas");
+    canvas.getContext("2d");
+    localTracks.videoTrack = AgoraRTC.createCustomVideoTrack({
+      mediaStreamTrack: canvas.captureStream().getVideoTracks()[0],
+    });
+
+    compositor.setOutputOptions(1280, 720, 15);
+    await compositor.start();
+    localTracks.videoTrack
+      .pipe(compositor)
+      .pipe(localTracks.videoTrack.processorDestination);
+
+    // 播放和发布本地音视频轨道
+    localTracks.videoTrack.play("local-player");
+    localTracks.audioTrack =
+      localTracks.audioTrack || (await AgoraRTC.createMicrophoneAudioTrack());
+    await client.publish(Object.values(localTracks));
+  } catch (error) {
+    try {
+      await leave();
+    } catch (cleanupError) {
+      console.error("Failed to clean up composite video:", cleanupError);
+    }
+    throw error;
   }
-  // 连接视频输入管线
-  screenShareTrack
-    .pipe(screenShareEndpoint)
-    .pipe(screenShareTrack.processorDestination);
-  sourceVideoTrack1
-    .pipe(vbProcessor)
-    .pipe(endpoint1)
-    .pipe(sourceVideoTrack1.processorDestination);
-  sourceVideoTrack2
-    .pipe(endpoint2)
-    .pipe(sourceVideoTrack2.processorDestination);
-
-  // 将合并后的视频注入到本地视频轨道
-  const canvas = document.createElement("canvas");
-  canvas.getContext("2d");
-  localTracks.videoTrack = AgoraRTC.createCustomVideoTrack({
-    mediaStreamTrack: canvas.captureStream().getVideoTracks()[0],
-  });
-
-  compositor.setOutputOptions(1280, 720, 15);
-  await compositor.start();
-  localTracks.videoTrack
-    .pipe(compositor)
-    .pipe(localTracks.videoTrack.processorDestination);
-
-  // 播放和发布本地音视频轨道
-  localTracks.videoTrack.play("local-player");
-  localTracks.audioTrack =
-    localTracks.audioTrack || (await AgoraRTC.createMicrophoneAudioTrack());
-  await client.publish(Object.values(localTracks));
 }
 
 // 离开频道并断开所有视频输入管线
 async function leave() {
-  await client.leave();
-  localTracks.audioTrack?.close();
-  localTracks.videoTrack?.unpipe();
-  localTracks.videoTrack?.close();
-  compositor?.unpipe();
-  vbProcessor?.unpipe();
-  sourceVideoTrack1?.unpipe();
-  sourceVideoTrack1?.close();
-  sourceVideoTrack2?.unpipe();
-  sourceVideoTrack2?.close();
-  screenShareTrack?.unpipe();
-  screenShareTrack.close();
+  try {
+    await client.leave();
+  } finally {
+    localTracks.audioTrack?.close();
+    localTracks.videoTrack?.unpipe();
+    localTracks.videoTrack?.close();
+    compositor?.unpipe();
+    vbProcessor?.unpipe();
+    sourceVideoTrack1?.unpipe();
+    sourceVideoTrack1?.close();
+    sourceVideoTrack2?.unpipe();
+    sourceVideoTrack2?.close();
+    screenShareTrack?.unpipe();
+    screenShareTrack?.close();
+    localTracks.audioTrack = null;
+    localTracks.videoTrack = null;
+    sourceVideoTrack1 = null;
+    sourceVideoTrack2 = null;
+    screenShareTrack = null;
+  }
 }
 ```
 
@@ -366,18 +384,26 @@ let vbProcessor = null;
 
 ```typescript
 async function leave() {
-  await client.leave();
-  localTracks.audioTrack?.close();
-  localTracks.videoTrack?.unpipe();
-  localTracks.videoTrack?.close();
-  compositor?.unpipe();
-  vbProcessor?.unpipe();
-  sourceVideoTrack1?.unpipe();
-  sourceVideoTrack1?.close();
-  sourceVideoTrack2?.unpipe();
-  sourceVideoTrack2?.close();
-  screenShareTrack?.unpipe();
-  screenShareTrack.close();
+  try {
+    await client.leave();
+  } finally {
+    localTracks.audioTrack?.close();
+    localTracks.videoTrack?.unpipe();
+    localTracks.videoTrack?.close();
+    compositor?.unpipe();
+    vbProcessor?.unpipe();
+    sourceVideoTrack1?.unpipe();
+    sourceVideoTrack1?.close();
+    sourceVideoTrack2?.unpipe();
+    sourceVideoTrack2?.close();
+    screenShareTrack?.unpipe();
+    screenShareTrack?.close();
+    localTracks.audioTrack = null;
+    localTracks.videoTrack = null;
+    sourceVideoTrack1 = null;
+    sourceVideoTrack2 = null;
+    screenShareTrack = null;
+  }
 }
 ```
 
