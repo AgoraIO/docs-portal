@@ -8470,9 +8470,9 @@ $ go run server.go
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token，并调用 `renewToken` 恢复频道连接。
 
-```typescript
+```tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PermissionsAndroid,
@@ -8504,41 +8504,69 @@ const uid = 123; // 本地用户 Uid
 const App = () => {
   const agoraEngineRef = useRef<IRtcEngine>(); // IRtcEngine 实例
   const eventHandlerRef = useRef<IRtcEngineEventHandler>(); // IRtcEngine 实例
-  const [token, setToken] = useState<string>(''); // 音视频 Token
+  const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
+  const [isEngineReady, setIsEngineReady] = useState(false);
+  const isMountedRef = useRef(false);
+  const wantsToJoinRef = useRef(true); // 初始化后首次加入，离开或切换角色后取消。
+  const tokenRequestIdRef = useRef(0);
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
+  const isHostRef = useRef(isHost);
   const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
   const [message, setMessage] = useState(''); // 用户提示信息
 
-    // 向 Token 服务器发送获取音视频 Token 请求
-    const fetchToken = useCallback(() => {
-    // Token 服务器 URL 示例：http://12.123.1.123:8082/fetch_rtc_token
-    const url = '<Your Host URL and port>/fetch_rtc_token';
+  // 向 Token 服务器发送获取音视频 Token 请求
+  const fetchToken = useCallback(() => {
+    const url = '<Your host URL and port>/fetch_rtc_token';
+    const requestedAsHost = isHostRef.current;
+    const requestId = ++tokenRequestIdRef.current;
+    const isCurrentRequest = () =>
+      isMountedRef.current &&
+      wantsToJoinRef.current &&
+      requestId === tokenRequestIdRef.current &&
+      requestedAsHost === isHostRef.current;
     const body = JSON.stringify({
       uid,
       ChannelName: channelName,
-      role: isHost
+      role: requestedAsHost
         ? ClientRoleType.ClientRoleBroadcaster
         : ClientRoleType.ClientRoleAudience,
     });
-    console.log('fetchToken', url, body);
-    return fetch(url, {
-      method: 'POST',
-      body,
-    })
-      .then((res) => res.json())
-      .then((res) => {
-        showMessage('token ' + res.token + '已经刷新');
-        if (+res.code === 200) {
-          setToken(res.token);
+    return fetch(url, { method: 'POST', body })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Token request failed');
         }
-        return res;
+        return response.json();
+      })
+      .then((res) => {
+        if (!isCurrentRequest()) {
+          return;
+        }
+        if (
+          +res.code !== 200 ||
+          typeof res.token !== 'string' ||
+          !res.token.trim()
+        ) {
+          throw new Error('Invalid token response');
+        }
+        showMessage('Token 已刷新');
+        setToken({ value: res.token, isHost: requestedAsHost });
+      })
+      .catch(() => {
+        if (isCurrentRequest()) {
+          showMessage('获取 Token 失败，请重试。');
+        }
       });
-  }, [isHost]);
+  }, []);
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
-    if (!token) {
+    wantsToJoinRef.current = true;
+    if (!isEngineReady) {
+      return;
+    }
+    if (!token || token.isHost !== isHostRef.current) {
       await fetchToken();
     } else {
       try {
@@ -8549,13 +8577,13 @@ const App = () => {
         if (isHost) {
           agoraEngineRef.current?.startPreview();
           // 以主播角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             publishCameraTrack: true,
             clientRoleType: ClientRoleType.ClientRoleBroadcaster,
           });
         } else {
           // 以观众角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             clientRoleType: ClientRoleType.ClientRoleAudience,
           });
         }
@@ -8563,9 +8591,12 @@ const App = () => {
         console.log(e);
       }
     }
-  }, [fetchToken, isHost, token]);
+  }, [fetchToken, isHost, token, isEngineReady]);
 
   const leave = () => {
+    wantsToJoinRef.current = false;
+    tokenRequestIdRef.current += 1;
+    setToken(null);
     try {
       agoraEngineRef.current?.leaveChannel();
       setRemoteUid(0);
@@ -8577,10 +8608,15 @@ const App = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    isMountedRef.current = true;
     const setupVideoSDKEngine = async () => {
       try {
         if (Platform.OS === 'android') {
           await getPermission();
+        }
+        if (cancelled) {
+          return;
         }
         agoraEngineRef.current = createAgoraRtcEngine();
         eventHandlerRef.current = {
@@ -8594,15 +8630,17 @@ const App = () => {
           },
           onUserOffline: (_connection, Uid) => {
             showMessage('远端用户 ' + Uid + '已离开频道');
-            setRemoteUid(0);
+            setRemoteUid((currentUid) => currentUid === Uid ? 0 : currentUid);
           },
           onTokenPrivilegeWillExpire(connection: RtcConnection, token: string) {
-            showMessage('token ' + token + '即将过期');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 即将过期');
             fetchToken();
           },
           onRequestToken(connection: RtcConnection) {
-            showMessage('token ' + '已过期');
-            setToken('');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 已过期');
+            fetchToken();
           },
         };
         const agoraEngine = agoraEngineRef.current;
@@ -8615,6 +8653,7 @@ const App = () => {
         agoraEngine.registerEventHandler(eventHandlerRef.current);
         // 开启本地视频
         agoraEngine.enableVideo();
+        setIsEngineReady(true);
       } catch (e) {
         console.error(e);
       }
@@ -8623,22 +8662,39 @@ const App = () => {
     setupVideoSDKEngine();
 
     return () => {
-      agoraEngineRef.current?.release();
+      cancelled = true;
+      isMountedRef.current = false;
+      tokenRequestIdRef.current += 1;
+      const agoraEngine = agoraEngineRef.current;
+      const eventHandler = eventHandlerRef.current;
+      if (agoraEngine && eventHandler) {
+        agoraEngine.unregisterEventHandler(eventHandler);
+      }
+      agoraEngine?.release();
+      agoraEngineRef.current = undefined;
+      eventHandlerRef.current = undefined;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const checkJoined = () => {
-      if (isJoined) {
-        console.log('renewToken');
-        // agoraEngineRef.current?.renewToken(token);
-      } else {
-        console.log('joinChannel');
-        join();
-      }
-    };
-    checkJoined();
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!isEngineReady || !wantsToJoinRef.current) {
+      return;
+    }
+    if (!isJoined) {
+      join();
+      return;
+    }
+
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine || !token || token.isHost !== isHostRef.current) {
+      return;
+    }
+
+    const result = agoraEngine.renewToken(token.value);
+    if (result < 0) {
+      showMessage('更新 Token 失败，错误码：' + result);
+    }
+  }, [token, isEngineReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 渲染用户界面
   return (
@@ -8656,6 +8712,10 @@ const App = () => {
         <Text>Audience</Text>
         <Switch
           onValueChange={(switchValue) => {
+            wantsToJoinRef.current = false;
+            tokenRequestIdRef.current += 1;
+            setToken(null);
+            isHostRef.current = switchValue;
             setIsHost(switchValue);
             if (isJoined) {
               leave();

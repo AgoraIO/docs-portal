@@ -76,7 +76,7 @@ engine.joinChannel(token, channelId, 0, option)
 </TabsContent>
 </Tabs>
 
-### Token expiration
+### Token expiration [#token-expiration]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
@@ -913,7 +913,7 @@ mediaOption.clientRoleType = .broadcaster
 agoraKit.joinChannel(byToken: token, channelId: channelId, uid: uid, mediaOptions: mediaOption)
 ```
 
-### Token expiration
+### Token expiration [#token-expiration-1]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
@@ -1150,7 +1150,7 @@ mediaOption.clientRoleType = .broadcaster
 agoraKit.joinChannel(byToken: token, channelId: channelId, uid: uid, mediaOptions: mediaOption)
 ```
 
-### Token expiration
+### Token expiration [#token-expiration-2]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
@@ -1436,7 +1436,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `ProjectName.tsx` replace the contents with the following:
 
-    ```js
+    ```tsx
     import React, { useCallback, useEffect, useRef, useState } from 'react';
         import {
             PermissionsAndroid,
@@ -1467,41 +1467,69 @@ This section shows you how to integrate token authentication in your app.
         const App = () => {
         const agoraEngineRef = useRef<IRtcEngine>(); // IRtcEngine instance
         const eventHandlerRef = useRef<IRtcEngineEventHandler>(); // IRtcEngine event handler
-        const [token, setToken] = useState<string>(''); // RTC Token
+        const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
+        const [isEngineReady, setIsEngineReady] = useState(false);
+        const isMountedRef = useRef(false);
+        const wantsToJoinRef = useRef(true); // Join after setup until the user leaves or changes role.
+        const tokenRequestIdRef = useRef(0);
         const [isJoined, setIsJoined] = useState(false); // Whether the local user has joined the channel
         const [isHost, setIsHost] = useState(true); // User role
+        const isHostRef = useRef(isHost);
         const [remoteUid, setRemoteUid] = useState(0); // Uid of remote user
         const [message, setMessage] = useState(''); // Message to the user
 
         // Send a request to obtain a token to the token server
         const fetchToken = useCallback(() => {
-            // Token server URL example: http://12.123.1.123:8082/fetch_rtc_token
             const url = '<Your host URL and port>/fetch_rtc_token';
+            const requestedAsHost = isHostRef.current;
+            const requestId = ++tokenRequestIdRef.current;
+            const isCurrentRequest = () =>
+                isMountedRef.current &&
+                wantsToJoinRef.current &&
+                requestId === tokenRequestIdRef.current &&
+                requestedAsHost === isHostRef.current;
             const body = JSON.stringify({
-            uid,
-            ChannelName: channelName,
-            role: isHost
-                ? ClientRoleType.ClientRoleBroadcaster
-                : ClientRoleType.ClientRoleAudience,
+                uid,
+                ChannelName: channelName,
+                role: requestedAsHost
+                    ? ClientRoleType.ClientRoleBroadcaster
+                    : ClientRoleType.ClientRoleAudience,
             });
-            console.log('fetchToken', url, body);
-            return fetch(url, {
-                method: 'POST',
-                body,
-            })
-            .then((res) => res.json())
-            .then((res) => {
-                showMessage('token ' + res.token + 'Already refreshed');
-                if (+res.code === 200) {
-                setToken(res.token);
-                }
-                return res;
-            });
-            }, [isHost]);
+            return fetch(url, { method: 'POST', body })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Token request failed');
+                    }
+                    return response.json();
+                })
+                .then((res) => {
+                    if (!isCurrentRequest()) {
+                        return;
+                    }
+                    if (
+                        +res.code !== 200 ||
+                        typeof res.token !== 'string' ||
+                        !res.token.trim()
+                    ) {
+                        throw new Error('Invalid token response');
+                    }
+                    showMessage('Token refreshed');
+                    setToken({ value: res.token, isHost: requestedAsHost });
+                })
+                .catch(() => {
+                    if (isCurrentRequest()) {
+                        showMessage('Failed to obtain token. Please try again.');
+                    }
+                });
+        }, []);
 
         // Use the obtained token to join the channel
         const join = useCallback(async () => {
-            if (!token) {
+            wantsToJoinRef.current = true;
+            if (!isEngineReady) {
+                return;
+            }
+            if (!token || token.isHost !== isHostRef.current) {
                 await fetchToken();
             } else {
             try {
@@ -1512,13 +1540,13 @@ This section shows you how to integrate token authentication in your app.
                 if (isHost) {
                 agoraEngineRef.current?.startPreview();
                 // Join the channel as a host
-                agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+                agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
                     publishCameraTrack: true,
                     clientRoleType: ClientRoleType.ClientRoleBroadcaster,
                 });
                 } else {
                 // Join the channel as audience
-                agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+                agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
                     clientRoleType: ClientRoleType.ClientRoleAudience,
                 });
                 }
@@ -1526,9 +1554,12 @@ This section shows you how to integrate token authentication in your app.
                 console.log(e);
             }
         }
-        }, [fetchToken, isHost, token]);
+        }, [fetchToken, isHost, token, isEngineReady]);
 
         const leave = () => {
+            wantsToJoinRef.current = false;
+            tokenRequestIdRef.current += 1;
+            setToken(null);
             try {
                 agoraEngineRef.current?.leaveChannel();
                 setRemoteUid(0);
@@ -1540,10 +1571,15 @@ This section shows you how to integrate token authentication in your app.
         };
 
         useEffect(() => {
+            let cancelled = false;
+            isMountedRef.current = true;
             const setupVideoSDKEngine = async () => {
             try {
                 if (Platform.OS === 'android') {
                 await getPermission();
+                }
+                if (cancelled) {
+                    return;
                 }
                 agoraEngineRef.current = createAgoraRtcEngine();
                 eventHandlerRef.current = {
@@ -1557,15 +1593,17 @@ This section shows you how to integrate token authentication in your app.
                 },
                 onUserOffline: (_connection, Uid) => {
                     showMessage('Remote user ' + Uid + ' left the channel');
-                    setRemoteUid(0);
+                    setRemoteUid((currentUid) => currentUid === Uid ? 0 : currentUid);
                 },
                 onTokenPrivilegeWillExpire(connection: RtcConnection, token: string) {
-                    showMessage('token ' + token + 'Expires soon');
+                    if (!wantsToJoinRef.current) return;
+                    showMessage('Token expires soon');
                     fetchToken();
                 },
                 onRequestToken(connection: RtcConnection) {
-                    showMessage('token expired');
-                    setToken('');
+                    if (!wantsToJoinRef.current) return;
+                    showMessage('Token expired');
+                    fetchToken();
                 },
                 };
                 const agoraEngine = agoraEngineRef.current;
@@ -1578,6 +1616,7 @@ This section shows you how to integrate token authentication in your app.
                 agoraEngine.registerEventHandler(eventHandlerRef.current);
                 // Start local video
                 agoraEngine.enableVideo();
+                setIsEngineReady(true);
             } catch (e) {
                 console.error(e);
             }
@@ -1586,22 +1625,39 @@ This section shows you how to integrate token authentication in your app.
             setupVideoSDKEngine();
 
             return () => {
-                agoraEngineRef.current?.release();
+                cancelled = true;
+                isMountedRef.current = false;
+                tokenRequestIdRef.current += 1;
+                const agoraEngine = agoraEngineRef.current;
+                const eventHandler = eventHandlerRef.current;
+                if (agoraEngine && eventHandler) {
+                    agoraEngine.unregisterEventHandler(eventHandler);
+                }
+                agoraEngine?.release();
+                agoraEngineRef.current = undefined;
+                eventHandlerRef.current = undefined;
             };
         }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
         useEffect(() => {
-            const checkJoined = () => {
-            if (isJoined) {
-                console.log('renewToken');
-                // agoraEngineRef.current?.renewToken(token);
-            } else {
-                console.log('joinChannel');
-                join();
+            if (!isEngineReady || !wantsToJoinRef.current) {
+                return;
             }
-            };
-            checkJoined();
-        }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+            if (!isJoined) {
+                join();
+                return;
+            }
+
+            const agoraEngine = agoraEngineRef.current;
+            if (!agoraEngine || !token || token.isHost !== isHostRef.current) {
+                return;
+            }
+
+            const result = agoraEngine.renewToken(token.value);
+            if (result < 0) {
+                showMessage('Failed to renew token: ' + result);
+            }
+        }, [token, isEngineReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
         // Render the user interface
         return (
@@ -1619,6 +1675,10 @@ This section shows you how to integrate token authentication in your app.
                 <Text>Audience</Text>
                 <Switch
                 onValueChange={(switchValue) => {
+                    wantsToJoinRef.current = false;
+                    tokenRequestIdRef.current += 1;
+                    setToken(null);
+                    isHostRef.current = switchValue;
                     setIsHost(switchValue);
                     if (isJoined) {
                     leave();
@@ -1702,7 +1762,7 @@ The sample code implements the following logic:
 
 * The SDK triggers an `onTokenPrivilegeWillExpire` callback 30 seconds before the token expires. After receiving the callback, you obtain a new token from the server and call `renewToken` to pass the newly generated token to the SDK.
 
-* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `joinChannel` with the new token to rejoin the channel.
+* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `renewToken` to restore the channel connection.
 
 Build and run the project on the local device, the app performs the following operations:
 
@@ -2074,7 +2134,7 @@ options.clientRoleType = CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
 m_rtcEngine->joinChannel(token, channelId, uid, options);
 ```
 
-### Token expiration
+### Token expiration [#token-expiration-3]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
@@ -2128,7 +2188,7 @@ options.clientRoleType = CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
 m_rtcEngine->joinChannel(token, channelId, uid, options);
 ```
 
-### Token expiration
+### Token expiration [#token-expiration-4]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
@@ -2220,7 +2280,7 @@ This section shows you how to integrate token authentication in your app.
     await client.join(options.appId, options.channel, token, uid);
     ```
 
-### Token expiration
+### Token expiration [#token-expiration-5]
 
 After you join a channel using a token, the SDK triggers the `token-privilege-will-expire` callback, 30 seconds before the token is set to expire. Upon receiving this callback, retrieve a fresh token from the server and call the `renewToken` method to pass the newly generated token to the SDK.
 
@@ -2387,7 +2447,7 @@ options.clientRoleType = CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
 m_rtcEngine->joinChannel(token, channelId, uid, options);
 ```
 
-### Token expiration
+### Token expiration [#token-expiration-6]
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
