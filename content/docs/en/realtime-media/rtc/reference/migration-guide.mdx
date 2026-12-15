@@ -1267,10 +1267,12 @@ First, create a `Client` object and join a specified channel.
 - Using Video SDK v4.x
   ```js
     const client = AgoraRTC.createClient({ mode: "live", codec: "vp9" });
+     // Use the same UID when generating the Token and joining the channel.
+     const inputUid = 12345;
 
     try {
-     const joinedUid = await client.join("APPID", "Channel", "Token", uid);
-     console.log("join success");
+      const joinedUid = await client.join("APPID", "Channel", "Token", inputUid);
+      console.log("join success", joinedUid);
     } catch (e) {
      console.log("join failed", e);
     }
