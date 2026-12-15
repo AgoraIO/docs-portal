@@ -86,7 +86,7 @@ int id = 0;
 // If you want to play the sound effect repeatedly, you can preload the file into memory
 // If the file is large, do not preload it
 // You can only preload local sound effect files
-audioEffectManager.preloadEffect(id++, "Your file path");
+audioEffectManager.preloadEffect(id, "Your file path");
 
 // Call playEffect to play the specified sound effect file
 // Call playEffect multiple times, set multiple sound effect IDs, and play multiple sound effect files at the same time
@@ -143,7 +143,7 @@ var id = 0
 // If you want to play the sound effect repeatedly, you can preload the file into memory
 // If the file is large, do not preload it
 // You can only preload local sound effect files
-audioEffectManager.preloadEffect(id++, "Your file path")
+audioEffectManager.preloadEffect(id, "Your file path")
 
 // Call playEffect to play the specified sound effect file
 // Call playEffect multiple times, set multiple sound effect IDs, and play multiple sound effect files at the same time
@@ -1147,14 +1147,14 @@ Refer to the following code example:
 
   // Playing sound files
   rtcEngine.playEffect(
-    soundId: 0, // Sets the sound ID
-    filePath: 'your file path',
-    loopCount: 1, // Sets the number of times the sound effect is looped. 1 means looped once.
-    pitch: 1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
-    pan: 0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
-    gain: 100, // Sets the sound volume. 100 indicates the original volume.
-    publish: false, // Sets whether or not to publish the sound to the remote users
-    startPos: 0, // Sets the playback position of the sound effect file in ms. 0 means playback starts at the beginning.
+    0, // Sets the sound ID
+    'your file path',
+    1, // Sets the number of times the sound effect is looped. 1 means looped once.
+    1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
+    0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
+    100, // Sets the sound volume. 100 indicates the original volume.
+    false, // Sets whether or not to publish the sound to the remote users
+    0, // Sets the playback position of the sound effect file in ms. 0 means playback starts at the beginning.
   );
   ```
 
@@ -1175,10 +1175,10 @@ Refer to the following code example:
 
   // Playing Music Files
   rtcEngine.startAudioMixing(
-    filePath: 'your file path', // Sets the music file path
-    loopback: false, // Sets whether music files are only played locally. 'false' indicates that files are published to the remote end, and both local and remote users can hear the music
-    cycle: -1, // Sets the number of times the music file is played. -1 means infinite loop playback
-    startPos: 0, // Sets the playback position of the music file in ms. 0 means playback starts st the beginning.
+    'your file path', // Sets the music file path
+    false, // Sets whether music files are only played locally. 'false' indicates that files are published to the remote end, and both local and remote users can hear the music
+    -1, // Sets the number of times the music file is played. -1 means infinite loop playback
+    0, // Sets the playback position of the music file in ms. 0 means playback starts st the beginning.
   );
   ```
 :::warning
@@ -1255,14 +1255,14 @@ Refer to the following code example:
 
   // Playing sound files
   rtcEngine.playEffect(
-    soundId: 0, // Setting the Sound ID
-    filePath: 'your file path', // Setting the sound file path
-    loopCount: 1, // Sets the number of times the sound effect is looped. 1 means looped once.
-    pitch: 1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
-    pan: 0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
-    gain: 100, // Sets the sound volume. 100 indicates the original volume.
-    publish: false, // Sets whether or not to publish the sound to the remote end
-    startPos: 0, // Sets the playback position of the sound effect file. 0 means playback starts from the 0th ms of the sound effect file.
+    0, // Setting the Sound ID
+    'your file path', // Setting the sound file path
+    1, // Sets the number of times the sound effect is looped. 1 means looped once.
+    1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
+    0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
+    100, // Sets the sound volume. 100 indicates the original volume.
+    false, // Sets whether or not to publish the sound to the remote end
+    0, // Sets the playback position of the sound effect file. 0 means playback starts from the 0th ms of the sound effect file.
   );
   ```
 
@@ -1283,10 +1283,10 @@ Refer to the following code example:
 
   // Playing Music Files
   rtcEngine.startAudioMixing(
-    filePath: 'your file path', // Setting the music file path
-    loopback: false, // Sets whether music files are only played locally. false Indicates that locally played music files are published to the remote end, and both local and remote users can hear the music
-    cycle: -1, // Sets the number of times the music file is played. -1 means infinite loop playback
-    startPos: 0, // Sets the playback position of the music file. 0 means playback starts from the 0th ms of the sound file.
+    'your file path', // Setting the music file path
+    false, // Sets whether music files are only played locally. false Indicates that locally played music files are published to the remote end, and both local and remote users can hear the music
+    -1, // Sets the number of times the music file is played. -1 means infinite loop playback
+    0, // Sets the playback position of the music file. 0 means playback starts from the 0th ms of the sound file.
   );
   ```
 :::warning
