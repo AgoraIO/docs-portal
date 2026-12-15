@@ -2219,8 +2219,14 @@ async function startBasicLiveStreaming() {
 
         document.getElementById("leave").onclick = async function () {
             // Close all the local tracks.
-            rtc.localAudioTrack.close();
-            rtc.localVideoTrack.close();
+            if (rtc.localAudioTrack) {
+                rtc.localAudioTrack.close();
+                rtc.localAudioTrack = null;
+            }
+            if (rtc.localVideoTrack) {
+                rtc.localVideoTrack.close();
+                rtc.localVideoTrack = null;
+            }
             // Traverse all remote users.
             rtc.client.remoteUsers.forEach(user => {
                 // Destroy the dynamically created DIV containers.
