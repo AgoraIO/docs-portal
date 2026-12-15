@@ -275,6 +275,8 @@ async function subscribeToUser(user) {
 
 需要切换视频轨道时，调用 SDK 的 [`IRemoteVideotrack.unpipe`](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack#unpipe) 方法断开 `processor` 与当前视频轨道的连接，然后调用 SDK 的 `IRemoteVideotrack.pipe` 方法连接新的视频轨道。
 
+以下片段展示手动复用同一处理器的方式。完整示例自动切换发布者时采用另一种方式：先释放旧处理器，再为新视频创建处理器。如需在完整示例中改用手动复用，应通过同一事件队列执行，并同步更新当前轨道和 UID。
+
 ```javascript
 {
     // 取消 processor 和当前视频轨道的连接管线

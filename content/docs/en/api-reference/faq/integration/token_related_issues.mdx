@@ -30,7 +30,7 @@ The token has expired.
 
 **Solution**
 
-If the token has expired, generate a new token on the server and call `renewToken` to rejoin the channel.
+If the join attempt fails because the token has expired, generate a new token on the server and retry the join method with that token, using the same user ID and channel name used to generate it. For a token that expires on an existing connection, follow the [Token expiration event callback](#token-expiration-event-callback) steps below.
 
 ## 110: Token invalid
 

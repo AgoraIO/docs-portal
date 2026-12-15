@@ -30,10 +30,17 @@ titlePlatforms:
 
 ## 示例代码
 
-以下是一段使用合图插件的完整代码，供开发者参考。
+以下示例展示合图插件的集成主流程，需要接入应用的控件和资源后使用。
 
 <Accordions>
 <Accordion title="点击查看完整的示例代码">
+
+使用前，按下文集成步骤引入 SDK、合图插件和虚拟背景插件。应用还需提供：
+
+- `videoSelect`：摄像头选择器，其 `value` 为 `AgoraRTC.getCameras()` 返回的设备 ID。
+- `createVideoElement(width, height, url)`：异步辅助函数，返回指定视频对应的、已开始播放且可调用 `captureStream()` 的 `HTMLVideoElement`。
+- `./assets/` 下的视频和图片文件，以及处理器 `init()` 所传路径下的虚拟背景 Wasm 文件（示例中为 `./assets/wasms`）。
+- ID 为 `local-player` 的 DOM 容器、调用 `join(...)` 的共享按钮，以及调用 `leave()` 的离开按钮。
 
 调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会、停止合图、移除图片图层并关闭已创建的轨道。虚拟背景处理器仅在初始化和启用成功后保存；失败实例会被释放，重试时重新创建并初始化。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
 
