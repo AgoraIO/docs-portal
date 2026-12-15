@@ -197,7 +197,7 @@ For testing purposes, use the following command in the terminal to call the `sto
 # Replace <resourceid> with the resource ID obtained through the acquire method
 # Replace <sid> with the sid obtained through the start method
 # Replace "<mode>" with "raw" for individual recording or "mix" for composite recording
-curl --location --request POST
+curl --location --request POST \
 'https://api.agora.io/v1/apps/<appid>/cloud_recording/resourceid/<resourceid>/sid/<sid>/mode/<mode>/stop' \
 --header 'Content-Type: application/json;charset=utf-8' \
 # Replace <Authorization> with the Base64-encoded credential in basic HTTP authentication
