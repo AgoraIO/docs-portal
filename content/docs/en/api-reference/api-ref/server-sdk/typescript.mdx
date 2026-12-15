@@ -176,7 +176,7 @@ withStt(vendor: SttVendor): Agent<TTSSampleRate, TArea>
 
 #### `withMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), or [`FishAudioRealtime`](#fishaudiorealtime). Calling `withMllm()` automatically sets `mllm.enable = true`. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
+Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), or [`FishAudioRealtime`](#fishaudiorealtime). Calling `withMllm()` automatically enables MLLM mode. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
 
 :::info
 Avatars are only supported with the cascading ASR + LLM + TTS pipeline. If you combine `withMllm()` with `withAvatar()`, the SDK throws an error when `toProperties()` or `session.start()` is called.
@@ -882,7 +882,7 @@ For `OpenAISTT`, the serialized configuration requires a transcription `prompt` 
 
 ### MLLM vendors
 
-Use with [`withMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `withMllm()` automatically enables the MLLM module (sets `mllm.enable = true`); the older `advancedFeatures.enable_mllm` flag is deprecated.
+Use with [`withMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `withMllm()` automatically enables MLLM mode. You don't need to set an enable flag.
 
 #### OpenAIRealtime
 
@@ -1007,10 +1007,6 @@ new XaiGrok(options: XaiGrokOptions)
 #### OpenAIGPTLive
 
 [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). The constructor throws if `apiKey` is empty. `withMllm()` throws if `url` isn't a full `ws://` or `wss://` endpoint, `headers` isn't a JSON object string, `delegation` isn't `client` or `responses`, or `sessionParams` overrides a protected field.
-
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
 
 ```typescript
 new OpenAIGPTLive(options: OpenAIGPTLiveOptions)

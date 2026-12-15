@@ -241,7 +241,7 @@ with_stt(vendor: BaseSTT) -> Agent
 
 #### `with_mllm(vendor)`
 
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive) and [`FishAudioRealtime`](#fishaudiorealtime). Calling `with_mllm()` automatically sets `mllm.enable = True`. MLLM sessions do not require TTS, STT, or LLM vendors.
+Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive) and [`FishAudioRealtime`](#fishaudiorealtime). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
 
 ```python
 with_mllm(vendor: BaseMLLM) -> Agent
@@ -1328,7 +1328,7 @@ from agora_agent.agentkit.vendors import GeminiSTT
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `api_key` | `str` | Yes | — | Google API key |
-| `model` | `str` | No | `None` | Transcription model. Defaults to `gemini-3.5-transcribe-live` |
+| `model` | `str` | No | `None` | Transcription model. Defaults to `gemini-3.5-transcribe-live`. For other models, see [Supported models](/en/ai/models/asr/gemini#supported-models) |
 | `language` | `str` | No | `None` | Recognition language |
 | `language_hints` | `List[str]` | No | `None` | Candidate transcription languages. `language_codes` is a deprecated alias |
 | `custom_vocabulary` | `List[str]` | No | `None` | Words and phrases to bias recognition toward |
@@ -1400,7 +1400,7 @@ Boolean options are serialized as the strings `"true"` or `"false"` for the Smal
 
 ### MLLM vendors
 
-Use with [`with_mllm()`](#with_mllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `with_mllm()` automatically enables the MLLM module (sets `mllm.enable=true`); the older `advanced_features.enable_mllm` flag is deprecated.
+Use with [`with_mllm()`](#with_mllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `with_mllm()` automatically enables MLLM mode. You don't need to set an enable flag.
 
 #### OpenAIRealtime
 
@@ -1526,10 +1526,6 @@ from agora_agent.agentkit.vendors import VertexAI
 #### OpenAIGPTLive
 
 [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). `with_mllm()` raises `ValueError` if `url` isn't a full `ws://` or `wss://` endpoint, `headers` isn't a JSON object string, `delegation` isn't `client` or `responses`, or `session_params` overrides a protected field.
-
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
 
 ```python
 from agora_agent import OpenAIGPTLive

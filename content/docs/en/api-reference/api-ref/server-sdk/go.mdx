@@ -304,7 +304,7 @@ func (a *Agent) WithStt(vendor vendors.STT) *Agent
 
 #### `WithMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically sets `mllm.enable = true`.
+Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically enables MLLM mode.
 
 ```go
 func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
@@ -1512,7 +1512,7 @@ them is sent on each request. For details, see [Smallest AI](/en/ai/models/asr/s
 
 ### MLLM vendors
 
-Use with [`WithMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT, LLM, or TTS steps. `WithMllm()` automatically sets `mllm.enable = true`; you do not need to set the deprecated `AdvancedFeatures.EnableMllm` flag.
+Use with [`WithMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT, LLM, or TTS steps. `WithMllm()` automatically enables MLLM mode. You don't need to set an enable flag.
 
 #### `NewOpenAIRealtime`
 
@@ -1668,10 +1668,6 @@ func NewOpenAIGPTLive(opts OpenAIGPTLiveOptions) *OpenAIGPTLive
 ```
 
 [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). Panics if `APIKey` is empty. `WithMllm()` also panics if `URL` isn't a full `ws://` or `wss://` endpoint, `Headers` isn't a JSON object string, `Delegation` isn't `client` or `responses`, or `SessionParams` overrides a protected field.
-
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
 
 ```go
 mllm := vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
