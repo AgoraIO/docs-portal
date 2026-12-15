@@ -35,7 +35,7 @@ titlePlatforms:
 <Accordions>
 <Accordion title="点击查看完整的示例代码">
 
-调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会、停止合图并关闭已创建的轨道。虚拟背景处理器仅在初始化和启用成功后保存；失败实例会被释放，重试时重新创建并初始化。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
+调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会、停止合图、移除图片图层并关闭已创建的轨道。虚拟背景处理器仅在初始化和启用成功后保存；失败实例会被释放，重试时重新创建并初始化。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
 
 ```typescript
 // 创建 Client 对象
@@ -45,6 +45,7 @@ const vbExtension = new VirtualBackgroundExtension();
 AgoraRTC.registerExtensions([extension, vbExtension]);
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 
 let localTracks = {
   videoTrack: null,
@@ -91,20 +92,20 @@ async function join(appId, channel, token, uid) {
       height: 720,
       fit: "cover",
     });
-    compositor.addImage("./assets/city.jpg", {
+    imageLayers.push(compositor.addImage("./assets/city.jpg", {
       x: 960,
       y: 0,
       width: 320,
       height: 180,
       fit: "cover",
-    });
-    compositor.addImage("./assets/space.jpg", {
+    }));
+    imageLayers.push(compositor.addImage("./assets/space.jpg", {
       x: 0,
       y: 540,
       width: 320,
       height: 180,
       fit: "cover",
-    });
+    }));
     const endpoint1 = compositor.createInputEndpoint({
       x: 0,
       y: 0,
@@ -185,6 +186,10 @@ async function leave() {
     try {
       await compositor?.stop();
     } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
       localTracks.audioTrack?.close();
       localTracks.videoTrack?.unpipe();
       localTracks.videoTrack?.close();
@@ -264,6 +269,7 @@ AgoraRTC.registerExtensions([extension, vbExtension]);
 // 创建 VideoTrackCompositor 对象
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 ```
 
 ### 3. 开始合图
@@ -311,20 +317,20 @@ let vbProcessor = null;
      fit: "cover",
    });
    // 创建图片的输入图层
-   compositor.addImage("./assets/city.jpg", {
+   imageLayers.push(compositor.addImage("./assets/city.jpg", {
      x: 960,
      y: 0,
      width: 320,
      height: 180,
      fit: "cover",
-   });
-   compositor.addImage("./assets/space.jpg", {
+   }));
+   imageLayers.push(compositor.addImage("./assets/space.jpg", {
      x: 0,
      y: 540,
      width: 320,
      height: 180,
      fit: "cover",
-   });
+   }));
    // 创建源视频轨道 1 和 2 的输入图层
    const endpoint1 = compositor.createInputEndpoint({
      x: 0,
@@ -404,7 +410,7 @@ let vbProcessor = null;
 
 ### 4. 停止合图
 
-需要离开频道时，先等待合成器的 `stop()` 停止渲染定时器，再调用 `unpipe` 断开管线并关闭所有音视频轨道，否则再次加入频道时可能会出错：
+需要离开频道时，先等待合成器的 `stop()` 停止渲染定时器，再对保存的每个 `addImage()` 返回值调用 [`removeImage()`](#removeimage)，并清空图片引用。随后调用 `unpipe` 断开管线并关闭所有音视频轨道。`stop()` 和 `unpipe()` 不会移除图片图层，因此初始化或发布失败时也需要执行图片清理，避免失败重试或退会重进时累积图片图层：
 
 ```typescript
 async function leave() {
@@ -414,6 +420,10 @@ async function leave() {
     try {
       await compositor?.stop();
     } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
       localTracks.audioTrack?.close();
       localTracks.videoTrack?.unpipe();
       localTracks.videoTrack?.close();

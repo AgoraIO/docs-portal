@@ -85,6 +85,7 @@ AgoraRTC.registerExtensions([extension, vbExtension]);
 // Create a VideoTrackCompositor object
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 ```
 
 ### Inject images
@@ -132,20 +133,20 @@ Follow these steps to inject images into the local video stream:
     fit: "cover",
    });
    // Create the input layer of the image
-   compositor.addImage("./assets/city.jpg", {
+   imageLayers.push(compositor.addImage("./assets/city.jpg", {
     x: 960,
     y: 0,
     width: 320,
     height: 180,
     fit: "cover",
-   });
-   compositor.addImage("./assets/space.jpg", {
+   }));
+   imageLayers.push(compositor.addImage("./assets/space.jpg", {
     x: 0,
     y: 540,
     width: 320,
     height: 180,
     fit: "cover",
-   });
+   }));
    // Create input layers for source video tracks 1 and 2
    const endpoint1 = compositor.createInputEndpoint({
     x: 0,
@@ -225,7 +226,7 @@ Follow these steps to inject images into the local video stream:
 
 ### Stop injecting images
 
-When you need to leave the channel, await the compositor's `stop()` method to stop its rendering timer, then call `unpipe` to disconnect the pipelines and close all audio and video tracks. Otherwise, an error may occur when you join the channel again:
+When you need to leave the channel, await the compositor's `stop()` method to stop its rendering timer, then call [`removeImage()`](#removeimage) for each saved image returned by `addImage()` and clear the image references. Call `unpipe` to disconnect the pipelines and close all audio and video tracks. `stop()` and `unpipe()` do not remove image layers, so cleanup must also remove them after initialization or publication fails. This prevents image layers from accumulating on retries and rejoining:
 
 ```typescript
 async function leave() {
@@ -235,6 +236,10 @@ async function leave() {
     try {
       await compositor?.stop();
     } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
       localTracks.audioTrack?.close();
       localTracks.videoTrack?.unpipe();
       localTracks.videoTrack?.close();
@@ -262,7 +267,7 @@ This section presents the minimum code to integrate the Video Compositor extensi
 
 **Complete sample code to integrate the Video Compositor extension**
 
-Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel, stop the compositor, and close any tracks already created. The virtual background processor is saved only after initialization and enabling succeed; a failed instance is released so a retry initializes a new processor. `leave()` also works before tracks exist and clears their references after closing them.
+Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel, stop the compositor, remove the image layers, and close any tracks already created. The virtual background processor is saved only after initialization and enabling succeed; a failed instance is released so a retry initializes a new processor. `leave()` also works before tracks exist and clears their references after closing them.
 
 ```js
 // Create Client object
@@ -272,6 +277,7 @@ const vbExtension = new VirtualBackgroundExtension();
 AgoraRTC.registerExtensions([extension, vbExtension]);
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 
 let localTracks = {
  videoTrack: null,
@@ -318,20 +324,20 @@ async function join(appId, channel, token, uid) {
       height: 720,
       fit: "cover",
     });
-    compositor.addImage("./assets/city.jpg", {
+    imageLayers.push(compositor.addImage("./assets/city.jpg", {
       x: 960,
       y: 0,
       width: 320,
       height: 180,
       fit: "cover",
-    });
-    compositor.addImage("./assets/space.jpg", {
+    }));
+    imageLayers.push(compositor.addImage("./assets/space.jpg", {
       x: 0,
       y: 540,
       width: 320,
       height: 180,
       fit: "cover",
-    });
+    }));
     const endpoint1 = compositor.createInputEndpoint({
       x: 0,
       y: 0,
@@ -412,6 +418,10 @@ async function leave() {
     try {
       await compositor?.stop();
     } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
       localTracks.audioTrack?.close();
       localTracks.videoTrack?.unpipe();
       localTracks.videoTrack?.close();
