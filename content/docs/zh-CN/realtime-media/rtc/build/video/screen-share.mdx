@@ -1166,12 +1166,21 @@ AgoraRTC.createScreenVideoTrack({
 
 Electron 屏幕共享的选择界面需要你自行绘制，为方便快速集成，我们提供一个默认的选择界面。
 
-如果你使用 v17.x 或以上版本的 Electron，请在主进程中添加以下代码，确保能获取到屏幕共享源。
+在主进程注册以下 handler。第一个用于 Electron v17.x 或以上版本的 SDK 屏幕共享界面；第二个通过下文的 preload 桥接为自定义界面提供屏幕来源。
 
 ```javascript
-const {  ipcMain, desktopCapturer } = require("electron");
+const { BrowserWindow, ipcMain, desktopCapturer } = require("electron");
 
 ipcMain.handle("DESKTOP_CAPTURER_GET_SOURCES", (event, opts) => desktopCapturer.getSources(opts));
+
+ipcMain.handle("SCREEN_SHARING_GET_SOURCES", async () => {
+  const sources = await desktopCapturer.getSources({ types: ["window", "screen"] });
+  return sources.map(source => ({
+    id: source.id,
+    name: source.name,
+    thumbnail: source.thumbnail.toDataURL(),
+  }));
+});
 ```
 
 **默认界面**
@@ -1194,7 +1203,29 @@ AgoraRTC.createScreenVideoTrack({
 
 如果你需要自定义选择界面，参考以下步骤：
 
-1. 调用 SDK 提供的 `AgoraRTC.getElectronScreenSources` 方法获取可共享的屏幕信息。`sources` 是一个 `source` 对象的列表，`source` 里包含了分享源的信息和 `sourceId`，`source` 的属性如下：
+Electron 12 起默认启用 `contextIsolation`。在此配置下，渲染进程直接调用 `AgoraRTC.getElectronScreenSources()` 会报错。保持隔离开启，将以下 `webPreferences` 合并到现有 `BrowserWindow` 配置：
+
+```javascript title="main.js"
+const mainWindow = new BrowserWindow({
+  webPreferences: {
+    preload: require("node:path").join(__dirname, "preload.js"),
+    contextIsolation: true,
+    nodeIntegration: false,
+  },
+});
+```
+
+在 preload 中暴露固定的屏幕来源请求。主进程 handler 返回可序列化的来源 ID、名称和缩略图 data URL：
+
+```javascript title="preload.js"
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("screenSources", {
+  getSources: () => ipcRenderer.invoke("SCREEN_SHARING_GET_SOURCES"),
+});
+```
+
+1. 在渲染进程调用 `window.screenSources.getSources()`，获取可共享的屏幕信息。`sources` 是一个 `source` 对象的列表，`source` 里包含了分享源的信息和 `sourceId`，`source` 的属性如下：
 
     ![source](https://web-cdn.agora.io/docs-files/1547455349613)
 
@@ -1203,7 +1234,7 @@ AgoraRTC.createScreenVideoTrack({
     - `thumbnail`: 屏幕源的快照。
 
     ```javascript
-    AgoraRTC.getElectronScreenSources().then(sources => {
+    window.screenSources.getSources().then(sources => {
       console.log(sources);
     })
     ```
