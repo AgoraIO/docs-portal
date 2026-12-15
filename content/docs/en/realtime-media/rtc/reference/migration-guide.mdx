@@ -1269,7 +1269,7 @@ First, create a `Client` object and join a specified channel.
     const client = AgoraRTC.createClient({ mode: "live", codec: "vp9" });
 
     try {
-     const uid = await client.join("APPID", "Channel", "Token", uid);
+     const joinedUid = await client.join("APPID", "Channel", "Token", uid);
      console.log("join success");
     } catch (e) {
      console.log("join failed", e);
