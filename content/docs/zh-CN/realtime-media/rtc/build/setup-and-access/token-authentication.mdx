@@ -8504,7 +8504,9 @@ const uid = 123; // 本地用户 Uid
 const App = () => {
   const agoraEngineRef = useRef<IRtcEngine>(); // IRtcEngine 实例
   const eventHandlerRef = useRef<IRtcEngineEventHandler>(); // IRtcEngine 实例
-  const [token, setToken] = useState<string>(''); // 音视频 Token
+  const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
+  const [isEngineReady, setIsEngineReady] = useState(false);
+  const isMountedRef = useRef(false);
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
   const isHostRef = useRef(isHost);
@@ -8530,9 +8532,14 @@ const App = () => {
     })
       .then((res) => res.json())
       .then((res) => {
-        showMessage('token ' + res.token + '已经刷新');
-        if (+res.code === 200 && requestedAsHost === isHostRef.current) {
-          setToken(res.token);
+        if (
+          isMountedRef.current &&
+          +res.code === 200 &&
+          res.token &&
+          requestedAsHost === isHostRef.current
+        ) {
+          showMessage('token ' + res.token + '已经刷新');
+          setToken({ value: res.token, isHost: requestedAsHost });
         }
         return res;
       });
@@ -8540,7 +8547,7 @@ const App = () => {
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
-    if (!token) {
+    if (!token || token.isHost !== isHostRef.current) {
       await fetchToken();
     } else {
       try {
@@ -8551,13 +8558,13 @@ const App = () => {
         if (isHost) {
           agoraEngineRef.current?.startPreview();
           // 以主播角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             publishCameraTrack: true,
             clientRoleType: ClientRoleType.ClientRoleBroadcaster,
           });
         } else {
           // 以观众角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             clientRoleType: ClientRoleType.ClientRoleAudience,
           });
         }
@@ -8579,10 +8586,15 @@ const App = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    isMountedRef.current = true;
     const setupVideoSDKEngine = async () => {
       try {
         if (Platform.OS === 'android') {
           await getPermission();
+        }
+        if (cancelled) {
+          return;
         }
         agoraEngineRef.current = createAgoraRtcEngine();
         eventHandlerRef.current = {
@@ -8617,6 +8629,7 @@ const App = () => {
         agoraEngine.registerEventHandler(eventHandlerRef.current);
         // 开启本地视频
         agoraEngine.enableVideo();
+        setIsEngineReady(true);
       } catch (e) {
         console.error(e);
       }
@@ -8625,26 +8638,38 @@ const App = () => {
     setupVideoSDKEngine();
 
     return () => {
-      agoraEngineRef.current?.release();
+      cancelled = true;
+      isMountedRef.current = false;
+      const agoraEngine = agoraEngineRef.current;
+      const eventHandler = eventHandlerRef.current;
+      if (agoraEngine && eventHandler) {
+        agoraEngine.unregisterEventHandler(eventHandler);
+      }
+      agoraEngine?.release();
+      agoraEngineRef.current = undefined;
+      eventHandlerRef.current = undefined;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (!isEngineReady) {
+      return;
+    }
     if (!isJoined) {
       join();
       return;
     }
 
     const agoraEngine = agoraEngineRef.current;
-    if (!agoraEngine || !token) {
+    if (!agoraEngine || !token || token.isHost !== isHostRef.current) {
       return;
     }
 
-    const result = agoraEngine.renewToken(token);
+    const result = agoraEngine.renewToken(token.value);
     if (result < 0) {
       showMessage('更新 Token 失败，错误码：' + result);
     }
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, isEngineReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 渲染用户界面
   return (

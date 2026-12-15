@@ -1467,7 +1467,9 @@ This section shows you how to integrate token authentication in your app.
         const App = () => {
         const agoraEngineRef = useRef<IRtcEngine>(); // IRtcEngine instance
         const eventHandlerRef = useRef<IRtcEngineEventHandler>(); // IRtcEngine event handler
-        const [token, setToken] = useState<string>(''); // RTC Token
+        const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
+        const [isEngineReady, setIsEngineReady] = useState(false);
+        const isMountedRef = useRef(false);
         const [isJoined, setIsJoined] = useState(false); // Whether the local user has joined the channel
         const [isHost, setIsHost] = useState(true); // User role
         const isHostRef = useRef(isHost);
@@ -1493,9 +1495,14 @@ This section shows you how to integrate token authentication in your app.
             })
             .then((res) => res.json())
             .then((res) => {
-                showMessage('token ' + res.token + 'Already refreshed');
-                if (+res.code === 200 && requestedAsHost === isHostRef.current) {
-                setToken(res.token);
+                if (
+                    isMountedRef.current &&
+                    +res.code === 200 &&
+                    res.token &&
+                    requestedAsHost === isHostRef.current
+                ) {
+                    showMessage('token ' + res.token + 'Already refreshed');
+                    setToken({ value: res.token, isHost: requestedAsHost });
                 }
                 return res;
             });
@@ -1503,7 +1510,7 @@ This section shows you how to integrate token authentication in your app.
 
         // Use the obtained token to join the channel
         const join = useCallback(async () => {
-            if (!token) {
+            if (!token || token.isHost !== isHostRef.current) {
                 await fetchToken();
             } else {
             try {
@@ -1514,13 +1521,13 @@ This section shows you how to integrate token authentication in your app.
                 if (isHost) {
                 agoraEngineRef.current?.startPreview();
                 // Join the channel as a host
-                agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+                agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
                     publishCameraTrack: true,
                     clientRoleType: ClientRoleType.ClientRoleBroadcaster,
                 });
                 } else {
                 // Join the channel as audience
-                agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+                agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
                     clientRoleType: ClientRoleType.ClientRoleAudience,
                 });
                 }
@@ -1542,10 +1549,15 @@ This section shows you how to integrate token authentication in your app.
         };
 
         useEffect(() => {
+            let cancelled = false;
+            isMountedRef.current = true;
             const setupVideoSDKEngine = async () => {
             try {
                 if (Platform.OS === 'android') {
                 await getPermission();
+                }
+                if (cancelled) {
+                    return;
                 }
                 agoraEngineRef.current = createAgoraRtcEngine();
                 eventHandlerRef.current = {
@@ -1580,6 +1592,7 @@ This section shows you how to integrate token authentication in your app.
                 agoraEngine.registerEventHandler(eventHandlerRef.current);
                 // Start local video
                 agoraEngine.enableVideo();
+                setIsEngineReady(true);
             } catch (e) {
                 console.error(e);
             }
@@ -1588,26 +1601,38 @@ This section shows you how to integrate token authentication in your app.
             setupVideoSDKEngine();
 
             return () => {
-                agoraEngineRef.current?.release();
+                cancelled = true;
+                isMountedRef.current = false;
+                const agoraEngine = agoraEngineRef.current;
+                const eventHandler = eventHandlerRef.current;
+                if (agoraEngine && eventHandler) {
+                    agoraEngine.unregisterEventHandler(eventHandler);
+                }
+                agoraEngine?.release();
+                agoraEngineRef.current = undefined;
+                eventHandlerRef.current = undefined;
             };
         }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
         useEffect(() => {
+            if (!isEngineReady) {
+                return;
+            }
             if (!isJoined) {
                 join();
                 return;
             }
 
             const agoraEngine = agoraEngineRef.current;
-            if (!agoraEngine || !token) {
+            if (!agoraEngine || !token || token.isHost !== isHostRef.current) {
                 return;
             }
 
-            const result = agoraEngine.renewToken(token);
+            const result = agoraEngine.renewToken(token.value);
             if (result < 0) {
                 showMessage('Failed to renew token: ' + result);
             }
-        }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+        }, [token, isEngineReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
         // Render the user interface
         return (
