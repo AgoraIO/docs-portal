@@ -5738,7 +5738,7 @@ Since the engine runs locally, reloading the app using the Metro bundler may cau
 The RTC SDK provides an interface for subscribing to channel events. To use it, create an instance of `IRtcEngineEventHandler` and implement the event methods you want to handle. Call `registerEventHandler` to register your custom event handler.
 
 ```tsx
-const [remoteUid, setRsemoteUid] = useState(0); // Uid of the remote user
+const [remoteUid, setRemoteUid] = useState(0); // Uid of the remote user
 
 const setupEventHandler = () => {
     eventHandler.current = {
@@ -5756,7 +5756,7 @@ const setupEventHandler = () => {
         // Triggered when a remote user leaves the channel
         onUserOffline: (_connection: RtcConnection, uid: number) => {
             setMessage('Remote user ' + uid + ' left the channel');
-            setRemoteUid(uid);
+            setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
         },
     };
     // Register the event handler
@@ -5943,7 +5943,7 @@ const App = () => {
             },
             onUserOffline: (_connection: RtcConnection, uid: number) => {
                 setMessage('Remote user ' + uid + ' left the channel');
-                setRemoteUid(uid);
+                setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
             },
         };
         agoraEngineRef.current?.registerEventHandler(eventHandler.current);

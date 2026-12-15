@@ -6953,7 +6953,7 @@ const App = () => {
                 },
                 onUserOffline: (_connection: RtcConnection, uid: number) => {
                     showMessage('远端用户 ' + uid + '已离开频道');
-                    setRemoteUid(0);
+                    setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
                 },
             }
 
@@ -7282,7 +7282,7 @@ eventHandles.current = {
             },
             onUserOffline: (_connection: RtcConnection, uid: number) => {
                 showMessage('远端用户 ' + uid + '已离开频道');
-                setRemoteUid(0);
+                setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
             },
         }
 
