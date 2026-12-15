@@ -79,7 +79,7 @@ async function join() {
   });
 
   // 按 z 轴从下到上的顺序创建视频轨道和图片的输入图层
-  const screenShareEndpoint = processor.createInputEndpoint({
+  const screenShareEndpoint = compositor.createInputEndpoint({
     x: 0,
     y: 0,
     width: 1280,
@@ -268,7 +268,7 @@ let vbProcessor = null;
 
    ```typescript
    // 创建屏幕共享视频轨道的输入图层
-   const screenShareEndpoint = processor.createInputEndpoint({
+   const screenShareEndpoint = compositor.createInputEndpoint({
      x: 0,
      y: 0,
      width: 1280,
