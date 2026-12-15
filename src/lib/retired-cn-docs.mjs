@@ -1,3 +1,9 @@
+// Keep direct links working while removing navigation and search entries.
+export const unlistedCnDocPages = new Set([
+  '/zh-CN/realtime-media/speech-to-text/reference/third-party-services',
+  '/zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk-third-party',
+]);
+
 // Keep retired documentation in Git while excluding it from publication.
 export const retiredCnProductIds = [
   'fusion-cdn',
@@ -31,10 +37,8 @@ export const retiredCnDocDirectories = [
 
 export const retiredCnDocPages = [
   'zh-CN/realtime-media/rtsa/reference/sunset',
-  'zh-CN/realtime-media/speech-to-text/reference/third-party-services',
   'zh-CN/realtime-media/usage-analytics/build/view-live-data',
   'zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk',
-  'zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk-third-party',
   ...[
     'agora_class_custom_properties',
     'cant_upload_courseware',
@@ -72,8 +76,6 @@ const retiredCnLegacyDirectories = [
 const retiredCnLegacyPages = [
   'doc/analytics/general/fls/data',
   'basics/security/flexible-classroom-sdk',
-  'basics/security/flexible-classroom-sdk-third-party',
-  'basics/security/speech-to-text-third-party',
   ...[
     'class-courseware',
     'class-custom-ui',

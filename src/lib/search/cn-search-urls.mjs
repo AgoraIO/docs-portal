@@ -1,4 +1,7 @@
-import { isRetiredCnDocsPath } from '../retired-cn-docs.mjs';
+import {
+  isRetiredCnDocsPath,
+  unlistedCnDocPages,
+} from '../retired-cn-docs.mjs';
 
 // Content/build paths retain the locale. Only public result addresses lose it.
 /** @param {string} value */
@@ -45,6 +48,7 @@ export function isPublicCnSearchUrl(value) {
     const decodedPath = decodeURIComponent(rawPath);
     const contentPath = toCnContentSearchUrl(decodedPath);
     if (isRetiredCnDocsPath(contentPath)) return false;
+    if (unlistedCnDocPages.has(contentPath.replace(/\/$/, ''))) return false;
     // Keep IoT aPaaS pages accessible by URL, but omit discovery entries.
     if (
       /^\/zh-CN\/(?:solutions|api-reference)\/iot-apaas(?:\/|$)/.test(

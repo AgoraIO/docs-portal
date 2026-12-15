@@ -1,5 +1,5 @@
 import type { Root } from 'fumadocs-core/page-tree';
-import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
+import { isRetiredCnDocsPath, unlistedCnDocPages } from './retired-cn-docs.mjs';
 
 const filteredTrees = new WeakMap<Root, Root>();
 
@@ -16,7 +16,12 @@ export function filterRetiredCnDocsTree(tree: Root): Root {
 
   function filter(nodes: Root['children']): Root['children'] {
     return nodes.flatMap<Root['children'][number]>((node) => {
-      if (node.type === 'page' && isRetiredReference(node.url)) return [];
+      // Fumadocs also uses the fallback tree for previous/next links.
+      if (
+        node.type === 'page' &&
+        (isRetiredReference(node.url) || unlistedCnDocPages.has(node.url))
+      )
+        return [];
       if (node.type !== 'folder') return [node];
       if (
         isRetiredReference(node.$ref?.folder) ||
