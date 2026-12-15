@@ -2,7 +2,7 @@
 #
 # Source: the launch contract (OpenAPI download with availability=current, and the reference pages)
 # from the internal reference site, reviewed 18 Oct 2026. Deferred APIs and fields are omitted.
-# MLLM and realtime pipelines are out of scope for the Preview and are omitted on purpose.
+# Realtime Agent pipelines and live MLLM updates are documented below.
 #
 # Authentication: Basic HTTP authentication and the ConvoAI token (confirmed by the PM, 20 Oct
 # 2026). See the RESTful authentication page in the Platform reference.
@@ -772,12 +772,14 @@ paths:
       x-docs-sections:
         - position: after-description
           markdown: >-
-            Use this endpoint to renew the agent's RTC token, or to replace the conversation
-            messages or LLM parameters of a running session. Each field you pass replaces its
-            current value as a whole, so include every LLM parameter that must stay. `messages`
-            also replaces the agent's `instructions`, so pass the instructions as the first
-            `system` message to keep them. You can't change other session or transport fields after
-            the session starts.
+            Use this endpoint to renew the agent's RTC token or replace conversation messages
+            and model parameters. For a cascaded session, use `agent.overrides.messages` and
+            `agent.overrides.pipeline.llm.params`. For a realtime session, use
+            `agent.overrides.pipeline.mllm.messages` and `agent.overrides.pipeline.mllm.params`.
+            Each supplied field replaces its current value as a whole. Include the parameters
+            you want to keep and include instructions as the first `system` message when needed.
+            Pipeline mode, model, credentials, provider URL, project, location, API version, and
+            translation settings are set at launch.
 
 
             Support for runtime changes depends on the provider. If the provider can't apply a
@@ -791,18 +793,36 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SessionUpdate"
-            example:
-              transport:
-                token: <your_new_rtc_token>
-              agent:
-                overrides:
-                  messages:
-                    - role: system
-                      content: You are helping the customer with a billing question.
-                  pipeline:
-                    llm:
-                      params:
-                        temperature: 0.2
+            examples:
+              cascaded:
+                summary: Renew an RTC token and replace cascaded model context
+                value:
+                  transport:
+                    token: <your_new_rtc_token>
+                  agent:
+                    overrides:
+                      messages:
+                        - role: system
+                          content: You are helping the customer with a billing question.
+                      pipeline:
+                        llm:
+                          params:
+                            temperature: 0.2
+              realtime:
+                summary: Replace realtime model context
+                value:
+                  agent:
+                    overrides:
+                      pipeline:
+                        mllm:
+                          messages:
+                            - role: system
+                              content: You are helping the customer with a billing question.
+                          params:
+                            voice: coral
+                            input_audio_transcription:
+                              model: gpt-4o-mini-transcribe
+                              language: en
       responses:
         "200":
           description: The session was updated.
@@ -3267,6 +3287,16 @@ components:
           type: string
           description: The text to speak, or the instruction for the LLM, depending on `action`.
     Pipeline:
+      description: A cascaded or realtime pipeline. Select its mode when configuring an agent.
+      oneOf:
+        - $ref: "#/components/schemas/CascadedPipeline"
+        - $ref: "#/components/schemas/RealtimePipeline"
+      discriminator:
+        propertyName: mode
+        mapping:
+          cascaded: "#/components/schemas/CascadedPipeline"
+          realtime: "#/components/schemas/RealtimePipeline"
+    CascadedPipeline:
       type: object
       required:
         - mode
@@ -3294,6 +3324,432 @@ components:
           $ref: "#/components/schemas/SilenceConfig"
         avatar:
           $ref: "#/components/schemas/AvatarConfig"
+    RealtimePipeline:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+        - mllm
+      properties:
+        mode:
+          type: string
+          const: realtime
+        mllm:
+          $ref: "#/components/schemas/RealtimeMllmConfig"
+        avatar:
+          anyOf:
+            - $ref: "#/components/schemas/AvatarConfig"
+            - type: "null"
+        turn_detection:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeTurnDetection"
+            - type: "null"
+      description: A speech-to-speech pipeline driven by one realtime model. For Gemini 4 Live and Gemini Live Translate,
+        use RTC sessions.
+      examples:
+        - mode: realtime
+          mllm:
+            vendor: openai
+            model: gpt-realtime
+            credential:
+              mode: byok
+              fields:
+                api_key: $secrets.realtime.openai_key
+            params:
+              voice: coral
+    RealtimeMllmConfig:
+      properties:
+        mcp_servers:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/McpServer"
+              type: array
+            - type: "null"
+        tools:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/FunctionTool"
+              type: array
+              maxItems: 32
+            - type: "null"
+        credential:
+          $ref: "#/components/schemas/RealtimeMllmCredential"
+        vendor:
+          $ref: "#/components/schemas/RealtimeVendor"
+        params:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeLaunchParams"
+            - type: "null"
+          description: Gemini Live Translate requires translate_to, a target language code such as en or pt-BR. Set
+            echo_target_language to true to repeat speech already in the target language.
+        url:
+          anyOf:
+            - type: string
+              format: uri
+            - type: "null"
+          description: Provider WebSocket URL for providers that accept a custom endpoint. Use an endpoint allowed
+            for the selected vendor.
+        model:
+          anyOf:
+            - type: string
+            - type: "null"
+          description: Provider model ID, such as gpt-realtime or gemini-4-live-translate. Available models depend
+            on the vendor and deployment.
+        input_modalities:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/RealtimeModality"
+              type: array
+            - type: "null"
+        output_modalities:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/RealtimeModality"
+              type: array
+            - type: "null"
+      additionalProperties: false
+      type: object
+      required:
+        - credential
+        - vendor
+      description: Provider and model settings for the speech-to-speech model.
+    RealtimeMllmCredential:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+        - fields
+      properties:
+        mode:
+          type: string
+          const: byok
+        fields:
+          type: object
+          additionalProperties: false
+          required:
+            - api_key
+          properties:
+            api_key:
+              type: string
+              minLength: 1
+              writeOnly: true
+              description: Use a $secrets.<set_name>.<key> reference for saved Agents. Ephemeral Sessions also accept
+                a direct provider API key.
+      description: Provider credentials for a realtime model. Agent responses include only the credential mode.
+    RealtimeLaunchParams:
+      type: object
+      additionalProperties: true
+      description: Model-specific launch parameters. For Gemini Live Translate, set translate_to to a supported target-language
+        code such as en.
+    RealtimeVendor:
+      type: string
+      enum:
+        - openai
+        - azure
+        - gemini
+        - vertexai
+        - openai_gpt_live
+        - xai
+        - qwen_omni
+    RealtimeModality:
+      type: string
+      enum:
+        - text
+        - audio
+    RealtimeTurnDetection:
+      oneOf:
+        - $ref: "#/components/schemas/AgoraVadTurnDetection"
+        - $ref: "#/components/schemas/ServerVadTurnDetection"
+        - $ref: "#/components/schemas/SemanticVadTurnDetection"
+      discriminator:
+        propertyName: type
+        mapping:
+          agora_vad: "#/components/schemas/AgoraVadTurnDetection"
+          server_vad: "#/components/schemas/ServerVadTurnDetection"
+          semantic_vad: "#/components/schemas/SemanticVadTurnDetection"
+    AgoraVadTurnDetection:
+      properties:
+        type:
+          type: string
+          const: agora_vad
+        interrupt_duration_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        prefix_padding_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        silence_duration_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        threshold:
+          anyOf:
+            - anyOf:
+                - type: number
+                - type: integer
+              ge: 0
+              le: 1
+            - type: "null"
+      additionalProperties: false
+      type: object
+      required:
+        - type
+    ServerVadTurnDetection:
+      properties:
+        type:
+          type: string
+          const: server_vad
+        prefix_padding_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        silence_duration_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        threshold:
+          anyOf:
+            - anyOf:
+                - type: number
+                - type: integer
+              ge: 0
+              le: 1
+            - type: "null"
+        idle_timeout_ms:
+          anyOf:
+            - type: integer
+              minimum: 0.0
+            - type: "null"
+        start_of_speech_sensitivity:
+          anyOf:
+            - type: string
+              enum:
+                - START_SENSITIVITY_HIGH
+                - START_SENSITIVITY_LOW
+            - type: "null"
+        end_of_speech_sensitivity:
+          anyOf:
+            - type: string
+              enum:
+                - END_SENSITIVITY_HIGH
+                - END_SENSITIVITY_LOW
+            - type: "null"
+      additionalProperties: false
+      type: object
+      required:
+        - type
+    SemanticVadTurnDetection:
+      properties:
+        type:
+          type: string
+          const: semantic_vad
+        eagerness:
+          anyOf:
+            - type: string
+              enum:
+                - auto
+                - low
+                - medium
+                - high
+            - type: "null"
+      additionalProperties: false
+      type: object
+      required:
+        - type
+    RealtimePipelineResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+      properties:
+        mode:
+          type: string
+          const: realtime
+        mllm:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeMllmConfigResponse"
+            - type: "null"
+        avatar:
+          anyOf:
+            - $ref: "#/components/schemas/AvatarConfig"
+            - type: "null"
+      description: A saved realtime pipeline. Its turn detection is returned under mllm.turn_detection.
+    RealtimeMllmConfigResponse:
+      properties:
+        credential:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeMllmCredentialMode"
+            - type: "null"
+        vendor:
+          anyOf:
+            - type: string
+            - type: "null"
+        model:
+          anyOf:
+            - type: string
+            - type: "null"
+        region:
+          anyOf:
+            - type: string
+            - type: "null"
+        style:
+          anyOf:
+            - type: string
+            - type: "null"
+        language:
+          anyOf:
+            - type: string
+            - type: "null"
+        enabled:
+          anyOf:
+            - type: boolean
+            - type: "null"
+        params:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeLaunchParams"
+            - type: "null"
+        url:
+          anyOf:
+            - type: string
+            - type: "null"
+        input_modalities:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: "null"
+        output_modalities:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: "null"
+        max_history:
+          anyOf:
+            - type: integer
+            - type: "null"
+        failure_message:
+          anyOf:
+            - type: string
+            - type: "null"
+        mcp_servers:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/McpServer"
+              type: array
+            - type: "null"
+        tools:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/FunctionTool"
+              type: array
+              maxItems: 32
+            - type: "null"
+        skip_patterns:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: "null"
+        turn_detection:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeTurnDetection"
+            - type: "null"
+      additionalProperties: false
+      type: object
+      description: Saved realtime model configuration. Credential values and integration headers are omitted.
+    RealtimeMllmCredentialMode:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+      properties:
+        mode:
+          type: string
+          const: byok
+    RealtimeMllmConfigUpdate:
+      properties:
+        mcp_servers:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/McpServer"
+              type: array
+            - type: "null"
+        tools:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/FunctionTool"
+              type: array
+              maxItems: 32
+            - type: "null"
+        credential:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                mode:
+                  anyOf:
+                    - type: string
+                      const: byok
+                    - type: "null"
+                fields:
+                  anyOf:
+                    - type: object
+                      additionalProperties: false
+                      properties:
+                        api_key:
+                          anyOf:
+                            - type: string
+                              minLength: 1
+                              writeOnly: true
+                              description: Use a $secrets.<set_name>.<key> reference for saved Agents. Ephemeral Sessions
+                                also accept a direct provider API key.
+                            - type: "null"
+                    - type: "null"
+            - type: "null"
+        vendor:
+          $ref: "#/components/schemas/RealtimeVendor"
+        params:
+          anyOf:
+            - $ref: "#/components/schemas/RealtimeLaunchParams"
+            - type: "null"
+          description: Gemini Live Translate requires translate_to, a target language code such as en or pt-BR. Set
+            echo_target_language to true to repeat speech already in the target language.
+        url:
+          anyOf:
+            - type: string
+              format: uri
+            - type: "null"
+          description: Provider WebSocket URL for providers that accept a custom endpoint. Use an endpoint allowed
+            for the selected vendor.
+        model:
+          anyOf:
+            - type: string
+            - type: "null"
+          description: Provider model ID, such as gpt-realtime or gemini-4-live-translate. Available models depend
+            on the vendor and deployment.
+        input_modalities:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/RealtimeModality"
+              type: array
+            - type: "null"
+        output_modalities:
+          anyOf:
+            - items:
+                $ref: "#/components/schemas/RealtimeModality"
+              type: array
+            - type: "null"
+      additionalProperties: false
+      type: object
+      description: Changes to the saved model. Nested fields merge with the saved configuration.
     AgentName:
       type: string
       minLength: 1
@@ -3378,12 +3834,26 @@ components:
             agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Set it to `null`
             to remove the greeting.
         pipeline:
-          type: object
+          type:
+            - object
+            - "null"
           additionalProperties: true
           description: >-
-            Changes to the pipeline. Pass any of the `pipeline` fields of [Create an
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects
-            merge field by field.
+            Changes to the saved pipeline. Nested objects merge field by field. To switch modes,
+            set `mode` and supply the required settings for the new pipeline.
+          properties:
+            mode:
+              type: string
+              enum: [cascaded, realtime]
+            mllm:
+              anyOf:
+                - $ref: "#/components/schemas/RealtimeMllmConfigUpdate"
+                - type: "null"
+              description: Changes to the speech-to-speech model for a realtime pipeline.
+            turn_detection:
+              type: object
+              additionalProperties: true
+              description: Partial turn-detection settings for the selected pipeline mode.
         filler_words:
           type: object
           additionalProperties: true
@@ -3413,7 +3883,9 @@ components:
         greeting:
           $ref: "#/components/schemas/Greeting"
         pipeline:
-          $ref: "#/components/schemas/Pipeline"
+          oneOf:
+            - $ref: "#/components/schemas/CascadedPipeline"
+            - $ref: "#/components/schemas/RealtimePipelineResponse"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
         create_ts:
@@ -3876,9 +4348,11 @@ components:
           $ref: "#/components/schemas/SessionStatus"
     SessionUpdate:
       type: object
+      additionalProperties: false
       properties:
         transport:
           type: object
+          additionalProperties: false
           required:
             - token
           description: Changes to the transport. Only the RTC token can change.
@@ -3891,10 +4365,17 @@ components:
                 A new RTC token for the agent. Applies only to sessions that started with a token.
         agent:
           type: object
+          additionalProperties: false
           description: Changes to the running agent.
           properties:
             overrides:
               type: object
+              additionalProperties: false
+              not:
+                required: [messages, pipeline]
+                properties:
+                  pipeline:
+                    required: [mllm]
               description: Values that replace the running agent's current values.
               properties:
                 messages:
@@ -3906,10 +4387,14 @@ components:
                     `system` message in this list.
                 pipeline:
                   type: object
+                  additionalProperties: false
+                  not:
+                    required: [llm, mllm]
                   description: Runtime model parameters.
                   properties:
                     llm:
                       type: object
+                      additionalProperties: false
                       properties:
                         params:
                           type: object
@@ -3917,6 +4402,78 @@ components:
                           description: >-
                             Provider-specific LLM parameters. They replace the current `params`
                             object as a whole, so include every parameter that must stay.
+                    mllm:
+                      $ref: "#/components/schemas/SessionMllmPatch"
+    SessionMllmPatch:
+      properties:
+        messages:
+          items:
+            $ref: "#/components/schemas/Message"
+          type: array
+          description: Replacement conversation messages for a realtime session.
+        params:
+          $ref: "#/components/schemas/SessionMllmParams"
+          description: Complete replacement of the supported live parameters. Provider support determines which changes
+            take effect.
+      additionalProperties: false
+      type: object
+    SessionMllmParams:
+      properties:
+        voice:
+          type: string
+        language:
+          type: string
+        transcription_mode:
+          type: string
+        media_resolution:
+          type: string
+        thinking_level:
+          type: string
+        transcribe_user:
+          type: boolean
+        transcribe_agent:
+          type: boolean
+        affective_dialog:
+          type: boolean
+        proactive_audio:
+          type: boolean
+        max_tokens:
+          type: integer
+          maximum: 2147483647.0
+          exclusiveMinimum: 0.0
+        max_output_tokens:
+          anyOf:
+            - type: integer
+              maximum: 2147483647.0
+              exclusiveMinimum: 0.0
+            - type: string
+              const: inf
+        sample_rate:
+          type: integer
+          maximum: 2147483647.0
+          exclusiveMinimum: 0.0
+        temperature:
+          type: number
+          maximum: 2147483647.0
+          minimum: -2147483648.0
+        speed:
+          type: number
+          maximum: 2147483647.0
+          minimum: -2147483648.0
+        input_audio_transcription:
+          $ref: "#/components/schemas/SessionAudioTranscriptionPatch"
+      additionalProperties: false
+      type: object
+    SessionAudioTranscriptionPatch:
+      properties:
+        model:
+          type: string
+        language:
+          type: string
+        prompt:
+          type: string
+      additionalProperties: false
+      type: object
     SessionStatus:
       type: string
       enum:
