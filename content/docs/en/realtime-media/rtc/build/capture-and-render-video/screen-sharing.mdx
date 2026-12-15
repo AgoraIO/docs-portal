@@ -840,7 +840,7 @@ agoraKit.setClientRole(.broadcaster)
 // To publish a second screen capture video in the channel, replace the next line of code with the following: mediaOptions.publishSecondaryScreenTrack = true
 mediaOptions.publishScreenTrack = true
 // Join the channel
-let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: option)
+let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: mediaOptions)
 ```
 
 #### Additional notes
@@ -1100,12 +1100,21 @@ When using screen sharing on Safari, the entire screen is shared by default, and
 
 For Electron, you need to draw the selection interface for screen sharing yourself. For quick integration, Agora provides a default selection interface.
 
-If you use Electron v17.x or higher, add the following code to the main process to ensure that you obtain the screen sharing source:
+Add the following handlers to the main process. The first handler supports the SDK screen-sharing interface on Electron v17.x or higher. The second exposes screen sources to the custom interface through the preload bridge below:
 
 ``` javascript
-const { ipcMain, desktopCapturer } = require("electron");
+const { BrowserWindow, ipcMain, desktopCapturer } = require("electron");
 
 ipcMain.handle("DESKTOP_CAPTURER_GET_SOURCES", (event, opts) => desktopCapturer.getSources(opts));
+
+ipcMain.handle("SCREEN_SHARING_GET_SOURCES", async () => {
+  const sources = await desktopCapturer.getSources({ types: ["window", "screen"] });
+  return sources.map(source => ({
+    id: source.id,
+    name: source.name,
+    thumbnail: source.thumbnail.toDataURL(),
+  }));
+});
 ```
 
 #### Default interface
@@ -1126,9 +1135,31 @@ The SDK provides its own default interface for end users to select a screen or w
 
 #### Custom interface
 
+Electron 12 and later enable `contextIsolation` by default. In this configuration, calling `AgoraRTC.getElectronScreenSources()` directly in the renderer throws an error. Keep isolation enabled and merge these `webPreferences` into your existing `BrowserWindow` configuration:
+
+```javascript title="main.js"
+const mainWindow = new BrowserWindow({
+  webPreferences: {
+    preload: require("node:path").join(__dirname, "preload.js"),
+    contextIsolation: true,
+    nodeIntegration: false,
+  },
+});
+```
+
+Expose the fixed screen-source request from the preload script. The main-process handler returns serializable IDs, names, and thumbnail data URLs:
+
+```javascript title="preload.js"
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("screenSources", {
+  getSources: () => ipcRenderer.invoke("SCREEN_SHARING_GET_SOURCES"),
+});
+```
+
 To customize the selection interface, refer to the following steps:
 
-1. Call the `AgoraRTC.getElectronScreenSources` method provided by the SDK to get information about the screens that can be shared. `sources` is a list of `source` objects that contain information about the sharing source and `sourceId`. Its `source` properties are as follows:
+1. Call `window.screenSources.getSources()` in the renderer to get information about the screens that can be shared. `sources` is a list of `source` objects that contain information about the sharing source and `sourceId`. Its `source` properties are as follows:
 
     ![Electron Screen Share Custom Interface Source Properties](https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-custom-interface-source-properties.png)
 
@@ -1137,7 +1168,7 @@ To customize the selection interface, refer to the following steps:
   - **`thumbnail`**: The snapshot of the screen source.
 
   ``` javascript
-  AgoraRTC.getElectronScreenSources().then(sources => {
+  window.screenSources.getSources().then(sources => {
    console.log(sources);
   })
   ```
@@ -1153,7 +1184,7 @@ To customize the selection interface, refer to the following steps:
    ``` javascript
    AgoraRTC.createScreenVideoTrack({
     // Fill in the sourceId selected by the user
-    electronScreenSourceId： sourceId,
+    electronScreenSourceId: sourceId,
    }).then(localScreenTrack => {
      /** ... **/
    });
@@ -2478,29 +2509,29 @@ Take the following steps to implement screen sharing on macOS and Windows:
      RtcEngine.EnableVideo();
      RtcEngine.SetClientRole(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
 
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(true);
-     options.autoSubscribeVideo.SetValue(true);
+     ChannelMediaOptions cameraOptions = new ChannelMediaOptions();
+     cameraOptions.autoSubscribeAudio.SetValue(true);
+     cameraOptions.autoSubscribeVideo.SetValue(true);
 
-     options.publishCameraTrack.SetValue(true);
-     options.publishScreenTrack.SetValue(false);
-     options.enableAudioRecordingOrPlayout.SetValue(true);
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, options);
+     cameraOptions.publishCameraTrack.SetValue(true);
+     cameraOptions.publishScreenTrack.SetValue(false);
+     cameraOptions.enableAudioRecordingOrPlayout.SetValue(true);
+     cameraOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, cameraOptions);
 
      // Join a channel and push the screen sharing stream
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(false);
-     options.autoSubscribeVideo.SetValue(false);
-     options.publishCameraTrack.SetValue(false);
-     options.publishScreenTrack.SetValue(true);
-     options.enableAudioRecordingOrPlayout.SetValue(false);
+     ChannelMediaOptions screenOptions = new ChannelMediaOptions();
+     screenOptions.autoSubscribeAudio.SetValue(false);
+     screenOptions.autoSubscribeVideo.SetValue(false);
+     screenOptions.publishCameraTrack.SetValue(false);
+     screenOptions.publishScreenTrack.SetValue(true);
+     screenOptions.enableAudioRecordingOrPlayout.SetValue(false);
      #if UNITY_ANDROID || UNITY_IPHONE
-     options.publishScreenCaptureAudio.SetValue(true);
-     options.publishScreenCaptureVideo.SetValue(true);
+     screenOptions.publishScreenCaptureAudio.SetValue(true);
+     screenOptions.publishScreenCaptureVideo.SetValue(true);
      #endif
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), options);
+     screenOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), screenOptions);
      ```
 
 </TabsContent>
