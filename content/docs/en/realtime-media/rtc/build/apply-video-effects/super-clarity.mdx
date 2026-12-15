@@ -69,6 +69,15 @@ Before joining a channel, create a `SuperClarityExtension` object and call the S
    processor: undefined,
   };
 
+  let subscriptionQueue = Promise.resolve();
+
+  function enqueueSubscription(operation) {
+    subscriptionQueue = subscriptionQueue.then(operation).catch(error => {
+      console.error("Subscription operation failed:", error);
+    });
+    return subscriptionQueue;
+  }
+
   async function join(appid, channel) {
    context.client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
    context.client.on("user-published", onUserPublished);
@@ -83,6 +92,10 @@ Before joining a channel, create a `SuperClarityExtension` object and call the S
 
 ### Enable the extension
 
+Publication and unpublication events share a queue so that cleanup finishes before the next subscription starts. Failed operations release resources and reset the UID before the queue continues. The following steps use the same queue and cleanup function as the complete sample.
+
+This example plays one remote video at a time and keeps the current publisher while other users publish. When the current publisher stops, it selects the first other user in `client.remoteUsers` whose `hasVideo` is true. If that subscription or initialization fails, it tries the remaining publishers. If none are available, it waits for a new publication event.
+
 When subscribing to a remote video track, follow these steps to enable the Super Clarity extension:
 
 1. Call the extension's `createProcessor` method to create the extension's processor and listen to related events.
@@ -93,34 +106,36 @@ When subscribing to a remote video track, follow these steps to enable the Super
     To avoid performance issues caused by multiple processors working simultaneously, you can create a maximum of two processors. As a result, the Super Clarity extension can only be applied to a maximum of two video tracks at the same time.
     :::
 ```typescript
-async function onUserPublished(user, mediaType) {
- if (!context.client || mediaType !== "video" || !!context.uid) {
-  return;
- }
- context.uid = user.uid;
- context.track = await context.client.subscribe(user, mediaType);
+function onUserPublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== undefined) {
+      return;
+    }
+    await subscribeToUser(user);
+  });
+}
 
- // Create a processor
- context.processor = extension.createProcessor();
-
- // Listen for processor-related events
- context.processor.on("first-video-frame", (stats) => {
-  console.log("Plugin received the first video frame, stats:", stats);
- });
- context.processor.on("error", (msg) => {
-  console.error("Plugin error:", msg);
- });
-
- context.processor.on("stats", (stats) => {
-  console.log("Plugin stats:", Date.now(), stats);
- });
-
- // Connect the pipeline between the processor and the video track
- context.track.pipe(context.processor).pipe(context.track.processorDestination);
-
- // Enable the extension
- await context.processor.enable();
- context.track.play('any-element-id');
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 ```
 
@@ -149,23 +164,57 @@ To stop using the Super Clarity extension, follow these steps to ensure proper c
 
 1. Call the SDK's `IRemoteVideoTrack.unpipe` method to disconnect the pipeline between the `processor` and the current video track.
 1. Call the extension's `release` method to destroy the `processor`.
-1. Call the SDK's `stop` method to stop the video track, set it to `null`, and destroy it.
+1. Call the SDK's `stop` method to stop playback, unsubscribe from the video, and clear the track, processor, and UID references even if resource release fails.
 
    ```typescript
-   async function onUserUnpublished(user, mediaType) {
-    if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
-     return;
-    }
+   function onUserUnpublished(user, mediaType) {
+     return enqueueSubscription(async () => {
+       if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
+         return;
+       }
+       try {
+         await cleanupSubscription();
+       } finally {
+         await subscribeNextAvailable(user.uid);
+       }
+     });
+   }
 
-    // Disconnect the pipeline between the processor and the current video track
-    context.processor.unpipe();
-    context.track.unpipe();
+   async function subscribeNextAvailable(excludedUid) {
+     for (const user of [...context.client.remoteUsers]) {
+       if (!user.hasVideo || user.uid === excludedUid) {
+         continue;
+       }
+       try {
+         await subscribeToUser(user);
+         return;
+       } catch (error) {
+         console.error("Failed to subscribe to the next publisher:", error);
+       }
+     }
+   }
 
-    // Destroy the processor and video track
-    await context.processor.release();
-    context.processor = undefined;
-    context.track.stop();
-    context.track = undefined;
+   async function cleanupSubscription() {
+     const { client, uid, track, processor } = context;
+     try {
+       processor?.unpipe();
+       track?.unpipe();
+     } finally {
+       try {
+         await processor?.release();
+       } finally {
+         try {
+           track?.stop();
+           if (track) {
+             await client.unsubscribe(uid, "video");
+           }
+         } finally {
+           context.processor = undefined;
+           context.track = undefined;
+           context.uid = undefined;
+         }
+       }
+     }
    }
    ```
 
@@ -186,46 +235,103 @@ const context = {
  processor: undefined,
 };
 
+let subscriptionQueue = Promise.resolve();
+
+function enqueueSubscription(operation) {
+  subscriptionQueue = subscriptionQueue.then(operation).catch(error => {
+    console.error("Subscription operation failed:", error);
+  });
+  return subscriptionQueue;
+}
+
 async function join(appid, channel) {
  context.client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
- client.on("user-published", onUserPublished);
- client.on("user-unpublished", onUserUnpublished);
+ context.client.on("user-published", onUserPublished);
+ context.client.on("user-unpublished", onUserUnpublished);
 
- await client.join(appid, channel, null);
+ await context.client.join(appid, channel, null);
 }
 
-async function onUserPublished(user, mediaType) {
- if (!context.client || mediaType !== "video" || !!context.uid) {
-  return;
- }
- context.uid = user.uid;
- context.track = await context.client.subscribe(user, mediaType);
- context.processor = extension.createProcessor();
-
- context.processor.on("first-video-frame", (stats) => {
-  console.log("plugin have first video frame, stats:", stats);
- });
- context.processor.on("error", (msg) => {
-  console.log("plugin error:", msg);
- });
- context.processor.on("stats", (stats) => {
-  console.log("plugin stats:", Date.now(), stats);
- });
- context.track.pipe(context.processor).pipe(context.track.processorDestination);
- await context.processor.enable();
- context.track.play('any element id')
+function onUserPublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== undefined) {
+      return;
+    }
+    await subscribeToUser(user);
+  });
 }
 
-async function onUserUnpublished(user, mediaType) {
- if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
-  return;
- }
- context.processor.unpipe();
- context.track.unpipe();
- await context.processor.release();
- context.processor = undefined;
- context.track.stop();
- context.track = undefined;
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
+}
+
+function onUserUnpublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
+      return;
+    }
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
+  });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of [...context.client.remoteUsers]) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
+  }
+}
+
+async function cleanupSubscription() {
+  const { client, uid, track, processor } = context;
+  try {
+    processor?.unpipe();
+    track?.unpipe();
+  } finally {
+    try {
+      await processor?.release();
+    } finally {
+      try {
+        track?.stop();
+        if (track) {
+          await client.unsubscribe(uid, "video");
+        }
+      } finally {
+        context.processor = undefined;
+        context.track = undefined;
+        context.uid = undefined;
+      }
+    }
+  }
 }
 
 join('your-appid', 'your-channel');
