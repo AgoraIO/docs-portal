@@ -93,6 +93,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/tts/typecast',
     'models/tts/xai',
     'models/mllm/azure',
+    'models/mllm/fish-audio',
     'models/mllm/gemini',
     'models/mllm/gemini-live-translate',
     'models/mllm/google-vertex-ai',

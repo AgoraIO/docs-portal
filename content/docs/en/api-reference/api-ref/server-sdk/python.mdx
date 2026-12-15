@@ -241,7 +241,7 @@ with_stt(vendor: BaseSTT) -> Agent
 
 #### `with_mllm(vendor)`
 
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive). Calling `with_mllm()` automatically sets `mllm.enable = True`. MLLM sessions do not require TTS, STT, or LLM vendors.
+Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive) and [`FishAudioRealtime`](#fishaudiorealtime). Calling `with_mllm()` automatically sets `mllm.enable = True`. MLLM sessions do not require TTS, STT, or LLM vendors.
 
 ```python
 with_mllm(vendor: BaseMLLM) -> Agent
@@ -1575,6 +1575,42 @@ mllm = OpenAIGPTLive(
 | `instructions` | `str` | No | `None` | Deprecated. Use `prompt` instead |
 
 `input_audio_transcription` and `turn_detection` are deprecated and accepted only for compatibility. GPT-Live doesn't support them: setting `input_audio_transcription` raises `ValueError`, and the SDK ignores `turn_detection` and logs a warning.
+
+#### FishAudioRealtime
+
+[Fish Audio Realtime](/en/ai/models/mllm/fish-audio) MLLM vendor. Realtime-1 Mini uses the OpenAI Realtime protocol, and the SDK sends `mllm.vendor`: `"openai"`. Raises a validation error if `api_key` is missing, or if `voice` is missing or empty. Requires SDK v2.17.0 or later.
+
+:::caution[Preview]
+Fish Audio Realtime-1 Mini is in preview. The SDK automatically routes sessions that use `realtime-1-mini` with the default URL to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```python
+from agora_agent import FishAudioRealtime
+
+mllm = FishAudioRealtime(
+    api_key='your-fish-audio-key',
+    voice='your-fish-voice-id',
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Fish Audio API key |
+| `voice` | `str` | Yes | — | Fish Audio voice ID |
+| `model` | `str` | No | `'realtime-1-mini'` | Model name |
+| `url` | `str` | No | `'wss://api.fish.audio/v1/realtime'` | WebSocket URL |
+| `instructions` | `str` | No | `None` | System instructions |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `input_modalities` | `List[str]` | No | `None` | Input modalities |
+| `output_modalities` | `List[str]` | No | `None` | Output modalities |
+| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation messages for short-term memory |
+| `params` | `Dict[str, Any]` | No | `None` | Additional parameters |
+| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools the model can call. Requires `with_tools(True)` |
+| `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
+| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
+
+User transcripts are always on. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn. Setting `input_audio_transcription` raises a validation error.
 
 ### Avatar vendors
 
