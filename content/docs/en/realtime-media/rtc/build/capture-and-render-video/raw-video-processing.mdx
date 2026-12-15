@@ -262,42 +262,42 @@ To implement raw video data functionality in your project, refer to the followin
 
     :::
     ```swift
-class RawVideoDataMain: BaseViewController {
-  var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
-  var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
+    class RawVideoDataMain: BaseViewController {
+      var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
+      var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
 
-  @IBOutlet weak var container: AGEVideoContainer!
-  // Define agoraKit variable
-  var agoraKit: AgoraRtcEngineKit!
+      @IBOutlet weak var container: AGEVideoContainer!
+      // Define agoraKit variable
+      var agoraKit: AgoraRtcEngineKit!
 
-  // ...
-  // Initialize agoraKit and register the corresponding callbacks
-  // Call this method from controller initialization with your configured App ID.
-  func setupRawVideo(config: AgoraRtcEngineConfig) {
-    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+      // ...
+      // Initialize agoraKit and register the corresponding callbacks
+      // Call this method from controller initialization with your configured App ID.
+      func setupRawVideo(config: AgoraRtcEngineConfig) {
+        agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // Call setVideoFrameDelegate to register the video observer object
-    agoraKit.setVideoFrameDelegate (self)
-  }
-}
+        // Call setVideoFrameDelegate to register the video observer object
+        agoraKit.setVideoFrameDelegate (self)
+      }
+    }
 
-extension RawVideoDataMain: AgoraVideoFrameDelegate {
+    extension RawVideoDataMain: AgoraVideoFrameDelegate {
 
-  // Implement the onCaptureVideoFrame callback
-  func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-    return true
-  }
+      // Implement the onCaptureVideoFrame callback
+      func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
+        return true
+      }
 
-  // Implement the onScreenCaptureVideoFrame callback
-  func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-    return true
-  }
+      // Implement the onScreenCaptureVideoFrame callback
+      func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
+        return true
+      }
 
-  // Implement the onRenderVideoFrame callback
-  func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
-    return true
-  }
-}
+      // Implement the onRenderVideoFrame callback
+      func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
+        return true
+      }
+    }
     ```
 
 ## Reference
@@ -348,42 +348,42 @@ To implement raw video data functionality in your project, refer to the followin
 
     :::
     ```swift
-class RawVideoDataMain: BaseViewController {
-  var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
-  var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
+    class RawVideoDataMain: BaseViewController {
+      var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
+      var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
 
-  @IBOutlet weak var container: AGEVideoContainer!
-  // Define agoraKit variable
-  var agoraKit: AgoraRtcEngineKit!
+      @IBOutlet weak var container: AGEVideoContainer!
+      // Define agoraKit variable
+      var agoraKit: AgoraRtcEngineKit!
 
-  // ...
-  // Initialize agoraKit and register the corresponding callbacks
-  // Call this method from controller initialization with your configured App ID.
-  func setupRawVideo(config: AgoraRtcEngineConfig) {
-    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+      // ...
+      // Initialize agoraKit and register the corresponding callbacks
+      // Call this method from controller initialization with your configured App ID.
+      func setupRawVideo(config: AgoraRtcEngineConfig) {
+        agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // Call setVideoFrameDelegate to register the video observer object
-    agoraKit.setVideoFrameDelegate (self)
-  }
-}
+        // Call setVideoFrameDelegate to register the video observer object
+        agoraKit.setVideoFrameDelegate (self)
+      }
+    }
 
-extension RawVideoDataMain: AgoraVideoFrameDelegate {
+    extension RawVideoDataMain: AgoraVideoFrameDelegate {
 
-  // Implement the onCaptureVideoFrame callback
-  func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-    return true
-  }
+      // Implement the onCaptureVideoFrame callback
+      func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
+        return true
+      }
 
-  // Implement the onScreenCaptureVideoFrame callback
-  func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-    return true
-  }
+      // Implement the onScreenCaptureVideoFrame callback
+      func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
+        return true
+      }
 
-  // Implement the onRenderVideoFrame callback
-  func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
-    return true
-  }
-}
+      // Implement the onRenderVideoFrame callback
+      func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
+        return true
+      }
+    }
     ```
 
 ## Reference
