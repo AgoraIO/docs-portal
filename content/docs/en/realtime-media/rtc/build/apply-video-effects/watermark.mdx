@@ -193,7 +193,7 @@ The following example demonstrates complete usage of the Watermark extension:
 **Sample code**
 
 ```typescript
-import AgoraRTC from "agora-rtc-sdk-ng";
+import AgoraRTC, { type ICameraVideoTrack } from "agora-rtc-sdk-ng";
 import { VideoWatermarkExtension, AgoraWatermarkImage } from "agora-extension-video-watermark";
 import type { IVWProcessor } from "agora-extension-video-watermark";
 
@@ -203,11 +203,12 @@ AgoraRTC.registerExtensions([extension]);
 
 // Create processor
 const processor = extension.createProcessor();
+let videoTrack: ICameraVideoTrack | undefined;
 
 async function setupWatermark() {
  try {
   // Create video track
-  const videoTrack = await AgoraRTC.createCameraVideoTrack();
+  videoTrack = await AgoraRTC.createCameraVideoTrack();
 
   // Inject extension into video processing pipeline
   videoTrack.pipe(processor).pipe(videoTrack.processorDestination);
@@ -246,8 +247,10 @@ async function cleanup() {
  try {
   await processor.disable();
   processor.unpipe();
-  videoTrack.unpipe();
-  videoTrack.pipe(videoTrack.processorDestination);
+  if (videoTrack) {
+    videoTrack.unpipe();
+    videoTrack.pipe(videoTrack.processorDestination);
+  }
   await processor.release();
   console.log("Resources cleaned up");
  } catch (error) {

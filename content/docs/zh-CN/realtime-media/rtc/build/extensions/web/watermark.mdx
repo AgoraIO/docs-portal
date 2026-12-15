@@ -195,7 +195,7 @@ await release();
 以下是一个完整的水印插件使用示例：
 
 ```typescript
-import AgoraRTC from "agora-rtc-sdk-ng";
+import AgoraRTC, { type ICameraVideoTrack } from "agora-rtc-sdk-ng";
 import { VideoWatermarkExtension, AgoraWatermarkImage } from "agora-extension-video-watermark";
 import type { IVWProcessor } from "agora-extension-video-watermark";
 
@@ -205,11 +205,12 @@ AgoraRTC.registerExtensions([extension]);
 
 // 创建处理器
 const processor = extension.createProcessor();
+let videoTrack: ICameraVideoTrack | undefined;
 
 async function setupWatermark() {
   try {
     // 创建视频轨道
-    const videoTrack = await AgoraRTC.createCameraVideoTrack();
+    videoTrack = await AgoraRTC.createCameraVideoTrack();
     
     // 将插件注入视频处理管道
     videoTrack.pipe(processor).pipe(videoTrack.processorDestination);
@@ -248,8 +249,10 @@ async function cleanup() {
   try {
     await processor.disable();
     processor.unpipe();
-    videoTrack.unpipe();
-    videoTrack.pipe(videoTrack.processorDestination);
+    if (videoTrack) {
+      videoTrack.unpipe();
+      videoTrack.pipe(videoTrack.processorDestination);
+    }
     await processor.release();
     console.log("资源已清理");
   } catch (error) {
