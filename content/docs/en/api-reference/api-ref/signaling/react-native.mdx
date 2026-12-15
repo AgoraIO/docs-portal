@@ -49,6 +49,7 @@ new RtmConfig({
 | `reconnectTimeout` | number | Optional | `0` | Timeout in seconds for login and reconnection. Range: [15, 3600]. When login or reconnection exceeds this duration, the SDK reports the connection state through the `linkState` event. `0` means that the SDK never times out and keeps retrying. Available since v2.2.6. |
 | `useStringUserId` | boolean | Optional | `true` | Whether to use `String` type for user ID:<br />- `true`: Use `String` type user ID. <br />- `false`: Use `Uint` type user ID. The SDK converts a `String`-type `userId` to `Uint`. In this case, you must pass a numeric string (e.g., `"1234567"`); otherwise, the method call fails.When using both Agora RTC and RTM, ensure `userId` is the same. |
 | `ispPolicyEnabled` | boolean | Optional | `false` | Whether to connect only to servers whose domain names or IP addresses are registered with the ISP and included in the allowlist. Use this in IoT scenarios where ISPs restrict device connections.<br />- `true`: Connect only to allowlisted servers.<br />- `false`: Connect without this restriction.<br />Available since v2.2.6. |
+| `multipath` | boolean | Optional | `false` | Whether to enable multipath transmission. Currently applies only to Stream Channels. |
 | `eventHandler` | `IRtmEventHandler` | Optional | - | RTM event notification handler. See [Event Listener](#event-listener). |
 | `logConfig` | `RtmLogConfig` | Optional | - | Configuration for local log storage such as size, location, and log level. |
 | `proxyConfig` | `RtmProxyConfig` | Optional | - | Required when using RTM Proxy functionality. |
@@ -419,6 +420,34 @@ type ErrorInfo = {
 ```
 
 You can look up the value of the errorCode field in the error code list to understand the cause and find the corresponding solution.
+
+### RTMClient.release
+
+#### Description
+
+When you no longer need the RTM client, call the `release` method to destroy the `RTMClient` instance and free its resources.
+
+:::info[Info]
+After you release an instance, do not call any methods on it, including `release`. To use RTM again, call [`createAgoraRtmClient`](#createagorartmclient) to create a new instance.
+:::
+
+#### Method
+
+You can call the `release` method as follows:
+
+```typescript
+release();
+```
+
+#### Basic usage
+
+```typescript
+rtm.release();
+```
+
+#### Return value
+
+Do not rely on the return value of this method to determine whether the call succeeded.
 
 ## User authentication
 
@@ -912,6 +941,35 @@ type ErrorInfo = {
 
 You can look up the value of the errorCode field in the error code list to understand the cause and find the corresponding solution.
 
+### RTMStreamChannel.release
+
+#### Description
+
+When you no longer need a Stream Channel, call the `release` method to destroy the `RTMStreamChannel` instance and free its resources. If you have joined the channel, call [`leave`](#leave) first.
+
+:::info[Info]
+- This method applies to Stream Channels only.
+- After you release an instance, do not call any methods on it, including `release`. To use the channel again, call [`createStreamChannel`](#createstreamchannel) to create a new instance, and then call [`join`](#join).
+:::
+
+#### Method
+
+You can call the `release` method as follows:
+
+```typescript
+release();
+```
+
+#### Basic usage
+
+```typescript
+streamChannel.release();
+```
+
+#### Return value
+
+Do not rely on the return value of this method to determine whether the call succeeded.
+
 ## Topics
 
 A Topic is a data stream management mechanism within a Stream Channel. You can use Topics to subscribe to, distribute, and receive event notifications for data streams in a Stream Channel.
@@ -1203,6 +1261,14 @@ type SubscribeTopicResponse = {
 }
 ```
 
+:::info[Info]
+The SDK returns `succeedUsers` and `failedUsers` as objects that contain the list: `{ users: string[], userCount: number }`. To read the user IDs in TypeScript, cast the value first:
+
+```typescript
+const { users } = result.succeedUsers as unknown as { users: string[]; userCount: number };
+```
+:::
+
 If the method call fails, it returns an ErrorInfo type object:
 
 ```typescript
@@ -1278,6 +1344,68 @@ type UnsubscribeTopicResponse = {
     timestamp: number // Reserved field
 }
 ```
+
+If the method call fails, it returns an ErrorInfo type object:
+
+```typescript
+type ErrorInfo = {
+    error: boolean;        // Whether the operation failed
+    reason: string;        // Name of the API that triggered the error
+    operation: string;     // Operation code
+    errorCode: number;     // Error code
+};
+```
+
+You can look up the value of the errorCode field in the error code list to understand the cause and find the corresponding solution.
+
+### getSubscribedUserList
+
+#### Description
+
+Call the `getSubscribedUserList` method to get the list of publishers that you subscribe to in a Topic. This method is asynchronous and returns the list through a `Promise`.
+
+#### Method
+
+You can call the `getSubscribedUserList` method as follows:
+
+```typescript
+getSubscribedUserList(topicName: string): Promise<GetSubscribedUserListResponse>;
+```
+
+| Parameter | Type | Required | Default | Description |
+|---------------|--------|----------|---------|-------------|
+| `topicName` | string | Yes | - | Name of the Topic. |
+
+#### Basic usage
+
+```typescript
+try {
+    const result = await stChannel.getSubscribedUserList("Gesture");
+    console.log("get subscribed user list success: ", result);
+} catch (status) {
+    console.log("get subscribed user list failed: ", status);
+}
+```
+
+#### Return value
+
+If the method call succeeds, it returns a `GetSubscribedUserListResponse` type:
+
+```typescript
+type GetSubscribedUserListResponse = {
+    subscribed: string[], // List of user IDs of the publishers you subscribe to
+    timestamp: number, // Reserved field
+    topicName: string // Name of the Topic
+}
+```
+
+:::info[Info]
+The SDK returns an object that contains the list: `{ users: string[], userCount: number }`. To read the user IDs in TypeScript, cast the value first:
+
+```typescript
+const { users } = result.subscribed as unknown as { users: string[]; userCount: number };
+```
+:::
 
 If the method call fails, it returns an ErrorInfo type object:
 
@@ -3522,17 +3650,20 @@ Refer to the table below for possible causes and solutions:
 | Code | Name | Description |
 |------|------|-------------|
 | `0` | `ok` | Call succeeded. |
+| `-10001` | `notInitialized` | The SDK is not initialized. Call the `createAgoraRtmClient` method to create an `RTMClient` instance before performing other operations. |
 | `-10002` | `notLogin` | The user is not logged in to the RTM system, timed out, or logged out before calling the API. Please log in to the RTM system first. |
 | `-10003` | `invalidAppId` | Invalid App ID:<br />- Check whether the App ID is correct. <br />- Check whether the App ID has RTM service enabled. |
 | `-10004` | `invalidEventHandler` | Invalid event handler. |
 | `-10005` | `invalidToken` | Invalid Token. Check whether the Token Provider generates an RTM Token. |
 | `-10006` | `invalidUserId` | Invalid user ID:<br />- Check if the username is empty. <br />- Check if the username contains illegal characters. |
+| `-10007` | `initServiceFailed` | SDK initialization failed. Call the `createAgoraRtmClient` method to initialize the SDK again. |
 | `-10008` | `invalidChannelName` | Invalid channel name:<br />- Check if the channel name is empty. <br />- Check if the channel name contains illegal characters. |
 | `-10009` | `tokenExpired` | The Token has expired. You need to call the `logout` method to log out of RTM, create an RTM instance with a new Token, and call `login` to log in again. |
 | `-10010` | `loginNoServerResources` | Server resource limit reached. Try logging in again. |
 | `-10011` | `loginTimeout` | Login timed out. Check if the network is stable and switch to a stable network environment. If you're on an internal network, verify that your firewall allows the correct domain names and ports. |
 | `-10012` | `loginRejected` | SDK login rejected by the server:<br />- Check if the App ID has RTM service enabled. <br />- Check if the Token or `userId` is banned. |
 | `-10013` | `loginAborted` | SDK login interrupted due to unknown issues:<br />- Check if the network is stable and switch to a stable environment. <br />- The same `userId` may have logged in from another device. |
+| `-10014` | `invalidParameter` | Invalid parameter. Check whether the parameters you provided are correct. |
 | `-10015` | `loginNotAuthorized` | No RTM service permission. Possible reasons:<br />- RTM service not enabled in the console. <br />- Service is overdue. <br />- Account is banned. |
 | `-10016` | `inconsistentAppid` | App ID used for login or channel join is inconsistent. |
 | `-10017` | `duplicateOperation` | Duplicate operation. |
@@ -3542,18 +3673,21 @@ Refer to the table below for possible causes and solutions:
 | `-10021` | `operationRateExceedLimitation` | API call rate for Channel Metadata or User Metadata exceeded. Keep it under 10 calls per second. |
 | `-10022` | `serviceNotSupported` | Unsupported service type. Check if the service type set in `RtmServiceType` is correct. This error is only for private deployment features. |
 | `-10023` | `loginCanceled` | Login operation canceled. Possible reasons:<br />- You called `login` again before the previous call completed. <br />- You called `logout` before login completed. |
+| `-10024` | `invalidPrivateConfig` | Invalid private deployment configuration. Check whether you set both `serviceType` and `accessPointHosts` in `RtmPrivateConfig`, and whether their values are valid. |
 | `-10025` | `notConnected` | RTM server not connected. This error occurs when calling message subscription, Metadata, or Lock APIs without a connection. |
 | `-10026` | `renewTokenTimeout` | Token renewal timed out. |
 | `-10027` | `duplicateUserId` | An active RTM instance already uses the same App ID and user ID. Reuse the existing instance, or release it before you create a new one. |
 | `-11001` | `channelNotJoined` | User has not joined the channel:<br />- The user is offline, has disconnected, or has not joined the channel. <br />- Verify that the `userId` is spelled correctly. |
 | `-11002` | `channelNotSubscribed` | User has not subscribed to the channel:<br />- The user is offline, has disconnected, or has not joined the channel. <br />- Verify that the `userId` is spelled correctly. |
 | `-11003` | `channelExceedTopicUserLimitation` | The number of users subscribed to the Topic exceeds the limit. |
+| `-11004` | `channelInReuse` | The channel is reused in RTC. |
 | `-11005` | `channelInstanceExceedLimitation` | The number of created or subscribed channels exceeds the limit. |
 | `-11006` | `channelInErrorState` | The channel is unavailable. Please recreate the Stream Channel or resubscribe to the Message Channel. |
 | `-11007` | `channelJoinFailed` | Failed to join the channel:<br />- Check if the number of joined channels exceeds the limit. <br />- Check if the channel name is invalid. <br />- Check if the network is disconnected. |
 | `-11008` | `channelInvalidTopicName` | Invalid Topic name:<br />- Check whether the Topic name contains illegal characters. <br />- Check whether the Topic name is empty. |
 | `-11009` | `channelInvalidMessage` | Invalid message. Check whether the message type is valid. RTM only supports string and binary message types. |
 | `-11010` | `channelMessageLengthExceedLimitation` | Message length exceeds the limit. Check whether the message payload size exceeds the threshold:<br />- Message Channel: each message must be less than 32 KB. <br />- Stream Channel: each message must be less than 1 KB. |
+| `-11011` | `channelInvalidUserList` | Invalid user list:<br />- Check whether the user list is empty. <br />- Check whether the user list contains invalid entries. |
 | `-11012` | `channelNotAvailable` | The Stream Channel feature is not enabled and is currently unavailable. Check whether the Stream Channel feature is enabled in the Console. |
 | `-11013` | `channelTopicNotSubscribed` | The Topic is not subscribed. |
 | `-11014` | `channelExceedTopicLimitation` | The number of Topics exceeds the limit. |
@@ -3564,13 +3698,24 @@ Refer to the table below for possible causes and solutions:
 | `-11019` | `channelSubscribeTimeout` | Channel subscription timed out. Check if the connection is lost. |
 | `-11020` | `channelSubscribeTooFrequent` | Channel subscription operations are too frequent. Make sure you do not subscribe to the same channel more than twice within 5 seconds. |
 | `-11021` | `channelSubscribeFailed` | Channel subscription failed. Check whether the number of subscribed channels exceeds the limit. |
+| `-11022` | `channelUnsubscribeFailed` | Failed to unsubscribe from the channel. Check if the connection is lost. |
 | `-11023` | `channelEncryptMessageFailed` | Message encryption failed:<br />- Check whether the encryption key is valid. <br />- Check whether the encryption salt is valid. <br />- Check whether the encryption mode matches the key and salt. |
 | `-11024` | `channelPublishMessageFailed` | Message publishing failed. Check if the connection is lost. |
+| `-11025` | `channelPublishMessageTooFrequent` | Messages are published too frequently. Reduce the publishing rate. |
 | `-11026` | `channelPublishMessageTimeout` | Message publishing timed out. Check if the connection is lost. |
+| `-11027` | `channelNotConnected` | The SDK is disconnected from the RTM server. Log in again. |
 | `-11028` | `channelLeaveFailed` | Failed to leave the channel. Check if the connection is lost. |
 | `-11029` | `channelCustomTypeLengthOverflow` | The `customType` field exceeds the maximum length. The length of `customType` must be within 32 characters. |
 | `-11030` | `channelInvalidCustomType` | The `customType` field is invalid. Check whether it contains illegal characters. |
+| `-11031` | `channelUnsupportedMessageType` | Unsupported message type. RTM only supports string and binary message types. |
+| `-11032` | `channelPresenceNotReady` | The Presence service is not ready. Rejoin the Stream Channel or resubscribe to the Message Channel. |
 | `-11033` | `channelReceiverOffline` | The remote user is offline when sending a user message:<br />- Verify that the user ID set in the method is correct. <br />- Check whether the remote user is logged in and online. |
+| `-11034` | `channelJoinCanceled` | The channel join operation is canceled. |
+| `-11035` | `channelReceiverOfflineButStoreSucceeded` | The remote user is offline, but the message is stored in the message history. |
+| `-11036` | `channelReceiverOfflineAndStoreFailed` | The remote user is offline, and the message could not be stored in the message history. |
+| `-11037` | `channelMessageDeliveredButStoreFailed` | The message is delivered, but it could not be stored in the message history. |
+| `-11038` | `channelSubscribePermissionDenied` | You do not have permission to subscribe to the channel. |
+| `-11039` | `channelPublishPermissionDenied` | You do not have permission to publish messages to the channel. |
 | `-11040` | `channelSubscribeCanceled` | The channel subscription is canceled before it completes. |
 | `-12001` | `storageOperationFailed` | Storage operation failed. |
 | `-12002` | `storageMetadataItemExceedLimitation` | The number of Storage Metadata Items exceeds the limit. |
@@ -3584,19 +3729,24 @@ Refer to the table below for possible causes and solutions:
 | `-12010` | `storageInvalidValue` | Invalid Metadata value. |
 | `-12011` | `storageKeyLengthOverflow` | Metadata key length exceeds the limit. |
 | `-12012` | `storageValueLengthOverflow` | Metadata value length exceeds the limit. |
+| `-12013` | `storageDuplicateKey` | The Metadata key already exists. |
 | `-12014` | `storageOutdatedRevision` | Outdated Revision parameter. |
 | `-12015` | `storageNotSubscribe` | The channel is not subscribed. |
+| `-12016` | `storageInvalidMetadataInstance` | Invalid Metadata instance. |
 | `-12017` | `storageSubscribeUserExceedLimitation` | The number of subscribed user Metadata exceeds the limit. |
 | `-12018` | `storageOperationTimeout` | Storage operation timed out. |
 | `-12019` | `storageNotAvailable` | Storage service is not available. |
+| `-12020` | `storagePermissionDenied` | You do not have permission to perform the Storage operation. |
 | `-13001` | `presenceNotConnected` | User is not connected to the system. |
+| `-13002` | `presenceNotWritable` | The Presence service is not writable. |
 | `-13003` | `presenceInvalidArgument` | Invalid argument. |
 | `-13004` | `presenceCachedTooManyStates` | The number of cached temporary user states before joining the channel exceeds the limit. |
 | `-13005` | `presenceStateCountOverflow` | The number of temporary state key-value pairs exceeds the limit. |
 | `-13006` | `presenceInvalidStateKey` | Invalid state key. |
+| `-13007` | `presenceInvalidStateValue` | Invalid state value. |
 | `-13008` | `presenceStateKeySizeOverflow` | State key length exceeds the limit. |
-| `-13010` | `presenceStateDuplicateKey` | Duplicate state key. |
 | `-13009` | `presenceStateValueSizeOverflow` | State value length exceeds the limit. |
+| `-13010` | `presenceStateDuplicateKey` | Duplicate state key. |
 | `-13011` | `presenceUserNotExist` | The user does not exist. |
 | `-13012` | `presenceOperationTimeout` | Presence operation timed out. |
 | `-13013` | `presenceOperationFailed` | Presence operation failed. |
@@ -3612,8 +3762,12 @@ Refer to the table below for possible causes and solutions:
 | `-14007` | `lockAcquireFailed` | Failed to acquire the Lock. |
 | `-14008` | `lockNotExist` | The Lock does not exist. |
 | `-14009` | `lockNotAvailable` | Lock service is not available. |
+| `-14010` | `lockPermissionDenied` | You do not have permission to perform the Lock operation. |
 | `-15001` | `historyOperationFailed` | History message operation failed. |
+| `-15002` | `historyInvalidTimestamp` | Invalid timestamp. |
 | `-15003` | `historyOperationTimeout` | History message operation timed out. |
+| `-15004` | `historyOperationNotPermitted` | The history message operation is not permitted. |
 | `-15005` | `historyNotAvailable` | History message service is not available. |
+| `-15006` | `historyPermissionDenied` | You do not have permission to access history messages. |
 
 If the above measures do not resolve your issue, or if you need assistance with a solution, please compile your request and send it via email to: rtm-support@agora.io. We will contact you as soon as we receive your message.
