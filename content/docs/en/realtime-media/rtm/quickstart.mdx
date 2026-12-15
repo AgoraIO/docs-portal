@@ -1839,19 +1839,14 @@ struct ContentView_Previews: PreviewProvider {
 
 - (void)rtmKit:(AgoraRtmClientKit *)rtmKit didReceiveMessageEvent:(AgoraRtmMessageEvent *)event {
     NSLog(@"%@", self.text);
-    self.text = [NSString stringWithFormat:@"receive message
-From channel: %@
-publisher:%@
-message:%@
-", event.channelName, event.publisher, event.message.stringData];
+    self.text = [NSString stringWithFormat:@"receive message\nFrom channel: %@\npublisher: %@\nmessage: %@\n", event.channelName, event.publisher, event.message.stringData];
     [self AddMsgToRecord:(self.text)];
 }
 
 // Add message to the UI TextView
 - (void)AddMsgToRecord:(NSString*)text {
     [self.textArray addObject:(self.text)];
-    self.MsgTextView.text = [self.textArray componentsJoinedByString:(@"
-")];
+    self.MsgTextView.text = [self.textArray componentsJoinedByString:@"\n"];
 }
 
 - (IBAction)Login:(id)sender {
@@ -2072,8 +2067,7 @@ func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveLinkStateEvent event: AgoraRt
 }
 
 func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmMessageEvent) {
-    addToMessageList(str: "Message received.
- channel: \(event.channelName), publisher: \(event.publisher),  message content: \(event.message.stringData!)")
+    addToMessageList(str: "Message received.\nChannel: \(event.channelName), publisher: \(event.publisher), message content: \(event.message.stringData!)")
 }
 ```
 </CodeBlockTab>
@@ -2084,11 +2078,7 @@ func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmM
 // Add the event listener
 - (void)rtmKit:(AgoraRtmClientKit *)rtmKit didReceiveMessageEvent:(AgoraRtmMessageEvent *)event {
     NSLog(@"%@", self.text);
-    self.text = [NSString stringWithFormat:@"receive message
-From channel: %@
-publisher:%@
-message:%@
-",event.channelName,event.publisher, event.message.stringData];
+    self.text = [NSString stringWithFormat:@"receive message\nFrom channel: %@\npublisher: %@\nmessage: %@\n", event.channelName, event.publisher, event.message.stringData];
     [self AddMsgToRecord:(self.text)];
 }
 ```
