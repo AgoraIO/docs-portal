@@ -145,6 +145,8 @@ Although the extension limits the number of `processors` that can be created, yo
 
 To switch video tracks, call `IRemoteVideoTrack.unpipe` to disconnect the `processor` from the current video track, and then call `IRemoteVideoTrack.pipe` to connect the new video track.
 
+The following snippet shows manual reuse of one processor. The complete sample uses a different approach: it releases the old processor and creates a new one when automatically switching publishers. If you use manual reuse in that sample, run it through the same event queue and update the tracked video and UID together.
+
 ```typescript
 // Disconnect the processor from the current video track
 await processor.disable();
@@ -164,7 +166,8 @@ To stop using the Super Clarity extension, follow these steps to ensure proper c
 
 1. Call the SDK's `IRemoteVideoTrack.unpipe` method to disconnect the pipeline between the `processor` and the current video track.
 1. Call the extension's `release` method to destroy the `processor`.
-1. Call the SDK's `stop` method to stop playback, unsubscribe from the video, and clear the track, processor, and UID references even if resource release fails.
+1. Call the track's `stop` method to stop playback, then call `client.unsubscribe(uid, "video")` to cancel the video subscription.
+1. Clear the track, processor, and UID references in `finally`, so later publication events can be processed even if resource release fails.
 
    ```typescript
    function onUserUnpublished(user, mediaType) {
