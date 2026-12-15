@@ -2932,17 +2932,17 @@ void CAgoraQuickStartDlg::OnBnClickedBtnJoin() {
     }
     ChannelMediaOptions option;
     // 设置频道场景为直播
-    options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
+    option.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
     // 设置用户角色为主播
-    options.clientRoleType = CLIENT_ROLE_BROADCASTER;
+    option.clientRoleType = CLIENT_ROLE_BROADCASTER;
     // 发布麦克风采集的音频流
-    options.publishMicrophoneTrack = true;
+    option.publishMicrophoneTrack = true;
     // 发布摄像头采集的视频流
-    options.publishCameraTrack = true;
+    option.publishCameraTrack = true;
     // 自动订阅频道内的音频流
-    options.autoSubscribeAudio = true;
+    option.autoSubscribeAudio = true;
     // 自动订阅频道内的视频流
-    options.autoSubscribeVideo = true;
+    option.autoSubscribeVideo = true;
     // 填入你在控制台获取的临时 Token 加入频道
     int ret = m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0,option);
     // 渲染本地视图
@@ -3075,17 +3075,17 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
         ChannelMediaOptions option;
         // 设置频道场景为直播场景
-        options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
+        option.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
         // 设置用户角色为主播；如果要将用户角色设置为观众，保持默认值即可
-        options.clientRoleType = CLIENT_ROLE_BROADCASTER;
+        option.clientRoleType = CLIENT_ROLE_BROADCASTER;
         // 发布麦克风采集的音频流
-        options.publishMicrophoneTrack = true;
+        option.publishMicrophoneTrack = true;
         // 发布摄像头采集的视频流
-        options.publishCameraTrack = true;
+        option.publishCameraTrack = true;
         // 自动订阅所有音频流
-        options.autoSubscribeAudio = true;
+        option.autoSubscribeAudio = true;
         // 自动订阅所有视频流
-        options.autoSubscribeVideo = true;
+        option.autoSubscribeVideo = true;
         // 填入你在控制台获取的临时 Token 加入频道
         m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, option);
     }
