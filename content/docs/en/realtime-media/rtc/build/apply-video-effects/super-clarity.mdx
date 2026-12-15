@@ -94,6 +94,8 @@ Before joining a channel, create a `SuperClarityExtension` object and call the S
 
 Publication and unpublication events share a queue so that cleanup finishes before the next subscription starts. Failed operations release resources and reset the UID before the queue continues. The following steps use the same queue and cleanup function as the complete sample.
 
+This example plays one remote video at a time and keeps the current publisher while other users publish. When the current publisher stops, it selects the first other user in `client.remoteUsers` whose `hasVideo` is true. If that subscription or initialization fails, it tries the remaining publishers. If none are available, it waits for a new publication event.
+
 When subscribing to a remote video track, follow these steps to enable the Super Clarity extension:
 
 1. Call the extension's `createProcessor` method to create the extension's processor and listen to related events.
@@ -109,27 +111,31 @@ function onUserPublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== undefined) {
       return;
     }
-    context.uid = user.uid;
-    try {
-      context.track = await context.client.subscribe(user, mediaType);
-      context.processor = extension.createProcessor();
-      context.processor.on("first-video-frame", stats => {
-        console.log("Plugin received the first video frame:", stats);
-      });
-      context.processor.on("error", error => {
-        console.error("Plugin error:", error);
-      });
-      context.processor.on("stats", stats => {
-        console.log("Plugin stats:", Date.now(), stats);
-      });
-      context.track.pipe(context.processor).pipe(context.track.processorDestination);
-      await context.processor.enable();
-      context.track.play("remote-player");
-    } catch (error) {
-      await cleanupSubscription();
-      throw error;
-    }
+    await subscribeToUser(user);
   });
+}
+
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 ```
 
@@ -166,8 +172,26 @@ To stop using the Super Clarity extension, follow these steps to ensure proper c
        if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
          return;
        }
-       await cleanupSubscription();
+       try {
+         await cleanupSubscription();
+       } finally {
+         await subscribeNextAvailable(user.uid);
+       }
      });
+   }
+
+   async function subscribeNextAvailable(excludedUid) {
+     for (const user of context.client.remoteUsers) {
+       if (!user.hasVideo || user.uid === excludedUid) {
+         continue;
+       }
+       try {
+         await subscribeToUser(user);
+         return;
+       } catch (error) {
+         console.error("Failed to subscribe to the next publisher:", error);
+       }
+     }
    }
 
    async function cleanupSubscription() {
@@ -233,27 +257,31 @@ function onUserPublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== undefined) {
       return;
     }
-    context.uid = user.uid;
-    try {
-      context.track = await context.client.subscribe(user, mediaType);
-      context.processor = extension.createProcessor();
-      context.processor.on("first-video-frame", stats => {
-        console.log("Plugin received the first video frame:", stats);
-      });
-      context.processor.on("error", error => {
-        console.error("Plugin error:", error);
-      });
-      context.processor.on("stats", stats => {
-        console.log("Plugin stats:", Date.now(), stats);
-      });
-      context.track.pipe(context.processor).pipe(context.track.processorDestination);
-      await context.processor.enable();
-      context.track.play("remote-player");
-    } catch (error) {
-      await cleanupSubscription();
-      throw error;
-    }
+    await subscribeToUser(user);
   });
+}
+
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 
 function onUserUnpublished(user, mediaType) {
@@ -261,8 +289,26 @@ function onUserUnpublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
       return;
     }
-    await cleanupSubscription();
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
   });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of context.client.remoteUsers) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
+  }
 }
 
 async function cleanupSubscription() {

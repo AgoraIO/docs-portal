@@ -67,27 +67,31 @@ function onUserPublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== undefined) {
       return;
     }
-    context.uid = user.uid;
-    try {
-      context.track = await context.client.subscribe(user, mediaType);
-      context.processor = extension.createProcessor();
-      context.processor.on("first-video-frame", stats => {
-        console.log("Plugin received the first video frame:", stats);
-      });
-      context.processor.on("error", error => {
-        console.error("Plugin error:", error);
-      });
-      context.processor.on("stats", stats => {
-        console.log("Plugin stats:", Date.now(), stats);
-      });
-      context.track.pipe(context.processor).pipe(context.track.processorDestination);
-      await context.processor.enable();
-      context.track.play("remote-player");
-    } catch (error) {
-      await cleanupSubscription();
-      throw error;
-    }
+    await subscribeToUser(user);
   });
+}
+
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 
 function onUserUnpublished(user, mediaType) {
@@ -95,8 +99,26 @@ function onUserUnpublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
       return;
     }
-    await cleanupSubscription();
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
   });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of context.client.remoteUsers) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
+  }
 }
 
 async function cleanupSubscription() {
@@ -201,6 +223,8 @@ join('your-appid', 'your-channel');
 
 发布和取消发布事件共用一个队列，清理完成后才开始下一次订阅。操作失败时先释放资源并清空 UID，再继续处理后续事件。以下步骤与完整示例共用同一个队列和清理函数。
 
+示例每次只播放一路远端视频；其他用户开始发布时，继续播放当前用户。当前用户停止发布后，从 `client.remoteUsers` 中按顺序选择其他 `hasVideo` 为 `true` 的用户。若订阅或初始化失败，则继续尝试剩余发布者；没有可用视频时，等待新的发布事件。
+
 订阅远端视频轨道时，按照以下步骤开启 AI 画质插件：
 
 1. 调用插件的 `createProcessor` 方法创建插件的 `processor`，并监听相关事件。
@@ -217,27 +241,31 @@ function onUserPublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== undefined) {
       return;
     }
-    context.uid = user.uid;
-    try {
-      context.track = await context.client.subscribe(user, mediaType);
-      context.processor = extension.createProcessor();
-      context.processor.on("first-video-frame", stats => {
-        console.log("Plugin received the first video frame:", stats);
-      });
-      context.processor.on("error", error => {
-        console.error("Plugin error:", error);
-      });
-      context.processor.on("stats", stats => {
-        console.log("Plugin stats:", Date.now(), stats);
-      });
-      context.track.pipe(context.processor).pipe(context.track.processorDestination);
-      await context.processor.enable();
-      context.track.play("remote-player");
-    } catch (error) {
-      await cleanupSubscription();
-      throw error;
-    }
+    await subscribeToUser(user);
   });
+}
+
+async function subscribeToUser(user) {
+  context.uid = user.uid;
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 ```
 
@@ -275,8 +303,26 @@ function onUserUnpublished(user, mediaType) {
     if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
       return;
     }
-    await cleanupSubscription();
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
   });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of context.client.remoteUsers) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
+  }
 }
 
 async function cleanupSubscription() {
