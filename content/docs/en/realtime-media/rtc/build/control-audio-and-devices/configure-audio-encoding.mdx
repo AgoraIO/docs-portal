@@ -301,12 +301,12 @@ This use-case requires ensuring call quality and smooth transmission. Add the fo
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .default
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .default
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Gaming voice chat
@@ -315,12 +315,12 @@ This use-case requires the transmission of clear human voice with minimal backgr
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .chatRoom
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .speechStandard
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Scripted role play
@@ -329,12 +329,12 @@ This use-case requires good sound expression, and no volume or sound quality cha
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .chatRoom
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandard
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### KTV
@@ -343,12 +343,12 @@ KTV generally requires high sound quality and good expressiveness for music and 
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicHighQuality
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Voice radio
@@ -357,12 +357,12 @@ Voice radio generally uses professional audio equipment. It requires high sound 
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Set the required audio encoding properties
 var profile:AgoraAudioProfile = .musicHighQualityStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 ### Music teaching
 This use-case requires high sound quality, and support for the transmission of speaker-played sound effects. Agora recommends the following settings:
@@ -370,12 +370,12 @@ This use-case requires high sound quality, and support for the transmission of s
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandardStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 ### Dual-teacher classroom
 This use-case requires high sound quality with rich sound effects, and no volume or sound quality change when switching microphones. Agora recommends the following settings:
@@ -388,7 +388,7 @@ agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandardStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 :::note
 Due to iOS system limitations, some audio routes cannot be recognized in call volume mode. Therefore, if you need to use an external sound card, it is recommended to set the audio application scene to the high-quality scenario `AudioScenarioGameStreaming(3)`. In this scenario, the SDK switches to media volume to address the issue.
@@ -444,12 +444,12 @@ This use-case requires ensuring call quality and smooth transmission. Add the fo
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .default
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .default
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Gaming voice chat
@@ -458,12 +458,12 @@ This use-case requires the transmission of clear human voice with minimal backgr
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .chatRoom
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .speechStandard
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Scripted role play
@@ -472,12 +472,12 @@ This use-case requires good sound expression, and no volume or sound quality cha
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .chatRoom
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandard
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### KTV
@@ -486,12 +486,12 @@ KTV generally requires high sound quality and good expressiveness for music and 
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicHighQuality
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ### Voice radio
@@ -500,12 +500,12 @@ Voice radio generally uses professional audio equipment. It requires high sound 
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Set the required audio encoding properties
 var profile:AgoraAudioProfile = .musicHighQualityStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 ### Music teaching
 This use-case requires high sound quality, and support for the transmission of speaker-played sound effects. Agora recommends the following settings:
@@ -513,12 +513,12 @@ This use-case requires high sound quality, and support for the transmission of s
 ```swift
 // Create the AgoraRtcEngineKit instance with a specific audio application scenario
 var scenario:AgoraAudioScenario = .gameStreaming
-config.audioScenario = audioScenario
+config.audioScenario = scenario
 agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandardStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 ### Dual-teacher classroom
 This use-case requires high sound quality with rich sound effects, and no volume or sound quality change when switching microphones. Agora recommends the following settings:
@@ -531,7 +531,7 @@ agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
 // Define the audio encoding settings
 var profile:AgoraAudioProfile = .musicStandardStereo
-agoraKit.setAudioProfile(audioProfile)
+agoraKit.setAudioProfile(profile)
 ```
 
 ## Reference
@@ -847,8 +847,10 @@ This use-case requires ensuring call quality and smooth transmission. Add the fo
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
-RtcEngineContext context;
-context.audioScenario = AudioScenarioType.audioScenarioDefault;
+final context = RtcEngineContext(
+  appId: appId,
+  audioScenario: AudioScenarioType.audioScenarioDefault,
+);
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
@@ -859,8 +861,10 @@ KTV generally requires high sound quality and good expressiveness for music and 
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
-RtcEngineContext context;
-context.audioScenario = AudioScenarioType.audioScenarioGameStreaming;
+final context = RtcEngineContext(
+  appId: appId,
+  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+);
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
@@ -872,8 +876,10 @@ Voice radio generally uses professional audio equipment. It requires high sound 
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
-RtcEngineContext context;
-context.audioScenario = AudioProfileType.audioScenarioChorus;
+final context = RtcEngineContext(
+  appId: appId,
+  audioScenario: AudioProfileType.audioScenarioChorus,
+);
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
@@ -885,8 +891,10 @@ This use-case requires high sound quality, and support for the transmission of s
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
-RtcEngineContext context;
-context.audioScenario = AudioProfileType.audioScenarioMeeting;
+final context = RtcEngineContext(
+  appId: appId,
+  audioScenario: AudioProfileType.audioScenarioMeeting,
+);
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
