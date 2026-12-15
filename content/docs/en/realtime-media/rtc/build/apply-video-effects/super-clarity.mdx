@@ -181,7 +181,7 @@ To stop using the Super Clarity extension, follow these steps to ensure proper c
    }
 
    async function subscribeNextAvailable(excludedUid) {
-     for (const user of context.client.remoteUsers) {
+     for (const user of [...context.client.remoteUsers]) {
        if (!user.hasVideo || user.uid === excludedUid) {
          continue;
        }
@@ -298,7 +298,7 @@ function onUserUnpublished(user, mediaType) {
 }
 
 async function subscribeNextAvailable(excludedUid) {
-  for (const user of context.client.remoteUsers) {
+  for (const user of [...context.client.remoteUsers]) {
     if (!user.hasVideo || user.uid === excludedUid) {
       continue;
     }

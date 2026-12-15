@@ -108,7 +108,7 @@ function onUserUnpublished(user, mediaType) {
 }
 
 async function subscribeNextAvailable(excludedUid) {
-  for (const user of context.client.remoteUsers) {
+  for (const user of [...context.client.remoteUsers]) {
     if (!user.hasVideo || user.uid === excludedUid) {
       continue;
     }
@@ -312,7 +312,7 @@ function onUserUnpublished(user, mediaType) {
 }
 
 async function subscribeNextAvailable(excludedUid) {
-  for (const user of context.client.remoteUsers) {
+  for (const user of [...context.client.remoteUsers]) {
     if (!user.hasVideo || user.uid === excludedUid) {
       continue;
     }
