@@ -163,10 +163,20 @@ Follow these steps to inject images into the local video stream:
    });
    // Set the virtual background of the source video track 1
    if (!vbProcessor) {
-    vbProcessor = vbExtension.createProcessor();
-    await vbProcessor.init("./assets/wasms");
-    vbProcessor.enable();
-    vbProcessor.setOptions({ type: "none" });
+     const processor = vbExtension.createProcessor();
+     try {
+       await processor.init("./assets/wasms");
+       await processor.enable();
+       processor.setOptions({ type: "none" });
+       vbProcessor = processor;
+     } catch (error) {
+       try {
+         await processor.release();
+       } catch (releaseError) {
+         console.error("Failed to release virtual background processor:", releaseError);
+       }
+       throw error;
+     }
    }
    // Connect the pipeline between the video input layer and the video track
    screenShareTrack
@@ -215,29 +225,33 @@ Follow these steps to inject images into the local video stream:
 
 ### Stop injecting images
 
-When you need to leave the channel, call `unpipe` to disconnect the pipelines of the compositor and all video tracks, and stop all audio and video tracks. Otherwise, an error may occur when you join the channel again:
+When you need to leave the channel, await the compositor's `stop()` method to stop its rendering timer, then call `unpipe` to disconnect the pipelines and close all audio and video tracks. Otherwise, an error may occur when you join the channel again:
 
 ```typescript
 async function leave() {
   try {
     await client.leave();
   } finally {
-    localTracks.audioTrack?.close();
-    localTracks.videoTrack?.unpipe();
-    localTracks.videoTrack?.close();
-    compositor?.unpipe();
-    vbProcessor?.unpipe();
-    sourceVideoTrack1?.unpipe();
-    sourceVideoTrack1?.close();
-    sourceVideoTrack2?.unpipe();
-    sourceVideoTrack2?.close();
-    screenShareTrack?.unpipe();
-    screenShareTrack?.close();
-    localTracks.audioTrack = null;
-    localTracks.videoTrack = null;
-    sourceVideoTrack1 = null;
-    sourceVideoTrack2 = null;
-    screenShareTrack = null;
+    try {
+      await compositor?.stop();
+    } finally {
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
   }
 }
 ```
@@ -248,7 +262,7 @@ This section presents the minimum code to integrate the Video Compositor extensi
 
 **Complete sample code to integrate the Video Compositor extension**
 
-Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel and close any tracks already created. `leave()` also works before tracks exist and clears their references after closing them.
+Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel, stop the compositor, and close any tracks already created. The virtual background processor is saved only after initialization and enabling succeed; a failed instance is released so a retry initializes a new processor. `leave()` also works before tracks exist and clears their references after closing them.
 
 ```js
 // Create Client object
@@ -335,10 +349,20 @@ async function join(appId, channel, token, uid) {
 
     // Remove background from source video track 1
     if (!vbProcessor) {
-      vbProcessor = vbExtension.createProcessor();
-      await vbProcessor.init("./assets/wasms");
-      vbProcessor.enable();
-      vbProcessor.setOptions({ type: "none" });
+      const processor = vbExtension.createProcessor();
+      try {
+        await processor.init("./assets/wasms");
+        await processor.enable();
+        processor.setOptions({ type: "none" });
+        vbProcessor = processor;
+      } catch (error) {
+        try {
+          await processor.release();
+        } catch (releaseError) {
+          console.error("Failed to release virtual background processor:", releaseError);
+        }
+        throw error;
+      }
     }
     // Connect video input pipelines
     screenShareTrack
@@ -385,22 +409,26 @@ async function leave() {
   try {
     await client.leave();
   } finally {
-    localTracks.audioTrack?.close();
-    localTracks.videoTrack?.unpipe();
-    localTracks.videoTrack?.close();
-    compositor?.unpipe();
-    vbProcessor?.unpipe();
-    sourceVideoTrack1?.unpipe();
-    sourceVideoTrack1?.close();
-    sourceVideoTrack2?.unpipe();
-    sourceVideoTrack2?.close();
-    screenShareTrack?.unpipe();
-    screenShareTrack?.close();
-    localTracks.audioTrack = null;
-    localTracks.videoTrack = null;
-    sourceVideoTrack1 = null;
-    sourceVideoTrack2 = null;
-    screenShareTrack = null;
+    try {
+      await compositor?.stop();
+    } finally {
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
   }
 }
 ```

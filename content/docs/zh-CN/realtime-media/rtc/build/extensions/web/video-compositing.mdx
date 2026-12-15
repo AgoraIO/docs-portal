@@ -35,7 +35,7 @@ titlePlatforms:
 <Accordions>
 <Accordion title="点击查看完整的示例代码">
 
-调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会并关闭已创建的轨道。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
+调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。从共享按钮的点击事件调用此函数：先请求屏幕共享，选择成功后再入会，入会成功后才发布。取消选择时 Client 尚未入会，可以直接重试。其他初始化失败会退会、停止合图并关闭已创建的轨道。虚拟背景处理器仅在初始化和启用成功后保存；失败实例会被释放，重试时重新创建并初始化。尚未创建轨道时也可调用 `leave()`；关闭轨道后会清空对应引用。
 
 ```typescript
 // 创建 Client 对象
@@ -122,10 +122,20 @@ async function join(appId, channel, token, uid) {
 
     // 移除源视频轨道 1 的背景
     if (!vbProcessor) {
-      vbProcessor = vbExtension.createProcessor();
-      await vbProcessor.init("./assets/wasms");
-      vbProcessor.enable();
-      vbProcessor.setOptions({ type: "none" });
+      const processor = vbExtension.createProcessor();
+      try {
+        await processor.init("./assets/wasms");
+        await processor.enable();
+        processor.setOptions({ type: "none" });
+        vbProcessor = processor;
+      } catch (error) {
+        try {
+          await processor.release();
+        } catch (releaseError) {
+          console.error("Failed to release virtual background processor:", releaseError);
+        }
+        throw error;
+      }
     }
     // 连接视频输入管线
     screenShareTrack
@@ -172,22 +182,26 @@ async function leave() {
   try {
     await client.leave();
   } finally {
-    localTracks.audioTrack?.close();
-    localTracks.videoTrack?.unpipe();
-    localTracks.videoTrack?.close();
-    compositor?.unpipe();
-    vbProcessor?.unpipe();
-    sourceVideoTrack1?.unpipe();
-    sourceVideoTrack1?.close();
-    sourceVideoTrack2?.unpipe();
-    sourceVideoTrack2?.close();
-    screenShareTrack?.unpipe();
-    screenShareTrack?.close();
-    localTracks.audioTrack = null;
-    localTracks.videoTrack = null;
-    sourceVideoTrack1 = null;
-    sourceVideoTrack2 = null;
-    screenShareTrack = null;
+    try {
+      await compositor?.stop();
+    } finally {
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
   }
 }
 ```
@@ -328,10 +342,20 @@ let vbProcessor = null;
    });
    // 设置源视频轨道 1 的虚拟背景
    if (!vbProcessor) {
-     vbProcessor = vbExtension.createProcessor();
-     await vbProcessor.init("./assets/wasms");
-     vbProcessor.enable();
-     vbProcessor.setOptions({ type: "none" });
+     const processor = vbExtension.createProcessor();
+     try {
+       await processor.init("./assets/wasms");
+       await processor.enable();
+       processor.setOptions({ type: "none" });
+       vbProcessor = processor;
+     } catch (error) {
+       try {
+         await processor.release();
+       } catch (releaseError) {
+         console.error("Failed to release virtual background processor:", releaseError);
+       }
+       throw error;
+     }
    }
    // 连接视频输入图层与视频轨道之间的管线
    screenShareTrack
@@ -380,29 +404,33 @@ let vbProcessor = null;
 
 ### 4. 停止合图
 
-需要离开频道时， 调用 `unpipe` 断开合成器以及所有视频轨道的管线，并且停止所有音视频轨道，否则再次加入频道时可能会出错：
+需要离开频道时，先等待合成器的 `stop()` 停止渲染定时器，再调用 `unpipe` 断开管线并关闭所有音视频轨道，否则再次加入频道时可能会出错：
 
 ```typescript
 async function leave() {
   try {
     await client.leave();
   } finally {
-    localTracks.audioTrack?.close();
-    localTracks.videoTrack?.unpipe();
-    localTracks.videoTrack?.close();
-    compositor?.unpipe();
-    vbProcessor?.unpipe();
-    sourceVideoTrack1?.unpipe();
-    sourceVideoTrack1?.close();
-    sourceVideoTrack2?.unpipe();
-    sourceVideoTrack2?.close();
-    screenShareTrack?.unpipe();
-    screenShareTrack?.close();
-    localTracks.audioTrack = null;
-    localTracks.videoTrack = null;
-    sourceVideoTrack1 = null;
-    sourceVideoTrack2 = null;
-    screenShareTrack = null;
+    try {
+      await compositor?.stop();
+    } finally {
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
   }
 }
 ```
