@@ -1832,8 +1832,8 @@ Debug.Log("UpdateSelfPosition return: " + ret);
 float[] positionRemote = { 0.0f, 1.0f, 0.0f };
 float[] forwardRemote = { 0, 0, 0 };
 RemoteVoicePositionInfo remoteVoicePositionInfo = new RemoteVoicePositionInfo(positionRemote, forwardRemote);
-var ret = SpatialAudioEngine.UpdateRemotePosition(UidUseInMPK, remoteVoicePositionInfo);
-Debug.Log("_spatialAudio.UpdateRemotePosition returns: " + ret);
+var remotePositionResult = SpatialAudioEngine.UpdateRemotePosition(UidUseInMPK, remoteVoicePositionInfo);
+Debug.Log("_spatialAudio.UpdateRemotePosition returns: " + remotePositionResult);
 ```
 
 ### 设置空间音频参数
