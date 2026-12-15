@@ -3705,13 +3705,10 @@ components:
                       additionalProperties: false
                       properties:
                         api_key:
-                          anyOf:
-                            - type: string
-                              minLength: 1
-                              writeOnly: true
-                              description: Use a $secrets.<set_name>.<key> reference for saved Agents. Ephemeral Sessions
-                                also accept a direct provider API key.
-                            - type: "null"
+                          type: [string, "null"]
+                          minLength: 1
+                          writeOnly: true
+                          description: A $secrets.<set_name>.<key> reference for the saved Agent.
                     - type: "null"
             - type: "null"
         vendor:
@@ -4442,12 +4439,14 @@ components:
           maximum: 2147483647.0
           exclusiveMinimum: 0.0
         max_output_tokens:
-          anyOf:
-            - type: integer
-              maximum: 2147483647.0
-              exclusiveMinimum: 0.0
-            - type: string
-              const: inf
+          type: [integer, string]
+          exclusiveMinimum: 0
+          maximum: 2147483647
+          if:
+            type: string
+          then:
+            const: inf
+          description: A positive token limit, or `inf` for providers that accept an unlimited response.
         sample_rate:
           type: integer
           maximum: 2147483647.0
