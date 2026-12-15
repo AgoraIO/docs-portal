@@ -529,7 +529,7 @@ class RtmStatus {
 你可以通过以下方式调用 `publishBinaryMessage` 方法：
 
 ```dart
-Future<PublishResult> publishBinaryMessage(
+Future<(RtmStatus, PublishResult?)> publishBinaryMessage(
     String channelName,
     Uint8List message,
     {
@@ -570,7 +570,9 @@ Future<PublishResult> publishBinaryMessage(
 示例 1：向指定 Message Channel 发送 Binary 消息
 
 ```dart
-var payload = [1,2,3,4];
+import 'dart:typed_data';
+
+final payload = Uint8List.fromList([1, 2, 3, 4]);
 var (status,response) = await rtmClient.publishBinaryMessage(
       "myChannel",
       payload,
@@ -586,12 +588,17 @@ if (status.error == true) {
 
 示例 2：向指定 User Channel 发送 Binary 消息
 
+将 `recipientUserId` 替换为接收方登录 RTM 时使用的用户 ID。
+
 ```dart
-var payload = [1,2,3,4];
+import 'dart:typed_data';
+
+const recipientUserId = 'recipient_user_id';
+final payload = Uint8List.fromList([1, 2, 3, 4]);
 var (status,response) = await rtmClient.publishBinaryMessage(
-      "myChannel",
+      recipientUserId,
       payload,
-      channelType:RtmChannelType.message,
+      channelType:RtmChannelType.user,
       customType:"UINT8LIST"
     );
 if (status.error == true) {

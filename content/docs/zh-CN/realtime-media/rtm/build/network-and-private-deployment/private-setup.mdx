@@ -78,7 +78,7 @@ var privateConfig = RtmPrivateConfig(
 var rtmConfig = RtmConfig( privateConfig:privateConfig );
 
 try {
-    final (status,client) = await RTM(appId, userId, rtmConfig:rtmConfig);
+    final (status,client) = await RTM(appId, userId, config: rtmConfig);
     if (status.error == true) {
         print(status);
     } else {
