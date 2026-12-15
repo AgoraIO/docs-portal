@@ -240,6 +240,8 @@ This section presents the minimum code to integrate the Video Compositor extensi
 
 **Complete sample code to integrate the Video Compositor extension**
 
+Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. The same client joins the channel before publishing the composite track.
+
 ```js
 // Create Client object
 const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -257,7 +259,8 @@ let screenShareTrack = null;
 let sourceVideoTrack1 = null;
 let sourceVideoTrack2 = null;
 
-async function join() {
+async function join(appId, channel, token, uid) {
+  await client.join(appId, channel, token, uid);
  // Create screen sharing video track
  screenShareTrack = await AgoraRTC.createScreenVideoTrack({
   encoderConfig: { frameRate: 15 },

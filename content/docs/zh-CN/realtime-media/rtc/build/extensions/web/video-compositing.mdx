@@ -35,6 +35,8 @@ titlePlatforms:
 <Accordions>
 <Accordion title="点击查看完整的示例代码">
 
+调用 `join(appId, channel, token, uid)` 时传入你的 App ID、频道名、Token 和用户 ID。UID 须与签发 Token 时使用的 UID 一致。示例使用同一个 Client 入会成功后，再发布合成轨道。
+
 ```typescript
 // 创建 Client 对象
 const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -52,7 +54,8 @@ let screenShareTrack = null;
 let sourceVideoTrack1 = null;
 let sourceVideoTrack2 = null;
 
-async function join() {
+async function join(appId, channel, token, uid) {
+  await client.join(appId, channel, token, uid);
   // 创建屏幕共享视频轨道
   screenShareTrack = await AgoraRTC.createScreenVideoTrack({
     encoderConfig: { frameRate: 15 },
