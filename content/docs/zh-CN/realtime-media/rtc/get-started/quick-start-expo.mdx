@@ -736,7 +736,7 @@ showMessage('已离开频道');
 
 ```typescript
 // 取消注册回调事件
-agoraEngineRef.current?.unregisterEventHandler(eventHandles);
+agoraEngineRef.current?.unregisterEventHandler(eventHandles.current!);
 // 销毁引擎
 agoraEngineRef.current?.release();
 ```
