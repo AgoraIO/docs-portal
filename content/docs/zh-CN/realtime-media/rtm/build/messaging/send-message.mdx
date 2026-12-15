@@ -27,7 +27,7 @@ RTM 目前只支持字符串和二进制类型的消息数据格式。如果你�
 // 发送字符串消息
 String message = "Hello World";
 String channelName = "my_channel";
-var options = new PublishOptions();
+PublishOptions options = new PublishOptions();
 options.setCustomType("PlainTxt");
 mRtmClient.publish(channelName, message, options, new ResultCallback<Void>() {
     @Override
@@ -46,7 +46,7 @@ mRtmClient.publish(channelName, message, options, new ResultCallback<Void>() {
 // 发送二进制消息
 byte[] message = new byte[] {1, 2, 3, 4};
 String channelName = "my_channel";
-var options = new PublishOptions();
+PublishOptions options = new PublishOptions();
 options.setCustomType("ByteArray");
 mRtmClient.publish(channelName, message, options, new ResultCallback<Void>() {
     @Override
@@ -854,8 +854,8 @@ RTM 规定一位用户同时只能注册成为不超过 8 个 Topic 的消息发
 // 发送字符串消息
 String message = "Hello Agora!";
 String topicName = "chat_topic";
-var options = new TopicMessageOptions();
-options.customType = "PainTxt";
+TopicMessageOptions options = new TopicMessageOptions();
+options.setCustomType("PainTxt");
 mStreamChannel.publishTopicMessage(topicName, message, options, new ResultCallback<Void>() {
     @Override
     public void onSuccess(Void responseInfo) {
@@ -873,8 +873,8 @@ mStreamChannel.publishTopicMessage(topicName, message, options, new ResultCallba
 // 发送二进制消息
 byte[] message = new byte[] {1, 2, 3, 4};
 String topicName = "chat_topic";
-var options = new TopicMessageOptions();
-options.customType = "ByteArray";
+TopicMessageOptions options = new TopicMessageOptions();
+options.setCustomType("ByteArray");
 mStreamChannel.publishTopicMessage(topicName, message, options, new ResultCallback<Void>() {
     @Override
     public void onSuccess(Void responseInfo) {

@@ -108,6 +108,18 @@ The recording service always generates HLS or DASH files. In addition, it can ge
 
 For the naming conventions, field definitions, and slicing rules of the recorded files, see [Manage recorded files](/en/realtime-media/cloud-recording/build/process-recorded-files/manage-files).
 
+#### Audio output
+
+Individual recording (`mode=raw`) always outputs mono audio at 48 kHz and 64 kbps, even when the source audio is stereo.
+
+| What you record | Audio codec |
+| --- | --- |
+| Audio only (`streamTypes=0`) | AAC in the HLS recording |
+| Audio with H.264, H.265, or AV1 video (`streamTypes=2`) | AAC |
+| Audio with VP8 or VP9 video (`streamTypes=2`) | Opus |
+
+#### Example request and response
+
 The following example records the audio and video of two users and generates HLS and MP4 files. To keep the number of MP4 files to a minimum, the source stream must meet certain requirements. For details, see [Generate MP4 files directly](#generate-mp4-files-directly). Replace `<resourceid>` with the resource ID that `acquire` returns, and use the same `cname` and `uid` values as in the `acquire` request.
 
 ```bash title="Example start request"

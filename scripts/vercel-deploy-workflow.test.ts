@@ -6,6 +6,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 type WorkflowStep = {
+  id?: string;
   'continue-on-error'?: boolean;
   env?: Record<string, string>;
   if?: string;
@@ -49,6 +50,40 @@ function stepIndex(steps: WorkflowStep[], name: string): number {
 }
 
 describe('Vercel deployment workflow', () => {
+  it('selects the CN config only for CN previews and uses it for build and deploy', async () => {
+    const steps = await previewSteps();
+    const selectIndex = stepIndex(steps, 'Select Vercel configuration');
+    expect(selectIndex).toBeGreaterThanOrEqual(0);
+    const select = steps[selectIndex];
+    expect(select.id).toBe('vercel-config');
+    expect(select.env?.DOCS_REGION).toContain("'global'");
+    const selectRun = select.run;
+    if (!selectRun) throw new Error('Missing Vercel config selection script');
+    const directory = await mkdtemp(resolve(tmpdir(), 'vercel-region-'));
+    try {
+      for (const region of ['cn', 'global']) {
+        const output = resolve(directory, region);
+        execFileSync('bash', ['-eu', '-c', selectRun], {
+          env: { ...process.env, DOCS_REGION: region, GITHUB_OUTPUT: output },
+        });
+        expect(await readFile(output, 'utf8')).toBe(
+          `path=${region === 'cn' ? 'vercel.cn.json' : 'vercel.json'}\n`,
+        );
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+    for (const name of ['Build with Vercel', 'Deploy prebuilt output']) {
+      expect(steps[stepIndex(steps, name)].run).toMatch(
+        /--local-config="\$\{\{ steps\.vercel-config\.outputs\.path \}\}"/,
+      );
+      const production = await productionSteps();
+      expect(production[stepIndex(production, name)].run).toContain(
+        '--local-config=vercel.json',
+      );
+    }
+  });
+
   it('checks English search on stacked PRs using repository data', async () => {
     const workflow = load(
       await readFile('.github/workflows/english-search-pr.yml', 'utf8'),

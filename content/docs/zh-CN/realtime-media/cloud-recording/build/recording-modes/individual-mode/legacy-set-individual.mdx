@@ -152,7 +152,7 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<yourappid>/cloud
 
 单流录制模式下录制文件的音视频编码配置如下：
 
-- 音频编码配置：采样率固定为 48 kHz，声道数和码率与原始音频流一致。
+- 音频编码配置：当 `streamMode` 为 `default` 或 `standard` 时，无论仅录制音频还是同时录制音视频，转码后的音频均为 48 kHz、单声道、48 kbps。
 - 视频编码配置：与原始视频流一致。
 
 根据录制内容的不同，录制生成的文件如下表所示：

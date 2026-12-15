@@ -9,15 +9,6 @@ title: "实现单流录制"
 本文内容适用于新单流录制。旧版单流录制文档请参阅[旧版实现单流录制](/zh-CN/realtime-media/cloud-recording/build/recording-modes/individual-mode/legacy-set-individual)。
 :::
 
-## 从旧版单流录制迁移
-
-从旧版单流录制迁移至 v2 时，除调整录制文件处理逻辑外，还需要更新以下配置：
-
-- 将 `start`、`update`、`query` 和 `stop` 请求 URL 中的 `mode/individual` 改为 `mode/raw`。
-- 删除 `recordingConfig.streamMode`。v2 不再支持 `standard`、`default` 和 `original`。
-- 删除请求中的 `clientRequest.extensionServiceConfig`。新单流录制（`mode=raw`）不支持该字段，请求中包含该字段会被接口拒绝。
-- 如果使用[消息通知服务](/zh-CN/realtime-media/cloud-recording/build/monitor-events/enable-ncs)，将回调处理逻辑中对 `payload.serviceScene` 的判断从 `rtc_record` 更新为 `rtsc/raw-recording`，否则可能忽略新单流录制的回调。字段说明见[回调事件概览](/zh-CN/realtime-media/cloud-recording/reference/ncs-events#payload-字段说明)。
-
 ## 前提条件
 
 开始前，请参考[使用 RESTful API 开始云端录制](/zh-CN/realtime-media/cloud-recording/get-started/quick-start)进行一次完整的录制流程体验。
@@ -30,18 +21,21 @@ title: "实现单流录制"
 
 调用 [`start`](/zh-CN/api-reference/api-ref/cloud-recording/start) 方法开始云端录制。
 
-#### 请求示例
-
-以下介绍开始单流音视频录制请求的关键配置，确保你进行正确设置以实现预期的录制效果。
+#### 录制参数配置
 
 1. 在调用 `start` 方法时，将 `mode` 参数设置为 `raw`，开启单流录制模式。
+
    :::warning[注意]
    录制模式的设置必须在开始录制的时候完成，不支持在录制开始后切换模式。
    :::
 
-2. 设置 `recordingConfig` 和 `recordingFileConfig` 中的参数。不同 `streamTypes` 与 `recordingFileConfig.avFileType` 配置组合对应的录制文件生成关系如下。具体设置参见 [`streamTypes` 参数说明](/zh-CN/api-reference/api-ref/cloud-recording/start)。
+2. 设置 `recordingConfig.streamTypes` 选择录制内容，并通过 `recordingFileConfig.avFileType` 指定录制文件格式。具体组合见[录制文件生成规则](#录制文件生成规则)。
 
-`streamTypes` 为 `0` 时仅录制音频，为 `1` 时仅录制视频，为 `2` 时同时录制音视频。
+3. 参照[快速开始](/zh-CN/realtime-media/cloud-recording/get-started/quick-start/restful-api#开始录制)配置 `storageConfig` 相关参数。
+
+#### 录制文件生成规则
+
+`streamTypes` 为 `0` 时仅录制音频，为 `1` 时仅录制视频，为 `2` 时同时录制音视频。选择对应的选项卡，查看不同 `avFileType` 设置生成的文件。详见 [`streamTypes` 参数说明](/zh-CN/api-reference/api-ref/cloud-recording/start)。
 
 <Tabs defaultValue="streamTypes-0" groupId="streamTypes" persist>
 <TabsList>
@@ -115,7 +109,17 @@ title: "实现单流录制"
 
 如需了解录制文件的命名规则、字段含义和切片规则，请参见[录制文件介绍](/zh-CN/realtime-media/cloud-recording/build/manage-recorded-files/introduce-recorded-files)。
 
-3. 参照[快速开始](/zh-CN/realtime-media/cloud-recording/get-started/quick-start/restful-api#开始录制)配置 `storageConfig` 相关参数。
+#### 音频输出规格
+
+新版单流录制（`mode=raw`）的音频输出固定为 48 kHz、单声道、64 kbps。
+
+| 录制内容 | 输出音频编码格式 |
+| --- | --- |
+| 仅录制音频（`streamTypes=0`） | HLS 录制文件采用 AAC 编码 |
+| 同时录制音视频（`streamTypes=2`），源视频编码为 H.264、H.265 或 AV1 | AAC |
+| 同时录制音视频（`streamTypes=2`），源视频编码为 VP8 或 VP9 | Opus |
+
+#### 请求示例
 
 单流音视频录制的请求 Body 示例如下：
 
@@ -167,6 +171,20 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<your_app_id>/clo
 }
 ```
 
+#### 响应示例
+
+```json
+{
+    "cname": "show",
+    "uid": "123",
+    "resourceId": "SGXETXXX",
+    // [!code highlight:1]
+    "sid": "04a85XXX"
+}
+```
+
+你需要复制 `sid` 以备后用。
+
 ### 单流直接生成 MP4
 
 单流录制模式下，视频不做编解码。若想直接生成可播放的 MP4 文件，且尽量减少 MP4 切片数量，需要满足以下条件：
@@ -202,20 +220,6 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<your_app_id>/clo
 :::info[信息]
 如果无法保证主播源流分辨率固定，也不接受生成多段 MP4 文件，或者主播源流是 VP8/VP9 编码，则可使用合流录制，在录制过程中实时转码，以最大限度保证 MP4 文件兼容性。
 :::
-
-#### 响应示例
-
-```json
-{
-    "cname": "show",
-    "uid": "123",
-    "resourceId": "SGXETXXX",
-    // [!code highlight:1]
-    "sid": "04a85XXX"
-}
-```
-
-你需要复制 `sid` 以备后用。
 
 ### 停止录制
 
@@ -266,7 +270,9 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<yourappid>/cloud
 - `uploaded`：录制文件已上传至第三方云存储。
 - `stranded`：v2 新增状态，表示部分录制文件尚未上传至指定的第三方云存储。录制服务会继续自动重试上传，直至上传成功；该状态不表示文件丢失。业务侧应将其视为“上传未完成”，等待文件上传完成后再进行依赖完整录制文件的播放或处理。
 
-## 开发注意事项
+## 参考信息
+
+### 开发注意事项
 
 在进行单流录制过程中，你需要关注如下注意事项：
 
@@ -277,7 +283,16 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<yourappid>/cloud
     | Native 端 | 调用 [`muteLocalVideoStream`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengine_mutelocalvideostream)  或 [`disableVideo`](/zh-CN/api-reference/rtc/android/video/video-basic#api_irtcengine_disablevideo) 方法 |不继续生成视频切片文件，在本切片内用户画面显示最后一帧。       |
     | Web 端 | 调用 [`setEnabled`](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack#setenabled) 方法 | 不继续生成视频切片文件，在本切片内用户画面显示最后一帧。 |
 
-## 相关文档
+### 从旧版单流录制迁移
+
+从旧版单流录制迁移至 v2 时，除调整录制文件处理逻辑外，还需要更新以下配置：
+
+- 将 `start`、`update`、`query` 和 `stop` 请求 URL 中的 `mode/individual` 改为 `mode/raw`。
+- 删除 `recordingConfig.streamMode`。v2 不再支持 `standard`、`default` 和 `original`。
+- 删除请求中的 `clientRequest.extensionServiceConfig`。新单流录制（`mode=raw`）不支持该字段，请求中包含该字段会被接口拒绝。
+- 如果使用[消息通知服务](/zh-CN/realtime-media/cloud-recording/build/monitor-events/enable-ncs)，将回调处理逻辑中对 `payload.serviceScene` 的判断从 `rtc_record` 更新为 `rtsc/raw-recording`，否则可能忽略新单流录制的回调。字段说明见[回调事件概览](/zh-CN/realtime-media/cloud-recording/reference/ncs-events#payload-字段说明)。
+
+### 相关文档
 
 在单流录制过程中，你还可以参考如下文档：
 
@@ -285,7 +300,7 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<yourappid>/cloud
 - [转换录制文件格式](/zh-CN/realtime-media/cloud-recording/build/manage-recorded-files/convert-format)
 - [录制文件介绍](/zh-CN/realtime-media/cloud-recording/build/manage-recorded-files/introduce-recorded-files)
 
-## API 参考
+### API 参考
 
 你可以参考以下方法了解字段详情：
 
@@ -293,7 +308,7 @@ curl --location --request POST 'https://api.sd-rtn.com/v1/apps/<yourappid>/cloud
 - [`start`](/zh-CN/api-reference/api-ref/cloud-recording/start)
 - [`stop`](/zh-CN/api-reference/api-ref/cloud-recording/stop)
 
-## 常见问题
+### 常见问题
 
 - [应用崩溃后对云端录制有什么影响？](/zh-CN/reference/faq/integration/abnormal_exit)
 - [如何选择云存储 bucket 区域及处理跨区上传问题？](/zh-CN/reference/faq/integration/bucket_region)

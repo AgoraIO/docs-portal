@@ -1,9 +1,14 @@
 import { isNotFound, isRedirect } from '@tanstack/react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import regressions from '../../scripts/fixtures/shengwang-jenkins-158-redirects.json';
 import { isRetiredCnLegacyDocsPath } from '../lib/retired-cn-docs.mjs';
 import { Route as ApiRoute } from './api-ref/$';
 import { Route as DocRoute } from './doc/$';
+
+vi.mock('../lib/site-region', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/site-region')>()),
+  DOCS_REGION: 'cn',
+}));
 
 type LegacyLoader = (context: { params: { _splat: string } }) => unknown;
 

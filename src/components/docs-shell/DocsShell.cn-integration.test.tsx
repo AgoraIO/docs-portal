@@ -133,6 +133,7 @@ function expectNoZhCnLinks(container: ParentNode) {
 function renderDocsShell(
   overrides: Partial<DocsShellProps> = {},
   initialEntry = '/en/introduction/about-agora',
+  indexLoader?: () => Promise<void>,
 ) {
   const props: DocsShellProps = {
     activePath: '/en/introduction',
@@ -184,6 +185,7 @@ function renderDocsShell(
     getParentRoute: () => rootRoute,
     path: '/$locale/$tab',
     component: shellComponent,
+    loader: indexLoader,
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([docsRoute, docsIndexRoute]),
@@ -297,6 +299,27 @@ describe('DocsShell', () => {
     window.localStorage.removeItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY);
     await i18n.changeLanguage('en');
     vi.restoreAllMocks();
+  });
+
+  it('shows navigation progress only while another Chinese page is loading', async () => {
+    let finishLoading!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finishLoading = resolve;
+    });
+    const { router } = renderDocsShell(
+      { locale: 'zh-CN' },
+      '/zh-CN/introduction/about-agora',
+      () => pending,
+    );
+    await screen.findByText('Body');
+    expect(screen.queryByText('正在加载文档')).toBeNull();
+
+    act(() => router.history.push('/zh-CN/introduction'));
+    expect(await screen.findByText('正在加载文档')).toBeInTheDocument();
+    expect(screen.getByText('Body')).toBeInTheDocument();
+
+    await act(async () => finishLoading());
+    await waitFor(() => expect(screen.queryByText('正在加载文档')).toBeNull());
   });
 
   it.each([
