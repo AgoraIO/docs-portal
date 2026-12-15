@@ -50,7 +50,6 @@ The following table summarizes common HTTP status codes and recovery guidance. S
 | `403 Forbidden` | The account or project doesn't have permission to use the service. | Check the App ID, service enablement, and service permissions. Confirm access before sending more requests. |
 | `404 Not Found` | The task doesn't exist, or has stopped and been cleaned up. | Check the App ID, agent ID, and task status, then follow the guidance for the specific API. |
 | `409 Conflict` | A task conflict occurred. | Use the task information returned in the response to continue. If you need to create a replacement, stop the existing task first. |
-| `422 Unprocessable Entity` | The task or resource quota has been exceeded. | Reduce concurrency, release existing tasks, or contact [Agora technical support](mailto:support@agora.io) to request a quota increase. |
 | `429 Too Many Requests` | The request rate limit has been exceeded. | Reduce the request rate and retry with backoff and a maximum retry count. |
 | `499` | The client closed the connection, often because it waited too long for a response. | Check the client timeout settings and confirm the task status before retrying. |
 | `500 Internal Server Error` | An internal server error occurred. | Save the response and tracing information. Retry queries with backoff; check task status before retrying task creation or updates. Contact [Agora technical support](mailto:support@agora.io) if the problem persists. |
@@ -73,7 +72,6 @@ After calling [Start a Real-time STT agent](/en/api-reference/api-ref/speech-to-
 | `200 OK` | The task creation request succeeded. | Save the returned `agent_id` for subsequent query, update, and stop requests. Use `query` to confirm task status. |
 | `400 Bad Request` | The request body or parameters are invalid. | Check configurations such as `name`, `languages`, and `rtcConfig` using `detail`. Correct the request before retrying. |
 | `409 Conflict` | A conflicting task already exists. The `reason` is typically `TaskConflict`. | Reuse the returned `agent_id` where possible. To create a replacement, first call `leave` to stop the existing task. |
-| `422 Unprocessable Entity` | The task or resource quota has been exceeded. | Release existing tasks, reduce concurrency, or request a quota increase. |
 | `500`, `502`, `503`, `504` | A server error, communication error, or timeout occurred. It might be unclear whether the task was created. | Use `query` or `list` to check whether the task exists before deciding whether to call `join` again. |
 
 For a task conflict, the response might also contain the existing task's `agent_id`:
