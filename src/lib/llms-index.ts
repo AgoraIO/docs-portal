@@ -1,6 +1,6 @@
 import { getDocVersionIndexPath, resolveDocVersion } from './doc-versions';
 import type { PublishedDocsRoute } from './published-docs-routes';
-import { unlistedCnDocPages } from './retired-cn-docs.mjs';
+import { isUnlistedCnDocPath } from './search/cn-search-urls.mjs';
 
 const DEFAULT_MAX_CHARACTERS = 50_000;
 const INDEX_DIRECTORY = '/llms';
@@ -77,7 +77,7 @@ export function createMachineReadableDocsIndexes({
   for (const route of publishedRoutes) {
     if (
       !route.url.startsWith(`/${locale}/`) ||
-      unlistedCnDocPages.has(route.url) ||
+      isUnlistedCnDocPath(route.url) ||
       seenMarkdownPaths.has(route.markdownPath)
     ) {
       continue;
@@ -169,7 +169,7 @@ export async function validateMachineReadableDocsArtifacts({
       ),
     publishedRoutes
       .filter((route) => route.url.startsWith(`/${locale}/`))
-      .filter((route) => !unlistedCnDocPages.has(route.url))
+      .filter((route) => !isUnlistedCnDocPath(route.url))
       .map((route) => `${normalizedBaseUrl}${route.markdownPath}`),
   );
 

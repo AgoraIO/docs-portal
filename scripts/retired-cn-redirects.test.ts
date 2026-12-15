@@ -49,7 +49,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     const retired = finalMap.records.filter(
       (record: { status: string }) => record.status === 'retired',
     );
-    expect(retired).toHaveLength(1099);
+    expect(retired).toHaveLength(1100);
     const nginx = readFileSync(
       `${inputRoot}legacy-url-redirects.nginx.conf`,
       'utf8',
@@ -84,9 +84,9 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     }
     expect(finalMap.summary).toMatchObject({
       total: 8221 + 715,
-      redirect: 7120 + 715,
+      redirect: 7119 + 715,
       noRedirect: 2,
-      retired: 1099,
+      retired: 1100,
     });
   });
 
@@ -126,7 +126,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     expect(
       config.redirects.some(
         (rule: { source: string }) =>
-          rule.source === '/basics/security/flexible-classroom-sdk',
+          rule.source === '/basics/security/flexible-classroom-sdk-third-party',
       ),
     ).toBe(false);
   });

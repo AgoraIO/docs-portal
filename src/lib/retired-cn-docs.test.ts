@@ -55,20 +55,18 @@ const retiredPaths = [
 ];
 
 describe('retired Chinese product documentation', () => {
-  it.each([
-    '/zh-CN/realtime-media/speech-to-text/reference/third-party-services',
-    '/zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk-third-party',
-  ])(
-    'keeps %s accessible by URL and out of navigation and search',
-    async (url) => {
-      const [, , tab, ...slugs] = url.split('/');
-      const page = await loadDocsPagePayload('zh-CN', tab, slugs);
-      expect(page).toMatchObject({ activePath: url });
-      expect(JSON.stringify(source.getPageTree('zh-CN'))).not.toContain(url);
-      expect(isPublicCnSearchUrl(url)).toBe(false);
-      expect(isPublicCnSearchUrl(url.replace('/zh-CN', ''))).toBe(false);
-    },
-  );
+  it('keeps the speech-to-text third-party list accessible only by link', async () => {
+    const url = '/realtime-media/speech-to-text/reference/third-party-services';
+    const page = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+      'speech-to-text',
+      'reference',
+      'third-party-services',
+    ]);
+    expect(page).toMatchObject({ activePath: `/zh-CN${url}` });
+    expect(JSON.stringify(source.getPageTree('zh-CN'))).not.toContain(url);
+    expect(isPublicCnSearchUrl(url)).toBe(false);
+    expect(isPublicCnSearchUrl(`/zh-CN${url}`)).toBe(false);
+  });
 
   it('retires RTSA Java namespaces while keeping C namespaces active', () => {
     for (const url of [

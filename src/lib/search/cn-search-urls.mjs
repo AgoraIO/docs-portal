@@ -1,7 +1,4 @@
-import {
-  isRetiredCnDocsPath,
-  unlistedCnDocPages,
-} from '../retired-cn-docs.mjs';
+import { isRetiredCnDocsPath } from '../retired-cn-docs.mjs';
 
 // Content/build paths retain the locale. Only public result addresses lose it.
 /** @param {string} value */
@@ -12,6 +9,14 @@ export function toCnPublicSearchUrl(value) {
 /** @param {string} value */
 export function toCnContentSearchUrl(value) {
   return `/zh-CN${toCnPublicSearchUrl(value)}`;
+}
+
+/** @param {string} path A public or locale-prefixed document path. */
+export function isUnlistedCnDocPath(path) {
+  return (
+    toCnPublicSearchUrl(path).replace(/\/$/, '') ===
+    '/realtime-media/speech-to-text/reference/third-party-services'
+  );
 }
 
 const publicRoots = new Set([
@@ -48,7 +53,7 @@ export function isPublicCnSearchUrl(value) {
     const decodedPath = decodeURIComponent(rawPath);
     const contentPath = toCnContentSearchUrl(decodedPath);
     if (isRetiredCnDocsPath(contentPath)) return false;
-    if (unlistedCnDocPages.has(contentPath.replace(/\/$/, ''))) return false;
+    if (isUnlistedCnDocPath(decodedPath)) return false;
     // Keep IoT aPaaS pages accessible by URL, but omit discovery entries.
     if (
       /^\/zh-CN\/(?:solutions|api-reference)\/iot-apaas(?:\/|$)/.test(

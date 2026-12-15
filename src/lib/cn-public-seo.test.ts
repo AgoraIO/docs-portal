@@ -5,7 +5,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('omits unlisted third-party lists from CN sitemap and Markdown indexes', async () => {
+it('omits the speech-to-text third-party list from CN sitemap and Markdown indexes', async () => {
   vi.stubEnv('VITE_DOCS_REGION', 'cn');
   vi.resetModules();
   const { getSitemapUrls } = await import('./sitemap');
@@ -17,7 +17,6 @@ it('omits unlisted third-party lists from CN sitemap and Markdown indexes', asyn
   const publishedRoutes = [
     '/zh-CN/introduction',
     '/zh-CN/realtime-media/speech-to-text/reference/third-party-services',
-    '/zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk-third-party',
   ].map((url) => ({ url, canonicalPath: url, markdownPath: `${url}.md` }));
   const options = { baseUrl, locale: 'zh-CN', publishedRoutes };
   const files = createMachineReadableDocsIndexes({ ...options, docsIndex: '' });

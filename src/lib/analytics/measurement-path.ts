@@ -1,6 +1,6 @@
-import { unlistedCnDocPages } from '@/lib/retired-cn-docs.mjs';
 import {
   isPublicCnSearchUrl,
+  isUnlistedCnDocPath,
   toCnContentSearchUrl,
 } from '@/lib/search/cn-search-urls.mjs';
 import { analyticsPath } from './measurement-privacy';
@@ -9,7 +9,7 @@ export function isCnMeasurementPath(path: string) {
   return (
     /^\/search\/?$/.test(path) ||
     isPublicCnSearchUrl(path) ||
-    unlistedCnDocPages.has(toCnContentSearchUrl(path).replace(/\/$/, ''))
+    isUnlistedCnDocPath(path)
   );
 }
 
