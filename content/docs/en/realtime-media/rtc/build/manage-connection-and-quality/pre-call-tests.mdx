@@ -1003,7 +1003,7 @@ AgoraRTC.getDevices()
       AgoraRTC.createMicrophoneAudioTrack({ microphoneId: selectedMicrophoneId }),
     ]);
   })
-  .then([videoTrack, audioTrack] => {
+  .then(([videoTrack, audioTrack]) => {
     videoTrack.play("<ELEMENT_ID_IN_DOM>");
     setInterval(() => {
       const level = audioTrack.getVolumeLevel();
