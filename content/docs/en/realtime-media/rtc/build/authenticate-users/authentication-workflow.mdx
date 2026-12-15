@@ -111,9 +111,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // Request to generate a fresh token
-        String token = getToken();
+        String newToken = getToken();
         // Update token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```

@@ -414,9 +414,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // 重新请求生成 Token
-        String token = getToken();
+        String newToken = getToken();
         // 更新 Token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```
