@@ -81,7 +81,7 @@ const extension = new VADExtension({ assetsPath: "./wasm" });
 
 // 检查兼容性
 if (!extension.checkCompatibility()) {
-  return console.warn("vad plugin is not support!");
+  throw new Error("VAD plugin is not supported");
 }
 
 // 监听 Wasm 文件加载失败的事件
