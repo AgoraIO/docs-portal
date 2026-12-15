@@ -46,6 +46,10 @@ Refer to the following sample code to implement this logic:
 
 <CodeBlockTab value="java">
 ```java
+engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+
 // Call registerAudioFrameObserver to register an audio observer and pass in an IAudioFrameObserver instance
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
   // Implement the onRecordAudioFrame callback
@@ -76,10 +80,8 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
     return false;
   }
 
-  // Call methods with 'set' prefix to configure the audio frames captured by each callback
-  engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
-  engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
-  engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+
+
 });
 ```
 </CodeBlockTab>
@@ -217,38 +219,38 @@ class RawAudioDataMain: BaseViewController {
 
   // ...
   // Initialize agoraKit and register the corresponding callbacks
-  agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+  // Call this method from controller initialization with your configured App ID.
+  func setupRawAudio(config: AgoraRtcEngineConfig) {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-  // Set the audio frame delegate.
-  // You need to implement the AgoraAudioFrameDelegate protocol in this method
-  agoraKit.setAudioFrameDelegate(self)
+    // Set the audio frame delegate.
+    // You need to implement the AgoraAudioFrameDelegate protocol in this method
+    agoraKit.setAudioFrameDelegate(self)
 
-  // Configure the audio frames captured by each callback
-  agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-  agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-  agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    // Configure the audio frames captured by each callback
+    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+  }
+}
 
-  // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
 
-  // Under the current class, implement the extension of the AgoraAudioFrameDelegat protocol
-  extension RawAudioDataMain: AgoraAudioFrameDelegate {
-
-    // Implement the onRecordAudioFrame callback
-    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrame callback
-    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onMixedAudioFrame callback
-    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrameBeforeMixing callback
-    func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-      return true
-    }
+  // Implement the onRecordAudioFrame callback
+  func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrame callback
+  func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onMixedAudioFrame callback
+  func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrameBeforeMixing callback
+  func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
+    return true
   }
 }
 ```
@@ -326,38 +328,38 @@ class RawAudioDataMain: BaseViewController
 
   // ...
   // Initialize agoraKit and register the corresponding callbacks
-  agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+  // Call this method from controller initialization with your configured App ID.
+  func setupRawAudio(config: AgoraRtcEngineConfig) {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-  // Set the audio frame delegate.
-  // You need to implement the AgoraAudioFrameDelegate protocol in this method
-  agoraKit.setAudioFrameDelegate(self)
+    // Set the audio frame delegate.
+    // You need to implement the AgoraAudioFrameDelegate protocol in this method
+    agoraKit.setAudioFrameDelegate(self)
 
-  // Configure the audio frames captured by each callback
-  agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-  agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-  agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    // Configure the audio frames captured by each callback
+    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+  }
+}
 
-  // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
 
-  // In the current class, implement an extension for the AgoraAudioFrameDelegate protocol
-  extension RawAudioDataMain: AgoraAudioFrameDelegate {
-
-    // Implement the onRecordAudioFrame callback
-    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrame callback
-    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onMixedAudioFrame callback
-    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrameBeforeMixing callback
-  func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-      return true
-    }
+  // Implement the onRecordAudioFrame callback
+  func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrame callback
+  func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onMixedAudioFrame callback
+  func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrameBeforeMixing callback
+func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
+    return true
   }
 }
 ```

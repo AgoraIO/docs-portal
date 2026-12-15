@@ -743,9 +743,9 @@ To implement custom audio rendering, use the following methods:
        audioFrame.bytesPerSample = TWO_BYTES_PER_SAMPLE;
        audioFrame.type = agora::media::IAudioFrameObserver::FRAME_TYPE_PCM16;
        audioFrame.channels = self->m_renderAudioInfo.channels;
-       audioFrame.samplesPerChannel = self->m_renderAudioInfo.sampleRate / 100 * self->m_renderAudioInfo.channels;
+       audioFrame.samplesPerChannel = self->m_renderAudioInfo.sampleRate / 100;
        audioFrame.samplesPerSec = self->m_renderAudioInfo.sampleRate;
-       audioFrame.buffer = new BYTE[audioFrame.samplesPerChannel * audioFrame.bytesPerSample];
+       audioFrame.buffer = new BYTE[audioFrame.samplesPerChannel * audioFrame.channels * audioFrame.bytesPerSample];
        while (self->m_extenalRenderAudio )
        {
          // Pull remote audio data
@@ -755,10 +755,10 @@ To implement custom audio rendering, use the following methods:
            Sleep(10);
            continue;
          }
-         SIZE_T nSize = audioFrame.samplesPerChannel * audioFrame.bytesPerSample;
+         SIZE_T nSize = audioFrame.samplesPerChannel * audioFrame.channels * audioFrame.bytesPerSample;
          self->m_audioRender.Render((BYTE*)audioFrame.buffer, nSize);
        }
-       delete audioFrame.buffer;
+       delete[] static_cast<BYTE*>(audioFrame.buffer);
      }
      ```
 

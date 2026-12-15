@@ -27,6 +27,10 @@ description: "了解实时互动 RTC 在不同平台上的原始音频数据方�
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
 
 ```java
+engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
+engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
+
 // 调用 registerAudioFrameObserver 注册音频观测器，并传入 IAudioFrameObserve 实例
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
 
@@ -58,10 +62,8 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
         return false;
     }
 
-    // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
-    engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
-    engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
-    engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
+
+
 });
 ```
 
@@ -148,39 +150,39 @@ class RawAudioDataMain: BaseViewController {
 
     // ...
     // 初始化 agoraKit，并注册相应回调
-    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+    // 在控制器初始化流程中调用此方法，传入已配置 App ID 的 config。
+    func setupRawAudio(config: AgoraRtcEngineConfig) {
+        agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // 调用 setAudioFrameDelegate 设置音频帧 delegate。你需要在该方法中实现 AgoraAudioFrameDelegate 协议
-    agoraKit.setAudioFrameDelegate(self)
+        // 调用 setAudioFrameDelegate 设置音频帧 delegate。你需要在该方法中实现 AgoraAudioFrameDelegate 协议
+        agoraKit.setAudioFrameDelegate(self)
 
-    // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
-    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+        // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
+        agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+        agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    }
+}
 
-    // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
+    // 实现 onRecordAudioFrame 回调
+    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-    // 在当前类下，实现 AgoraAudioFrameDelegat 协议的 extension
-    extension RawAudioDataMain: AgoraAudioFrameDelegate {
-        // 实现 onRecordAudioFrame 回调
-        func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
+    // 实现 onPlaybackAudioFrame 回调
+    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-        // 实现 onPlaybackAudioFrame 回调
-        onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
+    // 实现 onMixedAudioFrame 回调
+    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-        // 实现 onMixedAudioFrame 回调
-        func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
-
-        // 实现 onPlaybackAudioFrameBeforeMixing 回调
-        func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-            return true
-        }
+    // 实现 onPlaybackAudioFrameBeforeMixing 回调
+    func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
+        return true
     }
 }
 ```
@@ -268,39 +270,39 @@ class RawAudioDataMain: BaseViewController {
 
     // ...
     // 初始化 agoraKit，并注册相应回调
-    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+    // 在控制器初始化流程中调用此方法，传入已配置 App ID 的 config。
+    func setupRawAudio(config: AgoraRtcEngineConfig) {
+        agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // 调用 setAudioFrameDelegate 设置音频帧 delegate。你需要在该方法中实现 AgoraAudioFrameDelegate 协议
-    agoraKit.setAudioFrameDelegate(self)
+        // 调用 setAudioFrameDelegate 设置音频帧 delegate。你需要在该方法中实现 AgoraAudioFrameDelegate 协议
+        agoraKit.setAudioFrameDelegate(self)
 
-    // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
-    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+        // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
+        agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+        agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    }
+}
 
-    // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
+    // 实现 onRecordAudioFrame 回调
+    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-    // 在当前类下，实现 AgoraAudioFrameDelegat 协议的 extension
-    extension RawAudioDataMain: AgoraAudioFrameDelegate {
-        // 实现 onRecordAudioFrame 回调
-        func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
+    // 实现 onPlaybackAudioFrame 回调
+    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-        // 实现 onPlaybackAudioFrame 回调
-        onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
+    // 实现 onMixedAudioFrame 回调
+    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+        return true
+    }
 
-        // 实现 onMixedAudioFrame 回调
-        func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-            return true
-        }
-
-        // 实现 onPlaybackAudioFrameBeforeMixing 回调
-        func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-            return true
-        }
+    // 实现 onPlaybackAudioFrameBeforeMixing 回调
+    func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
+        return true
     }
 }
 ```
