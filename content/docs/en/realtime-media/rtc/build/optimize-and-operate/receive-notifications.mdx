@@ -458,11 +458,12 @@ To maintain a user registry, take the following steps:
          delayedRemoveUserFromChannel(channelName, uid, clientSeq)
        }
      } else if clientSeq > user.LastClientSeq {
+       wasOnline := user.IsOnline
        user.Role = roleInNotice
        user.IsOnline = isOnlineInNotice
        user.LastClientSeq = clientSeq
 
-       if !isOnlineInNotice && user.IsOnline {
+       if !isOnlineInNotice && wasOnline {
          fmt.Println("User", uid, "quit channel", channelName)
          delayedRemoveUserFromChannel(channelName, uid, clientSeq)
        }
