@@ -4362,7 +4362,7 @@ import {
 ### Initialize the engine
 For real-time communication, call `createAgoraRtcEngine` to create an `RtcEngine` instance, and then `initialize` the engine using `RtcEngineContext` to specify the [App ID](/en/introduction/account).
 
-Request Android permissions before creating the engine. If the component unmounts during the permission request or initialization, the effect stops setup and cleans up any engine already created.
+Request Android permissions before creating the engine. If the component unmounts during the permission request or initialization, the effect stops setup and cleans up any engine already created. The `setupEventHandler` and `cleanupAgoraEngine` functions are implemented in the later event-handler and cleanup steps.
 
 ```tsx
 const appId = '<-- Insert app ID -->';

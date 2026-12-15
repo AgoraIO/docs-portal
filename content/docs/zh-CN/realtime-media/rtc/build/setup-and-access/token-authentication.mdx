@@ -8507,17 +8507,24 @@ const App = () => {
   const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
   const isMountedRef = useRef(false);
+  const wantsToJoinRef = useRef(true); // 初始化后首次加入，离开或切换角色后取消。
+  const tokenRequestIdRef = useRef(0);
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
   const isHostRef = useRef(isHost);
   const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
   const [message, setMessage] = useState(''); // 用户提示信息
 
-    // 向 Token 服务器发送获取音视频 Token 请求
-    const fetchToken = useCallback(() => {
-    // Token 服务器 URL 示例：http://12.123.1.123:8082/fetch_rtc_token
-    const url = '<Your Host URL and port>/fetch_rtc_token';
+  // 向 Token 服务器发送获取音视频 Token 请求
+  const fetchToken = useCallback(() => {
+    const url = '<Your host URL and port>/fetch_rtc_token';
     const requestedAsHost = isHostRef.current;
+    const requestId = ++tokenRequestIdRef.current;
+    const isCurrentRequest = () =>
+      isMountedRef.current &&
+      wantsToJoinRef.current &&
+      requestId === tokenRequestIdRef.current &&
+      requestedAsHost === isHostRef.current;
     const body = JSON.stringify({
       uid,
       ChannelName: channelName,
@@ -8525,28 +8532,40 @@ const App = () => {
         ? ClientRoleType.ClientRoleBroadcaster
         : ClientRoleType.ClientRoleAudience,
     });
-    console.log('fetchToken', url, body);
-    return fetch(url, {
-      method: 'POST',
-      body,
-    })
-      .then((res) => res.json())
-      .then((res) => {
-        if (
-          isMountedRef.current &&
-          +res.code === 200 &&
-          res.token &&
-          requestedAsHost === isHostRef.current
-        ) {
-          showMessage('token ' + res.token + '已经刷新');
-          setToken({ value: res.token, isHost: requestedAsHost });
+    return fetch(url, { method: 'POST', body })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Token request failed');
         }
-        return res;
+        return response.json();
+      })
+      .then((res) => {
+        if (!isCurrentRequest()) {
+          return;
+        }
+        if (
+          +res.code !== 200 ||
+          typeof res.token !== 'string' ||
+          !res.token.trim()
+        ) {
+          throw new Error('Invalid token response');
+        }
+        showMessage('Token 已刷新');
+        setToken({ value: res.token, isHost: requestedAsHost });
+      })
+      .catch(() => {
+        if (isCurrentRequest()) {
+          showMessage('获取 Token 失败，请重试。');
+        }
       });
   }, []);
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
+    wantsToJoinRef.current = true;
+    if (!isEngineReady) {
+      return;
+    }
     if (!token || token.isHost !== isHostRef.current) {
       await fetchToken();
     } else {
@@ -8572,9 +8591,12 @@ const App = () => {
         console.log(e);
       }
     }
-  }, [fetchToken, isHost, token]);
+  }, [fetchToken, isHost, token, isEngineReady]);
 
   const leave = () => {
+    wantsToJoinRef.current = false;
+    tokenRequestIdRef.current += 1;
+    setToken(null);
     try {
       agoraEngineRef.current?.leaveChannel();
       setRemoteUid(0);
@@ -8608,14 +8630,16 @@ const App = () => {
           },
           onUserOffline: (_connection, Uid) => {
             showMessage('远端用户 ' + Uid + '已离开频道');
-            setRemoteUid(0);
+            setRemoteUid((currentUid) => currentUid === Uid ? 0 : currentUid);
           },
           onTokenPrivilegeWillExpire(connection: RtcConnection, token: string) {
-            showMessage('token ' + token + '即将过期');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 即将过期');
             fetchToken();
           },
           onRequestToken(connection: RtcConnection) {
-            showMessage('token ' + '已过期');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 已过期');
             fetchToken();
           },
         };
@@ -8640,6 +8664,7 @@ const App = () => {
     return () => {
       cancelled = true;
       isMountedRef.current = false;
+      tokenRequestIdRef.current += 1;
       const agoraEngine = agoraEngineRef.current;
       const eventHandler = eventHandlerRef.current;
       if (agoraEngine && eventHandler) {
@@ -8652,7 +8677,7 @@ const App = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!isEngineReady) {
+    if (!isEngineReady || !wantsToJoinRef.current) {
       return;
     }
     if (!isJoined) {
@@ -8687,6 +8712,9 @@ const App = () => {
         <Text>Audience</Text>
         <Switch
           onValueChange={(switchValue) => {
+            wantsToJoinRef.current = false;
+            tokenRequestIdRef.current += 1;
+            setToken(null);
             isHostRef.current = switchValue;
             setIsHost(switchValue);
             if (isJoined) {

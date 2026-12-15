@@ -25,10 +25,12 @@ const examples = [
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 async function flush() {
@@ -67,7 +69,9 @@ const Switch = ({
   />
 );
 
-const RtcSurfaceView = () => null;
+const RtcSurfaceView = ({ canvas }: { canvas: { uid: number } }) => (
+  <span data-testid={`surface-${canvas.uid}`} />
+);
 
 async function mountExample(
   path: string,
@@ -291,6 +295,215 @@ describe.each(examples)(
         ?.response.resolve(Response.json({ code: 500, token: '' }));
       await flush();
       expect(sample.engine.joinChannel).not.toHaveBeenCalled();
+    });
+
+    it.each(['network', 'json', 'http', 'application', 'empty'])(
+      'reports an initial %s token failure and lets the user retry',
+      async (failure) => {
+        const sample = await mountExample(path, { waitForToken: true });
+        const request = sample.requests[0];
+        await act(async () => {
+          if (failure === 'network')
+            request.response.reject(new Error('offline'));
+          else if (failure === 'json')
+            request.response.resolve(new Response('not JSON'));
+          else if (failure === 'http')
+            request.response.resolve(
+              Response.json({ code: 200, token: 'invalid' }, { status: 503 }),
+            );
+          else
+            request.response.resolve(
+              Response.json({
+                code: failure === 'application' ? 500 : 200,
+                token: '',
+              }),
+            );
+        });
+        await flush();
+        expect(sample.engine.joinChannel).not.toHaveBeenCalled();
+        expect(
+          screen.getByText(/Failed to obtain token|获取 Token 失败/),
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: joinLabel }));
+        await flush();
+        const retry = sample.requests[sample.requests.length - 1];
+        retry.response.resolve(
+          Response.json({ code: 200, token: retry.token }),
+        );
+        await flush();
+        expect(sample.engine.joinChannel).toHaveBeenCalledExactlyOnceWith(
+          retry.token,
+          'test',
+          123,
+          expect.any(Object),
+        );
+      },
+    );
+
+    it.each(['onTokenPrivilegeWillExpire', 'onRequestToken'])(
+      'handles a network failure in %s without rejoining',
+      async (callback) => {
+        const sample = await mountExample(path);
+        sample.fetchMock.mockRejectedValueOnce(new Error('offline'));
+        await act(async () => {
+          sample.getHandler()[callback]({}, 'old-token');
+        });
+        await flush();
+        expect(
+          screen.getByText(/Failed to obtain token|获取 Token 失败/),
+        ).toBeInTheDocument();
+        expect(sample.engine.joinChannel).toHaveBeenCalledTimes(1);
+        expect(sample.engine.renewToken).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['resolve', 'reject'])(
+      'ignores a renewal that will %s after leaving and still allows an explicit rejoin',
+      async (outcome) => {
+        const sample = await mountExample(path);
+        sample.fetchMock.mockImplementationOnce(() => {
+          const response = deferred<Response>();
+          sample.requests.push({ role: 1, token: 'late-token', response });
+          return response.promise;
+        });
+        await act(async () => {
+          sample.getHandler().onTokenPrivilegeWillExpire({}, 'old-token');
+        });
+        const renewal = sample.requests[sample.requests.length - 1];
+        fireEvent.click(
+          screen.getByRole('button', { name: /Leave Channel|离开频道/ }),
+        );
+        await flush();
+        sample.engine.joinChannel.mockClear();
+        await act(async () => {
+          if (outcome === 'resolve')
+            renewal.response.resolve(
+              Response.json({ code: 200, token: renewal.token }),
+            );
+          else renewal.response.reject(new Error('late failure'));
+        });
+        await flush();
+        expect(sample.engine.joinChannel).not.toHaveBeenCalled();
+        expect(sample.engine.renewToken).not.toHaveBeenCalled();
+        expect(
+          screen.getByText(/Left the channel|已离开频道/),
+        ).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: joinLabel }));
+        await flush();
+        expect(sample.engine.joinChannel).toHaveBeenCalledTimes(1);
+        expect(sample.engine.joinChannel.mock.calls[0][0]).not.toBe(
+          'late-token',
+        );
+      },
+    );
+
+    it('ignores a token response after switching away and back to the original role', async () => {
+      const sample = await mountExample(path, { waitForToken: true });
+      const stale = sample.requests[0];
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getByRole('checkbox'));
+      await flush();
+      stale.response.resolve(Response.json({ code: 200, token: stale.token }));
+      await flush();
+      expect(sample.engine.joinChannel).not.toHaveBeenCalled();
+      expect(sample.engine.renewToken).not.toHaveBeenCalled();
+    });
+
+    it('does not expose tokens in status messages', async () => {
+      const sample = await mountExample(path);
+      expect(sample.container.textContent).not.toContain(
+        sample.requests[0].token,
+      );
+      await act(async () => {
+        sample.getHandler().onTokenPrivilegeWillExpire({}, 'private-old-token');
+      });
+      await flush();
+      expect(sample.container.textContent).not.toContain('private-old-token');
+      expect(sample.container.textContent).not.toContain(
+        sample.requests[sample.requests.length - 1].token,
+      );
+    });
+
+    it('preserves the displayed remote user when a different user leaves', async () => {
+      const sample = await mountExample(path);
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getByRole('button', { name: joinLabel }));
+      await flush();
+      await act(async () => {
+        sample.getHandler().onUserJoined({}, 42);
+      });
+      expect(screen.getByTestId('surface-42')).toBeInTheDocument();
+      await act(async () => {
+        sample.getHandler().onUserOffline({}, 7);
+      });
+      expect(screen.getByTestId('surface-42')).toBeInTheDocument();
+      await act(async () => {
+        sample.getHandler().onUserOffline({}, 42);
+      });
+      expect(screen.queryByTestId('surface-42')).not.toBeInTheDocument();
+    });
+
+    it('ignores expiry callbacks after leaving', async () => {
+      const sample = await mountExample(path);
+      fireEvent.click(
+        screen.getByRole('button', { name: /Leave Channel|离开频道/ }),
+      );
+      await flush();
+      const requests = sample.fetchMock.mock.calls.length;
+      for (const callback of ['onTokenPrivilegeWillExpire', 'onRequestToken']) {
+        await act(async () => {
+          sample.getHandler()[callback]({}, 'private-token');
+        });
+      }
+      await flush();
+      expect(sample.fetchMock).toHaveBeenCalledTimes(requests);
+      expect(
+        screen.getByText(/Left the channel|已离开频道/),
+      ).toBeInTheDocument();
+    });
+
+    it.each(['resolve', 'reject'])(
+      'ignores a token request that will %s after unmount',
+      async (outcome) => {
+        const sample = await mountExample(path, { waitForToken: true });
+        sample.unmount();
+        vi.mocked(console.info).mockClear();
+        const request = sample.requests[0];
+        await act(async () => {
+          if (outcome === 'resolve')
+            request.response.resolve(
+              Response.json({ code: 200, token: request.token }),
+            );
+          else request.response.reject(new Error('late failure'));
+        });
+        await flush();
+        expect(console.info).not.toHaveBeenCalled();
+        expect(sample.engine.joinChannel).not.toHaveBeenCalled();
+        expect(sample.engine.renewToken).not.toHaveBeenCalled();
+      },
+    );
+
+    it('uses only the latest response when renewal requests complete out of order', async () => {
+      const sample = await mountExample(path, { waitForToken: true });
+      const initial = sample.requests[0];
+      initial.response.resolve(
+        Response.json({ code: 200, token: initial.token }),
+      );
+      await flush();
+      for (let index = 0; index < 2; index++) {
+        await act(async () => {
+          sample.getHandler().onRequestToken({});
+        });
+      }
+      const older = sample.requests[1];
+      const newer = sample.requests[2];
+      newer.response.resolve(Response.json({ code: 200, token: newer.token }));
+      await flush();
+      older.response.resolve(Response.json({ code: 200, token: older.token }));
+      await flush();
+      expect(sample.engine.renewToken).toHaveBeenCalledExactlyOnceWith(
+        newer.token,
+      );
     });
 
     it('reports a negative renewal result', async () => {
