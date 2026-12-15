@@ -84,7 +84,7 @@ async function join(appId, channel, token, uid) {
       mediaStreamTrack: msTrack,
     });
 
-    // 按 z 轴从下到上的顺序创建视频轨道和图片的输入图层
+    // 按从下到上的顺序注册视频轨道和图片的输入图层
     const screenShareEndpoint = compositor.createInputEndpoint({
       x: 0,
       y: 0,
@@ -92,6 +92,10 @@ async function join(appId, channel, token, uid) {
       height: 720,
       fit: "cover",
     });
+    // 先接入屏幕共享轨道，使其位于图片下方
+    screenShareTrack
+      .pipe(screenShareEndpoint)
+      .pipe(screenShareTrack.processorDestination);
     imageLayers.push(compositor.addImage("./assets/city.jpg", {
       x: 960,
       y: 0,
@@ -139,9 +143,6 @@ async function join(appId, channel, token, uid) {
       }
     }
     // 连接视频输入管线
-    screenShareTrack
-      .pipe(screenShareEndpoint)
-      .pipe(screenShareTrack.processorDestination);
     sourceVideoTrack1
       .pipe(vbProcessor)
       .pipe(endpoint1)
@@ -305,7 +306,7 @@ const imageLayers = [];
    });
    ```
 
-2. 按从下到上的顺序创建图片和视频轨道的输入图层，后创建的图层会覆盖在上方。在下面这段代码中，屏幕共享画面位于最底层，源视频轨道 2 的画面位于最顶层：
+2. 按从下到上的顺序注册图片和视频轨道的输入图层。`addImage()` 会立即注册图片图层；视频图层在轨道接入输入端点时才注册，仅创建端点不会注册图层。因此，先接入屏幕共享轨道，再添加图片，最后接入源视频轨道 1 和 2。后注册的图层会覆盖在上方。在下面这段代码中，屏幕共享画面位于最底层，源视频轨道 2 的画面位于最顶层：
 
    ```typescript
    // 创建屏幕共享视频轨道的输入图层
@@ -316,6 +317,10 @@ const imageLayers = [];
      height: 720,
      fit: "cover",
    });
+   // 先接入屏幕共享轨道，使其位于图片下方
+   screenShareTrack
+     .pipe(screenShareEndpoint)
+     .pipe(screenShareTrack.processorDestination);
    // 创建图片的输入图层
    imageLayers.push(compositor.addImage("./assets/city.jpg", {
      x: 960,
@@ -364,9 +369,6 @@ const imageLayers = [];
      }
    }
    // 连接视频输入图层与视频轨道之间的管线
-   screenShareTrack
-     .pipe(screenShareEndpoint)
-     .pipe(screenShareTrack.processorDestination);
    sourceVideoTrack1
      .pipe(vbProcessor)
      .pipe(endpoint1)

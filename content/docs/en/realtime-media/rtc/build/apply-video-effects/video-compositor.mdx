@@ -121,7 +121,7 @@ Follow these steps to inject images into the local video stream:
    });
    ```
 
-2. Create the input layers of the image and video tracks in order, from bottom to top. The layers created later overlay the earlier ones. In the following code, the screen-sharing image layer is at the bottom, and the image of the source video track 2 is at the top layer:
+2. Register the input layers from bottom to top. Images are registered by `addImage()`, while video layers are registered when tracks are piped into their input endpoints; creating an endpoint alone does not register a layer. Pipe the screen-sharing track first, add the images, then pipe source video tracks 1 and 2. Later registered layers overlay earlier ones. In the following code, the screen-sharing image layer is at the bottom, and the image of the source video track 2 is at the top layer:
 
    ```typescript
    // Create the input layer for the screen sharing video track
@@ -132,6 +132,10 @@ Follow these steps to inject images into the local video stream:
     height: 720,
     fit: "cover",
    });
+   // Connect screen sharing before adding images to keep it at the bottom
+   screenShareTrack
+     .pipe(screenShareEndpoint)
+     .pipe(screenShareTrack.processorDestination);
    // Create the input layer of the image
    imageLayers.push(compositor.addImage("./assets/city.jpg", {
     x: 960,
@@ -180,9 +184,6 @@ Follow these steps to inject images into the local video stream:
      }
    }
    // Connect the pipeline between the video input layer and the video track
-   screenShareTrack
-    .pipe(screenShareEndpoint)
-    .pipe(screenShareTrack.processorDestination);
    sourceVideoTrack1
     .pipe(vbProcessor)
     .pipe(endpoint1)
@@ -316,7 +317,7 @@ async function join(appId, channel, token, uid) {
       mediaStreamTrack: msTrack,
     });
 
-    // Create video tracks and image input layers in z-axis order from bottom to top
+    // Register video and image layers from bottom to top
     const screenShareEndpoint = compositor.createInputEndpoint({
       x: 0,
       y: 0,
@@ -324,6 +325,10 @@ async function join(appId, channel, token, uid) {
       height: 720,
       fit: "cover",
     });
+    // Connect screen sharing before adding images to keep it at the bottom
+    screenShareTrack
+      .pipe(screenShareEndpoint)
+      .pipe(screenShareTrack.processorDestination);
     imageLayers.push(compositor.addImage("./assets/city.jpg", {
       x: 960,
       y: 0,
@@ -371,9 +376,6 @@ async function join(appId, channel, token, uid) {
       }
     }
     // Connect video input pipelines
-    screenShareTrack
-      .pipe(screenShareEndpoint)
-      .pipe(screenShareTrack.processorDestination);
     sourceVideoTrack1
       .pipe(vbProcessor)
       .pipe(endpoint1)
