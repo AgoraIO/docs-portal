@@ -840,7 +840,7 @@ agoraKit.setClientRole(.broadcaster)
 // To publish a second screen capture video in the channel, replace the next line of code with the following: mediaOptions.publishSecondaryScreenTrack = true
 mediaOptions.publishScreenTrack = true
 // Join the channel
-let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: option)
+let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: mediaOptions)
 ```
 
 #### Additional notes
@@ -1153,7 +1153,7 @@ To customize the selection interface, refer to the following steps:
    ``` javascript
    AgoraRTC.createScreenVideoTrack({
     // Fill in the sourceId selected by the user
-    electronScreenSourceId： sourceId,
+    electronScreenSourceId: sourceId,
    }).then(localScreenTrack => {
      /** ... **/
    });
@@ -2478,29 +2478,29 @@ Take the following steps to implement screen sharing on macOS and Windows:
      RtcEngine.EnableVideo();
      RtcEngine.SetClientRole(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
 
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(true);
-     options.autoSubscribeVideo.SetValue(true);
+     ChannelMediaOptions cameraOptions = new ChannelMediaOptions();
+     cameraOptions.autoSubscribeAudio.SetValue(true);
+     cameraOptions.autoSubscribeVideo.SetValue(true);
 
-     options.publishCameraTrack.SetValue(true);
-     options.publishScreenTrack.SetValue(false);
-     options.enableAudioRecordingOrPlayout.SetValue(true);
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, options);
+     cameraOptions.publishCameraTrack.SetValue(true);
+     cameraOptions.publishScreenTrack.SetValue(false);
+     cameraOptions.enableAudioRecordingOrPlayout.SetValue(true);
+     cameraOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, cameraOptions);
 
      // Join a channel and push the screen sharing stream
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(false);
-     options.autoSubscribeVideo.SetValue(false);
-     options.publishCameraTrack.SetValue(false);
-     options.publishScreenTrack.SetValue(true);
-     options.enableAudioRecordingOrPlayout.SetValue(false);
+     ChannelMediaOptions screenOptions = new ChannelMediaOptions();
+     screenOptions.autoSubscribeAudio.SetValue(false);
+     screenOptions.autoSubscribeVideo.SetValue(false);
+     screenOptions.publishCameraTrack.SetValue(false);
+     screenOptions.publishScreenTrack.SetValue(true);
+     screenOptions.enableAudioRecordingOrPlayout.SetValue(false);
      #if UNITY_ANDROID || UNITY_IPHONE
-     options.publishScreenCaptureAudio.SetValue(true);
-     options.publishScreenCaptureVideo.SetValue(true);
+     screenOptions.publishScreenCaptureAudio.SetValue(true);
+     screenOptions.publishScreenCaptureVideo.SetValue(true);
      #endif
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), options);
+     screenOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), screenOptions);
      ```
 
 </TabsContent>

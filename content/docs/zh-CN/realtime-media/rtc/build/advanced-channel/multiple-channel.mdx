@@ -42,7 +42,7 @@ SDK 通过 `RtcConnection` 对象和 `RtcEngineEx` 类实现多频道功能。`R
 
    ```java
    private boolean joinSecondChannel() {
-       ChannelMediaOptions option = new ChannelMediaOptions();
+       ChannelMediaOptions mediaOptions = new ChannelMediaOptions();
        mediaOptions.autoSubscribeAudio = true;
        mediaOptions.autoSubscribeVideo = true;
        rtcConnection2.channelId = channel2;

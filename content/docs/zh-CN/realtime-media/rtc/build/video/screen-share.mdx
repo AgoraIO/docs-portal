@@ -855,7 +855,7 @@ agoraKit.setClientRole(.broadcaster)
 // 如果要在频道中发布第二个屏幕采集的视频，则将下一行代码替换为 mediaOptions.publishSecondaryScreenTrack = true
 mediaOptions.publishScreenTrack = true
 // 加入频道
-let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: option)
+let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: mediaOptions)
 ```
 
 :::info[信息]
@@ -1219,7 +1219,7 @@ AgoraRTC.createScreenVideoTrack({
    ```javascript
    AgoraRTC.createScreenVideoTrack({
      // 填入用户选择的 sourceId
-     electronScreenSourceId： sourceId,
+     electronScreenSourceId: sourceId,
    }).then(localScreenTrack => {
      /** ... **/
    });
@@ -2245,29 +2245,29 @@ Windows 或 macOS 系统为每个屏幕分配一个唯一的 Display ID，为每
      RtcEngine.EnableVideo();
      RtcEngine.SetClientRole(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
 
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(true);
-     options.autoSubscribeVideo.SetValue(true);
+     ChannelMediaOptions cameraOptions = new ChannelMediaOptions();
+     cameraOptions.autoSubscribeAudio.SetValue(true);
+     cameraOptions.autoSubscribeVideo.SetValue(true);
 
-     options.publishCameraTrack.SetValue(true);
-     options.publishScreenTrack.SetValue(false);
-     options.enableAudioRecordingOrPlayout.SetValue(true);
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, options);
+     cameraOptions.publishCameraTrack.SetValue(true);
+     cameraOptions.publishScreenTrack.SetValue(false);
+     cameraOptions.enableAudioRecordingOrPlayout.SetValue(true);
+     cameraOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     RtcEngine.JoinChannel(_token, _channelName, this.Uid1, cameraOptions);
 
      // 加入一路频道并且推送屏幕共享流
-     ChannelMediaOptions options = new ChannelMediaOptions();
-     options.autoSubscribeAudio.SetValue(false);
-     options.autoSubscribeVideo.SetValue(false);
-     options.publishCameraTrack.SetValue(false);
-     options.publishScreenTrack.SetValue(true);
-     options.enableAudioRecordingOrPlayout.SetValue(false);
+     ChannelMediaOptions screenOptions = new ChannelMediaOptions();
+     screenOptions.autoSubscribeAudio.SetValue(false);
+     screenOptions.autoSubscribeVideo.SetValue(false);
+     screenOptions.publishCameraTrack.SetValue(false);
+     screenOptions.publishScreenTrack.SetValue(true);
+     screenOptions.enableAudioRecordingOrPlayout.SetValue(false);
      #if UNITY_ANDROID || UNITY_IPHONE
-     options.publishScreenCaptureAudio.SetValue(true);
-     options.publishScreenCaptureVideo.SetValue(true);
+     screenOptions.publishScreenCaptureAudio.SetValue(true);
+     screenOptions.publishScreenCaptureVideo.SetValue(true);
      #endif
-     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), options);
+     screenOptions.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+     var ret = RtcEngine.JoinChannelEx(_token, new RtcConnection(_channelName, this.Uid2), screenOptions);
      ```
 
 ## 参考信息
