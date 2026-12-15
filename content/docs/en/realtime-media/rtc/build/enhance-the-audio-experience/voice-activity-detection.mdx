@@ -113,8 +113,8 @@ Follow these steps to install, configure, and use the VAD plugin in your project
 
    // Check compatibility
    if (!extension.checkCompatibility()) {
-  throw new Error("VAD plugin is not supported");
-}
+     throw new Error("VAD plugin is not supported");
+   }
 
    // Listen for Wasm file loading failures
    extension.onloaderror = (error) => {
