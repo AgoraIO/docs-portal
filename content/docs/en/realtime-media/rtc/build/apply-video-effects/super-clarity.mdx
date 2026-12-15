@@ -166,6 +166,7 @@ To stop using the Super Clarity extension, follow these steps to ensure proper c
     context.processor = undefined;
     context.track.stop();
     context.track = undefined;
+    context.uid = undefined;
    }
    ```
 
@@ -188,10 +189,10 @@ const context = {
 
 async function join(appid, channel) {
  context.client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
- client.on("user-published", onUserPublished);
- client.on("user-unpublished", onUserUnpublished);
+ context.client.on("user-published", onUserPublished);
+ context.client.on("user-unpublished", onUserUnpublished);
 
- await client.join(appid, channel, null);
+ await context.client.join(appid, channel, null);
 }
 
 async function onUserPublished(user, mediaType) {
@@ -226,6 +227,7 @@ async function onUserUnpublished(user, mediaType) {
  context.processor = undefined;
  context.track.stop();
  context.track = undefined;
+ context.uid = undefined;
 }
 
 join('your-appid', 'your-channel');
