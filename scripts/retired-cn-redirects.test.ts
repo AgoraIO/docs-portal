@@ -26,6 +26,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     '/doc/sdk-extension/android/metakit/landing-page',
     '/doc/sdk-extension/ios/portrait-rhythm/skills-integrate',
     '/basics/security/flexible-classroom-sdk',
+    '/basics/security/speech-to-text-third-party',
     '/faq/integration-issues/class-courseware',
     '/faq/quality-issues/class-audio-video',
     '/doc/analytics/general/fls/data',
@@ -49,7 +50,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     const retired = finalMap.records.filter(
       (record: { status: string }) => record.status === 'retired',
     );
-    expect(retired).toHaveLength(1100);
+    expect(retired).toHaveLength(1101);
     const nginx = readFileSync(
       `${inputRoot}legacy-url-redirects.nginx.conf`,
       'utf8',
@@ -84,9 +85,9 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     }
     expect(finalMap.summary).toMatchObject({
       total: 8221 + 715,
-      redirect: 7119 + 715,
+      redirect: 7118 + 715,
       noRedirect: 2,
-      retired: 1100,
+      retired: 1101,
     });
   });
 

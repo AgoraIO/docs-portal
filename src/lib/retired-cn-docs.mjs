@@ -31,6 +31,7 @@ export const retiredCnDocDirectories = [
 
 export const retiredCnDocPages = [
   'zh-CN/realtime-media/rtsa/reference/sunset',
+  'zh-CN/realtime-media/speech-to-text/reference/third-party-services',
   'zh-CN/realtime-media/usage-analytics/build/view-live-data',
   'zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk',
   'zh-CN/introduction/security/sdk-compliance/flexible-classroom-sdk-third-party',
@@ -72,6 +73,7 @@ const retiredCnLegacyPages = [
   'doc/analytics/general/fls/data',
   'basics/security/flexible-classroom-sdk',
   'basics/security/flexible-classroom-sdk-third-party',
+  'basics/security/speech-to-text-third-party',
   ...[
     'class-courseware',
     'class-custom-ui',

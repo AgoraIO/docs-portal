@@ -133,7 +133,6 @@ const expectedReferencePages: Record<string, MetaPage[]> = {
     '[响应状态码](/zh-CN/api-reference/speech-to-text/restful/api/response-code?from=%2Fzh-CN%2Frealtime-media%2Fspeech-to-text)',
     'ncs-events',
     '[支持的语言](/zh-CN/api-reference/speech-to-text/restful/api/supported-languages?from=%2Fzh-CN%2Frealtime-media%2Fspeech-to-text)',
-    'third-party-services',
   ],
   'realtime-media/transcoding/reference/meta.json': [
     '[服务端 API](/zh-CN/api-reference/api-ref/cloud-transcoding)',

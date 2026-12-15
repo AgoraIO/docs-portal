@@ -278,17 +278,17 @@ describe('legacy redirect Vercel artifacts', () => {
     }
   });
 
-  it('redirects legacy Basics third-party compliance pages', () => {
-    expect(vercelConfig.redirects).toEqual(
-      expect.arrayContaining([
-        {
-          destination:
-            '/zh-CN/realtime-media/speech-to-text/reference/third-party-services',
-          source: '/basics/security/speech-to-text-third-party',
-          statusCode: 301,
-        },
-      ]),
+  it.each([
+    '/basics/security/speech-to-text-third-party',
+    '/realtime-media/speech-to-text/reference/third-party-services',
+  ])('returns 404 for the retired speech-to-text list at %s', (path) => {
+    expect(vercelConfig.redirects?.some((rule) => rule.source === path)).toBe(
+      false,
     );
+    const route = vercelConfig.routes?.find((rule) =>
+      new RegExp(rule.src).test(path),
+    );
+    expect(route).toMatchObject({ dest: '/404.html', status: 404 });
   });
 
   it('redirects RTM current pages and historical aliases with deployment 301s', () => {
