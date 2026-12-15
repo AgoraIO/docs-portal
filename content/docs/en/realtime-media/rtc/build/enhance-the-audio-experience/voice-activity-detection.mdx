@@ -117,9 +117,9 @@ Follow these steps to install, configure, and use the VAD plugin in your project
    }
 
    // Listen for Wasm file loading failures
-   extension.onloaderror = (error) => {
+   extension.onloaderror = () => {
     // Handle VAD loading errors
-    console.error("VAD plugin failed to load:", error);
+    console.error("VAD plugin failed to load");
    };
 
    // Register the plugin
@@ -225,7 +225,7 @@ createProcessor(): IVADProcessor;
 Callback for Wasm dependency file loading failures.
 
 ```typescript
-onloaderror?: (error: Error) => void;
+onloaderror?: () => void | Promise<void>;
 ```
 
 #### `IVADProcessor`

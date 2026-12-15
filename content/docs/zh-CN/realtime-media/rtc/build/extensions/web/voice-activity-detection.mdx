@@ -85,9 +85,9 @@ if (!extension.checkCompatibility()) {
 }
 
 // 监听 Wasm 文件加载失败的事件
-extension.onloaderror = (error) => {
+extension.onloaderror = () => {
   // 如果加载 VAD 失败，在此处理错误
-  console.error(error);
+  console.error("VAD plugin failed to load");
 };
 
 // 注册插件
@@ -188,7 +188,7 @@ createProcessor(): IVADProcessor;
 #### onloaderror
 
 ```typescript
-onloaderror?: (error: Error) => void;
+onloaderror?: () => void | Promise<void>;
 ```
 
 Wasm 依赖文件加载失败回调。
