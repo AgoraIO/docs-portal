@@ -1237,7 +1237,7 @@ rtcEngine.enableContentInspect(
   true, 
   // 本地截图上传配置
   {
-    modules: modules
+    modules: modules,
     moduleCount: modules.length,
   }
 );
@@ -1467,7 +1467,7 @@ private void OnStartButtonClick()
         // 本地截图上传的频率为 1 秒一次
         interval = 1
     };
-    config.moduleCount =
+    config.moduleCount = 1;
     var nRet = RtcEngine.EnableContentInspect(true, config);
     this.Log.UpdateLog("StartContentInspect: " + nRet);
 }
@@ -1694,7 +1694,7 @@ rtcEngine.enableContentInspect(
   true, 
   // 本地截图上传配置
   {
-    modules: modules
+    modules: modules,
     moduleCount: modules.length,
   }
 );
