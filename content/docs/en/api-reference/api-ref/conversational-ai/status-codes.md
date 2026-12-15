@@ -15,7 +15,6 @@ Use HTTP status codes together with the `reason` and `detail` fields in error re
 | `403` | Unauthorized access | Resolve account or billing issues, or contact technical support to activate the service. |
 | `404` | Agent not found or has exited | Check whether the agent started successfully or has already stopped. |
 | `409` | Agent conflict | Use the task information returned by the server to continue, or retry with a different agent name. |
-| `422` | Access limit exceeded | Contact technical support to raise your quota. |
 | `429` | Request rate limit exceeded | Retry using a backoff strategy. |
 | `500` | Internal server error | If the problem persists, contact technical support. |
 | `502` | Gateway error | Contact technical support. |
