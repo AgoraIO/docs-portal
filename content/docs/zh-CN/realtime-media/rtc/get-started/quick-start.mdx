@@ -2811,7 +2811,6 @@ CAgoraQuickStartDlg::CAgoraQuickStartDlg(CWnd* pParent
     m_hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 }
 CAgoraQuickStartDlg::~CAgoraQuickStartDlg() {
-    CDialog::~CDialog();
     // 在删除 CAgoraQuickStartDlg 对象时，释放引擎和相关资源
     if(m_rtcEngine) {
         m_rtcEngine->release(true);
