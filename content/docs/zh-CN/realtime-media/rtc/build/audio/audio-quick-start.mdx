@@ -2284,11 +2284,12 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     :::
 
     ```cpp
-
-    // 在对象被销毁时释放资源
-    if(m_rtcEngine) {
-        m_rtcEngine->release(true);
-        m_rtcEngine = NULL;
+    CAgoraQuickStartDlg::~CAgoraQuickStartDlg() {
+        // 在对象被销毁时释放资源
+        if(m_rtcEngine) {
+            m_rtcEngine->release(true);
+            m_rtcEngine = NULL;
+        }
     }
     ```
 
