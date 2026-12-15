@@ -117,7 +117,7 @@ describe('Cloud Recording PR 2091 canonical guide fidelity', () => {
     ]) {
       expect(mp4).toContain(marker);
     }
-    const stop = section(body, '### 停止录制', '## 开发注意事项');
+    const stop = section(body, '### 停止录制', '## 参考信息');
     expect(stop).toContain('`stranded`');
   });
 
