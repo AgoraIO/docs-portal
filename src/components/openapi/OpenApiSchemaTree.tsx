@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { scrollDocsHashTargetAfterLayout } from '@/lib/docs-hash';
 import type {
   OpenApiSchemaPathItem,
   OpenApiSchemaViewNode,
@@ -299,8 +300,11 @@ export function OpenApiSchemaTree({
     row
       .querySelector('code')
       ?.classList.add('rounded-sm', 'bg-primary', 'text-primary-foreground');
-    row.focus();
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.focus({ preventScroll: true });
+    scrollDocsHashTargetAfterLayout(`#${encodeURIComponent(row.id)}`, {
+      behavior: 'auto',
+      updateHistory: false,
+    });
 
     return () => {
       restoreTabIndex(row, originalTabIndex);

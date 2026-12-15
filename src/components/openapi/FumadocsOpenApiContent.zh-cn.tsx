@@ -1267,7 +1267,7 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
       renderHeaders={(headers, status) => (
         <OpenApiStatusResponseHeaders headers={headers} status={status} />
       )}
-      renderSchema={({ anchorId, schema, status }) => {
+      renderSchema={({ anchorId, isSelected, schema, status }) => {
         return {
           hasFields: true,
           node: (
@@ -1277,6 +1277,8 @@ function OpenApiResponseBody({ operation }: { operation?: OpenApiOperation }) {
                 <p>{getOpenApiLabel('Schema has no fields', locale)}</p>
               }
               legacyAnchorPrefix={`responses-${slugOpenApiAnchorSegment(status)}`}
+              fieldAnchorPrefix={`${anchorId}-field`}
+              includeLegacyAnchors={isSelected}
               renderCodeblock={({ code, lang }) =>
                 renderOpenApiCodeBlock(lang, code)
               }

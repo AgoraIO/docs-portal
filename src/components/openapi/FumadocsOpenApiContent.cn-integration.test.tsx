@@ -765,8 +765,9 @@ describe('FumadocsOpenApiContent', () => {
         'href',
         '/zh-CN/realtime-media/cloud-recording/reference/response-code',
       );
-      expect(within(section).queryByText('响应 Body')).toBeNull();
-      expect(section.querySelector('pre')).toBeNull();
+      const activePanel = within(section).getByRole('tabpanel');
+      expect(within(activePanel).queryByText('响应 Body')).toBeNull();
+      expect(activePanel.querySelector('pre')).toBeNull();
       expect(section).not.toHaveTextContent(
         'Invalid authentication credentials',
       );
