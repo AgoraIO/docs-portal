@@ -40,7 +40,7 @@ const enDocsFooterContent = {
       label: 'Privacy Policy',
     },
     {
-      href: 'https://www.agora.io/en/terms-of-service/',
+      href: 'https://www.agora.io/en/cookie-policy/',
       label: 'Cookie Policy',
     },
     {

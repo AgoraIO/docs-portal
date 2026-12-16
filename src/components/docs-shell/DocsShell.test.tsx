@@ -1044,6 +1044,12 @@ describe('DocsShell', () => {
       within(siteFooter).getByRole('link', { name: 'Privacy Policy' }),
     ).toHaveAttribute('href', 'https://www.agora.io/en/privacy-policy/');
     expect(
+      within(siteFooter).getByRole('link', { name: 'Cookie Policy' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/cookie-policy/');
+    expect(
+      within(siteFooter).getByRole('link', { name: 'Terms of Service' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/terms-of-service/');
+    expect(
       within(siteFooter).getByRole('link', { name: 'Manage My Cookies' }),
     ).toHaveAttribute('href', '#');
     expect(
