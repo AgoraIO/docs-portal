@@ -32,13 +32,13 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 
 Follow these steps to implement raw audio data processing functionality in your app:
 
-1. Before joining a channel, create an `IAudioFrameObserver` instance and call the `registerAudioFrameObserver` method to register the audio observer.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
-1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive audio frames at different processing positions. In the 4.6.3 interface used here, the Boolean return value has no practical meaning; use observation positions and frame parameters to configure callbacks.
+1. Prepare an `IAudioFrameObserver` implementation with all required callbacks and parameter getters.
+1. Before registering the observer, explicitly configure recording, playback, mixed audio, and playback before mixing through `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, `setMixedAudioFrameParameters`, and `setPlaybackAudioFrameBeforeMixingParameters`.
+1. Before joining a channel, pass an instance of this implementation to `registerAudioFrameObserver`. Its `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks receive audio frames at different processing positions. In the 4.6.3 interface used here, the Boolean return value has no practical meaning; use observation positions and frame parameters to configure callbacks.
 
 Refer to the following sample code to implement this logic:
 
-The following examples use the Android SDK 4.6.3 `IAudioFrameObserver` interface, with 48 kHz mono audio and 10 ms frames, and implement every required method. Configure frame parameters before registering the observer during engine initialization. Keep method calls outside the Java anonymous class. `getObservedAudioFramePosition` selects recording, playback, mixed audio, and playback before mixing; the parameter callbacks match the configuration calls. The ear-monitoring callback and parameter method are also required, although this example does not enable that observation position. Audio is supplied in a `ByteBuffer` with `samplesPerChannel × channels × bytesPerSample` bytes. Older SDK versions may have different parameters for the callback before mixing; use the declarations in your installed SDK.
+The following examples use the Android SDK 4.6.3 `IAudioFrameObserver` interface, with 48 kHz mono audio and 10 ms frames, and implement every required method. Configure frame parameters before registering the observer during engine initialization. Keep method calls outside the Java anonymous class. This example enables and configures the four positions through explicit parameter methods. In 4.6.3, explicit configuration bypasses the automatic position/parameter getter configuration during registration, so playback before mixing must also be configured explicitly. The interface still requires the getters; their return values match the explicit settings. The ear-monitoring callback and parameter method are also required, although this example does not enable that observation position. Audio is supplied in a `ByteBuffer` with `samplesPerChannel × channels × bytesPerSample` bytes. Older SDK versions may have different parameters for the callback before mixing; use the declarations in your installed SDK.
 
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
@@ -59,6 +59,7 @@ final int SAMPLES_PER_CALL = SAMPLE_RATE / 100 * SAMPLE_NUM_OF_CHANNEL;
 
 engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
 engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameBeforeMixingParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
 engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
 
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
@@ -131,6 +132,7 @@ val samplesPerCall = sampleRate / 100 * channels
 
 engine.setRecordingAudioFrameParameters(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
 engine.setMixedAudioFrameParameters(sampleRate, channels, samplesPerCall)
+engine.setPlaybackAudioFrameBeforeMixingParameters(sampleRate, channels, samplesPerCall)
 engine.setPlaybackAudioFrameParameters(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
 
 engine.registerAudioFrameObserver(object : IAudioFrameObserver {
@@ -283,12 +285,12 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 Follow these steps to implement raw audio data processing functionality in your app:
 
 1. Before joining a channel, call `setAudioFrameDelegate` to set the audio frame delegate.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
+1. Explicitly configure all four observation positions using the recording, playback, mixed-audio, and playback-before-mixing frame parameter methods.
 1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive audio frames at different processing positions. In SDK 4.6.3, the Boolean return value has no practical meaning. To modify audio data, update the buffer synchronously in a callback that supports read/write access, using the configured frame format.
 
 Refer to the following sample code to implement this logic:
 
-Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition.
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition. The four explicit parameter methods configure recording, playback, mixed audio, and playback before mixing; implementing a callback alone does not enable a missing position. At 44.1 kHz mono, `4410` samples represent 100 ms.
 
 ```swift
 class RawAudioDataMain: BaseViewController {
@@ -312,6 +314,7 @@ class RawAudioDataMain: BaseViewController {
     // Configure the audio frames captured by each callback
     agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
     agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
   }
 }
@@ -392,12 +395,12 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 Follow these steps to implement raw audio data processing functionality in your app:
 
 1. Before joining a channel, call `setAudioFrameDelegate` to set the audio frame delegate.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
+1. Explicitly configure all four observation positions using the recording, playback, mixed-audio, and playback-before-mixing frame parameter methods.
 1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive audio frames at different processing positions. In SDK 4.6.3, the Boolean return value has no practical meaning. To modify audio data, update the buffer synchronously in a callback that supports read/write access, using the configured frame format.
 
 Refer to the following sample code to implement this logic:
 
-Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition.
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition. The four explicit parameter methods configure recording, playback, mixed audio, and playback before mixing; implementing a callback alone does not enable a missing position. At 44.1 kHz mono, `4410` samples represent 100 ms.
 
 ```swift
 
@@ -423,6 +426,7 @@ class RawAudioDataMain: BaseViewController
     // Configure the audio frames captured by each callback
     agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
     agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
   }
 }

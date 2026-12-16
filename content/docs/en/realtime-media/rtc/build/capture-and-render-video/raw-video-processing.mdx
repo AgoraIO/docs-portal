@@ -262,7 +262,7 @@ To implement raw video data functionality in your project, refer to the followin
 
     :::
 
-    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition. This example uses the SDK 4.6.3 Swift callback `onCapture(_:sourceType:)` for both camera and screen frames; inspect `sourceType` to distinguish them. Implement the exact Swift delegate method from your installed SDK so the SDK can invoke it.
+    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition. This example uses the SDK 4.6.3 Swift callback `onCapture(_:sourceType:)` for both camera and screen frames; inspect `sourceType` to distinguish them. Implement the exact Swift delegate method from your installed SDK so the SDK can invoke it. Continue to capture setup and channel joining only if `setupRawVideo(config:)` returns `true`. This template explicitly returns `.readWrite` from `getVideoFrameProcessMode()` so synchronous frame changes can be returned to the SDK; returning `true` from a frame callback does not enable this mode. For observation only, use `.readOnly`. Registering the delegate does not start camera/screen capture or remote subscriptions. Start the camera or screen track separately; `onRenderVideoFrame` receives subscribed remote frames after decoding and before rendering, not local preview frames.
 
     ```swift
     class RawVideoDataMain: BaseViewController {
@@ -276,15 +276,23 @@ To implement raw video data functionality in your project, refer to the followin
       // ...
       // Initialize agoraKit and register the corresponding callbacks
       // Call this method from controller initialization with your configured App ID.
-      func setupRawVideo(config: AgoraRtcEngineConfig) {
+      func setupRawVideo(config: AgoraRtcEngineConfig) -> Bool {
         agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
         // Call setVideoFrameDelegate to register the video observer object
-        agoraKit.setVideoFrameDelegate (self)
+        guard agoraKit.setVideoFrameDelegate(self) else {
+          print("setVideoFrameDelegate failed")
+          return false
+        }
+        return true
       }
     }
 
     extension RawVideoDataMain: AgoraVideoFrameDelegate {
+
+      func getVideoFrameProcessMode() -> AgoraVideoFrameProcessMode {
+        return .readWrite
+      }
 
       // Handle camera and screen frames; sourceType identifies the capture source.
       func onCapture(_ videoFrame: AgoraOutputVideoFrame, sourceType: AgoraVideoSourceType) -> Bool {
@@ -346,7 +354,7 @@ To implement raw video data functionality in your project, refer to the followin
 
     :::
 
-    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition. This example uses the SDK 4.6.3 Swift callback `onCapture(_:sourceType:)` for both camera and screen frames; inspect `sourceType` to distinguish them. Implement the exact Swift delegate method from your installed SDK so the SDK can invoke it.
+    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition. This example uses the SDK 4.6.3 Swift callback `onCapture(_:sourceType:)` for both camera and screen frames; inspect `sourceType` to distinguish them. Implement the exact Swift delegate method from your installed SDK so the SDK can invoke it. Continue to capture setup and channel joining only if `setupRawVideo(config:)` returns `true`. This template explicitly returns `.readWrite` from `getVideoFrameProcessMode()` so synchronous frame changes can be returned to the SDK; returning `true` from a frame callback does not enable this mode. For observation only, use `.readOnly`. Registering the delegate does not start camera/screen capture or remote subscriptions. Start the camera or screen track separately; `onRenderVideoFrame` receives subscribed remote frames after decoding and before rendering, not local preview frames.
 
     ```swift
     class RawVideoDataMain: BaseViewController {
@@ -360,15 +368,23 @@ To implement raw video data functionality in your project, refer to the followin
       // ...
       // Initialize agoraKit and register the corresponding callbacks
       // Call this method from controller initialization with your configured App ID.
-      func setupRawVideo(config: AgoraRtcEngineConfig) {
+      func setupRawVideo(config: AgoraRtcEngineConfig) -> Bool {
         agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
         // Call setVideoFrameDelegate to register the video observer object
-        agoraKit.setVideoFrameDelegate (self)
+        guard agoraKit.setVideoFrameDelegate(self) else {
+          print("setVideoFrameDelegate failed")
+          return false
+        }
+        return true
       }
     }
 
     extension RawVideoDataMain: AgoraVideoFrameDelegate {
+
+      func getVideoFrameProcessMode() -> AgoraVideoFrameProcessMode {
+        return .readWrite
+      }
 
       // Handle camera and screen frames; sourceType identifies the capture source.
       func onCapture(_ videoFrame: AgoraOutputVideoFrame, sourceType: AgoraVideoSourceType) -> Bool {

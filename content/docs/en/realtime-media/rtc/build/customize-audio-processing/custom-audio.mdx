@@ -719,12 +719,19 @@ To implement custom audio rendering, use the following methods:
 
 1. Enable and configure custom audio sink.
 
-    Before calling `joinChannel` to join the channel, call `setExternalAudioSink` to enable and configure custom audio rendering.
+    After initializing the engine and before `joinChannel`, call `EnableCustomAudioRendering()` below. It obtains the public `IMediaEngine` through `queryInterface` and calls `setExternalAudioSink(true, sampleRate, channels)`. Join the channel and start the pull thread only when it returns `true`; stop the flow if interface lookup or sink setup fails. Add `bool EnableCustomAudioRendering();` to the `CAgoraCaptureAduioDlg` class declaration and use the implementation below in its source file.
     ```cpp
-    // Enable custom audio rendering
-    // Sample rate (Hz) can be set to 16000, 32000, 44100 or 48000
-    // Number of channels can be set to 1 or 2
-    nRet = m_rtcEngine->setExternalAudioSink(m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+    bool CAgoraCaptureAduioDlg::EnableCustomAudioRendering()
+    {
+        agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
+        if (!mediaEngine.queryInterface(m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+            return false;
+        }
+        // Enable custom rendering before joining; use the renderer's sample rate and channels.
+        const int result = mediaEngine->setExternalAudioSink(
+            true, m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+        return result == 0;
+    }
     ```
 
 2. Pull and render remote audio data.
@@ -739,7 +746,9 @@ To implement custom audio rendering, use the following methods:
      {
        int nRet = 0;
        agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
-       mediaEngine.queryInterface(self->m_rtcEngine, AGORA_IID_MEDIA_ENGINE);
+       if (!mediaEngine.queryInterface(self->m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+           return;
+       }
        IAudioFrameObserver::AudioFrame audioFrame;
        audioFrame.avsync_type = 0; // Reserved parameter 
        audioFrame.bytesPerSample = TWO_BYTES_PER_SAMPLE;

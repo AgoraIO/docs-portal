@@ -667,13 +667,20 @@ const levels = track.getVolumeLevels();
 
 <DocsImage alt="实现流程" src="https://web-cdn.agora.io/docs-portal/img/rtc/custom-audio-render.svg" displayWidth="70%" />
 
-1. 调用 `joinChannel` 加入频道前，调用 `setExternalAudioSink` 开启和配置自定义音频渲染。
+1. 初始化引擎后，在调用 `joinChannel` 前执行下面的 `EnableCustomAudioRendering()`。该方法通过 `queryInterface` 获取公开的 `IMediaEngine`，调用 `setExternalAudioSink(true, sampleRate, channels)`。仅在返回 `true` 后加入频道并启动拉帧线程；获取接口或开启自渲染失败时，停止该流程。请在 `CAgoraCaptureAduioDlg` 的类声明中添加 `bool EnableCustomAudioRendering();`，并在源文件中使用以下实现。
 
    ```cpp
-   // 开启自定义音频渲染
-   // 采样率 (Hz) 可以设置为 16000、32000、44100 或者 48000
-   // 声道数可以设置为 1 或 2
-   nRet = m_rtcEngine->setExternalAudioSink(m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+   bool CAgoraCaptureAduioDlg::EnableCustomAudioRendering()
+   {
+       agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
+       if (!mediaEngine.queryInterface(m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+           return false;
+       }
+       // 在加入频道前开启自定义音频渲染；采样率和声道数来自渲染配置。
+       const int result = mediaEngine->setExternalAudioSink(
+           true, m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+       return result == 0;
+   }
    ```
 
 2. 加入频道后，调用 `pullAudioFrame` 获取远端用户发送的音频数据。使用你自己的音频渲染器处理音频数据，然后播放已渲染的数据。
@@ -685,7 +692,9 @@ const levels = track.getVolumeLevels();
    {
       int nRet = 0;
       agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
-      mediaEngine.queryInterface(self->m_rtcEngine, AGORA_IID_MEDIA_ENGINE);
+      if (!mediaEngine.queryInterface(self->m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+          return;
+      }
       IAudioFrameObserver::AudioFrame audioFrame;
       audioFrame.avsync_type = 0; // 预留参数
       audioFrame.bytesPerSample = TWO_BYTES_PER_SAMPLE;

@@ -22,11 +22,11 @@ description: "了解实时互动 RTC 在不同平台上的原始音频数据方�
 
 参考如下步骤，在你的项目中实现原始音频数据功能：
 
-1. 加入频道前，创建一个 `IAudioFrameObserver` 实例，并调用 `registerAudioFrameObserver` 方法注册音频观测器。
-2. 调用 `setRecordingAudioFrameParameters`、`setPlaybackAudioFrameParameters` 和 `setMixedAudioFrameParameters` 为前缀的方法配置音频帧格式。
-3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在本例使用的 4.6.3 接口中，布尔返回值无实际含义；通过观测位置和参数配置控制回调。
+1. 准备一个 `IAudioFrameObserver` 实现，补齐所有必需回调和参数 getter。
+2. 在注册观测器前，显式调用 `setRecordingAudioFrameParameters`、`setPlaybackAudioFrameParameters`、`setMixedAudioFrameParameters` 和 `setPlaybackAudioFrameBeforeMixingParameters`，分别配置采集、播放、混音及混音前的音频帧。
+3. 加入频道前，将该实现的实例传入 `registerAudioFrameObserver` 注册。`onRecordAudioFrame`、`onPlaybackAudioFrame`、`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 分别提供不同位置的音频帧。在本例使用的 4.6.3 接口中，布尔返回值无实际含义；通过观测位置和参数配置控制回调。
 
-以下示例使用 Android SDK 4.6.3 的 `IAudioFrameObserver` 接口，配置 48 kHz 单声道、10 毫秒音频帧，并实现所有必需方法。在引擎初始化流程中先配置帧参数，再注册观测器；Java 匿名类体中只放方法实现。`getObservedAudioFramePosition` 选择采集、播放、混音及混音前四个观测位置；参数回调与配置调用保持一致。耳返回调及其参数方法也必须实现，但本例未启用耳返观测。音频数据通过 `ByteBuffer` 提供，总字节数为 `samplesPerChannel × channels × bytesPerSample`。旧版本的混音前回调参数可能不同，升级时请按所用 SDK 的接口声明调整。
+以下示例使用 Android SDK 4.6.3 的 `IAudioFrameObserver` 接口，配置 48 kHz 单声道、10 毫秒音频帧，并实现所有必需方法。在引擎初始化流程中先配置帧参数，再注册观测器；Java 匿名类体中只放方法实现。本例采用四个显式参数方法启用和配置观测位置。在 4.6.3 中，显式配置后，注册时不再通过 `getObservedAudioFramePosition` 和参数 getter 自动补齐配置；因此混音前的位置也必须显式设置。接口要求的这些 getter 仍须实现，并与显式参数保持一致。耳返回调及其参数方法也必须实现，但本例未启用耳返观测。音频数据通过 `ByteBuffer` 提供，总字节数为 `samplesPerChannel × channels × bytesPerSample`。旧版本的混音前回调参数可能不同，升级时请按所用 SDK 的接口声明调整。
 
 ```java
 import io.agora.rtc2.Constants;
@@ -40,6 +40,7 @@ final int SAMPLES_PER_CALL = SAMPLE_RATE / 100 * SAMPLE_NUM_OF_CHANNEL;
 
 engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
 engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameBeforeMixingParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
 engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
 
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
@@ -122,6 +123,7 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
 - [`registerAudioFrameObserver`](/zh-CN/api-reference/rtc/android/audio/audio-raw#registeraudioframeobserver)
 - [`setRecordingAudioFrameParameters`](/zh-CN/api-reference/rtc/android/audio/audio-raw#api_irtcengine_setrecordingaudioframeparameters)
 - [`setPlaybackAudioFrameParameters`](/zh-CN/api-reference/rtc/android/audio/audio-raw#api_irtcengine_setplaybackaudioframeparameters)
+- [`setPlaybackAudioFrameBeforeMixingParameters`](/zh-CN/api-reference/rtc/android/audio/audio-raw#api_irtcengine_setplaybackaudioframebeforemixingparameters)
 - [`setMixedAudioFrameParameters`](/zh-CN/api-reference/rtc/android/audio/audio-raw#api_irtcengine_setmixedaudioframeparameters)
 - [`onRecordAudioFrame`](/zh-CN/api-reference/rtc/android/audio/audio-raw#onrecordaudioframe)
 - [`onPlaybackAudioFrame`](/zh-CN/api-reference/rtc/android/audio/audio-raw#onplaybackaudioframe)
@@ -165,12 +167,12 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
 参考如下步骤，在你的项目中实现原始音频数据功能：
 
 1. 加入频道前，调用 `setAudioFrameDelegate` 设置音频帧 delegate。
-2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate` 和 `setMixedAudioFrameParametersWithSampleRate` 为前缀的方法设置音频帧格式。
+2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate`、`setMixedAudioFrameParametersWithSampleRate` 和 `setPlaybackAudioFrameBeforeMixingParametersWithSampleRate`，显式配置四个观测位置的音频帧格式。
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在 SDK 4.6.3 中，布尔返回值无实际含义；如需修改音频数据，请在支持读写的回调中按配置的帧格式同步修改缓冲区。
 
 ### 示例代码
 
-在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。
+在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。四个显式参数方法分别配置采集、播放、混音及混音前的位置；实现回调本身不会启用遗漏的位置。此处 44.1 kHz 单声道的 `4410` 个样本对应 100 毫秒。
 
 ```swift
 class RawAudioDataMain: BaseViewController {
@@ -193,6 +195,7 @@ class RawAudioDataMain: BaseViewController {
         // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
         agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
         agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+        agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
         agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     }
 }
@@ -287,12 +290,12 @@ extension RawAudioDataMain: AgoraAudioFrameDelegate {
 参考如下步骤，在你的项目中实现原始音频数据功能：
 
 1. 加入频道前，调用 `setAudioFrameDelegate` 设置音频帧 delegate。
-2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate` 和 `setMixedAudioFrameParametersWithSampleRate` 为前缀的方法设置音频帧格式。
+2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate`、`setMixedAudioFrameParametersWithSampleRate` 和 `setPlaybackAudioFrameBeforeMixingParametersWithSampleRate`，显式配置四个观测位置的音频帧格式。
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在 SDK 4.6.3 中，布尔返回值无实际含义；如需修改音频数据，请在支持读写的回调中按配置的帧格式同步修改缓冲区。
 
 ### 示例代码
 
-在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。
+在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。四个显式参数方法分别配置采集、播放、混音及混音前的位置；实现回调本身不会启用遗漏的位置。此处 44.1 kHz 单声道的 `4410` 个样本对应 100 毫秒。
 
 ```swift
 class RawAudioDataMain: BaseViewController {
@@ -315,6 +318,7 @@ class RawAudioDataMain: BaseViewController {
         // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
         agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
         agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+        agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
         agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     }
 }
