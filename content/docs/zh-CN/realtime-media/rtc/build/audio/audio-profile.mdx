@@ -162,6 +162,8 @@ SDK 默认使用 `AgoraAudioProfileDefault` 编码属性和 `AgoraAudioScenarioH
 
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你项目的 `ViewController.swift` 文件中。
 
+以下 Swift 示例分别用 `scenario` 和 `profile` 保存音频应用场景与编码属性。先将 `scenario` 赋给 `config.audioScenario` 并创建引擎，再将 `profile` 传入 `setAudioProfile`。
+
 ### 一对一互动教学
 
 一对一互动教学主要要求保证通话质量、传输流畅。在你的项目中添加如下代码：
@@ -323,6 +325,8 @@ SDK 默认使用 `AgoraAudioProfileDefault` 编码属性和 `AgoraAudioScenarioH
 ## 实现方法
 
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你项目的 `ViewController.swift` 文件中。
+
+以下 Swift 示例分别用 `scenario` 和 `profile` 保存音频应用场景与编码属性。先将 `scenario` 赋给 `config.audioScenario` 并创建引擎，再将 `profile` 传入 `setAudioProfile`。
 
 ### 一对一互动教学
 
@@ -972,6 +976,8 @@ SDK 默认使用 `audioProfileDefault` 编码属性和 `audioScenarioDefault` �
 ## 实现方法
 
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
+
+先使用 App ID 和音频场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，调用 `setAudioProfile` 设置音频编码属性；不要在构造 `context` 前读取或设置它的属性。
 
 ### 一对一互动教学
 

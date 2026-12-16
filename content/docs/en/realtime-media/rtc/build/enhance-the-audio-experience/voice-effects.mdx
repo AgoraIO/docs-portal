@@ -520,6 +520,8 @@ For optimal audio quality, take the following steps:
     - For mono transmission, set the profile to `AgoraAudioProfileMusicHighQuality`.
     - For stereo transmission, set the profile to `AgoraAudioProfileMusicHighQualityStereo`.
 
+Set the audio scenario with `setAudioScenario`, then configure encoding with `setAudioProfile`. The Swift example uses `.gameStreaming` for the scenario and `.musicHighQualityStereo` for high-quality stereo encoding.
+
 ```swift
 // Create RtcEngine object
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
@@ -762,6 +764,8 @@ For optimal audio quality, take the following steps:
     - For mono transmission, set the profile to `AgoraAudioProfileMusicHighQuality`.
     - For stereo transmission, set the profile to `AgoraAudioProfileMusicHighQualityStereo`.
 
+Set the audio scenario with `setAudioScenario`, then configure encoding with `setAudioProfile`. The Swift example uses `.gameStreaming` for the scenario and `.musicHighQualityStereo` for high-quality stereo encoding.
+
 ```swift
 // Create RtcEngine object
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
@@ -1003,6 +1007,9 @@ For optimal audio quality, take the following steps:
   - For mono transmission, set the profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY`.
   - For stereo transmission, set the profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO`.
   
+
+  Pass `AUDIO_SCENARIO_GAME_STREAMING` to `setAudioScenario` and `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` to `setAudioProfile`. These enums configure the application scenario and the encoding profile, respectively.
+
   ```cpp
   // Create RtcEngine object
   m_rtcEngine = createAgoraRtcEngine();

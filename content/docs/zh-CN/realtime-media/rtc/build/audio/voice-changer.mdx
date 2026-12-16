@@ -259,6 +259,8 @@ mRtcEngine.setLocalVoiceReverb(Constants.AUDIO_REVERB_TYPE.fromInt(4), 78);
    - 使用单声道传输：设为 `AgoraAudioProfileMusicHighQuality`
    - 使用立体声传输：设为 `AgoraAudioProfileMusicHighQualityStereo`
 
+先通过 `setAudioScenario` 设置应用场景，再通过 `setAudioProfile` 设置编码属性。以下 Swift 示例使用 `.gameStreaming` 场景，并以 `.musicHighQualityStereo` 配置高音质立体声。
+
 ```swift
 // 创建 RtcEngine 对象
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
@@ -481,6 +483,8 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
    - 使用单声道传输：设为 `AgoraAudioProfileMusicHighQuality`
    - 使用立体声传输：设为 `AgoraAudioProfileMusicHighQualityStereo`
 
+先通过 `setAudioScenario` 设置应用场景，再通过 `setAudioProfile` 设置编码属性。以下 Swift 示例使用 `.gameStreaming` 场景，并以 `.musicHighQualityStereo` 配置高音质立体声。
+
 ```swift
 // 创建 RtcEngine 对象
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
@@ -702,6 +706,8 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
 - [`setAudioProfile`[2/2]](/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic#setaudioprofile-22)：将音频编码属性设置为高音质编码：
    - 使用单声道传输：设为 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY`
    - 使用立体声传输：设为 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO`
+
+将场景枚举 `AUDIO_SCENARIO_GAME_STREAMING` 传入 `setAudioScenario`，将编码属性枚举 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` 传入 `setAudioProfile`。两种枚举分别控制应用场景与编码属性。
 
 ```cpp
 // 创建 RtcEngine 对象
