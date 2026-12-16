@@ -20,8 +20,10 @@ describe('English Signaling quickstart', () => {
       const markdown = selectPlatformMarkdown(quickstart, platform);
       expect(markdown).toContain(sdk);
       expect(markdown).toContain('## Test Signaling');
-      expect(markdown).toMatch(/\bsubscribe\b/);
-      expect(markdown).toMatch(/\bpublish\b/);
+      expect(markdown).toContain('### Initialize the Signaling engine');
+      expect(markdown).toMatch(/### Add (?:an event listener|event listeners)/);
+      expect(markdown).toContain('### Publish a message');
+      expect(markdown).toContain('### Unsubscribe and log out');
       expect(markdown).not.toContain('android.permission.INTERNET');
     },
   );

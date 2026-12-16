@@ -5092,13 +5092,72 @@ Each copy of the macOS app creates a Signaling client with a different user ID. 
 
 ### Integrate the SDK
 
+Choose one installation method for the app target. The sample uses Signaling 2.3.1, which includes `AgoraRtmKit` and its `aosl` dependency.
+
+<Tabs defaultValue="spm" groupId="macos-signaling-install">
+<TabsList>
+<TabsTrigger value="spm">Swift Package Manager</TabsTrigger>
+<TabsTrigger value="pods">CocoaPods</TabsTrigger>
+<TabsTrigger value="manual">Manual download</TabsTrigger>
+</TabsList>
+
+<TabsContent value="spm">
+
 1. In Xcode, choose **File > Add Package Dependencies** and enter `https://github.com/AgoraIO/AgoraRtm_Apple.git`.
-2. Select **Exact Version** and enter `2.3.1` for this sample.
-3. Add the **AgoraRTM** library to the `RtmQuickstart` app target. The package includes `AgoraRtmKit` and its `aosl` dependency.
+2. Select **Exact Version** and enter `2.3.1`.
+3. Add the **AgoraRTM** library to the `RtmQuickstart` app target.
+
+</TabsContent>
+
+<TabsContent value="pods">
+
+1. In Terminal, open the directory containing `RtmQuickstart.xcodeproj` and run `pod init`.
+2. Add both sources and the Signaling dependency to your `Podfile`. If you chose a different target name, replace `RtmQuickstart`.
+
+   ```ruby
+   source 'https://download.agora.io/cocoapods/'
+   source 'https://cdn.cocoapods.org/'
+
+   platform :osx, '11.0'
+   target 'RtmQuickstart' do
+     pod 'Agora-Rtm', '2.3.1', :subspecs => ['RtmKit', 'RtmBasic']
+   end
+   ```
+
+3. Run `pod install`, then open `RtmQuickstart.xcworkspace` in Xcode.
+
+</TabsContent>
+
+<TabsContent value="manual">
+
+1. [Download the Signaling SDK for macOS](/en/api-reference/sdks?product=signaling&platform=macos) and extract the archive.
+2. In the app target's **General** tab, find **Frameworks, Libraries, and Embedded Content**. Click **+ > Add Other > Add Files**.
+3. Add `AgoraRtmKit.xcframework` and `aosl.xcframework` from the extracted `libs` directory. Select **Embed & Sign** for both frameworks.
+
+</TabsContent>
+</Tabs>
+
+:::note
+If your app also uses the RTC SDK, check [how to resolve duplicate aosl frameworks](/en/api-reference/faq/integration/rtm2_rtc_integration_issue) before you build.
+:::
+
+### Create the user interface
+
+The Swift example uses a SwiftUI view with a `ChatSession` object. The Objective-C example creates an AppKit stack view in `viewDidLoad`. The complete sample below includes the controls and their handlers.
+
+| Control | What it does |
+| --- | --- |
+| App ID, User ID, Token | Identify the project and authenticate this user. |
+| **Join** | Log in and subscribe to `demo`. The status changes to **Subscribed to demo** when the client can receive messages. |
+| Message and **Publish** | Send the text to the channel. The other window displays the sender's ID and the text. |
+| **Leave** | Unsubscribe, log out, and enable **Join** again. |
 
 ## Implement Signaling
 
-The **Join** button creates an `AgoraRtmClientKit` instance and registers its delegate. The sample subscribes only after login succeeds and enables **Publish** when the subscription succeeds. **Leave** unsubscribes, logs out, and releases the client.
+Choose your language and open the complete sample to run it in Xcode. The following sections explain the calls in the sample.
+
+<Accordions>
+<Accordion title="Complete sample code for Signaling">
 
 <Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
 <TabsList>
@@ -5342,6 +5401,312 @@ Replace the contents of `ViewController.m` with the following code. The controll
 </TabsContent>
 </Tabs>
 
+</Accordion>
+</Accordions>
+
+### Declare the client and channel
+
+Keep the client alive for the entire session. Both instances must use the same channel name. The Swift view owns the session through `@StateObject`, while the Objective-C controller stores the client in a strong property.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+@Published var status = "Enter your credentials"
+@Published var ready = false
+@Published var busy = false
+@Published var received = ""
+private var client: AgoraRtmClientKit?
+private let channel = "demo"
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+@interface ViewController () <AgoraRtmClientDelegate>
+@property(nonatomic, strong) AgoraRtmClientKit *client;
+@property(nonatomic, strong) NSTextField *appId, *userId, *token, *message, *status, *received;
+@property(nonatomic, strong) NSButton *joinButton, *sendButton, *leaveButton;
+@end
+```
+
+</TabsContent>
+</Tabs>
+
+### Initialize the Signaling engine
+
+When the user clicks **Join**, build the configuration from the App ID and user ID, then pass the delegate to the client initializer. If initialization fails, show the error before attempting to log in.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+In `ChatSession.join`, create the client inside the `do` block so the `catch` block can display initialization errors.
+
+```swift
+let config = AgoraRtmClientConfig(appId: appId, userId: userId)
+let kit = try AgoraRtmClientKit(config, delegate: self)
+client = kit
+busy = true
+status = "Connecting"
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+In `join:`, check the initializer's return value before disabling the button.
+
+```objc
+AgoraRtmClientConfig *config = [[AgoraRtmClientConfig alloc]
+    initWithAppId:self.appId.stringValue userId:self.userId.stringValue];
+NSError *error = nil;
+self.client = [[AgoraRtmClientKit alloc] initWithConfig:config delegate:self error:&error];
+if (!self.client) {
+    self.status.stringValue = error.localizedDescription;
+    return;
+}
+self.joinButton.enabled = NO;
+self.status.stringValue = @"Connecting";
+```
+
+</TabsContent>
+</Tabs>
+
+### Add an event listener
+
+Implement `AgoraRtmClientDelegate` on the object passed to the initializer. When a message arrives, the delegate reads the sender from `event.publisher` and the text from `event.message.stringData`.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+func rtmKit(_ kit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmMessageEvent) {
+    if let text = event.message.stringData {
+        received = "\(event.publisher): \(text)"
+    }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+- (void)rtmKit:(AgoraRtmClientKit *)kit didReceiveMessageEvent:(AgoraRtmMessageEvent *)event {
+    if (event.message.stringData) {
+        self.received.stringValue = [NSString stringWithFormat:@"%@: %@",
+                                     event.publisher, event.message.stringData];
+    }
+}
+```
+
+</TabsContent>
+</Tabs>
+
+### Log in and subscribe
+
+Use the token generated for the user ID in the configuration. In the login completion handler, subscribe only after login succeeds. A successful login alone does not deliver channel messages. Enable **Publish** when the subscription succeeds.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+kit.login(token) { _, error in
+    if let error = error {
+        self.finish(error.reason)
+        return
+    }
+    kit.subscribe(channelName: self.channel, option: nil) { _, error in
+        if let error = error {
+            kit.logout { _, _ in self.finish(error.reason) }
+            return
+        }
+        self.busy = false
+        self.ready = true
+        self.status = "Subscribed to demo"
+    }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+[self.client loginByToken:self.token.stringValue completion:^(AgoraRtmCommonResponse *response,
+                                                           AgoraRtmErrorInfo *loginError) {
+    if (loginError) {
+        [self finish:loginError.reason];
+        return;
+    }
+    [self.client subscribeWithChannel:@"demo" option:nil completion:^(AgoraRtmCommonResponse *response,
+                                                                     AgoraRtmErrorInfo *subscribeError) {
+        if (subscribeError) {
+            [self.client logout:^(AgoraRtmCommonResponse *response, AgoraRtmErrorInfo *error) {
+                [self finish:subscribeError.reason];
+            }];
+            return;
+        }
+        self.status.stringValue = @"Subscribed to demo";
+        self.sendButton.enabled = self.leaveButton.enabled = YES;
+    }];
+}];
+```
+
+</TabsContent>
+</Tabs>
+
+If subscription fails after login, the example logs out before it releases the client. Check the status text and verify that both test users have valid tokens for this project.
+
+:::caution
+Users who log in simultaneously count toward peak concurrent usage. See [Signaling pricing](/en/realtime-media/rtm/reference/pricing).
+:::
+
+### Publish a message
+
+Pass the channel name and the text from the message field to `publish`. The completion handler reports the result to the sender. To verify delivery, look for the message in the other window.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+func publish(_ text: String) {
+    client?.publish(channelName: channel, message: text, option: nil) { _, error in
+        self.status = error?.reason ?? "Published"
+    }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+- (void)publish:(id)sender {
+    if (self.message.stringValue.length == 0) return;
+    [self.client publish:@"demo" message:self.message.stringValue option:nil
+              completion:^(AgoraRtmCommonResponse *response, AgoraRtmErrorInfo *error) {
+        self.status.stringValue = error.reason ?: @"Published";
+    }];
+}
+```
+
+</TabsContent>
+</Tabs>
+
+### Unsubscribe and log out
+
+Unsubscribing stops message delivery for `demo`. Logging out ends the user's Signaling session. The sample performs both operations when the user clicks **Leave**.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+func leave() {
+    guard let kit = client else { return }
+    busy = true
+    ready = false
+    kit.unsubscribe(channel) { _, _ in
+        kit.logout { _, error in
+            self.finish(error?.reason ?? "Logged out")
+        }
+    }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+- (void)leave:(id)sender {
+    self.sendButton.enabled = self.leaveButton.enabled = NO;
+    [self.client unsubscribeWithChannel:@"demo" completion:^(AgoraRtmCommonResponse *response,
+                                                            AgoraRtmErrorInfo *error) {
+        [self.client logout:^(AgoraRtmCommonResponse *response, AgoraRtmErrorInfo *logoutError) {
+            [self finish:logoutError.reason ?: @"Logged out"];
+        }];
+    }];
+}
+```
+
+</TabsContent>
+</Tabs>
+
+### Release the client
+
+Schedule cleanup on the main queue so the callback can return before `destroy` runs. Clear the client reference and reset the controls so another user can join.
+
+<Tabs defaultValue="swift" groupId="macos-signaling-language" persist>
+<TabsList>
+<TabsTrigger value="swift">Swift</TabsTrigger>
+<TabsTrigger value="objc">Objective-C</TabsTrigger>
+</TabsList>
+
+<TabsContent value="swift">
+
+```swift
+private func finish(_ message: String) {
+    DispatchQueue.main.async {
+        self.client?.destroy()
+        self.client = nil
+        self.busy = false
+        self.ready = false
+        self.status = message
+    }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="objc">
+
+```objc
+- (void)finish:(NSString *)message {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self.client destroy];
+        self.client = nil;
+        self.joinButton.enabled = YES;
+        self.status.stringValue = message;
+    });
+}
+```
+
+</TabsContent>
+</Tabs>
+
 ## Test Signaling
 
 1. Choose **My Mac** as the run destination, then press **Command + R**.
@@ -5352,9 +5717,15 @@ Replace the contents of `ViewController.m` with the following code. The controll
 
 ## Reference
 
-- [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/macos) explains how to generate tokens on your server for production.
-- [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/macos) describes how to handle connection and message events.
-- [macOS API reference](/en/api-reference/api-ref/signaling/macos) covers client initialization, login, subscription, publishing, and logout.
+### Token authentication
+
+Use [temporary tokens](/en/introduction/account#generate-temporary-tokens) for the two test users. In production, [generate a token on your server](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/macos) for the user who is signing in. Keep the App Certificate on the server.
+
+### API reference
+
+- Client setup and authentication: [`AgoraRtmClientConfig`](/en/api-reference/api-ref/signaling/macos#agorartmclientconfig), [`loginByToken`](/en/api-reference/api-ref/signaling/macos#loginbytoken), [`logout`](/en/api-reference/api-ref/signaling/macos#logout)
+- Channel messages: [`subscribeWithChannel`](/en/api-reference/api-ref/signaling/macos#subscribewithchannel), [`publish`](/en/api-reference/api-ref/signaling/macos#publish), [`unsubscribeWithChannel`](/en/api-reference/api-ref/signaling/macos#unsubscribewithchannel)
+- [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/macos)
 
 </PlatformStructured>
 
@@ -5378,22 +5749,51 @@ Build a C++ console app that sends and receives messages on a Signaling message 
 
 ## Project setup
 
-1. [Create a C++ console app](https://learn.microsoft.com/en-us/cpp/build/vscpp-step-1-create?view=msvc-170) in Visual Studio.
-1. [Download the Signaling SDK for Windows](/en/api-reference/sdks?product=signaling&platform=windows) and extract the archive. Copy the `sdk` folder into the directory that contains your `.sln` file.
-1. In **Solution Explorer**, right-click the project and select **Properties**. Choose **All Configurations** and select your target platform. Under **Configuration Properties**, add the following entries:
+### Create a console project
 
-    | Setting | Value |
-    | --- | --- |
-    | **C/C++ > General > Additional Include Directories** | `$(SolutionDir)sdk\high_level_api\include` |
-    | **Linker > General > Additional Library Directories** | `$(SolutionDir)sdk\x86_64` for x64 or `$(SolutionDir)sdk\x86` for Win32 |
-    | **Linker > Input > Additional Dependencies** | `agora_rtm_sdk.dll.lib` |
+In Visual Studio, [create a C++ console app](https://learn.microsoft.com/en-us/cpp/build/vscpp-step-1-create?view=msvc-170) named `RtmQuickstart`. In the solution toolbar, select **x64** or **Win32**. Use the same architecture for the import library and both runtime DLLs.
 
-1. Under **Build Events > Post-Build Event > Command Line**, add these commands to copy both runtime libraries to the directory containing the executable. For Win32, replace `x86_64` with `x86` in both paths.
+### Integrate the SDK
 
-    ```text
-    copy /Y "$(SolutionDir)sdk\x86_64\agora_rtm_sdk.dll" "$(TargetDir)"
-    copy /Y "$(SolutionDir)sdk\x86_64\libaosl.dll" "$(TargetDir)"
-    ```
+[Download the Signaling SDK for Windows](/en/api-reference/sdks?product=signaling&platform=windows) and extract the archive. Copy the `sdk` directory next to the solution file. The following paths assume this layout:
+
+```text
+RtmQuickstart/
+├── RtmQuickstart.sln
+├── RtmQuickstart/
+│   └── RtmQuickstart.cpp
+└── sdk/
+    ├── high_level_api/include/IAgoraRtmClient.h
+    ├── x86/
+    └── x86_64/
+```
+
+Each architecture directory contains `agora_rtm_sdk.dll.lib`, `agora_rtm_sdk.dll`, and `libaosl.dll`. The linker uses the `.lib` file at build time. The executable loads the two DLLs at runtime.
+
+### Configure the project
+
+1. In **Solution Explorer**, right-click the project and select **Properties**. Choose **All Configurations** and the platform you selected earlier.
+2. Under **Configuration Properties**, add the following entries:
+
+   | Setting | Value |
+   | --- | --- |
+   | **C/C++ > General > Additional Include Directories** | `$(SolutionDir)sdk\high_level_api\include` |
+   | **Linker > General > Additional Library Directories** | `$(SolutionDir)sdk\x86_64` for x64 or `$(SolutionDir)sdk\x86` for Win32 |
+   | **Linker > Input > Additional Dependencies** | `agora_rtm_sdk.dll.lib` |
+
+3. Under **Build Events > Post-Build Event > Command Line**, add the commands for your platform to copy the runtime libraries into the executable's output directory.
+
+   ```text tab="x64" tabGroup="signaling-windows-architecture"
+   copy /Y "$(SolutionDir)sdk\x86_64\agora_rtm_sdk.dll" "$(TargetDir)"
+   copy /Y "$(SolutionDir)sdk\x86_64\libaosl.dll" "$(TargetDir)"
+   ```
+
+   ```text tab="Win32" tabGroup="signaling-windows-architecture"
+   copy /Y "$(SolutionDir)sdk\x86\agora_rtm_sdk.dll" "$(TargetDir)"
+   copy /Y "$(SolutionDir)sdk\x86\libaosl.dll" "$(TargetDir)"
+   ```
+
+4. Click **Apply**, then **OK**. If you switch architectures later, update the library directory and the copy commands for that platform.
 
 ## Implement Signaling
 
@@ -5509,15 +5909,148 @@ Replace the contents of your project's main `.cpp` file with the following code.
   </Accordion>
 </Accordions>
 
-### Initialize the client and log in
+### Include the header file
 
-Pass the App ID, user ID, and event handler in `RtmConfig` to `createAgoraRtmClient`. Keep the handler alive until you release the client. The SDK reports the result of `login` asynchronously through `onLoginResult`. The sample waits for this callback on the console thread before accepting commands.
+The Signaling client and event interfaces are declared in the SDK headers. The sample also uses `std::promise` and `std::future` to wait for asynchronous login and logout results on the console thread.
 
-### Subscribe and publish
+```cpp
+#include <chrono>
+#include <cstdint>
+#include <future>
+#include <iostream>
+#include <string>
+#include "IAgoraRtmClient.h"
 
-- `/join` calls `subscribe` with the default `SubscribeOptions`, which enables message delivery. `onSubscribeResult` reports whether the subscription succeeded.
-- Entering text calls `publish` with `RTM_MESSAGE_TYPE_STRING`. The receiving client reads the sender and the message bytes from `onMessageEvent`.
-- `/leave` calls `unsubscribe` to stop receiving messages. `/quit` logs out and releases the client.
+using namespace agora::rtm;
+```
+
+### Add an event listener
+
+Derive `ChatEvents` from `IRtmEventHandler`. The SDK calls `onLoginResult` when the login request completes. Store the result in the promise that the console thread waits on.
+
+```cpp
+std::promise<RTM_ERROR_CODE> loginResult;
+std::promise<RTM_ERROR_CODE> logoutResult;
+
+void onLoginResult(uint64_t, RTM_ERROR_CODE code) override {
+    loginResult.set_value(code);
+}
+```
+
+When a message arrives, `onMessageEvent` receives the publisher ID, the payload, and its length. Use `messageLength` to read the payload because the buffer can contain data without a trailing null character.
+
+```cpp
+void onMessageEvent(const MessageEvent& event) override {
+    std::cout << event.publisher << ": "
+              << std::string(event.message, event.messageLength) << std::endl;
+}
+```
+
+### Initialize the Signaling engine
+
+Read the user ID and token from the console. Keep the user ID and event handler in scope while the client is in use. Set `config.eventHandler` before you call `createAgoraRtmClient` so the handler receives the login result.
+
+```cpp
+std::string userId, token;
+std::cout << "User ID: ";
+std::getline(std::cin, userId);
+std::cout << "Temporary token: ";
+std::getline(std::cin, token);
+
+ChatEvents events;
+RtmConfig config;
+config.appId = "<Your App ID>";
+config.userId = userId.c_str();
+config.eventHandler = &events;
+int error = 0;
+IRtmClient* client = createAgoraRtmClient(config, error);
+if (!client || error != 0) {
+    std::cerr << "Client creation failed: " << error << std::endl;
+    return 1;
+}
+```
+
+### Log in to Signaling
+
+Get the future before calling `login`. If the callback reports an error, check the token and the user ID entered for this instance. The sample also stops waiting after 30 seconds so the user can retry if the network is unavailable.
+
+```cpp
+uint64_t requestId = 0;
+auto login = events.loginResult.get_future();
+client->login(token.c_str(), requestId);
+if (login.wait_for(std::chrono::seconds(30)) != std::future_status::ready) {
+    std::cerr << "Login timed out" << std::endl;
+    client->release();
+    return 1;
+}
+
+const auto result = login.get();
+if (result != RTM_ERROR_OK) {
+    std::cerr << "Login failed: " << result << std::endl;
+    client->release();
+    return 1;
+}
+```
+
+:::caution
+Users who log in simultaneously count toward peak concurrent usage. See [Signaling pricing](/en/realtime-media/rtm/reference/pricing).
+:::
+
+### Subscribe to a channel
+
+When the user enters `/join`, call `subscribe` for `demo`. The default `SubscribeOptions` enables message delivery. The SDK reports the result in `onSubscribeResult`. A result code of `0` means the subscription succeeded.
+
+```cpp
+const char* channel = "demo";
+client->subscribe(channel, SubscribeOptions(), requestId);
+```
+
+The event handler prints the channel and the result code:
+
+```cpp
+void onSubscribeResult(uint64_t, const char* channel, RTM_ERROR_CODE code) override {
+    std::cout << "Subscribe to " << channel << ": " << code << std::endl;
+}
+```
+
+### Publish a message
+
+The sample sends each nonempty line of text as a message unless it matches a command. Set the payload type to `RTM_MESSAGE_TYPE_STRING` and pass the string's byte length. To send a structured object as text, serialize it first.
+
+```cpp
+PublishOptions options;
+options.messageType = RTM_MESSAGE_TYPE_STRING;
+client->publish(channel, line.c_str(), line.size(), options, requestId);
+```
+
+Check `onPublishResult` on the sender and `onMessageEvent` on the receiver. A successful publish confirms that Signaling accepted the message. The other instance must subscribe before you send it.
+
+```cpp
+void onPublishResult(uint64_t, RTM_ERROR_CODE code) override {
+    std::cout << "Publish: " << code << std::endl;
+}
+```
+
+### Unsubscribe and log out
+
+Enter `/leave` to stop receiving messages on `demo` while staying logged in. The `onUnsubscribeResult` callback reports when you can test that messages have stopped.
+
+```cpp
+client->unsubscribe(channel, requestId);
+```
+
+Enter `/quit` to leave the menu. The app calls `logout`, waits for `onLogoutResult` to fulfill the logout promise, and releases the client on the console thread.
+
+```cpp
+auto logout = events.logoutResult.get_future();
+client->logout(requestId);
+if (logout.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
+    std::cerr << "Logout timed out" << std::endl;
+} else {
+    std::cout << "Logout: " << logout.get() << std::endl;
+}
+client->release();
+```
 
 ## Test Signaling
 
@@ -5529,10 +6062,19 @@ Pass the App ID, user ID, and event handler in `RtmConfig` to `createAgoraRtmCli
 
 ## Reference
 
-- [Windows C++ sample project](https://github.com/AgoraIO/RTM2/tree/main/Agora-RTM2-QuickStart-Windows-C%2B%2B)
-- [Windows C++ API reference](/en/api-reference/api-ref/signaling/windows-cpp)
+### Token authentication
+
+Use [temporary tokens](/en/introduction/account#generate-temporary-tokens) for the two test users. In production, [generate a token on your server](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/windows) for the user who is signing in. Keep the App Certificate on the server.
+
+### Sample project
+
+See the [Windows C++ sample project](https://github.com/AgoraIO/RTM2/tree/main/Agora-RTM2-QuickStart-Windows-C%2B%2B) for a Visual Studio example.
+
+### API reference
+
+- Client setup and authentication: [`RtmConfig`](/en/api-reference/api-ref/signaling/windows-cpp#rtmconfig), [`createAgoraRtmClient`](/en/api-reference/api-ref/signaling/windows-cpp#createagorartmclient), [`login`](/en/api-reference/api-ref/signaling/windows-cpp#login), [`logout`](/en/api-reference/api-ref/signaling/windows-cpp#logout)
+- Channel messages: [`subscribe`](/en/api-reference/api-ref/signaling/windows-cpp#subscribe), [`publish`](/en/api-reference/api-ref/signaling/windows-cpp#publish), [`unsubscribe`](/en/api-reference/api-ref/signaling/windows-cpp#unsubscribe)
 - [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/windows)
-- [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/windows)
 
 </PlatformStructured>
 
@@ -5576,14 +6118,16 @@ npm install agora-react-native-rtm@2.3.1
 yarn add agora-react-native-rtm@2.3.1
 ```
 
-For iOS, include both sources at the top of `ios/Podfile` so CocoaPods can resolve the native dependencies:
+### Install the iOS dependencies
+
+If you are building for Android only, continue to **Implement Signaling**. For iOS, include both sources at the top of `ios/Podfile` so CocoaPods can resolve the native dependencies:
 
 ```ruby
 source 'https://download.agora.io/cocoapods/'
 source 'https://cdn.cocoapods.org/'
 ```
 
-For iOS, install the pods from the project root:
+Install the pods from the project root:
 
 ```bash
 bundle install
@@ -5734,17 +6278,139 @@ Replace the contents of `App.tsx` with the sample below. Replace `<Your App ID>`
   </Accordion>
 </Accordions>
 
-### Initialize the client and log in
+### Import the Signaling modules
 
-When you tap **Join**, `createAgoraRtmClient` creates a client with your App ID and user ID. The app waits for `login` to succeed before it calls `subscribe` with `withMessage: true`. After the subscription succeeds, `RTMProvider` makes the client available to the chat screen through `useRtm`.
+Import the client factory and configuration from `agora-react-native-rtm`. The example uses `RTMProvider` to share the client with the chat screen and `useRtmEvent` to listen for incoming messages.
 
-### Publish and receive messages
+```tsx
+import {
+  createAgoraRtmClient,
+  RtmConfig,
+  RTMProvider,
+  RtmChannelType,
+  RtmMessageType,
+  useRtm,
+  useRtmEvent,
+  type RTMClient,
+  type MessageEvent,
+} from 'agora-react-native-rtm';
+```
 
-The chat screen calls `publish` with `RtmChannelType.message` and `RtmMessageType.string`. On the other device, `useRtmEvent` listens for the `message` event and displays the publisher and message. The `linkState` listener logs connection changes for troubleshooting.
+### Initialize the Signaling engine
 
-### Leave the channel
+Keep the project and channel settings in `App.tsx`. Both devices use the same App ID and channel. Each user enters their own ID and token on the sign-in screen.
 
-When you tap **Leave**, the app unsubscribes, logs out, and releases the client. You can now join with a different user ID and its corresponding token.
+```tsx
+const appId = '<Your App ID>';
+const channel = 'demo';
+```
+
+When the user taps **Join**, create the client in the `join` handler. Pass the user ID as a string, even when it consists entirely of digits. Creating the client in the handler keeps a React re-render from creating another instance.
+
+```tsx
+const session = createAgoraRtmClient(
+  new RtmConfig({ appId, userId: userId.trim(), useStringUserId: true }),
+);
+```
+
+### Log in to Signaling
+
+Wait for `login` to complete before subscribing. The token must match the user ID passed to `RtmConfig`. If login fails, the sample releases the client and leaves the sign-in screen open so the user can correct the credentials.
+
+```tsx
+await session.login({ token: token.trim() });
+```
+
+:::caution
+Users who log in simultaneously count toward peak concurrent usage. See [Signaling pricing](/en/realtime-media/rtm/reference/pricing).
+:::
+
+### Subscribe to a channel
+
+Set `withMessage` to `true` to receive messages on `demo`. After the subscription succeeds, save the client in state and clear the token input.
+
+```tsx
+await session.subscribe(channel, { withMessage: true });
+setClient(session);
+setToken('');
+```
+
+The `App` component now renders the chat screen inside `RTMProvider`. When the user leaves, the `onLeave` callback clears the client from state and displays the sign-in screen again.
+
+```tsx
+if (client) {
+  return (
+    <RTMProvider client={client}>
+      <Chat onLeave={() => setClient(null)} />
+    </RTMProvider>
+  );
+}
+```
+
+### Add event listeners
+
+Inside `Chat`, call `useRtm` to get the client from the provider. Register both listeners at the top level of the component so they stay active while the chat screen is mounted.
+
+- `message` supplies the sender ID and the message text. Append them to the list displayed on the receiving device.
+- `linkState` reports connection changes. Check the current state and reason in the console if delivery stops.
+
+```tsx
+const client = useRtm();
+const [text, setText] = useState('');
+const [messages, setMessages] = useState<string[]>([]);
+const [busy, setBusy] = useState(false);
+
+useRtmEvent(client, 'message', (event: MessageEvent) => {
+  setMessages(items => [...items, event.publisher + ': ' + event.message]);
+});
+useRtmEvent(client, 'linkState', event => {
+  console.log('Link state', event.currentState, event.reason);
+});
+```
+
+### Publish a message
+
+When the user taps **Send**, publish the input as a string on the message channel. For a structured payload, serialize it to a string first.
+
+```tsx
+async function send() {
+  setBusy(true);
+  try {
+    await client.publish(channel, text, {
+      channelType: RtmChannelType.message,
+      messageType: RtmMessageType.string,
+    });
+    setMessages(items => [...items, 'You: ' + text]);
+    setText('');
+  } catch (error) {
+    console.error(error);
+    Alert.alert('Could not send the message');
+  } finally {
+    setBusy(false);
+  }
+}
+```
+
+The sample adds the sender's own message to the list after `publish` succeeds. If publishing fails, the input stays available for another attempt. Check the other device to verify delivery.
+
+### Unsubscribe and log out
+
+When the user taps **Leave**, unsubscribe from `demo` and log out. The `finally` block releases the native client and returns the user to the sign-in screen even if a network request fails.
+
+```tsx
+async function leave() {
+  setBusy(true);
+  try {
+    await client.unsubscribe(channel);
+    await client.logout();
+  } catch (error) {
+    console.error(error);
+  } finally {
+    client.release();
+    onLeave();
+  }
+}
+```
 
 ## Test Signaling
 
@@ -5763,8 +6429,15 @@ When you tap **Leave**, the app unsubscribes, logs out, and releases the client.
 
 ## Reference
 
-- [React Native API reference](/en/api-reference/api-ref/signaling/react-native)
+### Token authentication
+
+Use [temporary tokens](/en/introduction/account#generate-temporary-tokens) for the two test users. In production, [generate a token on your server](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/react-native) for the user who is signing in. Keep the App Certificate on the server.
+
+### API reference
+
+- Client setup and authentication: [`RtmConfig`](/en/api-reference/api-ref/signaling/react-native#rtmconfig), [`createAgoraRtmClient`](/en/api-reference/api-ref/signaling/react-native#createagorartmclient), [`login`](/en/api-reference/api-ref/signaling/react-native#login), [`logout`](/en/api-reference/api-ref/signaling/react-native#logout)
+- Channel messages: [`subscribe`](/en/api-reference/api-ref/signaling/react-native#subscribe), [`publish`](/en/api-reference/api-ref/signaling/react-native#publish), [`unsubscribe`](/en/api-reference/api-ref/signaling/react-native#unsubscribe)
+- React context and hooks: [`RTMProvider`](/en/api-reference/api-ref/signaling/react-native#rtmprovider), [`useRtm`](/en/api-reference/api-ref/signaling/react-native#usertm), [`useRtmEvent`](/en/api-reference/api-ref/signaling/react-native#usertmevent)
 - [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/react-native)
-- [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/react-native)
 
 </PlatformStructured>
