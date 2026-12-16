@@ -8254,7 +8254,7 @@ static std::string BuildTokenWithUid(
 9. 客户端更新 Token。
 
 :::info[信息]
-Token 过期时，SDK 会触发 Token 过期回调。收到该回调后，客户端需要从服务器获取新的 Token，再使用新的 Token 重新加入频道。
+收到 `onRequestToken` 过期回调后，本示例从服务器获取新的 Token，并在仍需保持频道连接时调用 `renewToken`。首次入会使用 `joinChannel`；主动离开后，需由用户再次触发加入。
 :::
 
 你需要自行实现步骤 1、2、3、7、8、9 的代码逻辑。
@@ -8279,7 +8279,7 @@ Token 包含以下信息：
   如果你使用的是 Go 1.16 或以上版本，GO111MODULE 已默认开启。详情请参考 [New module changes in Go 1.16](https://blog.golang.org/go116-module-changes)。
   :::
 
-- [npm](https://www.npmjs.com/get-npm) 以及[支持的浏览器](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
+- 已参考 [React Native 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=react-native)配置 Android 或 iOS 开发环境，并安装项目依赖。
 
 ## 实现鉴权流程
 
@@ -8466,7 +8466,7 @@ $ go run server.go
 
 本节展示如何使用 Token 对客户端的用户进行鉴权。
 为了展示鉴权的工作流程，本节介绍如何在你的本地开发环境上搭建并运行一个带鉴权逻辑的 Android 或 iOS 客户端。
-基于你在[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)时创建的项目，在 `renderer.js` 中的代码替换为如下代码。将 `<Your App ID>` 替换为你的 App ID，必须与服务器中的 App ID 一致。您还需要将 `<Your Host URL and port>` 替换为你刚刚部署的本地 Golang 服务器的主机 URL 和端口，例如 10.53.3.234:8082。
+基于你在[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=react-native)时创建的项目，将应用入口组件（如 `App.tsx`）替换为以下代码。将 `<Your App ID>` 替换为你的 App ID，必须与服务器中的 App ID 一致。将 `<Your host URL and port>` 替换为 Android 或 iOS 设备可访问的本地 Golang 服务器地址，包含协议和端口，例如 `http://192.168.1.100:8082`。
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
@@ -8795,8 +8795,9 @@ export default App;
 
 构建并运行你的 iOS 或 Android 项目，App 会执行如下操作：
 
-1. 加入频道。
-2. 每隔 10 秒更新 Token。
+1. 引擎初始化后，从 Token 服务器获取当前角色对应的 Token 并加入频道。
+2. 收到 `onTokenPrivilegeWillExpire` 或 `onRequestToken` 回调后，请求新 Token，并在已加入频道时调用 `renewToken`。更新时机由 SDK 回调决定。
+3. 首次获取 Token 失败时显示提示，可通过“加入频道”按钮重试。切换角色会退出当前频道，再次加入时使用对应角色的 Token；主动离开或卸载后，旧请求的响应不会触发重新入会。
 
 ## 参考
 
