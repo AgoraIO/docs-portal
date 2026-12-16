@@ -1815,6 +1815,8 @@ SpatialAudioEngine.SetMaxAudioRecvCount(10);
 - 当本地、远端用户或媒体播放器的相对位置发生改变。
 - 根据实际需求调用。
 
+分别调用 `UpdateSelfPosition` 和 `UpdateRemotePosition` 更新本地与远端位置；更新远端位置时传入对应用户的 UID。示例分别用 `ret` 和 `remotePositionResult` 保存两次调用的返回值，并在日志中输出各自的结果，便于区分本地与远端位置更新。
+
 ```csharp
 // 更新本地用户位置
 // 隔声区域的空间中心点

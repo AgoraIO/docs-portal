@@ -2233,6 +2233,8 @@ Typically, you call these methods when:
 - The relative positions of the local user, a remote user, or the media player changes.
 - There are other changes in your specific scenario.
 
+Use `UpdateSelfPosition` for the local user and `UpdateRemotePosition` with the remote user's UID for the remote position. The example stores the return values in `ret` and `remotePositionResult`, and logs each result separately to distinguish the local and remote updates.
+
 ```csharp
 // Update the local user's position
 // This represents the spatial center of the soundproof area
