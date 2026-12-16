@@ -385,8 +385,8 @@ const App = () => {
     const setupVideoSDKEngine = async (isDisposed: () => boolean) => {
         try {
             // 获取设备权限后创建 RtcEngine
-            await getPermission();
-            if (isDisposed()) {
+            const hasPermission = await getPermission();
+            if (!hasPermission || isDisposed()) {
                 return;
             }
             agoraEngineRef.current = createAgoraRtcEngine();
@@ -557,20 +557,21 @@ const styles = StyleSheet.create({
 });
 
 // 获取设备权限
-const getPermission = async () => {
+const getPermission = async (): Promise<boolean> => {
     // 请求相机权限
     const cameraStatus = await Camera.requestCameraPermissionsAsync();
     if (cameraStatus.status !== 'granted') {
         console.error('Camera permission not granted');
-        return;
+        return false;
     }
 
     // 请求麦克风权限
     const microphoneStatus = await Camera.requestMicrophonePermissionsAsync();
     if (microphoneStatus.status !== 'granted') {
         console.error('Microphone permission not granted');
-        return;
+        return false;
     }
+    return true;
 };
 
 export default App;
@@ -616,20 +617,21 @@ const uid = 0; // 本地用户 Uid，无需修改
 // 导入 Expo 权限管理组件
 import { Camera } from 'expo-camera';
 
-const getPermission = async () => {
+const getPermission = async (): Promise<boolean> => {
     // 请求相机权限
     const cameraStatus = await Camera.requestCameraPermissionsAsync();
     if (cameraStatus.status !== 'granted') {
         console.error('Camera permission not granted');
-        return;
+        return false;
     }
 
     // 请求麦克风权限
     const microphoneStatus = await Camera.requestMicrophonePermissionsAsync();
     if (microphoneStatus.status !== 'granted') {
         console.error('Microphone permission not granted');
-        return;
+        return false;
     }
+    return true;
 };
 ```
 
@@ -645,7 +647,13 @@ const getPermission = async () => {
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
+以下片段放在完整示例的异步 `setupVideoSDKEngine(isDisposed)` 方法内。`getPermission()` 仅在所需权限均获准时返回 `true`；创建引擎前同时检查权限结果和当前 effect 的取消标记。检查失败时立即返回，后续视频启用和入会逻辑也不应继续执行。
+
 ```typescript
+const hasPermission = await getPermission();
+if (!hasPermission || isDisposed()) {
+    return;
+}
 agoraEngineRef.current = createAgoraRtcEngine();
 const agoraEngine = agoraEngineRef.current;
 agoraEngine.initialize({

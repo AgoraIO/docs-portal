@@ -6943,10 +6943,8 @@ const App = () => {
     const setupVideoSDKEngine = async (isDisposed: () => boolean) => {
         try {
             // 获取设备权限后创建 RtcEngine
-            if (Platform.OS === 'android') {
-                await getPermission();
-            }
-            if (isDisposed()) {
+            const hasPermission = await getPermission();
+            if (!hasPermission || isDisposed()) {
                 return;
             }
             agoraEngineRef.current = createAgoraRtcEngine();
@@ -7116,13 +7114,17 @@ const styles = StyleSheet.create({
     info: { backgroundColor: '#ffffe0', paddingHorizontal: 8, color: '#0000ff' }
 });
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    // 非 Android 平台不执行 PermissionsAndroid 请求。
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 
 export default App;
@@ -7178,13 +7180,17 @@ const uid = 0; // 本地用户 Uid，无需修改
 // 导入获取 Android 设备权限相关组件
 import {PermissionsAndroid, Platform} from 'react-native';
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    // 非 Android 平台不执行 PermissionsAndroid 请求。
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 ```
 
@@ -7193,6 +7199,8 @@ const getPermission = async () => {
 <TabsContent value="ios">
 
 在 Xcode 中，打开 `info.plist` 文件。在右侧列表中添加如下内容，获取相应的设备权限：
+
+`getPermission()` 不检查 iOS 的授权状态；iOS 仍需下述用途声明，并处理系统的相机和麦克风授权提示。不要将非 Android 分支返回的 `true` 视为 iOS 用户已授权。
 
 | Key | Type | Value |
 | :------------------------------------- | :----- | :----------------------------------------------------------- |
@@ -7210,7 +7218,13 @@ const getPermission = async () => {
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
+以下片段放在完整示例的异步 `setupVideoSDKEngine(isDisposed)` 方法内。`getPermission()` 在 Android 相机和麦克风权限均获准时返回 `true`，非 Android 平台跳过该 Android 专用请求；创建引擎前同时检查权限结果和当前 effect 的取消标记。检查失败时立即返回，后续视频启用和入会逻辑也不应继续执行。
+
 ```typescript
+const hasPermission = await getPermission();
+if (!hasPermission || isDisposed()) {
+    return;
+}
 agoraEngineRef.current = createAgoraRtcEngine();
 const agoraEngine = agoraEngineRef.current;
 agoraEngine.initialize({
