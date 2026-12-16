@@ -1,4 +1,5 @@
 type FooterLink = {
+  accountAction?: boolean;
   href: string;
   label: string;
 };
@@ -131,6 +132,7 @@ const enDocsFooterContent = {
     {
       links: [
         {
+          accountAction: true,
           href: 'https://console.agora.io/',
           label: 'Sign in',
         },
@@ -143,6 +145,7 @@ const enDocsFooterContent = {
           label: 'Support Plans',
         },
         {
+          accountAction: true,
           href: 'https://sso.agora.io/en/signup',
           label: 'Start Building',
         },
