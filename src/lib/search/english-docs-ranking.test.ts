@@ -36,3 +36,21 @@ it('prefers a guide whose title covers the task, including singular and plural f
     rankEnglishDocs([release, guide], classifySearchIntent('send a message')),
   ).toEqual([guide, release]);
 });
+
+it('ranks evidence in the heading over incidental mentions and keeps the section URL', () => {
+  const mention = doc(
+    'Release notes',
+    '',
+    'A setting controls secure transfers.',
+  );
+  const section = {
+    ...doc('Migration', 'Secure transfers'),
+    url: '/guide#secure',
+  };
+  expect(
+    rankEnglishDocs(
+      [mention, section],
+      classifySearchIntent('secure transfer'),
+    )[0],
+  ).toBe(section);
+});

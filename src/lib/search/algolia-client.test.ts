@@ -506,6 +506,74 @@ describe('createAlgoliaDocsClient', () => {
       });
     }
 
+    it('only retries an empty search and keeps filters when correcting spelling', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                docsHit({
+                  title: 'Secure backups',
+                  section: 'Restore',
+                  section_id: 'restore',
+                  url: '/en/backups',
+                }),
+              ],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient({
+        platform: 'ios',
+        scope: { field: 'product', value: 'storage' },
+      }).search('How do I restore bakcups?');
+      const first = searchForHits.mock.calls[0][0].requests[0];
+      expect(first.query).toBe('How do I restore bakcups?');
+      expect(searchForHits.mock.calls[1][0].requests).toEqual([
+        expect.objectContaining({
+          filters: first.filters,
+          query: 'restore bakcups',
+          minWordSizefor1Typo: 4,
+          removeWordsIfNoResults: 'none',
+        }),
+      ]);
+      expect(results.map((hit) => hit.url)).toEqual(['/en/backups#restore']);
+    });
+
+    it('does not guess between equally plausible spelling corrections', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [docsHit({ title: 'Coats' }), docsHit({ title: 'Costs' })],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      expect(await createClient().search('cots')).toEqual([]);
+    });
+
+    it('reports failed correction requests separately from a successful empty search', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockRejectedValueOnce(new Error('Unavailable'));
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createClient();
+      await expect(client.search('bakcups')).rejects.toThrow('Unavailable');
+      expect(client.getLastStatus().docs).toBe('error');
+    });
+
     it('reports an exact raw SDK title suppressed from the displayed candidates', async () => {
       vi.mocked(liteClient).mockReturnValue({
         searchForHits: vi.fn().mockResolvedValue({

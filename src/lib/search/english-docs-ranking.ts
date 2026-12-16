@@ -1,8 +1,6 @@
+import { englishQueryWords, englishWords } from './english-query';
 import type { SearchIntentResult } from './search-intent';
-import {
-  normalizeSearchText,
-  tokenizeSearchText,
-} from './search-normalization';
+import { normalizeSearchText } from './search-normalization';
 
 // Use the same identity for published navigation labels, route slugs and queries.
 export function normalizeOverviewName(value: string) {
@@ -32,11 +30,13 @@ export function englishNumericQuery(query: string) {
     : undefined;
 }
 
-const stopWords = new Set(['a', 'an', 'and', 'the', 'with', 'to', 'of']);
+function stem(word: string) {
+  return word.length > 4
+    ? word.replace(/([^s])s$/u, '$1').replace(/(\w{3,})ing$/, '$1')
+    : word;
+}
 function terms(text: string) {
-  return tokenizeSearchText(text)
-    .filter((word) => !stopWords.has(word))
-    .map((word) => word.replace(/([^s])s$/u, '$1'));
+  return englishQueryWords(text).map(stem);
 }
 
 type Doc = {
@@ -44,23 +44,45 @@ type Doc = {
   url: string;
   section?: string;
   snippet?: string;
+  description?: string;
   recordKind: string;
+  breadcrumbs?: string[];
+  product?: string;
+  platform?: string[];
 };
 
 export function rankEnglishDocs<T extends Doc>(
   docs: T[],
   intent: SearchIntentResult,
+  { fullText = false } = {},
 ) {
   const numeric = englishNumericQuery(intent.originalQuery);
-  if (!numeric && !['product', 'task', 'support'].includes(intent.intent))
+  if (
+    !numeric &&
+    (intent.intent === 'api-symbol' ||
+      (!fullText && intent.intent === 'api-task'))
+  )
     return docs;
   const query = terms(intent.normalizedQuery);
+  const version = /\bv?(\d+\.\d+\.\d+)\b/i.exec(intent.originalQuery)?.[1];
   // Plain numbers also denote sample rates, dimensions and ports. Only an
   // explicit error query can boost error prose; indexed exact codes are resolved
   // separately from the publication's table metadata.
   const code = /\berror codes?\s+(-?\d+)\b/u.exec(intent.normalizedQuery)?.[1];
   function score(doc: Doc) {
     const title = terms(doc.title);
+    if (
+      normalizeSearchText(doc.title) ===
+      normalizeSearchText(intent.originalQuery)
+    )
+      return Number.MAX_SAFE_INTEGER;
+    if (version && fullText) {
+      const versions = [doc.title, doc.section, doc.snippet]
+        .join(' ')
+        .toLowerCase()
+        .match(/(?<![\d.])\d+\.\d+\.\d+(?![\d.])/g);
+      if (!versions?.includes(version)) return -1;
+    }
     if (numeric?.version) return 0;
     if (numeric?.signedCode && !numeric.explicitCode) {
       // A prefix inside a larger number (or an internal version component)
@@ -90,20 +112,55 @@ export function rankEnglishDocs<T extends Doc>(
         Number(codeTable && terms(doc.snippet ?? '').includes(code))
       );
     }
-    if (query.length < 2) return 0;
-    if (query.every((word) => title.includes(word))) {
-      return doc.recordKind === 'faq' ? 2 : 3;
-    }
-    // An authentication reference with a matching section is more useful
-    // than a feature guide which only mentions authentication in its body.
+    if (!query.length) return 0;
     const section = terms(doc.section ?? '');
+    const heading = new Set([...title, ...section]);
+    const summary = new Set(terms(doc.description ?? ''));
+    const context = new Set(
+      terms(
+        [
+          doc.product,
+          doc.url.split('#')[0],
+          ...(doc.breadcrumbs ?? []),
+          ...(doc.platform ?? []),
+        ].join(' '),
+      ),
+    );
+    const body = new Set(englishWords(doc.snippet ?? '').map(stem));
+    const count = (matches: (word: string) => boolean) =>
+      query.filter(matches).length;
+    const covered = count(
+      (word) =>
+        heading.has(word) ||
+        summary.has(word) ||
+        context.has(word) ||
+        body.has(word),
+    );
+    const inHeading = count((word) => heading.has(word));
+    const inTitle = count((word) => title.includes(word));
+    const inSummary = count((word) => summary.has(word));
+    const inScope = count((word) => context.has(word));
+    // Prefer a complete answer to an incidental mention, then the most
+    // specific heading. Equal evidence preserves provider ordering.
+    // Orama matches any word, including incidental mentions in long pages.
+    // Hosted snippets are truncated, so missing terms there are not evidence
+    // that the page lacks them.
     if (
-      intent.intent === 'support' &&
-      title.some((word) => query.includes(word)) &&
-      query.filter((word) => section.includes(word)).length >= 2
+      fullText &&
+      covered < query.length &&
+      (covered < Math.max(2, Math.ceil(query.length / 2)) ||
+        (!inHeading && !inSummary) ||
+        (covered < Math.ceil((query.length * 2) / 3) && !inHeading))
     )
-      return 1;
-    return 0;
+      return -1;
+    return (
+      covered +
+      inHeading +
+      inTitle +
+      inSummary +
+      inScope +
+      Number(title.join(' ') === query.join(' '))
+    );
   }
   // Algolia can return identical reference titles and section names for several
   // products. Keep the group's first relevance position and give its members a
@@ -126,5 +183,5 @@ export function rankEnglishDocs<T extends Doc>(
       a.group - b.group ||
       a.doc.url.localeCompare(b.doc.url),
   );
-  return ranked.map(({ doc }) => doc);
+  return ranked.filter(({ relevance }) => relevance >= 0).map(({ doc }) => doc);
 }

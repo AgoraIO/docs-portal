@@ -20,6 +20,12 @@ import {
   loadEnglishOpenApiLookup,
   promoteOpenApiDefinitions,
 } from './english-openapi-lookup';
+import {
+  allowsSpellingCorrection,
+  correctEnglishWords,
+  englishQueryWords,
+  englishWords,
+} from './english-query';
 import { SDK_PRODUCTS_BY_DOCS_PRODUCT } from './english-sdk-scope';
 import { isKnownProductIdentity } from './search-domain-terms';
 import { classifySearchIntent } from './search-intent';
@@ -501,10 +507,62 @@ async function searchWithRankingV2({
     throw new Error(getString(docsResult?.error) ?? 'Docs search failed');
   }
 
-  const docsCandidates = (docsHits ?? []).flatMap((hit) => {
+  let docsCandidates = (docsHits ?? []).flatMap((hit) => {
     const candidate = mapDocsHitForFederatedSearch(hit, intent, apiSucceeded);
     return candidate ? [candidate] : [];
   });
+  // Keep the exact request first. Relax spelling only after a successful,
+  // empty scoped search, then require unambiguous published wording.
+  if (
+    locale === 'en' &&
+    docsHits?.length === 0 &&
+    !apiHits?.length &&
+    !getResultHits(evidenceResult)?.length &&
+    allowsSpellingCorrection(intent)
+  ) {
+    const words = englishQueryWords(query);
+    if (words.some((word) => word.length >= 4)) {
+      try {
+        const retry = await client.searchForHits({
+          requests: [
+            {
+              ...docsRequest,
+              query: words.join(' '),
+              minWordSizefor1Typo: 4,
+              queryType: 'prefixNone',
+              removeWordsIfNoResults: 'none',
+            },
+          ],
+        });
+        const hits = getResultHits(getResultAt(retry, 0));
+        if (!hits) throw new Error('Docs search failed');
+        const candidates = hits.flatMap(
+          (hit) =>
+            mapDocsHitForFederatedSearch(hit, intent, apiSucceeded) ?? [],
+        );
+        const headings = (doc: FederatedUiSearchResult) =>
+          englishWords([doc.title, doc.section].join(' '));
+        const corrected = correctEnglishWords(
+          words,
+          new Set(candidates.flatMap(headings)),
+        );
+        docsCandidates = candidates.filter((doc) => {
+          const terms = headings(doc);
+          return corrected.every((word) => terms.includes(word));
+        });
+      } catch (error) {
+        setStatus({
+          docs: 'error',
+          api: apiRequest
+            ? apiSucceeded
+              ? 'success'
+              : 'error'
+            : 'not-requested',
+        });
+        throw error;
+      }
+    }
+  }
   const rankedDocs =
     locale === 'en' ? rankEnglishDocs(docsCandidates, intent) : docsCandidates;
   const evidence = getResultHits(evidenceResult) ?? [];
@@ -827,7 +885,7 @@ function buildDocsSearchRequest({
       'category:default<score=2>',
       'category:deprecated<score=1>',
     ],
-    hitsPerPage: 10,
+    hitsPerPage: locale === 'en' ? 24 : 10,
     attributesToHighlight: ['title', 'section', 'content'],
     attributesToSnippet: ['content:25', 'section:20'],
     snippetEllipsisText: '…',

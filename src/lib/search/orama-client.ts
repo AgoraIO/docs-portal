@@ -1,5 +1,13 @@
 import type { SearchClient } from 'fumadocs-core/search/client';
 import type { SearchEntry } from '../docs-search';
+import { rankEnglishDocs } from './english-docs-ranking';
+import {
+  allowsSpellingCorrection,
+  correctEnglishWords,
+  englishQueryWords,
+  englishWords,
+} from './english-query';
+import { classifySearchIntent } from './search-intent';
 import type { DocsSearchScope } from './search-provider';
 
 const ORAMA_DOCS_SCHEMA = {
@@ -33,15 +41,18 @@ function getOramaDocsIndex(pages: SearchEntry[]) {
 
 export function createOramaDocsClient({
   pages,
+  english = false,
   platform,
   scope,
 }: {
   pages: SearchEntry[];
+  english?: boolean;
   platform?: string;
   scope?: DocsSearchScope;
 }): SearchClient {
+  let vocabulary: Set<string> | undefined;
   return {
-    deps: [pages],
+    deps: [pages, english, scope, platform],
     async search(query) {
       if (!query.trim()) {
         return [];
@@ -49,18 +60,50 @@ export function createOramaDocsClient({
 
       const { database, pagesByUrl } = await getOramaDocsIndex(pages);
       const { search } = await import('@orama/orama');
-      const result = await search(database, {
-        boost: {
-          title: 4,
-          description: 2,
-        },
-        limit: 12,
-        properties: ['title', 'description', 'content', 'url'],
-        term: query,
-        where: buildWhereFilter({ platform, scope }),
-      });
-
-      return result.hits.map(({ document }) => ({
+      const intent = english ? classifySearchIntent(query) : undefined;
+      const find = async (term: string) => {
+        const result = await search(database, {
+          boost: { title: 4, description: 2 },
+          limit: english ? 40 : 12,
+          properties: ['title', 'description', 'content', 'url'],
+          term,
+          where: buildWhereFilter({ platform, scope }),
+        });
+        if (!intent) return result.hits;
+        const docs = result.hits.map(({ document }) => {
+          const page = pagesByUrl.get(document.url);
+          return {
+            document,
+            url: document.url,
+            title: document.title,
+            breadcrumbs: page?.breadcrumbs,
+            product: page?.product,
+            platform: page?.platform,
+            recordKind: String(document.objectType),
+            description: document.description,
+            snippet: document.content,
+          };
+        });
+        return rankEnglishDocs(
+          docs,
+          { ...intent, normalizedQuery: term.toLowerCase() },
+          { fullText: true },
+        ).slice(0, 12);
+      };
+      const words =
+        intent && allowsSpellingCorrection(intent)
+          ? englishQueryWords(query)
+          : undefined;
+      const term = words?.length ? words.join(' ') : query;
+      let ranked = await find(term);
+      if (!ranked.length && words?.length) {
+        vocabulary ??= new Set(
+          pages.flatMap((page) => englishWords(page.title)),
+        );
+        const corrected = correctEnglishWords(words, vocabulary).join(' ');
+        if (corrected !== term) ranked = await find(corrected);
+      }
+      return ranked.map(({ document }) => ({
         content: document.title,
         id: document.url,
         objectType: document.objectType,
