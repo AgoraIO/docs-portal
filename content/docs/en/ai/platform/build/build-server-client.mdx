@@ -311,8 +311,8 @@ def invite_agent(body: InviteRequest):
     )
 
     try:
-        result = session.start()
-        return {"agentId": result.agent_id, "agentUid": AGENT_UID}
+        agent_id = session.start()
+        return {"agentId": agent_id, "agentUid": AGENT_UID}
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"start failed: {exc}")
 ```
@@ -455,7 +455,7 @@ export async function POST(req: NextRequest) {
   });
 
   try {
-    const { agentId } = await session.start();
+    const agentId = await session.start();
     return NextResponse.json({ agentId, agentUid: AGENT_UID });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
