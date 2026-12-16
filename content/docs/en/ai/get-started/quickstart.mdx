@@ -25,7 +25,7 @@ Your assistant installs the CLI, signs you in, scaffolds the official starter, a
 
 ### Install the Agora CLI
 
-The Agora CLI is a native Go binary available at [AgoraIO-Community/cli](https://github.com/AgoraIO-Community/cli).
+The Agora CLI is a native Go binary available at [AgoraIO/cli](https://github.com/AgoraIO/cli).
 
 <Tabs defaultValue="mac-linux" groupId="ai-install-os" persist>
 <TabsList>
@@ -63,62 +63,43 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 ## Sign in, scaffold, and run
 
-Sign in with the Agora CLI, clone the starter project, and configure it for your chosen language.
+Choose your language and run its command in an interactive terminal.
 
-1. Sign in to Agora Console.
+```bash tab="Python" tabGroup="ai-sdk-language"
+agora init my-python-quickstart --recipe python-quickstart
+```
 
-    ```bash
-    agora login
-    ```
+```bash tab="TypeScript" tabGroup="ai-sdk-language"
+agora init my-nextjs-quickstart --recipe nextjs-quickstart
+```
 
-2. Use `agora init` to clone the official starter for your chosen template, bind it to your
-Agora project, and write the runtime-specific environment file.
+```bash tab="Go" tabGroup="ai-sdk-language"
+agora init my-golang-quickstart --recipe golang-quickstart
+```
 
-<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
-<TabsList>
-  <TabsTrigger value="python">Python</TabsTrigger>
-  <TabsTrigger value="typescript">TypeScript</TabsTrigger>
-  <TabsTrigger value="go">Go</TabsTrigger>
-</TabsList>
+If the CLI asks `Sign in now?`, press **Enter**. In the browser, sign in or select **Sign up** to create an account. Authorize the CLI, then return to the terminal.
 
-<TabsContent value="python">
+When `agora init` finishes, install the dependencies and start the demo.
 
-```bash
-agora init my-python-demo --template python
-cd my-python-demo
-# Set up the web client and Python backend.
+```bash tab="Python" tabGroup="ai-sdk-language"
+cd my-python-quickstart
 bun run setup
-# Start the web client and Python backend.
 bun run dev
 ```
 
-</TabsContent>
-
-<TabsContent value="typescript">
-
-```bash
-agora init my-nextjs-demo --template nextjs
-cd my-nextjs-demo
+```bash tab="TypeScript" tabGroup="ai-sdk-language"
+cd my-nextjs-quickstart
 pnpm install
 pnpm dev
 ```
 
-</TabsContent>
-
-<TabsContent value="go">
-
-```bash
-agora init my-go-demo --template go
-cd my-go-demo
+```bash tab="Go" tabGroup="ai-sdk-language"
+cd my-golang-quickstart
 make setup
 make dev
 ```
 
-</TabsContent>
-</Tabs>
-
-
-3. Open `http://localhost:3000` and click **Start conversation**.
+Open `http://localhost:3000` and click **Start conversation**.
 
 If the agent does not join or transcripts do not appear, run `agora project doctor` to
 check credential validity, feature enablement, and network reachability.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { maskFencedCode } from '../../scripts/lib/markdown-code.mjs';
 import { normalizeDocsHref } from './docs-link-normalize';
 import { createPublishedDocsRoutes } from './published-docs-routes';
-import { getPagePlatformKeys, source } from './source.server';
+import { getLLMText, getPagePlatformKeys, source } from './source.server';
 
 const contentRoot = path.join(process.cwd(), 'content', 'docs');
 
@@ -143,6 +143,27 @@ describe('docs journeys', () => {
       /(\.\.\/best-practices\/audio-setup(?:\.md)?|\/en\/ai\/best-practices\/audio-setup)/,
     );
     expect(quickstart).toContain('/en/api-reference/api-ref/conversational-ai');
+  });
+
+  it('pairs each Voice Agent recipe with its own run directory after sign-in', async () => {
+    const page = source.getPage(['ai', 'get-started', 'quickstart'], 'en');
+    if (!page) throw new Error('Missing Voice Agent quickstart');
+    const guide = await getLLMText(page);
+    const prompt = guide.indexOf('Sign in now?');
+    expect(prompt).toBeGreaterThan(0);
+    const initialize = guide.slice(0, prompt);
+    const run = guide.slice(prompt);
+    expect(run).toContain('Sign up');
+    const recipes = [
+      'python-quickstart',
+      'nextjs-quickstart',
+      'golang-quickstart',
+    ];
+    expect(guide.match(/^agora init .+$/gm)).toHaveLength(recipes.length);
+    for (const slug of recipes) {
+      expect(initialize).toContain(`agora init my-${slug} --recipe ${slug}\n`);
+      expect(run).toContain(`cd my-${slug}\n`);
+    }
   });
 
   it('offers Voice Agent exploration before the direct app quickstart', () => {
