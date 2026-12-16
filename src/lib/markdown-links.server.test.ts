@@ -125,7 +125,7 @@ describe('English Markdown links', () => {
       'electron',
       'react-native',
       'unity',
-    ];
+    ] as const;
     for (const platform of [undefined, ...platforms]) {
       const body = platform
         ? await getPlatformLLMText(page, platform)
