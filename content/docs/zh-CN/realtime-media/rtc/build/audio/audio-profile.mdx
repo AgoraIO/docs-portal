@@ -2,6 +2,8 @@
 title: "设置音频编码属性"
 description: "了解实时互动 RTC 在不同平台上的设置音频编码属性方式，包括接入流程、关键配置和平台差异。"
 ---
+本文各平台的调用顺序遵循对应 SDK 的 API 参考。不同 SDK 或插件版本的调用要求可能不同，请以实际使用版本的接口说明为准。
+
 <PlatformStructured platform="android">
 
 不同的 App 需要设置不同的音频编码属性或应用场景。本文介绍如何使用声网 RTC SDK 在你的 App 中设置合适的音频编码属性和应用场景。
@@ -25,7 +27,7 @@ SDK 默认使用 `AUDIO_PROFILE_DEFAULT` 编码属性和 `AUDIO_SCENARIO_DEFAULT
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你项目的 `/app/java/com.example.<projectname>/MainActivity` 文件中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。对于 Android SDK 4.6.3，调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `AdvancedAudioOptions.AudioProcessingChannelsEnum.AGORA_AUDIO_STEREO_PROCESSING`（值为 `2`）。按该版本接口要求，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 后执行此配置；立体声设置仅在媒体音量模式下生效。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。依据[Android 4.7.1 API 参考](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions)，调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `AdvancedAudioOptions.AudioProcessingChannelsEnum.AGORA_AUDIO_STEREO_PROCESSING`（值为 `2`）。先完成引擎初始化，再在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前执行此配置；立体声设置仅在媒体音量模式下生效。
 :::
 
 ### 一对一互动教学
@@ -169,7 +171,7 @@ SDK 默认使用 `AgoraAudioProfileDefault` 编码属性和 `AgoraAudioScenarioH
 以下 Swift 示例分别用 `scenario` 和 `profile` 保存音频应用场景与编码属性。先将 `scenario` 赋给 `config.audioScenario` 并创建引擎，再将 `profile` 传入 `setAudioProfile`。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。对于 Native SDK 4.6.3，调用 `setAdvancedAudioOptions`，将 `AgoraAdvancedAudioOptions.audioProcessingChannels` 设为 `AgoraAudioProcessChannelstereo`（值为 `2`）。按该版本接口要求，在调用入会方法、`enableAudio` 和 `enableLocalAudio` 后执行此配置；立体声设置仅在媒体音量模式下生效。iOS 还要求 iOS 14.0 或更高版本，以及该版本 API 参考中列出的受支持设备。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。依据[iOS 4.7.1 API 参考](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:))，调用 `setAdvancedAudioOptions`，将 `AgoraAdvancedAudioOptions.audioProcessingChannels` 设为 `AgoraAudioProcessChannelstereo`（值为 `2`）。先完成引擎初始化，再在调用入会方法、`enableAudio` 和 `enableLocalAudio` 前执行此配置；立体声设置仅在媒体音量模式下生效。iOS 还要求 iOS 14.0 或更高版本，以及该版本 API 参考中列出的受支持设备。
 :::
 
 ### 一对一互动教学
@@ -337,7 +339,7 @@ SDK 默认使用 `AgoraAudioProfileDefault` 编码属性和 `AgoraAudioScenarioH
 以下 Swift 示例分别用 `scenario` 和 `profile` 保存音频应用场景与编码属性。先将 `scenario` 赋给 `config.audioScenario` 并创建引擎，再将 `profile` 传入 `setAudioProfile`。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。对于 Native SDK 4.6.3，调用 `setAdvancedAudioOptions`，将 `AgoraAdvancedAudioOptions.audioProcessingChannels` 设为 `AgoraAudioProcessChannelstereo`（值为 `2`）。按该版本接口要求，在调用入会方法、`enableAudio` 和 `enableLocalAudio` 后执行此配置；立体声设置仅在媒体音量模式下生效。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。对于 macOS，调用 `setAdvancedAudioOptions`，将 `AgoraAdvancedAudioOptions.audioProcessingChannels` 设为 `AgoraAudioProcessChannelstereo`（值为 `2`）。请按所安装的 macOS SDK 方法文档安排此配置的调用时机，并确认所选输入设备和输入路由支持立体声采集。
 :::
 
 ### 一对一互动教学
@@ -554,7 +556,7 @@ SDK 默认使用 `AUDIO_PROFILE_DEFAULT` 编码属性和 `AUDIO_SCENARIO_DEFAULT
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下 C++ 示例以 Native SDK 4.6.3 为依据：调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `2`。按该版本接口要求，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 后执行；不要把这段配置直接插入下方仅展示引擎初始化的片段。其他 SDK 或 Unreal 插件版本应遵循各自的接口和调用时序。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下 C++ 调用时序依据[C++ 4.7.0 API 参考](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions)：调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `2`。按该参考要求，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 后执行；不要把这段配置直接插入下方仅展示引擎初始化的片段。其他 SDK 或 Unreal 插件版本应遵循各自的接口和调用时序。
 :::
 
 ### 一对一互动教学
@@ -801,7 +803,7 @@ SDK 默认使用 `AudioProfileDefault` 编码属性和 `AudioScenarioDefault` �
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。使用 `setAdvancedAudioOptions` 将 `AdvancedAudioOptions.audioProcessingChannels` 配置为双声道（值为 `2`），并核对所用框架 SDK 的参数类型和调用时序。Native 4.6.3 要求在入会并调用 `enableAudio`、`enableLocalAudio` 后设置；框架绑定须按其自身版本文档执行。立体声设置还需媒体音量模式；iOS 端须满足对应 Native SDK 的系统和设备要求。
+对于 Electron SDK 4.6.2，请在初始化引擎之后、调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 之前调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `2`。请确保当前 Windows 或 macOS 输入设备及输入路由支持立体声采集。
 :::
 
 ### 一对一互动教学
@@ -905,7 +907,7 @@ SDK 默认使用 `AUDIO_PROFILE_DEFAULT` 编码属性和 `AUDIO_SCENARIO_DEFAULT
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。使用 `SetAdvancedAudioOptions` 将 `AdvancedAudioOptions.audioProcessingChannels` 配置为双声道（值为 `2`），并核对所用框架 SDK 的参数类型和调用时序。Native 4.6.3 要求在入会并调用 `enableAudio`、`enableLocalAudio` 后设置；框架绑定须按其自身版本文档执行。立体声设置还需媒体音量模式；iOS 端须满足对应 Native SDK 的系统和设备要求。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。使用 `SetAdvancedAudioOptions` 将 `AdvancedAudioOptions.audioProcessingChannels` 配置为双声道（值为 `2`），并核对所用框架 SDK 的参数类型和调用时序。请按所用 Unity SDK 的 `SetAdvancedAudioOptions` 方法文档安排调用时序。在 Android 和 iOS 上，立体声功能还受媒体音量模式、设备能力及当前输入路由的限制；iOS 端须满足对应 Native SDK 的系统和设备要求。
 :::
 
 ### 一对一互动教学
@@ -1008,7 +1010,7 @@ SDK 默认使用 `audioProfileDefault` 编码属性和 `audioScenarioDefault` �
 先使用 App ID 和 `AudioScenarioType` 场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，使用命名参数 `profile:` 和 `scenario:` 调用 `setAudioProfile`：编码属性使用 `AudioProfileType`，场景显式沿用 `scenario`，避免省略 `scenario` 时恢复默认场景。以下示例与本页 Native 示例采用相同的配置：KTV 使用高音质单声道，语音电台使用高音质立体声，音乐教学使用标准音质立体声，后三者均使用 `audioScenarioGameStreaming` 场景。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下补充以 Flutter SDK `agora_rtc_engine` 6.6.4 为依据。引擎初始化后，通过命名参数 `options:` 调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为整数 `2`。该版本 API 文档要求在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前设置；请按所用 Flutter SDK 的要求安排调用，不要套用 Native 4.6.3 的入会后时序。立体声设置还需媒体音量模式；iOS 端须满足对应 Native SDK 的系统和设备要求。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下补充以 Flutter SDK `agora_rtc_engine` 6.6.4 为依据。引擎初始化后，通过命名参数 `options:` 调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为整数 `2`。该版本 API 文档要求在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前设置；请按所用 Flutter SDK 版本的方法文档安排调用。在 Android 和 iOS 上，立体声功能还受媒体音量模式、设备能力及当前输入路由的限制；iOS 端须满足对应 Native SDK 的系统和设备要求。
 
 ```dart
 // 引擎已初始化；在调用 joinChannel、enableAudio 和 enableLocalAudio 前执行。
@@ -1140,7 +1142,7 @@ SDK 默认使用 `AudioProfileDefault` 编码属性和 `AudioScenarioDefault` �
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。使用 `setAdvancedAudioOptions` 将 `AdvancedAudioOptions.audioProcessingChannels` 配置为双声道（值为 `2`），并核对所用框架 SDK 的参数类型和调用时序。Native 4.6.3 要求在入会并调用 `enableAudio`、`enableLocalAudio` 后设置；框架绑定须按其自身版本文档执行。立体声设置还需媒体音量模式；iOS 端须满足对应 Native SDK 的系统和设备要求。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。使用 `setAdvancedAudioOptions` 将 `AdvancedAudioOptions.audioProcessingChannels` 配置为双声道（值为 `2`），并核对所用框架 SDK 的参数类型和调用时序。React Native 4.6.2 的接口声明要求在引擎初始化后、调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前完成配置。在 Android 和 iOS 上，立体声功能还受媒体音量模式、设备能力及当前输入路由的限制；iOS 端须满足对应 Native SDK 的系统和设备要求。
 :::
 
 ### 一对一互动教学
@@ -1248,7 +1250,7 @@ SDK 默认使用 `AUDIO_PROFILE_DEFAULT` 编码属性和 `AUDIO_SCENARIO_DEFAULT
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下 C++ 示例以 Native SDK 4.6.3 为依据：调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `2`。按该版本接口要求，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 后执行；不要把这段配置直接插入下方仅展示引擎初始化的片段。其他 SDK 或 Unreal 插件版本应遵循各自的接口和调用时序。
+立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下 C++ 调用时序依据[C++ 4.7.0 API 参考](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions)：调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为 `2`。按该参考要求，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 后执行；不要把这段配置直接插入下方仅展示引擎初始化的片段。其他 SDK 或 Unreal 插件版本应遵循各自的接口和调用时序。
 :::
 
 ### 一对一互动教学
@@ -1356,8 +1358,21 @@ SDK 默认使用 `AUDIO_PROFILE_DEFAULT` 编码属性和 `AUDIO_SCENARIO_DEFAULT
 本节介绍如何为常见应用设置音频编码属性和音频应用场景。
 
 :::note[立体声采集前提]
-立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。选择下方立体声编码选项前，先在所用 Unreal 插件的音频流程中完成双声道预处理配置。Native 4.6.3 对应 `setAdvancedAudioOptions` 和 `AdvancedAudioOptions.audioProcessingChannels = 2`，且要求在入会并启用音频及本地采集后调用。蓝图节点的可用性、参数及调用时序以所用插件版本为准；不要只修改下拉列表就认定立体声采集已生效。
+立体声编码属性配置的是编码参数。采集并发送立体声还需支持双声道采集的设备，并在 `SetAdvancedAudioOptions` 节点中显式启用双声道预处理。下面区分 API 参考中的平铺参数和插件 4.5.1 的可选字段结构。
 :::
+
+### 配置立体声采集
+
+将已初始化的 RTC 引擎对象连接到 `SetAdvancedAudioOptions` 节点的目标引脚，并为 `options` 引脚构造与你安装的插件匹配的参数结构：
+
+| 参数结构 | 双声道数值 | 必须启用的可选值开关 |
+| --- | --- | --- |
+| `FAdvancedAudioOptions`，见[平铺参数 API](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_advancedaudiooptions.html)及[插件 4.4.0 源码](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/blob/8c28032683034517441c2df639b9353e0bbe5ac6/Agora-Unreal-SDK-CPP/AgoraPlugin/Source/AgoraPlugin/Public/AgoraBlueprintPlugin/AgoraBPuBaseDataTypes.h#L5732) | `audioProcessingChannels = 2` | `audioProcessingChannels_SetValue = true` |
+| `FUABT_AdvancedAudioOptions`，见[插件 4.5.1 源码](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/blob/803b38168184e6d6b69d412ffeb358c05a9f9ee8/Agora-Unreal-SDK-CPP/AgoraPlugin/Source/AgoraPlugin/Public/AgoraBlueprintPlugin/AgoraBPuDataTypes.h#L4387) | 展开 `audioProcessingChannels`，设置 `Value = 2` | 同一可选字段中的 `SetValue = true` |
+
+1. 在蓝图中创建表中对应的结构体，填写数值并勾选启用开关。平铺与嵌套参数是两种不同的结构布局，不要在同一个节点中混用。
+2. 将结构体连接到 `SetAdvancedAudioOptions` 的 `options` 引脚。开关默认关闭；只填写 `2` 而不启用开关时，声道数不会传入 Native SDK。
+3. 按[Blueprint 4.5.1 方法参考](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions)，在调用 `JoinChannelWithOptions`、`EnableAudio` 和 `EnableLocalAudio` 后执行该节点，并检查返回值。`0` 表示成功，小于 `0` 表示失败。其他插件版本须核对对应方法的调用时序。
 
 ### 设置音频编码属性
 

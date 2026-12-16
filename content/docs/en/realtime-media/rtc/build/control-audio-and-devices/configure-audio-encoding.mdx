@@ -5,6 +5,8 @@ description: "Configure audio encoding properties and scenarios for Video Callin
 
 Audio quality requirements vary with application use-case. For example, in professional use-cases such as radio stations and singing competitions, users are particularly sensitive to audio quality. In such cases, support for dual-channel and high-quality sound is required. High-quality sound means setting a high sampling rate and a high bitrate to achieve realistic audio. RTC SDK enables you to configure audio encoding properties to meet such requirements.
 
+The call order follows the API reference for the corresponding SDK. Requirements may vary by SDK or plugin version. Consult the API reference for the version you use.
+
 <PlatformStructured platform="android">
 This article shows you how to use RTC SDK to configure appropriate audio encoding properties and application scenarios in your app.
 
@@ -28,7 +30,7 @@ This section shows you how to set audio encoding properties and application scen
 Refer to the following examples to choose the most appropriate settings for your application.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For Android SDK 4.6.3, call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `AdvancedAudioOptions.AudioProcessingChannelsEnum.AGORA_AUDIO_STEREO_PROCESSING` (value `2`). This version requires the call after `joinChannel`, `enableAudio`, and `enableLocalAudio`. Stereo processing only takes effect in media volume mode.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Following the [Android 4.7.1 API reference](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions), call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `AdvancedAudioOptions.AudioProcessingChannelsEnum.AGORA_AUDIO_STEREO_PROCESSING` (value `2`). Initialize the engine first, then configure these options before `joinChannel`, `enableAudio`, and `enableLocalAudio`. Stereo processing only takes effect in media volume mode.
 :::
 
 ### 1-on-1 interactive teaching
@@ -302,7 +304,7 @@ Refer to the following examples to choose the most appropriate settings for your
 The Swift examples store the audio scenario in `scenario` and the encoding profile in `profile`. Assign `scenario` to `config.audioScenario` before creating the engine, then pass `profile` to `setAudioProfile`.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For Native SDK 4.6.3, call `setAdvancedAudioOptions` with `AgoraAdvancedAudioOptions.audioProcessingChannels` set to `AgoraAudioProcessChannelstereo` (value `2`). This version requires the call after joining the channel and calling `enableAudio` and `enableLocalAudio`. Stereo processing only takes effect in media volume mode. On iOS, stereo capture also requires iOS 14.0 or later and a supported device listed in the API reference for that SDK version.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Following the [iOS 4.7.1 API reference](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)), call `setAdvancedAudioOptions` with `AgoraAdvancedAudioOptions.audioProcessingChannels` set to `AgoraAudioProcessChannelstereo` (value `2`). Initialize the engine first, then configure these options before joining the channel and calling `enableAudio` and `enableLocalAudio`. Stereo processing only takes effect in media volume mode. On iOS, stereo capture also requires iOS 14.0 or later and a supported device listed in the API reference for that SDK version.
 :::
 
 ### 1-on-1 interactive teaching
@@ -451,7 +453,7 @@ Refer to the following examples to choose the most appropriate settings for your
 The Swift examples store the audio scenario in `scenario` and the encoding profile in `profile`. Assign `scenario` to `config.audioScenario` before creating the engine, then pass `profile` to `setAudioProfile`.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For Native SDK 4.6.3, call `setAdvancedAudioOptions` with `AgoraAdvancedAudioOptions.audioProcessingChannels` set to `AgoraAudioProcessChannelstereo` (value `2`). This version requires the call after joining the channel and calling `enableAudio` and `enableLocalAudio`. Stereo processing only takes effect in media volume mode.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For macOS, call `setAdvancedAudioOptions` with `AgoraAdvancedAudioOptions.audioProcessingChannels` set to `AgoraAudioProcessChannelstereo` (value `2`). Follow the call timing documented for your installed macOS SDK version, and ensure that the selected input device and input route support stereo capture.
 :::
 
 ### 1-on-1 interactive teaching
@@ -658,7 +660,7 @@ This section explains how to set audio encoding properties and application scena
 You can add the following sample code to your project.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For the C++ interface in Native SDK 4.6.3, call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `2`, after `joinChannel`, `enableAudio`, and `enableLocalAudio`. Add this to the channel audio flow; the snippets below only show engine initialization. Follow the API and call order of your installed SDK or Unreal plugin version.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Following the [C++ 4.7.0 API reference](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions), call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `2`, after `joinChannel`, `enableAudio`, and `enableLocalAudio`. Add this to the channel audio flow; the snippets below only show engine initialization. Follow the API and call order of your installed SDK or Unreal plugin version.
 :::
 
 ### 1-on-1 interactive teaching
@@ -755,7 +757,7 @@ This section shows you how to set audio encoding properties and application scen
 Refer to the following examples to choose the most appropriate settings for your application.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Use `setAdvancedAudioOptions` to configure `AdvancedAudioOptions.audioProcessingChannels` for two channels (value `2`), following the parameter types and call order documented for your framework SDK version. Native 4.6.3 requires configuration after joining the channel and calling `enableAudio` and `enableLocalAudio`; follow the framework binding's own versioned requirements. Stereo processing also requires media volume mode. On iOS, satisfy the system and device requirements of the bundled Native SDK.
+For Electron SDK 4.6.2, initialize the engine, then call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `2` before calling `joinChannel`, `enableAudio`, or `enableLocalAudio`. Ensure that the selected input device and input route on Windows or macOS support stereo capture.
 :::
 
 ### 1-on-1 interactive teaching
@@ -869,7 +871,7 @@ Refer to the following examples to choose the most appropriate settings for your
 Construct `RtcEngineContext` with your App ID and an `AudioScenarioType`, then pass `context` to `initialize`. After initialization, call `setAudioProfile` with the named parameters `profile:` and `scenario:`. Use `AudioProfileType` for encoding and explicitly retain `scenario`; omitting `scenario` selects the default scenario. These examples use the same settings as the Native examples on this page: high-quality mono for KTV, high-quality stereo for voice radio, and standard-quality stereo for music teaching, all with `audioScenarioGameStreaming`.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. The following setup targets Flutter SDK `agora_rtc_engine` 6.6.4. After initializing the engine, call `setAdvancedAudioOptions` with the named parameter `options:` and set `AdvancedAudioOptions.audioProcessingChannels` to the integer `2`. Its API documentation requires this before `joinChannel`, `enableAudio`, and `enableLocalAudio`. Follow your Flutter SDK version's call order; Native 4.6.3 documents a different, post-join order. Stereo processing also requires media volume mode. On iOS, satisfy the system and device requirements of the bundled Native SDK.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. The following setup targets Flutter SDK `agora_rtc_engine` 6.6.4. After initializing the engine, call `setAdvancedAudioOptions` with the named parameter `options:` and set `AdvancedAudioOptions.audioProcessingChannels` to the integer `2`. Its API documentation requires this before `joinChannel`, `enableAudio`, and `enableLocalAudio`. Follow the call order documented for your Flutter SDK version. On Android and iOS, stereo operation is also subject to media volume mode, device capabilities, and the active input route. On iOS, satisfy the system and device requirements of the bundled Native SDK.
 
 ```dart
 // Engine initialized; run before joinChannel, enableAudio, and enableLocalAudio.
@@ -995,7 +997,7 @@ This section shows you how to set audio encoding properties and application scen
 Refer to the following examples to choose the most appropriate settings for your application.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Use `setAdvancedAudioOptions` to configure `AdvancedAudioOptions.audioProcessingChannels` for two channels (value `2`), following the parameter types and call order documented for your framework SDK version. Native 4.6.3 requires configuration after joining the channel and calling `enableAudio` and `enableLocalAudio`; follow the framework binding's own versioned requirements. Stereo processing also requires media volume mode. On iOS, satisfy the system and device requirements of the bundled Native SDK.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Use `setAdvancedAudioOptions` to configure `AdvancedAudioOptions.audioProcessingChannels` for two channels (value `2`), following the parameter types and call order documented for your framework SDK version. React Native 4.6.2 documents configuration after engine initialization and before `joinChannel`, `enableAudio`, and `enableLocalAudio`. On Android and iOS, stereo operation is also subject to media volume mode, device capabilities, and the active input route. On iOS, satisfy the system and device requirements of the bundled Native SDK.
 :::
 
 ### 1-on-1 interactive teaching
@@ -1103,7 +1105,7 @@ This section shows you how to set audio encoding properties and application scen
 Refer to the following examples to choose the most appropriate settings for your application.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Use `SetAdvancedAudioOptions` to configure `AdvancedAudioOptions.audioProcessingChannels` for two channels (value `2`), following the parameter types and call order documented for your framework SDK version. Native 4.6.3 requires configuration after joining the channel and calling `enableAudio` and `enableLocalAudio`; follow the framework binding's own versioned requirements. Stereo processing also requires media volume mode. On iOS, satisfy the system and device requirements of the bundled Native SDK.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Use `SetAdvancedAudioOptions` to configure `AdvancedAudioOptions.audioProcessingChannels` for two channels (value `2`), following the parameter types and call order documented for your framework SDK version. Follow the `SetAdvancedAudioOptions` call timing documented for your Unity SDK version. On Android and iOS, stereo operation is also subject to media volume mode, device capabilities, and the active input route. On iOS, satisfy the system and device requirements of the bundled Native SDK.
 :::
 
 ### 1-on-1 interactive teaching
@@ -1198,7 +1200,7 @@ This section shows you how to set audio encoding properties and application scen
 Refer to the following examples to choose the most appropriate settings for your application.
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. For the C++ interface in Native SDK 4.6.3, call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `2`, after `joinChannel`, `enableAudio`, and `enableLocalAudio`. Add this to the channel audio flow; the snippets below only show engine initialization. Follow the API and call order of your installed SDK or Unreal plugin version.
+A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Following the [C++ 4.7.0 API reference](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions), call `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels` set to `2`, after `joinChannel`, `enableAudio`, and `enableLocalAudio`. Add this to the channel audio flow; the snippets below only show engine initialization. Follow the API and call order of your installed SDK or Unreal plugin version.
 :::
 
 ### 1-on-1 Interactive teaching
@@ -1298,8 +1300,21 @@ This section shows you how to set audio encoding properties and application scen
 | `SetAudioScenario`      | You can set an application scenario before or after joining a channel. |
 
 :::note[Stereo capture requirements]
-A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. Complete stereo preprocessing in your Unreal plugin's audio flow when using the stereo profile options below. Native 4.6.3 uses `setAdvancedAudioOptions` with `AdvancedAudioOptions.audioProcessingChannels = 2`, after joining the channel and enabling audio and local capture. Use the nodes, parameters, and call order supported by your plugin version; changing the profile dropdown alone does not verify stereo capture.
+A stereo profile configures the encoder. To capture and send stereo audio, use a stereo-capable device and explicitly enable two-channel preprocessing through `SetAdvancedAudioOptions`. The API reference's flat parameters and plugin 4.5.1's optional-field structure use different layouts, shown below.
 :::
+
+### Configure stereo capture
+
+Connect the initialized RTC engine object to the target pin of `SetAdvancedAudioOptions`. Construct the matching structure for its `options` pin:
+
+| Parameter structure | Stereo value | Required optional-value switch |
+| --- | --- | --- |
+| `FAdvancedAudioOptions`, shown in the [flat API reference](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_advancedaudiooptions.html) and [plugin 4.4.0 source](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/blob/8c28032683034517441c2df639b9353e0bbe5ac6/Agora-Unreal-SDK-CPP/AgoraPlugin/Source/AgoraPlugin/Public/AgoraBlueprintPlugin/AgoraBPuBaseDataTypes.h#L5732) | `audioProcessingChannels = 2` | `audioProcessingChannels_SetValue = true` |
+| `FUABT_AdvancedAudioOptions`, shown in [plugin 4.5.1 source](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/blob/803b38168184e6d6b69d412ffeb358c05a9f9ee8/Agora-Unreal-SDK-CPP/AgoraPlugin/Source/AgoraPlugin/Public/AgoraBlueprintPlugin/AgoraBPuDataTypes.h#L4387) | Expand `audioProcessingChannels` and set `Value = 2` | Set `SetValue = true` in the same optional field |
+
+1. Create the structure that matches your plugin, set the value, and enable its switch. The flat and nested layouts are alternatives; use the fields belonging to the selected structure.
+2. Connect the structure to the `options` pin of `SetAdvancedAudioOptions`. The switch defaults to disabled. Setting the value to `2` without enabling the switch does not pass the channel count to the Native SDK.
+3. The [Blueprint 4.5.1 method reference](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) documents this call after `JoinChannelWithOptions`, `EnableAudio`, and `EnableLocalAudio`. Check the result: `0` means success and a negative value means failure. Verify the corresponding method's timing when using another plugin version.
 
 ### Set audio encoding properties
 This subsection describes how to call `SetAudioProfile` to set audio encoding properties.
