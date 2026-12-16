@@ -15,6 +15,7 @@ import {
 } from './api-reference-breadcrumb';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { resolveDocVersion } from './doc-versions';
+import { withDocsHttpMethods } from './docs-http-method';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
 import type { DocsLayoutMode } from './docs-layout';
 import type { DocsMeta } from './docs-meta-schema';
@@ -823,9 +824,20 @@ export async function loadDocsPagePayload(
     source,
     tab,
   });
-  const sidebar = getProductSidebarSource(page.url)
+  const existingSidebar = getProductSidebarSource(page.url)
     ? await embedProductRestSidebar(baseSidebar, page.url, pageTree, source)
     : baseSidebar;
+  const sidebar =
+    locale === 'en'
+      ? withDocsHttpMethods(
+          existingSidebar,
+          localePages.flatMap((article) =>
+            article.type === 'docs'
+              ? [{ url: article.url, data: article.data }]
+              : [],
+          ),
+        )
+      : existingSidebar;
   const title = page.data.title ?? page.slugs.at(-1) ?? page.url;
   const navScope = getDocsNavScope({
     activePath: page.url,

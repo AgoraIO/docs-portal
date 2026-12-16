@@ -1,6 +1,11 @@
 ---
 title: "Manage chat group allow list"
 description: "Shows how to manage a chat group allow list using the Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-the-group-allow-list: GET
+  adding-a-member-to-the-group-allow-list: POST
+  adding-multiple-members-to-the-group-allow-list: POST
+  removing-members-from-the-group-allow-list: DELETE
 ---
 
 A group allow list refers to a list of group members that can send group messages after the group owner or admins have muted all the group members using the [mute-all](./manage-group-mutelist#muting-all-chat-group-members) method. Chat provides a complete set of allow list management methods, including adding users to the allow list and removing them from it, as well as retrieving the members on the allow list.
@@ -64,7 +69,7 @@ This method retrieves the list of all the members on the group allow list.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users
 ```
 #### Path parameter
@@ -127,7 +132,7 @@ This method adds the specified user to the group allow list. Members in the grou
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users/{username}
 ```
 
@@ -200,7 +205,7 @@ This method adds multiple members to the group allow list. You can add a maximum
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users
 ```
 
@@ -282,7 +287,7 @@ This method removes the specified member(s) from the group allow list. You can r
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}/white/users/{username}
 ```
 

@@ -1,6 +1,9 @@
 ---
 title: "Screenshot management"
 description: "Capture and manage whiteboard screenshots through the Interactive Whiteboard REST API."
+httpMethods:
+  screenshot-a-scene: POST
+  screenshot-a-scene-directory: POST
 ---
 
 The screenshot-management feature is implemented by Interactive Whiteboard. You can take screenshots for a single scene or a scene directory, generate images in PNG format, and upload them to a third-party cloud storage space.
@@ -20,8 +23,9 @@ This backend screenshot API is deprecated. Use the frontend API, [`screenshotToC
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/screenshots`
+```http endpoint
+POST https://api.netless.link/v5/rooms/{uuid}/screenshots
+```
 
 ### Request header
 
@@ -103,8 +107,9 @@ This backend screenshot API is deprecated. Use the frontend API, [`screenshotToC
 
 ### Prototype
 
-- Method: `POST`
-- Access point: `https://api.netless.link/v5/rooms/{uuid}/screenshot-list`
+```http endpoint
+POST https://api.netless.link/v5/rooms/{uuid}/screenshot-list
+```
 
 ### Request header
 

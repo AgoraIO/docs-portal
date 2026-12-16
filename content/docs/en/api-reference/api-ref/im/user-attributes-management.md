@@ -1,6 +1,12 @@
 ---
 title: "User attributes management"
 description: "Agora Chat RESTful APIs for managing user attributes."
+httpMethods:
+  setting-user-attributes: PUT
+  retrieving-user-attributes: GET
+  retrieving-the-user-attributes-of-multiple-users: POST
+  retrieving-the-total-size-of-user-attributes-in-the-app: GET
+  deleting-user-attributes: DELETE
 ---
 
 User attributes refers to the label information added for the user, including key-value pairs.
@@ -68,7 +74,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -151,7 +157,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -211,7 +217,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/user/get
 ```
 
@@ -303,7 +309,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/capacity
 ```
 
@@ -357,7 +363,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 

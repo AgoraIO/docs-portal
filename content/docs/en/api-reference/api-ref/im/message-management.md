@@ -1,6 +1,21 @@
 ---
 title: "Message management"
 description: "Agora Chat RESTful APIs for messages, files, and message history."
+httpMethods:
+  send-a-one-to-one-message: POST
+  send-a-group-message: POST
+  send-a-chat-room-message: POST
+  send-a-broadcast-message-to-all-chat-rooms-under-an-app: POST
+  upload-a-file: POST
+  download-a-file: GET
+  download-a-thumbnail: GET
+  retrieve-historical-messages: GET
+  modify-a-text-or-custom-message: PUT
+  recall-a-message: POST
+  delete-conversations-one-way-from-the-server: DELETE
+  modify-a-text-or-custom-message-1: PUT
+  import-a-one-to-one-chat-message: POST
+  import-a-chat-group-message: POST
 ---
 
 This page shows how to call Chat RESTful APIs to send different types of messages, upload and download files, and retrieve historical messages.
@@ -81,7 +96,7 @@ This method sends a message to a peer user.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/users
 ```
 
@@ -424,7 +439,7 @@ If the returned HTTP status code is not `200`, the request fails. You can refer 
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/chatgroups
 ```
 
@@ -737,7 +752,7 @@ Even high-priorities messages can be dropped when the server load goes too high.
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/chatrooms
 ```
 
@@ -1007,7 +1022,7 @@ For each App Key, the call frequency limit of this method is 10 per minute and 1
 
 #### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/chatrooms/broadcast
 ```
 
@@ -1286,7 +1301,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatfiles
 ```
 
@@ -1367,7 +1382,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatfiles/{file_uuid}
 ```
 
@@ -1420,7 +1435,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatfiles/{file_uuid}
 ```
 
@@ -1476,7 +1491,7 @@ For each App Key, the call frequency limit of this method is 10 per minute.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatmessages/${time}
 ```
 
@@ -1798,7 +1813,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 PUT https://{host}/app-id/{app_id}/messages/rewrite/{msg_id}
 ```
 #### Path parameter
@@ -1923,7 +1938,7 @@ By default, you can recall a message with this API up to 7 days after it is sent
 
 For each App Key, the call frequency limit of this method is 100 per second.
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/msg_recall
 ```
 
@@ -2059,7 +2074,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{userName}/user_channel
 ```
 
@@ -2136,7 +2151,7 @@ You can call the RESTful API to modify a text or custom message that was success
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/messages/rewrite/{msg_id}
 ```
 
@@ -2263,7 +2278,7 @@ This method imports a one-to-one message. You can import only one message each t
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/users/import
 ```
 
@@ -2373,7 +2388,7 @@ This method imports a chat group message. You can import only one message each t
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/messages/chatgroups/import
 ```
 

@@ -1,6 +1,11 @@
 ---
 title: "Provision your extension"
 description: Provide the URLs to Agora in order to receive extension activation and deactivation information.
+httpMethods:
+  create-an-account: POST
+  create-a-project: POST
+  deactivate-the-account: PUT
+  deactivate-the-project: PUT
 ---
 
 When your extension is activated or deactivated on Agora Console, Agora passes relevant information to you so that you can take corresponding actions. For this purpose, you need to implement the provisioning API and provide the URLs to Agora.
@@ -22,7 +27,7 @@ When a user activates your extension, Agora calls this method to pass the basic 
 ### HTTP request
 
 **URL**
-```bash
+```http endpoint
 POST https://{host}/customers/new
 ```
 
@@ -88,7 +93,7 @@ When a user enables your extension for an Agora project, Agora calls this method
 ### HTTP request
 
 **URL**
-```bash
+```http endpoint
 POST https://{host}/customers/{customerId}/projects/new
 ```
 
@@ -166,7 +171,7 @@ Once the user deactivates your extension on Agora Console, Agora calls this meth
 
 ### HTTP request
 **URL**
-```bash
+```http endpoint
 PUT http://{host}/customers/{customerId}/deactivate
 ```
 
@@ -226,7 +231,7 @@ Once the user disables your extension for an Agora project, Agora calls this met
 
 ### HTTP request
 **URL**
-```bash
+```http endpoint
 PUT http://{host}//customers/{customerId}/projects/{projectId}/deactivate
 ```
 
