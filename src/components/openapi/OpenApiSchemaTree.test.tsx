@@ -460,9 +460,60 @@ describe('OpenApiSchemaTree', () => {
     ).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('keeps a long highlighted field below the measured sticky header without replacing its share URL', async () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState(
+      null,
+      '',
+      '/zh-CN/api-reference/example?path=preserved&s-highlight=advancedChild#schema-root',
+    );
+    const shareUrl = window.location.href;
+    const header = document.createElement('header');
+    header.dataset.testid = 'docs-shell-header';
+    header.style.position = 'sticky';
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ y: 0, height: 131 }),
+    );
+    document.body.append(header);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const geometry = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return DOMRect.fromRect({
+          y: this === header ? 0 : 1300,
+          height: this === header ? 131 : 1878,
+        });
+      });
+    try {
+      renderTree({
+        nodes: [advanced],
+        revealTarget: {
+          fieldName: 'advancedChild',
+          parentPath: [rootPath, advancedPath],
+        },
+      });
+      await waitFor(() =>
+        expect(scrollTo).toHaveBeenLastCalledWith({
+          behavior: 'auto',
+          top: 1145,
+        }),
+      );
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(window.location.href).toBe(shareUrl);
+    } finally {
+      window.dispatchEvent(new Event('pointerdown'));
+      geometry.mockRestore();
+      scrollTo.mockRestore();
+      focus.mockRestore();
+      header.remove();
+      window.history.replaceState(null, '', originalUrl);
+    }
+  });
+
   it('reveals a target by parent path, scrolls it, and marks it highlighted', async () => {
     const scrollIntoView = vi
-      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .spyOn(window, 'scrollTo')
       .mockImplementation(() => {});
     renderTree({
       nodes: [advanced],
@@ -485,7 +536,7 @@ describe('OpenApiSchemaTree', () => {
 
   it('retries revealing a target when nodes arrive after the initial render', async () => {
     const scrollIntoView = vi
-      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .spyOn(window, 'scrollTo')
       .mockImplementation(() => {});
     const revealTarget = {
       fieldName: 'advancedChild',
@@ -520,7 +571,7 @@ describe('OpenApiSchemaTree', () => {
 
   it('restores the highlighted row tabIndex when focus cleanup runs', async () => {
     const scrollIntoView = vi
-      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .spyOn(window, 'scrollTo')
       .mockImplementation(() => {});
     const revealTarget = {
       fieldName: 'channel',

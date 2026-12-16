@@ -141,7 +141,11 @@ describe('OpenApiResponses', () => {
       screen.getByRole('heading', { name: '响应', level: 2 }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('200 响应的媒体类型')).toBeInTheDocument();
-    expect(screen.getByText('Schema 中没有字段')).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByText('Schema 中没有字段')
+        .filter((node) => !node.closest('[hidden]')),
+    ).toHaveLength(1);
     fireEvent.mouseDown(getResponseTab('204'));
     expect(screen.queryByText('响应 Body 为空')).not.toBeInTheDocument();
     fireEvent.mouseDown(getResponseTab('400'));
@@ -156,7 +160,11 @@ describe('OpenApiResponses', () => {
 
     fireEvent.mouseDown(getResponseTab('Non-200'));
 
-    expect(screen.getAllByText('Schema: application/json')).toHaveLength(1);
+    expect(
+      within(screen.getByRole('tabpanel')).getByText(
+        'Schema: application/json',
+      ),
+    ).toBeVisible();
     expect(getResponseTab('Non-200')).toHaveAttribute('aria-selected', 'true');
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'false');
   });
@@ -248,11 +256,18 @@ describe('OpenApiResponses', () => {
     expect(
       screen.queryByRole('heading', { name: 'Response Body' }),
     ).not.toBeInTheDocument();
-    expect(renderSchema).not.toHaveBeenCalled();
+    expect(renderSchema).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: '202',
+        schema: false,
+        isSelected: false,
+      }),
+    );
     fireEvent.mouseDown(getResponseTab('201'));
     expect(screen.getByText('Schema not provided')).toBeInTheDocument();
     fireEvent.mouseDown(getResponseTab('202'));
     expect(renderSchema).toHaveBeenCalledWith({
+      isSelected: true,
       anchorId: 'response-202-application-json',
       mediaType: 'application/json',
       schema: false,
@@ -310,7 +325,8 @@ describe('OpenApiResponses', () => {
     expect(select).toHaveValue('application/json');
     fireEvent.change(select, { target: { value: 'text/plain' } });
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'true');
-    expect(renderSchema).toHaveBeenLastCalledWith({
+    expect(renderSchema).toHaveBeenCalledWith({
+      isSelected: true,
       anchorId: 'response-200-text-plain',
       mediaType: 'text/plain',
       schema: {},
@@ -396,7 +412,9 @@ describe('OpenApiResponses', () => {
       );
       if (!tab) throw new Error('Missing response tab');
       fireEvent.mouseDown(tab, { button: 0, ctrlKey: false });
-      const el = ui.container.querySelector('[data-schema-status]');
+      const el = within(ui.container)
+        .getByRole('tabpanel')
+        .querySelector('[data-schema-status]');
       expect(el?.getAttribute('data-schema-status')).toBe(statusCode);
       return el?.id;
     });
@@ -411,7 +429,8 @@ describe('OpenApiResponses', () => {
       );
       const mounted = renderResponses(responses, renderSchema);
       expect(
-        mounted.container
+        within(mounted.container)
+          .getByRole('tabpanel')
           .querySelector('[data-schema-status]')
           ?.getAttribute('data-schema-status'),
       ).toBe(responses[i].statusCode);
@@ -453,6 +472,53 @@ describe('OpenApiResponses', () => {
     );
     window.history.replaceState({}, '', '/');
   });
+
+  it.each(['application/problem+json', 'application/json-field-extra'])(
+    'opens an indexed field in an inactive error response and %s media',
+    (mediaType) => {
+      const responses = [
+        view('200'),
+        view('非 200', {
+          mediaTypes: ['application/json', mediaType].map((type) => ({
+            mediaType: type,
+            schema: {},
+            source: { schema: {} },
+          })),
+        }),
+      ];
+      const renderSchema: Parameters<
+        typeof OpenApiResponses
+      >[0]['renderSchema'] = ({ anchorId, status, mediaType: type }) => ({
+        hasFields: true,
+        node: (
+          <span
+            id={`${anchorId}-field-probe`}
+            data-testid={`${status}:${type}`}
+          >
+            probe
+          </span>
+        ),
+      });
+      const initial = renderResponses(responses, renderSchema);
+      const anchor = within(initial.container).getByTestId(
+        `非 200:${mediaType}`,
+      ).id;
+      initial.unmount();
+      window.history.replaceState(null, '', `/#${anchor}`);
+      const current = renderResponses(responses, renderSchema);
+      const tab = current.container.querySelector(
+        '[data-openapi-response-status="非 200"]',
+      );
+      expect(tab).toHaveAttribute('aria-selected', 'true');
+      expect(
+        screen.getByLabelText('Media type for 非 200 response'),
+      ).toHaveValue(mediaType);
+      expect(
+        within(screen.getByRole('tabpanel')).getByTestId(`非 200:${mediaType}`),
+      ).toBeVisible();
+      expect(document.querySelectorAll(`[id="${anchor}"]`)).toHaveLength(1);
+    },
+  );
 
   it('preserves user state for the same response identity and resets it for a new identity', () => {
     const responses = [view('default'), view('200')];
@@ -505,7 +571,8 @@ describe('OpenApiResponses', () => {
     expect(panel).toHaveAttribute('hidden');
     expect(panel).toHaveAttribute('aria-labelledby', trigger.id);
     expect(trigger).toHaveAttribute('aria-selected', 'false');
-    expect(panel).toBeEmptyDOMElement();
+    expect(panel).not.toBeVisible();
+    expect(panel?.querySelector('[data-openapi-response-schema]')).toBeTruthy();
   });
 
   it('generates distinct relationship and media IDs for separate instances', () => {

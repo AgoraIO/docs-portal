@@ -99,6 +99,14 @@ export function scrollDocsHashTargetAfterLayout(
     return false;
   }
 
+  const initialHeading = getHeadingForUrl(url);
+  // A schema can already own the leaf scroll when its response parent asks
+  // to sync the root. A declined root must not cancel that pending leaf.
+  if (initialHeading && options.shouldScroll?.(initialHeading) === false) {
+    if (options.updateHistory !== false) updateHash(url);
+    return false;
+  }
+
   cancelPendingHashScroll?.();
 
   if (options.updateHistory !== false) {
@@ -130,7 +138,6 @@ export function scrollDocsHashTargetAfterLayout(
   }
 
   const location = window.location.href;
-  const initialHeading = getHeadingForUrl(url);
   let frame = 0;
   let timeout = 0;
   let previousLayout = '';

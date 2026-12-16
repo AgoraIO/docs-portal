@@ -21,6 +21,7 @@ import {
 } from 'react';
 import {
   buildOpenApiAnchorId,
+  buildUniqueOpenApiAnchorIds,
   getOpenApiSchemaFieldAnchorAliases,
 } from '@/lib/openapi/anchors';
 import {
@@ -61,6 +62,10 @@ export type OpenApiSchemaProps = {
   document?: unknown;
   emptyFallback?: ReactNode;
   legacyAnchorPrefix?: string;
+  /** A published schema's own field namespace, including inactive responses. */
+  fieldAnchorPrefix?: string;
+  /** Only the visible schema owns the historical, unscoped aliases. */
+  includeLegacyAnchors?: boolean;
   readOnly?: boolean;
   renderCodeblock: (options: { code: string; lang: string }) => ReactNode;
   renderExtraDescription?: (schema: unknown) => ReactNode;
@@ -89,6 +94,8 @@ export function OpenApiSchema({
   document,
   emptyFallback,
   legacyAnchorPrefix,
+  fieldAnchorPrefix,
+  includeLegacyAnchors = true,
   readOnly,
   renderCodeblock,
   renderExtraDescription,
@@ -173,11 +180,36 @@ export function OpenApiSchema({
     translations,
     writeOnly,
   ]);
-  const findTargets = useMemo(
-    () =>
-      buildOpenApiSchemaFindTargets(generated, client.name, legacyNavigation),
-    [client.name, generated, legacyNavigation],
-  );
+  const findTargets = useMemo(() => {
+    const targets = buildOpenApiSchemaFindTargets(
+      generated,
+      client.name,
+      legacyNavigation,
+    );
+    if (!fieldAnchorPrefix && includeLegacyAnchors) return targets;
+    const paths = targets.map((target) => target.fieldPath);
+    const counts = new Map<string, number>();
+    for (const path of paths) counts.set(path, (counts.get(path) ?? 0) + 1);
+    const anchors = fieldAnchorPrefix
+      ? buildUniqueOpenApiAnchorIds(fieldAnchorPrefix, paths)
+      : [];
+    return targets.map((target, index) => ({
+      ...target,
+      legacyAnchorId: includeLegacyAnchors ? target.legacyAnchorId : undefined,
+      legacyAnchorIds: [
+        ...(includeLegacyAnchors ? (target.legacyAnchorIds ?? []) : []),
+        ...(fieldAnchorPrefix && counts.get(target.fieldPath) === 1
+          ? [anchors[index]]
+          : []),
+      ],
+    }));
+  }, [
+    client.name,
+    generated,
+    legacyNavigation,
+    fieldAnchorPrefix,
+    includeLegacyAnchors,
+  ]);
   const legacyAnchorIdsByFieldPath = useMemo(() => {
     const idsByPath = new Map<string, string[]>();
 

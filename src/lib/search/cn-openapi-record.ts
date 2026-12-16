@@ -1,5 +1,4 @@
 import type { CheerioAPI } from 'cheerio';
-import { slugOpenApiAnchorSegment } from '../openapi/anchors';
 import { resolveLocalOpenApiReference } from '../openapi/schema-tree';
 import type { SearchOpenApiField, SearchOpenApiOperation } from './kb-record';
 
@@ -131,8 +130,9 @@ function rowDescription($: CheerioAPI, row: ReturnType<CheerioAPI>) {
  * Reads the schema fields of the rendered documentation panel. The renderer
  * names each row with its field path and gives it permalink IDs only when the
  * path is unambiguous in its schema. A field is exported when one of those
- * IDs occurs once in the whole page. Rows in inactive tabs are skipped, and
- * the examples panel is not read.
+ * IDs occurs once in the whole page. Response schemas publish their own field
+ * namespaces even when hidden; inactive union choices still omit their aliases.
+ * The examples panel is not read.
  */
 export function extractCnOpenApiFields($: CheerioAPI): SearchOpenApiField[] {
   const idCounts = new Map<string, number>();
@@ -140,33 +140,13 @@ export function extractCnOpenApiFields($: CheerioAPI): SearchOpenApiField[] {
     const id = $(element).attr('id') as string;
     idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
   });
-  // A `responses-<status>-` hash opens the first status tab with that slug,
-  // and `200` and `非 200` share one. Only the selected tab is rendered.
-  const tabs = $('[data-openapi-response-status]');
-  const statuses = tabs
-    .map((_, tab) => $(tab).attr('data-openapi-response-status'))
-    .get();
-  const selected = tabs
-    .filter('[aria-selected="true"]')
-    .attr('data-openapi-response-status');
-  const opensRenderedTab = (id: string) => {
-    const owner = statuses.find((status) =>
-      id.startsWith(`responses-${slugOpenApiAnchorSegment(status)}-`),
-    );
-    return owner === undefined || owner === selected;
-  };
-  const isUnique = (id: string) =>
-    idCounts.get(id) === 1 && !/[\s#%]/.test(id) && opensRenderedTab(id);
+  const isUnique = (id: string) => idCounts.get(id) === 1 && !/[\s#%]/.test(id);
   const fields: SearchOpenApiField[] = [];
   $('[data-openapi-operation-panel="documentation"]')
     .first()
     .find('.openapi-schema-field-row')
     .each((_, element) => {
       const row = $(element);
-      if (
-        row.closest('[role="tabpanel"][hidden],[data-state="inactive"]').length
-      )
-        return;
       const name = normalizeText(
         row.find('.openapi-schema-field-content > code').first().text(),
       );
@@ -194,10 +174,19 @@ export function extractCnOpenApiFields($: CheerioAPI): SearchOpenApiField[] {
       ].filter(isUnique);
       if (!anchors.length) return;
       const description = rowDescription($, row);
+      const responseRoot = row
+        .closest('[data-openapi-response-schema]')
+        .attr('data-openapi-response-schema');
       fields.push({
         path,
-        // Prefer the anchor spelled as the field path, then a qualified path.
+        // Response fields use their stable schema namespace even when visible.
+        // Requests retain their published path aliases.
         anchor:
+          (responseRoot
+            ? anchors.find((anchor) =>
+                anchor.startsWith(`${responseRoot}-field-`),
+              )
+            : undefined) ??
           anchors.find((anchor) => anchor === path) ??
           anchors.find((anchor) => anchor.endsWith(`.${path}`)) ??
           anchors[0],

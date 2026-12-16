@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { syncCnOpenApiHashTarget } from '@/components/openapi/cn-openapi-hash';
 import {
   findDocsHeadingForHash,
   getDocsHashHref,
@@ -171,6 +172,30 @@ describe('scrollDocsHashTargetAfterLayout', () => {
     document.body.innerHTML = '';
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('preserves a pending leaf scroll when the response parent declines a later root scroll', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/zh-CN/api-reference/example?path=details&s-highlight=message#response',
+    );
+    document.body.innerHTML =
+      '<section id="response"><div id="leaf" data-openapi-schema-highlighted><code>message</code></div></section>';
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.spyOn(
+      document.getElementById('leaf')!,
+      'getBoundingClientRect',
+    ).mockReturnValue(DOMRect.fromRect({ y: 1300, height: 1878 }));
+    scrollDocsHashTargetAfterLayout('#leaf', {
+      behavior: 'auto',
+      updateHistory: false,
+    });
+    await vi.advanceTimersByTimeAsync(16);
+    syncCnOpenApiHashTarget();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'auto', top: 1204 });
+    expect(window.location.hash).toBe('#response');
   });
 
   it('reaches a legacy deep link after hydration names the anchor beneath a taller sticky header', async () => {

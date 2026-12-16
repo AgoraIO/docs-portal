@@ -201,6 +201,62 @@ describe('CN OpenAPI page source', () => {
 });
 
 describe('CN OpenAPI field anchors', () => {
+  it('indexes error responses and nondefault media with their own unique field targets', () => {
+    const alternate = {
+      schema: {
+        type: 'object',
+        properties: {
+          traceId: { type: 'string', description: '诊断标识。' },
+        },
+      },
+    };
+    const $ = renderPage(
+      withOperation({
+        responses: {
+          '200': success,
+          '非 200': {
+            ...failure,
+            content: {
+              ...failure.content,
+              'application/problem+json': alternate,
+            },
+          },
+        },
+      }),
+    );
+    const fields = extractCnOpenApiFields($);
+    for (const path of ['message', 'traceId']) {
+      const field = fields.find((candidate) => candidate.path === path);
+      expect(field, path).toBeDefined();
+      const target = $('[id]').filter(
+        (_, element) => $(element).attr('id') === field?.anchor,
+      );
+      expect(target).toHaveLength(1);
+      expect(
+        target
+          .closest('[data-openapi-response-schema]')
+          .attr('data-openapi-response-schema'),
+      ).toBeTruthy();
+      expect(
+        target
+          .closest('[data-openapi-response-status-panel]')
+          .attr('data-openapi-response-status-panel'),
+      ).toBe('非 200');
+      expect(
+        target
+          .closest('[data-openapi-schema-path]')
+          .attr('data-openapi-schema-path'),
+      ).toBe(path);
+    }
+    expect($('[id]')).toHaveLength(
+      new Set(
+        $('[id]')
+          .map((_, el) => $(el).attr('id'))
+          .get(),
+      ).size,
+    );
+  });
+
   it('reads rendered field rows with unique permalinks', () => {
     const $ = renderPage();
     const fields = extractCnOpenApiFields($);
@@ -218,12 +274,15 @@ describe('CN OpenAPI field anchors', () => {
       ['config', 'request.body.config'],
       ['config.mode', 'config.mode'],
       ['owner', 'request.body.owner'],
-      ['name', 'responses-2-xx-name'],
-      ['parts', 'responses-2-xx-parts'],
-      ['parts.size', 'parts.size'],
+      ['name', 'response-2-xx-application-json-field-name'],
+      ['parts', 'response-2-xx-application-json-field-parts'],
+      ['parts.size', 'response-2-xx-application-json-field-parts-size'],
+      [
+        'message',
+        'response-2-xx-application-json--status-975e_20_32_58_58-field-message',
+      ],
     ]);
-    // Only the selected `2XX` status tab is rendered.
-    expect(fields.some((field) => field.path === 'message')).toBe(false);
+    expect(fields.some((field) => field.path === 'message')).toBe(true);
   });
 
   it('keeps short rendered descriptions and completes a lead-in with its list', () => {
@@ -261,7 +320,7 @@ describe('CN OpenAPI field anchors', () => {
     expect(request.map((field) => field.path)).toEqual(['config']);
   });
 
-  it('skips a response permalink that opens another status tab', () => {
+  it('uses schema-owned targets when legacy status aliases point to another response', () => {
     // `非 2XX` comes first and shares the `2-xx` slug, so a
     // `responses-2-xx-` hash would open it instead of the rendered `2XX`.
     const fields = extractCnOpenApiFields(
@@ -269,8 +328,17 @@ describe('CN OpenAPI field anchors', () => {
         withOperation({ responses: { '非 2XX': failure, '2XX': success } }),
       ),
     );
-    expect(fields.filter((field) => !field.anchor.includes('.'))).toEqual([]);
-    expect(pairs(fields).slice(-1)).toEqual([['parts.size', 'parts.size']]);
+    expect(
+      fields
+        .filter((field) => !field.anchor.includes('.'))
+        .map((field) => field.path),
+    ).toEqual(['message', 'name', 'parts', 'parts.size']);
+    expect(
+      fields.every((field) => !field.anchor.startsWith('responses-2-xx-')),
+    ).toBe(true);
+    expect(fields.find((field) => field.path === 'parts.size')?.anchor).toBe(
+      'response-2-xx-application-json--status-32_58_58-field-parts-size',
+    );
   });
 
   it('reads only the selected variant and no field the renderer leaves ambiguous', () => {

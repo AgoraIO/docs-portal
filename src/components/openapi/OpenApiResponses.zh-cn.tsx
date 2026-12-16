@@ -33,6 +33,7 @@ export type OpenApiResponseLabels = {
 };
 
 type RenderResponseSchema = (input: {
+  isSelected: boolean;
   anchorId: string;
   mediaType: string;
   schema: unknown;
@@ -159,28 +160,26 @@ export function OpenApiResponses({
             const selectedMediaType =
               selectedMediaTypes.get(response.statusCode) ??
               getDefaultOpenApiMediaType(response);
-            const selectedTarget = targets.find(
-              (target) =>
-                target.response === response &&
-                target.media.mediaType === selectedMediaType,
-            );
             const isSelected = selectedStatus === response.statusCode;
             const statusId = slugOpenApiAnchorSegment(response.statusCode);
             const mediaSelectId = `${sectionId}-${instanceId}-response-${index}-${statusId}-media`;
             return (
               <TabsContent
                 className="min-w-0 py-4"
+                data-openapi-response-status-panel={response.statusCode}
+                forceMount
+                hidden={!isSelected}
                 key={response.statusCode}
                 value={encodeURIComponent(response.statusCode)}
               >
-                {isSelected ? (
+                {
                   <>
-                    {response.description ? (
+                    {isSelected && response.description ? (
                       <div className="prose-no-margin text-fd-muted-foreground text-sm">
                         {renderDescription(response.description)}
                       </div>
                     ) : null}
-                    {response.headers.length > 0 ? (
+                    {isSelected && response.headers.length > 0 ? (
                       <div className="mt-4">
                         {renderHeaders(response.headers, response.statusCode)}
                       </div>
@@ -227,16 +226,35 @@ export function OpenApiResponses({
                             </select>
                           </div>
                         ) : null}
-                        <ResponseSchemaState
-                          labels={labels}
-                          response={response}
-                          target={selectedTarget}
-                          renderSchema={renderSchema}
-                        />
+                        {targets
+                          .filter((target) => target.response === response)
+                          .map((target) => (
+                            <div
+                              data-openapi-response-schema={target.id}
+                              hidden={
+                                target.media.mediaType !== selectedMediaType
+                              }
+                              key={target.id}
+                            >
+                              <ResponseSchemaState
+                                isSelected={
+                                  isSelected &&
+                                  target.media.mediaType === selectedMediaType
+                                }
+                                labels={labels}
+                                response={response}
+                                target={target}
+                                renderSchema={renderSchema}
+                              />
+                            </div>
+                          ))}
+                        {response.mediaTypes.length === 0 ? (
+                          <p>{labels.schemaNotProvided}</p>
+                        ) : null}
                       </section>
                     ) : null}
                   </>
-                ) : null}
+                }
               </TabsContent>
             );
           })}
@@ -247,11 +265,13 @@ export function OpenApiResponses({
 }
 
 function ResponseSchemaState({
+  isSelected,
   labels,
   response,
   target,
   renderSchema,
 }: {
+  isSelected: boolean;
   labels: OpenApiResponseLabels;
   response: OpenApiResponseView;
   target?: ResponseSchemaTarget;
@@ -265,6 +285,7 @@ function ResponseSchemaState({
   }
 
   const result = renderSchema({
+    isSelected,
     anchorId: target.id,
     mediaType: selectedMedia.mediaType,
     schema: selectedMedia.schema,
@@ -294,7 +315,13 @@ function useResponseHashSelection(
   useEffect(() => {
     const expandHashTarget = () => {
       const hash = window.location.hash.slice(1);
-      const copiedSchemaTarget = targets.find((target) => target.id === hash);
+      const fieldRoot = document
+        .getElementById(hash)
+        ?.closest('[data-openapi-response-schema]')
+        ?.getAttribute('data-openapi-response-schema');
+      const copiedSchemaTarget = targets.find(
+        (target) => target.id === (fieldRoot ?? hash),
+      );
       const response =
         copiedSchemaTarget?.response ??
         responses.find((candidate) => {
