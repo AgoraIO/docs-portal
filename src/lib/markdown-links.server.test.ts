@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
@@ -104,6 +105,60 @@ describe('English Markdown links', () => {
         'peer-to-peer messaging into your app using the Chat SDK',
       );
     }
+  }, 30_000);
+
+  it('links Marketplace music downloads to the dated release for each SDK', async () => {
+    const page = source.getPage(
+      ['realtime-media', 'marketplace', 'reference', 'downloads'],
+      'en',
+    );
+    if (!page) throw new Error('Missing Marketplace downloads');
+    const releases = readFileSync(
+      'content/docs/en/realtime-media/rtc/reference/release-notes.mdx',
+      'utf8',
+    );
+    const platforms = [
+      'android',
+      'ios',
+      'macos',
+      'windows',
+      'electron',
+      'react-native',
+      'unity',
+    ];
+    for (const platform of [undefined, ...platforms]) {
+      const body = platform
+        ? await getPlatformLLMText(page, platform)
+        : await getLLMText(page);
+      const sdk = platform ?? 'android';
+      const href = body?.match(
+        /copyrighted music extension .*?\[v4\.1\.0 release notes\]\(([^)]+)\)/,
+      )?.[1];
+      const [path, id] = href?.split('#') ?? [];
+      expect(path, platform ?? 'default').toBe(
+        `${rtc}/reference/release-notes/${sdk}`,
+      );
+      const section = releases
+        .split(`<PlatformStructured platform="${sdk}">`)[1]
+        ?.split('</PlatformStructured>')[0];
+      const entry = section
+        ?.split(`<Accordion title="v4.1.0" id="${id}"`)[1]
+        ?.split('</Accordion>')[0];
+      expect(entry, sdk).toMatch(
+        /v4\.1\.0 was released on December (15|20), 2022/,
+      );
+      if (sdk === 'android')
+        expect(entry).toContain('IAgoraMusicContentCenter');
+      if (sdk === 'electron' || sdk === 'react-native')
+        expect(entry).toContain('getMusicContentCenter');
+    }
+
+    expect(await getPlatformLLMText(page, 'flutter')).toContain(
+      '[Flutter v6.1.0 changelog](https://pub.dev/packages/agora_rtc_engine/changelog#610-2022-12-20)',
+    );
+    expect(await getPlatformLLMText(page, 'web')).not.toContain(
+      'v4.1.0 release notes',
+    );
   }, 30_000);
 
   it('leaves Chinese source text untouched', async () => {
