@@ -132,7 +132,7 @@ const enDocsFooterContent = {
       links: [
         {
           href: 'https://console.agora.io/',
-          label: 'Login',
+          label: 'Sign in',
         },
         {
           href: 'https://www.agora.io/en/pricing/',
@@ -144,7 +144,7 @@ const enDocsFooterContent = {
         },
         {
           href: 'https://sso.agora.io/en/signup',
-          label: 'Get Started',
+          label: 'Start Building',
         },
         {
           href: '/en/',
