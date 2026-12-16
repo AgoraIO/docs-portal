@@ -1049,7 +1049,7 @@ override func viewDidLoad() {
 在项目导航栏中打开 `info.plist` 文件，编辑[属性列表](https://help.apple.com/xcode/mac/current/#/dev3f399a2a6)，添加以下属性：
 
 :::warning[注意]
-- 下表中列出的权限均为可选权限。但如果不添加所列权限，你将无法使用麦克风进行实时音频互动。
+- 要发布麦克风音频，需在 `Info.plist` 中添加下表中的用途说明，并在系统提示时允许 App 使用麦克风。
 - 如果你的项目中需要添加第三方插件或库，且该插件或库的签名与项目的签名不一致，你还需勾选 **Hardened Runtime** > **Runtime Exceptions** 中的 **Disable Library Validation**。
 - 更多注意事项，可以参考 [Preparing Your App for Distribution](https://developer.apple.com/documentation/xcode/preparing_your_app_for_distribution)。
 :::
@@ -1192,7 +1192,6 @@ class ViewController: NSViewController {
         // 初始化 RTC 实例
         agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId: <#Your App ID#>, delegate: self)
     }
-}
 
     deinit {
         agoraKit.leaveChannel(nil)
@@ -1225,8 +1224,10 @@ class ViewController: NSViewController {
 
 extension ViewController: AgoraRtcEngineDelegate{
     // 成功加入频道回调
-   func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinedOfUid uid: UInt, elapsed: Int){
-   }
+    func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinChannel channel: String, withUid uid: UInt, elapsed: Int) {
+        print("Joined channel \(channel) with uid \(uid)")
+    }
+
     // 远端用户加入当前频道回调
     func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinedOfUid uid: UInt, elapsed: Int){
         // 打印调试信息
@@ -1422,9 +1423,7 @@ override func viewDidLoad() {
             "test": "echo \"Error: no test specified\" && exit 1"
         },
         "dependencies": {
-            // highlight-start
             "agora-rtc-sdk-ng": "latest"
-            // highlight-end
         },
         "author": "",
         "license": "ISC"
@@ -1480,7 +1479,7 @@ override func viewDidLoad() {
 
 ![实现流程](https://web-cdn.agora.io/docs-portal/img/rtc/js-audio-quick-start.svg)
 
-将以下代码复制到 `basicVoiceCall.js` 文件中，注意将 `appId` 和 `token` 参数替换为[你自己的 App ID 和临时 Token](#前提条件-3)。
+将以下代码复制到 `basicVoiceCall.js` 文件中，注意将 `appId` 和 `token` 参数替换为[你自己的 App ID 和临时 Token](#前提条件-3)。将 `channel` 设为生成临时 Token 时填写的频道名。同一频道内每个用户的 `uid` 必须唯一。如果生成 Token 时指定了用户 ID，请使用对应的 `uid`。
 
 ```javascript
 import AgoraRTC from "agora-rtc-sdk-ng";
@@ -1518,13 +1517,7 @@ async function startBasicCall() {
             // Play the remote audio track.
             remoteAudioTrack.play();
         }
-        });
-        // Listen for the "user-unpublished" event
-        rtc.client.on("user-unpublished", async (user) => {
-            // Unsubscribe from the tracks of the remote user.
-            await rtc.client.unsubscribe(user);
-        });
-
+    });
 
     window.onload = function () {
 
@@ -1541,7 +1534,10 @@ async function startBasicCall() {
 
         document.getElementById("leave").onclick = async function () {
             // Destroy the local audio track.
-            rtc.localAudioTrack.close();
+            if (rtc.localAudioTrack) {
+                rtc.localAudioTrack.close();
+                rtc.localAudioTrack = null;
+            }
 
             // Leave the channel.
             await rtc.client.leave();
@@ -1627,7 +1623,7 @@ startBasicCall();
 
    ![](https://web-cdn.agora.io/docs-files/1629367212930)
 
-点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web) 或 [Github 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web) 到本地。在浏览器中打开 `src/index.html` 文件，并输入相同的 App ID、频道名称和临时 Token。你的朋友加入频道后，你们可以听到彼此的声音。
+点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web) 或 [Github 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web) 到本地。在浏览器中打开 `src/index.html` 文件，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友加入频道后，你们可以听到彼此的声音。
 
 :::info[信息]
 - 在本地服务器（localhost）运行 Web 应用仅作为测试用途。部署生产环境时，请确保使用 HTTPS 协议。
@@ -1808,7 +1804,7 @@ startBasicCall();
 
     以下展示实现实时互动基本流程的完整示例代码：
     :::warning[注意]
-    复制完整示例代码到你的项目之后，你需要将代码中的 `APP_ID` 和 `token` 替换成你在声网控制台获取的 App ID 和临时 Token。
+    复制完整示例代码到你的项目之后，你需要将代码中的 `APP_ID` 和 `TOKEN` 替换成你在声网控制台获取的 App ID 和临时 Token。
     :::
 <Accordions>
 <Accordion title="AgoraQuickStartDlg.h">
@@ -2004,9 +2000,9 @@ END_MESSAGE_MAP()
 
 // CAgoraQuickStartDlg 消息处理程序
 // 填入你项目的 App ID，在声网控制台获取
-#define "<APP_ID>"
+#define APP_ID "<APP_ID>"
 // 填入你在声网控制台获取的临时 Token
-#define "<token>"
+#define TOKEN "<token>"
 
 BOOL CAgoraQuickStartDlg::OnInitDialog()
 {
@@ -2131,7 +2127,7 @@ void CAgoraQuickStartDlg::OnBnClickedBtnJoin()
     // 自动订阅频道内的音频流
     option.autoSubscribeAudio = true;
     // 填入你在控制台获取的临时 Token 加入频道
-    int ret = m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, option);
+    int ret = m_rtcEngine->joinChannel(TOKEN, cs2utf8(strChannelName).c_str(), 0, option);
 
 }
 
@@ -2221,7 +2217,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
         // 自动订阅所有音频流
         option.autoSubscribeAudio = true;
         // 填入你在控制台获取的临时 Token 加入频道
-        m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, option);
+        m_rtcEngine->joinChannel(TOKEN, cs2utf8(strChannelName).c_str(), 0, option);
 
     }
     ```
@@ -2569,7 +2565,9 @@ namespace WindowsFormsApp2
         uint remoteUid,
         USER_OFFLINE_REASON_TYPE reason
     )
-
+    {
+        Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
+    }
     ```
 
     ### 开始纯语音互动
@@ -2581,7 +2579,7 @@ namespace WindowsFormsApp2
     {
         if (null != engine_)
         {
-            ...
+            // 使用上文配置的 ChannelMediaOptions。
             var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
             Console.WriteLine("=====>JoinChannel result {0}", ret);
         }
@@ -2607,7 +2605,7 @@ namespace WindowsFormsApp2
     2. 调用 `Dispose` 销毁引擎，并释放声网 SDK 中使用的所有资源。
 
         ```csharp
-        engine_.Dispose()
+        engine_.Dispose();
         ```
 
         :::warning[注意]
@@ -2761,7 +2759,7 @@ namespace WindowsFormsApp2
 
 1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载最新版本的鸿蒙音频 SDK，并在本地解压。
 2. 打开解压文件，将 `AgoraRtcSdk.har` 文件复制到项目 **entry -> libs** 目录下（libs 文件夹需要手动创建）。
-3. 在 **entry** 下的 `oh-pacakge.json5` 文件中添加如下依赖，然后点击 **Sync** 开始同步。
+3. 在 **entry** 下的 `oh-package.json5` 文件中添加如下依赖，然后点击 **Sync** 开始同步。
 
     ```json
     "dependencies": {
@@ -2778,7 +2776,7 @@ namespace WindowsFormsApp2
 下面列出了一段实现纯语音互动基本流程的完整代码以供参考。复制以下代码到 `pages/Index.ets` 文件中替换原有内容，即可快速体验纯语音互动。
 
 :::info[信息]
-在 `appId`、`token` 和 `channelName` 字段中传入你在控制台获取到的 App ID、临时 Token，以及生成临时 Token 时填入的频道名。
+将示例中的 `<#Your App ID#>` 和 `<#Your Token#>` 替换为你的 App ID 和临时 Token。将 `channel` 设为生成该 Token 时填写的频道名。
 :::
 
 <Accordions>
@@ -2799,7 +2797,7 @@ import { common } from '@kit.AbilityKit';
 struct Index {
     private rtcEngine: RtcEngine | null = null;
     @State isJoined: boolean = false;
-    private channel = "hmostest";
+    private channel = "<#Your Channel Name#>";
 
     build() {
         Flex({ direction: FlexDirection.Column }) {
@@ -3269,7 +3267,7 @@ Button("Join")
 <Accordion title="main.js 示例代码">
 
 ```javascript
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, systemPreferences } = require("electron");
 const path = require("path");
 
 // 如果使用 Electron 9.x 及以上版本，需要将 allowRendererProcessReuse 设为 false
@@ -3295,7 +3293,20 @@ function createWindow() {
 }
 
 // 管理 Electron 应用的浏览器窗口
-app.whenReady().then(() => {
+async function checkAndApplyDeviceAccessPrivilege() {
+    // 检查并获取麦克风权限
+    const micPrivilege = systemPreferences.getMediaAccessStatus('microphone');
+    console.log(`Microphone privilege before applying: ${micPrivilege}`);
+    if (micPrivilege !== 'granted') {
+        await systemPreferences.askForMediaAccess('microphone');
+        console.log('Requested microphone access from user');
+    }
+}
+
+app.whenReady().then(async () => {
+    if (process.platform === "darwin") {
+        await checkAndApplyDeviceAccessPrivilege();
+    }
     createWindow();
     // 如果当前没有窗口打开，则新建一个窗口（适用于 macOS）
     app.on("activate", function () {
@@ -3406,7 +3417,7 @@ window.onload = () => {
 将以下代码复制到 `main.js` 文件中：
 
 ```javascript
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, systemPreferences } = require("electron");
 const path = require("path");
 
 // 如果使用 Electron 9.x 及以上版本，需要将 allowRendererProcessReuse 设为 false
@@ -3432,7 +3443,10 @@ function createWindow() {
 }
 
 // 管理 Electron 应用的浏览器窗口
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+    if (process.platform === "darwin") {
+        await checkAndApplyDeviceAccessPrivilege();
+    }
     createWindow();
     // 如果当前没有窗口打开，则新建一个窗口（适用于 macOS）
     app.on("activate", function () {
@@ -3450,9 +3464,9 @@ app.on("window-all-closed", function () {
 
 ### 获取设备权限 (macOS)
 
-（可选）该步骤仅在目标平台为 macOS 时需要执行。macOS 自 v10.14 起，使用麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求麦克风权限。
+如果目标平台是 macOS，请执行此步骤。macOS 自 v10.14 起，使用麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求麦克风权限。
 
-在 `main.js` 文件中添加如下代码：
+在 `main.js` 中定义以下函数。上一步的 `app.whenReady()` 回调会在 macOS 上等待权限请求结束后再创建窗口。
 
 ```javascript
 async function checkAndApplyDeviceAccessPrivilege() {
@@ -3464,8 +3478,6 @@ async function checkAndApplyDeviceAccessPrivilege() {
         console.log('Requested microphone access from user');
     }
 }
-
-checkAndApplyDeviceAccessPrivilege();
 ```
 
 ### 导入依赖项
@@ -4002,7 +4014,7 @@ private string _token = "";
 :::
 
 ```csharp
-private void SetupVideoSDKEngine()
+private void SetupAudioSDKEngine()
 {
     // 创建 IRtcEngine 实例
     RtcEngine = Agora.Rtc.RtcEngine.CreateAgoraRtcEngine();
@@ -5379,6 +5391,8 @@ agoraEngineRef.current?.release();
 
 ## 实现步骤
 
+示例中的项目和主模块都叫 `Project`。请按实际项目名调整 `Project.Target.cs` 和 `ProjectTarget`，按实际模块名调整 `Project.Build.cs`、模块类及其构造函数、`ExtraModuleNames` 和导出宏 `PROJECT_API`。
+
 本小节介绍如何实现一个实时音频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
 下图展示了使用声网 RTC SDK 实现纯语音互动的基本流程：
@@ -5406,7 +5420,7 @@ agoraEngineRef.current?.release();
 #include "Components/Button.h"
 #include "AgoraWidget.generated.h"
 UCLASS()
-class UNREALLEARNING_API UAgoraWidget : public UUserWidget,public agora::rtc::IRtcEngineEventHandler
+class PROJECT_API UAgoraWidget : public UUserWidget,public agora::rtc::IRtcEngineEventHandler
 {
     GENERATED_BODY()
 public:
@@ -5454,13 +5468,15 @@ protected:
 
 ```cpp
 #include "AgoraWidget.h"
+#include "Async/Async.h"
+#include "Kismet/GameplayStatics.h"
 void UAgoraWidget::CheckAndroidPermission()
 {
 #if PLATFORM_ANDROID
     FString pathfromName = UGameplayStatics::GetPlatformName();
     if (pathfromName == "Android")
     {
-        TArray AndroidPermission;
+        TArray<FString> AndroidPermission;
         AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
         AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
         AndroidPermission.Add(FString("android.permission.WRITE_EXTERNAL_STORAGE"));
@@ -5471,7 +5487,8 @@ void UAgoraWidget::CheckAndroidPermission()
 void UAgoraWidget::SetupSDKEngine()
 {
     agora::rtc::RtcEngineContext RtcEngineContext;
-    RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+    FTCHARToUTF8 appId(*_appID);
+    RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
     RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
     RtcEngineProxy->initialize(RtcEngineContext);
@@ -5494,7 +5511,7 @@ void UAgoraWidget::Join()
     // 将用户角色设为主播
     options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
     // 加入频道
-    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(_token), TCHAR_TO_ANSI(_channelName), 0, options);
+    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
 }
 void UAgoraWidget::Leave()
 {
@@ -5505,7 +5522,7 @@ void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 #if PLATFORM_ANDROID
-    CheckAndroidPermission()
+    CheckAndroidPermission();
 #endif
     SetupUI();
     SetupSDKEngine();
@@ -5523,20 +5540,23 @@ void UAgoraWidget::NativeDestruct()
 }
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
-    agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    // 在此处理远端用户状态变化
 }
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
-    agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    // 在此处理远端用户状态变化
 }
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, =
+    AsyncTask(ENamedThreads::GameThread, [uid]()
     {
         UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
     });
+}
+
+void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
+{
+    UE_LOG(LogTemp, Log, TEXT("Left channel"));
 }
 ```
 
@@ -5544,11 +5564,11 @@ void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t u
 
 <Accordion title="Project/Source/Project/Project.Build.cs">
 
-```cpp
+```csharp
 using UnrealBuildTool;
-public class UnrealLearning : ModuleRules
+public class Project : ModuleRules
 {
-    public UnrealLearning(ReadOnlyTargetRules Target) : base(Target)
+    public Project(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
     PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
@@ -5651,7 +5671,7 @@ void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 #if PLATFORM_ANDROID
-    CheckAndroidPermission()
+    CheckAndroidPermission();
 #endif
 }
 ```
@@ -5666,7 +5686,7 @@ void UAgoraWidget::NativeConstruct()
 
 2. 在 `Project/Source/Project.Target.cs` 中，添加如下代码：
 
-    ```cpp
+    ```csharp
     public class ProjectTarget : TargetRules
     {
         public ProjectTarget( TargetInfo Target) : base(Target)
@@ -5676,9 +5696,9 @@ void UAgoraWidget::NativeConstruct()
             if (Target.Platform == UnrealTargetPlatform.IOS)
             {
                 bOverrideBuildEnvironment = true;
-                GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1")
+                GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
             }
-            ExtraModuleNames.AddRange( new string[] { "unrealstart" } );
+            ExtraModuleNames.AddRange( new string[] { "Project" } );
         }
     }
     ```
@@ -5753,11 +5773,12 @@ void SetupSDKEngine();
 
 ```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
 // 在 include 后添加代码
-void UAgoraWidget::SetupVideoSDKEngine()
+void UAgoraWidget::SetupSDKEngine()
 {
     agora::rtc::RtcEngineContext RtcEngineContext;
 
-    RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+    FTCHARToUTF8 appId(*_appID);
+    RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
 
     // 创建 IRtcEngine 实例
@@ -5814,9 +5835,9 @@ void UAgoraWidget::Join()
     // 将频道场景设为直播
     options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_LIVE_BROADCASTING;
     // 将用户角色设为主播
-    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_AUDIENCE;
+    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
     // 加入频道
-    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0 , options);
+    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
 }
 
 void UAgoraWidget::Leave()
@@ -5850,24 +5871,27 @@ void onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapse
 // 设置远端主播加入频道后触发的回调
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
-    agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    // 在此处理远端用户状态变化
 }
 
 // 设置远端主播离开频道时触发的回调
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
-    agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    // 在此处理远端用户状态变化
 }
 
 // 设置本地用户加入频道时触发的回调
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, [=]()
+    AsyncTask(ENamedThreads::GameThread, [uid]()
     {
         UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
     });
+}
+
+void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
+{
+    UE_LOG(LogTemp, Log, TEXT("Left channel"));
 }
 ```
 

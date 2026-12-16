@@ -1103,7 +1103,7 @@ import AgoraRtcKit
 
 ### 初始化引擎
 
-调用 `sharedEngineWithConfig` 方法，创建并初始化 `AgoraRtcEngineKit`。
+调用 `sharedEngine(withAppId:delegate:)` 方法，创建并初始化 `AgoraRtcEngineKit`。
 
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
@@ -1463,15 +1463,20 @@ import AgoraRtcKit
 class ViewController: NSViewController {
 
     // 本地视频视图
-    var localView: NSView!
+    let localView = NSView()
     // 远端视频视图
-    var remoteView: NSView!
+    let remoteView = NSView()
     // RTC 引擎
     var agoraKit: AgoraRtcEngineKit!
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.addSubview(remoteView)
+        view.addSubview(localView)
+    }
+
     override func viewDidLayout() {
         super.viewDidLayout()
-
 
         // 计算本地视图的位置和大小
         let localViewWidth: CGFloat = 135
@@ -1631,13 +1636,14 @@ import AgoraRtcKit
 
 ### 初始化引擎
 
-调用 `sharedEngineWithConfig` 方法，创建并初始化 `AgoraRtcEngineKit`。
+调用 `sharedEngine(withAppId:delegate:)` 方法，创建并初始化 `AgoraRtcEngineKit`。
+
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
 ```swift
-    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId: <#Your App ID#>, delegate: self)
 ```
 
 ### 启用视频模块
@@ -2113,7 +2119,9 @@ rtc.client = AgoraRTC.createClient({
 });
 ```
 
-你可以直接将以下代码复制到 `basicEngagement.js` 文件中来快速体验互动直播，注意将 `appID`、`token` 和频道名替换为[你自己的 App ID 和临时 Token](#rtc-web-prerequisites)以及频道名。
+将所选场景的代码复制到 `basicEngagement.js` 中，填入[你的 App ID 和临时 Token](#rtc-web-prerequisites) 以及频道名。同一频道内的每个用户都需要不同的 `uid`。如果生成 Token 时指定了用户 ID，请使用对应的 `uid`。
+
+创建客户端后，在加入频道前注册一次事件监听。主播和观众都可以订阅远端媒体。远端用户仅取消发布音频时，保留其视频窗口。
 
 <Tabs defaultValue="live" groupId="mode" persist>
 <TabsList>
@@ -2150,9 +2158,47 @@ let options = {
 async function startBasicLiveStreaming() {
     rtc.client = AgoraRTC.createClient({mode: "live", codec: "vp8"});
 
+    rtc.client.on("user-published", async (user, mediaType) => {
+        // Subscribe to a remote user.
+        await rtc.client.subscribe(user, mediaType);
+        console.log("subscribe success");
+
+        // If the subscribed track is video.
+        if (mediaType === "video") {
+            // Get `RemoteVideoTrack` in the `user` object.
+            const remoteVideoTrack = user.videoTrack;
+            // Dynamically create a container in the form of a DIV element for playing the remote video track.
+            const remotePlayerContainer = document.createElement("div");
+            // Specify the ID of the DIV container. You can use the `uid` of the remote user.
+            remotePlayerContainer.id = user.uid.toString();
+            remotePlayerContainer.textContent = "Remote user " + user.uid.toString();
+            remotePlayerContainer.style.width = "640px";
+            remotePlayerContainer.style.height = "480px";
+            document.body.append(remotePlayerContainer);
+
+            // Play the remote video track.
+            // Pass the DIV container and the SDK dynamically creates a player in the container for playing the remote video track.
+            remoteVideoTrack.play(remotePlayerContainer);
+        }
+
+        // If the subscribed track is audio.
+        if (mediaType === "audio") {
+            // Get `RemoteAudioTrack` in the `user` object.
+            const remoteAudioTrack = user.audioTrack;
+            // Play the audio track. No need to pass any DOM element.
+            remoteAudioTrack.play();
+        }
+    });
+
+    rtc.client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(user.uid.toString())?.remove();
+        }
+    });
+
     window.onload = function () {
         document.getElementById("host-join").onclick = async function () {
-            rtc.client.setClientRole("host");
+            await rtc.client.setClientRole("host");
             await rtc.client.join(options.appId, options.channel, options.token, options.uid);
             // Create an audio track from the audio sampled by a microphone.
             rtc.localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
@@ -2162,7 +2208,7 @@ async function startBasicLiveStreaming() {
             await rtc.client.publish([rtc.localAudioTrack, rtc.localVideoTrack]);
             // Dynamically create a container in the form of a DIV element for playing the local video track.
             const localPlayerContainer = document.createElement("div");
-            // Specify the ID of the DIV container. You can use the `uid` of the remote user.
+            // Specify the ID of the DIV container. You can use the `uid` of the local user.
             localPlayerContainer.id = options.uid;
             localPlayerContainer.textContent = "Local user " + options.uid;
             localPlayerContainer.style.width = "640px";
@@ -2175,46 +2221,8 @@ async function startBasicLiveStreaming() {
         };
 
         document.getElementById("audience-join").onclick = async function () {
-            rtc.client.setClientRole("audience");
+            await rtc.client.setClientRole("audience");
             await rtc.client.join(options.appId, options.channel, options.token, options.uid);
-            rtc.client.on("user-published", async (user, mediaType) => {
-                // Subscribe to a remote user.
-                await rtc.client.subscribe(user, mediaType);
-                console.log("subscribe success");
-
-                // If the subscribed track is video.
-                if (mediaType === "video") {
-                    // Get `RemoteVideoTrack` in the `user` object.
-                    const remoteVideoTrack = user.videoTrack;
-                    // Dynamically create a container in the form of a DIV element for playing the remote video track.
-                    const remotePlayerContainer = document.createElement("div");
-                    // Specify the ID of the DIV container. You can use the `uid` of the remote user.
-                    remotePlayerContainer.id = user.uid.toString();
-                    remotePlayerContainer.textContent = "Remote user " + user.uid.toString();
-                    remotePlayerContainer.style.width = "640px";
-                    remotePlayerContainer.style.height = "480px";
-                    document.body.append(remotePlayerContainer);
-
-                    // Play the remote video track.
-                    // Pass the DIV container and the SDK dynamically creates a player in the container for playing the remote video track.
-                    remoteVideoTrack.play(remotePlayerContainer);
-                }
-
-                // If the subscribed track is audio.
-                if (mediaType === "audio") {
-                    // Get `RemoteAudioTrack` in the `user` object.
-                    const remoteAudioTrack = user.audioTrack;
-                    // Play the audio track. No need to pass any DOM element.
-                    remoteAudioTrack.play();
-                }
-            });
-
-            rtc.client.on("user-unpublished", user => {
-                // Get the dynamically created DIV container.
-                const remotePlayerContainer = document.getElementById(user.uid);
-                // Destroy the container.
-                remotePlayerContainer.remove();
-            });
         };
 
         document.getElementById("leave").onclick = async function () {
@@ -2227,6 +2235,7 @@ async function startBasicLiveStreaming() {
                 rtc.localVideoTrack.close();
                 rtc.localVideoTrack = null;
             }
+            document.getElementById(options.uid.toString())?.remove();
             // Traverse all remote users.
             rtc.client.remoteUsers.forEach(user => {
                 // Destroy the dynamically created DIV containers.
@@ -2312,14 +2321,12 @@ async function startBasicCall() {
             // Play the remote audio track. No need to pass any DOM element.
             remoteAudioTrack.play();
         }
+    });
 
-        // Listen for the "user-unpublished" event
-        rtc.client.on("user-unpublished", user => {
-            // Get the dynamically created DIV container.
-            const remotePlayerContainer = document.getElementById(user.uid);
-            // Destroy the container.
-            remotePlayerContainer.remove();
-        });
+    rtc.client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(user.uid.toString())?.remove();
+        }
     });
 
     window.onload = function () {
@@ -2349,9 +2356,16 @@ async function startBasicCall() {
 
         document.getElementById("leave").onclick = async function () {
             // Destroy the local audio and video tracks.
-            rtc.localAudioTrack.close();
-            rtc.localVideoTrack.close();
+            if (rtc.localAudioTrack) {
+                rtc.localAudioTrack.close();
+                rtc.localAudioTrack = null;
+            }
+            if (rtc.localVideoTrack) {
+                rtc.localVideoTrack.close();
+                rtc.localVideoTrack = null;
+            }
 
+            document.getElementById(options.uid.toString())?.remove();
             // Traverse all remote users.
             rtc.client.remoteUsers.forEach(user => {
                 // Destroy the dynamically created DIV containers.
@@ -2470,7 +2484,7 @@ npm run start:dev
 
 <DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/docs-files/1635499503072" displayWidth="80%" />
 
-点击 **Join as host** 以主播角色加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，并输入相同的 App ID、频道名称和临时 Token。你的朋友以主播角色加入频道后，你们可以看到彼此，并听到彼此的声音；你的朋友以观众角色加入频道后，他可以看到你，并听到你的声音。
+点击 **Join as host** 以主播角色加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友以主播角色加入频道后，你们可以看到彼此，并听到彼此的声音；你的朋友以观众角色加入频道后，他可以看到你，并听到你的声音。
 
 </TabsContent>
 
@@ -2480,7 +2494,7 @@ npm run start:dev
 
 <DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/docs-files/1619428543085" displayWidth="70%" />
 
-点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，并输入相同的 App ID、频道名称和临时 Token。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
+点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
 
 </TabsContent>
 </Tabs>
@@ -2675,7 +2689,7 @@ npm run start:dev
 
     以下展示实现实时互动基本流程的完整示例代码：
     :::warning[注意]
-    复制完整示例代码到你的项目之后，你需要将代码中的 `APP_ID` 和 `token` 替换成你在声网控制台获取的 App ID 和临时 Token。
+    复制完整示例代码到你的项目之后，你需要将代码中的 `APP_ID` 和 `TOKEN` 替换成你在声网控制台获取的 App ID 和临时 Token。
     :::
 <Accordions>
 <Accordion title="AgoraQuickStartDlg.h">
@@ -2843,9 +2857,9 @@ BEGIN_MESSAGE_MAP(CAgoraQuickStartDlg, CDialog)
 END_MESSAGE_MAP()
 // CAgoraQuickStartDlg 消息处理程序
 // 填入你项目的 App ID，在声网控制台获取
-#define "<APP_ID>"
+#define APP_ID "<APP_ID>"
 // 填入你在声网控制台获取的临时 Token
-#define "<token>"
+#define TOKEN "<token>"
 BOOL CAgoraQuickStartDlg::OnInitDialog() {
     CDialog::OnInitDialog();
     // 将“关于...”菜单项添加到系统菜单中
@@ -2949,7 +2963,7 @@ void CAgoraQuickStartDlg::OnBnClickedBtnJoin() {
     // 自动订阅频道内的视频流
     option.autoSubscribeVideo = true;
     // 填入你在控制台获取的临时 Token 加入频道
-    int ret = m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0,option);
+    int ret = m_rtcEngine->joinChannel(TOKEN, cs2utf8(strChannelName).c_str(), 0,option);
     // 渲染本地视图
     VideoCanvas canvas;
     canvas.renderMode = RENDER_MODE_TYPE::RENDER_MODE_HIDDEN;
@@ -3092,7 +3106,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
         // 自动订阅所有视频流
         option.autoSubscribeVideo = true;
         // 填入你在控制台获取的临时 Token 加入频道
-        m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, option);
+        m_rtcEngine->joinChannel(TOKEN, cs2utf8(strChannelName).c_str(), 0, option);
     }
     ```
 
@@ -3141,7 +3155,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
         // 远端用户加入回调
         uid_t remoteUid = wParam;
         if (m_remoteRender) {
-            return;
+            return 0;
         }
         // 设置远端视频显示属性
         VideoCanvas canvas;
@@ -3152,6 +3166,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
         canvas.view = m_staRemote.GetSafeHwnd();
         m_rtcEngine->setupRemoteVideo(canvas);
         m_remoteRender = true;
+        return 0;
     }
     ```
 
@@ -3387,7 +3402,7 @@ namespace WindowsFormsApp2
         {
             if (null != engine_)
             {
-                var ret = engine_.StopPreview();
+                engine_.StopPreview();
                 var ret = engine_.LeaveChannel();
                 Console.WriteLine("=====>LeaveChannel result {0}", ret);
             }
@@ -3569,7 +3584,7 @@ namespace WindowsFormsApp2
         VideoCanvas canvas = new VideoCanvas();
         canvas.view = (long)videoboxRemote.Handle;
         canvas.renderMode = RENDER_MODE_TYPE.RENDER_MODE_FIT;
-        canvas.uid = remoteUid
+        canvas.uid = remoteUid;
         int ret = engine_.SetupRemoteVideo(canvas);
         Console.WriteLine("----->SetupRemoteVideo, ret={0}", ret);
     }
@@ -3624,7 +3639,7 @@ namespace WindowsFormsApp2
         {
             if (null != engine_)
             {
-                var ret = engine_.StopPreview();
+                engine_.StopPreview();
                 var ret = engine_.LeaveChannel();
                 Console.WriteLine("=====>LeaveChannel result {0}", ret);
             }
@@ -4856,7 +4871,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 <Accordion title="main.js 示例代码">
 
 ```javascript
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, systemPreferences } = require("electron");
 const path = require("path");
 
 // 如果使用 Electron 9.x 及以上版本，需要将 allowRendererProcessReuse 设为 false
@@ -4882,7 +4897,29 @@ function createWindow() {
 }
 
 // 管理 Electron 应用的浏览器窗口
-app.whenReady().then(() => {
+// 检查并获取设备权限
+async function checkAndApplyDeviceAccessPrivilege() {
+    // 检查并获取摄像头权限
+    const cameraPrivilege = systemPreferences.getMediaAccessStatus('camera');
+    console.log(`Camera privilege before applying: ${cameraPrivilege}`);
+    if (cameraPrivilege !== 'granted') {
+        await systemPreferences.askForMediaAccess('camera');
+        console.log('Requested camera access from user');
+    }
+
+    // 检查并获取麦克风权限
+    const micPrivilege = systemPreferences.getMediaAccessStatus('microphone');
+    console.log(`Microphone privilege before applying: ${micPrivilege}`);
+    if (micPrivilege !== 'granted') {
+        await systemPreferences.askForMediaAccess('microphone');
+        console.log('Requested microphone access from user');
+    }
+}
+
+app.whenReady().then(async () => {
+    if (process.platform === "darwin") {
+        await checkAndApplyDeviceAccessPrivilege();
+    }
     createWindow();
     // 如果当前没有窗口打开，则新建一个窗口（适用于 macOS）
     app.on("activate", function () {
@@ -5030,7 +5067,7 @@ window.onload = () => {
 将以下代码复制到 `main.js` 文件中：
 
 ```javascript
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, systemPreferences } = require("electron");
 const path = require("path");
 
 // 如果使用 Electron 9.x 及以上版本，需要将 allowRendererProcessReuse 设为 false
@@ -5056,7 +5093,10 @@ function createWindow() {
 }
 
 // 管理 Electron 应用的浏览器窗口
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+    if (process.platform === "darwin") {
+        await checkAndApplyDeviceAccessPrivilege();
+    }
     createWindow();
     // 如果当前没有窗口打开，则新建一个窗口（适用于 macOS）
     app.on("activate", function () {
@@ -5074,9 +5114,9 @@ app.on("window-all-closed", function () {
 
 ### 获取设备权限 (macOS)
 
-（可选）该步骤仅在目标平台为 macOS 时需要执行。macOS 自 v10.14 起，使用摄像头和麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求摄像头和麦克风权限。
+如果目标平台是 macOS，请执行此步骤。macOS 自 v10.14 起，使用摄像头和麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求摄像头和麦克风权限。
 
-在 `main.js` 文件中添加如下代码：
+在 `main.js` 中定义以下函数。上一步的 `app.whenReady()` 回调会在 macOS 上等待权限请求结束后再创建窗口。
 
 ```javascript
 // 检查并获取设备权限
@@ -5097,8 +5137,6 @@ async function checkAndApplyDeviceAccessPrivilege() {
         console.log('Requested microphone access from user');
     }
 }
-
-checkAndApplyDeviceAccessPrivilege();
 ```
 
 ### 导入依赖项
@@ -6815,7 +6853,7 @@ const App = () => {
                 contentContainerStyle={styles.scrollContainer}>
                 {isJoined && isHost ? (
                     <React.Fragment key={0}>
-                        // 使用 RtcSurfaceView 创建本地视图
+                        {/* 使用 RtcSurfaceView 创建本地视图 */}
                         <RtcSurfaceView canvas={{ uid: 0 }} style={styles.videoView} />
                         <Text>本地用户 uid: {uid}</Text>
                     </React.Fragment>
@@ -6824,7 +6862,7 @@ const App = () => {
                 )}
                 {isJoined && remoteUid !== 0 ? (
                     <React.Fragment key={remoteUid}>
-                        // 使用 RtcSurfaceView 创建远端视图
+                        {/* 使用 RtcSurfaceView 创建远端视图 */}
                         <RtcSurfaceView
                             canvas={{ uid: remoteUid }}
                             style={styles.videoView}
@@ -7070,7 +7108,7 @@ const App = () => {
                 contentContainerStyle={styles.scrollContainer}>
                 {isJoined && isHost ? (
                     <React.Fragment key={0}>
-                        // 使用 RtcSurfaceView 创建本地视图
+                        {/* 使用 RtcSurfaceView 创建本地视图 */}
                         <RtcSurfaceView canvas={{ uid: 0 }} style={styles.videoView} />
                         <Text>本地用户 uid: {uid}</Text>
                     </React.Fragment>
@@ -7079,7 +7117,7 @@ const App = () => {
                 )}
                 {isJoined && remoteUid !== 0 ? (
                     <React.Fragment key={remoteUid}>
-                        // 使用 RtcSurfaceView 创建远端视图
+                        {/* 使用 RtcSurfaceView 创建远端视图 */}
                         <RtcSurfaceView
                             canvas={{ uid: remoteUid }}
                             style={styles.videoView}
@@ -7260,7 +7298,7 @@ agoraEngineRef.current?.joinChannel(token, channelName, uid, {
     // 设置频道场景为直播场景
     channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
     // 设置用户角色为主播
-    clientRoleType: ClientRoleType.ClientRoleBroadcaster
+    clientRoleType: ClientRoleType.ClientRoleBroadcaster,
     // 发布麦克风采集的音频
     publishMicrophoneTrack: true,
     // 发布摄像头采集的视频
@@ -7548,6 +7586,8 @@ engine?.release();
 
 ## 实现步骤
 
+示例中的项目和主模块都叫 `Project`。请按实际项目名调整 `Project.Target.cs` 和 `ProjectTarget`，按实际模块名调整 `Project.Build.cs`、模块类及其构造函数、`ExtraModuleNames` 和导出宏 `PROJECT_API`。
+
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程：
@@ -7575,7 +7615,7 @@ engine?.release();
 #include "Components/Button.h"
 #include "AgoraWidget.generated.h"
 UCLASS()
-class UNREALLEARNING_API UAgoraWidget : public UUserWidget,public agora::rtc::IRtcEngineEventHandler
+class PROJECT_API UAgoraWidget : public UUserWidget,public agora::rtc::IRtcEngineEventHandler
 {
     GENERATED_BODY()
 public:
@@ -7618,13 +7658,15 @@ protected:
 
 ```cpp
 #include "AgoraWidget.h"
+#include "Async/Async.h"
+#include "Kismet/GameplayStatics.h"
 void UAgoraWidget::CheckAndroidPermission()
 {
 #if PLATFORM_ANDROID
     FString pathfromName = UGameplayStatics::GetPlatformName();
     if (pathfromName == "Android")
     {
-        TArray AndroidPermission;
+        TArray<FString> AndroidPermission;
         AndroidPermission.Add(FString("android.permission.CAMERA"));
         AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
         AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
@@ -7636,7 +7678,8 @@ void UAgoraWidget::CheckAndroidPermission()
 void UAgoraWidget::SetupVideoSDKEngine()
 {
     agora::rtc::RtcEngineContext RtcEngineContext;
-    RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+    FTCHARToUTF8 appId(*_appID);
+    RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
     RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
     RtcEngineProxy->initialize(RtcEngineContext);
@@ -7655,8 +7698,8 @@ void UAgoraWidget::Join()
     options.publishCameraTrack = true;
     options.publishMicrophoneTrack = true;
     options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_LIVE_BROADCASTING;
-    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_AUDIENCE;
-    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(_token), TCHAR_TO_ANSI(_channelName), 0 , options);
+    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
+    RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
 }
 void UAgoraWidget::Leave()
 {
@@ -7666,7 +7709,7 @@ void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
     #if PLATFORM_ANDROID
-        CheckAndroidPermission()
+        CheckAndroidPermission();
     #endif
     SetupUI();
     SetupVideoSDKEngine();
@@ -7689,7 +7732,8 @@ void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
     videoCanvas.uid = uid;
     videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
     agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    FTCHARToUTF8 channelId(*_channelName);
+    connection.channelId = channelId.Get();
     ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
 }
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
@@ -7699,12 +7743,13 @@ void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE
     videoCanvas.uid = uid;
     videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
     agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    FTCHARToUTF8 channelId(*_channelName);
+    connection.channelId = channelId.Get();
     ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
 }
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, =
+    AsyncTask(ENamedThreads::GameThread, [this, uid]()
     {
         UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
         agora::rtc::VideoCanvas videoCanvas;
@@ -7716,7 +7761,7 @@ void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t u
 }
 void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 {
-    AsyncTask(ENamedThreads::GameThread, =
+    AsyncTask(ENamedThreads::GameThread, [this]()
     {
         agora::rtc::VideoCanvas videoCanvas;
         videoCanvas.view = nullptr;
@@ -7731,11 +7776,11 @@ void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 
 <Accordion title="Project/Source/Project/Project.Build.cs">
 
-```cpp
+```csharp
 using UnrealBuildTool;
-public class UnrealLearning : ModuleRules
+public class Project : ModuleRules
 {
-    public UnrealLearning(ReadOnlyTargetRules Target) : base(Target)
+    public Project(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
     PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
@@ -7840,7 +7885,7 @@ void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 #if PLATFORM_ANDROID
-    CheckAndroidPermission()
+    CheckAndroidPermission();
 #endif
 }
 ```
@@ -7856,19 +7901,19 @@ void UAgoraWidget::NativeConstruct()
 
 2. 在 `Project/Source/Project.Target.cs` 中，添加如下代码：
 
-    ```cpp
-    public class unrealstartTarget : TargetRules
+    ```csharp
+    public class ProjectTarget : TargetRules
     {
-        public unrealstartTarget( TargetInfo Target) : base(Target)
+        public ProjectTarget( TargetInfo Target) : base(Target)
         {
             Type = TargetType.Game;
             DefaultBuildSettings = BuildSettingsVersion.V2;
             if (Target.Platform == UnrealTargetPlatform.IOS)
             {
                 bOverrideBuildEnvironment = true;
-                GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1")
+                GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
             }
-            ExtraModuleNames.AddRange( new string[] { "unrealstart" } );
+            ExtraModuleNames.AddRange( new string[] { "Project" } );
         }
     }
     ```
@@ -7953,7 +7998,8 @@ void UAgoraWidget::SetupVideoSDKEngine()
 {
     agora::rtc::RtcEngineContext RtcEngineContext;
 
-    RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+    FTCHARToUTF8 appId(*_appID);
+    RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
 
     // 创建 IRtcEngine 实例
@@ -8015,8 +8061,8 @@ void UAgoraWidget::Join()
     options.publishMicrophoneTrack = true;
     // 将频道场景设为直播
     options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_LIVE_BROADCASTING;
-    // 将用户角色设为主播或观众
-    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_AUDIENCE;
+    // 将用户角色设为主播，以便双方都能发布音视频
+    options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
     // 加入频道
     RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
 }
@@ -8059,7 +8105,8 @@ void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
     videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
 
     agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    FTCHARToUTF8 channelId(*_channelName);
+    connection.channelId = channelId.Get();
 
     ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
 }
@@ -8074,7 +8121,8 @@ void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE
     videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
 
     agora::rtc::RtcConnection connection;
-    connection.channelId = TCHAR_TO_ANSI(*_channelName);
+    FTCHARToUTF8 channelId(*_channelName);
+    connection.channelId = channelId.Get();
 
     ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
 }
@@ -8082,7 +8130,7 @@ void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE
 // 设置本地用户加入频道时触发的回调
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, [=]()
+    AsyncTask(ENamedThreads::GameThread, [this, uid]()
     {
         UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
         agora::rtc::VideoCanvas videoCanvas;
@@ -8096,7 +8144,7 @@ void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t u
 // 设置本地用户加入频道时触发的回调
 void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 {
-    AsyncTask(ENamedThreads::GameThread, [=]()
+    AsyncTask(ENamedThreads::GameThread, [this]()
     {
         agora::rtc::VideoCanvas videoCanvas;
         videoCanvas.view = nullptr;
@@ -8860,7 +8908,7 @@ export const Basics = () => {
         // highlight-next-line
         ) : (
           <div className="join-room">
-            <img alt="agora-logo" className="logo" src={agoraLogo} />
+            <img alt="agora-logo" className="logo" src={logo} />
             <input
               onChange={e => setAppId(e.target.value)}
               placeholder="<Your App ID>"
