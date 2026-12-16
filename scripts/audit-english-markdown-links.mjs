@@ -3,6 +3,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
+import GithubSlugger from 'github-slugger';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
@@ -28,6 +29,9 @@ const html = new Set([
 const parser = unified().use(remarkParse).use(remarkGfm);
 const failed = [];
 const missingMarkdown = new Map();
+const headings = new Map();
+const fragments = [];
+const missingMarkdownAnchors = [];
 const unlistedHtml = new Map();
 let links = 0;
 let internal = 0;
@@ -35,6 +39,22 @@ let markdown = 0;
 for (const file of files) {
   try {
     const tree = parser.parse(read(file));
+    const ids = new Set();
+    const slugger = new GithubSlugger();
+    visit(tree, 'heading', (node) => {
+      let text = '';
+      visit(node, (part) => {
+        if (part.type === 'text' || part.type === 'inlineCode')
+          text += part.value;
+      });
+      const explicit = /\s*\[#([^\]]+)\]$/.exec(text);
+      if (explicit) {
+        ids.add(explicit[1]);
+        text = text.slice(0, explicit.index);
+      }
+      ids.add(slugger.slug(text));
+    });
+    headings.set(file, ids);
     const definitions = new Map();
     visit(tree, 'definition', (node) => {
       definitions.set(node.identifier, node.url);
@@ -55,7 +75,17 @@ for (const file of files) {
       const isMarkdown = /\.mdx?$/i.test(path);
       if (!isMarkdown && !html.has(path) && /\.[^/]+$/.test(path)) return;
       internal++;
-      if (isMarkdown) markdown++;
+      if (isMarkdown) {
+        markdown++;
+        if (url.hash && path !== file && files.has(path)) {
+          fragments.push({
+            file,
+            href,
+            path,
+            id: decodeURIComponent(url.hash.slice(1)),
+          });
+        }
+      }
       if ((isMarkdown ? files : html).has(path)) return;
       const findings = isMarkdown ? missingMarkdown : unlistedHtml;
       const occurrences = findings.get(path) ?? [];
@@ -65,6 +95,11 @@ for (const file of files) {
   } catch (error) {
     failed.push({ file, error: error.message });
   }
+}
+
+// Check after parsing all files so forward references work as well.
+for (const link of fragments) {
+  if (!headings.get(link.path)?.has(link.id)) missingMarkdownAnchors.push(link);
 }
 
 console.log(
@@ -78,11 +113,19 @@ console.log(
       internal,
       markdown,
       missingMarkdown: Object.fromEntries(missingMarkdown),
+      crossPageMarkdownAnchors: fragments.length,
+      missingMarkdownAnchors,
       unlistedHtml: Object.fromEntries(unlistedHtml),
     },
     null,
     2,
   ),
 );
-if (!routes.length || missing.length || failed.length || missingMarkdown.size)
+if (
+  !routes.length ||
+  missing.length ||
+  failed.length ||
+  missingMarkdown.size ||
+  missingMarkdownAnchors.length
+)
   process.exitCode = 1;

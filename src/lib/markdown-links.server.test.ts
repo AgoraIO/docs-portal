@@ -72,6 +72,40 @@ describe('English Markdown links', () => {
     }
   }, 30_000);
 
+  it('opens the Chat messaging quickstart from Translate messages on every platform', async () => {
+    const chat = ['realtime-media', 'im'];
+    const page = source.getPage(
+      [
+        ...chat,
+        'build',
+        'build-core-messaging',
+        'messages',
+        'translate-messages',
+      ],
+      'en',
+    );
+    const guide = source.getPage([...chat, 'get-started-sdk'], 'en');
+    if (!page || !guide) throw new Error('Missing Chat pages');
+    const platforms = await getPagePlatformKeys(page);
+    expect(platforms).toHaveLength(7);
+    for (const platform of [undefined, ...platforms]) {
+      const [body, target] = await Promise.all(
+        [page, guide].map((doc) =>
+          platform ? getPlatformLLMText(doc, platform) : getLLMText(doc),
+        ),
+      );
+      const variant = platform ? `/${platform}` : '';
+      const path = `/en/realtime-media/im/get-started-sdk${variant}`;
+      expect(body, platform ?? 'default').toContain(
+        `[real-time chat functionalities](${path}.md)`,
+      );
+      expect(target).toContain(`(${path})`);
+      expect(target).toContain(
+        'peer-to-peer messaging into your app using the Chat SDK',
+      );
+    }
+  }, 30_000);
+
   it('leaves Chinese source text untouched', async () => {
     const page = {
       ...voiceQuickstart(),

@@ -30,3 +30,35 @@ describe('English static Markdown fallback', () => {
     expect(markdown).not.toContain('Android Studio');
   }, 30_000);
 });
+
+it('keeps the iOS prerequisites and setup interleaved with shared sections on MDX failure', async () => {
+  const page = {
+    path: 'en/realtime-media/im/get-started-sdk.mdx',
+    url: '/en/realtime-media/im/get-started-sdk',
+    data: {
+      title: 'SDK quickstart',
+      getText: async () => {
+        throw new Error('Simulated MDX failure');
+      },
+    },
+  };
+  expect(await getStaticPagePlatformKeys(page)).toContain('ios');
+  const markdown = await getStaticPlatformLLMText(page, 'ios');
+  const sections = [
+    '## Prerequisites',
+    'Xcode 13.0',
+    '## Project setup',
+    'Enable automatic signing',
+    '## Implement peer-to-peer messaging',
+    '### Create the UI',
+    '### Next steps',
+  ];
+  let last = -1;
+  for (const text of sections) {
+    const next = markdown?.indexOf(text) ?? -1;
+    expect(next, text).toBeGreaterThan(last);
+    last = next;
+  }
+  expect(markdown).not.toContain('Android Studio');
+  expect(markdown).not.toContain('PlatformStructured');
+}, 30_000);

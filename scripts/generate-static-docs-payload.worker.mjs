@@ -436,7 +436,7 @@ export async function getStaticPlatformLLMText(page, platform) {
 async function buildRawPlatformLLMText(page, platform) {
   const raw = await readSourceMarkdown(page.path);
   const panelText = await readPlatformPanelMarkdown(page, platform);
-  const body = panelText ?? selectRawStructuredPlatform(raw, platform);
+  const body = panelText ?? selectRawStructuredPlatform(raw, platform, page.url.startsWith('/en/'));
 
   if (!body?.trim()) {
     return null;
@@ -486,7 +486,19 @@ async function readPlatformPanelMarkdown(page, platform) {
 const rawPlatformBlock =
   /<PlatformStructured\s+platform=["']([^"']+)["'][^>]*>([\s\S]*?)<\/PlatformStructured>/g;
 
-function selectRawStructuredPlatform(markdown, platform) {
+function selectRawStructuredPlatform(markdown, platform, preserveOrder) {
+  if (preserveOrder) {
+    // Shared headings can alternate with platform-specific steps. Replace
+    // each block at its source position instead of appending all steps.
+    let matched = false;
+    const body = markdown.replace(rawPlatformBlock, (_, name, content) => {
+      if (normalizePlatformKey(name) !== platform) return '';
+      matched = true;
+      return content;
+    });
+    return matched ? body.trim() : null;
+  }
+
   const blocks = [...markdown.matchAll(rawPlatformBlock)];
 
   if (blocks.length === 0) {
