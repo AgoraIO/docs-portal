@@ -269,12 +269,13 @@ export function createAlgoliaDocsClient({
           }
         }
 
+        const lookup = await openApi;
         for (const hit of result.results[0].hits as AlgoliaDocsHit[]) {
           const sectionId =
             typeof hit.section_id === 'string' ? hit.section_id : undefined;
           const url = typeof hit.url === 'string' ? hit.url : '';
           const section = getString(hit.section);
-          const resultUrl = sectionId ? `${url}#${sectionId}` : url;
+          const resultUrl = docsHitUrl(hit, url, sectionId, lookup);
 
           if (seenResultKeys.has(resultUrl)) {
             continue;
@@ -314,7 +315,7 @@ export function createAlgoliaDocsClient({
         // definition opens before both families.
         return promoteOpenApiDefinitions(
           entries,
-          (await openApi)?.(query, { platform, scope }) ?? [],
+          lookup?.(query, { platform, scope }) ?? [],
           query,
         );
       } catch (error) {
@@ -507,8 +508,14 @@ async function searchWithRankingV2({
     throw new Error(getString(docsResult?.error) ?? 'Docs search failed');
   }
 
+  const lookup = await openApi;
   let docsCandidates = (docsHits ?? []).flatMap((hit) => {
-    const candidate = mapDocsHitForFederatedSearch(hit, intent, apiSucceeded);
+    const candidate = mapDocsHitForFederatedSearch(
+      hit,
+      intent,
+      apiSucceeded,
+      lookup,
+    );
     return candidate ? [candidate] : [];
   });
   // Keep the exact request first. Relax spelling only after a successful,
@@ -538,7 +545,8 @@ async function searchWithRankingV2({
         if (!hits) throw new Error('Docs search failed');
         const candidates = hits.flatMap(
           (hit) =>
-            mapDocsHitForFederatedSearch(hit, intent, apiSucceeded) ?? [],
+            mapDocsHitForFederatedSearch(hit, intent, apiSucceeded, lookup) ??
+            [],
         );
         const headings = (doc: FederatedUiSearchResult) =>
           englishWords([doc.title, doc.section].join(' '));
@@ -623,6 +631,7 @@ async function searchWithRankingV2({
     fact || overview || related,
     intent,
     false,
+    lookup,
   );
   if (promotion) {
     if (overview || related) promotion.url = promotion.url.split('#')[0];
@@ -785,7 +794,7 @@ async function searchWithRankingV2({
     apiFirst
       ? [...apiSection, ...docsSection]
       : [...docsSection, ...apiSection],
-    (await openApi)?.(query, { platform, scope }) ?? [],
+    lookup?.(query, { platform, scope }) ?? [],
     query,
   );
   setStatus({
@@ -973,17 +982,37 @@ function getResultHits(result: Record<string, unknown> | undefined) {
   return result && Array.isArray(result.hits) ? result.hits : undefined;
 }
 
+// The English index uses the operation ID as a section key. The operation
+// has its own page, while real headings and parameter anchors stay intact.
+function docsHitUrl(
+  hit: AlgoliaDocsHit,
+  url: string,
+  sectionId: string | undefined,
+  lookup: EnglishOpenApiLookup | undefined,
+) {
+  if (!sectionId) return url;
+  if (
+    hit.objectType === 'openapi' &&
+    lookup?.(sectionId).some(
+      (item) => item.operationId === sectionId && item.url === url,
+    )
+  )
+    return url;
+  return `${url}#${sectionId}`;
+}
+
 function mapDocsHitForFederatedSearch(
   rawHit: unknown,
   intent: ReturnType<typeof classifySearchIntent>,
   enforceApiTaskTitleGate: boolean,
+  lookup: EnglishOpenApiLookup | undefined,
 ): FederatedUiSearchResult | undefined {
   if (!isRecord(rawHit)) return undefined;
   const hit = rawHit as AlgoliaDocsHit;
   const url = getString(hit.url) ?? '';
   if (!url) return undefined;
   const sectionId = getString(hit.section_id);
-  const resultUrl = sectionId ? `${url}#${sectionId}` : url;
+  const resultUrl = docsHitUrl(hit, url, sectionId, lookup);
   const plainTitle = getString(hit.title) ?? url;
   const title = getHighlight(hit, 'title') ?? plainTitle;
   const plainSection = getString(hit.section);
