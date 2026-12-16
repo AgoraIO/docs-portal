@@ -708,52 +708,44 @@ describe('DocsShell', () => {
     expect(screen.getByText('On this page')).toBeInTheDocument();
   });
 
-  it('renders a configurable legacy docs banner in the sticky docs header', async () => {
-    renderDocsShell();
+  it.each([null, 'true'])(
+    'keeps Legacy Docs in both English footers with dismissal %s and no header row',
+    async (dismissal) => {
+      if (dismissal) {
+        window.localStorage.setItem(
+          LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY,
+          dismissal,
+        );
+      }
+      renderDocsShell();
 
-    const banner = await screen.findByTestId('legacy-docs-banner');
-
-    expect(banner).toHaveTextContent(
-      'Looking for the previous docs site? Visit the legacy docs homepage.',
-    );
-    expect(legacyDocsBannerConfig.hrefs.en).toBe(
-      'https://docs-legacy.agora.io/en',
-    );
-    expect(banner).toHaveAttribute('href', legacyDocsBannerConfig.hrefs.en);
-    expect(banner).toHaveAttribute('target', '_blank');
-    expect(banner).toHaveAttribute('rel', 'noreferrer');
-    expect(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).toBeVisible();
-    expect(screen.getByRole('banner')).toContainElement(banner);
-  });
-
-  it('dismisses the legacy docs banner immediately and persists the dismissal', async () => {
-    const { unmount } = renderDocsShell();
-
-    await screen.findByTestId('legacy-docs-banner');
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    );
-
-    expect(screen.queryByTestId('legacy-docs-banner')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).not.toBeInTheDocument();
-    expect(
-      window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
-    ).toBe('true');
-
-    unmount();
-    renderDocsShell();
-
-    await waitFor(() => {
+      const header = await screen.findByTestId('docs-shell-header');
+      expect(header.querySelector(':scope > div')).toBe(
+        screen.getByTestId('docs-main-header-row'),
+      );
       expect(
         screen.queryByTestId('legacy-docs-banner'),
       ).not.toBeInTheDocument();
-    });
-  });
+      expect(
+        screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
+      ).not.toBeInTheDocument();
+      const footers = screen.getAllByTestId('docs-site-footer');
+      expect(footers).toHaveLength(2);
+      for (const footer of footers) {
+        const link = within(footer).getByRole('link', { name: 'Legacy Docs' });
+        expect(link).toHaveAttribute(
+          'href',
+          'https://docs-legacy.agora.io/en/',
+        );
+        expect(link.closest('ul')).toContainElement(
+          within(footer).getByRole('link', { name: 'Documentation' }),
+        );
+      }
+      expect(
+        window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
+      ).toBe(dismissal);
+    },
+  );
 
   it('localizes the legacy docs banner copy for Chinese docs chrome', async () => {
     renderDocsShell(
@@ -773,6 +765,9 @@ describe('DocsShell', () => {
 
     const banner = await screen.findByTestId('legacy-docs-banner');
 
+    expect(
+      screen.queryByRole('link', { name: 'Legacy Docs' }),
+    ).not.toBeInTheDocument();
     expect(banner).toHaveTextContent(
       '需要访问旧版文档站？前往旧版文档官网首页。',
     );
