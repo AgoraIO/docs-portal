@@ -1823,7 +1823,7 @@ SpatialAudioEngine.SetMaxAudioRecvCount(10);
 private void UpdateSpatialPositions(uint remoteUid)
 {
     // 更新本地用户位置
-    // 隔声区域的空间中心点
+    // 本地用户在空间坐标系中的位置
     float[] localUserPosition = new float[] { 0.0f, 0.0f, 0.0f };
     // 以 position 为起点，向前的单位向量，SDK 数组中的第 1 个分量（Unity Vector3.z）
     float[] forward = new float[] { 1.0f, 0.0f, 0.0f };
