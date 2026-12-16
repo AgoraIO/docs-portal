@@ -107,6 +107,27 @@ describe('English Markdown links', () => {
     }
   }, 30_000);
 
+  it('keeps the Google Play warning and Android size guide in both Chat exports', async () => {
+    const page = source.getPage(
+      ['realtime-media', 'im', 'get-started-sdk'],
+      'en',
+    );
+    if (!page) throw new Error('Missing Chat SDK quickstart');
+    for (const body of [
+      await getLLMText(page),
+      await getPlatformLLMText(page, 'android'),
+    ]) {
+      expect(body).toContain('no longer meets the requirements of Google Play');
+      expect(body).toContain(
+        '[Developer Program Policies](https://support.google.com/googleplay/android-developer/',
+      );
+      expect(body).toContain(
+        '[Reduce your app size](https://developer.android.com/topic/performance/reduce-apk-size)',
+      );
+      expect(body).not.toContain('#dynamically-load-so-files');
+    }
+  });
+
   it('opens Chat sections in the source platform and uses standalone Markdown heading IDs', async () => {
     const root = 'realtime-media/im/build';
     const thread = 'build-groups-rooms-and-threads/threading/thread-messages';
