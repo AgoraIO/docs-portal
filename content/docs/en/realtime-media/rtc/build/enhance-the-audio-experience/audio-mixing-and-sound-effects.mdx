@@ -66,6 +66,8 @@ For Android projects with `targetSdkVersion` greater than or equal to 20, add th
 
 To play sound effects, refer to the following code example:
 
+Keep an ID for each sound effect. Use the same ID when preloading, playing, pausing, resuming, seeking, adjusting the volume, and unloading that effect.
+
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
  <CodeBlockTabsTrigger value="java">Java</CodeBlockTabsTrigger>
@@ -75,7 +77,7 @@ To play sound effects, refer to the following code example:
 <CodeBlockTab value="java">
 ```java
 //Import the IAudioEffectManger class
-import io.agora.rtc.IAudioEffectManager;
+import io.agora.rtc2.IAudioEffectManager;
 
 // Call getAudioEffectManager to get the IAudioEffectManager class
 private IAudioEffectManager audioEffectManager;
@@ -86,7 +88,7 @@ int id = 0;
 // If you want to play the sound effect repeatedly, you can preload the file into memory
 // If the file is large, do not preload it
 // You can only preload local sound effect files
-audioEffectManager.preloadEffect(id++, "Your file path");
+audioEffectManager.preloadEffect(id, "Your file path");
 
 // Call playEffect to play the specified sound effect file
 // Call playEffect multiple times, set multiple sound effect IDs, and play multiple sound effect files at the same time
@@ -118,7 +120,7 @@ audioEffectManager.setVolumeOfEffect(id, 50.0);
 audioEffectManager.unloadEffect(id);
 
 // Stop playing all sound effect files
-audioEffectManager.stopAllEffects;
+audioEffectManager.stopAllEffects();
 
 @Override
 // This callback is triggered when the sound effect file ends playing
@@ -131,7 +133,7 @@ public void onAudioEffectFinished(int soundId) {
 <CodeBlockTab value="kotlin">
 ```kotlin
 // Import the IAudioEffectManager class
-import io.agora.rtc.IAudioEffectManager
+import io.agora.rtc2.IAudioEffectManager
 
 // Call getAudioEffectManager to get the IAudioEffectManager class
 private lateinit var audioEffectManager: IAudioEffectManager
@@ -143,7 +145,7 @@ var id = 0
 // If you want to play the sound effect repeatedly, you can preload the file into memory
 // If the file is large, do not preload it
 // You can only preload local sound effect files
-audioEffectManager.preloadEffect(id++, "Your file path")
+audioEffectManager.preloadEffect(id, "Your file path")
 
 // Call playEffect to play the specified sound effect file
 // Call playEffect multiple times, set multiple sound effect IDs, and play multiple sound effect files at the same time
@@ -1130,31 +1132,39 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 | Get and adjust playback position and volume  | `setEffectPosition`<br/> `getEffectCurrentPosition`<br/> `getEffectsVolume`<br/> `setEffectsVolume`<br/> `setVolumeOfEffect` | `getAudioMixingCurrentPosition`<br/> `setAudioMixingPosition`<br/> `getAudioMixingPublishVolume`<br/> `adjustAudioMixingPublishVolume`<br/> `getAudioMixingPlayoutVolume`<br/> `adjustAudioMixingPlayoutVolume` |
 | Report playback status of audio files     | `onAudioEffectFinished` | `onAudioMixingStateChanged`  |
 
+These examples target agora-electron-sdk 4.6.2 and use distinct handler names so they can share one module. Import the callback type once, then play an effect or music as needed; the two playback calls are independent. For `playEffect`, `publish: false` keeps the effect local. For `startAudioMixing`, `loopback: false` allows remote music playback according to the publishing configuration.
+
+```typescript
+import type { IRtcEngineEventHandler } from 'agora-electron-sdk';
+```
+
 ### Play sound effects
 
 After joining a channel, call `playEffect` to play the specified sound effect file. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. When the playback is finished, the SDK triggers the `onAudioEffectFinished` callback.
 
 Refer to the following code example:
 
+  Pass the sound ID, file path, and other arguments in the order defined by `playEffect`. Follow the `startAudioMixing` signature when starting music playback. The inline comments explain each positional argument.
+
   ```typescript
   // Register the sound effect playback completion callback
-  const EventHandler = {
+  const soundEffectHandler: IRtcEngineEventHandler = {
     onAudioEffectFinished: (soundId) => {
       console.log(`soundId:${soundId}`);
     }
-  }
-  rtcEngine.registerEventHandler(EventHandler);
+  };
+  rtcEngine.registerEventHandler(soundEffectHandler);
 
   // Playing sound files
   rtcEngine.playEffect(
-    soundId: 0, // Sets the sound ID
-    filePath: 'your file path',
-    loopCount: 1, // Sets the number of times the sound effect is looped. 1 means looped once.
-    pitch: 1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
-    pan: 0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
-    gain: 100, // Sets the sound volume. 100 indicates the original volume.
-    publish: false, // Sets whether or not to publish the sound to the remote users
-    startPos: 0, // Sets the playback position of the sound effect file in ms. 0 means playback starts at the beginning.
+    0, // Sets the sound ID
+    'your file path',
+    1, // Sets the number of times the sound effect is looped. 1 means looped once.
+    1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
+    0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
+    100, // Sets the sound volume. 100 indicates the original volume.
+    false, // Do not publish this effect; play it locally only.
+    0, // Sets the playback position of the sound effect file in ms. 0 means playback starts at the beginning.
   );
   ```
 
@@ -1166,19 +1176,19 @@ Refer to the following code example:
 
   ```typescript
   // Register the music file's playback state has changed callback
-  const EventHandler = {
+  const audioMixingHandler: IRtcEngineEventHandler = {
     onAudioMixingStateChanged: (state, reason) => {
       console.log(`state:${state}, reason:${reason}`);
     }
-  }
-  rtcEngine.registerEventHandler(EventHandler);
+  };
+  rtcEngine.registerEventHandler(audioMixingHandler);
 
   // Playing Music Files
   rtcEngine.startAudioMixing(
-    filePath: 'your file path', // Sets the music file path
-    loopback: false, // Sets whether music files are only played locally. 'false' indicates that files are published to the remote end, and both local and remote users can hear the music
-    cycle: -1, // Sets the number of times the music file is played. -1 means infinite loop playback
-    startPos: 0, // Sets the playback position of the music file in ms. 0 means playback starts st the beginning.
+    'your file path', // Sets the music file path
+    false, // Allow remote music playback according to the publishing configuration.
+    -1, // Sets the number of times the music file is played. -1 means infinite loop playback
+    0, // Sets the playback position of the music file in ms. 0 means playback starts at the beginning.
   );
   ```
 :::warning
@@ -1238,31 +1248,39 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 | Get and adjust playback position and volume  | `setEffectPosition`<br/> `getEffectCurrentPosition`<br/> `getEffectsVolume`<br/> `setEffectsVolume`<br/> `setVolumeOfEffect` | `getAudioMixingCurrentPosition`<br/> `setAudioMixingPosition`<br/> `getAudioMixingPublishVolume`<br/> `adjustAudioMixingPublishVolume`<br/> `getAudioMixingPlayoutVolume`<br/> `adjustAudioMixingPlayoutVolume` |
 | Report playback status of audio files     | `onAudioEffectFinished`            | `onAudioMixingStateChanged`          |
 
+These examples target react-native-agora 4.6.2 and use distinct handler names so they can share one module. Import the callback type once, then play an effect or music as needed; the two playback calls are independent. For `playEffect`, `publish: false` keeps the effect local. For `startAudioMixing`, `loopback: false` allows remote music playback according to the publishing configuration.
+
+```typescript
+import type { IRtcEngineEventHandler } from 'react-native-agora';
+```
+
 ### Play sound effects
 
 After joining a channel, call `playEffect` to play the specified sound effect file. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. When the playback is finished, the SDK triggers the `onAudioEffectFinished` callback.
 
 Refer to the following code example:
 
+  Pass the sound ID, file path, and other arguments in the order defined by `playEffect`. Follow the `startAudioMixing` signature when starting music playback. The inline comments explain each positional argument.
+
   ```typescript
   // Register the sound effect playback completion callback
-  const EventHandler = {
+  const soundEffectHandler: IRtcEngineEventHandler = {
     onAudioEffectFinished: (soundId) => {
       console.log(`soundId:${soundId}`);
     }
-  }
-  rtcEngine.registerEventHandler(EventHandler);
+  };
+  rtcEngine.registerEventHandler(soundEffectHandler);
 
   // Playing sound files
   rtcEngine.playEffect(
-    soundId: 0, // Setting the Sound ID
-    filePath: 'your file path', // Setting the sound file path
-    loopCount: 1, // Sets the number of times the sound effect is looped. 1 means looped once.
-    pitch: 1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
-    pan: 0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
-    gain: 100, // Sets the sound volume. 100 indicates the original volume.
-    publish: false, // Sets whether or not to publish the sound to the remote end
-    startPos: 0, // Sets the playback position of the sound effect file. 0 means playback starts from the 0th ms of the sound effect file.
+    0, // Setting the Sound ID
+    'your file path', // Setting the sound file path
+    1, // Sets the number of times the sound effect is looped. 1 means looped once.
+    1.0, // Sets the pitch of the sound effect. 1.0 indicates the original pitch.
+    0, // Sets the spatial position of the sound effect. 0.0 means the sound effect appears directly in front
+    100, // Sets the sound volume. 100 indicates the original volume.
+    false, // Do not publish this effect; play it locally only.
+    0, // Sets the playback position of the sound effect file. 0 means playback starts from the 0th ms of the sound effect file.
   );
   ```
 
@@ -1274,19 +1292,19 @@ Refer to the following code example:
 
   ```typescript
   // Register the music file's playback state has changed callback
-  const EventHandler = {
+  const audioMixingHandler: IRtcEngineEventHandler = {
     onAudioMixingStateChanged: (state, reason) => {
       console.log(`state:${state}, reason:${reason}`);
     }
-  }
-  rtcEngine.registerEventHandler(EventHandler);
+  };
+  rtcEngine.registerEventHandler(audioMixingHandler);
 
   // Playing Music Files
   rtcEngine.startAudioMixing(
-    filePath: 'your file path', // Setting the music file path
-    loopback: false, // Sets whether music files are only played locally. false Indicates that locally played music files are published to the remote end, and both local and remote users can hear the music
-    cycle: -1, // Sets the number of times the music file is played. -1 means infinite loop playback
-    startPos: 0, // Sets the playback position of the music file. 0 means playback starts from the 0th ms of the sound file.
+    'your file path', // Setting the music file path
+    false, // Allow remote music playback according to the publishing configuration.
+    -1, // Sets the number of times the music file is played. -1 means infinite loop playback
+    0, // Sets the playback position of the music file. 0 means playback starts from the 0th ms of the sound file.
   );
   ```
 :::warning
