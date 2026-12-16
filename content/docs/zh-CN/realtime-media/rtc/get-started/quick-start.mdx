@@ -6919,22 +6919,36 @@ const App = () => {
     const eventHandles = useRef<IRtcEngineEventHandler>(); // 实现回调函数
 
     useEffect(() => {
-        // 启动 App 时初始化引擎
-        setupVideoSDKEngine();
+        let disposed = false;
+        // 启动 App 时初始化引擎；权限等待期间卸载时取消后续创建。
+        setupVideoSDKEngine(() => disposed);
         // 关闭 App 时释放内存
         return () => {
-            agoraEngineRef.current?.unregisterEventHandler(eventHandles.current!);
-            agoraEngineRef.current?.release();
+            if (disposed) {
+                return;
+            }
+            disposed = true;
+            const engine = agoraEngineRef.current;
+            const handler = eventHandles.current;
+            agoraEngineRef.current = undefined;
+            eventHandles.current = undefined;
+            if (engine && handler) {
+                engine.unregisterEventHandler(handler);
+            }
+            engine?.release();
         };
     }, []);
 
     // 定义启动 App 时调用的 setupVideoSDKEngine 方法 
-    const setupVideoSDKEngine = async () => {
+    const setupVideoSDKEngine = async (isDisposed: () => boolean) => {
         try {
             // 获取设备权限后创建 RtcEngine
             if (Platform.OS === 'android') {
-                await getPermission()
-            };
+                await getPermission();
+            }
+            if (isDisposed()) {
+                return;
+            }
             agoraEngineRef.current = createAgoraRtcEngine();
             const agoraEngine = agoraEngineRef.current;
             eventHandles.current = {
@@ -7297,13 +7311,19 @@ setIsJoined(false);
 showMessage('已离开频道');
 ```
 
-如果你不再需要互动，先将注册时保存的 `eventHandles.current` 传入 `unregisterEventHandler`，取消注册回调，再调用 `release` 释放引擎资源。注销时使用与注册时相同的回调对象，不要传入 Ref 容器 `eventHandles`。
+如果你不再需要互动，先将注册时保存的 `eventHandles.current` 传入 `unregisterEventHandler`，取消注册回调，再调用 `release` 释放引擎资源。注销时使用与注册时相同的回调对象，并检查引擎和回调对象均已存在。清理时先清空两个 Ref，避免重复释放；完整示例还通过当前 effect 的取消标记，防止权限请求在组件卸载后完成时继续创建引擎。
 
 ```typescript
-// 取消注册回调事件
-agoraEngineRef.current?.unregisterEventHandler(eventHandles.current!);
-// 销毁引擎
-agoraEngineRef.current?.release();
+const engine = agoraEngineRef.current;
+const handler = eventHandles.current;
+// 先清空 Ref，防止重复清理再次释放同一引擎。
+agoraEngineRef.current = undefined;
+eventHandles.current = undefined;
+if (engine && handler) {
+    // 注销注册时保存的同一个回调对象。
+    engine.unregisterEventHandler(handler);
+}
+engine?.release();
 ```
 
 :::error[警告]
