@@ -1005,7 +1005,7 @@ SDK 默认使用 `audioProfileDefault` 编码属性和 `audioScenarioDefault` �
 
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
-先使用 App ID 和 `AudioScenarioType` 场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，使用命名参数 `profile:` 和 `scenario:` 调用 `setAudioProfile`：编码属性使用 `AudioProfileType`，场景显式沿用 `context.audioScenario`，避免省略 `scenario` 时恢复默认场景。以下示例与本页 Native 示例采用相同的配置：KTV 使用高音质单声道，语音电台使用高音质立体声，音乐教学使用标准音质立体声，后三者均使用 `audioScenarioGameStreaming` 场景。
+先使用 App ID 和 `AudioScenarioType` 场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，使用命名参数 `profile:` 和 `scenario:` 调用 `setAudioProfile`：编码属性使用 `AudioProfileType`，场景显式沿用 `scenario`，避免省略 `scenario` 时恢复默认场景。以下示例与本页 Native 示例采用相同的配置：KTV 使用高音质单声道，语音电台使用高音质立体声，音乐教学使用标准音质立体声，后三者均使用 `audioScenarioGameStreaming` 场景。
 
 :::note[立体声采集前提]
 立体声编码属性配置的是编码参数。若要采集并发送立体声，还需配置双声道音频预处理，并使用支持立体声采集的设备。以下补充以 Flutter SDK `agora_rtc_engine` 6.6.4 为依据。引擎初始化后，通过命名参数 `options:` 调用 `setAdvancedAudioOptions`，将 `AdvancedAudioOptions.audioProcessingChannels` 设为整数 `2`。该版本 API 文档要求在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前设置；请按所用 Flutter SDK 的要求安排调用，不要套用 Native 4.6.3 的入会后时序。立体声设置还需媒体音量模式；iOS 端须满足对应 Native SDK 的系统和设备要求。
@@ -1024,16 +1024,17 @@ await rtcEngine.setAdvancedAudioOptions(
 
 ```dart
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
+const scenario = AudioScenarioType.audioScenarioDefault;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioDefault,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileDefault,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 
@@ -1043,16 +1044,17 @@ KTV 主要要求高音质、对音乐和歌声的表现力好。在你的项目�
 
 ```dart
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicHighQuality,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 
@@ -1062,16 +1064,17 @@ await rtcEngine.setAudioProfile(
 
 ```dart
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicHighQualityStereo,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 
@@ -1081,16 +1084,17 @@ await rtcEngine.setAudioProfile(
 
 ```dart
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicStandardStereo,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 

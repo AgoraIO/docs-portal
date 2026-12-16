@@ -866,7 +866,7 @@ This section shows you how to set audio encoding properties and application scen
 
 Refer to the following examples to choose the most appropriate settings for your application.
 
-Construct `RtcEngineContext` with your App ID and an `AudioScenarioType`, then pass `context` to `initialize`. After initialization, call `setAudioProfile` with the named parameters `profile:` and `scenario:`. Use `AudioProfileType` for encoding and explicitly retain `context.audioScenario`; omitting `scenario` selects the default scenario. These examples use the same settings as the Native examples on this page: high-quality mono for KTV, high-quality stereo for voice radio, and standard-quality stereo for music teaching, all with `audioScenarioGameStreaming`.
+Construct `RtcEngineContext` with your App ID and an `AudioScenarioType`, then pass `context` to `initialize`. After initialization, call `setAudioProfile` with the named parameters `profile:` and `scenario:`. Use `AudioProfileType` for encoding and explicitly retain `scenario`; omitting `scenario` selects the default scenario. These examples use the same settings as the Native examples on this page: high-quality mono for KTV, high-quality stereo for voice radio, and standard-quality stereo for music teaching, all with `audioScenarioGameStreaming`.
 
 :::note[Stereo capture requirements]
 A stereo audio profile configures the encoding channels. To capture and send stereo audio, also configure two preprocessing channels and use a device that supports stereo capture. The following setup targets Flutter SDK `agora_rtc_engine` 6.6.4. After initializing the engine, call `setAdvancedAudioOptions` with the named parameter `options:` and set `AdvancedAudioOptions.audioProcessingChannels` to the integer `2`. Its API documentation requires this before `joinChannel`, `enableAudio`, and `enableLocalAudio`. Follow your Flutter SDK version's call order; Native 4.6.3 documents a different, post-join order. Stereo processing also requires media volume mode. On iOS, satisfy the system and device requirements of the bundled Native SDK.
@@ -884,16 +884,17 @@ This use-case requires ensuring call quality and smooth transmission. Add the fo
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
+const scenario = AudioScenarioType.audioScenarioDefault;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioDefault,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileDefault,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 ### KTV
@@ -901,16 +902,17 @@ KTV generally requires high sound quality and good expressiveness for music and 
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicHighQuality,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 
@@ -919,16 +921,17 @@ Voice radio generally uses professional audio equipment. It requires high sound 
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicHighQualityStereo,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 
@@ -937,16 +940,17 @@ This use-case requires high sound quality, and support for the transmission of s
 
 ```dart
 // Initialize the IRtcEngine instance with a specific audio application scenario
+const scenario = AudioScenarioType.audioScenarioGameStreaming;
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
+  audioScenario: scenario,
 );
 await rtcEngine.initialize(context);
 
 // Define the audio encoding settings
 await rtcEngine.setAudioProfile(
   profile: AudioProfileType.audioProfileMusicStandardStereo,
-  scenario: context.audioScenario!,
+  scenario: scenario,
 );
 ```
 :::note
