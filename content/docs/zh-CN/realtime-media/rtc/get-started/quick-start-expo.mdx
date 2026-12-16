@@ -732,7 +732,7 @@ setIsJoined(false);
 showMessage('已离开频道');
 ```
 
-如果你不再需要互动，调用 `release` 方法释放引擎资源。
+如果你不再需要互动，先将注册时保存的 `eventHandles.current` 传入 `unregisterEventHandler`，取消注册回调，再调用 `release` 释放引擎资源。注销时使用与注册时相同的回调对象，不要传入 Ref 容器 `eventHandles`。
 
 ```typescript
 // 取消注册回调事件
