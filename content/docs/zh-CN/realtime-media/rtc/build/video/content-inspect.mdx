@@ -1223,6 +1223,8 @@ void CMainFrame::OnBtnEnableContentInspect() {
 
 调用 `enableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
+在 `modules` 中配置截图模块及其 `interval`，并将 `moduleCount` 设为 `modules.length`，使模块数量与实际配置一致。
+
 ```typescript
 // 定义功能模块 ContentInspectModule 
 const modules = [{
@@ -1455,6 +1457,8 @@ rtcEngine.enableContentInspect(
 
 调用 `EnableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
+以下 Unity 示例创建一个截图模块，因此将 `moduleCount` 设为 `1`。增加或删除模块时同步调整模块数量，截图间隔由模块的 `interval` 指定。
+
 ```csharp
 private void OnStartButtonClick()
 {
@@ -1679,6 +1683,8 @@ private void OnStartButtonClick()
 ## 实现本地截图上传
 
 调用 `enableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
+
+在 `modules` 中配置截图模块及其 `interval`，并将 `moduleCount` 设为 `modules.length`，使模块数量与实际配置一致。
 
 ```typescript
 // 定义功能模块 ContentInspectModule 

@@ -1186,6 +1186,8 @@ You enable screenshot upload in your Video Calling client and handle the notific
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
 
+Configure each screenshot module and its `interval` in `modules`. Set `moduleCount` to `modules.length` so the count matches the configured modules.
+
 ```typescript
 // Define ContentInspectModule Function Modules
 const modules = [{
@@ -1427,6 +1429,8 @@ You enable screenshot upload in your Video Calling client and handle the notific
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
 
+Configure each screenshot module and its `interval` in `modules`. Set `moduleCount` to `modules.length` so the count matches the configured modules.
+
 ```typescript
 // Define ContentInspectModule Function Modules
 const modules = [{
@@ -1667,6 +1671,8 @@ You enable screenshot upload in your Video Calling client and handle the notific
 ### Enable screenshot upload
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
+
+The Unity example creates one screenshot module, so `moduleCount` is `1`. Update the count if you add or remove modules. Set the screenshot interval through the module's `interval` property.
 
 ```csharp
 private void OnStartButtonClick()
