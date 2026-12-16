@@ -1,0 +1,147 @@
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { visit } from 'unist-util-visit';
+import { describe, expect, it } from 'vitest';
+import {
+  getLLMText,
+  getPagePlatformKeys,
+  getPlatformLLMText,
+  renderMarkdownExport,
+  source,
+} from './source.server';
+
+const rtc = '/en/realtime-media/rtc';
+function voiceQuickstart() {
+  const page = source.getPage(
+    ['realtime-media', 'rtc', 'voice-quickstart'],
+    'en',
+  );
+  if (page?.type !== 'docs') throw new Error('Missing RTC voice quickstart');
+  return page;
+}
+
+describe('English Markdown links', () => {
+  it('keeps the intended guides in the default and every Voice Quickstart export', async () => {
+    const page = voiceQuickstart();
+    const platforms = await getPagePlatformKeys(page);
+    expect(platforms).toHaveLength(13);
+    for (const platform of [undefined, ...platforms]) {
+      const body = platform
+        ? await getPlatformLLMText(page, platform)
+        : await getLLMText(page);
+      const variant = platform ? `/${platform}` : '';
+      const guide = (label: string, path: string, suffix = variant) => {
+        expect(body, platform ?? 'default').toContain(
+          `[${label}](${rtc}/${path}${suffix}.md)`,
+        );
+      };
+      const auth = 'build/authenticate-users';
+      const connection = 'build/manage-connection-and-quality';
+      const noProxyTab = platform === 'python' || platform === 'javascript';
+      guide(
+        'Connect with Cloud Proxy',
+        `${connection}/cloud-proxy`,
+        noProxyTab ? '' : variant,
+      );
+      guide(
+        'Secure authentication with tokens',
+        `${auth}/authentication-workflow`,
+        platform === 'python' ? '' : variant,
+      );
+      if (platform !== 'python') {
+        guide('Error codes', 'reference/error-codes', '');
+        if (platform !== 'blueprint')
+          guide('token server', `${auth}/deploy-token-server`, '');
+        if (platform !== 'javascript')
+          guide(
+            'Connection status management',
+            `${connection}/connection-status-management`,
+          );
+      }
+      if (platform === 'ios' || platform === 'macos')
+        guide('release notes', 'reference/release-notes');
+      if (platform === 'web')
+        guide(
+          'Using tree shaking',
+          'build/optimize-and-operate/app-size-optimization',
+        );
+      if (platform === 'web' || platform === 'javascript')
+        guide('supported browser', 'reference/supported-platforms');
+      if (platform === 'flutter')
+        guide('target platform', 'reference/supported-platforms');
+    }
+  }, 30_000);
+
+  it('leaves Chinese source text untouched', async () => {
+    const page = {
+      ...voiceQuickstart(),
+      url: '/zh-CN/realtime-media/rtc/voice-quickstart',
+    };
+    const raw = '<Card title="Notes" href="reference/release-notes.mdx" />';
+    expect(await renderMarkdownExport(page, raw, 'ios')).toBe(raw);
+  });
+
+  it('keeps valid URLs, non-links and code intact and respects explicit platforms', async () => {
+    const unchanged = [
+      '[External](https://example.org/guide.mdx)',
+      '[Protocol relative](//example.org/guide.mdx)',
+      '[Anchor](#next)',
+      '[Query](?platform=web#next)',
+      '[Contact](mailto:test@example.org)',
+      '[Asset](/en/files/sdk.zip?version=1#download)',
+      '[Website](/en/introduction/account)',
+      '[Published](/en/realtime-media/rtc/reference/release-notes.md)',
+      '[Download](../file.zip)',
+      '![Image](reference/error-codes.mdx)',
+      '[Unknown](missing.mdx)',
+      '`[Sample](reference/error-codes.mdx)`',
+      '```md\n[Sample](reference/error-codes.mdx)\n```',
+    ];
+    const body = await renderMarkdownExport(
+      voiceQuickstart(),
+      [
+        ...unchanged,
+        '[Guide](reference/release-notes.mdx?platform=web&x=1#notes)',
+        '[Codes][codes]',
+        '[codes]: reference/error-codes.mdx "API codes"',
+        '<Card title="Notes" href="reference/release-notes.mdx" />',
+        '[Sibling](../rtm/quickstart)',
+      ].join('\n\n'),
+      'ios',
+    );
+    for (const line of unchanged) expect(body).toContain(line);
+    const links: string[] = [];
+    visit(unified().use(remarkParse).parse(body), 'link', (node) => {
+      links.push(node.url);
+    });
+    expect(links).toContain(
+      '/en/realtime-media/rtc/reference/release-notes/web.md?platform=web&x=1#notes',
+    );
+    expect(body).toContain(
+      '[codes]: /en/realtime-media/rtc/reference/error-codes.md "API codes"',
+    );
+    expect(body).toContain(
+      '[Notes](/en/realtime-media/rtc/reference/release-notes/ios.md)',
+    );
+    expect(body).toContain(
+      '[Sibling](/en/realtime-media/rtm/quickstart/ios.md)',
+    );
+  }, 30_000);
+
+  it('keeps working relative and redirected links and resolves links from index pages', async () => {
+    const page = voiceQuickstart();
+    const existing = [
+      '[Website](reference/error-codes)',
+      '[Guide](reference/error-codes.md#codes)',
+      '[Legacy](/help/integration-issues/token_cohost)',
+    ];
+    expect(await renderMarkdownExport(page, existing.join('\n\n'))).toEqual(
+      `${existing.join('\n\n')}\n`,
+    );
+    const index = source.getPage(['ai', 'device-kit'], 'en');
+    if (!index) throw new Error('Missing Device Kit');
+    expect(
+      await renderMarkdownExport(index, '[Pricing](reference/pricing)'),
+    ).toContain('(/en/ai/device-kit/reference/pricing.md)');
+  });
+});

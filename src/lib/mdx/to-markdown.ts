@@ -15,7 +15,7 @@ import remarkDirective from 'remark-directive';
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import { VFile } from 'vfile';
 
 type Element = MdxJsxFlowElement | MdxJsxTextElement;
@@ -34,7 +34,52 @@ const tabPanels = new Set(['TabsContent', 'Tab', 'CodeBlockTab']);
 /** Convert the export AST, retaining code values and Markdown container structure. */
 export function toDocsMarkdown(markdown: string): string {
   const file = new VFile(normalizeHtml(markdown));
+  return renderDocsMarkdown(file, parser.parse(file));
+}
+
+export async function toLinkedDocsMarkdown(
+  markdown: string,
+  resolve: (href: string) => Promise<string>,
+) {
+  const file = new VFile(normalizeHtml(markdown));
   const tree = parser.parse(file);
+  const references = new Set<string>();
+  visit(tree, 'linkReference', (node) => {
+    references.add(node.identifier);
+  });
+  const updates: Promise<void>[] = [];
+  visit(tree, (node) => {
+    if (
+      node.type === 'link' ||
+      (node.type === 'definition' && references.has(node.identifier))
+    ) {
+      updates.push(
+        resolve(node.url).then((url) => {
+          node.url = url;
+        }),
+      );
+    } else if (isElement(node)) {
+      if (node.name === 'code' || node.name === 'kbd') return SKIP;
+      for (const attr of node.attributes) {
+        if (
+          attr.type === 'mdxJsxAttribute' &&
+          (attr.name === 'href' || attr.name === 'url') &&
+          typeof attr.value === 'string'
+        ) {
+          updates.push(
+            resolve(attr.value).then((url) => {
+              attr.value = url;
+            }),
+          );
+        }
+      }
+    }
+  });
+  await Promise.all(updates);
+  return renderDocsMarkdown(file, tree);
+}
+
+function renderDocsMarkdown(file: VFile, tree: Root) {
   const s = createMarkdownWriter();
   const slots = collectSlots(tree);
 
