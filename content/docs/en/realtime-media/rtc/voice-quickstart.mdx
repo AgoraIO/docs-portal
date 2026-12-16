@@ -340,7 +340,7 @@ private void joinChannel() {
   ChannelMediaOptions options = new ChannelMediaOptions();
   options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
   options.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
-  options.publishCameraTrack = true;
+  options.publishMicrophoneTrack = true;
   mRtcEngine.joinChannel(token, channelName, 0, options);
 }
 ```
@@ -503,7 +503,7 @@ To access the microphone on Android devices, declare the necessary permissions i
 
     <CodeBlockTab value="kotlin">
       ```kotlin
-      private val permissionReqId = 22
+      private val PERMISSION_REQ_ID = 22
 
         private fun checkPermissions(): Boolean {
           for (permission in getRequiredPermissions()) {
@@ -1242,36 +1242,9 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 To learn about the other SDK events, see [`AgoraRtcEngineDelegate`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginedelegate).
 
-### Display the local video
-
-Call `setupLocalVideo` to initialize the local view and set the local video display properties.
-
-```swift
-// Configures and starts displaying the local video feed
-func setupLocalVideo() {
-  let videoCanvas = AgoraRtcVideoCanvas()
-  videoCanvas.view = localView
-  videoCanvas.uid = 0 // UID 0 is assigned to the local user
-  videoCanvas.renderMode = .hidden
-  agoraKit.setupLocalVideo(videoCanvas)
-}
-```
-
-### Display remote video
-To initialize the remote user view, call `setupRemoteVideo` and set the local display properties for the remote user. Use the `didJoinedOfUid` callback to get the UID of the remote user.
-
-```swift
-func setupRemoteVideo(uid: UInt, view: UIView?) {
-  let videoCanvas = AgoraRtcVideoCanvas()
-  videoCanvas.uid = uid
-  videoCanvas.view = view // Assign view for joining, set to nil for leaving
-  videoCanvas.renderMode = .hidden
-  agoraKit.setupRemoteVideo(videoCanvas)
-}
-```
-
 ### Handle permissions
-To access the camera and microphone on iOS devices, add the required permissions for real-time interaction. Open the `info.plist` file from the project navigation bar, [edit the property list](https://help.apple.com/xcode/mac/current/#/dev3f399a2a6), to add the required permissions. These permissions are optional. However, if you do not add these permissions, you will not be able to use the corresponding devices.
+
+To publish audio, add the following microphone usage description to your app's `Info.plist` and allow microphone access when prompted.
 
 | Key | Type | Value |
 |:----|:-----|:------|
@@ -1415,7 +1388,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 Based on your use-case, create a user interface for your project.
 
-The following example uses a `UILabel` to display the current app status. To use this interface, replace the contents of the `ViewController.swift` file with the following code:
+The following example uses a `UILabel` to display the current app status. If you are building the app step by step, add the label and `setupUI()` to your existing view controller and call `setupUI()` before joining the channel.
 
 **Sample code to create the user interface**
 
@@ -1808,36 +1781,9 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 To learn about the other SDK events, see [`AgoraRtcEngineDelegate`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginedelegate).
 
-### Display the local video
-
-Call `setupLocalVideo` to initialize the local view and set the local video display properties.
-
-```swift
-// Configures and starts displaying the local video feed
-func setupLocalVideo() {
-  let videoCanvas = AgoraRtcVideoCanvas()
-  videoCanvas.view = localView
-  videoCanvas.uid = 0 // UID 0 is assigned to the local user
-  videoCanvas.renderMode = .hidden
-  agoraKit.setupLocalVideo(videoCanvas)
-}
-```
-
-### Display remote video
-To initialize the remote user view, call `setupRemoteVideo` and set the local display properties for the remote user. Use the `didJoinedOfUid` callback to get the UID of the remote user.
-
-```swift
-func setupRemoteVideo(uid: UInt, view: UIView?) {
-  let videoCanvas = AgoraRtcVideoCanvas()
-  videoCanvas.uid = uid
-  videoCanvas.view = view // Assign view for joining, set to nil for leaving
-  videoCanvas.renderMode = .hidden
-  agoraKit.setupRemoteVideo(videoCanvas)
-}
-```
-
 ### Handle permissions
-To access the camera and microphone on macOS devices, add the required permissions for real-time interaction. Open the `info.plist` file from the project navigation bar, [edit the property list](https://help.apple.com/xcode/mac/current/#/dev3f399a2a6), to add the required permissions. These permissions are optional. However, if you do not add these permissions, you will not be able to use the corresponding devices.
+
+To publish audio, add the following microphone usage description to your app's `Info.plist` and allow microphone access when prompted.
 
 | Key | Type | Value |
 |:----|:-----|:------|
@@ -1864,14 +1810,12 @@ Configure your macOS project settings by navigating to **TARGETS > Project Name 
 
 <Slot for="app-sandbox-2">
 
-- Camera
 - Audio Input
 
 </Slot>
 
 <Slot for="hardened-runtime">
 
-- Camera
 - Audio Input
 
 </Slot>
@@ -2006,35 +1950,37 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 Based on your use-case, create a user interface for your project.
 
-The following example uses a `UILabel` to display the current app status. To use this interface, replace the contents of the `ViewController.swift` file with the following code:
+The following example uses an `NSTextField` to display the call status. Add the label and `setupUI()` to your `NSViewController`, and call `setupUI()` in `viewDidLoad()` before joining the channel.
 
 **Sample code to create the user interface**
 
 ```swift
-import UIKit
+import Cocoa
 
-class ViewController: UIViewController {
-  var statusLabel: UILabel!
+class ViewController: NSViewController {
+  private var statusLabel: NSTextField!
 
   override func viewDidLoad() {
     super.viewDidLoad()
-
-    // Set up user interface
-    setupUI();
+    setupUI()
   }
 
-  func setupUI() {
-    let mainView = UIView(frame: view.bounds)
-    mainView.backgroundColor = .black
+  func setupUI(){
+    let mainView = NSView(frame: view.bounds)
+    mainView.wantsLayer = true
 
-    statusLabel = UILabel(frame: mainView.bounds)
-    statusLabel.text = "Waiting for other user"
-    statusLabel.textColor = .white
-    statusLabel.textAlignment = .center
-    statusLabel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    statusLabel = NSTextField(labelWithString: "Waiting for other user")
+    statusLabel.alignment = .center
+    statusLabel.font = .systemFont(ofSize: 20)
+    statusLabel.translatesAutoresizingMaskIntoConstraints = false
 
     mainView.addSubview(statusLabel)
     view.addSubview(mainView)
+
+    NSLayoutConstraint.activate([
+      statusLabel.centerXAnchor.constraint(equalTo: mainView.centerXAnchor),
+      statusLabel.centerYAnchor.constraint(equalTo: mainView.centerYAnchor)
+    ])
   }
 }
 ```
@@ -2369,7 +2315,10 @@ async function publishLocalAudio() {
 
 // Leave the channel and clean up
 async function leaveChannel() {
-  localAudioTrack.close(); // Stop local audio
+  if (localAudioTrack) {
+    localAudioTrack.close(); // Stop local audio
+    localAudioTrack = null; // Clean up the track reference
+  }
   await client.leave();  // Leave the channel
   console.log("Left the channel.");
 }
@@ -2793,7 +2742,7 @@ m_rtcEngine = NULL;
 ```
 :::warning
 
-After you call `Dispose`, you can no longer use any SDK methods or callbacks. To use real-time Voice Calling again, you must create a new engine. For more information, see [Initialize the Engine](#initialize-the-engine).
+After you call `release`, you can no longer use any SDK methods or callbacks. To use real-time Voice Calling again, you must create a new engine. For more information, see [Initialize the Engine](#initialize-the-engine).
 :::
 ### Complete sample code
 
@@ -2805,10 +2754,9 @@ A complete code sample that implements the basic process of real-time interactio
 <Accordion title="Complete sample code for real-time Voice Calling">
 ```cpp
 #pragma once
-#include
-// Import related header files
-#include
-using namespace now;
+#include <string>
+#include <IAgoraRtcEngine.h>
+using namespace agora;
 using namespace agora::rtc;
 using namespace agora::media;
 using namespace agora::media::base;
@@ -2895,6 +2843,8 @@ class CAgoraQuickStartDlg : public CDialog
     DECLARE_MESSAGE_MAP()
 
     std::string cs2utf8(CString str);
+    void initializeAgoraEngine();
+    void joinChannel(const char* token, const char* channelName);
 
   private:
     IRtcEngine* m_rtcEngine = nullptr;
@@ -2980,7 +2930,7 @@ END_MESSAGE_MAP()
 
 // Application constants
 #define APP_ID "<YOUR_APP_ID>"
-#define token "<YOUR_TOKEN>"
+constexpr char kToken[] = "<YOUR_TOKEN>";
 
 void CAgoraQuickStartDlg::initializeAgoraEngine() {
   m_rtcEngine = createAgoraRtcEngine();
@@ -3079,7 +3029,7 @@ void CAgoraQuickStartDlg::OnBnClickedBtnJoin() {
     return;
   }
 
-  joinChannel(token, CW2A(strChannelName));
+  joinChannel(kToken, CW2A(strChannelName));
 }
 
 void CAgoraQuickStartDlg::OnBnClickedBtnLeave() {
@@ -3338,7 +3288,7 @@ This guide includes [complete sample code](#complete-sample-code) that demonstra
 The `main.js` file is the entry point for your Electron application. It defines the main process, which is responsible for creating and managing browser windows. This script initializes the app, loads the UI from `index.html`, and ensures proper behavior across platforms.
 
 ```js
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, systemPreferences } = require("electron");
 const path = require("path");
 
 // If using Electron 9.x or later, set allowRendererProcessReuse to false
@@ -3364,7 +3314,10 @@ function createWindow() {
 }
 
 // Manage the browser window for the Electron app
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (process.platform === "darwin") {
+    await checkAndApplyDeviceAccessPrivilege();
+  }
   createWindow();
   // On macOS, create a new window if none are open
   app.on("activate", function () {
@@ -3384,7 +3337,7 @@ app.on("window-all-closed", function () {
 
 Perform this step only when the target platform is macOS. Starting with macOS v10.14, you must check and obtain permission before accessing the microphone. Use Electron’s `askForMediaAccess` method to request the permission from the user.
 
-Add the following code to the `main.js` file:
+Define the following function in `main.js`. On macOS, the preceding `app.whenReady()` callback waits for the permission request to finish before creating the window.
 
 ```js
 // Check and request microphone permission
@@ -3396,8 +3349,6 @@ async function checkAndApplyDeviceAccessPrivilege() {
     console.log('Requested microphone access from user');
   }
 }
-
-checkAndApplyDeviceAccessPrivilege();
 ```
 
 ### Import dependencies
@@ -3554,7 +3505,7 @@ async function checkAndApplyDeviceAccessPrivilege() {
 
     // Check and request microphone permission
     const micPrivilege = systemPreferences.getMediaAccessStatus('microphone');
-    console.log(`Microphone privilege before applying: \${micPrivilege}`);
+    console.log(`Microphone privilege before applying: ${micPrivilege}`);
     if (micPrivilege !== 'granted') {
       await systemPreferences.askForMediaAccess('microphone');
       console.log('Requested microphone access from user');
@@ -4137,13 +4088,7 @@ In the `appId` and `token` fields, enter the corresponding values you obtained f
 :::
 ### Create a user interface
 
-To connect the sample code to your existing UI, ensure that your widget tree includes the `_remoteVideo` and `_localVideo` widgets used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
-
-Alternatively, use the following sample code to generate a basic user interface:
-
-**Sample code to create the user interface**
-
-Use the following code sample to build a basic user interface:
+Use `_remoteUid` to display the remote user’s ID when they join and a waiting message when the channel is empty.
 
 ```dart
 // Build UI
@@ -5397,7 +5342,7 @@ Before proceeding, create and set up a script to implement Voice Calling and bin
 
     1. In the **Project** tab, navigate to **Assets > Agora-Unity-RTC-SDK > Code > Rtc**, right-click and select **Create > C# Script**. A new file named `NewBehaviourScript.cs` appears in your Assets.
 
-    1. Rename the file to `JoinChannel.cs` and open it.
+    1. Rename the file to `JoinChannelAudio.cs` and open it.
 
     1. Import the Unity namespaces to access UI components by adding the following code at the top of the file:
 
@@ -5407,7 +5352,7 @@ Before proceeding, create and set up a script to implement Voice Calling and bin
         ```
 1. Bind the script to the canvas.
 
-    In `Assets/Agora-Unity-RTC-SDK/Code/Rtc` , select the `JoinChannel.cs` file, and drag it to the Canvas. In the **Inspector** panel, ensure that the file is bound to the Canvas.
+    In `Assets/Agora-Unity-RTC-SDK/Code/Rtc` , select the `JoinChannelAudio.cs` file, and drag it to the Canvas. In the **Inspector** panel, ensure that the file is bound to the Canvas.
 
 ### Import Agora classes
 
@@ -5419,14 +5364,14 @@ using Agora.Rtc;
 
 ### Initialize the engine
 
-For real-time communication, create an `IRtcEngine` instance using `RtcEngine.CreateAgoraRtcEngine()`. Then, configure it using `Initialize(context)` with an `RtcEngineContext`, specifying the application context, App ID, and channel profile. In your `JoinChannel.cs` file, add the following code:
+For real-time communication, create an `IRtcEngine` instance using `RtcEngine.CreateAgoraRtcEngine()`. Then, configure it using `Initialize(context)` with an `RtcEngineContext`, specifying the application context, App ID, and channel profile. In your `JoinChannelAudio.cs` file, add the following code:
 
 ```csharp
 internal IRtcEngine RtcEngine;
 // Fill in your app ID
 private string _appID= "";
 
-private void SetupVideoSDKEngine()
+private void SetupAudioSDKEngine()
 {
   // Create an IRtcEngine instance
   RtcEngine = Agora.Rtc.RtcEngine.CreateAgoraRtcEngine();
@@ -5799,7 +5744,7 @@ Take the following steps to test the sample code:
 
 1. Obtain a temporary token from Agora Console.
 
-1. In `JoinChannel.cs`, update `_appID`, `_channelName`, and `_token` with the app ID, channel name, and temporary token for your project.
+1. In `JoinChannelAudio.cs`, update `_appID`, `_channelName`, and `_token` with the app ID, channel name, and temporary token for your project.
 
 1. In Unity Editor, click **Play** to run your project.
 
@@ -5883,6 +5828,8 @@ To start a Voice Calling session, implement the following steps in your app:
 - A valid Agora account and project. Please refer to [Agora account management](/en/introduction/account) for details.
 
 ## Set up your project
+
+The sample uses `Project` for both the project and its main module. Match `Project.Target.cs` and `ProjectTarget` to your project name. Use your module name for `Project.Build.cs`, the module class and constructor, the entry in `ExtraModuleNames`, and the `PROJECT_API` export macro.
 
 This section shows you how to set up your Unreal Engine project and install the Agora RTC SDK.
 
@@ -6019,7 +5966,8 @@ Add the `SetupSDKEngine` method declaration and implementation to the following 
     {
       agora::rtc::RtcEngineContext RtcEngineContext;
 
-      RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+      FTCHARToUTF8 appId(*_appID);
+      RtcEngineContext.appId = appId.Get();
       RtcEngineContext.eventHandler = this;
 
       // Create IRtcEngine instance
@@ -6069,12 +6017,12 @@ Add the `Join` method declaration and implementation to the following files:
       agora::rtc::ChannelMediaOptions options;
       // Automatically subscribe to all audio streams
       options.autoSubscribeAudio = true;
-      // Publish video captured by the camera
+      // Publish microphone audio
       options.publishMicrophoneTrack = true;
-      // Set the channel profile to live broadcasting
+      // Set the channel profile for voice calling
       options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_COMMUNICATION;
-      // Set the user role as host or audience
-      options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_AUDIENCE;
+      // Both callers publish audio as broadcasters
+      options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
       // Join a channel
       RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
     }
@@ -6106,21 +6054,19 @@ The RTC SDK provides an interface for subscribing to channel events. To use it, 
     void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
     {
       // Callback when a remote user joins the channel
-      agora::rtc::RtcConnection connection;
-      connection.channelId = TCHAR_TO_ANSI(*_channelName);
+      // Handle the remote user state change here.
     }
 
     void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
     {
       // Callback when a remote user leaves the channel
-      agora::rtc::RtcConnection connection;
-      connection.channelId = TCHAR_TO_ANSI(*_channelName);
+      // Handle the remote user state change here.
     }
 
     void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
     {
       // Callback when the local user successfully joins the channel
-      AsyncTask(ENamedThreads::GameThread, =
+      AsyncTask(ENamedThreads::GameThread, [uid]()
       {
         UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
       });
@@ -6190,29 +6136,29 @@ Add the `AndroidPermission` library to obtain device and network permissions:
             {
               Super::NativeConstruct();
             #if PLATFORM_ANDROID
-              CheckAndroidPermission()
+              CheckAndroidPermission();
             #endif
             }
         ```
 
 **iOS and macOS**
-1. Refer to [How to add the permissions required for real-time interaction to an Unreal Engine project?](/en/realtime-media/rtc/voice-quickstart)
+1. Refer to [How to add the permissions required for real-time interaction to an Unreal Engine project?](/en/api-reference/faq/integration/unreal_permissions)
 
 1. In `Project/Source/Project.Target.cs`, add the following code:
 
-    ```cpp
-    public class unrealstartTarget : TargetRules
+    ```csharp
+    public class ProjectTarget : TargetRules
       {
-        public unrealstartTarget( TargetInfo Target) : base(Target)
+        public ProjectTarget( TargetInfo Target) : base(Target)
         {
           Type = TargetType.Game;
           DefaultBuildSettings = BuildSettingsVersion.V2;
           if (Target.Platform == UnrealTargetPlatform.IOS)
           {
             bOverrideBuildEnvironment = true;
-            GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1")
+            GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
           }
-          ExtraModuleNames.AddRange( new string[] { "unrealstart" } );
+          ExtraModuleNames.AddRange( new string[] { "Project" } );
         }
       }
     ```
@@ -6289,7 +6235,7 @@ A complete code sample demonstrating the basic process of real-time interaction 
 #include "AgoraWidget.generated.h"
 
 UCLASS()
-class UNREALLEARNING_API UAgoraWidget : public UUserWidget, public agora::rtc::IRtcEngineEventHandler
+class PROJECT_API UAgoraWidget : public UUserWidget, public agora::rtc::IRtcEngineEventHandler
 {
   GENERATED_BODY()
 
@@ -6339,6 +6285,8 @@ protected:
 
 ```cpp
 #include "AgoraWidget.h"
+#include "Async/Async.h"
+#include "Kismet/GameplayStatics.h"
 
 void UAgoraWidget::CheckAndroidPermission()
 {
@@ -6349,7 +6297,7 @@ void UAgoraWidget::CheckAndroidPermission()
   if (pathfromName == "Android")
   {
     // Array to store Android permissions
-    TArray AndroidPermission;
+    TArray<FString> AndroidPermission;
     // Add required permissions
     AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
     AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
@@ -6365,7 +6313,8 @@ void UAgoraWidget::SetupSDKEngine()
   // Create RtcEngineContext
   agora::rtc::RtcEngineContext RtcEngineContext;
   // Set App ID
-  RtcEngineContext.appId = TCHAR_TO_ANSI(*_appID);
+  FTCHARToUTF8 appId(*_appID);
+  RtcEngineContext.appId = appId.Get();
   // Set event handler
   RtcEngineContext.eventHandler = this;
   // Create and initialize RtcEngineProxy
@@ -6388,12 +6337,12 @@ void UAgoraWidget::Join()
   options.autoSubscribeAudio = true;
   // Publish the audio collected by the microphone
   options.publishMicrophoneTrack = true;
-  // Set channel profile to live broadcasting
+  // Set the channel profile for voice calling
   options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_COMMUNICATION;
   // Set user role to broadcaster
   options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
   // Join the channel
-  RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(_token), TCHAR_TO_ANSI(_channelName), 0 , options);
+  RtcEngineProxy->joinChannel(TCHAR_TO_ANSI(*_token), TCHAR_TO_ANSI(*_channelName), 0, options);
 }
 
 void UAgoraWidget::Leave()
@@ -6431,24 +6380,27 @@ void UAgoraWidget::NativeDestruct()
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
   // Callback when a remote user joins the channel
-  agora::rtc::RtcConnection connection;
-  connection.channelId = TCHAR_TO_ANSI(*_channelName);
+  // Handle the remote user state change here.
 }
 
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
   // Callback when a remote user leaves the channel
-  agora::rtc::RtcConnection connection;
-  connection.channelId = TCHAR_TO_ANSI(*_channelName);
+  // Handle the remote user state change here.
 }
 
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
   // Callback when the local user successfully joins the channel
-  AsyncTask(ENamedThreads::GameThread, =
+  AsyncTask(ENamedThreads::GameThread, [uid]()
   {
     UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
   });
+}
+
+void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
+{
+  UE_LOG(LogTemp, Log, TEXT("Left channel"));
 }
 ```
 
@@ -6457,9 +6409,9 @@ void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t u
 ```csharp
 using UnrealBuildTool;
 
-public class UnrealLearning : ModuleRules
+public class Project : ModuleRules
 {
-  public UnrealLearning(ReadOnlyTargetRules Target) : base(Target)
+  public Project(ReadOnlyTargetRules Target) : base(Target)
   {
     PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
