@@ -965,8 +965,8 @@ SDK 默认使用 `audioProfileDefault` 编码属性和 `audioScenarioDefault` �
 
 | API     | 描述   |
 | :--------- | :------------------- |
-| `initialize(context.audioScenario)` | 在创建 `RtcEngine` 实例时，设置音频应用场景。默认值为 `audioScenarioDefault`。 |
-| `setAudioProfile(profile, scenario)`   | 在加入频道前后均可设置音频编码属性和应用场景。  |
+| `initialize(context)` | 在创建 `RtcEngine` 实例时，设置音频应用场景。默认值为 `audioScenarioDefault`。 |
+| `setAudioProfile(profile: profile, scenario: scenario)`   | 在加入频道前后均可设置音频编码属性和应用场景。  |
 | `setAudioScenario(scenario)`   | 在加入频道前后均可设置音频应用场景。  |
 
 ## 前提条件
@@ -977,7 +977,7 @@ SDK 默认使用 `audioProfileDefault` 编码属性和 `audioScenarioDefault` �
 
 本节介绍如何为常见应用设置音频编码属性和应用场景。你可以将如下示例代码添加至你的项目中。
 
-先使用 App ID 和音频场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，调用 `setAudioProfile` 设置音频编码属性；不要在构造 `context` 前读取或设置它的属性。
+先使用 App ID 和 `AudioScenarioType` 场景构造 `RtcEngineContext`，再将 `context` 传入 `initialize`。引擎初始化后，使用命名参数 `profile:` 和 `scenario:` 调用 `setAudioProfile`：编码属性使用 `AudioProfileType`，场景显式沿用 `context.audioScenario`，避免省略 `scenario` 时恢复默认场景。以下示例与本页 Native 示例采用相同的配置：KTV 使用高音质单声道，语音电台使用高音质立体声，音乐教学使用标准音质立体声，后三者均使用 `audioScenarioGameStreaming` 场景。
 
 ### 一对一互动教学
 
@@ -992,7 +992,10 @@ final context = RtcEngineContext(
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
-await rtcEngine.setAudioProfile(AudioProfileType.audioProfileDefault);
+await rtcEngine.setAudioProfile(
+  profile: AudioProfileType.audioProfileDefault,
+  scenario: context.audioScenario!,
+);
 ```
 
 ### KTV
@@ -1008,7 +1011,10 @@ final context = RtcEngineContext(
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
-await rtcEngine.setAudioProfile(AudioProfileType.audioScenarioGameStreaming);
+await rtcEngine.setAudioProfile(
+  profile: AudioProfileType.audioProfileMusicHighQuality,
+  scenario: context.audioScenario!,
+);
 ```
 
 ### 语音电台
@@ -1019,12 +1025,15 @@ await rtcEngine.setAudioProfile(AudioProfileType.audioScenarioGameStreaming);
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioProfileType.audioScenarioChorus,
+  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
-await rtcEngine.setAudioProfile(AudioProfileType.audioScenarioChorus);
+await rtcEngine.setAudioProfile(
+  profile: AudioProfileType.audioProfileMusicHighQualityStereo,
+  scenario: context.audioScenario!,
+);
 ```
 
 ### 音乐教学
@@ -1035,12 +1044,15 @@ await rtcEngine.setAudioProfile(AudioProfileType.audioScenarioChorus);
 // 在初始化 IRtcEngine 实例时，设置音频应用场景
 final context = RtcEngineContext(
   appId: appId,
-  audioScenario: AudioProfileType.audioScenarioMeeting,
+  audioScenario: AudioScenarioType.audioScenarioGameStreaming,
 );
 await rtcEngine.initialize(context);
 
 // 设置音频编码属性
-await rtcEngine.setAudioProfile(AudioProfileType.audioScenarioMeeting);
+await rtcEngine.setAudioProfile(
+  profile: AudioProfileType.audioProfileMusicStandardStereo,
+  scenario: context.audioScenario!,
+);
 ```
 
 ## 参考信息
