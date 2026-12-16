@@ -462,6 +462,7 @@ describe('overview MDX components', () => {
           },
           {
             title: 'React Native calling',
+            tags: ['Original project title'],
             product: 'RTC',
             category: 'Quickstart',
             description: '',
@@ -481,6 +482,7 @@ describe('overview MDX components', () => {
         stackFilterLabel="Stack"
       />,
     );
+    expect(screen.getByText('3 selected recipes')).toBeVisible();
     const products = within(screen.getByRole('group', { name: 'Product' }));
     expect(
       products.getByRole('button', { name: 'All', pressed: true }),
@@ -488,6 +490,7 @@ describe('overview MDX components', () => {
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'React Native' },
     });
+    expect(screen.getByText('2 selected recipes')).toBeVisible();
     expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(
       within(
@@ -495,11 +498,22 @@ describe('overview MDX components', () => {
       ).getByText('RTC'),
     ).toBeVisible();
     fireEvent.click(products.getByRole('button', { name: 'RTC' }));
+    expect(screen.getByText('1 selected recipe')).toBeVisible();
     const [match] = screen.getAllByRole('link');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(match).toHaveTextContent('React Native calling');
     expect(within(match).queryByText('RTC')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'Original project title' },
+    });
+    expect(screen.getByRole('link')).toHaveTextContent('React Native calling');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'no such project' },
+    });
+    expect(screen.getByText('0 selected recipes')).toBeVisible();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('3 selected recipes')).toBeVisible();
     expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(
       products.getByRole('button', { name: 'All', pressed: true }),

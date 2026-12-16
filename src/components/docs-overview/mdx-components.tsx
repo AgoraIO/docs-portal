@@ -3364,7 +3364,8 @@ function GlobalRecipesGallery({
           })}
         </div>
         <span className="self-end text-sm text-muted-foreground">
-          {filteredItems.length} recipes
+          {filteredItems.length} selected{' '}
+          {filteredItems.length === 1 ? 'recipe' : 'recipes'}
         </span>
       </div>
 
