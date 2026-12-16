@@ -1403,6 +1403,12 @@ void CAgoraAudioMixingDlg::OnNMCustomdrawSliderMixingPublishVolume(NMHDR* pNMHDR
 
 本节介绍如何调用音效 API 和音乐混音 API，在你的项目中播放音效和音乐混音文件。
 
+以下片段对照 agora-electron-sdk 4.6.2，使用不同名称的回调对象，可放入同一模块。先导入回调类型；根据业务需要播放音效或音乐，无需同时调用两个播放方法。`playEffect` 的 `publish: false` 表示音效仅本地播放；`startAudioMixing` 的 `loopback: false` 则允许按发布配置将音乐发送到远端。
+
+```typescript
+import type { IRtcEngineEventHandler } from 'agora-electron-sdk';
+```
+
 ### 播放音效
 
 加入频道后，调用 `playEffect` 方法播放指定音效文件。多次调用 `playEffect`，设置多个音效 ID，同时播放多个音效文件。音效播放结束后，SDK 触发 `onAudioEffectFinished` 回调。
@@ -1413,12 +1419,12 @@ void CAgoraAudioMixingDlg::OnNMCustomdrawSliderMixingPublishVolume(NMHDR* pNMHDR
 
 ```typescript
 // 注册音效播放完成回调
-const EventHandles = {
+const soundEffectHandler: IRtcEngineEventHandler = {
   onAudioEffectFinished: (soundId) => {
     console.log(`soundId:${soundId}`);
   }
-}
-rtcEngine.registerEventHandler(EventHandles);
+};
+rtcEngine.registerEventHandler(soundEffectHandler);
 
 // 播放音效文件
 rtcEngine.playEffect(
@@ -1428,7 +1434,7 @@ rtcEngine.playEffect(
   1.0, // 设置音效的音调。1.0 表示原始音调
   0, // 设置音效的空间位置。0.0 表示音效出现在正前方
   100, // 设置音效音量。100 表示原始音量
-  false, // 设置是否将音效发布至远端
+  false, // 不发布此音效至远端，仅在本地播放
   0, // 设置音效文件的播放位置。0 表示从音效文件的第 0 ms 开始播放
 );
 ```
@@ -1441,19 +1447,19 @@ rtcEngine.playEffect(
 
 ```typescript
 // 注册音乐文件的播放状态已改变回调
-const EventHandles = {
+const audioMixingHandler: IRtcEngineEventHandler = {
   onAudioMixingStateChanged: (state, reason) => {
     console.log(`state:${state}, reason:${reason}`);
   }
-}
-rtcEngine.registerEventHandler(EventHandles);
+};
+rtcEngine.registerEventHandler(audioMixingHandler);
 
 // 播放音乐文件
 rtcEngine.startAudioMixing(
     'your file path',  // 设置音乐文件路径
-    false, // 设置是否只在本地播放音乐文件。false 表示将本地播放的音乐文件发布至远端，本地用户和远端用户都能听到音乐
+    false, // 不限制为仅本地播放，按发布配置向远端发送音乐
     -1, // 设置音乐文件的播放次数。-1 表示无限循环播放
-    0, // 设置音乐文件的播放位置。0 表示从音效文件的第 0 ms 开始播放
+    0, // 设置音乐文件的播放位置。0 表示从音乐文件的第 0 ms 开始播放
     );
 ```
 
@@ -1746,6 +1752,12 @@ public override void OnAudioMixingStateChanged(AUDIO_MIXING_STATE_TYPE state, AU
 
 本节介绍如何调用音效 API 和音乐混音 API，在你的项目中播放音效和音乐混音文件。
 
+以下片段对照 react-native-agora 4.6.2，使用不同名称的回调对象，可放入同一模块。先导入回调类型；根据业务需要播放音效或音乐，无需同时调用两个播放方法。`playEffect` 的 `publish: false` 表示音效仅本地播放；`startAudioMixing` 的 `loopback: false` 则允许按发布配置将音乐发送到远端。
+
+```typescript
+import type { IRtcEngineEventHandler } from 'react-native-agora';
+```
+
 ### 播放音效文件
 
 加入频道后，调用 `playEffect` 方法播放指定音效文件。多次调用 `playEffect`，设置多个音效 ID，同时播放多个音效文件。音效播放结束后，SDK 触发 `onAudioEffectFinished` 回调。
@@ -1756,12 +1768,12 @@ public override void OnAudioMixingStateChanged(AUDIO_MIXING_STATE_TYPE state, AU
 
 ```typescript
 // 注册音效播放完成回调
-const EventHandles = {
+const soundEffectHandler: IRtcEngineEventHandler = {
   onAudioEffectFinished: (soundId) => {
     console.log(`soundId:${soundId}`);
   }
-}
-rtcEngine.registerEventHandler(EventHandles);
+};
+rtcEngine.registerEventHandler(soundEffectHandler);
 
 // 播放音效文件
 rtcEngine.playEffect(
@@ -1771,7 +1783,7 @@ rtcEngine.playEffect(
   1.0, // 设置音效的音调。1.0 表示原始音调
   0, // 设置音效的空间位置。0.0 表示音效出现在正前方
   100, // 设置音效音量。100 表示原始音量
-  false, // 设置是否将音效发布至远端
+  false, // 不发布此音效至远端，仅在本地播放
   0, // 设置音效文件的播放位置。0 表示从音效文件的第 0 ms 开始播放
 );
 ```
@@ -1784,19 +1796,19 @@ rtcEngine.playEffect(
 
 ```typescript
 // 注册音乐文件的播放状态已改变回调
-const EventHandles = {
+const audioMixingHandler: IRtcEngineEventHandler = {
   onAudioMixingStateChanged: (state, reason) => {
     console.log(`state:${state}, reason:${reason}`);
   }
-}
-rtcEngine.registerEventHandler(EventHandles);
+};
+rtcEngine.registerEventHandler(audioMixingHandler);
 
 // 播放音乐文件
 rtcEngine.startAudioMixing(
     'your file path',  // 设置音乐文件路径
-    false, // 设置是否只在本地播放音乐文件。false 表示将本地播放的音乐文件发布至远端，本地用户和远端用户都能听到音乐
+    false, // 不限制为仅本地播放，按发布配置向远端发送音乐
     -1, // 设置音乐文件的播放次数。-1 表示无限循环播放
-    0, // 设置音乐文件的播放位置。0 表示从音效文件的第 0 ms 开始播放
+    0, // 设置音乐文件的播放位置。0 表示从音乐文件的第 0 ms 开始播放
     );
 ```
 
