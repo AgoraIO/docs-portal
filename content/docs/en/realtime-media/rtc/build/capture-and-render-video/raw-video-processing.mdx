@@ -261,6 +261,9 @@ To implement raw video data functionality in your project, refer to the followin
     When modifying parameters in a `videoFrame`, ensure that the updated parameters match the actual video frame in the buffer. Failure to do so may result in unexpected rotation or distortion in both the local preview and the remote video.
 
     :::
+
+    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition.
+
     ```swift
     class RawVideoDataMain: BaseViewController {
       var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
@@ -347,6 +350,9 @@ To implement raw video data functionality in your project, refer to the followin
     When modifying parameters in a `videoFrame`, ensure that the updated parameters match the actual video frame in the buffer. Failure to do so may result in unexpected rotation or distortion in both the local preview and the remote video.
 
     :::
+
+    Call `setupRawVideo(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and registers the video delegate. Place the `AgoraVideoFrameDelegate` extension outside the class definition.
+
     ```swift
     class RawVideoDataMain: BaseViewController {
       var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)

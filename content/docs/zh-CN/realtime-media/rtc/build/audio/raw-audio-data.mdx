@@ -26,6 +26,8 @@ description: "了解实时互动 RTC 在不同平台上的原始音频数据方�
 2. 调用 `setRecordingAudioFrameParameters`、`setPlaybackAudioFrameParameters` 和 `setMixedAudioFrameParameters` 为前缀的方法配置音频帧格式。
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
 
+在引擎初始化流程中执行音频帧参数配置，并注册音频帧观测器。Java 匿名观测器的类体中只放回调实现；参数配置等方法调用放在匿名类体外。
+
 ```java
 engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
 engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
@@ -138,6 +140,8 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
 
 ### 示例代码
+
+在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。
 
 ```swift
 class RawAudioDataMain: BaseViewController {
@@ -258,6 +262,8 @@ extension RawAudioDataMain: AgoraAudioFrameDelegate {
 3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
 
 ### 示例代码
+
+在控制器的引擎初始化流程中调用 `setupRawAudio(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`，并在完成该方法后加入频道。该方法创建引擎、设置 delegate 和音频帧格式；`AgoraAudioFrameDelegate` 的 `extension` 放在类定义之外。
 
 ```swift
 class RawAudioDataMain: BaseViewController {

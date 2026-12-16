@@ -732,6 +732,8 @@ To implement custom audio rendering, use the following methods:
     - After joining the channel, call `pullAudioFrame` to get the audio data sent by the remote user.
     - Use your own audio renderer to process the audio data and then play the rendered data.
 
+     `samplesPerChannel` is the number of samples in one channel. Calculate both the allocation size and the byte count passed to the renderer as `samplesPerChannel × channels × bytesPerSample`. After the pull loop ends, release the buffer allocated with `new BYTE[]` using `delete[]`.
+
      ```cpp
      void CAgoraCaptureAduioDlg::PullAudioFrameThread(CAgoraCaptureAduioDlg * self)
      {

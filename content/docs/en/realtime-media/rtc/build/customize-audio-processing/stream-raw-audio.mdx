@@ -38,6 +38,8 @@ Follow these steps to implement raw audio data processing functionality in your 
 
 Refer to the following sample code to implement this logic:
 
+Configure the audio frame parameters and register the observer as part of engine initialization. Keep method calls that configure parameters outside the Java anonymous observer class; its body contains the callback implementations.
+
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
  <CodeBlockTabsTrigger value="java">Java</CodeBlockTabsTrigger>
@@ -208,6 +210,8 @@ Follow these steps to implement raw audio data processing functionality in your 
 
 Refer to the following sample code to implement this logic:
 
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition.
+
 ```swift
 class RawAudioDataMain: BaseViewController {
   var localVideo = Bundle.loadVideoView(type: .local, audioOnly: true)
@@ -314,6 +318,8 @@ Follow these steps to implement raw audio data processing functionality in your 
 1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive and process audio frames. If the return value of these callbacks is `false`, it indicates that the processing of the audio frames is invalid.
 
 Refer to the following sample code to implement this logic:
+
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition.
 
 ```swift
 
