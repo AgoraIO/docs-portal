@@ -103,6 +103,9 @@ The following sample code demonstrates how to call `renewToken` to update the to
 </TabsList>
 
 <TabsContent value="java">
+
+The callback parameter `token` contains the token that is about to expire. Request a new token from your server, store it in `newToken`, and pass the new value to `renewToken`.
+
 ```java
 class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
     // Callback is triggered when the token is about to expire
@@ -111,9 +114,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // Request to generate a fresh token
-        String token = getToken();
+        String newToken = getToken();
         // Update token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```

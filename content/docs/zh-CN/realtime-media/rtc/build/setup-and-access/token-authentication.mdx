@@ -406,6 +406,8 @@ Token 过期时，SDK 会触发 [`onRequestToken`](/zh-CN/api-reference/rtc/andr
 
 下列示例代码展示在收到 `onTokenPrivilegeWillExpire` 回调提示 Token 即将过期时，调用 `renewToken` 来更新 Token。
 
+回调参数 `token` 是即将过期的 Token。收到回调后，从你的服务端获取新的 Token，将其保存为 `newToken`，再传入 `renewToken` 完成更新。
+
 ```java
 class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
     // Token 即将过期时回调
@@ -414,9 +416,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // 重新请求生成 Token
-        String token = getToken();
+        String newToken = getToken();
         // 更新 Token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```
