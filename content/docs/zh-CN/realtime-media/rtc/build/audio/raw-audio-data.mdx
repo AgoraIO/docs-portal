@@ -24,47 +24,76 @@ description: "了解实时互动 RTC 在不同平台上的原始音频数据方�
 
 1. 加入频道前，创建一个 `IAudioFrameObserver` 实例，并调用 `registerAudioFrameObserver` 方法注册音频观测器。
 2. 调用 `setRecordingAudioFrameParameters`、`setPlaybackAudioFrameParameters` 和 `setMixedAudioFrameParameters` 为前缀的方法配置音频帧格式。
-3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
+3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在本例使用的 4.6.3 接口中，布尔返回值无实际含义；通过观测位置和参数配置控制回调。
 
-在引擎初始化流程中执行音频帧参数配置，并注册音频帧观测器。Java 匿名观测器的类体中只放回调实现；参数配置等方法调用放在匿名类体外。
+以下示例使用 Android SDK 4.6.3 的 `IAudioFrameObserver` 接口，配置 48 kHz 单声道、10 毫秒音频帧，并实现所有必需方法。在引擎初始化流程中先配置帧参数，再注册观测器；Java 匿名类体中只放方法实现。`getObservedAudioFramePosition` 选择采集、播放、混音及混音前四个观测位置；参数回调与配置调用保持一致。耳返回调及其参数方法也必须实现，但本例未启用耳返观测。音频数据通过 `ByteBuffer` 提供，总字节数为 `samplesPerChannel × channels × bytesPerSample`。旧版本的混音前回调参数可能不同，升级时请按所用 SDK 的接口声明调整。
 
 ```java
-engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
-engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
-engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE,SAMPLES_PER_CALL);
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IAudioFrameObserver;
+import io.agora.rtc2.audio.AudioParams;
+import java.nio.ByteBuffer;
 
-// 调用 registerAudioFrameObserver 注册音频观测器，并传入 IAudioFrameObserve 实例
+final int SAMPLE_RATE = 48000;
+final int SAMPLE_NUM_OF_CHANNEL = 1;
+final int SAMPLES_PER_CALL = SAMPLE_RATE / 100 * SAMPLE_NUM_OF_CHANNEL;
+
+engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
-
-    // 实现 onRecordAudioFrame 回调
     @Override
-    public boolean onRecordAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-        if(isEnableLoopBack){
-            mAudioPlayer.play(samples, 0, numOfSamples * bytesPerSample);
-        }
-
-        return false;
+    public boolean onRecordAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        // 在此同步读取或修改 buffer；异步处理前必须深拷贝。
+        return true;
     }
 
-    // 实现 onPlaybackAudioFrame 回调
     @Override
-    public boolean onPlaybackAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-        return false;
+    public boolean onPlaybackAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
     }
 
-    // 实现 onPlaybackAudioFrameBeforeMixing 回调
     @Override
-    public boolean onPlaybackAudioFrameBeforeMixing(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec, int uid) {
-        return false;
+    public boolean onMixedAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
     }
 
-    // 实现 onMixedAudioFrame 回调
     @Override
-    public boolean onMixedAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-        return false;
+    public boolean onEarMonitoringAudioFrame(int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
     }
 
+    @Override
+    public boolean onPlaybackAudioFrameBeforeMixing(String channelId, int uid, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type, int rtpTimestamp, long presentationMs) {
+        return true;
+    }
 
+    @Override
+    public int getObservedAudioFramePosition() {
+        return Constants.POSITION_RECORD | Constants.POSITION_PLAYBACK
+                | Constants.POSITION_MIXED | Constants.POSITION_BEFORE_MIXING;
+    }
+
+    @Override
+    public AudioParams getRecordAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getPlaybackAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getMixedAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getEarMonitoringAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, SAMPLES_PER_CALL);
+    }
 
 });
 ```
@@ -137,7 +166,7 @@ engine.registerAudioFrameObserver(new IAudioFrameObserver() {
 
 1. 加入频道前，调用 `setAudioFrameDelegate` 设置音频帧 delegate。
 2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate` 和 `setMixedAudioFrameParametersWithSampleRate` 为前缀的方法设置音频帧格式。
-3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
+3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在 SDK 4.6.3 中，布尔返回值无实际含义；如需修改音频数据，请在支持读写的回调中按配置的帧格式同步修改缓冲区。
 
 ### 示例代码
 
@@ -163,7 +192,7 @@ class RawAudioDataMain: BaseViewController {
 
         // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
         agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
         agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     }
 }
@@ -259,7 +288,7 @@ extension RawAudioDataMain: AgoraAudioFrameDelegate {
 
 1. 加入频道前，调用 `setAudioFrameDelegate` 设置音频帧 delegate。
 2. 调用 `setRecordingAudioFrameParametersWithSampleRate`、`setPlaybackAudioFrameParametersWithSampleRate` 和 `setMixedAudioFrameParametersWithSampleRate` 为前缀的方法设置音频帧格式。
-3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调会对音频帧进行采集和处理。如果以上回调的返回值是 `false`，则说明对音频帧的处理无效。
+3. 实现 `onRecordAudioFrame`，`onPlaybackAudioFrame`，`onPlaybackAudioFrameBeforeMixing` 和 `onMixedAudioFrame` 回调。以上回调提供不同位置的音频帧。在 SDK 4.6.3 中，布尔返回值无实际含义；如需修改音频数据，请在支持读写的回调中按配置的帧格式同步修改缓冲区。
 
 ### 示例代码
 
@@ -285,7 +314,7 @@ class RawAudioDataMain: BaseViewController {
 
         // 调用 set 为前缀的方法，配置每个回调采集到的音频帧
         agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
+        agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
         agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
     }
 }
