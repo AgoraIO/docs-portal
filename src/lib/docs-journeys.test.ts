@@ -145,25 +145,62 @@ describe('docs journeys', () => {
     expect(quickstart).toContain('/en/api-reference/api-ref/conversational-ai');
   });
 
-  it('pairs each Voice Agent recipe with its own run directory after sign-in', async () => {
+  it('puts each Voice Agent starter’s tools before its copyable commands', async () => {
     const page = source.getPage(['ai', 'get-started', 'quickstart'], 'en');
     if (!page) throw new Error('Missing Voice Agent quickstart');
-    const guide = await getLLMText(page);
-    const prompt = guide.indexOf('Sign in now?');
-    expect(prompt).toBeGreaterThan(0);
-    const initialize = guide.slice(0, prompt);
-    const run = guide.slice(prompt);
-    expect(run).toContain('Sign up');
-    const recipes = [
-      'python-quickstart',
-      'nextjs-quickstart',
-      'golang-quickstart',
-    ];
-    expect(guide.match(/^agora init .+$/gm)).toHaveLength(recipes.length);
-    for (const slug of recipes) {
-      expect(initialize).toContain(`agora init my-${slug} --recipe ${slug}\n`);
-      expect(run).toContain(`cd my-${slug}\n`);
-    }
+    const guide = (await getLLMText(page))
+      .split('## Sign in, scaffold, and run')[1]
+      .split('## What just happened')[0];
+    const [setup, launch] = guide.split('Sign in now?');
+    expect(setup).toContain('[Git](https://git-scm.com/install/)');
+    expect(launch).toContain('Sign up');
+    const starters = [
+      [
+        'Python',
+        'python-quickstart',
+        ['Python 3.10+', 'venv', 'Bun', 'Bash', 'WSL'],
+        'bun run setup\nbun run dev',
+      ],
+      [
+        'TypeScript',
+        'nextjs-quickstart',
+        ['Node.js 22+', 'pnpm'],
+        'pnpm install\npnpm dev',
+      ],
+      [
+        'Go',
+        'golang-quickstart',
+        ['Go 1.23+', 'GNU Make', 'Bash', 'Node.js 20.9+', 'pnpm', 'WSL'],
+        'make setup\nmake dev',
+      ],
+    ] as const;
+    const panels = (text: string) =>
+      [
+        ...text.matchAll(
+          /^\*\*(Python|TypeScript|Go)\*\*\n([\s\S]*?)^```bash\n([\s\S]*?)\n```/gm,
+        ),
+      ].map(([, language, before, command]) => ({
+        language,
+        tools: [...before.matchAll(/\[([^\]]+)\]\(https:\/\//g)].map(
+          (match) => match[1],
+        ),
+        command,
+      }));
+    expect(panels(setup)).toEqual(
+      starters.map(([language, slug, tools]) => ({
+        language,
+        tools,
+        command: `agora init my-${slug} --recipe ${slug}`,
+      })),
+    );
+    expect(panels(launch)).toEqual(
+      starters.map(([language, slug, , commands]) => ({
+        language,
+        tools: [],
+        command: `cd my-${slug}\n${commands}`,
+      })),
+    );
+    expect(guide.match(/^```bash$/gm)).toHaveLength(6);
   });
 
   it('offers Voice Agent exploration before the direct app quickstart', () => {
