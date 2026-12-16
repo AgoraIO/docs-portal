@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sdkDownloadPlatforms } from '../components/docs-overview/sdk-downloads-data';
 import { getLLMText, getPlatformLLMText, source } from './source.server';
 
 describe('fumadocs source loader', () => {
@@ -186,13 +187,15 @@ Web instructions only.
       'https://www.npmjs.com/package/agora-agents/v/2.3.1',
     );
     expect(markdown).toContain('#### RTC SDK');
-    expect(markdown).toContain(
-      'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_FULL.zip',
-    );
-    expect(markdown).toContain('Version 4.7.0 Lite (Latest)');
-    expect(markdown).toContain(
-      'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_LITE.zip',
-    );
+    const current = sdkDownloadPlatforms
+      .find((p) => p.id === 'android')
+      ?.core.find((p) => p.id === 'video-sdk-android')
+      ?.versions.filter((v) => v.label.includes('(Latest)'));
+    expect(current).toHaveLength(2);
+    for (const version of current ?? []) {
+      expect(markdown).toContain(version.label);
+      expect(markdown).toContain(version.downloadLink);
+    }
     expect(Buffer.byteLength(markdown)).toBeLessThan(50_000);
   });
 

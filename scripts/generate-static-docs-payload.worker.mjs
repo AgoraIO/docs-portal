@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { llms } from 'fumadocs-core/source';
+import { expandRtcInstallVersions } from '../src/lib/mdx/remark-rtc-install.ts';
 import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
 import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
@@ -514,7 +515,10 @@ async function readSourceMarkdownIfExists(contentPath) {
       'utf8',
     );
 
-    return stripFrontmatter(text).trim();
+    const body = stripFrontmatter(text).trim();
+    return contentPath === 'en/realtime-media/rtc/get-started-sdk.mdx'
+      ? expandRtcInstallVersions(body)
+      : body;
   } catch (error) {
     if (
       error &&
