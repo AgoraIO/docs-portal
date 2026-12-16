@@ -8,22 +8,35 @@ const quickstart = readFileSync(
 );
 
 const variants = [
-  ['macos', 'AgoraRtmClientKit'],
-  ['windows', 'agora_rtm_sdk.dll.lib'],
-  ['react-native', 'agora-react-native-rtm'],
+  ['macos', 'ChatViewModel', '### Declare the variables you need'],
+  ['windows', 'class RtmDemo', '### Include the header file'],
+  ['react-native', 'SignalingApp', '### Import Agora modules'],
 ] as const;
 
 describe('English Signaling quickstart', () => {
   it.each(variants)(
     'exports the %s setup and messaging sample',
-    (platform, sdk) => {
+    (platform, sample, firstStep) => {
       const markdown = selectPlatformMarkdown(quickstart, platform);
-      expect(markdown).toContain(sdk);
-      expect(markdown).toContain('## Test Signaling');
-      expect(markdown).toContain('### Initialize the Signaling engine');
-      expect(markdown).toMatch(/### Add (?:an event listener|event listeners)/);
-      expect(markdown).toContain('### Publish a message');
-      expect(markdown).toContain('### Unsubscribe and log out');
+      const implementation = markdown.split('## Implement Signaling')[1];
+      const [steps, testAndReference] =
+        implementation.split('## Test Signaling');
+      expect(steps).toContain(sample);
+      expect(steps.match(/^### .+$/gm)).toEqual([
+        firstStep,
+        '### Initialize the Signaling engine',
+        platform === 'react-native'
+          ? '### Add event listeners'
+          : '### Add an event listener',
+        '### Log in to Signaling',
+        platform === 'react-native'
+          ? '### Publish a message'
+          : '### Send a message',
+        '### Subscribe and unsubscribe',
+        '### Log out of Signaling',
+      ]);
+      expect(testAndReference).toContain('### Token authentication');
+      expect(testAndReference).toContain('### API reference');
       expect(markdown).not.toContain('android.permission.INTERNET');
     },
   );
