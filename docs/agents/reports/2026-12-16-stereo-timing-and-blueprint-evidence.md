@@ -4,16 +4,26 @@ This follow-up to #1678 separates platform API contracts and supplies the option
 
 ## Published timing references
 
+The linked `/4.x/` URL path is a documentation lane, not an exact SDK version. The page snapshots checked on December 16, 2026 identify Android and iOS as **4.7.1**, C++ as **4.7.0**, and Blueprint as **4.5.1**. Android/C++ expose these labels in the publication heading; the iOS method HTML identifies 4.7.1 in both its title and SDK-version element. These published references are not the historical Native 4.6.3 sources examined below.
+
 | Platform and source | Published instruction | Guide change |
 | --- | --- | --- |
-| [Android 4.x API](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | Call before `joinChannel`, `enableAudio`, and `enableLocalAudio`. | Initialize the engine, then configure preprocessing before those calls. |
-| [iOS 4.x API](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) | Call before joining, `enableAudio`, and `enableLocalAudio`. | Same ordering, scoped to the published iOS reference. The DocC JSON contains the explicit note. |
-| [C++ 4.x API](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | The page currently says **after** `joinChannel`, `enableAudio`, and `enableLocalAudio`. | Retain that C++ contract with a direct source link; do not describe it as a universal Native ordering. |
-| [Blueprint 4.x API](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | Call after `JoinChannelWithOptions`, `EnableAudio`, and `EnableLocalAudio`. | Identify the Blueprint node and its published ordering explicitly. |
+| [Android 4.7.1 API](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | Call before `joinChannel`, `enableAudio`, and `enableLocalAudio`. | Initialize the engine, then configure preprocessing before those calls. |
+| [iOS 4.7.1 API](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) | Call before joining, `enableAudio`, and `enableLocalAudio`. | Same ordering, scoped to the published iOS reference. The DocC JSON contains the explicit note. |
+| [C++ 4.7.0 API](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | The page currently says **after** `joinChannel`, `enableAudio`, and `enableLocalAudio`. | Retain that C++ contract with a direct source link; do not describe it as a universal Native ordering. |
+| [Blueprint 4.5.1 API](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) | Call after `JoinChannelWithOptions`, `EnableAudio`, and `EnableLocalAudio`. | Identify the Blueprint node and its published ordering explicitly. |
 | Electron and React Native 4.6.2 | The actual npm package declarations say **before** `joinChannel`, `enableAudio`, and `enableLocalAudio`. | Use each wrapper's own contract instead of borrowing a Native version claim. |
 | Flutter 6.6.4 | The wrapper documents **before** those calls and accepts named `options:`. | Preserve this existing version-specific instruction and remove the comparison to a presumed Native 4.6.3 exception. |
 
-The fetched C++ and Blueprint references do not reproduce the reported claim that all three Native references require the same before-join order. The change follows the individually checked sources rather than imposing one order on every platform. The macOS and Unity notes refer to their installed SDK's method documentation instead of asserting an unverified 4.6.3 ordering.
+The different API notes above come from references labeled with different versions; they do not prove opposite lifecycle constraints in the Android/iOS and C++ implementations of one Native binary. The fetched C++ and Blueprint references do not reproduce the reported claim that all three Native references require the same before-join order. The change follows the individually checked sources rather than imposing one order on every platform. The macOS and Unity notes refer to their installed SDK's method documentation instead of asserting an unverified 4.6.3 ordering.
+
+## Platform scope of stereo prerequisites
+
+- Android and iOS parameter references document media volume mode as a constraint. Device capabilities and the active input route also affect stereo operation.
+- Electron SDK 4.6.2 supports Windows and macOS. Its stereo note must describe a compatible desktop input device/route, without iOS device requirements or a blanket media-volume-mode requirement.
+- The macOS guide does not impose a mobile media-volume-mode requirement without matching desktop evidence.
+- Flutter and Unity support multiple host platforms. Their media-volume-mode statement is explicitly limited to Android/iOS; iOS system/device requirements remain mobile-only. React Native's note names Android/iOS as well.
+- Preprocessing channel count, hardware capture channels, and encoder channels are different configuration layers. A successful method return is not proof that two distinct input channels were captured and sent.
 
 ## Native 4.6.3 version evidence
 
