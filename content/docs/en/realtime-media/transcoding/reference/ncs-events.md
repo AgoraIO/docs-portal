@@ -29,7 +29,7 @@ All cloud transcoding webhook events share this structure:
 
 ## 110 `cloud_transcoder_started`
 
-When you successfully call [`Create`](/en/api-reference/cloud-transcoding/restful) to create a Cloud Transcoder task, your server receives this event notification.
+When you successfully call [`Create`](/en/api-reference/api-ref/cloud-transcoding/create) to create a Cloud Transcoder task, your server receives this event notification.
 
 **Sample payload**:
 
@@ -154,7 +154,7 @@ This event is triggered when the Cloud Transcoder's runtime state changes after 
 
 ## 113 `cloud_transcoder_updated`
 
-This event is triggered after you successfully call [`Update`](/en/api-reference/cloud-transcoding/restful) to update the Cloud Transcoder configuration.
+This event is triggered after you successfully call [`Update`](/en/api-reference/api-ref/cloud-transcoding/update) to update the Cloud Transcoder configuration.
 
 **Sample payload**:
 

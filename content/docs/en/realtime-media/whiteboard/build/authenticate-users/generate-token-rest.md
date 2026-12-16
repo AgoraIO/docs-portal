@@ -28,8 +28,8 @@ Pass in the following parameters in the request header:
 
 | Parameter         | Data type | Required/Optional | Description                                                                                                                                                                                                      |
 | :---------------- | :-------- | :---------------- |:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `accessKey`       | string    | Required          | The Access Key (AK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](enable-whiteboard.md#get-security-credentials-for-your-whiteboard-project). |
-| `secretAccessKey` | string    | Required          | The Secret Key (SK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](enable-whiteboard.md#get-security-credentials-for-your-whiteboard-project). |
+| `accessKey`       | string    | Required          | The Access Key (AK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](../set-up-and-build-your-first-app/enable-whiteboard#get-security-credentials-for-your-whiteboard-project). |
+| `secretAccessKey` | string    | Required          | The Secret Key (SK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](../set-up-and-build-your-first-app/enable-whiteboard#get-security-credentials-for-your-whiteboard-project). |
 | `lifespan`        | integer   | Required          | The token validity period (milliseconds). If you set it to `0`, the token is permanently valid.                                                                                                                  |
 | `role`            | string    | Required          | The token role:- `admin`<br />- `writer`<br />- `reader`<br />See [Token Overview](authentication-workflow.md).                                                                                       |
 
@@ -161,7 +161,7 @@ The following parameters are required in the URL:
 
 | Parameter  | Data type | Required/Optional | Description                                                                                                                                                                                                      |
 | :--------- | :-------- | :---------------- |:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ak`       | string    | Optional          | The Access Key (AK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](enable-whiteboard.md#get-security-credentials-for-your-whiteboard-project). |
+| `ak`       | string    | Optional          | The Access Key (AK), which can be obtained in Agora Console. See [Get security credentials for your whiteboard project](../set-up-and-build-your-first-app/enable-whiteboard#get-security-credentials-for-your-whiteboard-project). |
 | `lifespan` | integer   | Required          | The token validity period (milliseconds). If you set it to `0`, the token is permanently valid.                                                                                                                  |
 | `role`     | string    | Required          | The token role:- `admin`<br />- `writer`<br />- `reader`<br />See [Token Overview](authentication-workflow.md).                                                                                       |
 

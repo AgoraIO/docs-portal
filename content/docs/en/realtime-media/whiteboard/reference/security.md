@@ -51,8 +51,8 @@ Refer to the following API references for more information:
 
 - [RESTful APIs](/en/api-reference/api-ref/whiteboard)
 - [Web SDK APIs](https://api-ref.agora.io/en/interactive-whiteboard-sdk/web/2.x/index.html)
-- [Android SDK APIs](/en/api-reference/whiteboard/android)
-- [iOS SDK APIs](/en/api-reference/whiteboard/ios)
+- [Android SDK APIs](https://api-ref.agora.io/en/interactive-whiteboard-sdk/android/2.x/index.html)
+- [iOS SDK APIs](https://api-ref.agora.io/en/interactive-whiteboard-sdk/ios/2.x/index.html)
 
 With network geofencing enabled, data transfer is restricted to the service areas that your specified data center covers. However, this does not prohibit users located in different areas from communicating with each other, as long as they join the same whiteboard room. For example, when a teacher creates a whiteboard room that is geofenced in Europe, students located in India can join the room through the global accelerator and interact with the teacher. If the students join a whiteboard room that is geofenced in India, then they cannot communicate with the teacher in Europe, because no data is allowed to be transmitted across data centers.
 

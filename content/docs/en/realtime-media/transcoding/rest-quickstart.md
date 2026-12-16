@@ -17,7 +17,7 @@ Before you start, ensure that you have:
 
 ## Call a Cloud Transcoding REST API
 
-This section walks you through creating a simple Cloud Transcoding task using the [Create RESTful API](/en/api-reference/cloud-transcoding/restful).
+This section walks you through creating a simple Cloud Transcoding task using the [Create RESTful API](/en/api-reference/api-ref/cloud-transcoding/create).
 
 ### Configure the request URL
 
@@ -40,7 +40,7 @@ https://api.sd-rtn.com/v1/projects/:appId/rtsc/cloud-transcoder/tasks?builderTok
   * `?builderToken=ACTUAL_TOKEN_VALUE`: Query parameter and its value
 
     :::note
-    Obtain the `builderToken` using the [Acquire API](/en/api-reference/cloud-transcoding/restful) before creating a task.
+    Obtain the `builderToken` using the [Acquire API](/en/api-reference/api-ref/cloud-transcoding/acquire) before creating a task.
     :::
 
 Refer to the specific API documentation for the correct HTTP method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and resource path.
@@ -58,7 +58,7 @@ A typical API request includes:
 | Header          | Description                                                                       |
 | --------------- | --------------------------------------------------------------------------------- |
 | `Accept`        | Expected response format, e.g., `application/json`.                               |
-| `Authorization` | Required for authentication. See [RESTful Authentication](/en/api-reference/cloud-transcoding/restful). |
+| `Authorization` | Required for authentication. See [RESTful Authentication](/en/api-reference/api-ref/cloud-transcoding/authentication). |
 | `Content-Type`  | Format of the request body, e.g., `application/json`.                             |
 
 #### Request body

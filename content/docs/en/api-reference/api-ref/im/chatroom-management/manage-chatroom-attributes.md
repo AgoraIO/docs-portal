@@ -5,7 +5,7 @@ description: "Explains how to manage chat room attributes via the Agora Chat RES
 
 This page shows how to manage custom attributes by calling Agora Chat RESTful APIs, including adding, removing, modifying, and retrieving attributes that are stored as key-value maps.
 
-Before calling the following methods, ensure that you understand the call frequency limit of Agora Chat RESTful API calls described in [Limitations](../limitations#call-limit-of-server-sides).
+Before calling the following methods, ensure that you understand the call frequency limit of Agora Chat RESTful API calls described in [Limitations](../limitations#restful-api-call-limit-of-server-side).
 
 ## Common parameters
 
@@ -62,7 +62,7 @@ In order to improve the security of the project, Agora uses a token (dynamic key
 Adds new custom attributes or modifies existing ones set by the current user.
 
 :::info
-This method is only used to modify the existing key-value pairs set by the current user. To perform the overwrite operation, see [Forcibly set custom attributes](overwrite).
+This method is only used to modify the existing key-value pairs set by the current user. To perform the overwrite operation, see [Forcibly set custom attributes](#forcibly-set-custom-attributes).
 :::
 
 ### HTTP request

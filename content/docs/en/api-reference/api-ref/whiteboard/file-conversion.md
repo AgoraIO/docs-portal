@@ -88,7 +88,7 @@ curl --request POST \
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `201`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -148,7 +148,7 @@ curl --request GET \
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `200`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -286,7 +286,7 @@ curl --request GET \
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `200`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -352,7 +352,7 @@ token: NETLESSSDK_YWsxxxxxM2MjRi
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `200`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -424,7 +424,7 @@ token: NETLESSSDK_YWs9QxxxxxxMjRi
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `200`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -456,7 +456,7 @@ The Webhook callback could be repeated multiple times. To ensure that the app se
 
 ### HTTP response
 
-For the details of all the possible response status codes, see the [status code table](overview#status-codes).
+For the details of all the possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `200`, the request is successful. The response returns the status code and corresponding parameters.
 

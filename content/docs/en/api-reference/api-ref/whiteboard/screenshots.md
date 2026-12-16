@@ -65,7 +65,7 @@ token: NETLESSSDK_YWs9xxxxxxzA5ZGM2MjRi
 
 ### HTTP response
 
-For details about all possible response status codes, see the [status code table](overview#status-codes).
+For details about all possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `201`, the request is successful. The response returns the status code and corresponding parameters.
 
@@ -149,7 +149,7 @@ Content-Type: application/json
 
 ### HTTP response
 
-For details about all possible response status codes, see the [status code table](overview#status-codes).
+For details about all possible response status codes, see the [status code table](/en/api-reference/api-ref/whiteboard#status-codes).
 
 If the status code is `201`, the request is successful. The response returns the status code and corresponding parameters.
 

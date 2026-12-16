@@ -12,7 +12,7 @@ To minimize the impact of failures due to network issues, third-party infrastruc
 For scenarios with a large number of viewers or where ultra-high availability is required, consider whether the temporary impact of a failover is acceptable for your use case. To improve reliability:
 
 * Start multiple transcoding tasks using different `uid`s in the output channel.
-* Periodically [check the transcoding task status](/en/api-reference/cloud-transcoding/restful) and use a backup `uid` to immediately initiate a new task if a failure is detected. This ensures uninterrupted delivery of critical streams.
+* Periodically [check the transcoding task status](/en/api-reference/api-ref/cloud-transcoding/query) and use a backup `uid` to immediately initiate a new task if a failure is detected. This ensures uninterrupted delivery of critical streams.
 
 :::warning
 The RESTful APIs support only HTTP 1.1 and HTTP 2.0. When using HTTPS, ensure that the connection is encrypted using TLS 1.0, 1.1, or 1.2. Other protocol versions may cause connection failures.

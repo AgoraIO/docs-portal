@@ -144,4 +144,15 @@ describe('English Markdown links', () => {
       await renderMarkdownExport(index, '[Pricing](reference/pricing)'),
     ).toContain('(/en/ai/device-kit/reference/pricing.md)');
   });
+
+  it('takes Unreal developers to the Blueprint voice guide', async () => {
+    const page = voiceQuickstart();
+    const unreal = await getPlatformLLMText(page, 'unreal');
+    expect(unreal).toContain(
+      '[Unreal (Blueprint) Quickstart](/en/realtime-media/rtc/voice-quickstart/blueprint.md)',
+    );
+    expect(await getPlatformLLMText(page, 'blueprint')).toContain(
+      'My Blueprint',
+    );
+  }, 30_000);
 });

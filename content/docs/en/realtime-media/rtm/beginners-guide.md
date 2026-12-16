@@ -32,7 +32,7 @@ To learn more about specific use-cases, [contact](mailto:rtm-support@agora.io) t
 
 To create and set up a project for Signaling in Agora Console, see [Agora account management](/en/introduction/account). Browse the following documents to get started with Signaling:
 
-* [SDK quickstart](./index.mdx)
+* [SDK quickstart](./quickstart)
 * [Message channels](./build/work-with-channels/message-channel.mdx)
 * [Stream channels](./build/work-with-channels/stream-channel.mdx)
 * [API reference](/en/api-reference/api-ref/signaling)
