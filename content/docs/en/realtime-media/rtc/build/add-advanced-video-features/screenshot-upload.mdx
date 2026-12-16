@@ -1186,9 +1186,11 @@ You enable screenshot upload in your Video Calling client and handle the notific
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
 
-Configure each screenshot module and its `interval` in `modules`. Set `moduleCount` to `modules.length` so the count matches the configured modules.
+This example targets agora-electron-sdk 4.6.2. Configure screenshot upload modules in `modules`. `interval` is measured in seconds and must be greater than `0` to upload; `0` disables uploads. The SDK recommends `10` seconds, adjustable to your use case; the example uses `2` for one upload every 2 seconds. `moduleCount` must equal `modules.length`, with at most `32` modules and one instance of each module type.
 
 ```typescript
+import { ContentInspectType } from 'agora-electron-sdk';
+
 // Define ContentInspectModule Function Modules
 const modules = [{
  // Use Agora's own screenshot upload function
@@ -1429,9 +1431,11 @@ You enable screenshot upload in your Video Calling client and handle the notific
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
 
-Configure each screenshot module and its `interval` in `modules`. Set `moduleCount` to `modules.length` so the count matches the configured modules.
+This example targets react-native-agora 4.6.2. Configure screenshot upload modules in `modules`. `interval` is measured in seconds and must be greater than `0` to upload; `0` disables uploads. The SDK recommends `10` seconds, adjustable to your use case; the example uses `2` for one upload every 2 seconds. `moduleCount` must equal `modules.length`, with at most `32` modules and one instance of each module type.
 
 ```typescript
+import { ContentInspectType } from 'react-native-agora';
+
 // Define ContentInspectModule Function Modules
 const modules = [{
  // Use Agora's own screenshot upload function
@@ -1672,7 +1676,7 @@ You enable screenshot upload in your Video Calling client and handle the notific
 
 Call the `enableContentInspect` method to enable the local screenshot upload feature. After successfully enabling the feature, the SDK will capture screenshots at the specified frequency and upload them to the Agora cloud server. To implement this logic, refer to the following code:
 
-The Unity example creates one screenshot module, so `moduleCount` is `1`. Update the count if you add or remove modules. Set the screenshot interval through the module's `interval` property.
+The Unity example creates one screenshot module, so `moduleCount` is `1`. Update the count if you add or remove modules. Set the screenshot interval in seconds through the module's `interval` property; this example uses `2` (one upload every 2 seconds).
 
 ```csharp
 private void OnStartButtonClick()

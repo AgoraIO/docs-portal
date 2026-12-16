@@ -1223,9 +1223,11 @@ void CMainFrame::OnBtnEnableContentInspect() {
 
 调用 `enableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
-在 `modules` 中配置截图模块及其 `interval`，并将 `moduleCount` 设为 `modules.length`，使模块数量与实际配置一致。
+以下示例对照 agora-electron-sdk 4.6.2。在 `modules` 中配置截图上传模块；`interval` 的单位为秒，启用截图上传时须大于 `0`，`0` 表示不上传。SDK 推荐 `10` 秒，可按业务调整；示例的 `2` 表示每 2 秒上传一次。`moduleCount` 必须与 `modules.length` 一致，最多 `32` 个模块，每种模块类型只能配置一次。
 
 ```typescript
+import { ContentInspectType } from 'agora-electron-sdk';
+
 // 定义功能模块 ContentInspectModule 
 const modules = [{
   // 使用声网自研截图上传功能
@@ -1457,7 +1459,7 @@ rtcEngine.enableContentInspect(
 
 调用 `EnableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
-以下 Unity 示例创建一个截图模块，因此将 `moduleCount` 设为 `1`。增加或删除模块时同步调整模块数量，截图间隔由模块的 `interval` 指定。
+以下 Unity 示例创建一个截图模块，因此将 `moduleCount` 设为 `1`。增加或删除模块时同步调整模块数量，截图间隔由模块的 `interval` 指定，单位为秒，本例使用 `2`（每 2 秒一次）。
 
 ```csharp
 private void OnStartButtonClick()
@@ -1468,8 +1470,8 @@ private void OnStartButtonClick()
     config.modules[0] = new ContentInspectModule
     {
         type = CONTENT_INSPECT_TYPE.CONTENT_INSPECT_SUPERVISION,
-        // 本地截图上传的频率为 1 秒一次
-        interval = 1
+        // 本地截图上传的频率为 2 秒一次
+        interval = 2
     };
     config.moduleCount = 1;
     var nRet = RtcEngine.EnableContentInspect(true, config);
@@ -1684,9 +1686,11 @@ private void OnStartButtonClick()
 
 调用 `enableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
-在 `modules` 中配置截图模块及其 `interval`，并将 `moduleCount` 设为 `modules.length`，使模块数量与实际配置一致。
+以下示例对照 react-native-agora 4.6.2。在 `modules` 中配置截图上传模块；`interval` 的单位为秒，启用截图上传时须大于 `0`，`0` 表示不上传。SDK 推荐 `10` 秒，可按业务调整；示例的 `2` 表示每 2 秒上传一次。`moduleCount` 必须与 `modules.length` 一致，最多 `32` 个模块，每种模块类型只能配置一次。
 
 ```typescript
+import { ContentInspectType } from 'react-native-agora';
+
 // 定义功能模块 ContentInspectModule 
 const modules = [{
   // 使用声网自研截图上传功能
