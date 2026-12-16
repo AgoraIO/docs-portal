@@ -77,7 +77,7 @@ Keep an ID for each sound effect. Use the same ID when preloading, playing, paus
 <CodeBlockTab value="java">
 ```java
 //Import the IAudioEffectManger class
-import io.agora.rtc.IAudioEffectManager;
+import io.agora.rtc2.IAudioEffectManager;
 
 // Call getAudioEffectManager to get the IAudioEffectManager class
 private IAudioEffectManager audioEffectManager;
@@ -120,7 +120,7 @@ audioEffectManager.setVolumeOfEffect(id, 50.0);
 audioEffectManager.unloadEffect(id);
 
 // Stop playing all sound effect files
-audioEffectManager.stopAllEffects;
+audioEffectManager.stopAllEffects();
 
 @Override
 // This callback is triggered when the sound effect file ends playing
@@ -133,7 +133,7 @@ public void onAudioEffectFinished(int soundId) {
 <CodeBlockTab value="kotlin">
 ```kotlin
 // Import the IAudioEffectManager class
-import io.agora.rtc.IAudioEffectManager
+import io.agora.rtc2.IAudioEffectManager
 
 // Call getAudioEffectManager to get the IAudioEffectManager class
 private lateinit var audioEffectManager: IAudioEffectManager
