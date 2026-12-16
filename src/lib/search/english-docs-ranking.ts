@@ -1,4 +1,8 @@
-import { englishQueryWords, englishWords } from './english-query';
+import {
+  englishQueryWords,
+  englishWords,
+  questionTerms,
+} from './english-query';
 import type { SearchIntentResult } from './search-intent';
 import { normalizeSearchText } from './search-normalization';
 
@@ -39,11 +43,14 @@ function terms(text: string) {
   return englishQueryWords(text).map(stem);
 }
 
+export { terms as englishRankingTerms };
+
 type Doc = {
   title: string;
   url: string;
   section?: string;
   snippet?: string;
+  passage?: string;
   description?: string;
   recordKind: string;
   breadcrumbs?: string[];
@@ -54,7 +61,15 @@ type Doc = {
 export function rankEnglishDocs<T extends Doc>(
   docs: T[],
   intent: SearchIntentResult,
-  { fullText = false } = {},
+  {
+    fullText = false,
+    partialPassages = false,
+    guideTerms,
+  }: {
+    fullText?: boolean;
+    partialPassages?: boolean;
+    guideTerms?: ReadonlySet<string>;
+  } = {},
 ) {
   const numeric = englishNumericQuery(intent.originalQuery);
   if (
@@ -64,6 +79,34 @@ export function rankEnglishDocs<T extends Doc>(
   )
     return docs;
   const query = terms(intent.normalizedQuery);
+  const question = partialPassages && questionTerms(intent);
+  if (question) {
+    // Optional words allow a hosted passage to omit part of a sentence.
+    // Require every term in the pool or in published guide metadata.
+    const vocabulary = new Set(
+      docs.flatMap((doc) =>
+        terms(
+          [
+            doc.title,
+            doc.section,
+            doc.description,
+            doc.passage ?? doc.snippet,
+            doc.product,
+            ...(doc.platform ?? []),
+            ...(doc.breadcrumbs ?? []),
+          ].join(' '),
+        ),
+      ),
+    );
+    if (query.some((word) => !vocabulary.has(word) && !guideTerms?.has(word)))
+      return [];
+  }
+  // A named subject in a sentence is stronger evidence than a shared verb.
+  const names = question
+    ? (intent.originalQuery.match(/(?<=\s)[A-Z][a-z]{2,}\b/g) ?? [])
+        .flatMap(terms)
+        .filter((term) => query.includes(term))
+    : [];
   const version = /\bv?(\d+\.\d+\.\d+)\b/i.exec(intent.originalQuery)?.[1];
   // Plain numbers also denote sample rates, dimensions and ports. Only an
   // explicit error query can boost error prose; indexed exact codes are resolved
@@ -126,20 +169,32 @@ export function rankEnglishDocs<T extends Doc>(
         ].join(' '),
       ),
     );
-    const body = new Set(englishWords(doc.snippet ?? '').map(stem));
+    const body = new Set(
+      englishWords(doc.passage ?? doc.snippet ?? '').map(stem),
+    );
     const count = (matches: (word: string) => boolean) =>
       query.filter(matches).length;
-    const covered = count(
-      (word) =>
-        heading.has(word) ||
-        summary.has(word) ||
-        context.has(word) ||
-        body.has(word),
-    );
+    const supports = (word: string) =>
+      heading.has(word) ||
+      summary.has(word) ||
+      context.has(word) ||
+      body.has(word);
+    const covered = count(supports);
     const inHeading = count((word) => heading.has(word));
     const inTitle = count((word) => title.includes(word));
     const inSummary = count((word) => summary.has(word));
     const inScope = count((word) => context.has(word));
+    if (question) {
+      // A partial question needs corroboration beyond one heading word and
+      // scattered body mentions. Count distinct terms, not repetitions.
+      const topical = count((word) => heading.has(word) || summary.has(word));
+      if (
+        !topical ||
+        !names.every(supports) ||
+        (covered < query.length && topical < 2)
+      )
+        return -1;
+    }
     // Prefer a complete answer to an incidental mention, then the most
     // specific heading. Equal evidence preserves provider ordering.
     // Orama matches any word, including incidental mentions in long pages.

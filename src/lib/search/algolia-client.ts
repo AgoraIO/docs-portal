@@ -15,6 +15,7 @@ import {
   normalizeOverviewName,
   rankEnglishDocs,
 } from './english-docs-ranking';
+import { loadEnglishGuideLookup, namedPlatform } from './english-guide-lookup';
 import {
   type EnglishOpenApiLookup,
   loadEnglishOpenApiLookup,
@@ -25,6 +26,7 @@ import {
   correctEnglishWords,
   englishQueryWords,
   englishWords,
+  questionTerms,
 } from './english-query';
 import { SDK_PRODUCTS_BY_DOCS_PRODUCT } from './english-sdk-scope';
 import { isKnownProductIdentity } from './search-domain-terms';
@@ -364,6 +366,7 @@ async function searchWithRankingV2({
   scope,
   setStatus,
 }: RankingV2SearchInput): Promise<FederatedUiSearchResult[]> {
+  const guides = locale === 'en' ? loadEnglishGuideLookup() : undefined;
   const intent = classifySearchIntent(query);
   const apiScopeSelected = isExplicitApiReferenceScope(scope);
   const apiIdentity = parseApiQueryIdentity(query);
@@ -509,6 +512,22 @@ async function searchWithRankingV2({
   }
 
   const lookup = await openApi;
+  const guideLookup = await guides;
+  const question =
+    locale === 'en' &&
+    !apiIdentity &&
+    !apiScopeSelected &&
+    questionTerms(intent);
+  function passage(doc: FederatedUiSearchResult, hit: unknown) {
+    if (!isRecord(hit)) return doc;
+    return {
+      ...doc,
+      description:
+        getString(hit.description) ??
+        guideLookup?.description(doc.url.split('#')[0]),
+      passage: getString(hit.content),
+    };
+  }
   let docsCandidates = (docsHits ?? []).flatMap((hit) => {
     const candidate = mapDocsHitForFederatedSearch(
       hit,
@@ -516,18 +535,41 @@ async function searchWithRankingV2({
       apiSucceeded,
       lookup,
     );
-    return candidate ? [candidate] : [];
+    return candidate ? [question ? passage(candidate, hit) : candidate] : [];
   });
-  // Keep the exact request first. Relax spelling only after a successful,
-  // empty scoped search, then require unambiguous published wording.
+  // An older hosted index may not contain a published page yet. Admit a
+  // full title through the normal ranker without replacing hosted matches.
+  if (
+    !apiIdentity &&
+    !number &&
+    !docsCandidates.some((doc) => doc.titleExactMatch)
+  ) {
+    for (const guide of guideLookup?.exact(query, scope, platform) ?? []) {
+      if (docsCandidates.some((doc) => doc.url.split('#')[0] === guide.url))
+        continue;
+      const doc = mapDocsHitForFederatedSearch(
+        { ...guide, objectType: 'docs', objectID: guide.url },
+        intent,
+        false,
+        lookup,
+      );
+      if (doc) docsCandidates.push(doc);
+    }
+  }
+  // Keep exact retrieval first. A retry is only appropriate for a
+  // successful empty response, never for a failed search.
+  let rankingIntent = intent;
+
   if (
     locale === 'en' &&
     docsHits?.length === 0 &&
+    !docsCandidates.length &&
+    (!apiRequest || apiSucceeded) &&
     !apiHits?.length &&
     !getResultHits(evidenceResult)?.length &&
-    allowsSpellingCorrection(intent)
+    (question || allowsSpellingCorrection(intent))
   ) {
-    const words = englishQueryWords(query);
+    const words = question ? question.words : englishQueryWords(query);
     if (words.some((word) => word.length >= 4)) {
       try {
         const retry = await client.searchForHits({
@@ -535,6 +577,7 @@ async function searchWithRankingV2({
             {
               ...docsRequest,
               query: words.join(' '),
+              ...(question ? { optionalWords: question.optionalWords } : {}),
               minWordSizefor1Typo: 4,
               queryType: 'prefixNone',
               removeWordsIfNoResults: 'none',
@@ -543,21 +586,29 @@ async function searchWithRankingV2({
         });
         const hits = getResultHits(getResultAt(retry, 0));
         if (!hits) throw new Error('Docs search failed');
-        const candidates = hits.flatMap(
-          (hit) =>
-            mapDocsHitForFederatedSearch(hit, intent, apiSucceeded, lookup) ??
-            [],
-        );
+        const candidates = hits.flatMap((hit) => {
+          const doc = mapDocsHitForFederatedSearch(
+            hit,
+            intent,
+            !question && apiSucceeded,
+            lookup,
+          );
+          return doc ? [passage(doc, hit)] : [];
+        });
         const headings = (doc: FederatedUiSearchResult) =>
           englishWords([doc.title, doc.section].join(' '));
         const corrected = correctEnglishWords(
           words,
           new Set(candidates.flatMap(headings)),
         );
-        docsCandidates = candidates.filter((doc) => {
-          const terms = headings(doc);
-          return corrected.every((word) => terms.includes(word));
-        });
+        if (question)
+          rankingIntent = { ...intent, normalizedQuery: corrected.join(' ') };
+        docsCandidates = question
+          ? candidates
+          : candidates.filter((doc) => {
+              const terms = headings(doc);
+              return corrected.every((word) => terms.includes(word));
+            });
       } catch (error) {
         setStatus({
           docs: 'error',
@@ -571,8 +622,15 @@ async function searchWithRankingV2({
       }
     }
   }
+  const recovered = rankingIntent !== intent;
   const rankedDocs =
-    locale === 'en' ? rankEnglishDocs(docsCandidates, intent) : docsCandidates;
+    locale === 'en'
+      ? rankEnglishDocs(docsCandidates, rankingIntent, {
+          fullText: Boolean(question),
+          partialPassages: recovered,
+          guideTerms: recovered ? guideLookup?.terms() : undefined,
+        })
+      : docsCandidates;
   const evidence = getResultHits(evidenceResult) ?? [];
   const overviewHits = evidence
     .filter(isRecord)
@@ -787,7 +845,17 @@ async function searchWithRankingV2({
       ({ aliasesExactMatch, titleExactMatch }) =>
         titleExactMatch || aliasesExactMatch,
     );
-  const docsSection = rankedDocs.slice(0, 10);
+  const requestedPlatform =
+    platform ?? (guideLookup ? namedPlatform(query) : undefined);
+  const docsSection = rankedDocs.slice(0, 10).map((doc) => {
+    if (!guideLookup || doc.recordKind === 'rest-api') return doc;
+    const url = guideLookup.destination(
+      doc.url,
+      requestedPlatform,
+      doc.titleExactMatch,
+    );
+    return url === doc.url ? doc : { ...doc, url };
+  });
   const apiSection = apiCandidates.slice(0, 10);
   // A published OpenAPI definition with the exact identity opens first.
   const ordered = promoteOpenApiDefinitions(

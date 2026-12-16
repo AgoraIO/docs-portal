@@ -28,6 +28,34 @@ export function allowsSpellingCorrection(intent: SearchIntentResult) {
   );
 }
 
+// A complete question can contain incidental words that never appear in a
+// single passage. Relax ordinary prose only, retaining explicit identities.
+export function questionTerms(intent: SearchIntentResult) {
+  const text = intent.originalQuery;
+  if (
+    intent.intent === 'product' ||
+    intent.intent === 'api-symbol' ||
+    text
+      .split(/\s+/)
+      .some(
+        (token) => /[a-z][A-Z]/.test(token) && !isKnownPlatformIdentity(token),
+      ) ||
+    !/^[a-z\s'’.,?!-]+$/i.test(text)
+  )
+    return;
+  const words = englishQueryWords(text);
+  const hasGrammar = intent.terms.some((term) => functionWords.has(term));
+  if (
+    words.length < 3 ||
+    (!text.includes('?') && (!hasGrammar || intent.terms.length < 5))
+  )
+    return;
+  const optionalWords = words.filter(
+    (word) => !isKnownProductIdentity(word) && !isKnownPlatformIdentity(word),
+  );
+  if (optionalWords.length) return { words, optionalWords };
+}
+
 // One insertion, deletion, substitution or adjacent transposition.
 function oneEdit(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1) return false;

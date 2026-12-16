@@ -54,3 +54,51 @@ it('ranks evidence in the heading over incidental mentions and keeps the section
     )[0],
   ).toBe(section);
 });
+
+it('rejects a partial question answered only by scattered words in the body', () => {
+  const other = doc(
+    'Export a subscription',
+    '',
+    'The dashboard includes archive and upload controls.',
+  );
+  const relevant = doc(
+    'Export an archive',
+    'Upload an archive',
+    'Send the resulting file to your team.',
+  );
+  expect(
+    rankEnglishDocs(
+      [other, relevant],
+      classifySearchIntent(
+        'How can I export an archive and upload it for my team?',
+      ),
+      { fullText: true, partialPassages: true },
+    ),
+  ).toEqual([relevant]);
+});
+
+it('does not drop an unsupported subject when relaxing the query', () => {
+  const guide = doc(
+    'Export an archive',
+    'Export to another device',
+    'Export your archive to a new device.',
+  );
+  expect(
+    rankEnglishDocs(
+      [guide],
+      classifySearchIntent('How can I export my archive to a windmill?'),
+      { fullText: true, partialPassages: true },
+    ),
+  ).toEqual([]);
+});
+
+it('accepts complete page evidence outside the title for local full-text search', () => {
+  const page = doc('Utilities', '', 'Export an archive to another device.');
+  expect(
+    rankEnglishDocs(
+      [page],
+      classifySearchIntent('How can I export an archive to another device?'),
+      { fullText: true },
+    ),
+  ).toEqual([page]);
+});
