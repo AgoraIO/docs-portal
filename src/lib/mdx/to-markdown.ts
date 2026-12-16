@@ -37,6 +37,24 @@ export function toDocsMarkdown(markdown: string): string {
   return renderDocsMarkdown(file, parser.parse(file));
 }
 
+// Web IDs span all platforms. A standalone Markdown file numbers its
+// headings locally. Only translate IDs present in this platform's TOC.
+export function markdownHeadingId(toc: string, webId: string) {
+  const slugger = new GithubSlugger();
+  let id = webId;
+  visit(markdownParser.parse(toc), 'heading', (node) => {
+    let text = '';
+    visit(node, (part) => {
+      if (part.type === 'text' || part.type === 'inlineCode')
+        text += part.value;
+    });
+    const anchor = / \[#([^\]]+)\]$/.exec(text);
+    const slug = slugger.slug(anchor ? text.slice(0, anchor.index) : text);
+    if (anchor?.[1] === webId) id = slug;
+  });
+  return id;
+}
+
 export async function toLinkedDocsMarkdown(
   markdown: string,
   resolve: (href: string) => Promise<string>,

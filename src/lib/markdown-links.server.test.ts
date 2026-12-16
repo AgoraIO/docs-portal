@@ -107,6 +107,61 @@ describe('English Markdown links', () => {
     }
   }, 30_000);
 
+  it('opens Chat sections in the source platform and uses standalone Markdown heading IDs', async () => {
+    const root = 'realtime-media/im/build';
+    const thread = 'build-groups-rooms-and-threads/threading/thread-messages';
+    const display =
+      'notifications-and-event-handling/offline-push/set-display-content';
+    const messages = 'build-core-messaging/messages/send-receive-messages';
+    const attributes = 'build-core-messaging/user-attributes';
+    const page = (name: string) => {
+      const doc = source.getPage(`${root}/${name}`.split('/'), 'en');
+      if (!doc) throw new Error(name);
+      return doc;
+    };
+
+    for (const [from, to, label, heading, platforms] of [
+      [
+        thread,
+        messages,
+        'Send Messages',
+        'Send a message',
+        ['flutter', 'react-native'],
+      ],
+      [
+        thread,
+        messages,
+        'Receive Messages',
+        'Receive the message',
+        ['flutter', 'react-native'],
+      ],
+      [
+        display,
+        attributes,
+        'Set user attributes',
+        'Set user attributes',
+        ['android', 'ios', 'flutter', 'react-native'],
+      ],
+    ] as const) {
+      const raw = readFileSync(`content/docs/en/${root}/${from}.mdx`, 'utf8');
+      const id = heading.toLowerCase().replaceAll(' ', '-');
+      for (const [index, platform] of platforms.entries()) {
+        const panel = raw
+          .split(`<PlatformStructured platform="${platform}">`)[1]
+          .split('</PlatformStructured>')[0];
+        const fragment = index ? `${id}-${index}` : id;
+        expect(panel).toContain(`/${platform}#${fragment})`);
+        const href = `[${label}](/en/${root}/${to}/${platform}.md#${id})`;
+        expect(await getPlatformLLMText(page(from), platform)).toContain(href);
+        if (platform === 'android')
+          expect(await getLLMText(page(from))).toContain(href);
+        expect(await getPlatformLLMText(page(to), platform)).toContain(
+          `### ${heading}\n`,
+        );
+      }
+    }
+  }, 30_000);
+
   it('links Marketplace music downloads to the dated release for each SDK', async () => {
     const page = source.getPage(
       ['realtime-media', 'marketplace', 'reference', 'downloads'],

@@ -6,7 +6,7 @@ import { buildDocPath, parseSourceSlugs } from './docs-routing';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './i18n/i18n-config';
 import { resolveStaticLegacySitemapRedirect } from './legacy-sitemap/static-redirects';
 import { addAccordionHeadingsToTocText } from './mdx/accordion-toc';
-import { toLinkedDocsMarkdown } from './mdx/to-markdown';
+import { markdownHeadingId, toLinkedDocsMarkdown } from './mdx/to-markdown';
 import {
   createLocalizedOpenApiSource,
   getOpenApiLoaderPlugin,
@@ -22,6 +22,7 @@ import {
 import {
   buildCanonicalPlatformLLMText,
   buildPlatformLLMText,
+  buildPlatformTocText,
   extractStructuredPlatformTabs,
 } from './platforms/processed-text';
 import {
@@ -199,7 +200,8 @@ async function resolveMarkdownHref(
   const route = path.replace(/\.mdx?$/, '');
   const current = new URL(href, base).pathname;
   if (
-    current === route ||
+    (current === route &&
+      (normalized.kind === 'root' || !suffix.includes('#'))) ||
     current === `${route}.md` ||
     (normalized.kind === 'root' && resolveStaticLegacySitemapRedirect(current))
   ) {
@@ -212,9 +214,29 @@ async function resolveMarkdownHref(
   if (!target && isKnownPlatform(leaf)) {
     const parent = canonicalSource.getPage(slugs.slice(0, -1), 'en');
     if (parent && (await platformsFor(parent)).includes(leaf)) {
-      return getPageMarkdownUrl(parent, leaf).url + suffix;
+      const url = getPageMarkdownUrl(parent, leaf).url;
+      const hash = suffix.indexOf('#');
+      if (
+        hash < 0 ||
+        !('getText' in parent.data) ||
+        typeof parent.data.getText !== 'function'
+      )
+        return url + suffix;
+      // An explicit platform heading can be valid on the web but have
+      // a different local ID even in the default Markdown export.
+      const processed = await parent.data
+        .getText('processed')
+        .catch(() => null);
+      if (!processed) return route + suffix;
+      const toc = buildPlatformTocText(processed, leaf);
+      return (
+        url +
+        suffix.slice(0, hash + 1) +
+        markdownHeadingId(toc, suffix.slice(hash + 1))
+      );
     }
   }
+  if (current === route) return href;
   if (!target) {
     const redirect = resolveStaticLegacySitemapRedirect(route)?.redirectUrl;
     if (!redirect?.startsWith('/en/') || /[?#]/.test(redirect)) return href;
