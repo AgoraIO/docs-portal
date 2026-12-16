@@ -66,6 +66,8 @@ For Android projects with `targetSdkVersion` greater than or equal to 20, add th
 
 To play sound effects, refer to the following code example:
 
+Keep an ID for each sound effect. Use the same ID when preloading, playing, pausing, resuming, seeking, adjusting the volume, and unloading that effect.
+
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
  <CodeBlockTabsTrigger value="java">Java</CodeBlockTabsTrigger>
@@ -1136,6 +1138,8 @@ After joining a channel, call `playEffect` to play the specified sound effect fi
 
 Refer to the following code example:
 
+  Pass the sound ID, file path, and other arguments in the order defined by `playEffect`. Follow the `startAudioMixing` signature when starting music playback. The inline comments explain each positional argument.
+
   ```typescript
   // Register the sound effect playback completion callback
   const EventHandler = {
@@ -1243,6 +1247,8 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 After joining a channel, call `playEffect` to play the specified sound effect file. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. When the playback is finished, the SDK triggers the `onAudioEffectFinished` callback.
 
 Refer to the following code example:
+
+  Pass the sound ID, file path, and other arguments in the order defined by `playEffect`. Follow the `startAudioMixing` signature when starting music playback. The inline comments explain each positional argument.
 
   ```typescript
   // Register the sound effect playback completion callback

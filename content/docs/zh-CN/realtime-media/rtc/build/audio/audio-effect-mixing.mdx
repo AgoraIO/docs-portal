@@ -106,6 +106,8 @@ description: "了解实时互动 RTC 在不同平台上的播放音效或音乐�
 
 2. 实现播放音效的逻辑。在你的声网项目中，打开管理音效播放的文件并添加如下代码：
 
+   为每个音效保存一个 ID。预加载后，播放、暂停、恢复、跳转、调节音量和卸载该音效时均使用同一个 ID；不要在预加载时改变后续操作所用的 ID。
+
    ```java
    // 导入 IAudioEffectManger 类
    import io.agora.rtc.IAudioEffectManager;
@@ -1407,6 +1409,8 @@ void CAgoraAudioMixingDlg::OnNMCustomdrawSliderMixingPublishVolume(NMHDR* pNMHDR
 
 在你的声网项目中，打开管理音效播放的文件并添加如下代码：
 
+以下示例按 `playEffect` 的方法签名顺序传入音效 ID、文件路径等参数。调用 `startAudioMixing` 时同样按其签名顺序传参；代码旁的注释说明每个位置参数的含义。
+
 ```typescript
 // 注册音效播放完成回调
 const EventHandles = {
@@ -1747,6 +1751,8 @@ public override void OnAudioMixingStateChanged(AUDIO_MIXING_STATE_TYPE state, AU
 加入频道后，调用 `playEffect` 方法播放指定音效文件。多次调用 `playEffect`，设置多个音效 ID，同时播放多个音效文件。音效播放结束后，SDK 触发 `onAudioEffectFinished` 回调。
 
 在你的声网项目中，打开管理音效播放的文件并添加如下代码：
+
+以下示例按 `playEffect` 的方法签名顺序传入音效 ID、文件路径等参数。调用 `startAudioMixing` 时同样按其签名顺序传参；代码旁的注释说明每个位置参数的含义。
 
 ```typescript
 // 注册音效播放完成回调

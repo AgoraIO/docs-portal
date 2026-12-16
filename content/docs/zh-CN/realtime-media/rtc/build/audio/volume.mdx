@@ -160,6 +160,8 @@ rtcEngine.adjustRecordingSignalVolume(volume);
 
 调用 `adjustPlaybackSignalVolume` 或 `adjustUserPlaybackSignalVolume` 调整音频播放信号的音量。
 
+调整指定远端用户的播放音量时，将该用户的 UID 传入 `adjustUserPlaybackSignalVolume` 的 `uid` 参数，并通过 `volume` 设置音量。
+
 ```objc tab="Objective-C"
 // 设置本地播放的所有远端用户音量
 [agoraKit adjustPlaybackSignalVolume: 50];
@@ -316,6 +318,8 @@ agoraKit.setDeviceVolume(.audioPlayout, volume: 50)
 ```
 
 - 调用  `adjustPlaybackSignalVolume` 或 `adjustUserPlaybackSignalVolume` 调整音频播放信号的音量。
+
+调整指定远端用户的播放音量时，将该用户的 UID 传入 `adjustUserPlaybackSignalVolume` 的 `uid` 参数，并通过 `volume` 设置音量。
 
 ```objc tab="Objective-C"
 // 设置本地播放的所有远端用户音量
