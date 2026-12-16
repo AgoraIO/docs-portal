@@ -202,3 +202,27 @@ it('shows release labels for recent pages and the same editions in query results
     localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
   }
 });
+
+it('offers navigation only before searching without recent pages', () => {
+  window.localStorage.removeItem(RECENTLY_VIEWED_STORAGE_KEY);
+  const tabs = [{ id: 'guides', title: 'Guides', url: '/en/guides' }];
+  const { rerender } = render(
+    <EnglishDocsSearchPage {...initial} tabs={tabs} />,
+  );
+  expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
+    'href',
+    '/en/guides',
+  );
+  rerender(
+    <EnglishDocsSearchPage
+      {...initial}
+      tabs={tabs}
+      status="ready"
+      query="missing"
+    />,
+  );
+  expect(
+    screen.queryByRole('navigation', { name: 'Browse documentation' }),
+  ).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent('No results');
+});

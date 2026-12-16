@@ -13,6 +13,7 @@ import { DocVersionBadge } from '@/components/docs-shell/DocVersionBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { resolveDocVersion } from '@/lib/doc-versions';
+import type { TabSummary } from '@/lib/docs-tree';
 import {
   getPlatformLabel,
   isKnownPlatform,
@@ -31,9 +32,11 @@ import {
   EnglishSearchFilters,
   type EnglishSearchFiltersProps,
 } from './EnglishSearchFilters';
+import { EnglishSearchNavigation } from './EnglishSearchNavigation';
 import { HighlightedText } from './HighlightedText';
 
 type Props = {
+  tabs?: TabSummary[];
   query: string;
   onSubmit: (query: string, replace?: boolean) => void;
   results: RenderedSearchEntry[];
@@ -46,6 +49,7 @@ type Props = {
 const SKELETON_ROWS = [0, 1, 2, 3];
 
 export function EnglishDocsSearchPage({
+  tabs,
   query,
   onSubmit,
   results,
@@ -231,6 +235,9 @@ export function EnglishDocsSearchPage({
           {statusMessage}
         </p>
 
+        {showPrompt && !hasQuery && recent.length === 0 ? (
+          <EnglishSearchNavigation tabs={tabs} />
+        ) : null}
         {showPrompt && recent.length > 0 ? (
           <>
             <h2 className="text-sm font-medium text-muted-foreground">

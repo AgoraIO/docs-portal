@@ -1855,7 +1855,11 @@ describe('DocsSearchDialog', () => {
       path: '/$locale/$tab/$slug',
       component: () => (
         <AppProviders>
-          <DocsSearchDialog loadPages={loadPages} mode="desktop" />
+          <DocsSearchDialog
+            tabs={[{ id: 'guides', title: 'Guides', url: '/en/guides' }]}
+            loadPages={loadPages}
+            mode="desktop"
+          />
         </AppProviders>
       ),
     });
@@ -1872,6 +1876,11 @@ describe('DocsSearchDialog', () => {
     // No history and nothing typed: the prompt shows; there's no Recent heading.
     expect(await screen.findByTestId('search-prompt')).toBeInTheDocument();
     expect(screen.queryByText('Recent')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
+      'href',
+      '/en/guides',
+    );
+    expect(screen.queryByRole('option')).toBeNull();
     // cmdk's empty slot must NOT render in the prompt state — its padding would
     // sit above the prompt and throw off its vertical balance.
     expect(document.querySelector('[data-slot="command-empty"]')).toBeNull();
