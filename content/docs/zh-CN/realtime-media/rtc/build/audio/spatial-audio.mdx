@@ -1817,25 +1817,30 @@ SpatialAudioEngine.SetMaxAudioRecvCount(10);
 
 分别调用 `UpdateSelfPosition` 和 `UpdateRemotePosition` 更新本地与远端位置；更新远端位置时传入对应用户的 UID。示例分别用 `ret` 和 `remotePositionResult` 保存两次调用的返回值，并在日志中输出各自的结果，便于区分本地与远端位置更新。
 
-```csharp
-// 更新本地用户位置
-// 隔声区域的空间中心点
-float[] localUserPosition = new float[] { 0.0f, 0.0f, 0.0f };
-// 以 position 为起点，向前的单位向量，对应 Unity Vector3 的 z 轴
-float[] forward = new float[] { 1.0f, 0.0f, 0.0f };
-// 以 position 为起点，向右的单位向量，对应 Unity Vector3 的 x 轴
-float[] right = new float[] { 0.0f, 1.0f, 0.0f };
-// 以 position 为起点，向上的单位向量，对应 Unity Vector3 的 y 轴
-float[] up = new float[] { 0.0f, 0.0f, 1.0f };
-var ret = SpatialAudioEngine.UpdateSelfPosition(localUserPosition, forward, right, up);
-Debug.Log("UpdateSelfPosition return: " + ret);
+以下方法放在保存 `SpatialAudioEngine` 的类中。`remoteUid` 来自 Unity SDK 4.6.2 的 `OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)` 回调：收到回调时调用 `UpdateSpatialPositions(remoteUid)`，位置变化时继续传入对应用户的 UID。SDK 的坐标数组按“前、右、上”排列，对应 Unity `Vector3` 的 `z、x、y`，因此转换 Unity 坐标时使用 `{ vector.z, vector.x, vector.y }`。示例保留这三个轴的单位基向量，远端朝向使用非零单位前向。
 
-// 更新远端用户位置
-float[] positionRemote = { 0.0f, 1.0f, 0.0f };
-float[] forwardRemote = { 0, 0, 0 };
-RemoteVoicePositionInfo remoteVoicePositionInfo = new RemoteVoicePositionInfo(positionRemote, forwardRemote);
-var remotePositionResult = SpatialAudioEngine.UpdateRemotePosition(UidUseInMPK, remoteVoicePositionInfo);
-Debug.Log("_spatialAudio.UpdateRemotePosition returns: " + remotePositionResult);
+```csharp
+private void UpdateSpatialPositions(uint remoteUid)
+{
+    // 更新本地用户位置
+    // 隔声区域的空间中心点
+    float[] localUserPosition = new float[] { 0.0f, 0.0f, 0.0f };
+    // 以 position 为起点，向前的单位向量，SDK 数组中的第 1 个分量（Unity Vector3.z）
+    float[] forward = new float[] { 1.0f, 0.0f, 0.0f };
+    // 以 position 为起点，向右的单位向量，SDK 数组中的第 2 个分量（Unity Vector3.x）
+    float[] right = new float[] { 0.0f, 1.0f, 0.0f };
+    // 以 position 为起点，向上的单位向量，SDK 数组中的第 3 个分量（Unity Vector3.y）
+    float[] up = new float[] { 0.0f, 0.0f, 1.0f };
+    var ret = SpatialAudioEngine.UpdateSelfPosition(localUserPosition, forward, right, up);
+    Debug.Log("UpdateSelfPosition return: " + ret);
+
+    // 更新远端用户位置
+    float[] positionRemote = { 0.0f, 1.0f, 0.0f };
+    float[] forwardRemote = { 1.0f, 0.0f, 0.0f };
+    RemoteVoicePositionInfo remoteVoicePositionInfo = new RemoteVoicePositionInfo(positionRemote, forwardRemote);
+    var remotePositionResult = SpatialAudioEngine.UpdateRemotePosition(remoteUid, remoteVoicePositionInfo);
+    Debug.Log("UpdateRemotePosition return: " + remotePositionResult);
+}
 ```
 
 ### 设置空间音频参数
