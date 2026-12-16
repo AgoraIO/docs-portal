@@ -2944,7 +2944,7 @@ The demo interface consists of the following UI elements:
 
 <TabsContent value="swift">
 
-The following SwiftUI view uses the `ChatViewModel` defined in the complete sample below.
+The following SwiftUI view uses the `ChatViewModel` defined in the complete sample in [Implement Signaling](#implement-signaling-7).
 
 ```swift
 // User Interface
@@ -3054,7 +3054,7 @@ Keep the macOS storyboard that Xcode created. Open the file `ViewController.h` a
 @end
 ```
 
-The following methods in `ViewController.m` create the AppKit controls and connect them to the actions in the complete sample below.
+The following methods in `ViewController.m` create the AppKit controls and connect them to the actions in the complete sample in [Implement Signaling](#implement-signaling-7).
 
 ```objc
 - (void)viewDidLoad {
@@ -3185,7 +3185,7 @@ class ChatViewModel: NSObject, ObservableObject, AgoraRtmClientDelegate {
         }
     }
 
-    // Log out from the RTM server
+    // Log out of Signaling
     func logout() {
         guard let rtmKit = rtmKit, loggedIn else { return }
         connecting = true
@@ -3194,7 +3194,7 @@ class ChatViewModel: NSObject, ObservableObject, AgoraRtmClientDelegate {
                 self.connecting = false
                 self.addToMessageList(str: "Logout failed: \(error.reason)")
             } else {
-                self.addToMessageList(str: "RTM logged out!")
+                self.addToMessageList(str: "Signaling logged out!")
                 self.releaseClient()
             }
         }
@@ -3255,7 +3255,7 @@ class ChatViewModel: NSObject, ObservableObject, AgoraRtmClientDelegate {
 
     // AgoraRtmClientDelegate methods
     func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveLinkStateEvent event: AgoraRtmLinkStateEvent) {
-        addToMessageList(str: "RTM link state changed. Current state: \(event.currentState.rawValue), previous state: \(event.previousState.rawValue)")
+        addToMessageList(str: "Signaling link state changed. Current state: \(event.currentState.rawValue), previous state: \(event.previousState.rawValue)")
     }
 
     func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmMessageEvent) {
@@ -3418,7 +3418,7 @@ struct ContentView_Previews: PreviewProvider {
 }
 
 - (void)rtmKit:(AgoraRtmClientKit *)rtmKit didReceiveLinkStateEvent:(AgoraRtmLinkStateEvent *)event {
-    [self addMsgToRecord:[NSString stringWithFormat:@"RTM link state changed from %ld to %ld",
+    [self addMsgToRecord:[NSString stringWithFormat:@"Signaling link state changed from %ld to %ld",
                           (long)event.previousState, (long)event.currentState]];
 }
 
@@ -3644,7 +3644,7 @@ The event listener enables you to implement the processing logic in response to 
 ```swift
 // AgoraRtmClientDelegate methods
 func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveLinkStateEvent event: AgoraRtmLinkStateEvent) {
-    addToMessageList(str: "RTM link state changed. Current state: \(event.currentState.rawValue), previous state: \(event.previousState.rawValue)")
+    addToMessageList(str: "Signaling link state changed. Current state: \(event.currentState.rawValue), previous state: \(event.previousState.rawValue)")
 }
 
 func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmMessageEvent) {
@@ -3659,7 +3659,7 @@ func rtmKit(_ rtmKit: AgoraRtmClientKit, didReceiveMessageEvent event: AgoraRtmM
 
 ```objc
 - (void)rtmKit:(AgoraRtmClientKit *)rtmKit didReceiveLinkStateEvent:(AgoraRtmLinkStateEvent *)event {
-    [self addMsgToRecord:[NSString stringWithFormat:@"RTM link state changed from %ld to %ld",
+    [self addMsgToRecord:[NSString stringWithFormat:@"Signaling link state changed from %ld to %ld",
                           (long)event.previousState, (long)event.currentState]];
 }
 
@@ -3712,7 +3712,7 @@ func login() {
 }
 ```
 
-Use the `login` completion handler to confirm that login is successful or obtain the error code and cause of login failure. During login, the client’s link state is `connecting`. After a successful login, the state changes to `connected`.
+Use the `login` completion handler to confirm that login is successful or obtain the error code and cause of login failure. During login, the client's link state is `connecting`. After a successful login, the state changes to `connected`.
 
 :::tip[Best practice]
 To continuously monitor the network connection state of the client, continue to listen for `didReceiveLinkStateEvent` event notifications throughout the life cycle of the application. For further details, see [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/macos).
@@ -3741,7 +3741,7 @@ To continuously monitor the network connection state of the client, continue to 
 }
 ```
 
-Use the `loginByToken:completion:` completion handler to confirm that login is successful or obtain the error code and cause of login failure. During login, the client’s link state changes from connecting to connected if login succeeds.
+Use the `loginByToken:completion:` completion handler to confirm that login is successful or obtain the error code and cause of login failure. During login, the client's link state changes from connecting to connected if login succeeds.
 
 :::tip[Best practice]
 To continuously monitor the network connection state of the client, continue to listen for `didReceiveLinkStateEvent` event notifications throughout the life cycle of the application. For further details, see [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/macos).
@@ -3919,7 +3919,7 @@ When a user no longer needs to use Signaling, call `logout`. Logging out means c
 <TabsContent value="swift">
 
 ```swift
-// Log out from the RTM server
+// Log out of Signaling
 func logout() {
     guard let rtmKit = rtmKit, loggedIn else { return }
     connecting = true
@@ -3928,7 +3928,7 @@ func logout() {
             self.connecting = false
             self.addToMessageList(str: "Logout failed: \(error.reason)")
         } else {
-            self.addToMessageList(str: "RTM logged out!")
+            self.addToMessageList(str: "Signaling logged out!")
             self.releaseClient()
         }
     }
@@ -3979,13 +3979,7 @@ private func releaseClient() {
 
 Take the following steps to test the sample code:
 
-1. Use the [Token Builder](https://agora-token-generator-demo.vercel.app/) to generate a Signaling token:
-
-   1. Select **Signaling** from the Agora products dropdown.
-   2. Fill in your App ID and App Certificate from [Agora Console](https://console.agora.io/). Enter the user ID you will use to log in, for example `1001`.
-   3. Click **Generate Token**.
-
-   Alternatively, [generate a temporary token in Agora Console](/en/introduction/account#generate-temporary-tokens). Use the same channel name for both users and enter each user's numeric ID as the **RTC UID**.
+1. [Generate a temporary token](/en/introduction/account#generate-temporary-tokens) for your project. Enter the user ID you will use to log in, for example `1001`, as the **RTC UID**. Use the same channel name for every token you generate in this test.
 
 2. In your code, replace `your_appid` and `your_token` with your App ID and the generated token.
 3. Choose **My Mac** from the device selection dropdown menu in the Xcode toolbar.
@@ -4007,11 +4001,11 @@ Congratulations! You have successfully integrated Signaling into your project.
 
 ## Reference [#reference-7]
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects of this product.
+For more information, see the following resources:
 
 ### Token authentication [#token-authentication-7]
 
-In this guide you retrieve a temporary token from the [Token Builder](https://agora-token-generator-demo.vercel.app/) or [Agora Console](/en/introduction/account#generate-temporary-tokens). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/macos).
+In this guide you retrieve a temporary token from [Agora Console](/en/introduction/account#generate-temporary-tokens). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/macos).
 
 ### Sample projects
 
@@ -4030,15 +4024,15 @@ Agora provides the following open source iOS sample projects on GitHub for your 
 
 <TabsContent value="swift">
 
-- [`AgoraRtmClientConfig`](/en/api-reference/api-ref/signaling/macos#agorartmclientconfig)
-- [Initialize](/en/api-reference/api-ref/signaling/macos#create-an-instance)
-- [`login`](/en/api-reference/api-ref/signaling/macos#loginbytoken)
-- [`logout`](/en/api-reference/api-ref/signaling/macos#logout)
-- [`publish`](/en/api-reference/api-ref/signaling/macos#publish)
-- [`subscribe`](/en/api-reference/api-ref/signaling/macos#subscribewithchannel)
-- [`unsubscribe`](/en/api-reference/api-ref/signaling/macos#unsubscribewithchannel)
-- [`destroy`](/en/api-reference/api-ref/signaling/macos#agorartmclientkitdestroy)
-- [Event Listeners](/en/api-reference/api-ref/signaling/macos#event-listeners)
+- [`AgoraRtmClientConfig`](/en/api-reference/api-ref/signaling/ios#agorartmclientconfig)
+- [Initialize](/en/api-reference/api-ref/signaling/ios#create-an-instance)
+- [`login`](/en/api-reference/api-ref/signaling/ios#login)
+- [`logout`](/en/api-reference/api-ref/signaling/ios#logout)
+- [`publish`](/en/api-reference/api-ref/signaling/ios#publish)
+- [`subscribe`](/en/api-reference/api-ref/signaling/ios#subscribe)
+- [`unsubscribe`](/en/api-reference/api-ref/signaling/ios#unsubscribe)
+- [`destroy`](/en/api-reference/api-ref/signaling/ios#agorartmclientkitdestroy)
+- [Event Listeners](/en/api-reference/api-ref/signaling/ios#event-listeners)
 
 </TabsContent>
 
@@ -4542,7 +4536,7 @@ Signaling 2.x is an enhanced version compared to 1.x with a wide range of new fe
 
 Follow these steps to set up your project and add the Signaling SDK.
 
-### Create a Project [#create-a-project-8]
+### Create a project [#create-a-project-8]
 
 Create a new React Native application using the React Native Community CLI:
 
@@ -4570,7 +4564,17 @@ To download and add the Agora Signaling SDK to your React Native project:
    yarn add agora-react-native-rtm@2.3.1
    ```
 
-2. **For iOS projects**, add the Agora and public CocoaPods sources at the top of `ios/Podfile` to resolve the native dependencies for SDK 2.3.1:
+2. **For Android projects**, add the Agora Maven repository at the end of `android/build.gradle`. The native dependencies for SDK 2.3.1 are distributed through this repository:
+
+   ```groovy
+   allprojects {
+       repositories {
+           maven { url = uri("https://download.agora.io/maven/") }
+       }
+   }
+   ```
+
+3. **For iOS projects**, add the Agora and public CocoaPods sources at the top of `ios/Podfile` to resolve the native dependencies for SDK 2.3.1:
 
    ```ruby
    source 'https://download.agora.io/cocoapods/'
@@ -4585,7 +4589,7 @@ To download and add the Agora Signaling SDK to your React Native project:
    cd ..
    ```
 
-3. Test the installation by running your project:
+4. Test the installation by running your project:
 
    ```bash
    # For Android
@@ -4665,7 +4669,7 @@ function ChatScreen() {
 
  const engine = useRtm();
 
- // Login to Signaling - direct approach (more reliable than useLogin hook)
+ // Log in to Signaling
  useEffect(() => {
    const login = async () => {
      if (engine) {
@@ -4919,15 +4923,7 @@ const styles = StyleSheet.create({
 </Accordion>
 </Accordions>
 
-To confirm that login is successful, monitor the `linkState` event notification which provides the error code and reason for login failure. When performing a login operation, the client's network connection state is `RtmLinkState.connecting`. After a successful login, the state is updated to `RtmLinkState.connected`.
-
-:::tip[Best practice]
-To continuously monitor the network connection state of the client, best practice is to continue to listen for `linkState` notifications throughout the life cycle of the application. For further details, see [API references](/en/api-reference/api-ref/signaling/react-native#usertmevent).
-:::
-
-:::caution
-After a user successfully logs in to Signaling, the application's concurrent connection count increases. This can increase peak concurrent users (PCU), which affects your billing data.
-:::
+Follow the implementation steps to understand the core API calls in the sample code or use the snippets in your own code.
 
 ### Import Agora modules
 
@@ -5010,7 +5006,7 @@ To connect to Signaling and access Signaling network resources, such as sending 
 During a login operation, the client attempts to establish a connection with Signaling. Once the connection is established, the client transmits heartbeat information to the Signaling server at fixed intervals to keep the client active until the client actively logs out or is disconnected. The connection is interrupted when timeout occurs. During this period, users may freely access the Signaling network resources subject to their own permissions and usage restrictions.
 
 ```tsx
-// Login using direct approach for reliability
+// Log in to Signaling
 useEffect(() => {
  const login = async () => {
    if (engine) {
@@ -5026,6 +5022,16 @@ useEffect(() => {
  login();
 }, [engine]);
 ```
+
+To confirm that login is successful, monitor the `linkState` event notification which provides the error code and reason for login failure. When performing a login operation, the client's network connection state is `RtmLinkState.connecting`. After a successful login, the state is updated to `RtmLinkState.connected`.
+
+:::tip[Best practice]
+To continuously monitor the network connection state of the client, best practice is to continue to listen for `linkState` notifications throughout the life cycle of the application. For further details, see [API references](/en/api-reference/api-ref/signaling/react-native#usertmevent).
+:::
+
+:::caution
+After a user successfully logs in to Signaling, the application's concurrent connection count increases. This can increase peak concurrent users (PCU), which affects your billing data.
+:::
 
 ### Publish a message [#publish-a-message-2]
 
@@ -5119,14 +5125,9 @@ useEffect(() => {
 
 To test the sample code, follow these steps:
 
-1. **Generate a Signaling token using the [Token Builder](https://agora-token-generator-demo.vercel.app/):**
+1. **Generate a token:**
 
-   1. From the Agora product dropdown, select **Signaling**.
-   1. Enter your App ID and App Certificate from the [Agora Console](https://console.agora.io/).
-   1. Enter the `USER_ID` you used in your code in the User ID field. Leave the other fields blank.
-   1. Click **Generate Token**.
-
-   Alternatively, [generate a temporary token in Agora Console](/en/introduction/account#generate-temporary-tokens) for the same user ID.
+   [Generate a temporary token](/en/introduction/account#generate-temporary-tokens) for your project. Enter the `USER_ID` from your code as the **RTC UID**. Use the same channel name for every token you generate in this test.
 
 2. **Update the configuration:**
 
@@ -5177,18 +5178,18 @@ To test the sample code, follow these steps:
 
 ## Reference [#reference-9]
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+For more information, see the following resources:
 
 ### Token authentication [#token-authentication-9]
 
-In this guide you retrieve a temporary token from a [Token Builder](https://agora-token-generator-demo.vercel.app/). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/react-native).
+In this guide you retrieve a temporary token from [Agora Console](/en/introduction/account#generate-temporary-tokens). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/react-native).
 
 ### API reference [#api-reference-9]
 
 * [`createAgoraRtmClient`](/en/api-reference/api-ref/signaling/react-native#createagorartmclient)
 * [`RTMProvider`](/en/api-reference/api-ref/signaling/react-native#rtmprovider)
 * [`useRtm`](/en/api-reference/api-ref/signaling/react-native#usertm)
-* [`useLogin`](/en/api-reference/api-ref/signaling/react-native#uselogin)
+* [`login`](/en/api-reference/api-ref/signaling/react-native#login)
 * [`subscribe`](/en/api-reference/api-ref/signaling/react-native#subscribe)
 * [`publish`](/en/api-reference/api-ref/signaling/react-native#publish)
 * [`unsubscribe`](/en/api-reference/api-ref/signaling/react-native#unsubscribe)
@@ -5247,7 +5248,7 @@ In **Visual Studio**, right-click your project in the **Solution Explorer**, sel
 
 1. **Choose the target platform architecture**
 
-   In the **Platform** dropdown, select **Win32** or **x64**.
+   In the **Platform** dropdown, select **Win32** or **x64**. This dropdown sets only the platform whose properties you edit. To build for the same platform, also select it in the **Solution Platforms** list on the main toolbar, where **Win32** usually appears as **x86**.
 
 1. **Include the header files**
 
@@ -5292,7 +5293,7 @@ In **Visual Studio**, right-click your project in the **Solution Explorer**, sel
 
 ## Implement Signaling [#implement-signaling-8]
 
-A complete code sample that implements the basic features of Signaling is presented here for your reference. To use the sample code, paste it into your project's `main.cpp` file:
+A complete code sample that implements the basic features of Signaling is presented here for your reference. To use the sample code, replace the contents of your project's main `.cpp` file with the following:
 
 <Accordions>
 <Accordion title="Complete sample code for Signaling">
@@ -5428,7 +5429,7 @@ public:
     void publishMessage(const std::string& channelName, const std::string& message) {
         PublishOptions options;
         options.messageType = RTM_MESSAGE_TYPE_STRING;
-        uint64_t requestId;
+        uint64_t requestId = 0;
         rtmClient_->publish(channelName.c_str(), message.c_str(), message.size(), options, requestId);
     }
 
@@ -5605,7 +5606,7 @@ rtmClient_->login(TOKEN.c_str(), requestId);
 
 After you call this method, the SDK reports the API call result through `onLoginResult`.
 
-In SDK 2.3.1, `login` returns `void`. Check the error code in `onLoginResult` and use `onLinkStateEvent` to monitor the connection and identify the cause of a failure. When performing a login operation, the client's network connection state is `RTM_LINK_STATE_CONNECTING`. After a successful login, the state is updated to `RTM_LINK_STATE_CONNECTED`.
+The `login` method returns `void`. Check the error code in `onLoginResult` and use `onLinkStateEvent` to monitor the connection and identify the cause of a failure. When performing a login operation, the client's network connection state is `RTM_LINK_STATE_CONNECTING`. After a successful login, the state is updated to `RTM_LINK_STATE_CONNECTED`.
 
 :::tip[Best practice]
 To continuously monitor the network connection state of the client, best practice is to continue to listen for `onLinkStateEvent` event notifications throughout the life cycle of the application. For further details, see [Event Listeners](/en/api-reference/api-ref/signaling/windows-cpp#event-listeners).
@@ -5624,7 +5625,7 @@ To distribute a message to all subscribers of a message channel, call `publish`.
 void publishMessage(const std::string& channelName, const std::string& message) {
   PublishOptions options;
   options.messageType = RTM_MESSAGE_TYPE_STRING;
-  uint64_t requestId;
+  uint64_t requestId = 0;
   rtmClient_->publish(channelName.c_str(), message.c_str(), message.size(), options, requestId);
 }
 ```
@@ -5655,7 +5656,7 @@ void unsubscribeChannel(const std::string& channelName) {
 }
 ```
 
-For more information about sending and receiving messages see [Message channels](/en/realtime-media/rtm/build/work-with-channels/message-channel) and [Stream channels](/en/realtime-media/rtm/build/work-with-channels/stream-channel).
+For more information about sending and receiving messages see [Message channels](/en/realtime-media/rtm/build/work-with-channels/message-channel/windows) and [Stream channels](/en/realtime-media/rtm/build/work-with-channels/stream-channel/windows).
 
 ### Log out of Signaling [#log-out-of-signaling-8]
 
@@ -5676,13 +5677,7 @@ rtmClient_->release();
 
 Take the following steps to test the sample code:
 
-1. Use the [Token Builder](https://agora-token-generator-demo.vercel.app/) to generate a Signaling token:
-
-   1. Select Signaling from the Agora products dropdown.
-   1. Fill in your app ID and app certificate from [Agora Console](https://console.agora.io/). Enter the user ID you will use when you run the app. Leave the remaining fields blank.
-   1. Click **Generate Token**.
-
-   Alternatively, [generate a temporary token in Agora Console](/en/introduction/account#generate-temporary-tokens) for the same user ID.
+1. [Generate a temporary token](/en/introduction/account#generate-temporary-tokens) for your project. Enter the user ID you will use to log in, for example `1001`, as the **RTC UID**. Use the same channel name for every token you generate in this test.
 
 2. In your code, replace `<Your App ID>` with your app ID from Agora Console and `<Your token>` with the generated token. Save the project. Make sure Signaling is activated for your project in [Agora Console](https://console.agora.io/).
 
@@ -5692,7 +5687,13 @@ Take the following steps to test the sample code:
 
 5. Enter the user ID you used to generate the token. Wait for `onLoginResult` to report `errorCode: 0`, then follow the prompts to **subscribe** to a channel.
 
-6. Keep the first instance running. Generate a token for a different user ID and use that token in a second copy of the app. Run the second instance with the new user ID. Follow the prompts to **publish** a message to the same channel that you subscribed to from the other instance.
+6. Keep the first instance running and set up a second one:
+
+   1. Copy the entire solution folder to a new location. Windows locks the `.exe` file of a running app, which prevents you from rebuilding it in the original folder.
+   1. Generate a token for a different user ID, for example `1002`.
+   1. Open the copied solution, replace the token in the code, then build and run the app.
+   1. Enter the second user ID and wait for `onLoginResult` to report `errorCode: 0`.
+   1. Follow the prompts to **publish** a message to the channel that you subscribed to in the first instance.
 
 7. You see the message displayed in the instance that you used to subscribe to the channel.
 
@@ -5700,11 +5701,11 @@ Take the following steps to test the sample code:
 
 ## Reference [#reference-8]
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+For more information, see the following resources:
 
 ### Token authentication [#token-authentication-8]
 
-In this guide you retrieve a temporary token from a [Token Builder](https://agora-token-generator-demo.vercel.app/). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/windows).
+In this guide you retrieve a temporary token from [Agora Console](/en/introduction/account#generate-temporary-tokens). To understand how to create an authentication server for development purposes, see [Secure authentication with tokens](/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow/windows).
 
 ### Sample project [#sample-project-4]
 
@@ -5712,7 +5713,7 @@ Agora provides an open source [sample project](https://github.com/AgoraIO/RTM2/t
 
 ### API reference [#api-reference-8]
 
-* [`createAgoraRtmClient`](/en/api-reference/api-ref/signaling/windows-cpp#createagorartmclient) initializes the client in SDK 2.3.1.
+* [`createAgoraRtmClient`](/en/api-reference/api-ref/signaling/windows-cpp#createagorartmclient)
 * [`RtmConfig`](/en/api-reference/api-ref/signaling/windows-cpp#rtmconfig)
 * [`login`](/en/api-reference/api-ref/signaling/windows-cpp#login)
 * [`logout`](/en/api-reference/api-ref/signaling/windows-cpp#logout)
