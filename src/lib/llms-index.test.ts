@@ -16,6 +16,9 @@ describe('machine-readable docs indexes', () => {
       ].join('\n'),
       locale: 'en',
       maxCharacters: 500,
+      descriptionsByPath: new Map([
+        ['/en/realtime-media/rtc/overview', 'Connect using the RTC SDK.'],
+      ]),
       publishedRoutes: [
         {
           canonicalPath: '/en/ai/get-started/quickstart',
@@ -44,6 +47,14 @@ describe('machine-readable docs indexes', () => {
     const sectionFiles = files.slice(1);
     expect(sectionFiles.length).toBeGreaterThan(0);
     expect(files.every((file) => file.content.length <= 500)).toBe(true);
+
+    const entries = sectionFiles.map((file) => file.content).join('\n');
+    expect(entries).toContain('overview.md): Connect using the RTC SDK.');
+    expect(entries).toContain(
+      'overview/android.md): Connect using the RTC SDK.',
+    );
+    expect(entries).toContain('quickstart.md)\n');
+    expect(entries).toContain('https://api-ref.example.com/rtc)\n');
 
     const rootTargets = getMarkdownTargets(files[0]?.content ?? '');
     expect(rootTargets.length).toBe(sectionFiles.length);

@@ -1,7 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { getLLMText, getPlatformLLMText, source } from './source.server';
+import { createMachineReadableDocsIndexes } from './llms-index';
+import {
+  getDocsIndexInput,
+  getLLMText,
+  getPlatformLLMText,
+  renderMarkdownExport,
+  source,
+} from './source.server';
 
 describe('fumadocs source loader', () => {
+  it('uses the same summary in Markdown and the Main version index', async () => {
+    const page = source.getPage(['ai', 'models', 'asr', 'deepgram'], 'en');
+    if (!page?.data.description) throw new Error('Missing ASR guide summary');
+    const summary = page.data.description.trim();
+    const markdown = await getLLMText(page);
+    expect(markdown).toContain(`\n\n> ${summary}\n\n`);
+    expect(markdown).toContain('Documentation version: Main.');
+    const url = page.url;
+    const files = createMachineReadableDocsIndexes({
+      baseUrl: 'https://docs.example.com',
+      ...getDocsIndexInput('en'),
+      locale: 'en',
+      publishedRoutes: [{ url, canonicalPath: url, markdownPath: `${url}.md` }],
+    });
+    expect(files[1]?.content).toContain(
+      `(https://docs.example.com${url}.md): ${summary}\n`,
+    );
+  });
+
+  it('keeps summaries on one line without inserting links or repeating a lead', () => {
+    const page = source.getPage(['introduction'], 'en');
+    if (page?.type !== 'docs') throw new Error('Missing introduction');
+    const render = (description?: string) =>
+      renderMarkdownExport(
+        { ...page, data: { ...page.data, description } },
+        '# Guide\n\nA short lead.',
+      );
+    expect(render('A short lead.')).toBe(render());
+    expect(render('  ')).toBe(render());
+    expect(render(' A long\n  [lead](/example.md)  ')).toContain(
+      '> A long &#91;lead&#93;(/example.md)\n\nA short lead.',
+    );
+  });
+
   it('does not publish former demonstration pages in the source collection', () => {
     expect(
       source
@@ -43,7 +84,11 @@ Web instructions only.
 <_PlatformProcessedMarker close="true" />`;
       const versionedPage = {
         ...page,
-        data: { ...page.data, getText: async () => processed },
+        data: {
+          ...page.data,
+          description: 'Preview model guide.',
+          getText: async () => processed,
+        },
       };
       const markdown =
         variant === 'canonical'
@@ -56,6 +101,7 @@ Web instructions only.
       expect(markdown).not.toContain('Web instructions only.');
       expect(markdown).toContain('Documentation: Conversational AI.');
       expect(markdown).toContain('Documentation version: Preview.');
+      expect(markdown).toContain('> Preview model guide.');
       expect(markdown).toContain('/llms/doc-versions-convoai-guides-v2.txt');
       expect(markdown?.match(/Documentation version:/g)).toHaveLength(1);
     },
@@ -103,11 +149,16 @@ if (ready) {
 Web instructions only.
 <_PlatformProcessedMarker close="true" />`;
       const page = {
-        data: { getText: async () => processed, title: 'Quickstart' },
+        data: {
+          getText: async () => processed,
+          title: 'Quickstart',
+          description: 'Guide summary.',
+        },
         path: `${locale}/test.mdx`,
         url: `/${locale}/test`,
       } as unknown as Parameters<typeof getPlatformLLMText>[0];
       const markdown = await getPlatformLLMText(page, 'android');
+      expect(markdown?.includes('Guide summary.')).toBe(locale === 'en');
       expect(markdown).toContain(
         locale === 'en' ? '**Java**' : "<Tabs items={['Java']}>",
       );

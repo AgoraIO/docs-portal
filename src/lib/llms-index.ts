@@ -46,6 +46,7 @@ export function normalizeMachineReadableDocsArtifactPath(path: string) {
 }
 
 type IndexEntry = {
+  description?: string;
   label: string;
   markdownUrl: string;
 };
@@ -57,12 +58,14 @@ type IndexGroup = {
 
 export function createMachineReadableDocsIndexes({
   baseUrl,
+  descriptionsByPath,
   docsIndex,
   locale,
   maxCharacters = DEFAULT_MAX_CHARACTERS,
   publishedRoutes,
 }: {
   baseUrl: string;
+  descriptionsByPath?: ReadonlyMap<string, string>;
   docsIndex: string;
   locale: string;
   maxCharacters?: number;
@@ -89,6 +92,7 @@ export function createMachineReadableDocsIndexes({
 
     groupsBySlug.set(group.slug, group);
     entries.push({
+      description: descriptionsByPath?.get(route.canonicalPath),
       label: getRouteLabel(route, labelsByPath),
       markdownUrl: `${normalizedBaseUrl}${route.markdownPath}`,
     });
@@ -318,7 +322,10 @@ function renderSectionIndex(
     '',
     '## Documentation',
     '',
-    ...entries.map((entry) => `- [${entry.label}](${entry.markdownUrl})`),
+    ...entries.map(({ label, markdownUrl, description }) => {
+      const link = `- [${label}](${markdownUrl})`;
+      return description ? `${link}: ${description}` : link;
+    }),
     '',
   ].join('\n');
 }
