@@ -531,7 +531,7 @@ paths:
                 status: running
                 agent_name: Customer Support Agent
                 agent_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-                start_ts: 1737111453
+                start_ts: 1737111452
                 stop_ts: null
                 labels:
                   customer_tier: enterprise
@@ -594,7 +594,6 @@ paths:
             maximum: 200
           description: The maximum number of sessions to return on each page.
         - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Order"
       responses:
         "200":
           description: The request was successful. The response body contains a page of sessions.
@@ -729,7 +728,7 @@ paths:
                 status: running
                 agent_name: ""
                 agent_id: null
-                start_ts: 1737111453
+                start_ts: 1737111452
                 stop_ts: null
                 failure: null
   /v1/projects/{appid}/sessions/{agent_session_id}:
@@ -768,8 +767,6 @@ paths:
                     stop_ts: null
                     agent_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
                     create_ts: 1737111452
-                    labels:
-                      customer_tier: enterprise
                     failure: null
                 ended:
                   summary: Ended session
@@ -845,10 +842,8 @@ paths:
                 status: running
                 agent_name: Customer Support Agent
                 agent_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
-                start_ts: 1737111453
+                start_ts: null
                 stop_ts: null
-                labels:
-                  customer_tier: enterprise
                 failure: null
         "400":
           $ref: "#/components/responses/BadRequest"
@@ -2131,7 +2126,7 @@ paths:
                 agent_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
                 status: stopping
                 create_ts: 1737111452
-                start_ts: 1737111453
+                start_ts: null
                 stop_ts: null
                 failure: null
         "401":
@@ -2633,10 +2628,12 @@ components:
       properties:
         code:
           type: string
-          description: A stable runtime error code, for example `provider_error`.
+          description: A stable runtime error code. Returns `runtime_error` in GA; additional codes may be
+            added in future releases.
         provider:
           type: string
-          description: The model provider that caused the failure, for example `openai`.
+          description: The model provider that caused the failure, when reported by the runtime (omitted
+            when unavailable).
         message:
           type: string
           description: A human-readable explanation.
@@ -3816,7 +3813,8 @@ components:
           minimum: 1000
           maximum: 3600000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms).
+            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
           default: false
@@ -3856,7 +3854,8 @@ components:
           minimum: 1000
           maximum: 3600000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms).
+            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
           default: false
@@ -4087,10 +4086,12 @@ components:
       type: object
       additionalProperties:
         type: string
-      description: "Key-value labels for this session, such as a team or customer ID. They're included in
-        the `payload` of [notification events](/en/ai/reference/event-types). Label names that start with
-        `v3_studio_`, and the name `_direction`, are reserved: values you pass for them are discarded, and
-        Agora sets its own. Other names are kept as you pass them."
+      description: "Key-value labels for this session, such as a team or customer ID. They're echoed in
+        session creation responses (`POST /sessions` and `POST /sessions/ephemeral`) and included in the
+        `payload` of [notification events](/en/ai/reference/event-types), and omitted on `GET`, `PATCH`,
+        and `:stop`. Label names that start with `v3_studio_`, and the name `_direction`, are reserved:
+        values you pass for them are discarded, and Agora sets its own. Other names are kept as you pass
+        them."
     SessionStart:
       type: object
       required:
@@ -4186,7 +4187,7 @@ components:
                           $ref: "#/components/schemas/Messages"
                           description: Messages that replace the running model's messages.
                         params:
-                          $ref: "#/components/schemas/MllmParams"
+                          $ref: "#/components/schemas/SessionMllmParams"
                           description: Parameters that replace the running model's `params` as a whole.
     SessionStatus:
       type: string
@@ -4223,7 +4224,8 @@ components:
             - integer
             - "null"
           description: The time the agent joined the channel or the call was answered, as a Unix timestamp in
-            seconds. `null` until active.
+            seconds. `null` until active (and `null` in `PATCH`, `:stop`, and telephony creation responses;
+            retrieve the session to read the live start time).
         stop_ts:
           type:
             - integer
@@ -4523,7 +4525,8 @@ components:
           minimum: 1000
           maximum: 3600000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms).
+            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
           default: false
@@ -5149,11 +5152,12 @@ components:
           description: ID returned when the session started.
         channel:
           type: string
-          description: RTC channel of the session.
+          description: RTC channel of the session (empty string if omitted by the runtime on `:speak` or
+            `:interrupt`).
         start_ts:
           type: integer
           minimum: 0
-          description: Session creation time in Unix seconds.
+          description: Session creation time in Unix seconds (`0` if unavailable).
     RealtimeTurnDetection:
       description: "Turn detection for a realtime pipeline. The supported types depend on the vendor:
         OpenAI Realtime and Azure OpenAI accept `server_vad`, `semantic_vad`, and `agora_vad`. Gemini,
@@ -5253,6 +5257,83 @@ components:
           type: integer
           minimum: 0
           description: The silence in milliseconds that ends the turn.
+    SessionMllmParams:
+      type: object
+      additionalProperties: false
+      description: Live-updatable provider settings for a running realtime model. Launch-only fields such as
+        `project_id`, `location`, `translate_to`, and `echo_target_language` can't be changed after a session
+        starts.
+      properties:
+        voice:
+          type: string
+          description: The provider voice, for example `coral` (OpenAI), `Charon` (Gemini), or `eve` (xAI).
+        language:
+          type: string
+          description: The provider language or locale, such as `en` for xAI or `en-US` for Gemini.
+        input_audio_transcription:
+          type: object
+          additionalProperties: false
+          description: OpenAI Realtime and Azure only. Captions for user speech. Their language doesn't set
+            the reply language.
+          properties:
+            model:
+              type: string
+              description: The transcription model, such as `gpt-4o-mini-transcribe`.
+            language:
+              type: string
+              description: The language of the user's speech, such as `en`.
+            prompt:
+              type: string
+              description: A vocabulary hint.
+        transcribe_user:
+          type: boolean
+          description: Gemini and Vertex AI. Request captions for user speech.
+        transcribe_agent:
+          type: boolean
+          description: Gemini and Vertex AI. Request captions for agent speech.
+        transcription_mode:
+          type: string
+          description: Gemini. User transcript formatting, such as `SMART` or `VERBATIM`.
+        thinking_level:
+          type: string
+          description: Gemini. The reasoning level the model accepts.
+        media_resolution:
+          type: string
+          description: Gemini. Input media resolution for models with visual input.
+        affective_dialog:
+          type: boolean
+          description: Gemini. Adapt replies to the speaker's tone.
+        proactive_audio:
+          type: boolean
+          description: Gemini. Let the model decide when to respond.
+        temperature:
+          type: number
+          minimum: -2147483648
+          maximum: 2147483647
+          description: The sampling temperature, within the model's supported range.
+        speed:
+          type: number
+          minimum: -2147483648
+          maximum: 2147483647
+          description: OpenAI Realtime and Azure. The speech speed multiplier.
+        max_tokens:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 2147483647
+          description: Gemini and xAI. The output token limit.
+        max_output_tokens:
+          oneOf:
+            - type: integer
+              exclusiveMinimum: 0
+              maximum: 2147483647
+            - type: string
+              const: inf
+          description: OpenAI Realtime and Azure. The output token limit, or `inf`.
+        sample_rate:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 2147483647
+          description: The audio sample rate in Hz, for example 24000 for xAI.
     MllmParams:
       type: object
       additionalProperties: true
