@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMachineReadableDocsIndexes } from './llms-index';
+import { createPublishedDocsRoutes } from './published-docs-routes';
 import {
   getDocsIndexInput,
   getLLMText,
@@ -25,6 +26,32 @@ describe('fumadocs source loader', () => {
     });
     expect(files[1]?.content).toContain(
       `(https://docs.example.com${url}.md): ${summary}\n`,
+    );
+  });
+
+  it('shares a Chinese guide summary across Markdown and platform index entries', async () => {
+    const page = source.getPage(
+      ['realtime-media', 'rtc', 'get-started', 'quick-start'],
+      'zh-CN',
+    );
+    if (!page?.data.description) throw new Error('Missing RTC guide summary');
+    const summary = page.data.description.trim();
+    const { url } = page;
+    const files = createMachineReadableDocsIndexes({
+      baseUrl: 'https://docs.example.com',
+      ...getDocsIndexInput('zh-CN'),
+      locale: 'zh-CN',
+      publishedRoutes: createPublishedDocsRoutes({
+        canonicalPaths: [url],
+        platformPages: [{ url, platforms: ['android'] }],
+      }),
+    });
+    const index = files.map((file) => file.content).join('\n');
+    expect(index).toContain(`${url}.md): ${summary}\n`);
+    expect(index).toContain(`${url}/android.md): ${summary}\n`);
+    expect(await getLLMText(page)).toContain(`\n\n> ${summary}\n\n`);
+    expect(await getPlatformLLMText(page, 'android')).toContain(
+      `\n\n> ${summary}\n\n`,
     );
   });
 
@@ -158,7 +185,7 @@ Web instructions only.
         url: `/${locale}/test`,
       } as unknown as Parameters<typeof getPlatformLLMText>[0];
       const markdown = await getPlatformLLMText(page, 'android');
-      expect(markdown?.includes('Guide summary.')).toBe(locale === 'en');
+      expect(markdown).toContain('\n\n> Guide summary.\n\n');
       expect(markdown).toContain(
         locale === 'en' ? '**Java**' : "<Tabs items={['Java']}>",
       );

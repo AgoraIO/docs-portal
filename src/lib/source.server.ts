@@ -171,33 +171,27 @@ function markdownDescription(description?: string) {
 export function getDocsIndexInput(locale: string) {
   // The navigation tree supplies labels and external links. Canonical pages
   // also cover published guides omitted from that tree and platform variants.
-  const docsIndex = llms(
-    canonicalSource,
-    locale === 'en' ? { renderDescription: () => '' } : undefined,
-  ).index(locale);
+  const docsIndex = llms(canonicalSource, {
+    renderDescription: () => '',
+  }).index(locale);
   const descriptionsByPath = new Map<string, string>();
-  if (locale === 'en') {
-    for (const page of canonicalSource.getPages(locale)) {
-      const summary = markdownDescription(page.data.description);
-      if (summary) descriptionsByPath.set(page.url, summary);
-    }
+  for (const page of canonicalSource.getPages(locale)) {
+    const summary = markdownDescription(page.data.description);
+    if (summary) descriptionsByPath.set(page.url, summary);
   }
   return { docsIndex, descriptionsByPath };
 }
 
 export function renderMarkdownExport(page: PageWithSource, markdown: string) {
-  if (page.url.startsWith('/zh-CN/')) return markdown;
-
-  const content = toDocsMarkdown(markdown);
+  const isChinese = page.url.startsWith('/zh-CN/');
+  const content = isChinese ? markdown : toDocsMarkdown(markdown);
   // The OpenAPI serializer already writes its own operation description.
   const summary =
     page.type === 'openapi'
       ? undefined
       : markdownDescription(page.data.description);
-  return withDocVersionMetadata(
-    summary ? withPageSummary(content, summary) : content,
-    page.url,
-  );
+  const body = summary ? withPageSummary(content, summary) : content;
+  return isChinese ? body : withDocVersionMetadata(body, page.url);
 }
 
 function withPageSummary(content: string, summary: string) {
