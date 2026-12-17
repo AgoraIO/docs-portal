@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { withDocsHttpMethods } from '@/lib/docs-http-method';
 import type { DocsSidebarNode } from '@/lib/docs-tree';
 import { DocsSidebarTree } from './DocsSidebarTree';
 
@@ -82,6 +83,41 @@ function SidebarHarness({ tree }: { tree: DocsSidebarNode[] }) {
 }
 
 describe('DocsSidebarTree', () => {
+  it('adds an authored method label without changing the link or menu structure', async () => {
+    const url = '/en/api-reference/example';
+    const nodes: DocsSidebarNode[] = [
+      {
+        id: 'reference',
+        title: 'Reference',
+        type: 'section',
+        children: [
+          {
+            id: url,
+            title: 'Create example',
+            type: 'page',
+            url,
+            search: { from: '/en/realtime-media/example' },
+          },
+        ],
+      },
+    ];
+    const original = renderSidebarTree(nodes, url);
+    const originalHref = (
+      await screen.findByRole('link', { name: 'Create example' })
+    ).getAttribute('href');
+    original.unmount();
+
+    renderSidebarTree(
+      withDocsHttpMethods(nodes, [{ url, data: { httpMethod: 'POST' } }]),
+      url,
+    );
+    const labeled = await screen.findByRole('link', { name: /Create example/ });
+    expect(labeled).toHaveAttribute('href', originalHref);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(
+      labeled.querySelector('[data-openapi-method="POST"]'),
+    ).not.toBeNull();
+  });
   it('renders section labels without configured sidebar icons and active page links', async () => {
     const tree: DocsSidebarNode[] = [
       {

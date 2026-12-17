@@ -1,6 +1,10 @@
 ---
 title: "Manage thread members"
 description: "Shows how to manage thread members by calling the Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-thread-members: GET
+  adding-multiple-users-to-a-thread: POST
+  removing-multiple-thread-members: DELETE
 ---
 
 This page shows how to manage thread members by calling the Chat RESTful APIs. Before calling the following methods, ensure that you understand the call frequency limit described in [Limitations](../limitations#call-limit-of-server-sides).
@@ -50,7 +54,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/thread/{thread_id}/users?limit={N}&cursor={cursor}
 ```
 
@@ -123,7 +127,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/thread/{thread_id}/users
 ```
 
@@ -190,7 +194,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/thread/{thread_id}/users
 ```
 
