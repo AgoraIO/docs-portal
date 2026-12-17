@@ -810,12 +810,13 @@ When a user launches your client, start real-time interaction. When a user close
 
     ```java
     private void cleanupAgoraEngine() {
-            if (mRtcEngine != null) {
-                mRtcEngine.stopPreview();
-                mRtcEngine.leaveChannel();
-                mRtcEngine = null;
-            }
+        if (mRtcEngine != null) {
+            mRtcEngine.stopPreview();
+            mRtcEngine.leaveChannel();
+            mRtcEngine = null;
+            RtcEngine.destroy();
         }
+    }
     ```
 
     </TabsContent>
@@ -823,12 +824,12 @@ When a user launches your client, start real-time interaction. When a user close
 
     ```kotlin
     private fun cleanupAgoraEngine() {
-            mRtcEngine?.apply {
-                stopPreview()
-                leaveChannel()
-            }
-            mRtcEngine = null
-        }
+        val engine = mRtcEngine ?: return
+        mRtcEngine = null
+        engine.stopPreview()
+        engine.leaveChannel()
+        RtcEngine.destroy()
+    }
     ```
 
     </TabsContent>
@@ -1022,6 +1023,7 @@ public class MainActivity extends AppCompatActivity {
             mRtcEngine.stopPreview();
             mRtcEngine.leaveChannel();
             mRtcEngine = null;
+            RtcEngine.destroy();
         }
     }
 
@@ -1196,11 +1198,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun cleanupAgoraEngine() {
-        mRtcEngine?.apply {
-            stopPreview()
-            leaveChannel()
-        }
+        val engine = mRtcEngine ?: return
         mRtcEngine = null
+        engine.stopPreview()
+        engine.leaveChannel()
+        RtcEngine.destroy()
     }
 
     private fun showToast(message: String) {
@@ -2678,7 +2680,7 @@ To start a real-time session, implement the following steps in your app:
 - A valid Agora account and project. See [Agora account management](/en/introduction/account) for details.
 - A [supported browser](/en/realtime-media/rtc/reference/supported-platforms#mobile-browsers).
   Agora strongly recommends using the latest stable version of Google Chrome.
-- [Node.js and npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
+- [Node.js](https://nodejs.org/en/download/) 22.12 or a later supported LTS release, plus npm. This guide uses create-vite 9.4.1; see the [Vite requirements](https://vite.dev/guide/).
 
 ## Set up your project
 
@@ -2694,7 +2696,7 @@ To initialize a new Vite project, take the following steps:
 1. Open a terminal and run the following command:
 
     ```
-    npm create vite@latest agora_web_quickstart -- --template vanilla
+    npm create vite@9.4.1 agora_web_quickstart -- --template vanilla --no-interactive --no-immediate
     ```
 
     This creates a new folder named `agora_web_quickstart` and initializes a Vite project inside it using the `vanilla` JavaScript template.
@@ -2732,7 +2734,7 @@ To add Realtime Communication to your existing project, take the following steps
 Add the RTC SDK to your project:
 
 ```bash
-npm install agora-rtc-sdk-ng
+npm install --save-exact agora-rtc-sdk-ng@4.24.10
 ```
 
 ## Implement Realtime Communication
@@ -3263,19 +3265,10 @@ Visit the [Download](/en/api-reference/sdks?platform=web) page to obtain the lin
 
 ### Frequently asked questions
 
-**Why do I get a `digital envelope routines::unsupported` error when running the quickstart project locally?**
+**Why does Vite report that my Node.js version is unsupported?**
 
-This issue arises in projects configured with `webpack` for local execution due to changes in Node.js 16 and above. The modifications in Node.js, particularly its dependency on OpenSSL (detailed in the [node issue](https://github.com/nodejs/node/issues/29817)), impact the local development environment dependencies of the project. Refer to the [webpack issue](https://github.com/webpack/webpack/issues/14532) for details.
+Run `node --version`. Upgrade to the supported LTS baseline used in this guide, then rerun `npm install` and `npm run dev`. See the [Vite requirements](https://vite.dev/guide/) for details.
 
-Use one of the following solutions to resolve the issue:
-
-* Run the following command to set a temporary environment variable (Recommended):
-
-    ```shell
-    export NODE_OPTIONS=--openssl-legacy-provider
-    ```
-
-* Temporarily switch to a lower version of Node.js.
 
 ### See also
 
@@ -3319,9 +3312,11 @@ To start a real-time session, implement the following steps in your app:
 - A valid Agora account and project. See [Agora account management](/en/introduction/account) for details.
 - A device running Windows 7 or higher.
 - Microsoft Visual Studio 2017 or higher with [C++ desktop development](https://devblogs.microsoft.com/cppblog/windows-desktop-development-with-c-in-visual-studio/) support and C++ 11 or above.
-- If you use C# for development, you also need the [.NET Framework](https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers).
+- For the C# reference project, see the [C# starter route](#windows-c-starter-route) for its project-specific .NET and x64 requirements.
 
 ## Set up your project
+
+The step-by-step setup below uses C++. For Windows Forms C#, follow the [C# starter route](#windows-c-starter-route), including its token configuration and versioned reference project.
 
 <Tabs defaultValue="new">
 <TabsList>
@@ -4089,6 +4084,25 @@ To test your app, follow these steps:
     * If users on both devices join the channel as hosts, they can see and hear each other.
     * If one user joins as host and the other as audience, the host can see themselves in the local video window; the audience can see the host in the remote video window and hear the host.
 
+### Windows C# starter route
+
+The instructions above use C++. For a Windows Forms C# route, use the official [4.x reference project](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelVideo). This pinned project declares `agora_rtc_sdk 4.2.0.1` and targets `netcoreapp3.1`; these are the reference project's build settings, not a statement of the minimum requirements of every C# SDK version. Check the [project file](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.csproj) and [README](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/README.md) for its dependencies.
+
+1. Clone the repository and select the reference revision:
+
+   ```bash
+   git clone https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK.git
+   git -C Agora-C_Sharp-SDK checkout 924e073cf7fb5216b97eeaea81088ddd5f769b5c
+   ```
+
+2. On Windows, open `Agora-C_Sharp-SDK/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.sln` in Visual Studio. Install the development components required by that project, restore its declared NuGet packages, and choose **x64**.
+
+3. Before building a Token-authenticated example, open [JoinChannelVideo.cs](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelVideo/JoinChannelVideo.cs). In its `JoinChannel` call, replace the first empty string with a temporary RTC token matching your App ID, channel and UID. The reference uses UID `0`; if your token is bound to a specific UID, change the UID argument to that value too. The GUI has no Token input field.
+
+4. Build and run the project. Enter **AppId** and **ChannelId**, click **Update**, select the **Video Calling** tab, then click **joinChannel**. The example initializes the engine and joins the channel.
+
+5. Run a second client with the same App ID/channel, a unique UID, and its corresponding token. End the session with **leaveChannel**; the example leaves the channel and disposes its engine.
+
 ## Reference
 
 This section contains content that completes the information on this page, or points you to documentation that explains other aspects of this product.
@@ -4106,7 +4120,7 @@ After implementing the quickstart sample, read the following documents to learn 
 Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO/API-Examples/tree/main/windows/APIExample/) for your reference.
 
 * Download or view the [sample project](https://github.com/AgoraIO/API-Examples/tree/main/windows/APIExample/APIExample/Basic/LiveBroadcasting) for a more detailed example.
-* For a Windows C# implementation, see [this sample project](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/master/APIExample/src/Basic/JoinChannelVideo).
+* For Windows C#, follow the [C# starter route](#windows-c-starter-route) and its versioned reference project.
 
 ### API Reference
 
@@ -4454,7 +4468,7 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevelType` according to your use case:
+Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according to your use case:
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
@@ -6433,19 +6447,19 @@ Use the React SDK for basic real-time audio and video features. For advanced or 
 
 To create a new ReactJS project with the necessary dependencies:
 
-1. Ensure that you have installed [Node.js LTS](https://nodejs.org/en) and `npm`.
+1. Ensure that you have installed [Node.js](https://nodejs.org/en) 22.12 or a later supported LTS release, plus npm.
 
 1. Open a terminal and execute:
 
     ```bash
-    npm create vite@latest agora-sdk-quickstart -- --template react-ts
+    npm create vite@9.4.1 agora-sdk-quickstart -- --template react-ts --no-interactive --no-immediate
     ```
 
-    This creates a new project folder named `agora-sdk-quickstart`. Open the folder in your preferred IDE.
+    This creates `agora-sdk-quickstart`. Run `cd agora-sdk-quickstart` and `npm install`, then open the folder in your preferred IDE.
 
 ### Install the SDK
 
-Use one of the following methods to install the project dependencies:
+The Vite sample below uses npm module imports. Use the npm tab for that route. The CDN tab is a separate integration option for projects using global exports; do not combine it with the module-import sample.
 
 <Tabs defaultValue="npm">
 <TabsList>
@@ -6457,7 +6471,7 @@ Use one of the following methods to install the project dependencies:
 Navigate to the project folder and run the following command to install the RTC SDK:
 
 ```bash
-npm i agora-rtc-react
+npm install --save-exact agora-rtc-react@2.5.1
 ```
 
 </TabsContent>
@@ -6472,7 +6486,7 @@ To integrate React JS dependencies and the Agora SDK using CDN, add the followin
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 
 <!-- If the above React libraries have already been integrated through npm, skip them and include only the Agora RTC React SDK -->
-<script src="https://download.agora.io/sdk/release/agora-rtc-react.2.3.0.js"></script>
+<script src="https://download.agora.io/sdk/release/agora-rtc-react.2.5.1.js"></script>
 ```
 
 </TabsContent>
@@ -6517,7 +6531,7 @@ Set the channel profile, client role, and audience latency level according to yo
 | Broadcast streaming | `"live"` | `"host"` or `"audience"` | `1`: Low latency |
 
 :::info[Note]
-- Only hosts can publish media. Audience members cannot publish until promoted to host.
+- In live mode, only hosts can publish media. Audience members cannot publish until promoted to host.
 - Choose `rtc` mode for calls where every user publishes, typically fewer than 17 participants. Choose `live` mode for larger events with separate hosts and audience.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
@@ -6556,7 +6570,7 @@ To join a channel, use the `useJoin` hook. You can specify the following `joinOp
 
 - **Authentication token**: A `token` is a dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
 
-- **User ID**: `uid` is a 32-bit signed integer that identifies a user in the channel. You can specify a unique user ID for each user yourself. If you do not set a user ID or set it to `0` when joining a channel, the SDK generates a random number for the user ID and returns the value.
+- **User ID**: `uid` identifies a user in the channel. Use a unique numeric or string ID. If omitted or set to `null`, the SDK assigns a numeric UID. When using a UID-bound token, include the matching `uid` in the `useJoin` options.
 
 Add the following to `Basics`:
 
@@ -6652,8 +6666,9 @@ import {
 import { useState } from "react";
 import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+
 export const RealtimeCommunication = () => {
-  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
   return(
         <AgoraRTCProvider client={client}>
           <Basics />
