@@ -2383,7 +2383,7 @@ Take the following steps to run and test the sample code:
 
     You see the following page:
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png)
 
 1. On a second device, repeat the previous steps to install and launch the app. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or clone the [sample project on Github](https://github.com/AgoraIO/API-Examples-Web) to join the same channel and test the following use-cases:
 
@@ -4851,7 +4851,7 @@ To run on the app on an iOS device:
 :::
 
 
-1. Launch the app and click the **Join channel** button to join a channel.
+3. Launch the app and click the **Join channel** button to join a channel.
 
 4. Invite a friend to install and run the app on a second device. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) to join the same channel. Once your friend joins the channel, you can talk to each other.
 
@@ -5868,7 +5868,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
     Click **Create**.
 
-    ![create-project-unreal](https://assets-docs.agora.io/images/video-sdk/create-project-unreal.jpg)
+   ![create-project-unreal](https://assets-docs.agora.io/images/video-sdk/create-project-unreal.jpg)
 
 </TabsContent>
 
@@ -5912,7 +5912,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
     In Unreal Editor, click **Content Drawer**, select **Class Settings > Graph**, and set the **Parent Class** under **Class Options** to **AgoraWidget**.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/associate-classes-unreal.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/associate-classes-unreal.png)
 
 1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-9) to create a bare bones UI. A basic user interface consists of the following elements:
 
@@ -6506,13 +6506,13 @@ Follow these steps to set up a basic UI for your project or to integrate essenti
 
     In Unreal Editor, click **Content Drawer > Content**, right-click and select **User Interface > Widget Blueprint**. Name the new Widget Blueprint **AgoraWidget** and double-click it to open.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-1.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-1.png)
 
 1. Create a view canvas.
 
     Select **Palette > PANEL > Canvas Panel** and drag it to **AgoraWidget**.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-2.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-2.png)
 
 1. Create join and leave channel buttons in Widget Blueprint
 
@@ -6535,11 +6535,11 @@ Follow these steps to set up a basic UI for your project or to integrate essenti
 
     1. Double-click to open **agoraLevel** and click **Open Level Blueprint**.
 
-        ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-4.png)
+       ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-4.png)
 
     1. Right-click and enter **Create Widget** in the search box. Select the created **AgoraWidget**, create **Event BeginPlay** and **Add to Viewport** in the same way. Connect them as follows:
 
-        ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-5.png)
+       ![image](https://assets-docs.agora.io/images/video-sdk/unreal-setup-ui-5.png)
 
     3. Save your changes and run the project.
 
@@ -6658,7 +6658,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
     Click **Create**.
 
-    ![create-project-unreal](https://assets-docs.agora.io/images/video-sdk/create-project-unreal.jpg)
+   ![create-project-unreal](https://assets-docs.agora.io/images/video-sdk/create-project-unreal.jpg)
 
 </TabsContent>
 
@@ -6689,7 +6689,7 @@ This section guides you through the implementation of basic real-time audio inte
 
 1. Double-click **BasicAudioCallScene** and click **Blueprints > Open Level Blueprint** above the editor to open the level blueprint.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-1.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-1.png)
 
 ### Implement basic processes
 In the **My Blueprint** panel, double-click **Graphs > EventGraph** to open the event graph. You see two event nodes: **Event BeginPlay** (game starts) and **Event End Play** (game ends). Create event nodes with the corresponding functions and variables, and connect them as shown in the following figure to implement the Voice Calling logic:
@@ -6740,13 +6740,13 @@ Add variables to create an engine instance and join a channel.
 
 1. In the **Load Agora Config** function, add the **Sequence** node, and then connect **Set Token**, **Set Channel Id**, and **Set App Id** respectively. Fill in the token, channel name, and app ID values obtained from Agora Console.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-4.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-4.png)
 
 ### Initialize RTC engine
 
 1. If your target platform is Android, check whether system permissions have been granted before initializing the RTC engine. Refer to the following figure to create nodes for adding permissions to access the microphone and camera in the **CheckPermission** function.
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-5.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-5.png)
 
     :::note
     If your target platform is macOS or iOS, please refer to [How do I add the permissions needed for real-time interaction to my Unreal Engine project?](/en/api-reference/faq/integration/unreal_permissions)
@@ -6754,7 +6754,7 @@ Add variables to create an engine instance and join a channel.
 
 1. To initialize the RTC engine, in the **InitRtcEngine** function, create and connect nodes as shown in the following figure:
 
-    ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-6-voice-sdk.png)
+   ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-6-voice-sdk.png)
 
 1. Create `IRtcEngine` and `IRtcEngineEventHandler`.
 
@@ -6803,7 +6803,7 @@ Add variables to create an engine instance and join a channel.
 
     1. Create a **Bind Event** function. In this function, add a **Sequence** node, and then bind the `onJoinChannelSuccess`, `onLeaveChannel`, `onUserJoined`, and `onUserOffline` callback events.
 
-        ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-7.png)
+       ![image](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-7.png)
 
     1. `IRtcEngine` initialization
 
@@ -6817,7 +6817,7 @@ To bind UI events:
 
 1. Create and implement the `OnJoinChannelClicked` event callback.
 
-    ![Join Channel Clicked](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-8-voice-sdk.png)
+   ![Join Channel Clicked](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-8-voice-sdk.png)
 
     1. Call **Enable Audio** to enable the audio modules.
     2. Call **Join Channel** to join the channel.
@@ -6829,7 +6829,7 @@ To bind UI events:
 
 1. Create and implement the `OnLeaveChannelClicked` event callback. When the event is triggered, call **Leave Channel** to leave the channel.
 
-    ![Leave Channel Clicked](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-9.png)
+   ![Leave Channel Clicked](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-9.png)
 
 1. In the **Bind UIEvent** function, refer to the figure below to bind the `OnJoinChannelClicked` and `OnLeaveChannelClicked` callback functions to the **Join Channel** and **Leave Channel** buttons respectively. When the button is clicked, the corresponding event callback is triggered.
 
@@ -6843,19 +6843,19 @@ Configure the previously created `onJoinChannelSuccess`, `onLeaveChannel`, `onUs
 
 1. After the local user successfully joins the channel, the `onJoinChannelSuccess` callback is triggered and the local view is created. The `uid` is set to `0` by default, but it is assigned a random value by the SDK. The video source type is `VIDEO_SOURCE_CAMERA_PRIMARY` (first camera):
 
-    ![Join Channel Success Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-13-voice-sdk.png)
+   ![Join Channel Success Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-13-voice-sdk.png)
 
 2. After the local user leaves the channel, the `onLeaveChannel` callback is triggered which releases the local view:
 
-    ![Leave Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-14-voice-sdk.png)
+   ![Leave Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-14-voice-sdk.png)
 
 3. When a remote user joins the channel, the `onUserJoined` callback is triggeredd to create a remote view. `uid` is the uid sent from the remote end, and the video source type is `VIDEO_SOURCE_REMOTE` (remote video obtained from the network):
 
-    ![Remote User Join Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-15-voice-sdk.png)
+   ![Remote User Join Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-15-voice-sdk.png)
 
 4. When a remote user leaves the channel, the `onUserOffline` callback is triggered to release the remote view:
 
-    ![Remote User Leave Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-16-voice-sdk.png)
+   ![Remote User Leave Channel Callback](https://assets-docs.agora.io/images/video-sdk/quickstart-implementation-blueprint-16-voice-sdk.png)
 
 ### Leave the channel and release resources
 
