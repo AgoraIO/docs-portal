@@ -3638,7 +3638,7 @@ rtcEngine.release();
 
     项目成功运行后，你会看到一个自动弹出的窗口：
 
-    ![](https://web-cdn.agora.io/docs-files/1626950109383)
+   ![](https://web-cdn.agora.io/docs-files/1626950109383)
 
 3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
 
@@ -5390,7 +5390,7 @@ agoraEngineRef.current?.release();
     - **Project Location**：项目存储路径。
     - **Project Name**：项目名称。
 
-![](https://web-cdn.agora.io/docs-files/1672739315112)
+   ![](https://web-cdn.agora.io/docs-files/1672739315112)
 
 <a id="integration"></a>
 ## 集成 SDK
@@ -5416,7 +5416,7 @@ agoraEngineRef.current?.release();
 
     在 **Unreal Editor** 中，点击 **Content Drawer** > **Content**，右击选择 **User Interface** > **Widget Blueprint**。将创建的 **Widget Blueprint** 命名为 **AgoraWidget**，双击 **AgoraWidget** 进入蓝图。
 
-![](https://web-cdn.agora.io/docs-files/1672126795296)
+   ![](https://web-cdn.agora.io/docs-files/1672126795296)
 
 2. 在 **Widget Blueprint** 中创建加入和离开频道按钮
 
@@ -5438,11 +5438,11 @@ agoraEngineRef.current?.release();
 
     2. 双击打开 **agoraLevel**，点击 **Open Level Blueprint**。
 
-![](https://web-cdn.agora.io/docs-files/1672127126823)
+       ![](https://web-cdn.agora.io/docs-files/1672127126823)
 
     3. 右击在搜索框中输入 **Create Widget**，选择已创建的 **AgoraWidget** 按照同样的方式依次创建 **Event BeginPlay** 和 **Add to Viewport**，并按照下图进行连接：
 
-![](https://web-cdn.agora.io/docs-files/1672127234668)
+       ![](https://web-cdn.agora.io/docs-files/1672127234668)
 
     4. 保存上述步骤的更改，并运行项目。
 
@@ -5667,20 +5667,20 @@ public class Project : ModuleRules
 
     在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加 `AgoraPlugin` 和 `UMG`。自定义 Widget 直接使用 UMG 类，因此项目模块也必须声明该依赖。
 
-    ```cpp
-    // 添加 AgoraPlugin 依赖库
-    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
-    ```
+   ```cpp
+   // 添加 AgoraPlugin 依赖库
+   PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
+   ```
 
 3. 初始化自定义的 Widget
 
     在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下代码：
 
-    ```cpp
-    protected:
-        // 初始化自定义的 Widget
-        void NativeConstruct() override;
-    ```
+   ```cpp
+   protected:
+       // 初始化自定义的 Widget
+       void NativeConstruct() override;
+   ```
 
 4. 添加系统所需权限
 
@@ -5689,87 +5689,85 @@ public class Project : ModuleRules
 
 如果目标平台为 Android，则添加 AndroidPermission 库并获取设备及网络权限：
 
-    1. 在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下 include 代码：
+1. 在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下 include 代码：
 
-        ```cpp
-        #if PLATFORM_ANDROID
-        #include "AndroidPermission/Classes/AndroidPermissionFunctionLibrary.h"
-        #endif
-        ```
+   ```cpp
+   #if PLATFORM_ANDROID
+   #include "AndroidPermission/Classes/AndroidPermissionFunctionLibrary.h"
+   #endif
+   ```
 
-    2. 在 `Project/Source/Project/Project.Build.cs` 文件中添加 AndroidPermission 库：
+2. 在 `Project/Source/Project/Project.Build.cs` 文件中添加 AndroidPermission 库：
 
-        ```cpp
-        if (Target.Platform == UnrealTargetPlatform.Android)
-        {
-            PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
-        }
-        ```
+   ```cpp
+   if (Target.Platform == UnrealTargetPlatform.Android)
+   {
+       PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
+   }
+   ```
 
-    3. 检查是否已获取安卓权限。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `NativeConstruct` 和 `CheckAndroidPermission` 方法和实现，并在 `NativeConstruct` 中调用 `CheckAndroidPermission` 方法来检查是否已获取安卓系统所需权限。示例代码如下：
+3. 检查是否已获取安卓权限。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `NativeConstruct` 和 `CheckAndroidPermission` 方法和实现，并在 `NativeConstruct` 中调用 `CheckAndroidPermission` 方法来检查是否已获取安卓系统所需权限。示例代码如下：
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
-private:
-    // 获取安卓权限
-    void CheckAndroidPermission();
-```
+   ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+   private:
+       // 获取安卓权限
+       void CheckAndroidPermission();
+   ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
-// 在 #include "AgoraWidget.h" 后添加如下代码
-void UAgoraWidget::CheckAndroidPermission()
-{
-#if PLATFORM_ANDROID
-    FString pathfromName = UGameplayStatics::GetPlatformName();
-    if (pathfromName == "Android")
-    {
-        TArray<FString> AndroidPermission;
-        AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
-        AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
-        AndroidPermission.Add(FString("android.permission.WRITE_EXTERNAL_STORAGE"));
-        AndroidPermission.Add(FString("android.permission.ACCESS_WIFI_STATE"));
-        AndroidPermission.Add(FString("android.permission.ACCESS_NETWORK_STATE"));
-        UAndroidPermissionFunctionLibrary::AcquirePermissions(AndroidPermission);
-    }
-#endif
-}
+   ```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+   // 在 #include "AgoraWidget.h" 后添加如下代码
+   void UAgoraWidget::CheckAndroidPermission()
+   {
+   #if PLATFORM_ANDROID
+       FString pathfromName = UGameplayStatics::GetPlatformName();
+       if (pathfromName == "Android")
+       {
+           TArray<FString> AndroidPermission;
+           AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
+           AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
+           AndroidPermission.Add(FString("android.permission.WRITE_EXTERNAL_STORAGE"));
+           AndroidPermission.Add(FString("android.permission.ACCESS_WIFI_STATE"));
+           AndroidPermission.Add(FString("android.permission.ACCESS_NETWORK_STATE"));
+           UAndroidPermissionFunctionLibrary::AcquirePermissions(AndroidPermission);
+       }
+   #endif
+   }
 
-void UAgoraWidget::NativeConstruct()
-{
-    Super::NativeConstruct();
-#if PLATFORM_ANDROID
-    CheckAndroidPermission();
-#endif
-    SetupUI();
-    SetupSDKEngine();
-}
-```
+   void UAgoraWidget::NativeConstruct()
+   {
+       Super::NativeConstruct();
+   #if PLATFORM_ANDROID
+       CheckAndroidPermission();
+   #endif
+       SetupUI();
+       SetupSDKEngine();
+   }
+   ```
 
 </Accordion>
-</Accordions>
 
-<Accordions type="multiple">
 <Accordion title="iOS & macOS">
 
 1. 如果目标平台为 iOS/macOS，请参考[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
 
 2. 在 `Project/Source/Project.Target.cs` 中，添加如下代码：
 
-    ```csharp
-    public class ProjectTarget : TargetRules
-    {
-        public ProjectTarget( TargetInfo Target) : base(Target)
-        {
-            Type = TargetType.Game;
-            DefaultBuildSettings = BuildSettingsVersion.V2;
-            if (Target.Platform == UnrealTargetPlatform.IOS)
-            {
-                bOverrideBuildEnvironment = true;
-                GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
-            }
-            ExtraModuleNames.AddRange( new string[] { "Project" } );
-        }
-    }
-    ```
+   ```csharp
+   public class ProjectTarget : TargetRules
+   {
+       public ProjectTarget( TargetInfo Target) : base(Target)
+       {
+           Type = TargetType.Game;
+           DefaultBuildSettings = BuildSettingsVersion.V2;
+           if (Target.Platform == UnrealTargetPlatform.IOS)
+           {
+               bOverrideBuildEnvironment = true;
+               GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
+           }
+           ExtraModuleNames.AddRange( new string[] { "Project" } );
+       }
+   }
+   ```
 
 </Accordion>
 </Accordions>
@@ -5778,7 +5776,7 @@ void UAgoraWidget::NativeConstruct()
 
     在 **Unreal Editor** 中，点击 **Content Drawer**，选择 **Class Settings** > **Graph**，将 **Class Options** 下的 **Parent Class** 设置为 **AgoraWidget**。
 
-![](https://web-cdn.agora.io/docs-files/1672129397404)
+   ![](https://web-cdn.agora.io/docs-files/1672129397404)
 
 ### 导入声网库
 
@@ -6089,7 +6087,7 @@ void UAgoraWidget::NativeDestruct()
     3. 选择项目存储路径，并为项目命名。
     4. 点击 **Create Project** 完成创建。
 
-![](https://web-cdn.agora.io/docs-files/1689850102339)
+       ![](https://web-cdn.agora.io/docs-files/1689850102339)
 
 ## 集成 SDK
 
@@ -6097,7 +6095,7 @@ void UAgoraWidget::NativeDestruct()
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
 3. 将 Unreal SDK 文件夹中的 `AgoraPlugin` 拷贝到 `Plugins` 中。
 
-![](https://web-cdn.agora.io/docs-files/1689830211462)
+   ![](https://web-cdn.agora.io/docs-files/1689830211462)
 
 ## 实现步骤
 
@@ -6139,7 +6137,7 @@ void UAgoraWidget::NativeDestruct()
 1. 在 **Content Browser** 的 **Content** 文件夹中，右击选择 **Level** 创建 **Level Blueprint**，并将其命名为 **BasicAudioCallScene**。
 2. 双击 **BasicAudioCallScene**，点击编辑器上方的 **Blueprints** > **Open Level Blueprint** 打开关卡蓝图。
 
-![](https://web-cdn.agora.io/docs-files/1689850139388)
+   ![](https://web-cdn.agora.io/docs-files/1689850139388)
 
 ### 实现基础流程
 
@@ -6206,7 +6204,7 @@ void UAgoraWidget::NativeDestruct()
 1. 创建 **Token**、**ChannelId** 和 **AppId** 三个变量，选择 **Variable Type** 为 **String**。
 2. 在 **Load Agora Config** 函数中，添加 **Sequence** 节点，然后分别连接 **Set Token**、**Set Channel Id** 和 **Set App Id**，在其中填入从声网控制台获取的 Token、频道名和 App ID，用于后续创建和加入频道时验证用户身份。
 
-![](https://web-cdn.agora.io/docs-files/1689863340147)
+   ![](https://web-cdn.agora.io/docs-files/1689863340147)
 
 ### 初始化 RTC 引擎
 
@@ -6235,41 +6233,41 @@ void UAgoraWidget::NativeDestruct()
 
 2. 绑定 `IRtcEngineEventHandler` 类相关的回调函数。
 
-创建 **onJoinChannelSuccess**、**onLeaveChannel**、**onUserJoined** 和 **onUserOffline** 回调函数。参考下表配置回调的输入参数：
+   创建 **onJoinChannelSuccess**、**onLeaveChannel**、**onUserJoined** 和 **onUserOffline** 回调函数。参考下表配置回调的输入参数：
 
-| 回调函数 | 描述 | 输入参数 |
-| --- | --- | --- |
-| `FOnJoinChannelSuccess` | 成功加入频道回调。 | <Slot name="audio-quick-start-6019-2-2" /> |
-| `FOnLeaveChannel` | 离开频道回调。 | `stats`: 通话的统计数据。详见 [`FRtcStats`](/zh-CN/api-reference/rtc/unreal-blueprint/class-rtcstats)。 |
-| `FOnUserJoined` | 远端用户加入当前频道回调。 | <Slot name="audio-quick-start-6019-4-2" /> |
-| `FOnUserOffline` | 远端用户离开当前频道回调。 | <Slot name="audio-quick-start-6019-5-2" /> |
+   | 回调函数 | 描述 | 输入参数 |
+   | --- | --- | --- |
+   | `FOnJoinChannelSuccess` | 成功加入频道回调。 | <Slot name="audio-quick-start-6019-2-2" /> |
+   | `FOnLeaveChannel` | 离开频道回调。 | `stats`: 通话的统计数据。详见 [`FRtcStats`](/zh-CN/api-reference/rtc/unreal-blueprint/class-rtcstats)。 |
+   | `FOnUserJoined` | 远端用户加入当前频道回调。 | <Slot name="audio-quick-start-6019-4-2" /> |
+   | `FOnUserOffline` | 远端用户离开当前频道回调。 | <Slot name="audio-quick-start-6019-5-2" /> |
 
-<Slot for="audio-quick-start-6019-2-2">
+   <Slot for="audio-quick-start-6019-2-2">
 
-- `channel`: (String) 频道名。
-- `uid`: (Integer64) 加入频道的本地用户的用户 ID。
-- `elapsed`: (Integer) 从本地调用 `JoinChannel` 开始到发生此事件过去的时间（毫秒）。
+   - `channel`: (String) 频道名。
+   - `uid`: (Integer64) 加入频道的本地用户的用户 ID。
+   - `elapsed`: (Integer) 从本地调用 `JoinChannel` 开始到发生此事件过去的时间（毫秒）。
 
-</Slot>
+   </Slot>
 
-<Slot for="audio-quick-start-6019-4-2">
+   <Slot for="audio-quick-start-6019-4-2">
 
-- `uid`: (Integer64) 新加入频道的远端用户的用户 ID。
-- `elapsed`: (Integer) 从本地调用 `JoinChannel` 开始到发生此事件过去的时间（毫秒）。
+   - `uid`: (Integer64) 新加入频道的远端用户的用户 ID。
+   - `elapsed`: (Integer) 从本地调用 `JoinChannel` 开始到发生此事件过去的时间（毫秒）。
 
-</Slot>
+   </Slot>
 
-<Slot for="audio-quick-start-6019-5-2">
+   <Slot for="audio-quick-start-6019-5-2">
 
-- `uid`: (Integer64) 离线用户的用户 ID。
-- `reason`: 离线原因。详见 [`EUSER_OFFLINE_REASON_TYPE`](/zh-CN/api-reference/rtc/unreal-blueprint/enum-userofflinereasontype)。
+   - `uid`: (Integer64) 离线用户的用户 ID。
+   - `reason`: 离线原因。详见 [`EUSER_OFFLINE_REASON_TYPE`](/zh-CN/api-reference/rtc/unreal-blueprint/enum-userofflinereasontype)。
 
-</Slot>
+   </Slot>
 
 
-创建 **Bind Event** 函数，在该函数中，添加 **Sequence** 节点，然后分别绑定 **onJoinChannelSuccess**、**onLeaveChannel**、**onUserJoined** 和 **onUserOffline** 回调事件。
+   创建 **Bind Event** 函数，在该函数中，添加 **Sequence** 节点，然后分别绑定 **onJoinChannelSuccess**、**onLeaveChannel**、**onUserJoined** 和 **onUserOffline** 回调事件。
 
-![](https://web-cdn.agora.io/docs-files/1689862369064)
+   ![](https://web-cdn.agora.io/docs-files/1689862369064)
 
 3. 初始化 `IRtcEngine`。
 
@@ -6284,7 +6282,7 @@ void UAgoraWidget::NativeDestruct()
 
 1. 创建并实现 **OnJoinChannelClicked** 事件回调。
 
-![](https://web-cdn.agora.io/docs-files/1689861266481)
+   ![](https://web-cdn.agora.io/docs-files/1689861266481)
 
     主要步骤如下：
 
@@ -6298,11 +6296,11 @@ void UAgoraWidget::NativeDestruct()
 
 2. 创建并实现 **OnLeaveChannelClicked** 事件回调。当事件触发时，调用 **Leave Channel** 离开频道。
 
-![](https://web-cdn.agora.io/docs-files/1689861284734)
+   ![](https://web-cdn.agora.io/docs-files/1689861284734)
 
 3. 在 **Bind UIEvent** 函数中，参考下图将 **OnJoinChannelClicked** 和 **OnLeaveChannelClicked** 回调函数分别绑定 **JoinChannel** 和 **LeaveChannel** 按钮。点击按钮时，会触发对应的事件回调。
 
-![](https://web-cdn.agora.io/docs-files/1689861304018)
+   ![](https://web-cdn.agora.io/docs-files/1689861304018)
 
 ### 实现回调函数
 
@@ -6310,19 +6308,19 @@ void UAgoraWidget::NativeDestruct()
 
 1. 本地用户成功加入频道后，触发 **onJoinChannelSuccess** 回调。
 
-![](https://web-cdn.agora.io/docs-files/1689860677797)
+   ![](https://web-cdn.agora.io/docs-files/1689860677797)
 
 2. 本地用户离开频道后，触发 **onLeaveChannel** 回调。
 
-![](https://web-cdn.agora.io/docs-files/1689860690896)
+   ![](https://web-cdn.agora.io/docs-files/1689860690896)
 
 3. 远端用户加入频道时，触发 **onUserJoined** 回调。
 
-![](https://web-cdn.agora.io/docs-files/1689860704441)
+   ![](https://web-cdn.agora.io/docs-files/1689860704441)
 
 4. 远端用户离开频道时，触发 **onUserOffline** 回调。
 
-![](https://web-cdn.agora.io/docs-files/1689860714410)
+   ![](https://web-cdn.agora.io/docs-files/1689860714410)
 
 ### 离开频道并释放资源
 
