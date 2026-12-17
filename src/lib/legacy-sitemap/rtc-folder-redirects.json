@@ -7,6 +7,16 @@
       "statusCode": 301
     },
     {
+      "source": "/en/realtime-media/:product(video|rtc)/build/join-and-manage-channels/preload-channels/web",
+      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/:product(video|rtc)/build/join-and-manage-channels/preload-channels/android",
+      "destination": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android",
+      "statusCode": 301
+    },
+    {
       "source": "/en/realtime-media/video/reference/cloud-proxy-allowed-ips/:platform(android|ios|macos|web|windows|electron|flutter|react-native|unity|unreal|blueprint)",
       "destination": "/en/realtime-media/rtc/reference/cloud-proxy-allowed-ips",
       "statusCode": 301
@@ -77,8 +87,8 @@
       "statusCode": 301
     },
     {
-      "source": "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/:platform(ios|macos)",
-      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
+      "source": "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/:platform(android|ios|macos)",
+      "destination": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/:platform",
       "statusCode": 301
     },
     {
@@ -127,8 +137,8 @@
       "statusCode": 301
     },
     {
-      "source": "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/:platform(ios|macos)",
-      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
+      "source": "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/:platform(android|ios|macos)",
+      "destination": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/:platform",
       "statusCode": 301
     },
     {
@@ -372,8 +382,8 @@
       "statusCode": 301
     },
     {
-      "source": "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels:rest(/.*)?",
-      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels:rest",
+      "source": "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels:rest(/web)?",
+      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
       "statusCode": 301
     },
     {
@@ -602,8 +612,8 @@
       "statusCode": 301
     },
     {
-      "source": "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels:rest(/.*)?",
-      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels:rest",
+      "source": "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels:rest(/web)?",
+      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
       "statusCode": 301
     },
     {
@@ -947,10 +957,10 @@
     "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/pre-call-tests/web": "/en/realtime-media/rtc/build/manage-connection-and-quality/pre-call-tests/web",
     "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/pre-call-tests/windows": "/en/realtime-media/rtc/build/manage-connection-and-quality/pre-call-tests/windows",
     "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
-    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/android": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/ios": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/macos": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/web",
+    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/android": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android",
+    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/ios": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/ios",
+    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/macos": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/macos",
+    "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
     "/en/realtime-media/broadcast-streaming/build/optimize-quality-and-connection/video-transmission-optimization": "/en/realtime-media/rtc/build/manage-connection-and-quality/video-transmission-optimization",
     "/en/realtime-media/broadcast-streaming/build/process-raw-and-custom-media/custom-audio": "/en/realtime-media/rtc/build/customize-audio-processing/custom-audio",
     "/en/realtime-media/broadcast-streaming/build/process-raw-and-custom-media/custom-audio/android": "/en/realtime-media/rtc/build/customize-audio-processing/custom-audio/android",
@@ -1384,10 +1394,10 @@
     "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/pre-call-tests/web": "/en/realtime-media/rtc/build/manage-connection-and-quality/pre-call-tests/web",
     "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/pre-call-tests/windows": "/en/realtime-media/rtc/build/manage-connection-and-quality/pre-call-tests/windows",
     "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
-    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/android": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/ios": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/macos": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/web",
+    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/android": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android",
+    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/ios": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/ios",
+    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/macos": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/macos",
+    "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
     "/en/realtime-media/interactive-live-streaming/build/optimize-quality-and-connection/video-transmission-optimization": "/en/realtime-media/rtc/build/manage-connection-and-quality/video-transmission-optimization",
     "/en/realtime-media/interactive-live-streaming/build/process-raw-and-custom-media/custom-audio": "/en/realtime-media/rtc/build/customize-audio-processing/custom-audio",
     "/en/realtime-media/interactive-live-streaming/build/process-raw-and-custom-media/custom-audio/android": "/en/realtime-media/rtc/build/customize-audio-processing/custom-audio/android",
@@ -1574,6 +1584,8 @@
     "/en/realtime-media/interactive-live-streaming/reference/supported-platforms/web": "/en/realtime-media/rtc/reference/supported-platforms/web",
     "/en/realtime-media/interactive-live-streaming/reference/supported-platforms/windows": "/en/realtime-media/rtc/reference/supported-platforms/windows",
     "/en/realtime-media/interactive-live-streaming/subscription-packages": "/en/realtime-media/rtc/subscription-packages",
+    "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android",
+    "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
     "/en/realtime-media/video": "/en/realtime-media/rtc",
     "/en/realtime-media/video/build/add-advanced-video-features/camera-movement": "/en/realtime-media/marketplace",
     "/en/realtime-media/video/build/add-advanced-video-features/camera-movement/android": "/en/realtime-media/marketplace",
@@ -1812,8 +1824,8 @@
     "/en/realtime-media/video/build/join-and-manage-channels/join-multiple-channels/unity": "/en/realtime-media/rtc/build/join-and-manage-channels/join-multiple-channels/unity",
     "/en/realtime-media/video/build/join-and-manage-channels/join-multiple-channels/windows": "/en/realtime-media/rtc/build/join-and-manage-channels/join-multiple-channels/windows",
     "/en/realtime-media/video/build/join-and-manage-channels/preload-channels": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
-    "/en/realtime-media/video/build/join-and-manage-channels/preload-channels/android": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/android",
-    "/en/realtime-media/video/build/join-and-manage-channels/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels/web",
+    "/en/realtime-media/video/build/join-and-manage-channels/preload-channels/android": "/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android",
+    "/en/realtime-media/video/build/join-and-manage-channels/preload-channels/web": "/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels",
     "/en/realtime-media/video/build/manage-connection-and-quality/cloud-proxy": "/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy",
     "/en/realtime-media/video/build/manage-connection-and-quality/cloud-proxy/android": "/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy/android",
     "/en/realtime-media/video/build/manage-connection-and-quality/cloud-proxy/blueprint": "/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy/blueprint",
