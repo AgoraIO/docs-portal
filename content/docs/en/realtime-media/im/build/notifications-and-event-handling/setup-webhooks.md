@@ -359,7 +359,7 @@ curl -X POST 'https://XXXX/app-id/XXXX/callback/storage/retry' \
 
 ## Status codes
 
-For details, see [HTTP Status Codes](../http-status-codes).
+For details, see [HTTP Status Codes](/en/api-reference/api-ref/im/http-status-codes).
 
 ## FAQ
 

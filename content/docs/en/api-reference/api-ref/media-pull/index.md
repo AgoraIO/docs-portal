@@ -661,7 +661,7 @@ Do not exceed the API rate limits, otherwise you receive the `429(Too Many Reque
 ## RESTful API callback service
 
 After using these RESTful APIs, Agora's notification server sends the callback notification to your server through an HTTP request.
-For details, see [Message Notification Service](../../api-reference/ncs-events).
+For details, see [Message Notification Service](/en/realtime-media/media-pull/build/receive-notifications).
 
 ## Considerations
 This section summarizes some important considerations when using the Media Pull RESTful API.
@@ -672,7 +672,7 @@ This section summarizes some important considerations when using the Media Pull 
 | If the channel needs only one cloud player, ensure that you have set the `name` parameter. For details, see the description of `name`. | ★★★☆☆  |
 | If the channel needs more than one cloud player, ensure that each player has a unique user ID/account. For details, see the description of `uid` and `account`. | ★★★★★  |
 | Please ensure that the region you set is the same region as where your media stream originates is located. For details, see the description of `region`. | ★★★★★  |
-| The cloud player may be deleted automatically due to server errors. Agora recommends that you enable the Message Notification Service to listen for events of Media Pull. For details, see the [Media Pull Message Notification Server](../../api-reference/enable-ncs). | ★★★★★  |
+| The cloud player may be deleted automatically due to server errors. Agora recommends that you enable the Message Notification Service to listen for events of Media Pull. For details, see the [Media Pull Message Notification Server](/en/realtime-media/media-pull/build/receive-notifications). | ★★★★★  |
 | When using the `List` API, the `players` field in the response body might only include `id`, `name`, and `CreateTs`. Ensure that your app logic can handle this situation. | ★★★★★  |
 | If using the `Create` or `Delete` API results in a status code of `504 Gateway Timeout`, call the `List` API to query the actual state of the cloud player to make sure an unmanaged cloud player does not exist. | ★★★☆☆  |
 | If your request fails, ensure that you print out the `X-Request-ID` and `X-Resource-ID` fields in the response header in the log for later use in troubleshooting. | ★★★☆☆  |

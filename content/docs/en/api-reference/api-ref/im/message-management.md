@@ -1485,7 +1485,7 @@ This method retrieves historical messages sent and received by the user.
 
 - For each request, you can retrieve all the historical messages sent and received within one hour from the specified time.
 - Messages cannot be retrieved in real time. For example, at 9 a.m., you can retrieve messages that are sent or received at 8 a.m.
-- The default storage time of historical messages differs by plan version. For details, see [package details](./pricing-plan-details).
+- The default storage time of historical messages differs by plan version. For details, see [package details](/en/realtime-media/im/reference/pricing-plan-details).
 
 For each App Key, the call frequency limit of this method is 10 per minute.
 

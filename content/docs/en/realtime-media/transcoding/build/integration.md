@@ -12,7 +12,7 @@ Follow these steps to verify that the transcoding service has started successful
 
 ### Call `Create` immediately after you `Acquire` a `builderToken`
 
-Ensure that you send a [`Create`](/en/api-reference/cloud-transcoding/restful) request within 2 seconds of each [`Acquire`](/en/api-reference/cloud-transcoding/restful) request. This ensures validity of the `builderToken`.
+Ensure that you send a [`Create`](/en/api-reference/api-ref/cloud-transcoding/create) request within 2 seconds of each [`Acquire`](/en/api-reference/api-ref/cloud-transcoding/acquire) request. This ensures validity of the `builderToken`.
 
 :::note
 If you acquire `builderToken`s in bulk and send `Create` requests in batches, the requests may fail.
@@ -48,7 +48,7 @@ If hosts may temporarily leave and rejoin, set a larger `idleTimeout` to prevent
 
 ### Query the startup status
 
-After receiving a `taskId` from a successful `Create` request, wait 5 seconds and then call the [`Query`](/en/api-reference/cloud-transcoding/restful) method using a backoff strategy. Make sure the backoff interval is shorter than the `idleTimeout`.
+After receiving a `taskId` from a successful `Create` request, wait 5 seconds and then call the [`Query`](/en/api-reference/api-ref/cloud-transcoding/query) method using a backoff strategy. Make sure the backoff interval is shorter than the `idleTimeout`.
 
 * If the Query response shows status as `"STARTED"` or `"IN_PROGRESS"`, the transcoder has successfully started.
 * If the `status` is still not `"STARTED"` or `"IN_PROGRESS"` 90 seconds after receiving the `taskId`, consider the startup failed due to timeout.

@@ -301,7 +301,7 @@ This section presents advanced functions related to token authentication.
 In use-cases where users need to join multiple channels, or frequently switch between channels, they need to request a new token from the token server, each time they join a channel. To solve the problem of frequently requesting tokens when switching channels, Agora enables you to generate wildcard tokens that set the user ID or channel name as a wildcard. Users reuse the same wildcard token to join different channels, which speeds up the process of switching and joining channels. It also helps reduce the pressure on your token server.
 
 :::info[Information]
-To generate wildcard tokens, deploy an `AccessToken2` server. If you are still using `AccessToken`, see the [AccessToken upgrade guide](../../token-authentication/integrate-token-generation) to upgrade to `AccessToken2`.
+To generate wildcard tokens, deploy an `AccessToken2` server. If you are still using `AccessToken`, see the [AccessToken upgrade guide](/en/realtime-media/rtc/build/authenticate-users/integrate-token-generation#upgrade-to-accesstoken2) to upgrade to `AccessToken2`.
 :::
 
 The `AccessToken2` code provides two `BuildTokenWithUid` methods. Choose the method according to your needs. When generating a wildcard token, fill in the following parameters according to your requirements:

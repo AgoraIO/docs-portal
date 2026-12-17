@@ -1,10 +1,12 @@
 import { docs } from 'collections/server';
 import { type InferPageType, loader, multiple } from 'fumadocs-core/source';
 import { withDocVersionMetadata } from './doc-versions';
+import { normalizeDocsHref } from './docs-link-normalize';
 import { buildDocPath, parseSourceSlugs } from './docs-routing';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './i18n/i18n-config';
+import { resolveStaticLegacySitemapRedirect } from './legacy-sitemap/static-redirects';
 import { addAccordionHeadingsToTocText } from './mdx/accordion-toc';
-import { toDocsMarkdown } from './mdx/to-markdown';
+import { markdownHeadingId, toLinkedDocsMarkdown } from './mdx/to-markdown';
 import {
   createLocalizedOpenApiSource,
   getOpenApiLoaderPlugin,
@@ -20,13 +22,19 @@ import {
 import {
   buildCanonicalPlatformLLMText,
   buildPlatformLLMText,
+  buildPlatformTocText,
   extractStructuredPlatformTabs,
 } from './platforms/processed-text';
-import { getPlatformLabel, type PlatformKey } from './platforms/registry';
+import {
+  getPlatformLabel,
+  isKnownPlatform,
+  normalizePlatformKey,
+  type PlatformKey,
+} from './platforms/registry';
 import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 import { filterRetiredCnDocsTree } from './retired-cn-docs-tree';
 import { expandSdkCatalogMarkdown } from './sdk-catalog-markdown.server';
-import { docsRoute } from './shared';
+import { docsRoute, internationalDocsUrl } from './shared';
 
 const openApiSource = await createLocalizedOpenApiSource();
 
@@ -152,11 +160,100 @@ function resolveCanonicalMarkdownPageUrl(page: InferPageType<typeof source>) {
   return platformGroupParent?.url ?? page.url;
 }
 
-export async function getLLMText(page: InferPageType<typeof source>) {
-  const markdown = await readLLMText(page);
-  return page.url.startsWith('/zh-CN/')
-    ? markdown
-    : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+export async function getLLMText(page: PageWithSource) {
+  return renderMarkdownExport(page, await readLLMText(page));
+}
+
+export async function renderMarkdownExport(
+  page: PageWithSource,
+  markdown: string,
+  platform?: PlatformKey,
+  platformsFor = getPagePlatformKeys,
+) {
+  if (!page.url.startsWith('/en/')) return markdown;
+
+  const base = new URL(
+    getPageMarkdownUrl(page, platform).url,
+    internationalDocsUrl,
+  );
+  const body = await toLinkedDocsMarkdown(markdown, (href) =>
+    resolveMarkdownHref(href, page.path, base, platform, platformsFor),
+  );
+  return withDocVersionMetadata(body, page.url);
+}
+
+async function resolveMarkdownHref(
+  href: string,
+  contentPath: string,
+  base: URL,
+  platform: PlatformKey | undefined,
+  platformsFor: typeof getPagePlatformKeys,
+) {
+  // Nested exports add a directory. An index page loses one. Resolve against
+  // the author's source file before comparing with the published URL.
+  const normalized = normalizeDocsHref(href, { contentPath });
+  if (normalized.kind !== 'internal-doc' && normalized.kind !== 'root')
+    return href;
+  const path = normalized.href.split(/[?#]/, 1)[0];
+  if (!path.startsWith('/en/')) return href;
+  const suffix = normalized.href.slice(path.length);
+  const route = path.replace(/\.mdx?$/, '');
+  const current = new URL(href, base).pathname;
+  if (
+    (current === route &&
+      (normalized.kind === 'root' || !suffix.includes('#'))) ||
+    current === `${route}.md` ||
+    (normalized.kind === 'root' && resolveStaticLegacySitemapRedirect(current))
+  ) {
+    return href;
+  }
+
+  const slugs = route.slice(4).split('/');
+  const leaf = normalizePlatformKey(slugs.at(-1) ?? '');
+  let target = canonicalSource.getPage(slugs, 'en');
+  if (!target && isKnownPlatform(leaf)) {
+    const parent = canonicalSource.getPage(slugs.slice(0, -1), 'en');
+    if (parent && (await platformsFor(parent)).includes(leaf)) {
+      const url = getPageMarkdownUrl(parent, leaf).url;
+      const hash = suffix.indexOf('#');
+      if (
+        hash < 0 ||
+        !('getText' in parent.data) ||
+        typeof parent.data.getText !== 'function'
+      )
+        return url + suffix;
+      // An explicit platform heading can be valid on the web but have
+      // a different local ID even in the default Markdown export.
+      const processed = await parent.data
+        .getText('processed')
+        .catch(() => null);
+      if (!processed) return route + suffix;
+      const toc = buildPlatformTocText(processed, leaf);
+      return (
+        url +
+        suffix.slice(0, hash + 1) +
+        markdownHeadingId(toc, suffix.slice(hash + 1))
+      );
+    }
+  }
+  if (current === route) return href;
+  if (!target) {
+    const redirect = resolveStaticLegacySitemapRedirect(route)?.redirectUrl;
+    if (!redirect?.startsWith('/en/') || /[?#]/.test(redirect)) return href;
+    target = canonicalSource.getPage(redirect.slice(4).split('/'), 'en');
+  }
+  if (!target) return href;
+  const requested = new URLSearchParams(suffix.split('#', 1)[0]).get(
+    'platform',
+  );
+  const preferred = requested ? normalizePlatformKey(requested) : platform;
+  const variant =
+    preferred &&
+    isKnownPlatform(preferred) &&
+    (await platformsFor(target)).includes(preferred)
+      ? preferred
+      : undefined;
+  return getPageMarkdownUrl(target, variant).url + suffix;
 }
 
 async function readLLMText(page: InferPageType<typeof source>) {
@@ -194,9 +291,9 @@ export async function getPlatformLLMText(
   platform: PlatformKey,
 ) {
   const markdown = await readPlatformLLMText(page, platform);
-  return markdown === null || page.url.startsWith('/zh-CN/')
-    ? markdown
-    : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+  return markdown === null
+    ? null
+    : renderMarkdownExport(page, markdown, platform);
 }
 
 async function readPlatformLLMText(

@@ -5,9 +5,24 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { describe, expect, it } from 'vitest';
-import { toDocsMarkdown } from './to-markdown';
+import { markdownHeadingId, toDocsMarkdown } from './to-markdown';
 
 describe('documentation Markdown export', () => {
+  it('uses the selected headings in order and preserves literal numbered IDs', () => {
+    const toc = [
+      '## Step 2 [#step-2]',
+      '### Setup [#setup-3]',
+      '```md',
+      '### Setup [#setup-4]',
+      '```',
+      '### Setup [#setup-5]',
+    ].join('\n');
+    expect(markdownHeadingId(toc, 'step-2')).toBe('step-2');
+    expect(markdownHeadingId(toc, 'setup-3')).toBe('setup');
+    expect(markdownHeadingId(toc, 'setup-4')).toBe('setup-4');
+    expect(markdownHeadingId(toc, 'setup-5')).toBe('setup-1');
+  });
+
   it('keeps static expression strings as literal text instead of Markdown formatting', () => {
     const markdown = toDocsMarkdown(
       '{"*required*"}\n\n{"[x](https://example.com)"}\n\nUse {"*required*"}.',

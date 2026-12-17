@@ -2,10 +2,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { llms } from 'fumadocs-core/source';
 import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
-import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
 import { getDocVersionBulkExports } from '../src/lib/doc-version-exports.server.ts';
-import { withDocVersionMetadata } from '../src/lib/doc-versions.ts';
 import {
   loadDocsPagePayload,
   loadDocsSearchIndex,
@@ -50,6 +48,7 @@ import {
   getPageMarkdownUrl,
   getPagePlatformKeys,
   getPlatformLLMText,
+  renderMarkdownExport,
   canonicalSource as source,
 } from '../src/lib/source.server.ts';
 import { createStaticSeoManifest } from '../src/lib/static-seo.ts';
@@ -407,18 +406,18 @@ async function writePlatformMarkdownFiles(page, knownPlatforms) {
   return generated;
 }
 
-async function getStaticLLMText(page) {
+export async function getStaticLLMText(page) {
   try {
     return await getLLMText(page);
   } catch {
     const markdown = `# ${page.data.title ?? page.url} (${page.url})
 
 ${await readSourceMarkdown(page.path)}`;
-    return page.url.startsWith('/zh-CN/') ? markdown : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+    return renderMarkdownExport(page, markdown, undefined, getStaticPagePlatformKeys);
   }
 }
 
-async function getStaticPagePlatformKeys(page) {
+export async function getStaticPagePlatformKeys(page) {
   try {
     return await getPagePlatformKeys(page);
   } catch {
@@ -426,7 +425,7 @@ async function getStaticPagePlatformKeys(page) {
   }
 }
 
-async function getStaticPlatformLLMText(page, platform) {
+export async function getStaticPlatformLLMText(page, platform) {
   try {
     return await getPlatformLLMText(page, platform);
   } catch {
@@ -437,7 +436,7 @@ async function getStaticPlatformLLMText(page, platform) {
 async function buildRawPlatformLLMText(page, platform) {
   const raw = await readSourceMarkdown(page.path);
   const panelText = await readPlatformPanelMarkdown(page, platform);
-  const body = panelText ?? selectRawStructuredPlatform(raw, platform);
+  const body = panelText ?? selectRawStructuredPlatform(raw, platform, page.url.startsWith('/en/'));
 
   if (!body?.trim()) {
     return null;
@@ -446,17 +445,22 @@ async function buildRawPlatformLLMText(page, platform) {
   const markdown = `# ${page.data.title ?? page.url} (${page.url}/${platform})
 
 ${body}`;
-  return page.url.startsWith('/zh-CN/') ? markdown : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+  return renderMarkdownExport(page, markdown, platform, getStaticPagePlatformKeys);
 }
 
-function getRawPagePlatformKeys(page) {
+async function getRawPagePlatformKeys(page) {
   const rawPlatforms = page.data.platforms;
 
   if (Array.isArray(rawPlatforms)) {
     return rawPlatforms.map(normalizePlatformKey).filter(isKnownPlatform);
   }
 
-  return [];
+  if (!page.url.startsWith('/en/')) return [];
+  const raw = await readSourceMarkdown(page.path);
+  return [...new Set(
+    Array.from(raw.matchAll(rawPlatformBlock), (match) => normalizePlatformKey(match[1]))
+      .filter(isKnownPlatform),
+  )];
 }
 
 async function readPlatformPanelMarkdown(page, platform) {
@@ -479,16 +483,29 @@ async function readPlatformPanelMarkdown(page, platform) {
   return null;
 }
 
-function selectRawStructuredPlatform(markdown, platform) {
-  const blockPattern =
-    /<PlatformStructured\s+platform=["']([^"']+)["'][^>]*>([\s\S]*?)<\/PlatformStructured>/g;
-  const blocks = [...markdown.matchAll(blockPattern)];
+const rawPlatformBlock =
+  /<PlatformStructured\s+platform=["']([^"']+)["'][^>]*>([\s\S]*?)<\/PlatformStructured>/g;
+
+function selectRawStructuredPlatform(markdown, platform, preserveOrder) {
+  if (preserveOrder) {
+    // Shared headings can alternate with platform-specific steps. Replace
+    // each block at its source position instead of appending all steps.
+    let matched = false;
+    const body = markdown.replace(rawPlatformBlock, (_, name, content) => {
+      if (normalizePlatformKey(name) !== platform) return '';
+      matched = true;
+      return content;
+    });
+    return matched ? body.trim() : null;
+  }
+
+  const blocks = [...markdown.matchAll(rawPlatformBlock)];
 
   if (blocks.length === 0) {
     return null;
   }
 
-  const shared = markdown.replace(blockPattern, '').trim();
+  const shared = markdown.replace(rawPlatformBlock, '').trim();
   const selected = blocks
     .filter((match) => normalizePlatformKey(match[1] ?? '') === platform)
     .map((match) => match[2]?.trim() ?? '')

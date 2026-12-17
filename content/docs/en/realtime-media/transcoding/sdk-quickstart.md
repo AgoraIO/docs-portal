@@ -427,7 +427,7 @@ If you see error messages, check that your App ID, tokens, and credentials are c
 
 This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
 
-- Refer to the [API documentation](/en/api-reference/cloud-transcoding/restful) for complete parameter details.
+- Refer to the [API documentation](/en/api-reference/api-ref/cloud-transcoding) for complete parameter details.
 - If you encounter any problems, refer to [Status and error codes](/en/api-reference/api-ref/cloud-transcoding/status-codes).
 
 ### Sample project
