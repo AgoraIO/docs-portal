@@ -304,7 +304,7 @@ func (a *Agent) WithStt(vendor vendors.STT) *Agent
 
 #### `WithMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), or [`NewOpenAIGPTLive`](#newopenaigptlive). Automatically sets `mllm.enable = true`.
+Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically enables MLLM mode.
 
 ```go
 func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
@@ -1512,7 +1512,7 @@ them is sent on each request. For details, see [Smallest AI](/en/ai/models/asr/s
 
 ### MLLM vendors
 
-Use with [`WithMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT, LLM, or TTS steps. `WithMllm()` automatically sets `mllm.enable = true`; you do not need to set the deprecated `AdvancedFeatures.EnableMllm` flag.
+Use with [`WithMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT, LLM, or TTS steps. `WithMllm()` automatically enables MLLM mode. You don't need to set an enable flag.
 
 #### `NewOpenAIRealtime`
 
@@ -1694,10 +1694,6 @@ func NewOpenAIGPTLive(opts OpenAIGPTLiveOptions) *OpenAIGPTLive
 
 [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). Panics if `APIKey` is empty. `WithMllm()` also panics if `URL` isn't a full `ws://` or `wss://` endpoint, `Headers` isn't a JSON object string, `Delegation` isn't `client` or `responses`, or `SessionParams` overrides a protected field.
 
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
-
 ```go
 mllm := vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
     APIKey:          "your-openai-key",
@@ -1742,6 +1738,46 @@ mllm := vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
 | `Instructions` | `string` | No | — | Deprecated. Use `Prompt` instead |
 
 `InputAudioTranscription` and `TurnDetection` are deprecated. GPT-Live doesn't support them: setting `InputAudioTranscription` panics, and the SDK ignores `TurnDetection` and logs a warning.
+
+#### `NewFishAudioRealtime`
+
+```go
+func NewFishAudioRealtime(opts FishAudioRealtimeOptions) *FishAudioRealtime
+```
+
+[Fish Audio Realtime](/en/ai/models/mllm/fish-audio) MLLM vendor. Realtime-1 Mini uses the OpenAI Realtime protocol, and the SDK sends `mllm.vendor`: `"openai"`. Panics if `APIKey` or `Voice` is empty. Requires SDK v2.17.0 or later.
+
+:::caution[Preview]
+Fish Audio Realtime-1 Mini is in preview. The SDK automatically routes sessions that use `realtime-1-mini` with the default URL to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```go
+mllm := vendors.NewFishAudioRealtime(vendors.FishAudioRealtimeOptions{
+    APIKey: "your-fish-audio-key",
+    Voice:  "your-fish-voice-id",
+})
+```
+
+##### FishAudioRealtimeOptions
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `APIKey` | `string` | Yes | — | Fish Audio API key |
+| `Voice` | `string` | Yes | — | Fish Audio voice ID |
+| `Model` | `string` | No | `"realtime-1-mini"` | Model name |
+| `URL` | `string` | No | `"wss://api.fish.audio/v1/realtime"` | WebSocket URL |
+| `Instructions` | `string` | No | — | System instructions |
+| `GreetingMessage` | `string` | No | — | Agent greeting message |
+| `FailureMessage` | `string` | No | — | Message played when the model call fails |
+| `InputModalities` | `[]string` | No | — | Input modalities |
+| `OutputModalities` | `[]string` | No | — | Output modalities |
+| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
+| `Params` | `map[string]interface{}` | No | — | Additional parameters |
+| `McpServers` | `[]*Agora.McpServer` | No | — | MCP servers whose tools the model can call. Requires `WithTools(true)` |
+| `Tools` | `[]*Agora.LlmTool` | No | — | Custom tools the model can call. Requires `WithTools(true)` |
+| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
+
+User transcripts are on by default. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn.
 
 ### Avatar vendors
 
