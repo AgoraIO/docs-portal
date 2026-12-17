@@ -628,7 +628,7 @@ If the request is successful, the response contains the updated session:
 </TabsContent>
 </Tabs>
 
-A session also stops asynchronously. To confirm that the session has ended, retrieve it and check that `status` is `stopped`. If you don't stop a session, it ends when it reaches a `lifecycle` limit. By default, a session ends 30 seconds after no participant is present, or 5 minutes after it starts. You can set `lifecycle.max_duration_ms` up to 1 hour when you start the session.
+A session also stops asynchronously. To confirm that the session has ended, retrieve it and check that `status` is `stopped`. If you don't stop a session, it ends when it reaches a `lifecycle` limit. By default, a session ends 30 seconds after no participant is present, or 5 minutes after it starts. You can set `lifecycle.max_duration_ms` up to 72 hours (`259200000` ms) when you start the session; server-generated RTC tokens expire after 24 hours, so renew `transport.token` with [Update a session](/en/api-reference/api-ref/conversational-ai/platform/update-session) for longer RTC sessions.
 
 ## Test a configuration without saving an agent
 

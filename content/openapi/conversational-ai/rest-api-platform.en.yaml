@@ -3805,15 +3805,15 @@ components:
           description: >-
             Hang up when nobody on the call has spoken for this many milliseconds. This is separate
             from `pipeline.silence_config`, which only prompts the user.
-          maximum: 3600000
+          maximum: 259200000
         end_call:
           $ref: "#/components/schemas/EndCallPolicy"
         max_call_duration_ms:
           type: integer
           minimum: 1000
-          maximum: 3600000
+          maximum: 259200000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
             `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
@@ -3841,7 +3841,7 @@ components:
         max_silence_duration_ms:
           type: integer
           minimum: 5000
-          maximum: 3600000
+          maximum: 259200000
           description: >-
             Hang up when nobody on the call has spoken for this many milliseconds. This is separate
             from `pipeline.silence_config`, which only prompts the user.
@@ -3852,9 +3852,9 @@ components:
         max_call_duration_ms:
           type: integer
           minimum: 1000
-          maximum: 3600000
+          maximum: 259200000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
             `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
@@ -3984,7 +3984,7 @@ components:
         idle_timeout_ms:
           type: integer
           minimum: 0
-          maximum: 3600000
+          maximum: 259200000
           default: 30000
           description: >-
             How long in milliseconds the session continues with no participant present: after the
@@ -3994,11 +3994,13 @@ components:
         max_duration_ms:
           type: integer
           minimum: 1000
-          maximum: 3600000
+          maximum: 259200000
           default: 300000
           description: >-
             The maximum length of the session in milliseconds, measured from `start_ts`. Defaults to
-            5 minutes. The maximum is 1 hour.
+            5 minutes. The maximum is 72 hours (`259200000` ms). Server-generated RTC tokens expire
+            after 24 hours; for longer RTC sessions, renew `transport.token` with Update a session
+            before expiry.
         graceful_stop:
           type: object
           description: >-
@@ -4022,7 +4024,7 @@ components:
         idle_timeout_ms:
           type: integer
           minimum: 0
-          maximum: 3600000
+          maximum: 259200000
           default: 30000
           description: >-
             How long in milliseconds the session continues with no participant present: after the
@@ -4032,11 +4034,11 @@ components:
         max_duration_ms:
           type: integer
           minimum: 1000
-          maximum: 3600000
+          maximum: 259200000
           default: 300000
           description: >-
             The maximum length of each session in milliseconds, measured from `start_ts`. Defaults to
-            5 minutes. The maximum is 1 hour.
+            5 minutes. The maximum is 72 hours (`259200000` ms).
         graceful_stop:
           type: object
           description: >-
@@ -4517,15 +4519,15 @@ components:
           minimum: 5000
           description: >-
             Hang up when nobody on the call has spoken for this many milliseconds.
-          maximum: 3600000
+          maximum: 259200000
         end_call:
           $ref: "#/components/schemas/EndCallPolicy"
         max_call_duration_ms:
           type: integer
           minimum: 1000
-          maximum: 3600000
+          maximum: 259200000
           description: The maximum length of the call in milliseconds, measured from when it is answered, up
-            to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
+            to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero; for example,
             `1500` ms is enforced as `1000` ms).
         transfer_enabled:
           type: boolean
@@ -4862,7 +4864,7 @@ components:
           $ref: "#/components/schemas/CampaignLifecycle"
           description: >-
             The lifecycle settings for each session the campaign starts. Each session can last up to
-            1 hour, and lasts up to 5 minutes by default.
+            72 hours (`259200000` ms), and lasts up to 5 minutes by default.
         pacing:
           $ref: "#/components/schemas/CampaignPacing"
         data_policy:

@@ -238,8 +238,8 @@ Set `call_policy` in the number's `inbound` object:
 
 | Field | Description |
 |---|---|
-| `max_call_duration_ms` | The maximum length of a call in milliseconds, from when it's answered, up to 1 hour (`3600000` ms). Enforced at whole-second resolution (truncated toward zero). |
-| `max_silence_duration_ms` | Hang up when nobody on the call has spoken for this many milliseconds. To remind the caller before the agent hangs up, set the agent's [`pipeline.silence_config`](/en/api-reference/api-ref/conversational-ai/platform/create-agent) with a shorter `timeout_ms`. |
+| `max_call_duration_ms` | The maximum length of a call in milliseconds, from when it's answered, up to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero). |
+| `max_silence_duration_ms` | Hang up when nobody on the call has spoken for this many milliseconds, from `5000` to `259200000`. To remind the caller before the agent hangs up, set the agent's [`pipeline.silence_config`](/en/api-reference/api-ref/conversational-ai/platform/create-agent) with a shorter `timeout_ms`. |
 | `end_call` | The conditions under which the agent can end the call itself. Each condition is off unless you set it to `true`. `on_user_request`: the caller clearly says goodbye or asks to hang up. `on_voicemail`: the call reaches voicemail. `on_ai_assistant`: an AI assistant or another automated system answers. |
 | `transfer_enabled` | Whether the agent can transfer inbound calls. Requires an inbound `agent_id` and at least one rule in `transfer`. |
 | `transfer` | Transfer rules for handing the call to another phone number or SIP URI. Only the first rule is used. |
