@@ -1417,6 +1417,9 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 加入频道。
 
+自 v4.25.0 起，SDK 使用升级后的进频道建连流程，以缩短视频首帧等待时间。
+ 无需提前调用 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)；加入频道后按正常流程订阅和播放远端音视频。
+
 该方法让用户加入通话频道，在同一个频道内的用户可以互相通话。
 
 调用该方法加入频道时，本地会触发 [AgoraRTCClient.on("connection-state-change")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_connection_state_change) 回调。
@@ -2032,8 +2035,8 @@ downgradeCodec(codec: [SDK_CODEC](/zh-CN/api-reference/rtc/web/globals#sdk_codec
 #### example
 
 ```javascript
-const accepted = await client.downgradeCodec("h265");
-const acceptedMultiple = await client.downgradeCodec(["h265", "vp9"]);
+const responded = await client.downgradeCodec("h265");
+const respondedMultiple = await client.downgradeCodec(["h265", "vp9"]);
 ```
 
 :::info[since]
@@ -2062,7 +2065,8 @@ Promise&lt;boolean&gt;
 
 </ApiReturnType>
 
-网关是否响应了请求；`true` 不表示编码切换或解码恢复已完成。
+网关是否响应了请求。`true` 不表示编码切换或解码恢复已完成。
+ 连接缺少必要的协商信息或未获得有效响应时，返回 `false`。
  请求沿用 SDK 现有的信令错误、重连及重发处理。
  响应超时本身不会使 Promise 被拒绝；未收到响应且连接未断开时可能持续等待。
  可通过远端视频统计确认实际编码及解码恢复。

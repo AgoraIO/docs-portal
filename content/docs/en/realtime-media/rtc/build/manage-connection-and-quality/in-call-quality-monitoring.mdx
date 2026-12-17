@@ -591,6 +591,8 @@ From v4.25.0, the existing statistics methods return the following additional op
 | `RemoteVideoTrackStats` | `totalInterFrameDelay` | Sum of consecutive video frame intervals, seconds |
 | `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | Sum of squared video frame intervals, seconds squared |
 
+In the following example, `client` has joined a channel, and `remoteUid` is the ID of a subscribed remote user.
+
 ```javascript
 const localVideoStats = client.getLocalVideoStats();
 const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];

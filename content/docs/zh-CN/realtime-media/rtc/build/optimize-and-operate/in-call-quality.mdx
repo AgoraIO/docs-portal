@@ -642,6 +642,8 @@ const remoteTracksStats = {
 | `RemoteVideoTrackStats` | `totalInterFrameDelay` | 相邻视频帧时间间隔累计值，秒 |
 | `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | 帧间隔平方累计值，秒² |
 
+以下示例中，`client` 为已加入频道的客户端，`remoteUid` 为已订阅远端用户的用户 ID。
+
 ```javascript
 const localVideoStats = client.getLocalVideoStats();
 const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];

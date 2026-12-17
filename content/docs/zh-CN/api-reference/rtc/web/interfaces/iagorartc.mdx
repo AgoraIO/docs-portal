@@ -2037,13 +2037,21 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 
 </ApiSignature>
 
-使用`appid`、`channel`、`token`、`uid` 预加载频道。
+<a id="preload-deprecated"></a>
 
-自 v4.25.0 起，使用新版进频道流程时可以直接调用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，无需提前调用本方法。
- 声网计划在后续 2 至 3 个版本中逐步废弃本方法；当前版本仍保留该接口。
- 加入频道后，仍需按正常流程订阅和播放远端音视频。
+:::warning[deprecated]
+自 v4.25.0 起废弃。请使用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)。
+:::
 
-调用该方法可以减少观众频繁切换频道时加入频道的时间，从而缩短观众听到主播首帧音频以及看到首帧画面的耗时，提升观众端的视频体验。
+使用 `appid`、`channel`、`token` 和 `uid` 预加载频道。
+
+Web SDK v4.25.0 重构了进频道建连流程，以缩短视频首帧等待时间。
+ 请直接调用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，然后订阅和播放远端音视频，无需提前调用本方法。
+ 本方法自 v4.25.0 起废弃，当前版本仍保留该接口以兼容旧接入代码。
+
+以下说明旧版预加载方案的行为和参数。
+
+在旧版方案中，该方法在观众加入频道前请求并缓存频道信息，以减少加入频道时的等待。
 
 如果当前频道已经成功预加载，观众加入、离开频道后如需再次加入该频道，只要预加载时传入的 Token 仍在有效期内，则无需重新预加载。
 
@@ -2093,7 +2101,7 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 - 如果使用整数作为用户 ID，需为 32 位无符号整数。建议设置范围：0 到 (2³² - 1)。
 - 如果使用字符串作为用户 ID，长度不超过 255 个字符。
 
-为保证最佳的用户体验，声网强烈建议你不要使用字符串作为用户 ID。
+声网建议优先使用数字型用户 ID。
 
 :::note[注意事项]
 - 一个频道内的所有用户必须使用同样类型的 `uid`，即必须都为整数或都为字符串。
@@ -2280,15 +2288,14 @@ setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | [AreaOptions
 ```javascript
 // 指定仅访问北美的服务器。
 AgoraRTC.setArea({
-  areaCode:"NORTH_AMERICA"
+  areaCode: [AgoraRTC.AREAS.NORTH_AMERICA]
 })
 ```
 
 自 v4.25.0 起，区域配置对象支持可选的 [AreaOptions.domainSuffix](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix) 字段。
  该字段位于 `area` 对象中，不是本方法的第二个参数。
  使用 `domainSuffix` 前，请联系声网技术支持注册对应区域的域名，确认域名生效后再调用该接口。
- 后缀不能包含空白字符。例如，`{ areaCode: [AREAS.US], domainSuffix: "HIPAA" }`
- 使用 `us-hipaa` 生成区域服务域名。省略或传空字符串时使用原域名。
+ 后缀不能包含空白字符。省略或传空字符串时使用原域名。
 
 <ParameterList title="Parameters">
 <Parameter name="area" required>
