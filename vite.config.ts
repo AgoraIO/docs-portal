@@ -14,6 +14,7 @@ import {
   selectStaticDocsPrerenderPaths,
 } from './src/lib/prerender-pages';
 import {
+  buildSharedPlatformPayloadIndex,
   readDocsPrerenderPaths,
   readPublishedDocsRoutes,
 } from './src/lib/published-docs-routes.server';
@@ -35,16 +36,18 @@ const selectedPrerenderPaths = process.env.TSS_PRERENDER_PATHS?.split(',')
   .filter(Boolean);
 const publishedDocsRoutes =
   !isTest && isStaticDeployment ? readPublishedDocsRoutes() : [];
+const publishedPaths =
+  !isTest && isStaticDeployment ? readDocsPrerenderPaths() : [];
+const isChinese = process.env.VITE_DOCS_REGION === 'cn';
+const sharedPlatformPayloads =
+  !isTest && isStaticDeployment && !isChinese
+    ? buildSharedPlatformPayloadIndex(publishedDocsRoutes, publishedPaths)
+    : undefined;
 const docsPrerenderPaths =
   isTest || isServiceDeployment
     ? []
     : isStaticDeployment
-      ? [
-          ...readDocsPrerenderPaths(),
-          process.env.VITE_DOCS_REGION === 'cn'
-            ? '/zh-CN/search'
-            : '/en/search',
-        ]
+      ? [...publishedPaths, isChinese ? '/zh-CN/search' : '/en/search']
       : createDocsPrerenderPaths({
           openApiPaths: getOpenApiPrerenderPaths(),
           pages: getContentDocsPrerenderPaths().map((url) => ({ url })),
@@ -58,9 +61,16 @@ const prerenderPages = (
 export default defineConfig({
   define: {
     'import.meta.env.DOCS_PLATFORM_QUERY_INDEX':
-      isStaticDeployment && !isTest
+      isStaticDeployment && !isTest && isChinese
         ? JSON.stringify(createPlatformQueryIndex(publishedDocsRoutes))
         : 'undefined',
+    ...(sharedPlatformPayloads
+      ? {
+          __GLOBAL_SHARED_PLATFORM_PAYLOADS__: JSON.stringify(
+            sharedPlatformPayloads,
+          ),
+        }
+      : {}),
     // Nested SDK publications (navScope.versionOverrides) named in CN search.
     // Only Chinese builds and tests read this metadata and receive the constant.
     ...(isTest || process.env.VITE_DOCS_REGION === 'cn'

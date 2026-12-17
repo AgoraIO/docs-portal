@@ -1,6 +1,11 @@
 import type { DocsRedirectPayload } from './docs-page.server';
 import { resolvePlatformContext } from './platforms/context';
 import { isKnownPlatform, normalizePlatformKey } from './platforms/registry';
+import {
+  hasPlatformContent,
+  type PlatformStaticPayload,
+  type SharedPlatformPayloadIndex,
+} from './platforms/shared-payload';
 
 const STATIC_DOCS_BASE = '/__static/docs';
 const STATIC_DOCS_PUBLIC_DIR = '__static/docs';
@@ -103,32 +108,43 @@ function isStaticFallbackHtml(response: Response) {
   return contentType?.includes('text/html') ?? false;
 }
 
-type PlatformStaticPayload = {
-  activePath?: string;
-  body: {
-    kind: string;
-    platformTabs?: {
-      canonicalPlatform: string;
-      defaultPlatform?: string;
-      initialPlatform?: string;
-      platforms: string;
-    };
-  };
-  markdownUrl: string;
-  titlePlatforms?: string[];
-  toc?: unknown[];
-};
+declare const __GLOBAL_SHARED_PLATFORM_PAYLOADS__:
+  | SharedPlatformPayloadIndex
+  | undefined;
+
+const sharedIndex =
+  import.meta.env.SSR ||
+  typeof __GLOBAL_SHARED_PLATFORM_PAYLOADS__ === 'undefined'
+    ? undefined
+    : __GLOBAL_SHARED_PLATFORM_PAYLOADS__;
+
+export function getSharedStaticPlatformRoute(url: string) {
+  if (sharedIndex?.version !== 1 || !url.startsWith('/en/')) return;
+  const split = url.lastIndexOf('/');
+  const canonicalPath = url.slice(0, split);
+  const platform = url.slice(split + 1);
+  const platforms = sharedIndex.pages?.[canonicalPath];
+  // Check the literal path. An alias can have a payload of its own.
+  if (
+    isKnownPlatform(platform) &&
+    Array.isArray(platforms) &&
+    platforms.includes(platform)
+  ) {
+    return { canonicalPath, platform, url };
+  }
+}
 
 export async function resolvePlatformStaticDocsPayload<
   T extends PlatformStaticPayload | DocsRedirectPayload,
 >(input: StaticDocsRouteInput): Promise<T | null> {
   const { locale, slugSegments, tab } = canonicalizeStaticDocsRouteInput(input);
 
-  const payload = await readStaticDocsPayload<T>({
-    locale,
-    slugSegments,
-    tab,
-  });
+  const shared = getSharedStaticPlatformRoute(
+    `/${[locale, tab, ...slugSegments].join('/')}`,
+  );
+  const payload = shared
+    ? null
+    : await readStaticDocsPayload<T>({ locale, slugSegments, tab });
 
   if (payload) {
     if ('redirectUrl' in payload) {
@@ -161,8 +177,19 @@ export async function resolvePlatformStaticDocsPayload<
   if (
     !canonicalPayload ||
     'redirectUrl' in canonicalPayload ||
-    !canonicalPayload.body.platformTabs ||
-    !platformsInclude(canonicalPayload.body.platformTabs.platforms, platform)
+    !canonicalPayload.body?.platformTabs ||
+    !platformsInclude(canonicalPayload.body.platformTabs.platforms, platform) ||
+    (shared && canonicalPayload.activePath !== shared.canonicalPath)
+  ) {
+    return null;
+  }
+
+  // A platform listed in the tabs can still be missing its panel, even
+  // after an exact-first lookup of a route outside the index.
+  if (
+    locale === 'en' &&
+    sharedIndex?.version === 1 &&
+    !hasPlatformContent(canonicalPayload, platform)
   ) {
     return null;
   }
