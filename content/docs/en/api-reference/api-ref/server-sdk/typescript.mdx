@@ -176,7 +176,7 @@ withStt(vendor: SttVendor): Agent<TTSSampleRate, TArea>
 
 #### `withMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), or [`OpenAIGPTLive`](#openaigptlive). Calling `withMllm()` automatically sets `mllm.enable = true`. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
+Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`GeminiLiveDuplex`](#geminiliveduplex), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), or [`OpenAIGPTLive`](#openaigptlive). Calling `withMllm()` automatically sets `mllm.enable = true`. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
 
 :::info
 Avatars are only supported with the cascading ASR + LLM + TTS pipeline. If you combine `withMllm()` with `withAvatar()`, the SDK throws an error when `toProperties()` or `session.start()` is called.
@@ -936,7 +936,7 @@ new GeminiLive(options: GeminiLiveOptions)
 |---|---|---|---|
 | `apiKey` | `string` | Yes | Google API key |
 | `model` | `string` | Yes | Model name, for example `'models/gemini-3.8-live-extended-thinking'` |
-| `thinkingLevel` | `GeminiThinkingLevel` | No | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-3.8-live-extended-thinking'` and `'gemini-4-live'` |
+| `thinkingLevel` | `GeminiThinkingLevel` | No | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-live-1'`, `'gemini-4-live'`, and `'models/gemini-3.8-live-extended-thinking'` |
 | `translateTo` | `string` | No | Target language code for `'gemini-4-live-translate'`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
 | `echoTargetLanguage` | `boolean` | No | Whether `'gemini-4-live-translate'` repeats speech already in the target language |
 | `url` | `string` | No | WebSocket URL |
@@ -954,6 +954,31 @@ new GeminiLive(options: GeminiLiveOptions)
 | `messages` | `Record<string, unknown>[]` | No | Conversation messages for short-term memory |
 | `additionalParams` | `Record<string, unknown>` | No | Additional parameters |
 | `turnDetection` | `MllmTurnDetectionConfig` | No | MLLM turn detection configuration; overrides top-level `turnDetection` |
+
+#### GeminiLiveDuplex
+
+[Google Gemini Live Duplex](/en/ai/models/mllm/gemini-live-duplex) MLLM vendor (`mllm.vendor`: `"gemini_duplex"`). Requires SDK version 2.20.0 or later. The SDK automatically routes sessions that use this vendor to the preview endpoint. The constructor throws if `apiKey` is empty or `turnDetection` uses a mode other than `server_vad`.
+
+```typescript
+new GeminiLiveDuplex(options: GeminiLiveDuplexOptions)
+```
+
+| Option | Type | Required | Description |
+|---|---|---|---|
+| `apiKey` | `string` | Yes | Google API key |
+| `model` | `string` | No | Model name. Defaults to `models/gemini-live-duplex-1` |
+| `url` | `string` | No | WebSocket URL. Defaults to `wss://generativelanguage.googleapis.com/v1beta/interactions/live` |
+| `voice` | `string` | No | Prebuilt voice name |
+| `language` | `string` | No | Language code. The model supports `en-US` only |
+| `instructions` | `string` | No | System instructions for the model |
+| `thinkingLevel` | `GeminiThinkingLevel` | No | Reasoning budget: `'low'`, `'medium'`, or `'high'` |
+| `googleSearch` | `boolean` | No | Enable grounding with Google Search |
+| `greetingMessage` | `string` | No | Agent greeting message |
+| `failureMessage` | `string` | No | Message played when the model call fails |
+| `additionalParams` | `Record<string, unknown>` | No | Additional parameters. Explicit options take precedence |
+| `tools` | `LlmTool[]` | No | Inline REST tools. Requires `withTools(true)` |
+| `mcpServers` | `McpServer[]` | No | MCP servers. Requires `withTools(true)` |
+| `turnDetection` | `MllmTurnDetectionConfig` | No | MLLM turn detection configuration. Supports `server_vad` only, which the SDK always sends |
 
 #### VertexAI
 
