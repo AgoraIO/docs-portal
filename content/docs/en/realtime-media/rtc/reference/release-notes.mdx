@@ -631,7 +631,6 @@ As of v4.5.0, both RTC SDK and Signaling SDK (v2.2.0 and above) include the `lib
 This version fixes the following issues:
 
 - When the video source of the sender is in the JPEG format, the frame rate on the receiving end occasionally falls below expectations.
-- Occasional noise and stuttering when playing music resources from the music content center.
 - During audio and video interaction, after being interrupted by a system call, the user volume reported by the `onAudioVolumeIndication` callback was incorrect.
 - When the receiving end subscribes to the low-quality video stream by default and does not automatically subscribe to any video stream when joining the channel, calling `muteRemoteVideoStream(uid, false)` after joining the channel to resume receiving the video stream results in receiving the high-quality stream.
 - Calling `startAudioMixing [1/2]` and then immediately calling `pauseAudioMixing` to pause the music file playback does not take effect.
@@ -931,7 +930,6 @@ This release has optimized the implementation of some functions, which involved 
    | ------------------------------ | ------------------------------- |
    | `DirectCdnStreamingError`      | `DirectCdnStreamingReason`      |
    | `MediaPlayerError`             | `MediaPlayerReason`             |
-   | `MusicContentCenterStatusCode` | `MusicContentCenterStateReason` |
 
    **Note:** For specific renaming of enumerations, refer to [API changes](#api-changes).
 
@@ -1760,22 +1758,6 @@ This release fixes the following issues:
 - `newRoleOptions` in `onClientRoleChanged`
 
 - `adjustUserPlaybackSignalVolumeEx`
-
-- `IAgoraMusicContentCenter` interface class and methods in it
-
-- `IAgoraMusicPlayer` interface class and methods in it
-
-- `IMusicContentCenterEventHandler` interface class and callbacks in it
-
-- `Music` class
-
-- `MusicChartInfo` class
-
-- `MusicContentCenterConfiguration` class
-
-- `MvProperty` class
-
-- `ClimaxSegment` class
 
 **Deprecated**
 
@@ -12112,7 +12094,6 @@ sharing a screen.
 **Added**
 
 - `getNativeHandle`
-- `getMusicContentCenter`
 - `getPlaybackDefaultDevice`
 - `getRecordingDefaultDevice`
 - `enableDualStreamModeEx`
@@ -15870,7 +15851,6 @@ This release fixes the following issues:
 **Added**
 
 - `getNativeHandle`
-- `getMusicContentCenter`
 - `getPlaybackDefaultDevice`
 - `getRecordingDefaultDevice`
 - `enableDualStreamModeEx`
