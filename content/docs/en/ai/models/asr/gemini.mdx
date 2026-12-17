@@ -1,14 +1,13 @@
 ---
-title: Gemini
-description: >
- Integrate Gemini ASR into Conversational AI Engine.
+title: Gemini speech-to-text (ASR)
+description: Turn speech into text with Google Gemini in an Agora voice agent. Enable word timestamps for streaming transcripts.
 ---
 
 Google Gemini provides real-time streaming transcription. Use it as the ASR component in a cascading pipeline with any supported LLM and TTS vendor.
 
 ### Sample configuration
 
-The following example shows how to configure Gemini ASR when starting a conversational AI agent.
+To try this in a working app, follow the [Voice Agent quickstart](/en/ai/get-started/quickstart). Use the following ASR configuration when you [start an agent](/en/ai/build/start-stop-agent).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -136,3 +135,7 @@ Use the following `asr` configuration in your request:
 :::caution[Caution]
 The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Google Gemini API documentation](https://ai.google.dev/api/live).
 :::
+
+### Related guides
+
+For text generation and speech synthesis, see [Google Gemini LLM](/en/ai/models/llm/gemini) and [Gemini TTS](/en/ai/models/tts/gemini).
