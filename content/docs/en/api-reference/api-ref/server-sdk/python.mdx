@@ -1456,7 +1456,7 @@ from agora_agent.agentkit.vendors import GeminiLive
 |---|---|---|---|---|
 | `api_key` | `str` | Yes | — | Google Gemini API key |
 | `model` | `str` | Yes | — | Gemini Live model name |
-| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-3.8-live-extended-thinking'` and `'gemini-4-live'` |
+| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-live-1'`, `'gemini-4-live'`, and `'models/gemini-3.8-live-extended-thinking'` |
 | `translate_to` | `str` | No | `None` | Target language code for `'gemini-4-live-translate'`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
 | `echo_target_language` | `bool` | No | `None` | Whether `'gemini-4-live-translate'` repeats speech already in the target language |
 | `url` | `str` | No | `None` | Custom WebSocket URL |
@@ -1474,6 +1474,31 @@ from agora_agent.agentkit.vendors import GeminiLive
 | `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
 | `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
 | `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
+
+#### GeminiLiveDuplex
+
+[Google Gemini Live Duplex](/en/ai/models/mllm/gemini-live-duplex) MLLM vendor (`mllm.vendor`: `"gemini_duplex"`). Requires SDK version 2.20.0 or later. The SDK automatically routes sessions that use this vendor to the preview endpoint. Raises an error if `api_key` is empty or `turn_detection` uses a mode other than `server_vad`.
+
+```python
+from agora_agent.agentkit.vendors import GeminiLiveDuplex
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Google Gemini API key |
+| `model` | `str` | No | `models/gemini-live-duplex-1` | Gemini Live Duplex model name |
+| `url` | `str` | No | `wss://generativelanguage.googleapis.com/v1beta/interactions/live` | WebSocket URL |
+| `voice` | `str` | No | `None` | Prebuilt voice name |
+| `language` | `str` | No | `None` | Language code. The model supports `en-US` only |
+| `instructions` | `str` | No | `None` | System instructions |
+| `thinking_level` | `str` | No | `None` | Reasoning budget: `'low'`, `'medium'`, or `'high'` |
+| `google_search` | `bool` | No | `None` | Enable grounding with Google Search |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters. Explicit options take precedence |
+| `tools` | `List[MllmToolInput]` | No | `None` | Inline REST tools. Requires `with_tools(True)` |
+| `mcp_servers` | `List[McpServerInput]` | No | `None` | MCP servers. Requires `with_tools(True)` |
+| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration. Supports `server_vad` only, which the SDK always sends |
 
 #### VertexAI
 

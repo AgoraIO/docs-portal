@@ -1,4 +1,3 @@
-import { llms } from 'fumadocs-core/source';
 import { createMachineReadableDocsIndexes } from './llms-index';
 import { MACHINE_READABLE_LOCALE } from './machine-readable-docs';
 import { getOpenApiPrerenderPaths } from './openapi/lanes';
@@ -17,12 +16,12 @@ export function getRuntimeMachineReadableDocsIndexes() {
 }
 
 async function createRuntimeMachineReadableDocsIndexes() {
-  const { source } = await import('./source');
+  const { getDocsIndexInput } = await import('./source');
   const publishedRoutes = getRuntimePublishedDocsRoutes();
 
   return createMachineReadableDocsIndexes({
     baseUrl: getSitemapBaseUrl(),
-    docsIndex: llms(source).index(MACHINE_READABLE_LOCALE),
+    ...getDocsIndexInput(MACHINE_READABLE_LOCALE),
     locale: MACHINE_READABLE_LOCALE,
     publishedRoutes,
   });

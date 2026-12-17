@@ -304,7 +304,7 @@ func (a *Agent) WithStt(vendor vendors.STT) *Agent
 
 #### `WithMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically enables MLLM mode.
+Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically enables MLLM mode.
 
 ```go
 func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
@@ -1571,7 +1571,7 @@ Panics if `APIKey` or `Model` is empty.
 |---|---|---|---|---|
 | `APIKey` | `string` | Yes | — | Google AI API key |
 | `Model` | `string` | Yes | — | Gemini Live model identifier |
-| `ThinkingLevel` | `string` | No | — | Reasoning budget (`"low"`, `"medium"`, or `"high"`), supported by `"models/gemini-3.8-live-extended-thinking"` and `"gemini-4-live"` |
+| `ThinkingLevel` | `string` | No | — | Reasoning budget (`"low"`, `"medium"`, or `"high"`), supported by `"models/gemini-live-1"`, `"gemini-4-live"`, and `"models/gemini-3.8-live-extended-thinking"` |
 | `TranslateTo` | `string` | No | — | Target language code for `"gemini-4-live-translate"`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
 | `EchoTargetLanguage` | `*bool` | No | — | Whether `"gemini-4-live-translate"` repeats speech already in the target language |
 | `URL` | `string` | No | — | Custom WebSocket URL |
@@ -1589,6 +1589,31 @@ Panics if `APIKey` or `Model` is empty.
 | `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
 | `AdditionalParams` | `map[string]interface{}` | No | — | Additional parameters |
 | `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
+
+#### `NewGeminiLiveDuplex`
+
+```go
+func NewGeminiLiveDuplex(opts GeminiLiveDuplexOptions) *GeminiLiveDuplex
+```
+
+[Google Gemini Live Duplex](/en/ai/models/mllm/gemini-live-duplex) MLLM vendor (`mllm.vendor`: `"gemini_duplex"`). Requires SDK version 2.20.0 or later. The SDK automatically routes sessions that use this vendor to the preview endpoint. Panics if `APIKey` is empty, `ThinkingLevel` is invalid, or `TurnDetection` uses a mode other than `server_vad`.
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `APIKey` | `string` | Yes | — | Google API key |
+| `Model` | `string` | No | `"models/gemini-live-duplex-1"` | Gemini Live Duplex model identifier |
+| `URL` | `string` | No | `"wss://generativelanguage.googleapis.com/v1beta/interactions/live"` | WebSocket URL |
+| `Voice` | `string` | No | — | Prebuilt voice name |
+| `Language` | `string` | No | — | Language code. The model supports `en-US` only |
+| `Instructions` | `string` | No | — | System instruction |
+| `ThinkingLevel` | `string` | No | — | Reasoning budget: `"low"`, `"medium"`, or `"high"` |
+| `GoogleSearch` | `*bool` | No | — | Enable grounding with Google Search |
+| `GreetingMessage` | `string` | No | — | Agent greeting message |
+| `FailureMessage` | `string` | No | — | Message played when the model call fails |
+| `AdditionalParams` | `map[string]interface{}` | No | — | Additional parameters. Explicit options take precedence |
+| `Tools` | `[]*Agora.LlmTool` | No | — | Inline REST tools. Requires `WithTools(true)` |
+| `McpServers` | `[]*Agora.McpServer` | No | — | MCP servers. Requires `WithTools(true)` |
+| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration. Supports `server_vad` only, which the SDK always sends |
 
 #### `NewVertexAI`
 
