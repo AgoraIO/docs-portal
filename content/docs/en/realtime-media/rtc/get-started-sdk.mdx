@@ -1,5 +1,5 @@
 ---
-title: "Quickstart"
+title: "RTC SDK Quickstart"
 description: "Build a basic voice calling, video calling, or streaming app with the Agora RTC SDK."
 ---
 
@@ -143,13 +143,13 @@ Use either of the following methods to add RTC SDK to your project.
             - Groovy `build.gradle`
 
               ```groovy
-              implementation 'io.agora.rtc:full-sdk:x.y.z'
+              implementation 'io.agora.rtc:full-sdk:{{rtc.android.full}}'
               ```
 
             - Kotlin `build.gradle.kts`
 
               ```kotlin
-              implementation("io.agora.rtc:full-sdk:x.y.z")
+              implementation("io.agora.rtc:full-sdk:{{rtc.android.full}}")
               ```
 
         - Lite SDK
@@ -157,20 +157,14 @@ Use either of the following methods to add RTC SDK to your project.
             - Groovy `build.gradle`
 
               ```groovy
-              implementation 'io.agora.rtc:lite-sdk:x.y.z'
+              implementation 'io.agora.rtc:lite-sdk:{{rtc.android.lite}}'
               ```
 
             - Kotlin `build.gradle.kts`
 
               ```kotlin
-              implementation("io.agora.rtc:lite-sdk:x.y.z")
+              implementation("io.agora.rtc:lite-sdk:{{rtc.android.lite}}")
               ```
-
-        Replace `x.y.z` with the specific SDK version number, such as `4.5.0`.
-
-        :::info[Note]
-        To get the latest version number, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
-        :::
 
     1. Prevent code obfuscation
 
@@ -1438,7 +1432,7 @@ Use one of the following methods to install the RTC SDK.
 1. Go to the project root directory in Terminal and run `pod init`. A text file named `Podfile` is generated in the project folder.
 2. Open `Podfile` and add the Agora CocoaPods CDN source at the top. Keep your existing sources, including the public source if your project uses other public Pods. The example places the public source before the Agora source. For an existing project, keep your SDK Pod name, version, and component selection.
 
-   Replace `Your App` with your target name and `x.y.z` with the required SDK version. Match the platform version to your project's **iOS Deployment Target**, at or above the SDK's minimum supported version.
+   Replace `Your App` with your target name. Choose one SDK in the Podfile. Match the platform version to your project's **iOS Deployment Target**, at or above the SDK's minimum supported version.
 
    ```ruby
    source 'https://cdn.cocoapods.org/'
@@ -1446,16 +1440,16 @@ Use one of the following methods to install the RTC SDK.
 
    platform :ios, '9.0'
    target 'Your App' do
-     # Replace x.y.z with the specific SDK version number, such as 4.4.0.
      # Integrate the Full SDK
-     pod 'AgoraRtcEngine_iOS', 'x.y.z'
-
-     # To integrate the Lite SDK, use the following line instead
-     # pod 'AgoraLite_iOS', 'x.y.z'
+     pod 'AgoraRtcEngine_iOS', '{{rtc.ios.full}}'
    end
    ```
 
-   Get the latest version number from the [release notes](/en/realtime-media/rtc/reference/release-notes).
+   For the Lite SDK, replace the Full SDK dependency with this line:
+
+   ```ruby
+   pod 'AgoraLite_iOS', '{{rtc.ios.lite}}'
+   ```
 
 3. In the directory containing `Podfile`, run `pod install --repo-update` to install the SDK. After successful installation, Terminal shows **Pod installation complete!**. If installation fails, see [CocoaPods troubleshooting](/en/api-reference/faq/integration/cocoapods_problems#unable-to-install-the-required-rtc-sdk-version).
 4. After successful installation, a file with the suffix `.xcworkspace` is generated in the project folder. Open the file in Xcode for subsequent operations.
