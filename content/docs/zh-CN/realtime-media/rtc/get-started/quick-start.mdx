@@ -3553,7 +3553,7 @@ namespace WindowsFormsApp2
 
     ### 加入频道并发布音视频流
 
-    调用 `JoinChannel`[2/2] 加入频道,填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
+    调用 `JoinChannel`[2/2] 加入频道,填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。以下配置需放在后续 `btnJoin_Click` 函数内部，完整按钮实现见“开始音视频互动”步骤。
 
     ```csharp
     ChannelMediaOptions options = new ChannelMediaOptions();
@@ -3610,7 +3610,9 @@ namespace WindowsFormsApp2
         uint remoteUid,
         USER_OFFLINE_REASON_TYPE reason
     )
-
+    {
+        Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
+    }
     ```
 
     ### 开始音视频互动
@@ -3622,7 +3624,21 @@ namespace WindowsFormsApp2
     {
         if (null != engine_)
         {
-            ...
+            ChannelMediaOptions options = new ChannelMediaOptions();
+            // 设置频道场景为直播
+            options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+            // 设置用户角色为主播
+            options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+
+            // 发布麦克风采集的音频流
+            options.publishMicrophoneTrack = true;
+            // 发布摄像头采集的视频流
+            options.publishCameraTrack = true;
+            // 自动订阅所有音频流
+            options.autoSubscribeAudio = true;
+            // 自动订阅所有视频流
+            options.autoSubscribeVideo = true;
+
             var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
             Console.WriteLine("=====>JoinChannel result {0}", ret);
         }
@@ -3649,7 +3665,7 @@ namespace WindowsFormsApp2
     2. 调用 `Dispose` 销毁引擎，并释放声网 SDK 中使用的所有资源。
 
         ```csharp
-        engine_.Dispose()
+        engine_.Dispose();
         ```
 
         :::error[警告]
@@ -7509,9 +7525,11 @@ engine?.release();
 <a id="integration"></a>
 ## 集成 SDK
 
-1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，在视频 SDK 中下载最新版本的 Unreal SDK，并解压缩。
+1. 下载 [Unreal 视频 SDK v4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_FULL_SDK_4.5.1_Unreal.zip)，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
 3. 将 Unreal SDK 文件夹中的 `AgoraPlugin` 拷贝到 `Plugins` 中。
+
+本文 C++ 示例使用 Unreal SDK v4.5.1，通过 `AgoraUERtcEngine::Get()` 获取引擎单例，通过 `AgoraUERtcEngine::Release()` 释放。若使用其他版本，请核对该版本的公开接口和对应示例；本文所用版本的示例见[官方 v4.5.1 示例](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example)。
 
 ## 创建用户界面
 
@@ -7637,7 +7655,7 @@ public:
     void Join();
     UFUNCTION(BlueprintCallable)
     void Leave();
-    agora::rtc::IRtcEngine* RtcEngineProxy;
+    agora::rtc::IRtcEngine* RtcEngineProxy = nullptr;
     void onLeaveChannel(const agora::rtc::RtcStats& stats) override;
     void onUserJoined(agora::rtc::uid_t uid, int elapsed) override;
     void onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason) override;
@@ -7681,7 +7699,7 @@ void UAgoraWidget::SetupVideoSDKEngine()
     FTCHARToUTF8 appId(*_appID);
     RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
-    RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
+    RtcEngineProxy = AgoraUERtcEngine::Get();
     RtcEngineProxy->initialize(RtcEngineContext);
 }
 void UAgoraWidget::SetupUI()
@@ -7720,8 +7738,8 @@ void UAgoraWidget::NativeDestruct()
     if (RtcEngineProxy != nullptr)
     {
         RtcEngineProxy->unregisterEventHandler(this);
-        RtcEngineProxy->release();
-        delete RtcEngineProxy;
+        RtcEngineProxy->leaveChannel();
+        AgoraUERtcEngine::Release();
         RtcEngineProxy = nullptr;
     }
 }
@@ -7973,12 +7991,12 @@ void UAgoraWidget::NativeConstruct()
         UButton* LeaveBtn = nullptr;
 
         // 定义 IRtcEngine 全局变量
-        agora::rtc::IRtcEngine* RtcEngineProxy;
+        agora::rtc::IRtcEngine* RtcEngineProxy = nullptr;
         ```
 
 ### 初始化引擎
 
-在调用其他声网 API 前，需要创建并初始化 `IRtcEngine` 实例。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `SetupVideoSDKEngine` 的方法和实现。示例代码如下：
+在调用其他声网 API 前，需要调用 `AgoraUERtcEngine::Get()` 获取引擎单例，再调用 `initialize` 初始化。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `SetupVideoSDKEngine` 的方法和实现。示例代码如下：
 
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
@@ -8003,7 +8021,7 @@ void UAgoraWidget::SetupVideoSDKEngine()
     RtcEngineContext.eventHandler = this;
 
     // 创建 IRtcEngine 实例
-    RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
+    RtcEngineProxy = AgoraUERtcEngine::Get();
     // 初始化 IRtcEngine
     RtcEngineProxy->initialize(RtcEngineContext);
 }
@@ -8079,7 +8097,7 @@ void UAgoraWidget::Leave()
 设置本地用户和远端主播加入和离开频道后的视频显示。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加回调的方法和实现。示例代码如下：
 
 ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
-// 在 agora::rtc::IRtcEngine* RtcEngineProxy; 后添加如下代码：
+// 在 agora::rtc::IRtcEngine* RtcEngineProxy = nullptr; 后添加如下代码：
 // 本地用户离开频道时，会触发该回调
 void onLeaveChannel(const agora::rtc::RtcStats& stats) override;
 
@@ -8157,11 +8175,12 @@ void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 
 ### 清理所有会话相关的资源
 
-离开频道后，如果你想退出应用或者释放 `IRtcEngine` 内存，需调用 `release` 方法销毁 `IRtcEngine`。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中的 `NativeConstruct()` 后添加 `NativeDestruct()` 的方法和实现。
+退出应用或不再使用 RTC 功能时，先注销事件处理器并离开频道，再调用 `AgoraUERtcEngine::Release()` 释放引擎单例。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中的 `NativeConstruct()` 后添加 `NativeDestruct()` 的方法和实现。
 
 :::warning[注意]
-- 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
-- 调用 `release` 后，你将无法再使用 SDK 的所有方法和回调。如需再次使用实时音视频互动功能，你必须重新创建一个新的引擎。详见[初始化引擎](#初始化引擎-10)。
+- 示例由当前 Widget 管理引擎单例的生命周期。如果多个组件共享引擎，应由统一的管理者负责释放，避免销毁其他组件正在使用的引擎。
+- `AgoraUERtcEngine::Release(bool sync = false)` 默认使用 `sync = false`。如需同步释放，请核对该版本的参数说明及线程要求。
+- 调用 `AgoraUERtcEngine::Release()` 后，不得继续使用已缓存的引擎指针，需将其置为 `nullptr`。如需再次使用实时音视频互动功能，你必须重新创建一个新的引擎。详见[初始化引擎](#初始化引擎-10)。
 :::
 
 ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
@@ -8176,8 +8195,8 @@ void UAgoraWidget::NativeDestruct()
     if (RtcEngineProxy != nullptr)
     {
         RtcEngineProxy->unregisterEventHandler(this);
-        RtcEngineProxy->release();
-        delete RtcEngineProxy;
+        RtcEngineProxy->leaveChannel();
+        AgoraUERtcEngine::Release();
 
         RtcEngineProxy = nullptr;
     }
