@@ -389,6 +389,11 @@ jobs:
 
   deploy-production:
     name: Deploy Production to Vercel
+    # Manual dispatches can use a different workflow ref. Serialize publication
+    # so the predecessor cannot change between verification and upload.
+    concurrency:
+      group: global-static-publication
+      queue: max
     permissions:
       contents: read
       actions: write
@@ -476,6 +481,14 @@ jobs:
           test -f .vercel/output/static/index.html
           test ! -d .vercel/output/functions
 
+      - name: Verify previous Global browser assets
+        id: global-assets
+        if: github.ref == 'refs/heads/release/prod' && vars.DOCS_DISABLE_ASSET_CONTINUITY != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
+        run: node scripts/global-asset-history.mjs
+
       - name: Deploy prebuilt output
         id: vercel-deploy
         run: |
@@ -491,6 +504,16 @@ jobs:
             --meta githubCommitRef="release/prod" \
             --meta githubCommitSha="${{ inputs.release_sha || github.sha }}")"
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Save native Global browser fingerprints
+        if: steps.global-assets.outputs.captured == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: global-assets-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/global-assets.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Write workflow summary
         env:
