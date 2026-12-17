@@ -187,7 +187,7 @@ describe('RTC upstream PR #2098 complete content parity', () => {
       expect(rules.includes('-keep class cn.shengwang')).toBe(false);
       expect(
         body.match(/https:\/\/download\.shengwang\.cn\/maven\//g),
-      ).toHaveLength(2);
+      ).toHaveLength(4); // settings/build examples in both Groovy and Kotlin DSL
       expect(body.match(/mavenCentral\(\)/g)?.length).toBeGreaterThanOrEqual(2);
       contains(body, 'dependencyResolutionManagement {');
       contains(body, 'allprojects {');
