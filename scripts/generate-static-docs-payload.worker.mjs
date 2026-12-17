@@ -1,11 +1,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { llms } from 'fumadocs-core/source';
 import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
-import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
 import { getDocVersionBulkExports } from '../src/lib/doc-version-exports.server.ts';
-import { withDocVersionMetadata } from '../src/lib/doc-versions.ts';
 import {
   loadDocsPagePayload,
   loadDocsSearchIndex,
@@ -46,10 +43,12 @@ import {
   getSitemapUrls,
 } from '../src/lib/sitemap.ts';
 import {
+  getDocsIndexInput,
   getLLMText,
   getPageMarkdownUrl,
   getPagePlatformKeys,
   getPlatformLLMText,
+  renderMarkdownExport,
   canonicalSource as source,
 } from '../src/lib/source.server.ts';
 import { createStaticSeoManifest } from '../src/lib/static-seo.ts';
@@ -295,7 +294,7 @@ async function generateStaticMachineReadableDocs({
 
   const indexes = createMachineReadableDocsIndexes({
     baseUrl: getSitemapBaseUrl(),
-    docsIndex: llms(source).index(MACHINE_READABLE_LOCALE),
+    ...getDocsIndexInput(MACHINE_READABLE_LOCALE),
     locale: MACHINE_READABLE_LOCALE,
     publishedRoutes,
   });
@@ -414,7 +413,7 @@ async function getStaticLLMText(page) {
     const markdown = `# ${page.data.title ?? page.url} (${page.url})
 
 ${await readSourceMarkdown(page.path)}`;
-    return page.url.startsWith('/zh-CN/') ? markdown : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+    return renderMarkdownExport(page, markdown);
   }
 }
 
@@ -446,7 +445,7 @@ async function buildRawPlatformLLMText(page, platform) {
   const markdown = `# ${page.data.title ?? page.url} (${page.url}/${platform})
 
 ${body}`;
-  return page.url.startsWith('/zh-CN/') ? markdown : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+  return renderMarkdownExport(page, markdown);
 }
 
 function getRawPagePlatformKeys(page) {
