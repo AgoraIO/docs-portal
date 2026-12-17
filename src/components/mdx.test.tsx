@@ -37,6 +37,7 @@ import {
   Parameter,
   ParameterList,
 } from './mdx';
+import { HttpRequest } from './mdx/HttpRequest';
 import {
   PlatformHeaderTabs,
   PlatformTabsPlacementProvider,
@@ -258,6 +259,9 @@ function mockPlatformHeaderMeasurements({
 }
 
 describe('common MDX registry', () => {
+  it('registers the explicit HTTP request label renderer', () => {
+    expect(getMDXComponents().HttpRequest).toBe(HttpRequest);
+  });
   beforeEach(() => {
     window.history.replaceState({}, '', '/en/introduction/about-agora');
 

@@ -2,7 +2,87 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { findLinkedSdkPages } from './linked-sdk-pages.mjs';
+import consoleApiMeta from '../../content/docs/zh-CN/api-reference/console/general/api/meta.json';
+import { docsMetaSchema } from '../../src/lib/docs-meta-schema';
+import {
+  createCnRestReferenceScope,
+  findCnRestReferencePages,
+  findLinkedSdkPages,
+  readCnRestReferenceScope,
+} from './linked-sdk-pages.mjs';
+
+it('publishes an unseen REST reference by its maintained search platform', () => {
+  const base = '/zh-CN/api-reference';
+  const endpoint = '[创建任务](/zh-CN/api-reference/api-ref/new-rest/create)';
+  const isRest = createCnRestReferenceScope([
+    // A sidebar that mixes GUI guides with REST endpoints tags only its API.
+    {
+      scopeUrl: `${base}/new-rest/general`,
+      pages: ['user-guides/token', endpoint, 'api/limits'],
+    },
+    {
+      scopeUrl: `${base}/new-rest/general/api`,
+      pages: ['limits', '!draft'],
+      navScope: { searchPlatforms: ['restful'] },
+    },
+    // An SDK publication may link an endpoint without becoming REST.
+    {
+      scopeUrl: `${base}/new-rest/android`,
+      navScope: { searchPlatforms: ['android'] },
+      pages: [endpoint],
+    },
+    // The route's REST platform segment, as the records use it.
+    { scopeUrl: `${base}/other/restful-api`, pages: ['call'] },
+  ]);
+  const route = (url: string, extra: object = { searchableSdkPage: true }) => ({
+    url,
+    canonicalPath: url,
+    ...extra,
+  });
+  expect(
+    findCnRestReferencePages(
+      [
+        route(`${base}/new-rest/general/api/limits`),
+        route(`${base}/new-rest/general/api/draft`),
+        route(`${base}/new-rest/general/api/unpublished`, {}),
+        route(`${base}/new-rest/general/user-guides/token`),
+        route(`${base}/new-rest/android/overview`),
+        route(`${base}/other/restful-api/call`),
+        route(`${base}/api-ref/other/restful/create`),
+        route(`${base}/iot-apaas/restful/api/call`),
+      ],
+      isRest,
+    ),
+  ).toEqual(
+    new Set([
+      '/api-reference/new-rest/general/api/limits',
+      '/api-reference/other/restful-api/call',
+    ]),
+  );
+});
+
+it('classifies the maintained CN REST references by platform', () => {
+  const consoleSearchScope = docsMetaSchema.parse(consoleApiMeta);
+  expect(consoleSearchScope.navScope).toBeUndefined();
+  expect(consoleSearchScope.searchPlatforms).toEqual(['restful']);
+  const isRest = readCnRestReferenceScope();
+  for (const page of [
+    '/api-reference/cloud-transcoding/restful/api/video-profile',
+    '/api-reference/conversational-ai/rest-api/agent',
+    '/api-reference/conversational-ai/rest-api/api/response-code',
+    '/api-reference/console/general/api/quota',
+    '/api-reference/console/general/api/response-code',
+    '/api-reference/console/general/api/guarantee-rest',
+  ])
+    expect(isRest(page), page).toBe(true);
+  for (const page of [
+    '/api-reference/console/general/user-guides/token-authentication',
+    '/api-reference/rtc/android/overview',
+    '/api-reference/conversational-ai/android/overview',
+    '/api-reference/api-ref/cloud-transcoding/create',
+  ])
+    expect(isRest(page), page).toBe(false);
+});
 
 it('follows rendered SDK links transitively within the current publication', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'sdk-links-'));

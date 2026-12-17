@@ -1,16 +1,17 @@
 ---
 title: "接收 Webhook 事件"
-description: "了解 RTMP 网关中接收 Webhook 事件相关内容的适用场景、配置步骤、实现要点和注意事项。"
+description: "配置 RTMP 网关事件订阅，接收并验证 Webhook 回调。"
 ---
-Webhook 是一种基于 HTTP 协议的回调机制，允许服务端主动推送数据。
 
-声网的消息通知服务使用 Webhook 向你推送特定事件的通知，当你订阅的事件发生时，声网业务服务器会将事件消息发送给声网消息通知服务器，然后声网消息通知服务器会通过 HTTPS POST 请求将事件通知投递给你的服务器。消息通知服务已集成旁路推流、输入在线媒体流、云端录制、云端转码等业务下的一些事件。你可以向声网提供相关的配置信息来开通该服务。
+消息通知服务通过 HTTPS POST 请求，将你订阅的 RTMP 网关事件投递到指定的服务器。本文介绍如何在声网控制台配置事件订阅、接收回调并验证签名。
 
 <DocsImage alt="消息通知服务" src="https://web-cdn.agora.io/doc-cms/uploads/1727074548122-Webhook.png" displayWidth="80%" />
 
 ## 前提条件
 
-如果你的网络环境部署了防火墙，请将声网消息通知服务器的 IP 地址添加到白名单，以正常使用声网消息通知服务。详见[查询消息通知服务器的 IP 地址](/zh-CN/api-reference/api-ref/rtmp-gateway/query-ip-address )。
+- 已[开通 RTMP 网关服务](./enable-service)。
+- 已准备可接收 HTTPS POST 请求的服务器和消息接收 URL。
+- 如果接收服务器受防火墙限制，已将声网消息通知服务器的 IP 地址加入白名单。获取方式见[查询消息通知服务器的 IP 地址](/zh-CN/api-reference/api-ref/rtmp-gateway/query-ip-address)。
 
 ## 开通消息通知服务
 
@@ -20,14 +21,14 @@ Webhook 是一种基于 HTTP 协议的回调机制，允许服务端主动推送
 
 参考以下步骤开通并配置消息通知服务：
 
-1. 登录[声网控制台](https://console.shengwang.cn/)，点击左侧导航栏的**全部产品** > **拓展能力** > **媒体服务**，选择** RTMP 网关**。
+1. 登录[声网控制台](https://console.shengwang.cn/)，点击左侧导航栏的**全部产品** > **拓展能力** > **媒体服务**，选择**RTMP 网关**。
 
-2. 在** RTMP 网关**页面，点击进入**功能配置**子页面，再切换到 **Webhook** 页签。
+2. 在**RTMP 网关**页面，点击进入**功能配置**子页面，再切换到 **Webhook** 页签。
 
 3. 在配置区域点击**新增事件**，然后在**新建 Webhook** 弹出框中填入以下信息，最后点击**保存**。
    - **消息接收区域**：你的消息通知接收服务器所在的区域。声网会根据你提供的区域就近接入声网节点服务器。
    - **消息接收 URL**：接收消息通知的 HTTPS 服务器地址。
-   - **订阅事件**：需要订阅的频道事件。详见。建议一次选择所有需要订阅的事件，以避免多次配置和健康检查。
+   - **订阅事件**：需要订阅的 RTMP 网关事件，详见[事件类型](../reference/ncs-events)。建议一次选择所有需要订阅的事件，以避免多次配置和健康检查。
    - **IP 白名单**：如果你的消息接收服务器受防火墙限制，请勾选该选项，并按照以下步骤将声网消息通知服务器的 IP 地址全部添加到防火墙白名单。
 
 <Accordions type="multiple">
@@ -136,7 +137,7 @@ public class Base64Encoding {
 开通服务并完成健康检查后，你需要注意以下事项：
 
 - 5 分钟后，该服务即会生效。你的服务器需要尽快响应消息通知服务器，响应的 Body 格式必须为 JSON。
-- 控制台会自动生成**密钥**，你需要复制并保存这个密钥以备后续验签，详见[验证签名](/zh-CN/realtime-media/rtmp-gateway/build/enable-ncs)。
+- 控制台会自动生成**密钥**，你需要复制并保存这个密钥以备后续验签，详见[验证签名](#验证签名)。
 
 ## 消息通知回调格式
 
@@ -147,10 +148,21 @@ public class Base64Encoding {
 | 字段名            | 值                 |
 | ----------------- | ------------------ |
 | `Content-Type`    | `application/json` |
-| `Agora-Signature` |声网用密钥（`secret`）和 HMAC/SHA1 算法生成的签名值。你需要使用密钥（`secret`）和 HMAC/SHA1 算法来验证该签名值。详见[验证签名](/zh-CN/realtime-media/rtmp-gateway/build/enable-ncs)。          |
-| `Agora-Signature-V2` |声网用密钥（`secret`）和 HMAC/SHA256 算法生成的签名值。你需要使用密钥（`secret`）和 HMAC/SHA256 算法来验证该签名值。 详见[验证签名](/zh-CN/realtime-media/rtmp-gateway/build/enable-ncs)。            |
+| `Agora-Signature` |声网用密钥（`secret`）和 HMAC/SHA1 算法生成的签名值。你需要使用密钥（`secret`）和 HMAC/SHA1 算法来验证该签名值。详见[验证签名](#验证签名)。          |
+| `Agora-Signature-V2` |声网用密钥（`secret`）和 HMAC/SHA256 算法生成的签名值。你需要使用密钥（`secret`）和 HMAC/SHA256 算法来验证该签名值。 详见[验证签名](#验证签名)。            |
 
 消息通知回调的 Body 中包含以下字段：
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `noticeId` | String | 通知 ID，用于标识一次事件通知。 |
+| `productId` | Number | 产品标识。`10` 表示 RTMP 网关。 |
+| `eventType` | Number | 事件类型编号。 |
+| `notifyMs` | Number | 通知服务器发出回调的 Unix 时间戳，单位为毫秒；重试时会更新。 |
+| `sid` | String | 可选的推流会话 ID，该外层字段可能省略。事件中的会话 ID 可通过 `payload.sid` 获取。 |
+| `payload` | Object | 事件的具体数据，字段取决于 `eventType`。 |
+
+`eventType` 为 `1`、`2`、`3`、`4` 时，分别对应连接成功、断开连接、推流终止和源流属性更新。Payload 字段与错误码见[RTMP 网关事件类型](../reference/ncs-events)。接收端应允许可选字段缺省，并结合 `errorCode` 和 `reason` 排查。
 
 ## 验证签名
 
@@ -160,7 +172,7 @@ public class Base64Encoding {
 
 参考以下步骤进行签名验证：
 
-1. 获取密钥：配置声网消息通知服务时，声网会生成一个密钥。在控制台左侧导航栏的**全部产品** > **拓展能力** > **媒体服务**下，选择** RTMP 网关**，进入**功能配置**子页面，然后在 **Webhook** 页签点击复制按钮即可获取该密钥。
+1. 获取密钥：配置声网消息通知服务时，声网会生成一个密钥。在控制台左侧导航栏的**全部产品** > **拓展能力** > **媒体服务**下，选择**RTMP 网关**，进入**功能配置**子页面，然后在 **Webhook** 页签点击复制按钮即可获取该密钥。
 
    ![复制密钥](https://web-cdn.agora.io/doc-cms/uploads/1730109572286-other-secret.png)
 

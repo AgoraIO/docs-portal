@@ -27,6 +27,19 @@ const unique = [
   ).values(),
 ];
 const publicHref = (href: string) => href.replace(/^\/zh-CN(?=\/)/, '');
+const multiSolutionProducts = [
+  ...new Set(unique.map((entry) => entry.productId)),
+].filter(
+  (product) =>
+    new Set(
+      unique
+        .filter(
+          (entry) =>
+            entry.productId === product && entry.apiType !== 'restful-api',
+        )
+        .map((entry) => entry.solutionTitle ?? 'SDK'),
+    ).size > 1,
+);
 describe('every published product and platform catalog', () => {
   it.each(unique)(
     '$productId / $sourceLabel selects exactly one catalog and exposes every other destination',
@@ -64,7 +77,7 @@ describe('every published product and platform catalog', () => {
       }
     },
   );
-  it.each(['whiteboard', 'online-ktv', 'private-room'])(
+  it.each(multiSolutionProducts)(
     'distinguishes the solutions of %s with visible groups',
     (product) => {
       const platforms = zhCNApiReferenceCards.all.filter(
@@ -85,7 +98,7 @@ describe('every published product and platform catalog', () => {
       for (const title of new Set(
         platforms
           .filter((entry) => entry.apiType !== 'restful-api')
-          .map((entry) => entry.solutionTitle),
+          .map((entry) => entry.solutionTitle ?? 'SDK'),
       ))
         expect(screen.getByRole('group', { name: title })).toBeVisible();
     },

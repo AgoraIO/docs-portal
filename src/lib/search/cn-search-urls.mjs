@@ -11,6 +11,14 @@ export function toCnContentSearchUrl(value) {
   return `/zh-CN${toCnPublicSearchUrl(value)}`;
 }
 
+/** @param {string} path A public or locale-prefixed document path. */
+export function isUnlistedCnDocPath(path) {
+  return (
+    toCnPublicSearchUrl(path).replace(/\/$/, '') ===
+    '/realtime-media/speech-to-text/reference/third-party-services'
+  );
+}
+
 const publicRoots = new Set([
   'introduction',
   'realtime-media',
@@ -45,6 +53,7 @@ export function isPublicCnSearchUrl(value) {
     const decodedPath = decodeURIComponent(rawPath);
     const contentPath = toCnContentSearchUrl(decodedPath);
     if (isRetiredCnDocsPath(contentPath)) return false;
+    if (isUnlistedCnDocPath(decodedPath)) return false;
     // Keep IoT aPaaS pages accessible by URL, but omit discovery entries.
     if (
       /^\/zh-CN\/(?:solutions|api-reference)\/iot-apaas(?:\/|$)/.test(

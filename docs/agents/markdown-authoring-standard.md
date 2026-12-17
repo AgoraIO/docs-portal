@@ -458,3 +458,21 @@ Before finishing a docs content change, scan for these issues:
   blocks.
 
 For substantial `content/docs` edits, run `bun run types:check` before handoff.
+
+## HTTP method presentation
+
+English REST articles may declare `httpMethod` for one operation, or an
+`httpMethods` map keyed by existing heading fragments for multiple operations.
+These optional fields add colors and labels to existing navigation entries;
+they do not add entries, folders, routes, redirects, or platform destinations.
+Existing article headings, anchors, links, TOC, return links, and layout remain
+unchanged. A complete HTTP message or curl example remains ordinary code.
+
+A single existing method/URL declaration can use an explicit `http endpoint`
+fence to display the method label and literal URL. Preserve its values and
+copy output. Broadcast Streaming retains its original source presentation and
+catalog visibility; this migration does not opt that retained content in.
+
+Do not repeat the same method and URL in an endpoint heading and its request
+frame. Keep the operation title and retain the original explicit heading ID
+when replacing a redundant method/URL heading with a short caption.

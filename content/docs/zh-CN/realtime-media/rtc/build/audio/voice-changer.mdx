@@ -29,6 +29,8 @@ description: "了解实时互动 RTC 在不同平台上的设置人声效果方�
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
+
 ## 设置音频场景和编码属性
 
 为了获得更好的人声效果，声网推荐你在实现人声效果前先调用以下方法：
@@ -250,6 +252,8 @@ mRtcEngine.setLocalVoiceReverb(Constants.AUDIO_REVERB_TYPE.fromInt(4), 78);
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
+
 ## 设置音频场景和编码属性
 
 为了获得更好的人声效果，声网推荐你在实现人声效果前先调用以下方法：
@@ -259,13 +263,15 @@ mRtcEngine.setLocalVoiceReverb(Constants.AUDIO_REVERB_TYPE.fromInt(4), 78);
    - 使用单声道传输：设为 `AgoraAudioProfileMusicHighQuality`
    - 使用立体声传输：设为 `AgoraAudioProfileMusicHighQualityStereo`
 
+先通过 `setAudioScenario` 设置应用场景，再通过 `setAudioProfile` 设置编码属性。以下 Swift 示例使用 `.gameStreaming` 场景，并以 `.musicHighQualityStereo` 配置高音质立体声。
+
 ```swift
 // 创建 RtcEngine 对象
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 // 设置音频场景
 agoraKit.setAudioScenario(.gameStreaming)
 // 设置音频编码属性
-agoraKit.setAudioProfile(.musicHighQaulityStereo)
+agoraKit.setAudioProfile(.musicHighQualityStereo)
 
 ```
 
@@ -472,6 +478,8 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
+
 ## 设置音频场景和编码属性
 
 为了获得更好的人声效果，声网推荐你在实现人声效果前先调用以下方法：
@@ -481,13 +489,15 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
    - 使用单声道传输：设为 `AgoraAudioProfileMusicHighQuality`
    - 使用立体声传输：设为 `AgoraAudioProfileMusicHighQualityStereo`
 
+先通过 `setAudioScenario` 设置应用场景，再通过 `setAudioProfile` 设置编码属性。以下 Swift 示例使用 `.gameStreaming` 场景，并以 `.musicHighQualityStereo` 配置高音质立体声。
+
 ```swift
 // 创建 RtcEngine 对象
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 // 设置音频场景
 agoraKit.setAudioScenario(.gameStreaming)
 // 设置音频编码属性
-agoraKit.setAudioProfile(.musicHighQaulityStereo)
+agoraKit.setAudioProfile(.musicHighQualityStereo)
 
 ```
 
@@ -694,6 +704,8 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
+
 ## 设置音频场景和编码属性
 
 为了获得更好的人声效果，声网推荐你在实现人声效果前先调用以下方法：
@@ -703,11 +715,13 @@ agoraKit.setLocalVoiceReverbOf(.strength, withValue: 45)
    - 使用单声道传输：设为 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY`
    - 使用立体声传输：设为 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO`
 
+将场景枚举 `AUDIO_SCENARIO_GAME_STREAMING` 传入 `setAudioScenario`，将编码属性枚举 `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` 传入 `setAudioProfile`。两种枚举分别控制应用场景与编码属性。
+
 ```cpp
 // 创建 RtcEngine 对象
 m_rtcEngine = createAgoraRtcEngine();
 // 设置音频场景
- m_rtcEngine->setAudioScenario(AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
+ m_rtcEngine->setAudioScenario(AUDIO_SCENARIO_GAME_STREAMING);
 // 设置音频编码属性
  m_rtcEngine->setAudioProfile(AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
 ```
@@ -913,6 +927,8 @@ m_rtcEngine->setLocalVoiceReverb(AUDIO_REVERB_STRENGTH, 78);
 ## 前提条件
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
 
 ## 设置音频场景和编码属性
 
@@ -1133,6 +1149,8 @@ rtcEngine.setLocalVoiceReverb(AudioReverbType.AudioReverbStrength, 78);
 ## 前提条件
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
 
 ## 设置音频场景和编码属性
 
@@ -1364,6 +1382,8 @@ RtcEngine.SetLocalVoiceReverb(AUDIO_REVERB_TYPE.AUDIO_REVERB_STRENGTH, 78);
 
 项目已经实现了[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
 
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
+
 ## 设置音频场景和编码属性
 
 为了获得更好的人声效果，声网推荐你在实现人声效果前先调用以下方法：
@@ -1562,6 +1582,8 @@ rtcEngine.setLocalVoiceReverb(AudioReverbType.AudioReverbStrength, 78);
 在社交娱乐、KTV 和互动直播等场景中，你可以使用 HarmonyOS RTC SDK 调整本地人声的预设效果、音调、均衡和混响。
 
 本文只介绍当前 HarmonyOS API 参考中已公开且支持的能力。
+
+如需采集并发送立体声，还需完成[双声道音频预处理及设备配置](/zh-CN/realtime-media/rtc/build/audio/audio-profile)。以下片段仅展示场景和编码属性；请按所用平台及 SDK 版本补齐 `audioProcessingChannels` 配置和调用时序。
 
 ## 前提条件
 

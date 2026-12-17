@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { describe, expect, it, vi } from 'vitest';
 import { addAccordionHeadingsToTocText } from '../mdx/accordion-toc';
 import {
@@ -724,6 +725,101 @@ enableAutoReceive 配置。
       '# 创建对话式智能体\n\n创建一个智能体。',
     );
     expect(records[0].platform).toEqual(['restful']);
+  });
+  it('adds source operations and rendered field anchors to the OpenAPI page record', () => {
+    const url = '/zh-CN/api-reference/api-ref/conversational-ai/join';
+    const openApi = {
+      operations: [{ method: 'post', path: '/v1/items' }],
+      document: {
+        paths: {
+          '/v1/items': {
+            post: {
+              operationId: 'create-item',
+              requestBody: {
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      properties: {
+                        options: {
+                          type: 'object',
+                          properties: { enabled: { type: 'boolean' } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    // Mirrors the published renderer: schema path, field name and alias anchors.
+    const html = load(`
+      <div data-openapi-operation-overview>
+        <span data-openapi-method="POST">POST</span> https://example.com/v1/items
+      </div>
+      <div data-openapi-operation-panel="documentation">
+        <div data-openapi-schema-client="body">
+          <div data-openapi-schema-path="options.enabled">
+            <div class="openapi-schema-field-row" id="openapi-node-1">
+              <span class="openapi-schema-field-content"><code>enabled</code></span>
+              <span aria-hidden="true" id="request.body.options.enabled"></span>
+              <span aria-hidden="true" id="options.enabled"></span>
+              <div class="openapi-schema-field-details">
+                <div class="openapi-schema-field-description"><p>是否启用。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`);
+    const page = {
+      url,
+      title: '创建条目',
+      objectType: 'openapi' as const,
+      openApi,
+    };
+    const route = { url, canonicalPath: url, markdownPath: `${url}.md` };
+    const [record] = extractPublishedCnSections(
+      route,
+      page,
+      '# 创建条目\n\n创建一个条目。',
+      new Set(),
+      html,
+    );
+    expect(record).toMatchObject({
+      url,
+      content: '创建一个条目。',
+      openApiOperations: [
+        { method: 'POST', path: '/v1/items', operationId: 'create-item' },
+      ],
+      openApiFields: [
+        {
+          path: 'options.enabled',
+          anchor: 'options.enabled',
+          description: '是否启用。',
+        },
+      ],
+    });
+    // Without this build's HTML, only the source identity is exported.
+    const [sourceOnly] = extractPublishedCnSections(
+      route,
+      page,
+      '# 创建条目\n\n创建一个条目。',
+    );
+    expect(sourceOnly.openApiOperations).toHaveLength(1);
+    expect(sourceOnly).not.toHaveProperty('openApiFields');
+    html('[data-openapi-method]').attr('data-openapi-method', 'GET');
+    expect(() =>
+      extractPublishedCnSections(
+        route,
+        page,
+        '# 创建条目\n\n创建。',
+        new Set(),
+        html,
+      ),
+    ).toThrow('Rendered OpenAPI operation differs from its payload');
   });
   it('uses real guide prose for a section-only page without a description', () => {
     const url = '/zh-CN/realtime-media/rtsa/build/license';

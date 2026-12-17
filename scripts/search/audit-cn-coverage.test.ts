@@ -172,6 +172,31 @@ it('accepts the published platform, OpenAPI and FAQ records from the same search
   const report = JSON.parse(await readFile(reportPath, 'utf8'));
   expect(report.findings.nonSearchableRecords).toEqual([]);
   expect(report.counts.checkedPages).toBe(3);
+
+  const endpoint = routes.find((route) => route.docType === 'openapi');
+  if (!endpoint) throw new Error('Missing endpoint fixture');
+  const field = 'options.retryLimit';
+  await writeFile(
+    path.join(root, endpoint.url, 'index.html'),
+    `<h2 id="details">说明</h2><div data-openapi-operation-panel="documentation"><section data-openapi-schema-path="${field}"><span id="${field}"></span></section></div>`,
+  );
+  const recordsPath = path.join(root, 'records.json');
+  const records = JSON.parse(await readFile(recordsPath, 'utf8'));
+  records.find(
+    (record: { docType: string }) => record.docType === 'openapi',
+  ).openApiFields = [{ path: 'missing', anchor: 'broken-link' }];
+  await writeFile(recordsPath, JSON.stringify(records));
+  const invalid = spawnSync(process.execPath, [
+    'scripts/search/audit-cn-coverage.mjs',
+    `--records=${recordsPath}`,
+    `--html=${root}`,
+    `--out=${reportPath}`,
+  ]);
+  expect(invalid.status).toBe(1);
+  const { findings } = JSON.parse(await readFile(reportPath, 'utf8'));
+  const url = endpoint.url.replace('/zh-CN', '');
+  expect(findings.invalidIndexedAnchors).toEqual([`${url}#broken-link`]);
+  expect(findings.missingRestFields).toEqual([{ url, field }]);
 });
 
 it.each([
@@ -433,4 +458,113 @@ it('detects a linked SDK page missing from the index and an omitted enum value',
         report.coverageExceptions.unexpectedEligibleWithoutRecords,
       ).toEqual([detail]);
   }
+});
+
+it('requires records for an unseen REST reference published outside navigation', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cn-rest-audit-'));
+  temporaryDirectories.push(root);
+  const endpoint = '/zh-CN/api-reference/api-ref/console/create-project';
+  const chapter = '/zh-CN/api-reference/new-rest/general/api/agent';
+  const hidden = '/zh-CN/api-reference/new-rest/general/api/draft';
+  // A GUI guide in the same sidebar as the REST endpoints.
+  const guide = '/zh-CN/api-reference/new-rest/general/user-guides/token';
+  const content = path.join(root, 'content');
+  const general = path.join(content, 'zh-CN/api-reference/new-rest/general');
+  await mkdir(path.join(general, 'api'), { recursive: true });
+  await writeFile(
+    path.join(general, 'meta.json'),
+    JSON.stringify({
+      title: 'New RESTful',
+      pages: [`[创建项目](${endpoint})`, 'user-guides/token', 'api/agent'],
+    }),
+  );
+  // Only the maintained platform of the API directory publishes its pages.
+  await writeFile(
+    path.join(general, 'api/meta.json'),
+    JSON.stringify({
+      searchPlatforms: ['restful'],
+      pages: ['agent', '!draft'],
+    }),
+  );
+  const routes = [endpoint, chapter, hidden, guide].map((url) => ({
+    url,
+    canonicalPath: url,
+    searchableSdkPage: true,
+  }));
+  await mkdir(path.join(root, '__static/docs-search'), { recursive: true });
+  await writeFile(
+    path.join(root, '__static/docs-routes.json'),
+    JSON.stringify(routes),
+  );
+  await writeFile(
+    path.join(root, '__static/docs-search/zh-CN.json'),
+    JSON.stringify([{ url: endpoint }]),
+  );
+  for (const { url } of routes) {
+    await mkdir(path.join(root, url), { recursive: true });
+    await writeFile(
+      path.join(root, url, 'index.html'),
+      '<article data-static-docs-body><p>正文</p></article>',
+    );
+  }
+  await writeFile(
+    path.join(root, 'sitemap.xml'),
+    `<urlset>${routes.map(({ url }) => `<url><loc>https://docs.example${url}</loc></url>`).join('')}</urlset>`,
+  );
+  const audit = async (records: object[]) => {
+    await writeFile(path.join(root, 'records.json'), JSON.stringify(records));
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/search/audit-cn-coverage.mjs',
+        `--records=${path.join(root, 'records.json')}`,
+        `--html=${root}`,
+        `--content=${content}`,
+        `--out=${path.join(root, 'report.json')}`,
+      ],
+      { encoding: 'utf8' },
+    );
+    return {
+      result,
+      report: JSON.parse(
+        await readFile(path.join(root, 'report.json'), 'utf8'),
+      ),
+    };
+  };
+  const record = (url: string, platform?: string[]) => ({
+    id: url,
+    url: url.replace('/zh-CN', ''),
+    locale: 'zh-CN',
+    docType: 'docs',
+    ...(platform ? { platform } : {}),
+  });
+  const missing = await audit([record(endpoint, ['restful'])]);
+  expect(missing.result.status, missing.result.stderr).toBe(1);
+  expect(missing.report.counts.restReferencePages).toBe(1);
+  expect(
+    missing.report.coverageExceptions.unexpectedEligibleWithoutRecords,
+  ).toEqual([chapter.replace('/zh-CN', '')]);
+  // `!draft` stays hidden; the GUI guide is not REST because of its sidebar.
+  expect(missing.report.exclusions.notNavigation).toEqual([
+    hidden.replace('/zh-CN', ''),
+    guide.replace('/zh-CN', ''),
+  ]);
+
+  for (const platform of [undefined, ['android']]) {
+    const wrong = await audit([
+      record(endpoint, ['restful']),
+      record(chapter, platform),
+    ]);
+    expect(wrong.result.status, wrong.result.stderr).toBe(1);
+    expect(wrong.report.findings.restPlatformMismatch).toEqual([
+      { url: chapter.replace('/zh-CN', ''), actual: platform ?? null },
+    ]);
+  }
+
+  const covered = await audit([
+    record(endpoint, ['restful']),
+    record(chapter, ['restful']),
+  ]);
+  expect(covered.result.status, covered.result.stderr).toBe(0);
+  expect(covered.report.findings.restPlatformMismatch).toEqual([]);
 });

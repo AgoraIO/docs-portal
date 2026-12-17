@@ -4,14 +4,15 @@ description: "查询 RTMP 网关的响应状态码、错误码含义、常见原
 ---
 在调用 RTMP 网关 API 过程中，你可能收到如下 HTTP 响应状态码：
 
-- 如果 HTTP 状态码为 2XX，则请求成功。
+- `200 OK` 表示请求执行成功。跨区域操作返回 `207 Multi-Status` 时表示部分区域成功，需要继续检查各区域结果。
 
 - 如果 HTTP 状态码不为 2XX，则请求失败。你可以根据对应的响应 Body 中可能出现的 `message` 字段排查问题。
 
-例如，请求失败时，你可能收到如下响应：
+全球推流码撤销、全球模板和全球配置操作可能返回 `207`，此时响应中的 `status` 为 `partial success`。应检查 `data` 中逐区域的 `status`、`code`、`message`，记录未成功的区域并重试或排查，不能仅根据 HTTP `2XX` 判断所有区域都已完成。
+
+例如，HTTP `400 Bad Request` 的响应 Body 可能如下：
 
 ```json
-# 400 Bad Request
 {
   "message": "appid is invalid"
 }
@@ -30,7 +31,7 @@ description: "查询 RTMP 网关的响应状态码、错误码含义、常见原
 | `429 Too Many Requests` | <Slot name="response-code-html-0-7-1" /> | 并发请求过多。 | 采取退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `500 Internal Server Error` | Some internal error happened. Contact us to help fix it. | 服务端内部错误。 | 采取退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `503 Service Unavailable` | <Slot name="response-code-html-0-9-1" /> | 服务端内部错误。 | 采取退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
-| `504 Gateway Timeout` | Gateway timeout. Query to check whether the player has been created, or to create another one instead. | 服务端内部错误。 | 采取退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
+| `504 Gateway Timeout` | Gateway timeout. | 上游请求超时，操作结果尚不确定。 | 先查询本次操作涉及的推流码、模板或会话状态，再决定是否重试。 |
 
 <Slot for="response-code-html-0-2-1">
 
@@ -76,9 +77,9 @@ description: "查询 RTMP 网关的响应状态码、错误码含义、常见原
 
 </Slot>
 
-## 流配置模版响应状态码
+## 流配置模板响应状态码
 
-下表介绍使用流配置模版时，可能收到的响应状态码、`message` 字段内容、建议措施。
+下表介绍使用流配置模板时，可能收到的响应状态码、`message` 字段内容、建议措施。
 
 | 状态码 | 可能的 `message` 字段内容 | 原因 | 建议措施 |
 | --- | --- | --- | --- |
@@ -91,14 +92,13 @@ description: "查询 RTMP 网关的响应状态码、错误码含义、常见原
 | `500 Internal Server Error` | Some internal error happened. Contact us to help fix it. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `502 Bad gateway` | Internal errors. Contact us for troubleshooting. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `503 Service Unavailable` | <Slot name="response-code-html-1-9-1" /> | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
-| `504 Gateway Timeout` | Gateway timeout. Query to check whether the player has been created, or to create another one instead. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
+| `504 Gateway Timeout` | Gateway timeout. | 上游请求超时，操作结果尚不确定。 | 先查询本次操作涉及的推流码、模板或会话状态，再决定是否重试。 |
 
 <Slot for="response-code-html-1-2-1">
 
 - Invalid settings.
 - invalid template id.
 - missing field: "transcoding.video.enabled".
-- unsupported codec: "AV1".
 
 </Slot>
 
@@ -149,11 +149,12 @@ description: "查询 RTMP 网关的响应状态码、错误码含义、常见原
 | `401 Unauthorized` | Invalid authentication credentials. | RESTful API 鉴权失败。 | 重新执行 [HTTP 鉴权](/zh-CN/realtime-media/rtmp-gateway/build/http-auth)。 |
 | `403 Forbidden` | This project has not enabled RTMPG product yet. Contact us to enable it. | 未开通服务。 | [联系技术支持](https://ticket.shengwang.cn)开通 RTMP 网关服务。 |
 | `404 Not Found` | / | 请求的资源不存在。 | 请检查传入的 `sid` 是否正确。 |
+| `422 Unprocessable Entity` | / | 强制断流或静音操作的会话缺少有效的网关节点路由信息。 | 先查询会话的当前状态，再决定是否重试；持续失败时联系技术支持。 |
 | `429 Too Many Requests` | <Slot name="response-code-html-2-6-1" /> | 并发请求过多。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
-| `500 Unknown` | Some internal error happened. Contact us to help fix it. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
+| `500 Internal Server Error` | Some internal error happened. Contact us to help fix it. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `502 Bad gateway` | Internal errors. Contact us for troubleshooting. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
 | `503 Service Unavailable` | <Slot name="response-code-html-2-9-1" /> | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
-| `504 Gateway Timeout` | Gateway timeout. Query to check whether the player has been created, or to create another one instead. | 服务端内部错误。 | 采用退避策略重试。例如，第一次等待 1 秒后重试，第二次等待 3 秒后重试，第三次等待 6 秒后重试。 |
+| `504 Gateway Timeout` | Gateway timeout. | 上游请求超时，操作结果尚不确定。 | 先查询本次操作涉及的推流码、模板或会话状态，再决定是否重试。 |
 
 <Slot for="response-code-html-2-2-1">
 

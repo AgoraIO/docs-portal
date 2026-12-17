@@ -1109,7 +1109,7 @@ This page shows how to use the Chat SDK to manage the attributes of a chat group
 
 The Chat SDK provides the `GroupManager` and `Group` classes for chat group management, which allows you to implement the following features:
 
-- Modify the chat group name and description
+- Modify the chat group name, description, and custom attributes
 - Manage chat group announcements
 - Manage chat group shared files
 
@@ -1129,15 +1129,15 @@ This section describes how to call the APIs provided by the Chat SDK to implemen
 
 The chat group owner and chat group admins can modify the name and description of the chat group.
 
-Refer to the following sample code to modify the chat group name and description:
+To store custom group attributes in the same update, serialize them as a JSON string and pass it in `ext`. The example updates all three fields.
 
 ```javascript
-// The chat group owner and chat group admins can call modifyGroup to modify the name and description of a chat group.
 // The name length can be up to 128 characters. The description length can be up to 512 characters.
 const options = {
   groupId: "groupId",
   groupName: "groupName",
   description: "A description of group",
+  ext: JSON.stringify({ topic: "events" }),
 };
 chatClient.modifyGroup(options).then((res) => console.log(res));
 ```

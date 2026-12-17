@@ -10,6 +10,12 @@ export const retiredCnProductIds = [
 ];
 
 export const retiredCnDocDirectories = [
+  // Retire the former recommendations and their scenario API reference.
+  // The RTM showroom-to-1v1 source remains available for a separate decision.
+  'zh-CN/solutions/one-to-one-live/rtm',
+  'zh-CN/solutions/one-to-one-live/custom-signaling',
+  'zh-CN/api-reference/private-room',
+  'zh-CN/api-reference/api-ref/private-room',
   'zh-CN/realtime-media/rtsa/overview/sunset',
   'zh-CN/api-reference/rtsa/java',
   'zh-CN/api-reference/api-ref/rtsa/java',
@@ -53,6 +59,7 @@ export const retiredCnDocPaths = [
 // Old Shengwang namespaces stay retired even when their migration mapping
 // points to a shared introduction page (for example MCP or Skills).
 const retiredCnLegacyDirectories = [
+  'api-ref/private-room',
   'doc/rtsa/java',
   'api-ref/rtsa/java',
   'doc/fusion-cdn',
@@ -82,11 +89,23 @@ const retiredCnLegacyPages = [
   'faq/quality-issues/class-audio-video',
 ];
 
-export const retiredCnLegacyDocsRoute = {
-  src: `^/(?:${[...retiredCnLegacyDirectories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
-  dest: '/404.html',
-  status: 404,
-};
+/** @param {string[]} directories */
+function createRetiredLegacyRoute(directories) {
+  return {
+    src: `^/(?:${[...directories, ...retiredCnLegacyPages].join('|')})(?:/.*|\\.(?:html|mdx?))?/?$`,
+    dest: '/404.html',
+    status: 404,
+  };
+}
+
+export const retiredCnLegacyDocsRoute = createRetiredLegacyRoute(
+  retiredCnLegacyDirectories,
+);
+// Only CN redirects the old 1v1 guides. Global must stop the /doc passthrough.
+export const retiredGlobalLegacyDocsRoute = createRetiredLegacyRoute([
+  'doc/one-to-one-live',
+  ...retiredCnLegacyDirectories,
+]);
 const retiredCnLegacyMatcher = new RegExp(retiredCnLegacyDocsRoute.src);
 
 /** @param {string} value A path from the old Shengwang documentation site. */

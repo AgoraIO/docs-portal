@@ -12,6 +12,7 @@ import {
   normalizePlatformKey,
   type PlatformKey,
 } from './platforms/registry';
+import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 
 export async function getPublicDocsMarkdownResponse({
   locale,
@@ -30,6 +31,11 @@ export async function getPublicDocsMarkdownResponse({
 
   if (!contentPath) {
     return null;
+  }
+
+  // Server GET handlers need an HTTP response, rather than a router sentinel.
+  if (isRetiredCnDocsPath(contentPath)) {
+    return new Response('Not found', { status: 404 });
   }
 
   if (!isPublishedDocLocale(locale) || !isPublicMarkdownLocale(locale)) {

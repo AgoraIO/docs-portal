@@ -9,6 +9,7 @@
     "scripts/normalize-code-tabs.mjs",
     "scripts/code-tabs.test.ts",
     "scripts/check-api-reference-quality.mjs",
+    "scripts/check-overview-card-grids.mjs",
     "scripts/api-reference-quality.test.ts",
     "scripts/api-reference-presentation.test.ts",
     "scripts/api-reference-quality-cases.json",
@@ -20,6 +21,7 @@
     "scripts/lib/api-reference-quality/policy.mjs",
     "scripts/lib/api-reference-quality/probe.mjs",
     "src/components/api-reference-rendering.test.tsx",
+    "src/components/docs-overview/mdx-components.tsx",
     "src/components/mdx/ApiReference.tsx",
     "src/components/DocsCodeBlock.tsx",
     "src/components/DocsCodeBlockTabs.tsx",
@@ -72,6 +74,7 @@
     "src/components/mdx/PlatformTabsGroup.test.ts",
     "src/components/docs-shell/DocsContent.tsx",
     "src/components/docs-shell/DocsContent.test.tsx",
+    "src/components/docs-shell/DocsMainColumn.tsx",
     "src/styles/docs-platform-boundary.test.tsx",
     "src/styles/fixtures/docs-platform-boundary.mdx",
     "source.config.ts",
@@ -83,6 +86,15 @@
     "src/lib/static-route-html.test.ts",
     "src/lib/static-seo.ts",
     "src/lib/static-seo.test.ts",
+    "src/components/mdx/HttpRequest.tsx",
+    "src/components/mdx/HttpRequest.test.tsx",
+    "src/lib/docs-http-method.ts",
+    "src/lib/docs-http-method.test.ts",
+    "src/lib/mdx/remark-http-requests.ts",
+    "src/lib/mdx/remark-http-requests.test.ts",
+    "src/components/docs-shell/DocsSidebarTree.tsx",
+    "src/components/docs-shell/DocsSidebarTree.test.tsx",
+    "src/lib/rest-method-coverage.test.ts",
     "src/lib/docs-reading.ts",
     "src/lib/docs-hash.ts",
     "src/components/docs-shell/ApiAlternatives.tsx",
@@ -132,7 +144,6 @@
     "src/lib/api-reference-context.react.tsx",
     "src/lib/api-reference-context.cn-integration.test.ts",
     "src/lib/docs-tree.ts",
-    "src/components/docs-shell/DocsMainColumn.tsx",
     "src/components/docs-shell/DocsShell.tsx",
     "src/components/docs-shell/DocsShell.test.tsx",
     "src/components/docs-shell/DocsShell.cn-integration.test.tsx",
@@ -152,5 +163,10 @@
     "scripts/prepare-api-correspondence.test.ts",
     "src/components/docs-shell/ApiPlatformList.router.test.tsx"
   ],
-  "packageScripts": ["qa:api", "qa:api:shared", "test:api-quality"]
+  "packageScripts": [
+    "qa:api",
+    "qa:api:shared",
+    "qa:overview-cards",
+    "test:api-quality"
+  ]
 }

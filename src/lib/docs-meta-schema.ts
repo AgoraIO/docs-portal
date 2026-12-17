@@ -143,8 +143,11 @@ export const docsNavScopeSchema = z.object({
 });
 
 export const docsMetaSchema = metaSchema.extend({
+  // Directory-wide search facets can be published without opening a sidebar scope.
+  searchPlatforms: docsSearchPlatformsSchema.optional(),
   navScope: docsNavScopeSchema.optional(),
   openApiSidebarFromMeta: z.boolean().optional(),
+  productSearchAliases: z.array(z.string().trim().min(1)).optional(),
   pages: z
     .array(docsMetaPageEntrySchema)
     .transform((entries) => entries.flat())

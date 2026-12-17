@@ -107,6 +107,7 @@ export function scrollDocsHashTargetAfterLayout(
   url: string,
   options: {
     locale?: string;
+    shouldScroll?: (target: HTMLElement) => boolean;
     behavior?: ScrollBehavior;
     updateHistory?: boolean;
   } = {},
@@ -202,6 +203,7 @@ export function scrollDocsHashTargetAfterLayout(
 
       if (stableFrames >= 2) {
         cancel();
+        if (options.shouldScroll?.(heading) === false) return;
         scrollDocsHashTarget(url, {
           behavior: options.behavior ?? 'smooth',
           updateHistory: false,
@@ -239,6 +241,7 @@ export function scrollDocsHashTargetAfterLayout(
 
 export function syncDocsHashTargetFromLocation(
   behavior: ScrollBehavior = 'auto',
+  shouldScroll?: (target: HTMLElement) => boolean,
 ) {
   if (restoreDocsHistoryScrollAfterLayout()) return true;
   if (typeof window === 'undefined' || !window.location.hash) {
@@ -247,6 +250,7 @@ export function syncDocsHashTargetFromLocation(
 
   return scrollDocsHashTargetAfterLayout(window.location.hash, {
     behavior,
+    shouldScroll,
     updateHistory: false,
   });
 }

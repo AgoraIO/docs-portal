@@ -253,6 +253,7 @@ describe('OpenApiResponses', () => {
     expect(screen.getByText('Schema not provided')).toBeInTheDocument();
     fireEvent.mouseDown(getResponseTab('202'));
     expect(renderSchema).toHaveBeenCalledWith({
+      anchorId: 'response-202-application-json',
       mediaType: 'application/json',
       schema: false,
       status: '202',
@@ -310,6 +311,7 @@ describe('OpenApiResponses', () => {
     fireEvent.change(select, { target: { value: 'text/plain' } });
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'true');
     expect(renderSchema).toHaveBeenLastCalledWith({
+      anchorId: 'response-200-text-plain',
       mediaType: 'text/plain',
       schema: {},
       status: '200',
@@ -374,6 +376,47 @@ describe('OpenApiResponses', () => {
 
     expect(getResponseTab('200')).toHaveAttribute('aria-selected', 'false');
     expect(getResponseTab('Non-200')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('restores each status when multiple response names generate the same schema fragment', () => {
+    const responses = [view('207'), view('非 207'), view('错误 207')];
+    const renderSchema: Parameters<typeof OpenApiResponses>[0]['renderSchema'] =
+      ({ anchorId, status }) => ({
+        hasFields: true,
+        node: (
+          <p id={anchorId} data-schema-status={status}>
+            {status}
+          </p>
+        ),
+      });
+    const ui = renderResponses(responses, renderSchema);
+    const links = responses.map(({ statusCode }) => {
+      const tab = ui.container.querySelector<HTMLElement>(
+        `[data-openapi-response-status="${statusCode}"]`,
+      );
+      if (!tab) throw new Error('Missing response tab');
+      fireEvent.mouseDown(tab, { button: 0, ctrlKey: false });
+      const el = ui.container.querySelector('[data-schema-status]');
+      expect(el?.getAttribute('data-schema-status')).toBe(statusCode);
+      return el?.id;
+    });
+    expect(links[0]).toBe('response-207-application-json');
+    expect(new Set(links).size).toBe(3);
+    ui.unmount();
+    for (const [i, link] of links.entries()) {
+      window.history.replaceState(
+        null,
+        '',
+        `/?s-highlight=trace&path=details#${link}`,
+      );
+      const mounted = renderResponses(responses, renderSchema);
+      expect(
+        mounted.container
+          .querySelector('[data-schema-status]')
+          ?.getAttribute('data-schema-status'),
+      ).toBe(responses[i].statusCode);
+      mounted.unmount();
+    }
   });
 
   it('restores a copied response schema hash with its status and media type', () => {

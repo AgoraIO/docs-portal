@@ -5,8 +5,10 @@ export function useSearchRequest<T>(
   run: (query: string) => Promise<T>,
   delayMs: number,
   enabled: boolean,
+  submittedQuery?: string,
 ) {
-  const [search, setSearch] = useState('');
+  const [draft, setSearch] = useState('');
+  const search = submittedQuery ?? draft;
   const request = useMemo(
     () => ({ run, search, enabled }),
     [run, search, enabled],

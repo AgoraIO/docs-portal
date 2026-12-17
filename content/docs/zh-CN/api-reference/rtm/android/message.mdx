@@ -278,7 +278,7 @@ RTM 提供消息、状态、事件变更等信息的事件通知。通过设置�
 - 在初始化时添加事件监听：
 
   ```java
-  rtmConfig.eventListener = new RtmEventListener {
+  RtmEventListener eventListener = new RtmEventListener() {
       @Override
       public void onMessageEvent(MessageEvent event) {
           // User Channel 私聊消息
@@ -287,7 +287,11 @@ RTM 提供消息、状态、事件变更等信息的事件通知。通过设置�
           }
       }
       // ...
-  }
+  };
+
+  RtmConfig rtmConfig = new RtmConfig.Builder("your_appId", "your_userId")
+      .eventListener(eventListener)
+      .build();
   ```
 
 - 在任意时间添加事件监听：

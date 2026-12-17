@@ -109,6 +109,7 @@ import {
 } from './mdx/ApiReference';
 import { DocsHeading } from './mdx/DocsHeading';
 import { DocsTable } from './mdx/DocsTable';
+import { HttpRequest } from './mdx/HttpRequest';
 import { PlanCards, PricingCards } from './mdx/PlanCards';
 import {
   PlatformInline,
@@ -1983,6 +1984,7 @@ function buildMDXComponents(context?: MDXContext) {
     Card: createDocsCard(context?.contentPath),
     Cards: isChinese ? Cards : defaultMdxComponents.Cards,
     RepositoryCardTitle,
+    HttpRequest,
     CommandBlock: codeComponents.CommandBlock,
     Tabs,
     Tab: FumadocsTab,

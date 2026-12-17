@@ -45,46 +45,103 @@ const context = {
   processor: undefined,
 };
 
+let subscriptionQueue = Promise.resolve();
+
+function enqueueSubscription(operation) {
+  subscriptionQueue = subscriptionQueue.then(operation).catch(error => {
+    console.error("Subscription operation failed:", error);
+  });
+  return subscriptionQueue;
+}
+
 async function join(appid, channel) {
   context.client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
-  client.on("user-published", onUserPublished);
-  client.on("user-unpublished", onUserUnpublished);
+  context.client.on("user-published", onUserPublished);
+  context.client.on("user-unpublished", onUserUnpublished);
 
-  await client.join(appid, channel, null);
+  await context.client.join(appid, channel, null);
 }
 
-async function onUserPublished(user, mediaType) {
-  if (!context.client || mediaType !== "video" || !!context.uid) {
-    return;
-  }
+function onUserPublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== undefined) {
+      return;
+    }
+    await subscribeToUser(user);
+  });
+}
+
+async function subscribeToUser(user) {
   context.uid = user.uid;
-  context.track = await context.client.subscribe(user, mediaType);
-  context.processor = extension.createProcessor();
-
-  context.processor.on("first-video-frame", (stats) => {
-    console.log("plugin have first video frame, stats:", stats);
-  });
-  context.processor.on("error", (msg) => {
-    console.log("plugin error:", msg);
-  });
-  context.processor.on("stats", (stats) => {
-    console.log("plugin stats:", Date.now(), stats);
-  });
-  context.track.pipe(context.processor).pipe(context.track.processorDestination);
-  await context.processor.enable();
-  context.track.play('any element id')
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 
-async function onUserUnpublished(user, mediaType) {
-  if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
-    return;
+function onUserUnpublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
+      return;
+    }
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
+  });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of [...context.client.remoteUsers]) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
   }
-  context.processor.unpipe();
-  context.track.unpipe();
-  await context.processor.release();
-  context.processor = undefined;
-  context.track.stop();
-  context.track = undefined;
+}
+
+async function cleanupSubscription() {
+  const { client, uid, track, processor } = context;
+  try {
+    processor?.unpipe();
+    track?.unpipe();
+  } finally {
+    try {
+      await processor?.release();
+    } finally {
+      try {
+        track?.stop();
+        if (track) {
+          await client.unsubscribe(uid, "video");
+        }
+      } finally {
+        context.processor = undefined;
+        context.track = undefined;
+        context.uid = undefined;
+      }
+    }
+  }
 }
 
 
@@ -141,12 +198,21 @@ const context = {
   processor: undefined,
 };
 
+let subscriptionQueue = Promise.resolve();
+
+function enqueueSubscription(operation) {
+  subscriptionQueue = subscriptionQueue.then(operation).catch(error => {
+    console.error("Subscription operation failed:", error);
+  });
+  return subscriptionQueue;
+}
+
 async function join(appid, channel) {
   context.client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
-  client.on("user-published", onUserPublished);
-  client.on("user-unpublished", onUserUnpublished);
+  context.client.on("user-published", onUserPublished);
+  context.client.on("user-unpublished", onUserUnpublished);
 
-  await client.join(appid, channel, null);
+  await context.client.join(appid, channel, null);
 }
 
 // 加入频道
@@ -154,6 +220,10 @@ join('your-appid', 'your-channel');
 ```
 
 ### 3. 开启插件
+
+发布和取消发布事件共用一个队列，清理完成后才开始下一次订阅。操作失败时先释放资源并清空 UID，再继续处理后续事件。以下步骤与完整示例共用同一个队列和清理函数。
+
+示例每次只播放一路远端视频；其他用户开始发布时，继续播放当前用户。当前用户停止发布后，从 `client.remoteUsers` 中按顺序选择其他 `hasVideo` 为 `true` 的用户。若订阅或初始化失败，则继续尝试剩余发布者；没有可用视频时，等待新的发布事件。
 
 订阅远端视频轨道时，按照以下步骤开启 AI 画质插件：
 
@@ -166,32 +236,36 @@ join('your-appid', 'your-channel');
  :::
 
 ```typescript
-async function onUserPublished(user, mediaType) {
-  if (!context.client || mediaType !== "video" || !!context.uid) {
-    return;
-  }
+function onUserPublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== undefined) {
+      return;
+    }
+    await subscribeToUser(user);
+  });
+}
+
+async function subscribeToUser(user) {
   context.uid = user.uid;
-  context.track = await context.client.subscribe(user, mediaType);
-  // 创建 processor
-  context.processor = extension.createProcessor();
-
-  // 监听 processor 相关事件
-  context.processor.on("first-video-frame", (stats) => {
-    console.log("plugin have first video frame, stats:", stats);
-  });
-  context.processor.on("error", (msg) => {
-    console.log("plugin error:", msg);
-  });
-  context.processor.on("stats", (stats) => {
-    console.log("plugin stats:", Date.now(), stats);
-  });
-
-  // 连接 processor 与视频轨道之间的管线
-  context.track.pipe(context.processor).pipe(context.track.processorDestination);
-
-  // 开启插件
-  await context.processor.enable();
-  context.track.play('any element id')
+  try {
+    context.track = await context.client.subscribe(user, "video");
+    context.processor = extension.createProcessor();
+    context.processor.on("first-video-frame", stats => {
+      console.log("Plugin received the first video frame:", stats);
+    });
+    context.processor.on("error", error => {
+      console.error("Plugin error:", error);
+    });
+    context.processor.on("stats", stats => {
+      console.log("Plugin stats:", Date.now(), stats);
+    });
+    context.track.pipe(context.processor).pipe(context.track.processorDestination);
+    await context.processor.enable();
+    context.track.play("remote-player");
+  } catch (error) {
+    await cleanupSubscription();
+    throw error;
+  }
 }
 ```
 
@@ -200,6 +274,8 @@ async function onUserPublished(user, mediaType) {
 虽然插件限制了创建的 `processor` 数量，但你可以通过切换视频轨道的方式，实现使用同一个 `processor` 对多个视频轨道进行 AI 画质处理。
 
 需要切换视频轨道时，调用 SDK 的 [`IRemoteVideotrack.unpipe`](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack#unpipe) 方法断开 `processor` 与当前视频轨道的连接，然后调用 SDK 的 `IRemoteVideotrack.pipe` 方法连接新的视频轨道。
+
+以下片段展示手动复用同一处理器的方式。完整示例自动切换发布者时采用另一种方式：先释放旧处理器，再为新视频创建处理器。如需在完整示例中改用手动复用，应通过同一事件队列执行，并同步更新当前轨道和 UID。
 
 ```javascript
 {
@@ -221,21 +297,57 @@ async function onUserPublished(user, mediaType) {
 
 ### 5. 销毁插件
 
-需要停止使用 AI 画质插件时，调用 SDK 的 `IRemoteVideotrack.unpipe` 方法断开 `processor` 与当前视频轨道的管线，然后调用插件的 `release` 方法销毁 `processor`、调用 SDK 的 `stop` 方法停止视频轨道并置空销毁，否则可能存在异常风险。
+需要停止使用 AI 画质插件时，先断开管线并释放处理器，再停止播放、取消视频订阅。无论释放是否成功，都须清空轨道、处理器和 UID 引用，以便后续发布可以重新订阅。
 
 ```javascript
-async function onUserUnpublished(user, mediaType) {
-  if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
-    return;
+function onUserUnpublished(user, mediaType) {
+  return enqueueSubscription(async () => {
+    if (!context.client || mediaType !== "video" || context.uid !== user.uid) {
+      return;
+    }
+    try {
+      await cleanupSubscription();
+    } finally {
+      await subscribeNextAvailable(user.uid);
+    }
+  });
+}
+
+async function subscribeNextAvailable(excludedUid) {
+  for (const user of [...context.client.remoteUsers]) {
+    if (!user.hasVideo || user.uid === excludedUid) {
+      continue;
+    }
+    try {
+      await subscribeToUser(user);
+      return;
+    } catch (error) {
+      console.error("Failed to subscribe to the next publisher:", error);
+    }
   }
-  // 先断开 processor 与当前视频轨道的管线
-  context.processor.unpipe();
-  context.track.unpipe();
-  // 再销毁 processor 和视频轨道
-  await context.processor.release();
-  context.processor = undefined;
-  context.track.stop();
-  context.track = undefined;
+}
+
+async function cleanupSubscription() {
+  const { client, uid, track, processor } = context;
+  try {
+    processor?.unpipe();
+    track?.unpipe();
+  } finally {
+    try {
+      await processor?.release();
+    } finally {
+      try {
+        track?.stop();
+        if (track) {
+          await client.unsubscribe(uid, "video");
+        }
+      } finally {
+        context.processor = undefined;
+        context.track = undefined;
+        context.uid = undefined;
+      }
+    }
+  }
 }
 ```
 

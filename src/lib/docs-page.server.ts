@@ -26,6 +26,7 @@ import {
 import { getApiReferencePlatformVersions } from './api-reference-platform-versions.server';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { resolveDocVersion } from './doc-versions';
+import { withDocsHttpMethods } from './docs-http-method';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
 import type { DocsLayoutMode } from './docs-layout';
 import type { DocsMeta } from './docs-meta-schema';
@@ -334,10 +335,6 @@ const ZH_CN_API_REFERENCE_PLACEHOLDER_REDIRECTS: Record<string, string> = {
   'api-ref/meeting/ios/client-api': '/zh-CN/api-reference/meeting/ios',
   'api-ref/meeting/electron/client-api':
     '/zh-CN/api-reference/meeting/electron',
-  'private-room/call-api': '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/android/call-api':
-    '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/ios/call-api': '/zh-CN/api-reference/private-room/ios',
   rtm: '/zh-CN/api-reference/rtm/android/configuration',
   'rtm/components-hooks':
     '/zh-CN/api-reference/rtm/react-native/components-hooks',
@@ -849,9 +846,20 @@ export async function loadDocsPagePayload(
     source,
     tab,
   });
-  const sidebar = getProductSidebarSource(page.url)
+  const existingSidebar = getProductSidebarSource(page.url)
     ? await embedProductRestSidebar(baseSidebar, page.url, pageTree, source)
     : baseSidebar;
+  const sidebar =
+    locale === 'en'
+      ? withDocsHttpMethods(
+          existingSidebar,
+          localePages.flatMap((article) =>
+            article.type === 'docs'
+              ? [{ url: article.url, data: article.data }]
+              : [],
+          ),
+        )
+      : existingSidebar;
   const title = page.data.title ?? page.slugs.at(-1) ?? page.url;
   const navScope = getDocsNavScope({
     activePath: page.url,
@@ -3213,9 +3221,10 @@ export function normalizeZhCnEmbeddedApiSidebar(
   nodes: DocsSidebarNode[],
   apiEntryUrl: string,
 ): DocsSidebarNode[] {
+  const serviceApiNodes = flattenSidebarSectionByTitle(nodes, '服务端 API');
   const flattened = apiEntryUrl.startsWith(ZH_CN_RTM_EMBEDDED_API_PREFIX)
-    ? flattenSidebarSectionByTitle(nodes, 'RESTful API')
-    : nodes;
+    ? flattenSidebarSectionByTitle(serviceApiNodes, 'RESTful API')
+    : serviceApiNodes;
   const withGuideLinks =
     apiEntryUrl === ZH_CN_RTC_REST_API_ENTRY_URL
       ? groupZhCnRtcRestSidebarNodes(flattened)
@@ -3653,11 +3662,6 @@ const PRODUCT_CLIENT_API_REFERENCE_LINKS = [
   {
     productId: 'online-music-teaching',
     productSlug: 'online-music-class',
-    tab: 'solutions',
-  },
-  {
-    productId: 'private-room',
-    productSlug: 'one-to-one-live',
     tab: 'solutions',
   },
   {
@@ -5013,7 +5017,9 @@ async function getFocusedOpenApiLaneSidebarNodes({
     lane.parentUrl[locale] === ZH_CN_RTC_REST_API_ENTRY_URL
       ? operationNodes
       : [parentNode, ...manualNodes, ...operationNodes];
-  const laneFolder = findFolderByIndexUrl(pageTree, parentUrl);
+  const laneFolder =
+    findFolderBySourcePath(pageTree, lane.routePrefix) ??
+    findFolderByIndexUrl(pageTree, parentUrl);
   const laneMeta = laneFolder
     ? getDocsMetaData(source.getNodeMeta(laneFolder, locale))
     : undefined;
@@ -5042,6 +5048,20 @@ async function getFocusedOpenApiLaneSidebarNodes({
       (node) => node.type !== 'page' || !metaNodeUrls.has(node.url),
     ),
   ];
+}
+
+// Match the owning directory, not another product's link to the lane root.
+function findFolderBySourcePath(
+  node: Folder | Root,
+  folderPath: string,
+): Folder | null {
+  for (const child of node.children) {
+    if (child.type !== 'folder') continue;
+    if (child.$ref?.folder === folderPath) return child;
+    const match = findFolderBySourcePath(child, folderPath);
+    if (match) return match;
+  }
+  return null;
 }
 
 function findFolderByIndexUrl(node: Folder | Root, url: string): Folder | null {

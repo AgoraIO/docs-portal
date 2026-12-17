@@ -1,3 +1,22 @@
+/** A REST operation that an OpenAPI page defines, read from its source. */
+export type SearchOpenApiOperation = {
+  /** Upper-case HTTP method, for example `POST`. */
+  method: string;
+  /** Path template as published, for example `/v1/apps/{appid}/agents`. */
+  path: string;
+  /** Present only when the source operation declares one. */
+  operationId?: string;
+};
+
+/** A schema-defined field with a verified anchor on the rendered page. */
+export type SearchOpenApiField = {
+  /** Parameter name, or dotted request/response body path. */
+  path: string;
+  /** Unique element ID on the page, without `#`. */
+  anchor: string;
+  description?: string;
+};
+
 export type SearchSection = {
   id: string;
   url: string;
@@ -25,6 +44,13 @@ export type SearchSection = {
   aliases?: string[];
   /** Authored alternate titles of a guide page. Only its page entry has them. */
   searchAliases?: string[];
+  /** Operations of an OpenAPI page record. Other records do not have them. */
+  openApiOperations?: SearchOpenApiOperation[];
+  /**
+   * Fields of an OpenAPI page record, ordered parameters, request body, then
+   * responses. A path repeats when the request and a response both define it.
+   */
+  openApiFields?: SearchOpenApiField[];
 };
 
 // Platform copies are equivalent only when their document, hierarchy, content,
@@ -101,5 +127,40 @@ export function assertValidSearchSection(record: SearchSection): void {
 
   if (record.headingPath.length === 0) {
     throw new Error('heading path must not be empty');
+  }
+
+  assertValidOpenApiMetadata(record);
+}
+
+function assertValidOpenApiMetadata(record: SearchSection) {
+  const { openApiOperations: operations, openApiFields: fields } = record;
+  if (!operations && !fields) return;
+  if (record.docType !== 'openapi' || record.url.includes('#')) {
+    throw new Error('OpenAPI metadata belongs to an OpenAPI page record');
+  }
+  for (const operation of operations ?? []) {
+    if (
+      !/^[A-Z]+$/.test(operation.method) ||
+      !operation.path.startsWith('/') ||
+      (operation.operationId !== undefined && !operation.operationId.trim())
+    ) {
+      throw new Error(
+        'OpenAPI operation needs a method, a path and a non-empty operationId when present',
+      );
+    }
+  }
+  const anchors = new Set<string>();
+  for (const field of fields ?? []) {
+    if (
+      !field.path.trim() ||
+      !field.anchor.trim() ||
+      /[#\s]/.test(field.anchor)
+    ) {
+      throw new Error('OpenAPI field needs a path and a bare anchor');
+    }
+    if (anchors.has(field.anchor)) {
+      throw new Error(`OpenAPI field anchor is not unique: ${field.anchor}`);
+    }
+    anchors.add(field.anchor);
   }
 }

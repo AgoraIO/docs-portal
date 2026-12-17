@@ -406,6 +406,8 @@ Token 过期时，SDK 会触发 [`onRequestToken`](/zh-CN/api-reference/rtc/andr
 
 下列示例代码展示在收到 `onTokenPrivilegeWillExpire` 回调提示 Token 即将过期时，调用 `renewToken` 来更新 Token。
 
+回调参数 `token` 是即将过期的 Token。收到回调后，从你的服务端获取新的 Token，将其保存为 `newToken`，再传入 `renewToken` 完成更新。
+
 ```java
 class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
     // Token 即将过期时回调
@@ -414,9 +416,9 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
         super.onTokenPrivilegeWillExpire(token);
 
         // 重新请求生成 Token
-        String token = getToken();
+        String newToken = getToken();
         // 更新 Token
-        engine.renewToken(token);
+        engine.renewToken(newToken);
     }
 }
 ```
@@ -8254,7 +8256,7 @@ static std::string BuildTokenWithUid(
 9. 客户端更新 Token。
 
 :::info[信息]
-Token 过期时，SDK 会触发 Token 过期回调。收到该回调后，客户端需要从服务器获取新的 Token，再使用新的 Token 重新加入频道。
+收到 `onRequestToken` 过期回调后，本示例从服务器获取新的 Token，并在仍需保持频道连接时调用 `renewToken`。首次入会使用 `joinChannel`；主动离开后，需由用户再次触发加入。
 :::
 
 你需要自行实现步骤 1、2、3、7、8、9 的代码逻辑。
@@ -8279,7 +8281,7 @@ Token 包含以下信息：
   如果你使用的是 Go 1.16 或以上版本，GO111MODULE 已默认开启。详情请参考 [New module changes in Go 1.16](https://blog.golang.org/go116-module-changes)。
   :::
 
-- [npm](https://www.npmjs.com/get-npm) 以及[支持的浏览器](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
+- 已参考 [React Native 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=react-native)配置 Android 或 iOS 开发环境，并安装项目依赖。
 
 ## 实现鉴权流程
 
@@ -8466,13 +8468,13 @@ $ go run server.go
 
 本节展示如何使用 Token 对客户端的用户进行鉴权。
 为了展示鉴权的工作流程，本节介绍如何在你的本地开发环境上搭建并运行一个带鉴权逻辑的 Android 或 iOS 客户端。
-基于你在[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)时创建的项目，在 `renderer.js` 中的代码替换为如下代码。将 `<Your App ID>` 替换为你的 App ID，必须与服务器中的 App ID 一致。您还需要将 `<Your Host URL and port>` 替换为你刚刚部署的本地 Golang 服务器的主机 URL 和端口，例如 10.53.3.234:8082。
+基于你在[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=react-native)时创建的项目，将应用入口组件（如 `App.tsx`）替换为以下代码。将 `<Your App ID>` 替换为你的 App ID，必须与服务器中的 App ID 一致。将 `<Your host URL and port>` 替换为 Android 或 iOS 设备可访问的本地 Golang 服务器地址，包含协议和端口，例如 `http://192.168.1.100:8082`。
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token，并调用 `renewToken` 恢复频道连接。
 
-```typescript
+```tsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PermissionsAndroid,
@@ -8504,41 +8506,69 @@ const uid = 123; // 本地用户 Uid
 const App = () => {
   const agoraEngineRef = useRef<IRtcEngine>(); // IRtcEngine 实例
   const eventHandlerRef = useRef<IRtcEngineEventHandler>(); // IRtcEngine 实例
-  const [token, setToken] = useState<string>(''); // 音视频 Token
+  const [token, setToken] = useState<{ value: string; isHost: boolean } | null>(null);
+  const [isEngineReady, setIsEngineReady] = useState(false);
+  const isMountedRef = useRef(false);
+  const wantsToJoinRef = useRef(true); // 初始化后首次加入，离开或切换角色后取消。
+  const tokenRequestIdRef = useRef(0);
   const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
   const [isHost, setIsHost] = useState(true); // 用户角色
+  const isHostRef = useRef(isHost);
   const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
   const [message, setMessage] = useState(''); // 用户提示信息
 
-    // 向 Token 服务器发送获取音视频 Token 请求
-    const fetchToken = useCallback(() => {
-    // Token 服务器 URL 示例：http://12.123.1.123:8082/fetch_rtc_token
-    const url = '<Your Host URL and port>/fetch_rtc_token';
+  // 向 Token 服务器发送获取音视频 Token 请求
+  const fetchToken = useCallback(() => {
+    const url = '<Your host URL and port>/fetch_rtc_token';
+    const requestedAsHost = isHostRef.current;
+    const requestId = ++tokenRequestIdRef.current;
+    const isCurrentRequest = () =>
+      isMountedRef.current &&
+      wantsToJoinRef.current &&
+      requestId === tokenRequestIdRef.current &&
+      requestedAsHost === isHostRef.current;
     const body = JSON.stringify({
       uid,
       ChannelName: channelName,
-      role: isHost
+      role: requestedAsHost
         ? ClientRoleType.ClientRoleBroadcaster
         : ClientRoleType.ClientRoleAudience,
     });
-    console.log('fetchToken', url, body);
-    return fetch(url, {
-      method: 'POST',
-      body,
-    })
-      .then((res) => res.json())
-      .then((res) => {
-        showMessage('token ' + res.token + '已经刷新');
-        if (+res.code === 200) {
-          setToken(res.token);
+    return fetch(url, { method: 'POST', body })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Token request failed');
         }
-        return res;
+        return response.json();
+      })
+      .then((res) => {
+        if (!isCurrentRequest()) {
+          return;
+        }
+        if (
+          +res.code !== 200 ||
+          typeof res.token !== 'string' ||
+          !res.token.trim()
+        ) {
+          throw new Error('Invalid token response');
+        }
+        showMessage('Token 已刷新');
+        setToken({ value: res.token, isHost: requestedAsHost });
+      })
+      .catch(() => {
+        if (isCurrentRequest()) {
+          showMessage('获取 Token 失败，请重试。');
+        }
       });
-  }, [isHost]);
+  }, []);
 
   // 使用获取到的 Token 加入频道
   const join = useCallback(async () => {
-    if (!token) {
+    wantsToJoinRef.current = true;
+    if (!isEngineReady) {
+      return;
+    }
+    if (!token || token.isHost !== isHostRef.current) {
       await fetchToken();
     } else {
       try {
@@ -8549,13 +8579,13 @@ const App = () => {
         if (isHost) {
           agoraEngineRef.current?.startPreview();
           // 以主播角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             publishCameraTrack: true,
             clientRoleType: ClientRoleType.ClientRoleBroadcaster,
           });
         } else {
           // 以观众角色加入频道
-          agoraEngineRef.current?.joinChannel(token, channelName, uid, {
+          agoraEngineRef.current?.joinChannel(token.value, channelName, uid, {
             clientRoleType: ClientRoleType.ClientRoleAudience,
           });
         }
@@ -8563,9 +8593,12 @@ const App = () => {
         console.log(e);
       }
     }
-  }, [fetchToken, isHost, token]);
+  }, [fetchToken, isHost, token, isEngineReady]);
 
   const leave = () => {
+    wantsToJoinRef.current = false;
+    tokenRequestIdRef.current += 1;
+    setToken(null);
     try {
       agoraEngineRef.current?.leaveChannel();
       setRemoteUid(0);
@@ -8577,10 +8610,15 @@ const App = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    isMountedRef.current = true;
     const setupVideoSDKEngine = async () => {
       try {
         if (Platform.OS === 'android') {
           await getPermission();
+        }
+        if (cancelled) {
+          return;
         }
         agoraEngineRef.current = createAgoraRtcEngine();
         eventHandlerRef.current = {
@@ -8594,15 +8632,17 @@ const App = () => {
           },
           onUserOffline: (_connection, Uid) => {
             showMessage('远端用户 ' + Uid + '已离开频道');
-            setRemoteUid(0);
+            setRemoteUid((currentUid) => currentUid === Uid ? 0 : currentUid);
           },
           onTokenPrivilegeWillExpire(connection: RtcConnection, token: string) {
-            showMessage('token ' + token + '即将过期');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 即将过期');
             fetchToken();
           },
           onRequestToken(connection: RtcConnection) {
-            showMessage('token ' + '已过期');
-            setToken('');
+            if (!wantsToJoinRef.current) return;
+            showMessage('Token 已过期');
+            fetchToken();
           },
         };
         const agoraEngine = agoraEngineRef.current;
@@ -8615,6 +8655,7 @@ const App = () => {
         agoraEngine.registerEventHandler(eventHandlerRef.current);
         // 开启本地视频
         agoraEngine.enableVideo();
+        setIsEngineReady(true);
       } catch (e) {
         console.error(e);
       }
@@ -8623,22 +8664,39 @@ const App = () => {
     setupVideoSDKEngine();
 
     return () => {
-      agoraEngineRef.current?.release();
+      cancelled = true;
+      isMountedRef.current = false;
+      tokenRequestIdRef.current += 1;
+      const agoraEngine = agoraEngineRef.current;
+      const eventHandler = eventHandlerRef.current;
+      if (agoraEngine && eventHandler) {
+        agoraEngine.unregisterEventHandler(eventHandler);
+      }
+      agoraEngine?.release();
+      agoraEngineRef.current = undefined;
+      eventHandlerRef.current = undefined;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const checkJoined = () => {
-      if (isJoined) {
-        console.log('renewToken');
-        // agoraEngineRef.current?.renewToken(token);
-      } else {
-        console.log('joinChannel');
-        join();
-      }
-    };
-    checkJoined();
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!isEngineReady || !wantsToJoinRef.current) {
+      return;
+    }
+    if (!isJoined) {
+      join();
+      return;
+    }
+
+    const agoraEngine = agoraEngineRef.current;
+    if (!agoraEngine || !token || token.isHost !== isHostRef.current) {
+      return;
+    }
+
+    const result = agoraEngine.renewToken(token.value);
+    if (result < 0) {
+      showMessage('更新 Token 失败，错误码：' + result);
+    }
+  }, [token, isEngineReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 渲染用户界面
   return (
@@ -8656,6 +8714,10 @@ const App = () => {
         <Text>Audience</Text>
         <Switch
           onValueChange={(switchValue) => {
+            wantsToJoinRef.current = false;
+            tokenRequestIdRef.current += 1;
+            setToken(null);
+            isHostRef.current = switchValue;
             setIsHost(switchValue);
             if (isJoined) {
               leave();
@@ -8735,8 +8797,9 @@ export default App;
 
 构建并运行你的 iOS 或 Android 项目，App 会执行如下操作：
 
-1. 加入频道。
-2. 每隔 10 秒更新 Token。
+1. 引擎初始化后，从 Token 服务器获取当前角色对应的 Token 并加入频道。
+2. 收到 `onTokenPrivilegeWillExpire` 或 `onRequestToken` 回调后，请求新 Token，并在已加入频道时调用 `renewToken`。更新时机由 SDK 回调决定。
+3. 首次获取 Token 失败时显示提示，可通过“加入频道”按钮重试。切换角色会退出当前频道，再次加入时使用对应角色的 Token；主动离开或卸载后，旧请求的响应不会触发重新入会。
 
 ## 参考
 

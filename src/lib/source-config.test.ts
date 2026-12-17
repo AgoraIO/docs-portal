@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { compile } from '@mdx-js/mdx';
 import { remarkDirectiveAdmonition } from 'fumadocs-core/mdx-plugins';
-import { load } from 'js-yaml';
 import remarkDirective from 'remark-directive';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScopedDocsFiles } from './docs-dev-scope';
@@ -29,28 +27,20 @@ async function compileDirectiveCallout(
 }
 
 describe('source config', () => {
-  it.each([
-    'zh-CN/api-reference/local-server-recording/java/legacy/(current)/classio-1-1agora-1-1recording-1-1common-1-1-common.mdx',
-    'zh-CN/api-reference/rtc/csharp-windows/(current)/device-management/mobile-camera.mdx',
-    'zh-CN/api-reference/rtc/csharp-windows/(current)/play/rhythmplayer.mdx',
-    'zh-CN/api-reference/rtc/csharp-windows/(current)/video/video-prenpro/face-detection.mdx',
-    'zh-CN/api-reference/rtc/harmonyos/(current)/class-musiccollection.mdx',
-    'zh-CN/realtime-media/danmaku/reference/release-notes.mdx',
-  ])('retains the declared empty-source warning from %s', async (file) => {
+  it('passes through source-declared migration warning codes', async () => {
     const { docs } = await import('../../source.config');
-    const source = readFileSync(`content/docs/${file}`, 'utf8');
-    const frontmatter = load(source.split('---')[1]);
     const schema = docs.docs.schema;
     if (!schema || typeof schema === 'function') {
       throw new Error(
         'Expected an object schema for documentation frontmatter.',
       );
     }
-    const parsed = schema.parse(frontmatter);
-
-    expect(parsed._migration?.warnings).toContainEqual({
-      code: 'empty-source-body',
-    });
+    const warnings = [
+      { code: 'empty-source-body' },
+      { code: 'another-warning' },
+    ];
+    const parsed = schema.parse({ title: 'Example', _migration: { warnings } });
+    expect(parsed._migration?.warnings).toEqual(warnings);
   });
 
   afterEach(() => {
@@ -72,6 +62,27 @@ describe('source config', () => {
       true,
     );
   }, 30000);
+
+  it('drops invalid optional methods without rejecting the document', async () => {
+    const { docs } = await import('../../source.config');
+    const schema = docs.docs.schema;
+    if (!schema || typeof schema === 'function')
+      throw new Error('Expected docs schema');
+    expect(
+      schema.safeParse({
+        httpMethod: 'POST',
+        httpMethods: { create: 'POST', query: 'GET' },
+      }).success,
+    ).toBe(true);
+    const result = schema.parse({
+      title: 'Still readable',
+      httpMethod: 'FETCH',
+      httpMethods: { create: 'post', query: 'GET' },
+    });
+    expect(result.title).toBe('Still readable');
+    expect(result.httpMethod).toBeUndefined();
+    expect(result.httpMethods).toEqual({ query: 'GET' });
+  });
 
   it('creates scoped docs collection globs for a focused dev subtree', () => {
     expect(createScopedDocsFiles('en/ai/openai-realtime')).toEqual({

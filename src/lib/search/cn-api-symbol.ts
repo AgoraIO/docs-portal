@@ -1,5 +1,5 @@
-// Match complete indexed symbols, independently of query casing, highlighting
-// or a rendered overload suffix. Prose and partial names are not symbols.
+// Read the published spelling of a complete symbol, ignoring highlighting
+// and rendered overload suffixes. Prose and partial names are not symbols.
 // Pass the section URL when it is known: a generated declaration page is
 // recognized from its route, not from the wording of its title.
 //
@@ -8,7 +8,7 @@
 // "setClientRole:options:" are different methods. AppleDoc prefixes a member
 // with "–" (instance) or "+" (class); the marker is not part of the name. The
 // final colon is dropped, so a one-part selector keeps its identifier form.
-export function normalizeCnApiSymbol(
+export function getCnApiSymbolSpelling(
   value: string,
   url?: string,
 ): string | undefined {
@@ -20,8 +20,7 @@ export function normalizeCnApiSymbol(
     .replace(/\(\)$/, '')
     .replace(/^[-–+]\s+(?=[A-Za-z_$][\w$]*(?::(?:[A-Za-z_$][\w$]*:)*)?$)/, '')
     .trim();
-  if (/^(?:[A-Za-z_$][\w$]*:){2,}$/.test(title))
-    return title.slice(0, -1).toLowerCase();
+  if (/^(?:[A-Za-z_$][\w$]*:){2,}$/.test(title)) return title.slice(0, -1);
   const name = title.replace(/:$/, '');
   const symbol = /^[A-Za-z_$][\w$]*$/.test(name)
     ? name
@@ -35,7 +34,17 @@ export function normalizeCnApiSymbol(
     )
   )
     return undefined;
-  return symbol.toLowerCase();
+  return symbol;
+}
+
+export function normalizeCnApiSymbol(value: string, url?: string) {
+  return getCnApiSymbolSpelling(value, url)?.toLowerCase();
+}
+
+// Meilisearch folds string filter values. Encode the ASCII declaration spelling
+// as pairs of hex digits so equality can distinguish e.g. a type from a field.
+export function cnApiSpellingKey(symbol: string) {
+  return Array.from(symbol, (char) => char.charCodeAt(0).toString(16)).join('');
 }
 
 // A user can enter a generated name as separate words. Keep this inferred

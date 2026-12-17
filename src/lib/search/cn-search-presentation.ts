@@ -1,4 +1,5 @@
 import { normalizeCnApiSymbol } from './cn-api-symbol';
+import { getRestFieldUrl } from './cn-rest-declaration';
 import { getCnSearchFamily } from './cn-search-family';
 import {
   getCnSearchFamilyOrder,
@@ -25,6 +26,7 @@ export function getCnSearchResponseFamilyOrder(
         url: section.url,
         languageEntryTerms: section.languageEntryTerms,
         languageEntryRank: section.languageEntryRank,
+        exactRestMatch: section.exactRestMatch,
       })),
     ),
     platform,
@@ -108,7 +110,19 @@ export function getCnSearchResultEntries(
         hit,
         sectionRank: group.sections.indexOf(section) + 1,
         otherSections: api
-          ? []
+          ? (hit.otherRestFields ?? []).map((field) => {
+              const url = getRestFieldUrl(hit.url, field.anchor);
+              return {
+                ...hit,
+                id: url,
+                sectionTitle: field.path,
+                url,
+                highlights: {
+                  ...hit.highlights,
+                  sectionTitle: [{ text: field.path, highlighted: true }],
+                },
+              };
+            })
           : group.sections.filter((item) => item.id !== section.id),
       };
       if (member) members.set(key, entry);

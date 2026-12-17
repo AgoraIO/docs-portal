@@ -308,7 +308,7 @@ describe('Start search API', () => {
       vi.stubEnv('MEILI_SEARCH_API_KEY', 'private-read-key');
       const fetchMock = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(Response.json(empty));
+        .mockImplementation(async () => Response.json(empty));
 
       const response = await handleSearchRequest(
         request(`q=joinChannel&type=${type}`),

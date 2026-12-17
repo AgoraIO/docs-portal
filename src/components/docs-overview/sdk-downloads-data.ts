@@ -3466,8 +3466,24 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Real-Time Messaging',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-linux-java-x86_64',
+            label: 'Version 2.3.1 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_v2.3.1.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtm-java/2.3.1/rtm-java-2.3.1.pom',
+          },
+          {
+            id: '2.3.1-rtm-sdk-linux-java-aarch64',
+            label: 'Version 2.3.1 for aarch64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_aarch64_v2.3.1.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtm-java-aarch64/2.3.1/rtm-java-aarch64-2.3.1.pom',
+          },
+          {
             id: '2.3.0-rtm-sdk-linux-java-aarch64',
-            label: 'Version 2.3.0 for aarch64 (Latest)',
+            label: 'Version 2.3.0 for aarch64',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_aarch64_v2.3.0.zip',
             packageManager:

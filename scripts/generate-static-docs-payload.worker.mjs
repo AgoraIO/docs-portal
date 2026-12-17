@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { llms } from 'fumadocs-core/source';
+import { getCnSourceBody } from '../src/lib/cn-static-route-body.ts';
 import { toDocsMarkdown } from '../src/lib/mdx/to-markdown.ts';
 import { withAgentDocsDirective } from '../src/lib/agent-docs-directive.ts';
 import { getDocVersionBulkExports } from '../src/lib/doc-version-exports.server.ts';
@@ -54,26 +55,15 @@ import {
 import { createStaticSeoManifest } from '../src/lib/static-seo.ts';
 
 const repoRoot = process.cwd();
-const outputRoot = path.join(repoRoot, 'public', '__static', 'docs');
-const searchOutputRoot = path.join(
-  repoRoot,
+const markdownOutputRoot = path.join(
+  process.env.ENGLISH_SEARCH_BUILD_DIR || repoRoot,
   'public',
-  '__static',
-  'docs-search',
 );
-const seoManifestPath = path.join(
-  repoRoot,
-  'public',
-  '__static',
-  'docs-seo.json',
-);
-const routesManifestPath = path.join(
-  repoRoot,
-  'public',
-  '__static',
-  'docs-routes.json',
-);
-const markdownOutputRoot = path.join(repoRoot, 'public');
+const staticRoot = path.join(markdownOutputRoot, '__static');
+const outputRoot = path.join(staticRoot, 'docs');
+const searchOutputRoot = path.join(staticRoot, 'docs-search');
+const seoManifestPath = path.join(staticRoot, 'docs-seo.json');
+const routesManifestPath = path.join(staticRoot, 'docs-routes.json');
 
 export async function generateStaticDocsPayload() {
   await fs.rm(outputRoot, {
@@ -94,7 +84,7 @@ export async function generateStaticDocsPayload() {
     .sort();
   const canonicalRouteSet = new Set(canonicalRoutes);
   const platformKeysByPageUrl = new Map();
-  const migrationWarningsByPageUrl = new Map();
+  const bodyMetadataByPageUrl = new Map();
   const versionByPageUrl = new Map();
   for (const route of canonicalRoutes) {
     if (route.startsWith('/zh-CN/')) {
@@ -112,7 +102,9 @@ export async function generateStaticDocsPayload() {
 
       const platforms = await getStaticPagePlatformKeys(page);
       platformKeysByPageUrl.set(page.url, platforms);
-      migrationWarningsByPageUrl.set(page.url, page.data._migration?.warnings);
+      if (page.data._migration?.warnings) {
+        bodyMetadataByPageUrl.set(page.url, { migrationWarnings: page.data._migration.warnings });
+      }
       if (platforms.length > 0) {
         platformPages.push({ platforms, url: page.url });
       }
@@ -176,6 +168,12 @@ export async function generateStaticDocsPayload() {
     });
     if (!('redirectUrl' in payload)) {
       canonicalPayloads.set(route, payload);
+      if (parsed.locale === 'zh-CN' && payload.body?.kind === 'mdx') {
+        const filename = path.join(repoRoot, 'content', 'docs', payload.body.contentPath);
+        // The canonical source supersedes migration warnings, including when it contains prose.
+        const cnSourceBody = getCnSourceBody(await fs.readFile(filename, 'utf8'));
+        bodyMetadataByPageUrl.set(route, { cnSourceBody });
+      }
     }
     generated += 1;
   }
@@ -208,9 +206,9 @@ export async function generateStaticDocsPayload() {
 
     staticSeoPages.push({
       canonicalPath: route.canonicalPath,
+      ...bodyMetadataByPageUrl.get(route.canonicalPath),
       description: payload.description,
       markdownPath: route.markdownPath,
-      migrationWarnings: migrationWarningsByPageUrl.get(route.canonicalPath),
       title: payload.title,
       url: route.url,
     });

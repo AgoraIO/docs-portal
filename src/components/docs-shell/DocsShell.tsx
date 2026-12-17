@@ -1,6 +1,6 @@
 'use client';
 
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useRouterState } from '@tanstack/react-router';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import {
   ArrowRightIcon,
@@ -76,6 +76,7 @@ import { DocsTocRail } from './DocsTocRail';
 import { DocVersionSelector } from './DocVersionControls';
 import { getDocsSourceLinks } from './docs-source-links';
 import { SiteLogoMark } from './SiteLogoMark';
+import { useDocVersionSelections } from './useDocVersionSelections';
 
 const DOCS_SHELL_MAX_WIDTH_CLASS_NAME =
   'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]';
@@ -130,6 +131,23 @@ export function getDocsSidebarResetKey(
   ].join('\0');
 }
 
+function CnNavigationProgress() {
+  const changingPage = useRouterState({
+    select: ({ isLoading, location, resolvedLocation }) =>
+      isLoading &&
+      resolvedLocation !== undefined &&
+      location.pathname !== resolvedLocation.pathname,
+  });
+
+  if (!changingPage) return null;
+
+  return (
+    <div className="docs-navigation-progress" role="status">
+      <span className="sr-only">正在加载文档</span>
+    </div>
+  );
+}
+
 function isLegacyDocsBannerDismissed() {
   if (typeof window === 'undefined') {
     return false;
@@ -158,7 +176,7 @@ export function DocsShell({
   productScopes,
   sidebar,
   sidebarHeader,
-  tabs,
+  tabs: sourceTabs,
   toc,
   tocMaxDepth,
   layoutMode = 'docs',
@@ -183,6 +201,11 @@ export function DocsShell({
   tocMaxDepth?: number;
 }) {
   const { i18n } = useTranslation('common');
+  const entrySelections = useDocVersionSelections();
+  const tabs = sourceTabs.map((tab) => ({
+    ...tab,
+    url: getDocVersionEntryHref(tab.url, entrySelections),
+  }));
   const currentLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const sourceLinks = getDocsSourceLinks(contentPath);
   const t = i18n.getFixedT(currentLocale, 'common');
@@ -406,6 +429,7 @@ export function DocsShell({
           style={shellOffsetStyle}
         >
           <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+            {currentLocale === 'zh-CN' && <CnNavigationProgress />}
             <header
               className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl"
               data-testid="docs-shell-header"
@@ -651,7 +675,7 @@ export function DocsShell({
                             className="group/tab h-10 rounded-none px-3.5 text-[13.5px] font-medium after:!bottom-[-3px] group-data-[pointer-focus=true]/header-tabs:focus-visible:border-transparent group-data-[pointer-focus=true]/header-tabs:focus-visible:ring-0 group-data-[pointer-focus=true]/header-tabs:focus-visible:outline-none"
                             params={{}}
                             search={{}}
-                            to={getDocVersionEntryHref(tab.url)}
+                            to={tab.url}
                           >
                             {tab.icon ? (
                               <span className="docs-tab-icon">
@@ -847,7 +871,7 @@ function MobileSidebar({
                             onClick={onSelectPath}
                             params={{}}
                             search={{}}
-                            to={getDocVersionEntryHref(tab.url)}
+                            to={tab.url}
                           >
                             <span className="min-w-0 truncate">
                               {tab.title}

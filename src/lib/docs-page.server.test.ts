@@ -1,5 +1,6 @@
 import type { Root } from 'fumadocs-core/page-tree';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { zhCNApiReferenceCards } from './api-reference-cards-data.zh-cn';
 import type { DocsSidebarNode } from './docs-tree';
 
 const { resolveDocsLastUpdatedMetadataMock } = vi.hoisted(() => ({
@@ -1752,10 +1753,24 @@ describe('loadDocsPagePayload', () => {
     },
   );
 
-  it.each(['zh-CN', 'en'])(
-    'preserves a missing sidebar header for %s API pages',
-    async (locale) => {
-      const path = `${locale}/api-reference/private-room/android/rtm/api/rtc-api.mdx`;
+  it.each(
+    ['rtc', 'cloud-recording'].flatMap((product) =>
+      ['zh-CN', 'en'].map((locale) => ({ product, locale })),
+    ),
+  )(
+    'preserves a missing sidebar header for $locale / $product API pages',
+    async ({ locale, product }) => {
+      const catalog = zhCNApiReferenceCards.all.find(
+        (entry) =>
+          entry.productId === product &&
+          entry.href.startsWith('/zh-CN/') &&
+          entry.apiType !== 'restful-api',
+      );
+      if (!catalog) throw new Error('Missing maintained local API catalog');
+      const root = catalog.href
+        .slice(0, catalog.href.lastIndexOf('/'))
+        .replace(/^\/zh-CN/, `/${locale}`);
+      const path = `${root.slice(1)}/unscoped-api.mdx`;
       const url = `/${path.slice(0, -4)}`;
       const base = createPage();
       const page = {
@@ -1783,13 +1798,11 @@ describe('loadDocsPagePayload', () => {
       );
       mockedGetPages.mockReturnValue([page]);
       const payload = unwrapPayload(
-        await loadDocsPagePayload(locale, 'api-reference', [
-          'private-room',
-          'android',
-          'rtm',
-          'api',
-          'rtc-api',
-        ]),
+        await loadDocsPagePayload(
+          locale,
+          'api-reference',
+          url.split('/').filter(Boolean).slice(2),
+        ),
       );
       expect(payload.sidebarHeader).toBeUndefined();
     },
@@ -6438,6 +6451,39 @@ describe('normalizeZhCnEmbeddedApiSidebar', () => {
       expect(urls).toContain(endpointUrl);
     },
   );
+
+  it('flattens the embedded service API group while preserving nested event groups', () => {
+    const endpoint = page(
+      'acquire',
+      '/zh-CN/api-reference/api-ref/cloud-transcoding/acquire',
+    );
+    const webhook: DocsSidebarNode = {
+      children: [
+        page(
+          'events',
+          '/zh-CN/api-reference/api-ref/cloud-transcoding/ncs-events',
+        ),
+      ],
+      id: 'webhook',
+      title: 'Webhook 回调事件',
+      type: 'section',
+    };
+    const nodes: DocsSidebarNode[] = [
+      {
+        children: [endpoint, webhook],
+        id: 'service-api',
+        title: '服务端 API',
+        type: 'section',
+      },
+    ];
+    const result = normalizeZhCnEmbeddedApiSidebar(
+      nodes,
+      '/zh-CN/api-reference/api-ref/cloud-transcoding',
+    );
+
+    expect(result).toEqual([endpoint, webhook]);
+    expect(collectPageUrls(result)).toEqual(collectPageUrls(nodes));
+  });
 
   it('does not normalize unrelated embedded API sidebars', () => {
     const landing = page(

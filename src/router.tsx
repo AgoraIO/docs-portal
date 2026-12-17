@@ -13,7 +13,9 @@ import {
 } from '@/lib/platforms/query-route';
 import {
   parseDocsSearch,
+  parseEnglishSearch,
   stringifyDocsSearch,
+  stringifyEnglishSearch,
 } from '@/lib/search/search-url-state';
 import { DOCS_REGION } from '@/lib/site-region';
 import { installVitePreloadErrorHandler } from '@/lib/vite-preload-error';
@@ -35,7 +37,10 @@ export function getRouter() {
           stringifySearch: stringifyDocsSearch,
           rewrite: getCnPublicRouteRewrite(DOCS_REGION, platformQueryIndex),
         }
-      : {}),
+      : {
+          parseSearch: parseEnglishSearch,
+          stringifySearch: stringifyEnglishSearch,
+        }),
     defaultPreload: 'intent',
     scrollRestoration: true,
     scrollToTopSelectors: [DOCS_MAIN_SCROLL_RESTORATION_SELECTOR],

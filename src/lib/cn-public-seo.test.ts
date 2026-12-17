@@ -5,6 +5,34 @@ afterEach(() => {
   vi.resetModules();
 });
 
+it('omits the speech-to-text third-party list from CN sitemap and Markdown indexes', async () => {
+  vi.stubEnv('VITE_DOCS_REGION', 'cn');
+  vi.resetModules();
+  const { getSitemapUrls } = await import('./sitemap');
+  const {
+    createMachineReadableDocsIndexes,
+    validateMachineReadableDocsArtifacts,
+  } = await import('./llms-index');
+  const baseUrl = 'https://docs.shengwang.cn';
+  const publishedRoutes = [
+    '/zh-CN/introduction',
+    '/zh-CN/realtime-media/speech-to-text/reference/third-party-services',
+  ].map((url) => ({ url, canonicalPath: url, markdownPath: `${url}.md` }));
+  const options = { baseUrl, locale: 'zh-CN', publishedRoutes };
+  const files = createMachineReadableDocsIndexes({ ...options, docsIndex: '' });
+  const links = files.map((file) => file.content).join('\n');
+  expect(links).toContain('/zh-CN/introduction.md');
+  expect(links).not.toContain('third-party');
+  expect(getSitemapUrls({ baseUrl, pages: publishedRoutes })).toEqual([
+    `${baseUrl}/introduction`,
+  ]);
+  await validateMachineReadableDocsArtifacts({
+    ...options,
+    files,
+    artifactExists: () => true,
+  });
+});
+
 it('publishes CN sitemap, canonical, sharing and Markdown URLs without the locale prefix', async () => {
   vi.stubEnv('VITE_DOCS_REGION', 'cn');
   vi.stubEnv('SITE_URL', 'https://docs.shengwang.cn');

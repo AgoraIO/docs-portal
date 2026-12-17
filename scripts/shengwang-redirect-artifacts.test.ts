@@ -89,8 +89,10 @@ describe('Shengwang redirect artifacts', () => {
     const bySource = new Map(
       finalMap.records.map((record) => [record.legacyPath, record]),
     );
-    const retired = candidate.records.filter((record) =>
-      isRetiredCnDocsPath(record.target),
+    const retired = candidate.records.filter(
+      (record) =>
+        isRetiredCnDocsPath(record.target) &&
+        !Object.hasOwn(reviewedGuideRedirects, record.legacyPath),
     );
     expect(retired).toHaveLength(1076);
     for (const record of retired) {
@@ -187,7 +189,11 @@ describe('Shengwang redirect artifacts', () => {
     expect(finalMap.summary.noRedirect).toBe(2);
     const expectedRecords = candidate.records.map((record) =>
       isRetiredCnLegacyDocsPath(record.legacyPath) ||
-      isRetiredCnDocsPath(record.target)
+      isRetiredCnDocsPath(
+        reviewedGuideRedirects[record.legacyPath]
+          ? `/zh-CN${reviewedGuideRedirects[record.legacyPath]}`
+          : record.target,
+      )
         ? {
             ...record,
             target: '',
@@ -287,10 +293,16 @@ describe('Shengwang redirect artifacts', () => {
     expect(new Map(nginxRules).size).toBe(nginxRules.length);
     expect(new Map(nginxRules)).toEqual(
       new Map(
-        [...expectedRules].map(([source, target]) => [
-          source,
-          target + (historicalSources.has(source) ? '' : '$is_args$args'),
-        ]),
+        [...expectedRules].flatMap(([source, target]) => {
+          const destination =
+            target + (historicalSources.has(source) ? '' : '$is_args$args');
+          return source.startsWith('/doc/one-to-one-live/')
+            ? ['', '/', '.html', '.html/'].map((ending) => [
+                source + ending,
+                destination,
+              ])
+            : [[source, destination]];
+        }),
       ),
     );
 

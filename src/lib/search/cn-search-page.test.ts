@@ -282,11 +282,14 @@ describe('full CN search adapter', () => {
       totalPages: 1,
       page: 1,
     });
-    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        results: [response([hit]), response([hit]), response([])],
-      }),
-    );
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({
+          results: [response([hit]), response([hit]), response([])],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json(response([])));
     await queryCnSearch(config, parseSearchPageState({ q: 'audioScenario' }));
     const { queries } = JSON.parse(request.mock.calls[0][1]?.body as string);
     expect(queries[0].q).toBe('"audioScenario"');
@@ -360,23 +363,27 @@ describe('full CN search adapter', () => {
       totalPages: 1,
       page: 1,
     });
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json({
-        results: [
-          response([
-            {
-              ...hit,
-              id: 'guide',
-              url: '/realtime-media/rtc/build/join',
-              pageTitle: '加入频道',
-              sectionTitle: '调用 joinChannel',
-            },
-          ]),
-          response([{ ...hit, id: 'api', sectionTitle: 'joinChannel [1/2]' }]),
-          response([]),
-        ],
-      }),
-    );
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({
+          results: [
+            response([
+              {
+                ...hit,
+                id: 'guide',
+                url: '/realtime-media/rtc/build/join',
+                pageTitle: '加入频道',
+                sectionTitle: '调用 joinChannel',
+              },
+            ]),
+            response([
+              { ...hit, id: 'api', sectionTitle: 'joinChannel [1/2]' },
+            ]),
+            response([]),
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json(response([])));
     const result = await queryCnSearch(
       config,
       parseSearchPageState({ q: 'joinChannel' }),
@@ -548,7 +555,7 @@ describe('full CN search adapter', () => {
     async (platform) => {
       const request = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
+        .mockImplementation(async () =>
           Response.json({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
         );
       await queryCnSearch(
@@ -972,10 +979,11 @@ describe('full CN search adapter', () => {
     const mock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
-        ),
+      .mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ hits: [], totalHits: 0, totalPages: 0, page: 1 }),
+          ),
       );
     await expect(
       queryCnSearch(config, parseSearchPageState({ q: 'Token', type: 'api' })),
@@ -983,12 +991,12 @@ describe('full CN search adapter', () => {
     await expect(
       queryCnSearch(config, parseSearchPageState({ q: 'none', type: 'api' })),
     ).resolves.toMatchObject({ groups: [], totalHits: 0 });
-    expect(mock).toHaveBeenCalledTimes(2);
+    expect(mock).toHaveBeenCalledTimes(4);
   });
 
   it('rejects malformed engine responses', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ hits: [] })),
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () => new Response(JSON.stringify({ hits: [] })),
     );
     await expect(
       queryCnSearch(config, parseSearchPageState({ q: 'Token', type: 'api' })),
@@ -1063,25 +1071,35 @@ it.each([
   },
 );
 
-it('ranks an exactly spelled field before the PascalCase type on the same API results page', async () => {
+it('preserves website spelling order on an older index during rollout', async () => {
   const q = 'qualityAdaptIndication';
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    Response.json({
-      hits: [
-        { ...hit, sectionTitle: 'QualityAdaptIndication' },
+  vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(
+      Response.json({
+        hits: [
+          { ...hit, sectionTitle: 'QualityAdaptIndication' },
+          {
+            ...hit,
+            id: 'field',
+            sourceId: 'field',
+            sectionTitle: q,
+            url: hit.url.replace('#token', '#field'),
+          },
+        ],
+        totalHits: 2,
+        totalPages: 1,
+        page: 1,
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
         {
-          ...hit,
-          id: 'field',
-          sourceId: 'field',
-          sectionTitle: q,
-          url: hit.url.replace('#token', '#field'),
+          code: 'invalid_search_filter',
+          message: 'Attribute `apiMemberSpelling` is not filterable',
         },
-      ],
-      totalHits: 2,
-      totalPages: 1,
-      page: 1,
-    }),
-  );
+        { status: 400 },
+      ),
+    );
   const result = await queryCnSearch(
     config,
     parseSearchPageState({ q, type: 'api' }),

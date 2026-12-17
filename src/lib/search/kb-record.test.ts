@@ -34,6 +34,61 @@ describe('SearchSection contract', () => {
     ).toThrow('section URL must include an anchor');
   });
 
+  it('accepts OpenAPI metadata only on an OpenAPI page record', () => {
+    const endpoint: SearchSection = {
+      ...apiSection,
+      id: '/api-reference/api-ref/items/create::page',
+      url: '/api-reference/api-ref/items/create',
+      headingPath: ['创建条目'],
+      docType: 'openapi',
+      openApiOperations: [
+        { method: 'POST', path: '/v1/items', operationId: 'create-item' },
+      ],
+      openApiFields: [
+        { path: 'name', anchor: 'request.body.name' },
+        { path: 'name', anchor: 'responses-200-name' },
+      ],
+    };
+    expect(() => assertValidSearchSection(endpoint)).not.toThrow();
+    expect(() =>
+      assertValidSearchSection({ ...endpoint, docType: 'docs' }),
+    ).toThrow('OpenAPI metadata belongs to an OpenAPI page record');
+    // OpenAPI makes operationId optional, so an endpoint can omit it.
+    expect(() =>
+      assertValidSearchSection({
+        ...endpoint,
+        openApiOperations: [{ method: 'POST', path: '/v1/items' }],
+      }),
+    ).not.toThrow();
+    for (const operation of [
+      { method: 'post', path: '/v1', operationId: 'x' },
+      { method: 'POST', path: 'v1' },
+      { method: 'POST', path: '/v1', operationId: ' ' },
+    ]) {
+      expect(() =>
+        assertValidSearchSection({
+          ...endpoint,
+          openApiOperations: [operation],
+        }),
+      ).toThrow('OpenAPI operation needs a method, a path');
+    }
+    expect(() =>
+      assertValidSearchSection({
+        ...endpoint,
+        openApiFields: [{ path: 'name', anchor: '#name' }],
+      }),
+    ).toThrow('OpenAPI field needs a path and a bare anchor');
+    expect(() =>
+      assertValidSearchSection({
+        ...endpoint,
+        openApiFields: [
+          { path: 'a', anchor: 'same' },
+          { path: 'b', anchor: 'same' },
+        ],
+      }),
+    ).toThrow('OpenAPI field anchor is not unique: same');
+  });
+
   it('rejects an unsupported status or audience', () => {
     expect(() =>
       assertValidSearchSection({

@@ -7,6 +7,7 @@ import {
 import type { SchemaUIProps } from '@fumadocs/api-docs/components/schema/client';
 import type { ParsedSchema } from '@fumadocs/api-docs/schema';
 import { schemaToString } from '@fumadocs/api-docs/schema/to-string';
+import type { AnyRouter } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import {
   Children,
@@ -63,6 +64,7 @@ export type OpenApiSchemaProps = {
   readOnly?: boolean;
   renderCodeblock: (options: { code: string; lang: string }) => ReactNode;
   renderExtraDescription?: (schema: unknown) => ReactNode;
+  fieldRouter?: Pick<AnyRouter, 'navigate' | 'subscribe'>;
   renderMarkdown: (markdown: string) => ReactNode;
   root: unknown;
   showExample?: boolean;
@@ -91,6 +93,7 @@ export function OpenApiSchema({
   renderCodeblock,
   renderExtraDescription,
   renderMarkdown,
+  fieldRouter,
   root,
   showExample,
   writeOnly,
@@ -212,7 +215,16 @@ export function OpenApiSchema({
       url.hash = `#${rootId}`;
       url.searchParams.set('path', encodeOpenApiSchemaPath(target.parentPath));
       url.searchParams.set('s-highlight', target.name);
-      window.history.replaceState(window.history.state, '', url);
+      if (fieldRouter) {
+        // The schema scrolls to the field after expanding its ancestors.
+        // The router must not scroll back to the container named by the hash.
+        void fieldRouter.navigate({
+          href: url.pathname + url.search + url.hash,
+          replace: true,
+          resetScroll: false,
+          hashScrollIntoView: false,
+        });
+      } else window.history.replaceState(window.history.state, '', url);
       setNavigationKey((current) => current + 1);
       setRevealTarget({
         fieldName: target.name,
@@ -223,7 +235,7 @@ export function OpenApiSchema({
         ),
       });
     },
-    [generated, legacyNavigation, rootId],
+    [fieldRouter, generated, legacyNavigation, rootId],
   );
 
   useEffect(() => {
@@ -255,9 +267,16 @@ export function OpenApiSchema({
 
     revealLegacyHashTarget();
     window.addEventListener('hashchange', revealLegacyHashTarget);
-    return () =>
+    // Router links can change a fragment without a native hashchange event.
+    const unsubscribe = fieldRouter?.subscribe('onRendered', (event) => {
+      if (!event.pathChanged && event.hashChanged) revealLegacyHashTarget();
+    });
+    return () => {
+      unsubscribe?.();
       window.removeEventListener('hashchange', revealLegacyHashTarget);
+    };
   }, [
+    fieldRouter,
     findTargets,
     generated,
     legacyNavigation,

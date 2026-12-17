@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
-import { isRedirect } from '@tanstack/react-router';
-import { describe, expect, it } from 'vitest';
+import { isNotFound, isRedirect } from '@tanstack/react-router';
+import { describe, expect, it, vi } from 'vitest';
 import { collectCurrentDocTargets } from '../../scripts/shengwang-redirect-targets.mjs';
+import { isRetiredCnLegacyDocsPath } from '../lib/retired-cn-docs.mjs';
 import reviewed from '../lib/shengwang-guide-redirects.json';
 import { Route as ApiRoute } from './api-ref/$';
 import { Route as DocRoute } from './doc/$';
 import { Route as FaqRoute } from './faq/$';
+
+vi.mock('../lib/site-region', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/site-region')>()),
+  DOCS_REGION: 'cn',
+}));
 
 const csv = readFileSync(
   'docs/agents/reports/2026-11-18-hotfix-new-doc-redirect-audit-missing-301.csv',
@@ -44,6 +50,18 @@ describe('published hotfix legacy URLs', () => {
     expect(new Set(sources).size).toBe(715);
     const rules = reviewed as Record<string, string>;
     for (const source of sources) {
+      if (isRetiredCnLegacyDocsPath(source)) {
+        expect(rules[source], source).toBeUndefined();
+        const loader = DocRoute.options.loader as (input: unknown) => unknown;
+        let caught: unknown;
+        try {
+          loader({ params: { _splat: source.replace(/^\/doc\//, '') } });
+        } catch (error) {
+          caught = error;
+        }
+        expect(isNotFound(caught), source).toBe(true);
+        continue;
+      }
       const target = rules[source];
       expect(target, source).toBeTruthy();
       expect(targets.has(target), source).toBe(true);
@@ -74,6 +92,16 @@ describe('published hotfix legacy URLs', () => {
   });
 
   it.each([
+    [
+      DocRoute,
+      'one-to-one-live/android/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
+    [
+      DocRoute,
+      'one-to-one-live/ios/rtm/landing-page',
+      '/solutions/one-to-one-live',
+    ],
     [
       FaqRoute,
       'general-product-inquiry/rtm2-user-online-status',

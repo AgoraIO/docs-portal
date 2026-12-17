@@ -1,4 +1,8 @@
-import { normalizeCnApiSymbol } from './cn-api-symbol';
+import {
+  cnApiSpellingKey,
+  getCnApiSymbolSpelling,
+  normalizeCnApiSymbol,
+} from './cn-api-symbol';
 import {
   signedDefinitions,
   signedLiterals,
@@ -17,6 +21,7 @@ import {
   getCnVersionText,
   matchCnVersionMentions,
 } from './cn-release-version';
+import { getRestDeclarationIndex } from './cn-rest-declaration';
 import { getCnSearchFamily } from './cn-search-family';
 import {
   cnQuickStartNames,
@@ -200,6 +205,7 @@ export function buildCnSearchDocument(
 ) {
   const publicUrl = toCnPublicSearchUrl(record.url);
   const api = publicUrl.startsWith('/api-reference/');
+  const rest = record.docType === 'openapi' && getRestDeclarationIndex(record);
   const sourceProducts = record.products?.length
     ? record.products
     : record.product
@@ -279,7 +285,12 @@ export function buildCnSearchDocument(
     pageUrl: publicUrl,
     docType: record.docType,
   });
-  const apiMember = api && normalizeCnApiSymbol(record.sectionTitle, publicUrl);
+  const apiMember =
+    api && getCnApiSymbolSpelling(record.sectionTitle, publicUrl);
+  const sdkSpelling = apiMember ? cnApiSpellingKey(apiMember) : undefined;
+  const memberSpelling = rest
+    ? [...rest.spellings, ...(sdkSpelling ? [sdkSpelling] : [])]
+    : sdkSpelling;
   const reference = record.headingPath.some((title) =>
     /参考|相关(?:链接|接口|API)|\breferences?\b|\brelated\s+(?:apis?|links?)\b|前提条件|准备开发环境/i.test(
       title,
@@ -339,6 +350,8 @@ export function buildCnSearchDocument(
   return {
     ...record,
     ...signedFields,
+    ...(rest && { openApiTerms: rest.terms }),
+    ...(memberSpelling && { apiMemberSpelling: memberSpelling }),
     ...(versionMentions.size ? { versionMentions: [...versionMentions] } : {}),
     ...(releaseVersion
       ? {
@@ -413,7 +426,10 @@ export function buildCnSearchDocument(
     ...(api
       ? {
           ...(apiMember
-            ? { apiMember, apiMemberLength: apiMember.length }
+            ? {
+                apiMember: apiMember.toLowerCase(),
+                apiMemberLength: apiMember.length,
+              }
             : {}),
           nameSplit: splitApiName(record.sectionTitle),
           groupNameSplit: splitApiName(record.pageTitle),

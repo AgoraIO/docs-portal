@@ -271,10 +271,13 @@ export function getCnSearchFamilyOrder(
     url?: string;
     languageEntryTerms?: string[];
     languageEntryRank?: number;
+    exactRestMatch?: boolean;
   }>,
   platform?: string,
 ): readonly CnSearchFamily[] {
   const resolved = resolveCnSearchQuery(query, platform).query;
+  if (matches.some((match) => match.exactRestMatch))
+    return ['api', 'docs', 'faq'];
   const diagnostic = diagnosticQuery(resolved);
   const faqEvidence = matches.some(
     ({ family, title }) =>

@@ -72,6 +72,7 @@ export function buildPublishedCnSearchSettings() {
       'pageTitle',
       'headingPath',
       'content',
+      'openApiTerms',
     ],
     sortableAttributes: [
       'apiMemberLength',
@@ -101,6 +102,7 @@ export function buildPublishedCnSearchSettings() {
     filterableAttributes: [
       'taskKinds',
       'apiMember',
+      'apiMemberSpelling',
       'signedCodes',
       'signedLiterals',
       'versionMentions',
@@ -112,6 +114,9 @@ export function buildPublishedCnSearchSettings() {
       ),
     ],
     displayedAttributes: [
+      'distinctKey',
+      'openApiFields',
+      'openApiOperations',
       'languageEntryTerms',
       'languageEntryRank',
       ...base.displayedAttributes.flatMap((field) =>

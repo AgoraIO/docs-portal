@@ -1,18 +1,42 @@
 ---
 title: "推流服务器域名切换"
-description: "了解如何在 RTMP 网关中推流服务器域名切换，包括适用场景、配置步骤、实现要点和注意事项。"
+description: "按推流区域和协议选择主备域名，并在连接失败时切换入口重试。"
 ---
-[设置推流服务器域名](/zh-CN/realtime-media/rtmp-gateway/get-started/use-gateway#获取服务器域名)时，为避免因区域网络故障造成的服务不可用，建议你参考如下步骤设置推流服务器域名切换：
 
-1. 根据你的源流所在地，设置主域名、备用主域名和次域名：
+为避免区域网络故障造成的服务不可用，按源流所在地和推流协议选择同区域的主备入口。
 
-    | 主域名                           | 备用主域名             |  次域名                             | 地理区域    |
-    | -----------------------        | ----------------------| ---------------------------------- | ---------- |
-    | `rtls-ingress-prod-cn.agoramdn.com` | 无                     | `rtls-ingress-prod-backup-cn.agoramdn.com` | 中国大陆    |
-    | `rtls-ingress-prod-ap.agoramdn.com` | `ap.rtmpg.rtelink.com` | `ap-backup.rtmpg.rtelink.com`              | 除中国大陆以外的亚洲区域 |
-    | `rtls-ingress-prod-eu.agoramdn.com` | `eu.rtmpg.rtelink.com` | `eu-backup.rtmpg.rtelink.com`              | 欧洲   |
-    | `rtls-ingress-prod-na.agoramdn.com` | `na.rtmpg.rtelink.com` | `na-backup.rtmpg.rtelink.com`              | 北美   |
+## 前提条件
 
-2. 当主域名请求失败时，先用主域名重试一次。如果还是失败，则以备用主域名重试一次（如无备用主域名，则以主域名重试两次）。
+- 已[开通 RTMP 网关服务](./enable-service)，并[获取推流码](../get-started/use-gateway#获取推流码)。
+- 已确定源流所在地、推流协议以及推流码的适用区域。
 
-3. 如果步骤 2 的重试依然失败，使用次域名重试。
+## 主备域名
+
+| 区域 | 协议 | 主域名 | 备域名 |
+| --- | --- | --- | --- |
+| `cn`（中国大陆） | RTMP | `rtls-ingress-prod-cn.agoramdn.com` | `cn.mediagw.realtimemesh.com` |
+| `cn`（中国大陆） | SRT | `srtlive-rtcpush-prod-cn.agoramdn.com` | `srt-cn.mediagw.realtimemesh.com` |
+| `cn`（中国大陆） | WHIP | `whip-rtcpush-prod-cn.agoramdn.com` | `whip-cn.mediagw.realtimemesh.com` |
+| `ap`（除中国大陆以外的亚洲区域） | RTMP | `rtls-ingress-prod-ap.agoramdn.com` | `ap.rtmpg.rtelink.com` |
+| `ap`（除中国大陆以外的亚洲区域） | SRT | `srtlive-rtcpush-prod-ap.agoramdn.com` | `srt-ap.rtmpg.rtelink.com` |
+| `ap`（除中国大陆以外的亚洲区域） | WHIP | `whip-rtcpush-prod-ap.agoramdn.com` | `whip-ap.rtmpg.rtelink.com` |
+| `eu`（欧洲） | RTMP | `rtls-ingress-prod-eu.agoramdn.com` | `eu.rtmpg.rtelink.com` |
+| `eu`（欧洲） | SRT | `srtlive-rtcpush-prod-eu.agoramdn.com` | `srt-eu.rtmpg.rtelink.com` |
+| `eu`（欧洲） | WHIP | `whip-rtcpush-prod-eu.agoramdn.com` | `whip-eu.rtmpg.rtelink.com` |
+| `na`（北美） | RTMP | `rtls-ingress-prod-na.agoramdn.com` | `na.rtmpg.rtelink.com` |
+| `na`（北美） | SRT | `srtlive-rtcpush-prod-na.agoramdn.com` | `srt-na.rtmpg.rtelink.com` |
+| `na`（北美） | WHIP | `whip-rtcpush-prod-na.agoramdn.com` | `whip-na.rtmpg.rtelink.com` |
+
+## 服务器地址格式
+
+- RTMP：`rtmp://{domain}/live`，推流码填写在推流软件的推流码字段。
+- SRT：`srt://{domain}:6001`，通过 SRT 的 `streamid` 传入推流码。
+- WHIP：`https://{domain}/whip`，通过 Bearer token 传入推流码。
+
+## 连接失败时重试
+
+1. 根据源流所在地和协议选择主域名。RTMP 配置示例见[使用 RTMP 网关](../get-started/use-gateway#获取服务器域名)。
+2. 主域名连接失败时，采用退避策略重试主域名。
+3. 如果仍然失败，使用同区域、同协议的备域名重试，保持其余推流参数一致。
+
+以上步骤用于单路推流的入口连接重试。持续的主备双推需要同时建立两路源流连接，由网关执行主备切换；不能仅通过切换域名实现。两者均不承诺固定的故障切换时长。

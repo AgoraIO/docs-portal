@@ -14,6 +14,12 @@ import {
   getCnSearchGuidePlatforms,
 } from './cn-guide-platforms.mjs';
 import {
+  assertRenderedCnOpenApiOperations,
+  type CnOpenApiPageSource,
+  extractCnOpenApiFields,
+  getCnOpenApiOperations,
+} from './cn-openapi-record';
+import {
   getCnSearchPathProduct,
   normalizeCnProduct,
   normalizeCnProductList,
@@ -36,6 +42,9 @@ import {
   stripSearchComponentTags,
   stripSearchProseMarkers,
 } from './search-prose';
+
+/** A search page plus the structured source of an OpenAPI endpoint page. */
+export type CnSearchPage = SearchEntry & { openApi?: CnOpenApiPageSource };
 
 function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
   const card = zhCNApiReferenceCards.all.find(
@@ -277,7 +286,7 @@ function proseText(node: Root | RootContent, keepInlineCode = false): string {
 
 export function extractPublishedCnSections(
   route: PublishedDocsRoute,
-  page: SearchEntry,
+  page: CnSearchPage,
   markdown: string,
   renderedHeadingIds?: ReadonlySet<string>,
   renderedHtml?: ReturnType<typeof load>,
@@ -448,6 +457,7 @@ export function extractPublishedCnSections(
       sectionTitle: page.title,
       content,
       headingPath: [page.title],
+      ...getOpenApiRecordMetadata(route.url, page.openApi, renderedHtml),
     };
     assertValidSearchSection(record);
     return [record];
@@ -713,6 +723,24 @@ export function extractPublishedCnSections(
   return published;
 }
 
+// Identity comes from the page payload and bundled document. Field anchors are
+// accepted only when this build's rendered HTML proves they are reachable.
+function getOpenApiRecordMetadata(
+  url: string,
+  source: CnOpenApiPageSource | undefined,
+  renderedHtml: ReturnType<typeof load> | undefined,
+): Pick<SearchSection, 'openApiOperations' | 'openApiFields'> {
+  if (!source) return {};
+  const operations = getCnOpenApiOperations(source);
+  if (renderedHtml)
+    assertRenderedCnOpenApiOperations(url, operations, renderedHtml);
+  const fields = renderedHtml ? extractCnOpenApiFields(renderedHtml) : [];
+  return {
+    ...(operations.length ? { openApiOperations: operations } : {}),
+    ...(fields.length ? { openApiFields: fields } : {}),
+  };
+}
+
 function resolveRenderedSearchAnchors(
   sections: SearchSection[],
   $: ReturnType<typeof load>,
@@ -846,7 +874,7 @@ export async function exportPublishedCnRecords({
   readRenderedHtml,
 }: {
   routes: PublishedDocsRoute[];
-  pages: SearchEntry[];
+  pages: CnSearchPage[];
   readMarkdown: (markdownPath: string) => Promise<string>;
   readRenderedHtml?: (url: string) => Promise<string>;
 }): Promise<SearchSection[]> {
