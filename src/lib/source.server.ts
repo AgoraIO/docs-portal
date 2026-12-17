@@ -1,5 +1,10 @@
 import { docs } from 'collections/server';
-import { type InferPageType, loader, multiple } from 'fumadocs-core/source';
+import {
+  type InferPageType,
+  llms,
+  loader,
+  multiple,
+} from 'fumadocs-core/source';
 import { withDocVersionMetadata } from './doc-versions';
 import { buildDocPath, parseSourceSlugs } from './docs-routing';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './i18n/i18n-config';
@@ -152,11 +157,55 @@ function resolveCanonicalMarkdownPageUrl(page: InferPageType<typeof source>) {
   return platformGroupParent?.url ?? page.url;
 }
 
+/** Descriptions are plain text and must stay on one line in a Markdown list. */
+function markdownDescription(description?: string) {
+  return description
+    ?.replace(/\s+/g, ' ')
+    .trim()
+    .replaceAll('[', '&#91;')
+    .replaceAll(']', '&#93;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+export function getDocsIndexInput(locale: string) {
+  // The navigation tree supplies labels and external links. Canonical pages
+  // also cover published guides omitted from that tree and platform variants.
+  const docsIndex = llms(canonicalSource, {
+    renderDescription: () => '',
+  }).index(locale);
+  const descriptionsByPath = new Map<string, string>();
+  for (const page of canonicalSource.getPages(locale)) {
+    const summary = markdownDescription(page.data.description);
+    if (summary) descriptionsByPath.set(page.url, summary);
+  }
+  return { docsIndex, descriptionsByPath };
+}
+
+export function renderMarkdownExport(page: PageWithSource, markdown: string) {
+  const isChinese = page.url.startsWith('/zh-CN/');
+  const content = isChinese ? markdown : toDocsMarkdown(markdown);
+  // The OpenAPI serializer already writes its own operation description.
+  const summary =
+    page.type === 'openapi'
+      ? undefined
+      : markdownDescription(page.data.description);
+  const body = summary ? withPageSummary(content, summary) : content;
+  return isChinese ? body : withDocVersionMetadata(body, page.url);
+}
+
+function withPageSummary(content: string, summary: string) {
+  const titleEnd = content.indexOf('\n');
+  if (titleEnd < 0) return `${content}\n\n> ${summary}\n`;
+
+  const body = content.slice(titleEnd).trimStart();
+  if (body.startsWith(summary) || body.startsWith(`> ${summary}`))
+    return content;
+  return `${content.slice(0, titleEnd)}\n\n> ${summary}\n\n${body}`;
+}
+
 export async function getLLMText(page: InferPageType<typeof source>) {
-  const markdown = await readLLMText(page);
-  return page.url.startsWith('/zh-CN/')
-    ? markdown
-    : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+  return renderMarkdownExport(page, await readLLMText(page));
 }
 
 async function readLLMText(page: InferPageType<typeof source>) {
@@ -194,9 +243,7 @@ export async function getPlatformLLMText(
   platform: PlatformKey,
 ) {
   const markdown = await readPlatformLLMText(page, platform);
-  return markdown === null || page.url.startsWith('/zh-CN/')
-    ? markdown
-    : withDocVersionMetadata(toDocsMarkdown(markdown), page.url);
+  return markdown === null ? null : renderMarkdownExport(page, markdown);
 }
 
 async function readPlatformLLMText(

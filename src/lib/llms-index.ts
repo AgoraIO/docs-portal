@@ -46,6 +46,7 @@ export function normalizeMachineReadableDocsArtifactPath(path: string) {
 }
 
 type IndexEntry = {
+  description?: string;
   label: string;
   markdownUrl: string;
 };
@@ -57,12 +58,14 @@ type IndexGroup = {
 
 export function createMachineReadableDocsIndexes({
   baseUrl,
+  descriptionsByPath,
   docsIndex,
   locale,
   maxCharacters = DEFAULT_MAX_CHARACTERS,
   publishedRoutes,
 }: {
   baseUrl: string;
+  descriptionsByPath?: ReadonlyMap<string, string>;
   docsIndex: string;
   locale: string;
   maxCharacters?: number;
@@ -70,8 +73,10 @@ export function createMachineReadableDocsIndexes({
 }): MachineReadableDocsIndexFile[] {
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
   const labelsByPath = extractLabelsByPath(docsIndex, locale);
-  const entriesByGroup = new Map<string, IndexEntry[]>();
-  const groupsBySlug = new Map<string, IndexGroup>();
+  const groupsBySlug = new Map<
+    string,
+    IndexGroup & { entries: IndexEntry[] }
+  >();
   const seenMarkdownPaths = new Set<string>();
 
   for (const route of publishedRoutes) {
@@ -85,48 +90,42 @@ export function createMachineReadableDocsIndexes({
 
     seenMarkdownPaths.add(route.markdownPath);
     const group = getIndexGroup(route.url, locale);
-    const entries = entriesByGroup.get(group.slug) ?? [];
-
-    groupsBySlug.set(group.slug, group);
-    entries.push({
+    const section = groupsBySlug.get(group.slug) ?? { ...group, entries: [] };
+    section.entries.push({
+      description: descriptionsByPath?.get(route.canonicalPath),
       label: getRouteLabel(route, labelsByPath),
       markdownUrl: `${normalizedBaseUrl}${route.markdownPath}`,
     });
-    entriesByGroup.set(group.slug, entries);
+    groupsBySlug.set(group.slug, section);
   }
 
   const externalEntries = extractExternalEntries(docsIndex, normalizedBaseUrl);
 
   if (externalEntries.length > 0) {
     const externalGroup = {
+      entries: externalEntries,
       label: 'External API Reference',
       slug: 'external-api-reference',
     };
 
     groupsBySlug.set(externalGroup.slug, externalGroup);
-    entriesByGroup.set(externalGroup.slug, externalEntries);
   }
 
-  const sectionFiles = Array.from(entriesByGroup.entries())
-    .sort(([left], [right]) => left.localeCompare(right))
-    .flatMap(([slug, entries]) => {
-      const group = groupsBySlug.get(slug);
-
-      if (!group) {
-        return [];
-      }
-
-      return createSectionFiles({
-        baseUrl: normalizedBaseUrl,
-        entries: entries.sort((left, right) =>
-          left.markdownUrl.localeCompare(right.markdownUrl),
-        ),
-        group,
-        maxCharacters,
-        locale,
-      });
-    });
-  const rootContent = renderRootIndex(sectionFiles, normalizedBaseUrl, locale);
+  const groups = Array.from(groupsBySlug.values()).sort((left, right) =>
+    left.slug.localeCompare(right.slug),
+  );
+  const sectionFiles = groups.flatMap((group) =>
+    createSectionFiles({
+      baseUrl: normalizedBaseUrl,
+      entries: group.entries.sort((left, right) =>
+        left.markdownUrl.localeCompare(right.markdownUrl),
+      ),
+      group,
+      maxCharacters,
+      locale,
+    }),
+  );
+  const rootContent = renderRootIndex(groups, normalizedBaseUrl, locale);
 
   assertWithinLimit('/llms.txt', rootContent, maxCharacters);
 
@@ -154,19 +153,34 @@ export async function validateMachineReadableDocsArtifacts({
     throw new Error('Missing machine-readable docs root index /llms.txt.');
   }
 
-  assertSameTargets(
-    'root index references',
-    extractLinkTargets(root.content),
-    sections.map((file) => `${normalizedBaseUrl}${file.path}`),
+  // Only directories reachable from the root can introduce shard links.
+  const rootTargets = extractLinkTargets(root.content);
+  const sectionLinks = new Map(
+    sections.map((file) => [
+      `${normalizedBaseUrl}${file.path}`,
+      extractLinkTargets(file.content),
+    ]),
   );
+  const shardTargets = rootTargets
+    .flatMap((target) => sectionLinks.get(target) ?? [])
+    .filter(
+      (target) =>
+        target.startsWith(`${normalizedBaseUrl}${INDEX_DIRECTORY}/`) &&
+        target.endsWith('.txt') &&
+        !target.endsWith('-full.txt'),
+    );
+  assertSameTargets(
+    'index references',
+    [...rootTargets, ...shardTargets],
+    Array.from(sectionLinks.keys()),
+  );
+  const links = Array.from(sectionLinks.values()).flat();
   assertSameTargets(
     'published Markdown references',
-    sections
-      .flatMap((file) => extractLinkTargets(file.content))
-      .filter(
-        (target) =>
-          isSameOrigin(target, normalizedBaseUrl) && target.endsWith('.md'),
-      ),
+    links.filter(
+      (target) =>
+        isSameOrigin(target, normalizedBaseUrl) && target.endsWith('.md'),
+    ),
     publishedRoutes
       .filter((route) => route.url.startsWith(`/${locale}/`))
       .filter((route) => !isUnlistedCnDocPath(route.url))
@@ -176,8 +190,7 @@ export async function validateMachineReadableDocsArtifacts({
   const artifactPaths = new Set(
     [
       ...files.map((file) => file.path),
-      ...sections
-        .flatMap((file) => extractLinkTargets(file.content))
+      ...links
         .filter(
           (target) =>
             isSameOrigin(target, normalizedBaseUrl) &&
@@ -256,14 +269,23 @@ function createSectionFiles({
 
     return { content, path };
   });
-  if (chunks.length > 1 && group.slug.startsWith('doc-versions-')) {
+  if (chunks.length > 1) {
     const path = `${INDEX_DIRECTORY}/${group.slug}.txt`;
+    const intro = group.slug.startsWith('doc-versions-')
+      ? [
+          '> Index for this documentation version only. Read the sections below.',
+          '',
+          `[Download only this documentation version](${baseUrl}${INDEX_DIRECTORY}/${group.slug}-full.txt)`,
+        ]
+      : [
+          locale === 'zh-CN'
+            ? '> 请按以下分片查阅本分区的文档索引。'
+            : '> Follow the links below to read all parts of this documentation index.',
+        ];
     const content = [
       `# ${group.label}`,
       '',
-      '> Index for this documentation version only. Read the sections below.',
-      '',
-      `[Download only this documentation version](${baseUrl}${INDEX_DIRECTORY}/${group.slug}-full.txt)`,
+      ...intro,
       '',
       ...files.map(
         (file, index) =>
@@ -278,7 +300,7 @@ function createSectionFiles({
 }
 
 function renderRootIndex(
-  sectionFiles: MachineReadableDocsIndexFile[],
+  groups: IndexGroup[],
   baseUrl: string,
   locale: string,
 ) {
@@ -289,10 +311,10 @@ function renderRootIndex(
     '',
     '## Documentation indexes',
     '',
-    ...sectionFiles.map((file) => {
-      const title = getSectionTitle(file.content);
-      return `- [${title}](${baseUrl}${file.path})`;
-    }),
+    ...groups.map(
+      ({ label, slug }) =>
+        `- [${label}](${baseUrl}${INDEX_DIRECTORY}/${slug}.txt)`,
+    ),
     '',
   ].join('\n');
 }
@@ -318,7 +340,10 @@ function renderSectionIndex(
     '',
     '## Documentation',
     '',
-    ...entries.map((entry) => `- [${entry.label}](${entry.markdownUrl})`),
+    ...entries.map(({ label, markdownUrl, description }) => {
+      const link = `- [${label}](${markdownUrl})`;
+      return description ? `${link}: ${description}` : link;
+    }),
     '',
   ].join('\n');
 }
@@ -445,10 +470,6 @@ function titleCase(value: string) {
         part.charAt(0).toUpperCase() + part.slice(1),
     )
     .join(' ');
-}
-
-function getSectionTitle(content: string) {
-  return content.match(/^# (.+)$/m)?.[1] ?? 'Documentation';
 }
 
 function assertWithinLimit(
