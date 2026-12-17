@@ -289,7 +289,7 @@ import io.agora.rtc2.ChannelMediaOptions
 
 ### Initialize the engine
 
-For real-time communication, initialize an `RtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineConfig` to specify the application context, [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-video-sdk-events), then call `RtcEngine.create(config)` to initialize the engine, enabling further channel operations. In your `MainActivity` file, add the following code:
+For real-time communication, initialize an `RtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineConfig` to specify the application context, [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-rtc-sdk-events), then call `RtcEngine.create(config)` to initialize the engine, enabling further channel operations. In your `MainActivity` file, add the following code:
 
 <Tabs defaultValue="java">
 <TabsList>
@@ -1388,7 +1388,7 @@ Follow these steps to create a project in Xcode:
 
 2. [Set up automatic signing](https://help.apple.com/xcode/mac/current/#/dev23aab79b4) for your project.
 3. [Set the target devices](https://help.apple.com/xcode/mac/current/#/deve69552ee5) where your app will be deployed.
-4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.
+4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-1) to create a bare-bones UI.
 
 </TabsContent>
 <TabsContent value="existing">
@@ -1397,7 +1397,7 @@ Follow these steps to add Realtime Communication to your Xcode project:
 
 1. Open your project in Xcode.
 2. [Set the target devices](https://help.apple.com/xcode/mac/current/#/deve69552ee5) where your app will be deployed.
-3. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.
+3. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-1) to create a bare-bones UI.
 
 </TabsContent>
 </Tabs>
@@ -1490,7 +1490,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-1) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import Agora framework
 
@@ -1503,7 +1503,7 @@ import AgoraRtcKit
 
 ### Initialize the engine
 
-Call `sharedEngine(withAppId:delegate:)` to create and initialize an `AgoraRtcEngineKit` instance. Provide your [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) and an `AgoraRtcEngineDelegate` implementation to [handle SDK events](#subscribe-to-video-sdk-events).
+Call `sharedEngine(withAppId:delegate:)` to create and initialize an `AgoraRtcEngineKit` instance. Provide your [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) and an `AgoraRtcEngineDelegate` implementation to [handle SDK events](#subscribe-to-rtc-sdk-events-1).
 
 ```swift
 var agoraKit: AgoraRtcEngineKit!
@@ -1703,7 +1703,7 @@ When the user launches the app, it joins the channel and starts Realtime Communi
     ```
 
 :::caution[caution]
-After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine. See [Initialize the engine](#initialize-the-engine) for details.
+After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine. See [Initialize the engine](#initialize-the-engine-1) for details.
 :::
 
 ### Complete sample code
@@ -1840,7 +1840,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 ### Create a user interface
 
-To connect the sample code to your existing UI, ensure that your `ViewController.swift` file includes the `UIView`s used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
+To connect the sample code to your existing UI, ensure that your `ViewController.swift` file includes the `UIView`s used to [Display the local video](#display-the-local-video-1) and [Display remote video](#display-remote-video-1).
 
 The complete sample already includes the views. If you are building the app step by step, add the view properties and `setupUI()` below to your existing view controller. Call `setupUI()` once before setting up the local video.
 
@@ -2055,7 +2055,7 @@ Follow these steps to create a project in Xcode:
 
 2. [Set up automatic signing](https://help.apple.com/xcode/mac/current/#/dev23aab79b4) for your project.
 3. [Set the target devices](https://help.apple.com/xcode/mac/current/#/deve69552ee5) where your app will be deployed.
-4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.
+4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-2) to create a bare-bones UI.
 
 </TabsContent>
 <TabsContent value="existing">
@@ -2064,7 +2064,7 @@ Follow these steps to add Realtime Communication to your Xcode project:
 
 1. Open your project in Xcode.
 2. [Set the target devices](https://help.apple.com/xcode/mac/current/#/deve69552ee5) where your app will be deployed.
-3. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.
+3. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-2) to create a bare-bones UI.
 
 </TabsContent>
 </Tabs>
@@ -2152,7 +2152,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-2) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import Agora framework
 
@@ -2165,7 +2165,7 @@ import AgoraRtcKit
 
 ### Initialize the engine
 
-Call `sharedEngine(withAppId:delegate:)` to create and initialize an `AgoraRtcEngineKit` instance. Provide your [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) and an `AgoraRtcEngineDelegate` implementation to [handle SDK events](#subscribe-to-video-sdk-events).
+Call `sharedEngine(withAppId:delegate:)` to create and initialize an `AgoraRtcEngineKit` instance. Provide your [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) and an `AgoraRtcEngineDelegate` implementation to [handle SDK events](#subscribe-to-rtc-sdk-events-2).
 
 ```swift
 var agoraKit: AgoraRtcEngineKit!
@@ -2394,7 +2394,7 @@ When the user launches the app, it joins the channel and starts Realtime Communi
     ```
 
 :::caution[caution]
-After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine. See [Initialize the engine](#initialize-the-engine) for details.
+After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine. See [Initialize the engine](#initialize-the-engine-2) for details.
 :::
 
 ### Complete sample code
@@ -2536,7 +2536,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 ### Create a user interface
 
-To connect the sample code to your existing UI, ensure that your `ViewController.swift` file includes the `NSView`s used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
+To connect the sample code to your existing UI, ensure that your `ViewController.swift` file includes the `NSView`s used to [Display the local video](#display-the-local-video-2) and [Display remote video](#display-remote-video-2).
 
 The complete sample already includes the views. If you are building the app step by step, add the view properties and `setupUI()` below to your existing view controller. Call `setupUI()` once before setting up the local video.
 
@@ -2706,7 +2706,7 @@ To initialize a new Vite project, take the following steps:
     npm install
     ```
 
-  1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones html layout.
+  1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface-3) to get a bare bones html layout.
 
 </TabsContent>
 
@@ -2716,7 +2716,7 @@ To add Realtime Communication to your existing project, take the following steps
 
  1. Create a JavaScript file in your project's `src` folder to add `AgoraRTCClient` code that implements specific application logic.
 
- 1. Add an HTML file to your project to create a user interface. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones HTML layout.
+ 1. Add an HTML file to your project to create a user interface. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface-3) to get a bare bones HTML layout.
 
  1. Include the JavaScript file in your HTML file.
 
@@ -2746,7 +2746,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-3) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import the `AgoraRTC` SDK
 
@@ -2780,12 +2780,15 @@ The following example shows the configuration for interactive live streaming wit
 ```javascript
 // RTC client instance
 let client = null;
+let mode = "live"; // Use "rtc" for calling, or "live" for host/audience streaming.
+let role = "host"; // Audience members only subscribe; they do not capture or publish.
+let audienceLevel = 2; // 2: ultra-low latency; 1: low latency.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases (see table above)
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 ```
@@ -2800,7 +2803,7 @@ To join a channel, call `join` with the following parameters:
 
 - **Authentication token**: A dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
 
-- **User ID**: A 32-bit signed integer that identifies a user in the channel. You can specify a unique user ID for each user yourself. If you set the user ID to `0` when joining a channel, the SDK generates a random number for the user ID.
+- **User ID**: A unique numeric or string ID that identifies a user in the channel. Numeric IDs are 32-bit unsigned integers. You can specify a unique user ID for each user yourself. If you omit the user ID or set it to `null`, the SDK assigns a numeric UID and returns it from `join`. If the token was generated for a specific UID, use that same UID.
 
 When you join as a host, you can publish local media streams in the channel; you can also subscribe to streams published by other hosts. As an audience member, you may only subscribe to media streams published by hosts.
 
@@ -2810,19 +2813,24 @@ The `mode` and `role` you set when you [Initialize an instance of `AgoraRTCClien
 ```javascript
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalMediaTracks();
-    displayLocalVideo();
-    publishLocalTracks();
+    if (mode === "live") {
+        await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalMediaTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+    }
 }
 ```
 
-For the audience role in `live` mode, change the role and latency level after joining by calling `setClientRole`:
+For the audience role in `live` mode, set these values before clicking Join. The join function applies the role and latency level before joining and skips local capture and publication for audience members:
 
 ```javascript
 // Low audience latency level; use 2 for ultra-low latency
-let clientRoleOptions = { level: 1 };
-client.setClientRole("audience", clientRoleOptions);
+role = "audience";
+audienceLevel = 1;
 ```
 
 ### Create local media tracks
@@ -2960,6 +2968,9 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 
 // RTC client instance
 let client = null;
+let mode = "live"; // Use "rtc" for calling, or "live" for host/audience streaming.
+let role = "host"; // Audience members only subscribe; they do not capture or publish.
+let audienceLevel = 2; // 2: ultra-low latency; 1: low latency.
 
 // Declare variables for the local tracks
 let localAudioTrack = null;
@@ -2969,13 +2980,13 @@ let localVideoTrack = null;
 let appId = "<-- Insert app ID -->";
 let channel = "<-- Insert channel name -->";
 let token = "<-- Insert token -->";
-let uid = 0; // User ID
+let uid = null; // Or use the unique UID for which your token was generated.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 
@@ -3003,11 +3014,16 @@ function setupEventListeners() {
 
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalTracks();
-    await publishLocalTracks();
-    displayLocalVideo();
-    console.log("Publish success!");
+    if (mode === "live") {
+        await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+        console.log("Publish success!");
+    }
 }
 
 // Create local audio and video tracks
@@ -3135,7 +3151,7 @@ Take the following steps to run and test the sample code:
 1. On a second device, repeat the previous steps to install and launch the client. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or clone the [sample project on Github](https://github.com/AgoraIO/API-Examples-Web) to join the same channel and test the following use-cases:
 
     1. Click **Join** to join the channel.
-    1. Enter the same app ID, channel name, and temporary token.
+    1. Use the same App ID and channel name. Each user must have a unique UID and a token that matches that UID and channel.
 
         :::info[Note]
         - Run the web app on a local server (localhost) for testing purposes only. When deploying to a production environment, use the HTTPS protocol.
@@ -3342,7 +3358,7 @@ To integrate real-time audio and video interaction into your project:
     * An Edit Control for entering a channel name
     * Buttons to join and leave a channel
 
-    Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.
+    Refer to [Create a user interface](#create-a-user-interface-4) to get a bare bones sample layout.
 
 ### Install the SDK
 
@@ -3379,11 +3395,11 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-4) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Initialize the engine
 
-For real-time communication, initialize an `IRtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-video-sdk-events), then call `initialize` to initialize the engine, enabling further channel operations. Add the following code to your header and `.cpp` files:
+For real-time communication, initialize an `IRtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-rtc-sdk-events-3), then call `initialize` to initialize the engine, enabling further channel operations. Add the following code to your header and `.cpp` files:
 
 ```cpp
 // Declare the required variables
@@ -3652,7 +3668,7 @@ m_rtcEngine = NULL;
 ```
 
 :::caution[Caution]
-After you call `release`, you can no longer use any SDK methods or callbacks. To use realtime communication again, you must create a new engine. For more information, see [Initialize the Engine](#initialize-the-engine).
+After you call `release`, you can no longer use any SDK methods or callbacks. To use realtime communication again, you must create a new engine. For more information, see [Initialize the Engine](#initialize-the-engine-3).
 :::
 
 ### Complete sample code
@@ -4038,7 +4054,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
 ### Create a user interface
 
-To connect the sample code to your existing user interface, ensure that your UI includes the controls used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
+To connect the sample code to your existing user interface, ensure that your UI includes the controls used to [Display the local video](#display-the-local-video-4) and [Display remote video](#display-remote-video-4).
 
 Alternatively, follow these steps to create a bare-bones UI for your project.
 
@@ -4169,7 +4185,7 @@ To start a real-time session, implement the following steps in your app:
 
 1. Create a user interface for your app based on your use-case.
 
-    A basic user interface consists of an element for local video and an element for remote video. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.
+    A basic user interface consists of an element for local video and an element for remote video. Refer to [Create a user interface](#create-a-user-interface-5) to get a bare bones sample layout.
 
 ### Install the SDK
 
@@ -4286,7 +4302,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-5) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Set up the main process
 
@@ -4374,6 +4390,7 @@ const {
     createAgoraRtcEngine,
     ChannelProfileType,
     ClientRoleType,
+    AudienceLatencyLevelType,
     VideoSourceType,
     VideoViewSetupMode
 } = require("agora-electron-sdk");
@@ -4396,7 +4413,7 @@ let uid = 123;
 
 ### Initialize the engine
 
-For real-time communication, create an `IRtcEngine` object by calling `createAgoraRtcEngine` and then call `initialize` with `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate). Call `registerEventHandler` to register a custom [event handler](#subscribe-to-video-sdk-events) for managing user interactions within the channel.
+For real-time communication, create an `IRtcEngine` object by calling `createAgoraRtcEngine` and then call `initialize` with `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate). Call `registerEventHandler` to register a custom [event handler](#register-event-handlers) for managing user interactions within the channel.
 
 ```js
 let rtcEngine;
@@ -4462,7 +4479,7 @@ rtcEngine.joinChannel(token, channel, uid, {
     // Set the user role to ClientRoleBroadcaster (host) or ClientRoleAudience according to your use case
     clientRoleType: ClientRoleType.ClientRoleBroadcaster,
     // Only takes effect when clientRoleType is ClientRoleAudience
-    audienceLatencyLevelType: AudienceLatencyLevelType.AudienceLatencyLevelLowLatency,
+    audienceLatencyLevel: AudienceLatencyLevelType.AudienceLatencyLevelLowLatency,
     // Publish audio collected from the microphone
     publishMicrophoneTrack: true,
     // Publish video collected from the camera
@@ -4580,7 +4597,7 @@ Call this method when the client receives the `onUserJoined` callback.
 
 When a user launches your app, start Realtime Communication. When a user closes the app, stop Realtime Communication and release resources.
 
-1. To start Realtime Communication, [initialize the engine](#initialize-the-engine), [display the local video](#display-the-local-video) and [join a channel](#join-a-channel).
+1. To start Realtime Communication, [initialize the engine](#initialize-the-engine-4), [display the local video](#display-the-local-video-5) and [join a channel](#join-a-channel-5).
 
 2. When Realtime Communication ends, leave the channel and clean up resources:
 
@@ -4601,7 +4618,7 @@ When a user launches your app, start Realtime Communication. When a user closes 
     ```
 
     :::caution[caution]
-    After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine instance. See [Initialize the engine](#initialize-the-engine) for details.
+    After destroying the engine, you can no longer use SDK methods and callbacks. To use the real-time interaction functions again, create a new engine instance. See [Initialize the engine](#initialize-the-engine-4) for details.
     :::
 
 ### Complete sample code
@@ -4685,6 +4702,7 @@ const {
     createAgoraRtcEngine,
     ChannelProfileType,
     ClientRoleType,
+    AudienceLatencyLevelType,
     VideoSourceType,
     VideoViewSetupMode,
     } = require("agora-electron-sdk");
@@ -4776,7 +4794,7 @@ window.onload = () => {
         // Set the user role to ClientRoleBroadcaster (host) or ClientRoleAudience according to your use case
         clientRoleType: ClientRoleType.ClientRoleBroadcaster,
         // Only takes effect when clientRoleType is ClientRoleAudience
-        audienceLatencyLevelType: AudienceLatencyLevelType.AudienceLatencyLevelLowLatency,
+        audienceLatencyLevel: AudienceLatencyLevelType.AudienceLatencyLevelLowLatency,
         // Publish audio captured by the microphone
         publishMicrophoneTrack: true,
         // Publish video captured by the camera
@@ -4796,11 +4814,11 @@ window.onload = () => {
 - If you're targeting macOS v10.14 or later, add the device permission code to `main.js`. For more details, see [Get device permissions](#set-up-the-main-process).
 :::
 
-To test the complete code, see [Test the sample code](#test-the-sample-code).
+To test the complete code, see [Test the sample code](#test-the-sample-code-5).
 
 ### Create a user interface
 
-To connect the sample code to your existing UI, ensure that your `index.html` file includes the HTML elements used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
+To connect the sample code to your existing UI, ensure that your `index.html` file includes the HTML elements used to [Display the local video](#display-the-local-video-5) and [Display remote video](#display-remote-video-5).
 
 Alternatively, use the following sample to create a minimal interface. Add the following code to `index.html`:
 
@@ -5013,7 +5031,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-6) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import packages
 Import the following packages in your dart file.
@@ -5426,7 +5444,7 @@ In the `appId` and `token` fields, enter the corresponding values you obtained f
 
 ### Create a user interface
 
-To connect the sample code to your existing UI, ensure that your widget tree includes the `_remoteVideo` and  `_localVideo` widgets used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
+To connect the sample code to your existing UI, ensure that your widget tree includes the `_remoteVideo` and  `_localVideo` widgets used to [Display the local video](#display-the-local-video-6) and [Display remote video](#display-remote-video-6).
 
 Alternatively, use the following sample code to generate a basic user interface:
 
@@ -5630,7 +5648,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `App.tsx` file.
+This guide includes [complete sample code](#complete-sample-code-7) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `App.tsx` file.
 
 ### Import dependencies
 
@@ -5641,6 +5659,7 @@ import {
     createAgoraRtcEngine,
     ChannelProfileType,
     ClientRoleType,
+    AudienceLatencyLevelType,
     IRtcEngine,
     RtcSurfaceView,
     RtcConnection,
@@ -5651,7 +5670,7 @@ import {
 ### Initialize the engine
 For real-time communication, call `createAgoraRtcEngine` to create an `RtcEngine` instance, and then `initialize` the engine using `RtcEngineContext` to specify the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate).
 
-Request Android permissions before creating the engine. If the component unmounts during the permission request or initialization, the effect stops setup and cleans up any engine already created. The `setupEventHandler` and `cleanupAgoraEngine` functions are implemented in the later event-handler and cleanup steps.
+Request Android permissions before creating the engine. If permission is denied, do not create an engine; allow the user to grant access and restart setup. If the component unmounts during the permission request or initialization, the effect stops setup and cleans up any engine already created. The `setupEventHandler` and `cleanupAgoraEngine` functions are implemented in the later event-handler and cleanup steps.
 
 ```tsx
 const appId = '<-- Insert app ID -->';
@@ -5661,10 +5680,8 @@ useEffect(() => {
 
     const init = async () => {
         try {
-            if (Platform.OS === 'android') {
-                await getPermission();
-            }
-            if (!active) {
+            const hasPermission = await getPermission();
+            if (!hasPermission || !active) {
                 return;
             }
 
@@ -5856,13 +5873,16 @@ To access the camera and microphone, ensure that the user grants the necessary p
 ```tsx
 // Import components related to Android device permissions
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 ```
 
@@ -5943,6 +5963,7 @@ import {
     createAgoraRtcEngine,
     ChannelProfileType,
     ClientRoleType,
+    AudienceLatencyLevelType,
     IRtcEngine,
     RtcSurfaceView,
     RtcConnection,
@@ -5969,10 +5990,8 @@ const App = () => {
 
         const init = async () => {
             try {
-                if (Platform.OS === 'android') {
-                    await getPermission();
-                }
-                if (!active) {
+                const hasPermission = await getPermission();
+                if (!hasPermission || !active) {
                     return;
                 }
 
@@ -6164,13 +6183,16 @@ const styles = StyleSheet.create({
     info: { backgroundColor: '#ffffe0', paddingHorizontal: 8, color: '#0000ff' },
 });
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 
 export default App;
@@ -6460,7 +6482,7 @@ To integrate React JS dependencies and the Agora SDK using CDN, add the followin
 
 This section guides you through the implementation of basic real-time audio and video interaction in your app.
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-8) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import Agora hooks and components
 
@@ -6500,14 +6522,12 @@ Set the channel profile, client role, and audience latency level according to yo
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 
-The following example shows a live-streaming audience configuration. Adjust the mode, role, and latency values according to your use case.
+The following example joins as a host so that the local microphone and camera tracks can be published. For an audience-only variant, use the audience role and omit local track creation and `usePublish`. Set the audience latency before joining.
 
 ```jsx
 export const RealtimeCommunication = () => {
-  // Example: interactive live streaming as an audience member
-  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
-
-  client.setClientRole("audience", { level: 2 });
+  // Hosts can publish and subscribe.
+  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
 
   // For voice or video calling:
   // use mode: "rtc" and do not set a client role
@@ -6554,6 +6574,8 @@ useJoin({appid: appId, channel: channel, token: token ? token : null}, calling);
 To create local audio and video tracks, use the `useLocalMicrophoneTrack` and `useLocalCameraTrack` hooks. Add the following to `Basics`:
 
 ```jsx
+const [micOn, setMic] = useState(true);
+const [cameraOn, setCamera] = useState(true);
 const { localMicrophoneTrack } = useLocalMicrophoneTrack(micOn);
 const { localCameraTrack } = useLocalCameraTrack(cameraOn);
 ```
@@ -6563,11 +6585,6 @@ const { localCameraTrack } = useLocalCameraTrack(cameraOn);
 After joining a channel, publish the local audio and video tracks using the `usePublish` hook. Add the following to `Basics`:
 
 ```jsx
-const [micOn, setMic] = useState(true);
-const [cameraOn, setCamera] = useState(true);
-const { localMicrophoneTrack } = useLocalMicrophoneTrack(micOn);
-const { localCameraTrack } = useLocalCameraTrack(cameraOn);
-
 usePublish([localMicrophoneTrack, localCameraTrack]);
 ```
 
@@ -6636,7 +6653,7 @@ import { useState } from "react";
 import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 
 export const RealtimeCommunication = () => {
-  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+  const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
   return(
         <AgoraRTCProvider client={client}>
           <Basics />
@@ -6894,7 +6911,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-9) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 Before proceeding, create and set up a script to implement Video Calling and bind the script to the canvas.
 
@@ -7590,7 +7607,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
 3. Add the Agora dependency library
 
-    In `Project/Source/Project/Project.Build.cs`, add the `AgoraPlugin` using `PublicDependencyModuleNames.AddRange()`.
+    In `Project/Source/Project/Project.Build.cs`, add `AgoraPlugin` and `UMG` using `PublicDependencyModuleNames.AddRange()`. The Widget directly uses UMG classes, so declare that dependency in your project module.
 
     ```cpp
     // Add the AgoraPlugin library
@@ -7600,7 +7617,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
         "CoreUObject",
         "Engine",
         "InputCore",
-        "AgoraPlugin"
+        "UMG", "AgoraPlugin"
     });
     ```
 
@@ -7624,7 +7641,7 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
         ![](https://assets-docs.agora.io/images/video-sdk/associate-classes-unreal.png)
 
-1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare bones UI. A basic user interface consists of the following elements:
+1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-9) to create a bare bones UI. A basic user interface consists of the following elements:
 
     * Local user video window
     * Remote user video window
@@ -7652,7 +7669,7 @@ The following figure illustrates the essential steps:
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+This guide includes [complete sample code](#complete-sample-code-10) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ### Import Agora libraries
 
@@ -7664,7 +7681,7 @@ To import Agora library, add the following to `AgoraWidget.h`:
 
 ### Initialize the engine
 
-For real-time communication, call `AgoraUERtcEngine::Get()` to obtain the engine singleton and set up an event handler to manage user interactions within the channel. Use `RtcEngineContext` to specify [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-video-sdk-events), then call `RtcEngineProxy->initialize(RtcEngineContext)` to initialize the engine, enabling further channel operations.
+For real-time communication, call `AgoraUERtcEngine::Get()` to obtain the engine singleton and set up an event handler to manage user interactions within the channel. Use `RtcEngineContext` to specify [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-rtc-sdk-events-7), then call `RtcEngineProxy->initialize(RtcEngineContext)` to initialize the engine, enabling further channel operations.
 
 Add the `SetupSDKEngine` method declaration and implementation to the following files:
 
@@ -7700,7 +7717,26 @@ Add the `SetupSDKEngine` method declaration and implementation to the following 
     }
     ```
 
+### Bind the UI controls
+
+Add the private `SetupUI` method to `AgoraWidget.h` and its implementation to `AgoraWidget.cpp`. The final `NativeConstruct()` in the permissions step calls this method and `SetupSDKEngine()` once on every platform; keep those calls when assembling the individual steps.
+
+```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+private:
+    void SetupUI();
+```
+
+```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+void UAgoraWidget::SetupUI()
+{
+    JoinBtn->OnClicked.AddDynamic(this, &UAgoraWidget::Join);
+    LeaveBtn->OnClicked.AddDynamic(this, &UAgoraWidget::Leave);
+}
+```
+
 ### Join a channel
+
+On Android, grant the requested device permissions before joining. If permissions are still missing when you press Join, the sample requests them and returns; press Join again after granting access.
 
 To join a channel, call `joinChannel` with the following parameters:
 
@@ -7752,6 +7788,16 @@ Add the `Join` method declaration and implementation to the following files:
     ```cpp
     void UAgoraWidget::Join()
     {
+    #if PLATFORM_ANDROID
+        if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO"))
+            || !UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.CAMERA")))
+        {
+            CheckAndroidPermission();
+            UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+            return;
+        }
+    #endif
+
         // Enable the video module
         RtcEngineProxy->enableVideo();
         // Set channel media options
@@ -7801,60 +7847,82 @@ The RTC SDK provides an interface for subscribing to channel events. To use it, 
     // Implement the callback triggered after a remote user joins the channel
     void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
     {
-        // Set up remote video
-        agora::rtc::VideoCanvas videoCanvas;
-        videoCanvas.view = RemoteVideo;
-        videoCanvas.uid = uid;
-        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-
-        agora::rtc::RtcConnection connection;
-        FTCHARToUTF8 channelId(*_channelName);
-        connection.channelId = channelId.Get();
-
-        ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+        const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+        AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+        {
+            UAgoraWidget* Widget = WeakThis.Get();
+            if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+            {
+                return;
+            }
+            agora::rtc::VideoCanvas videoCanvas;
+            videoCanvas.view = Widget->RemoteVideo;
+            videoCanvas.uid = uid;
+            videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+            agora::rtc::RtcConnection connection;
+            FTCHARToUTF8 channelId(*Widget->_channelName);
+            connection.channelId = channelId.Get();
+            static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+        });
     }
 
     // Implement the callback triggered when a remote user leaves the channel
     void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
     {
-        // Stop remote video
-        agora::rtc::VideoCanvas videoCanvas;
-        videoCanvas.view = nullptr;
-        videoCanvas.uid = uid;
-        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-
-        agora::rtc::RtcConnection connection;
-        FTCHARToUTF8 channelId(*_channelName);
-        connection.channelId = channelId.Get();
-
-        ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+        const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+        AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+        {
+            UAgoraWidget* Widget = WeakThis.Get();
+            if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+            {
+                return;
+            }
+            agora::rtc::VideoCanvas videoCanvas;
+            videoCanvas.view = nullptr;
+            videoCanvas.uid = uid;
+            videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+            agora::rtc::RtcConnection connection;
+            FTCHARToUTF8 channelId(*Widget->_channelName);
+            connection.channelId = channelId.Get();
+            static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+        });
     }
 
     // Implement the callback triggered when the local user joins the channel
     void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
     {
-        AsyncTask(ENamedThreads::GameThread, [this, uid]()
+        const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+        AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
         {
-            UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
-            // Set up local video
+            UAgoraWidget* Widget = WeakThis.Get();
+            if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+            {
+                return;
+            }
             agora::rtc::VideoCanvas videoCanvas;
-            videoCanvas.view = LocalVideo;
+            videoCanvas.view = Widget->LocalVideo;
             videoCanvas.uid = 0;
             videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-            RtcEngineProxy->setupLocalVideo(videoCanvas);
+            Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
         });
     }
 
     // Implement the callback triggered when the local user leaves the channel
     void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
     {
-        AsyncTask(ENamedThreads::GameThread, [this]()
+        const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+        AsyncTask(ENamedThreads::GameThread, [WeakThis]()
         {
+            UAgoraWidget* Widget = WeakThis.Get();
+            if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+            {
+                return;
+            }
             agora::rtc::VideoCanvas videoCanvas;
             videoCanvas.view = nullptr;
             videoCanvas.uid = 0;
             videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-            RtcEngineProxy->setupLocalVideo(videoCanvas);
+            Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
         });
     }
     ```
@@ -7926,6 +7994,8 @@ void UAgoraWidget::CheckAndroidPermission()
       #if PLATFORM_ANDROID
           CheckAndroidPermission();
       #endif
+          SetupUI();
+          SetupSDKEngine();
       }
 ```
 
@@ -8013,6 +8083,8 @@ To leave a channel call `leaveChannel`. Implement the following method:
     ```
 
 ### Release resources
+
+Video callbacks use a weak Widget reference and run on the GameThread. The task checks the Widget and engine when it executes, so an already queued task does not use an engine released by `NativeDestruct()`.
 
 When the app exits or no longer needs RTC, unregister the event handler, leave the channel, and call `AgoraUERtcEngine::Release()` to release the engine singleton. Calling `Leave()` alone leaves the engine available for joining again. Override `NativeDestruct()` and add its implementation as follows:
 
@@ -8155,6 +8227,16 @@ void UAgoraWidget::SetupUI()
 }
 void UAgoraWidget::Join()
 {
+#if PLATFORM_ANDROID
+    if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO"))
+        || !UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.CAMERA")))
+    {
+        CheckAndroidPermission();
+        UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+        return;
+    }
+#endif
+
     RtcEngineProxy->enableVideo();
     agora::rtc::ChannelMediaOptions options;
     options.autoSubscribeAudio = true;
@@ -8172,9 +8254,9 @@ void UAgoraWidget::Leave()
 void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
-    #if PLATFORM_ANDROID
-        CheckAndroidPermission();
-    #endif
+#if PLATFORM_ANDROID
+    CheckAndroidPermission();
+#endif
     SetupUI();
     SetupSDKEngine();
 }
@@ -8191,47 +8273,76 @@ void UAgoraWidget::NativeDestruct()
 }
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = RemoteVideo;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = Widget->RemoteVideo;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = nullptr;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = nullptr;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, [this, uid]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
     {
-        UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
-        videoCanvas.view = LocalVideo;
+        videoCanvas.view = Widget->LocalVideo;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 {
-    AsyncTask(ENamedThreads::GameThread, [this]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis]()
     {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
         videoCanvas.view = nullptr;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 ```
@@ -8253,7 +8364,7 @@ public class Project : ModuleRules
             "CoreUObject",
             "Engine",
             "InputCore",
-            "AgoraPlugin"
+            "UMG", "AgoraPlugin"
         });
 
         if (Target.Platform == UnrealTargetPlatform.Android)
@@ -8371,7 +8482,7 @@ After implementing the quickstart sample, read the following documents to learn 
 
 ### Sample project
 
-Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-CPP-Example) for your reference. Download or view the [JoinChannelVideo](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-CPP-Example/Source/AgoraExample/Examples/Basic/JoinChannelVideo) project for a more detailed example.
+Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example) for your reference. Download or view the [JoinChannelVideo](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example/Source/AgoraExample/Examples/Basic/JoinChannelVideo) project for a more detailed example.
 
 To learn about Agora Unreal Blueprint development, refer to the [Unreal (Blueprint) Quickstart](/en/realtime-media/rtc/get-started-sdk?platform=blueprint).
 
