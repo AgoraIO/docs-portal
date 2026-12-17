@@ -140,12 +140,12 @@ late RtmClient rtmClient;
 var encryptionConfig = RtmEncryptionConfig(
     encryptionMode: RtmEncryptionMode.aes256Gcm,
     encryptionKey: 'your_encryptionKey',
-    encryptionSalt: [your_encryptionSalt]);
+    encryptionSalt: yourSalt); // 从服务端获取的 32 字节 Uint8List。
 
 var rtmConfig = RtmConfig( encryptionConfig:encryptionConfig );
 
 try {
-    var (status,client) = await RTM(appId, userId, rtmConfig:rtmConfig);
+    var (status,client) = await RTM(appId, userId, config: rtmConfig);
     if (status.error == true) {
         print(status);
     } else {

@@ -85,6 +85,7 @@ AgoraRTC.registerExtensions([extension, vbExtension]);
 // Create a VideoTrackCompositor object
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 ```
 
 ### Inject images
@@ -120,32 +121,36 @@ Follow these steps to inject images into the local video stream:
    });
    ```
 
-2. Create the input layers of the image and video tracks in order, from bottom to top. The layers created later overlay the earlier ones. In the following code, the screen-sharing image layer is at the bottom, and the image of the source video track 2 is at the top layer:
+2. Register the input layers from bottom to top. Images are registered by `addImage()`, while video layers are registered when tracks are piped into their input endpoints; creating an endpoint alone does not register a layer. Pipe the screen-sharing track first, add the images, then pipe source video tracks 1 and 2. Later registered layers overlay earlier ones. In the following code, the screen-sharing image layer is at the bottom, and the image of the source video track 2 is at the top layer:
 
    ```typescript
    // Create the input layer for the screen sharing video track
-   const screenShareEndpoint = processor.createInputEndpoint({
+   const screenShareEndpoint = compositor.createInputEndpoint({
     x: 0,
     y: 0,
     width: 1280,
     height: 720,
     fit: "cover",
    });
+   // Connect screen sharing before adding images to keep it at the bottom
+   screenShareTrack
+     .pipe(screenShareEndpoint)
+     .pipe(screenShareTrack.processorDestination);
    // Create the input layer of the image
-   compositor.addImage("./assets/city.jpg", {
+   imageLayers.push(compositor.addImage("./assets/city.jpg", {
     x: 960,
     y: 0,
     width: 320,
     height: 180,
     fit: "cover",
-   });
-   compositor.addImage("./assets/space.jpg", {
+   }));
+   imageLayers.push(compositor.addImage("./assets/space.jpg", {
     x: 0,
     y: 540,
     width: 320,
     height: 180,
     fit: "cover",
-   });
+   }));
    // Create input layers for source video tracks 1 and 2
    const endpoint1 = compositor.createInputEndpoint({
     x: 0,
@@ -163,15 +168,22 @@ Follow these steps to inject images into the local video stream:
    });
    // Set the virtual background of the source video track 1
    if (!vbProcessor) {
-    vbProcessor = vbExtension.createProcessor();
-    await vbProcessor.init("./assets/wasms");
-    vbProcessor.enable();
-    vbProcessor.setOptions({ type: "none" });
+     const processor = vbExtension.createProcessor();
+     try {
+       await processor.init("./assets/wasms");
+       await processor.enable();
+       processor.setOptions({ type: "none" });
+       vbProcessor = processor;
+     } catch (error) {
+       try {
+         await processor.release();
+       } catch (releaseError) {
+         console.error("Failed to release virtual background processor:", releaseError);
+       }
+       throw error;
+     }
    }
    // Connect the pipeline between the video input layer and the video track
-   screenShareTrack
-    .pipe(screenShareEndpoint)
-    .pipe(screenShareTrack.processorDestination);
    sourceVideoTrack1
     .pipe(vbProcessor)
     .pipe(endpoint1)
@@ -215,22 +227,38 @@ Follow these steps to inject images into the local video stream:
 
 ### Stop injecting images
 
-When you need to leave the channel, call `unpipe` to disconnect the pipelines of the compositor and all video tracks, and stop all audio and video tracks. Otherwise, an error may occur when you join the channel again:
+When you need to leave the channel, await the compositor's `stop()` method to stop its rendering timer, then call [`removeImage()`](#removeimage) for each saved image returned by `addImage()` and clear the image references. Call `unpipe` to disconnect the pipelines and close all audio and video tracks. `stop()` and `unpipe()` do not remove image layers, so cleanup must also remove them after initialization or publication fails. This prevents image layers from accumulating on retries and rejoining:
 
 ```typescript
 async function leave() {
- await client.leave();
- localTracks.audioTrack?.close();
- localTracks.videoTrack?.unpipe();
- localTracks.videoTrack?.close();
- compositor?.unpipe();
- vbProcessor?.unpipe();
- sourceVideoTrack1?.unpipe();
- sourceVideoTrack1?.close();
- sourceVideoTrack2?.unpipe();
- sourceVideoTrack2?.close();
- screenShareTrack?.unpipe();
- screenShareTrack.close();
+  try {
+    await client.leave();
+  } finally {
+    try {
+      await compositor?.stop();
+    } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
+  }
 }
 ```
 
@@ -240,6 +268,8 @@ This section presents the minimum code to integrate the Video Compositor extensi
 
 **Complete sample code to integrate the Video Compositor extension**
 
+Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel, stop the compositor, remove the image layers, and close any tracks already created. The virtual background processor is saved only after initialization and enabling succeed; a failed instance is released so a retry initializes a new processor. `leave()` also works before tracks exist and clears their references after closing them.
+
 ```js
 // Create Client object
 const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
@@ -248,6 +278,7 @@ const vbExtension = new VirtualBackgroundExtension();
 AgoraRTC.registerExtensions([extension, vbExtension]);
 let compositor = extension.createProcessor();
 let vbProcessor = null;
+const imageLayers = [];
 
 let localTracks = {
  videoTrack: null,
@@ -257,122 +288,160 @@ let screenShareTrack = null;
 let sourceVideoTrack1 = null;
 let sourceVideoTrack2 = null;
 
-async function join() {
- // Create screen sharing video track
- screenShareTrack = await AgoraRTC.createScreenVideoTrack({
-  encoderConfig: { frameRate: 15 },
- });
+async function join(appId, channel, token, uid) {
+  try {
+    // Create screen sharing video track
+    screenShareTrack = await AgoraRTC.createScreenVideoTrack({
+      encoderConfig: { frameRate: 15 },
+    });
 
- // Create source video track 1
- sourceVideoTrack1 = await AgoraRTC.createCameraVideoTrack({
-  cameraId: videoSelect.value,
-  encoderConfig: "720p_1",
- });
+    await client.join(appId, channel, token, uid);
 
- // Create source video track 2
- const width = 1280,
-  height = 720;
- const videoElement = await createVideoElement(
-  width,
-  height,
-  "./assets/loop-video.mp4"
- );
- const mediaStream = videoElement.captureStream();
- const msTrack = mediaStream.getVideoTracks()[0];
- sourceVideoTrack2 = AgoraRTC.createCustomVideoTrack({
-  mediaStreamTrack: msTrack,
- });
+    // Create source video track 1
+    sourceVideoTrack1 = await AgoraRTC.createCameraVideoTrack({
+      cameraId: videoSelect.value,
+      encoderConfig: "720p_1",
+    });
 
- // Create video tracks and image input layers in z-axis order from bottom to top
- const screenShareEndpoint = compositor.createInputEndpoint({
-  x: 0,
-  y: 0,
-  width: 1280,
-  height: 720,
-  fit: "cover",
- });
- compositor.addImage("./assets/city.jpg", {
-  x: 960,
-  y: 0,
-  width: 320,
-  height: 180,
-  fit: "cover",
- });
- compositor.addImage("./assets/space.jpg", {
-  x: 0,
-  y: 540,
-  width: 320,
-  height: 180,
-  fit: "cover",
- });
- const endpoint1 = compositor.createInputEndpoint({
-  x: 0,
-  y: 0,
-  width: 320,
-  height: 180,
-  fit: "cover",
- });
- const endpoint2 = compositor.createInputEndpoint({
-  x: 960,
-  y: 540,
-  width: 320,
-  height: 180,
-  fit: "cover",
- });
+    // Create source video track 2
+    const width = 1280,
+      height = 720;
+    const videoElement = await createVideoElement(
+      width,
+      height,
+      "./assets/loop-video.mp4"
+    );
+    const mediaStream = videoElement.captureStream();
+    const msTrack = mediaStream.getVideoTracks()[0];
+    sourceVideoTrack2 = AgoraRTC.createCustomVideoTrack({
+      mediaStreamTrack: msTrack,
+    });
 
- // Remove background from source video track 1
- if (!vbProcessor) {
-  vbProcessor = vbExtension.createProcessor();
-  await vbProcessor.init("./assets/wasms");
-  vbProcessor.enable();
-  vbProcessor.setOptions({ type: "none" });
- }
- // Connect video input pipelines
- screenShareTrack
-  .pipe(screenShareEndpoint)
-  .pipe(screenShareTrack.processorDestination);
- sourceVideoTrack1
-  .pipe(vbProcessor)
-  .pipe(endpoint1)
-  .pipe(sourceVideoTrack1.processorDestination);
- sourceVideoTrack2
-  .pipe(endpoint2)
-  .pipe(sourceVideoTrack2.processorDestination);
+    // Register video and image layers from bottom to top
+    const screenShareEndpoint = compositor.createInputEndpoint({
+      x: 0,
+      y: 0,
+      width: 1280,
+      height: 720,
+      fit: "cover",
+    });
+    // Connect screen sharing before adding images to keep it at the bottom
+    screenShareTrack
+      .pipe(screenShareEndpoint)
+      .pipe(screenShareTrack.processorDestination);
+    imageLayers.push(compositor.addImage("./assets/city.jpg", {
+      x: 960,
+      y: 0,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    }));
+    imageLayers.push(compositor.addImage("./assets/space.jpg", {
+      x: 0,
+      y: 540,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    }));
+    const endpoint1 = compositor.createInputEndpoint({
+      x: 0,
+      y: 0,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
+    const endpoint2 = compositor.createInputEndpoint({
+      x: 960,
+      y: 540,
+      width: 320,
+      height: 180,
+      fit: "cover",
+    });
 
- // Inject merged video into local video track
- const canvas = document.createElement("canvas");
- canvas.getContext("2d");
- localTracks.videoTrack = AgoraRTC.createCustomVideoTrack({
-  mediaStreamTrack: canvas.captureStream().getVideoTracks()[0],
- });
+    // Remove background from source video track 1
+    if (!vbProcessor) {
+      const processor = vbExtension.createProcessor();
+      try {
+        await processor.init("./assets/wasms");
+        await processor.enable();
+        processor.setOptions({ type: "none" });
+        vbProcessor = processor;
+      } catch (error) {
+        try {
+          await processor.release();
+        } catch (releaseError) {
+          console.error("Failed to release virtual background processor:", releaseError);
+        }
+        throw error;
+      }
+    }
+    // Connect video input pipelines
+    sourceVideoTrack1
+      .pipe(vbProcessor)
+      .pipe(endpoint1)
+      .pipe(sourceVideoTrack1.processorDestination);
+    sourceVideoTrack2
+      .pipe(endpoint2)
+      .pipe(sourceVideoTrack2.processorDestination);
 
- compositor.setOutputOptions(1280, 720, 15);
- await compositor.start();
- localTracks.videoTrack
-  .pipe(compositor)
-  .pipe(localTracks.videoTrack.processorDestination);
+    // Inject merged video into local video track
+    const canvas = document.createElement("canvas");
+    canvas.getContext("2d");
+    localTracks.videoTrack = AgoraRTC.createCustomVideoTrack({
+      mediaStreamTrack: canvas.captureStream().getVideoTracks()[0],
+    });
 
- // Play and publish local audio and video tracks
- localTracks.videoTrack.play("local-player");
- localTracks.audioTrack =
-  localTracks.audioTrack || (await AgoraRTC.createMicrophoneAudioTrack());
- await client.publish(Object.values(localTracks));
+    compositor.setOutputOptions(1280, 720, 15);
+    await compositor.start();
+    localTracks.videoTrack
+      .pipe(compositor)
+      .pipe(localTracks.videoTrack.processorDestination);
+
+    // Play and publish local audio and video tracks
+    localTracks.videoTrack.play("local-player");
+    localTracks.audioTrack =
+      localTracks.audioTrack || (await AgoraRTC.createMicrophoneAudioTrack());
+    await client.publish(Object.values(localTracks));
+  } catch (error) {
+    try {
+      await leave();
+    } catch (cleanupError) {
+      console.error("Failed to clean up composite video:", cleanupError);
+    }
+    throw error;
+  }
 }
 
 // Leave channel and disconnect all video input pipelines
 async function leave() {
- await client.leave();
- localTracks.audioTrack?.close();
- localTracks.videoTrack?.unpipe();
- localTracks.videoTrack?.close();
- compositor?.unpipe();
- vbProcessor?.unpipe();
- sourceVideoTrack1?.unpipe();
- sourceVideoTrack1?.close();
- sourceVideoTrack2?.unpipe();
- sourceVideoTrack2?.close();
- screenShareTrack?.unpipe();
- screenShareTrack.close();
+  try {
+    await client.leave();
+  } finally {
+    try {
+      await compositor?.stop();
+    } finally {
+      for (const image of imageLayers) {
+        compositor.removeImage(image);
+      }
+      imageLayers.length = 0;
+      localTracks.audioTrack?.close();
+      localTracks.videoTrack?.unpipe();
+      localTracks.videoTrack?.close();
+      compositor?.unpipe();
+      vbProcessor?.unpipe();
+      sourceVideoTrack1?.unpipe();
+      sourceVideoTrack1?.close();
+      sourceVideoTrack2?.unpipe();
+      sourceVideoTrack2?.close();
+      screenShareTrack?.unpipe();
+      screenShareTrack?.close();
+      localTracks.audioTrack = null;
+      localTracks.videoTrack = null;
+      sourceVideoTrack1 = null;
+      sourceVideoTrack2 = null;
+      screenShareTrack = null;
+    }
+  }
 }
 ```
 

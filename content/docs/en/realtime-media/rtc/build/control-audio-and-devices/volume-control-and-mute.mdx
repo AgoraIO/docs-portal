@@ -635,6 +635,8 @@ To mute remote users without unsubscribing, set their [playback volume](#adjust-
 
 Call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume` to adjust the volume of the audio playback signal.
 
+To adjust playback for a specific remote user, pass that user's UID to the `uid` parameter of `adjustUserPlaybackSignalVolume` and set the level with `volume`.
+
 <CodeBlockTabs defaultValue="objc">
 <CodeBlockTabsList>
  <CodeBlockTabsTrigger value="objc">Objective-C</CodeBlockTabsTrigger>
@@ -646,7 +648,7 @@ Call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume` to adjust 
 // Set the volume of all remote users played locally
 [agoraKit adjustPlaybackSignalVolume: 50];
 // Set the local playback volume for a specific remote user.
-[agoraKit adjustUserPlaybackSignalVolume: uid, volume: 50];
+[agoraKit adjustUserPlaybackSignalVolume: uid volume: 50];
 ```
 </CodeBlockTab>
 
@@ -833,6 +835,8 @@ To mute remote users without unsubscribing, set their [playback volume](#adjust-
 
 Call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume` to adjust the volume of the audio playback signal.
 
+To adjust playback for a specific remote user, pass that user's UID to the `uid` parameter of `adjustUserPlaybackSignalVolume` and set the level with `volume`.
+
 <CodeBlockTabs defaultValue="objc">
 <CodeBlockTabsList>
  <CodeBlockTabsTrigger value="objc">Objective-C</CodeBlockTabsTrigger>
@@ -844,7 +848,7 @@ Call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume` to adjust 
 // Set the volume of all remote users played locally
 [agoraKit adjustPlaybackSignalVolume: 50];
 // Set the local playback volume for a specific remote user.
-[agoraKit adjustUserPlaybackSignalVolume: uid, volume: 50];
+[agoraKit adjustUserPlaybackSignalVolume: uid volume: 50];
 ```
 </CodeBlockTab>
 

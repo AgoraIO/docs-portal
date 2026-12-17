@@ -940,10 +940,12 @@ client.init("APPID", () => {
 ```javascript
 // 使用 Web SDK 4.x
 const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+// 签发 Token 和加入频道时须使用相同的 UID。
+const inputUid = 12345;
 
 try {
-  const uid = await client.join("APPID", "Channel", "Token", uid);
-  console.log("join success");
+  const joinedUid = await client.join("APPID", "Channel", "Token", inputUid);
+  console.log("join success", joinedUid);
 } catch (e) {
   console.log("join failed", e);
 }

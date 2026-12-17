@@ -194,22 +194,25 @@ await release();
 
 以下是一个完整的水印插件使用示例：
 
+初始化失败时调用 `cleanup(true)`，释放处理器并关闭本示例创建的摄像头轨道。正常移除水印时调用 `await cleanup()`，恢复原视频管线并保留摄像头预览。
+
 ```typescript
-import AgoraRTC from "agora-rtc-sdk-ng";
+import AgoraRTC, { type ICameraVideoTrack } from "agora-rtc-sdk-ng";
 import { VideoWatermarkExtension, AgoraWatermarkImage } from "agora-extension-video-watermark";
-import type { IVWProcessor } from "agora-extension-video-watermark";
 
 // 创建并注册水印插件
 const extension = new VideoWatermarkExtension();
 AgoraRTC.registerExtensions([extension]);
 
 // 创建处理器
-const processor = extension.createProcessor();
+let processor: ReturnType<VideoWatermarkExtension["createProcessor"]> | undefined;
+let videoTrack: ICameraVideoTrack | undefined;
 
 async function setupWatermark() {
   try {
+  processor = extension.createProcessor();
     // 创建视频轨道
-    const videoTrack = await AgoraRTC.createCameraVideoTrack();
+    videoTrack = await AgoraRTC.createCameraVideoTrack();
     
     // 将插件注入视频处理管道
     videoTrack.pipe(processor).pipe(videoTrack.processorDestination);
@@ -239,21 +242,39 @@ async function setupWatermark() {
     videoTrack.play("video-container");
     
   } catch (error) {
-    console.error("设置水印时出错:", error);
+    try {
+    await cleanup(true);
+  } catch (cleanupError) {
+    console.error("Watermark cleanup failed:", cleanupError);
+  }
+  console.error("设置水印时出错:", error);
   }
 }
 
 // 清理资源的函数
-async function cleanup() {
+async function cleanup(closeTrack = false) {
+  const track = videoTrack;
+  const currentProcessor = processor;
+  processor = undefined;
   try {
-    await processor.disable();
-    processor.unpipe();
-    videoTrack.unpipe();
-    videoTrack.pipe(videoTrack.processorDestination);
-    await processor.release();
-    console.log("资源已清理");
-  } catch (error) {
-    console.error("清理资源时出错:", error);
+    try {
+      await currentProcessor?.disable();
+    } finally {
+      currentProcessor?.unpipe();
+      track?.unpipe();
+    }
+  } finally {
+    try {
+      await currentProcessor?.release();
+    } finally {
+      if (closeTrack) {
+        track?.stop();
+        track?.close();
+        videoTrack = undefined;
+      } else if (track) {
+        track.pipe(track.processorDestination);
+      }
+    }
   }
 }
 

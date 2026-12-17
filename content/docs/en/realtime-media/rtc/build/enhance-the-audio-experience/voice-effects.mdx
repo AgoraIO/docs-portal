@@ -46,6 +46,8 @@ If the preset effects don't meet your requirements, customize vocal effects usin
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
 
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
+
 ### Set audio scenario and audio profile
 
 For optimal audio quality, take the following steps:
@@ -509,6 +511,8 @@ If the preset effects don't meet your requirements, customize vocal effects usin
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
 
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
+
 ### Set audio scenario and audio profile
 
 For optimal audio quality, take the following steps:
@@ -520,13 +524,15 @@ For optimal audio quality, take the following steps:
     - For mono transmission, set the profile to `AgoraAudioProfileMusicHighQuality`.
     - For stereo transmission, set the profile to `AgoraAudioProfileMusicHighQualityStereo`.
 
+Set the audio scenario with `setAudioScenario`, then configure encoding with `setAudioProfile`. The Swift example uses `.gameStreaming` for the scenario and `.musicHighQualityStereo` for high-quality stereo encoding.
+
 ```swift
 // Create RtcEngine object
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 // Set audio scene
 agoraKit.setAudioScenario(.gameStreaming)
 // Set audio encoding properties
-agoraKit.setAudioProfile(.musicHighQaulityStereo)
+agoraKit.setAudioProfile(.musicHighQualityStereo)
 ```
 
 ### Voice beautifiers
@@ -751,6 +757,8 @@ If the preset effects don't meet your requirements, customize vocal effects usin
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
 
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
+
 ### Set audio scenario and audio profile
 
 For optimal audio quality, take the following steps:
@@ -762,13 +770,15 @@ For optimal audio quality, take the following steps:
     - For mono transmission, set the profile to `AgoraAudioProfileMusicHighQuality`.
     - For stereo transmission, set the profile to `AgoraAudioProfileMusicHighQualityStereo`.
 
+Set the audio scenario with `setAudioScenario`, then configure encoding with `setAudioProfile`. The Swift example uses `.gameStreaming` for the scenario and `.musicHighQualityStereo` for high-quality stereo encoding.
+
 ```swift
 // Create RtcEngine object
 let agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 // Set audio scene
 agoraKit.setAudioScenario(.gameStreaming)
 // Set audio encoding properties
-agoraKit.setAudioProfile(.musicHighQaulityStereo)
+agoraKit.setAudioProfile(.musicHighQualityStereo)
 ```
 
 ### Voice beautifiers
@@ -993,6 +1003,8 @@ If the preset effects don't meet your requirements, customize vocal effects usin
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
 
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
+
 ### Set audio scenario and audio profile
 
 For optimal audio quality, take the following steps:
@@ -1003,11 +1015,14 @@ For optimal audio quality, take the following steps:
   - For mono transmission, set the profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY`.
   - For stereo transmission, set the profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO`.
   
+
+  Pass `AUDIO_SCENARIO_GAME_STREAMING` to `setAudioScenario` and `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` to `setAudioProfile`. These enums configure the application scenario and the encoding profile, respectively.
+
   ```cpp
   // Create RtcEngine object
   m_rtcEngine = createAgoraRtcEngine();
   // Set the audio scenario
-  m_rtcEngine->setAudioScenario(AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
+  m_rtcEngine->setAudioScenario(AUDIO_SCENARIO_GAME_STREAMING);
   // Set audio encoding properties
   m_rtcEngine->setAudioProfile(AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
   ```
@@ -1231,6 +1246,8 @@ Use the following methods to set the desired vocal effects:
 If the preset effects don't meet your requirements, customize vocal effects using methods such as `setLocalVoicePitch`, `setLocalVoiceEqualization`, and `setLocalVoiceReverb`.
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
+
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
 
 ### Set audio scenario and audio profile
 
@@ -1471,6 +1488,8 @@ If the preset effects don't meet your requirements, customize vocal effects usin
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
 
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
+
 ### Set audio scenario and audio profile
 
 For optimal audio quality, take the following steps:
@@ -1709,6 +1728,8 @@ Use the following methods to set the desired vocal effects:
 If the preset effects don't meet your requirements, customize vocal effects using methods such as `SetLocalVoicePitch`, `SetLocalVoiceEqualization`, and `SetLocalVoiceReverb`.
 
 Choose the one that best fits your requirements. To implement various voice effects in your project, take the following steps:
+
+To capture and send stereo audio, also complete the [stereo preprocessing and device setup](/en/realtime-media/rtc/build/control-audio-and-devices/configure-audio-encoding). The snippets below only show the scenario and encoding profile; add the `audioProcessingChannels` configuration in the call order required by your platform and SDK version.
 
 ### Set audio scenario and audio profile
 

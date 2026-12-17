@@ -2223,9 +2223,9 @@ SpatialAudioEngine.SetAudioRecvRange(30);
 ```
 
 ### Update spatial position
-In the user space audio scenario, call the `UpdateSelfPositionEx` and `UpdateRemotePositionEx` methods to update the positions of the local user and remote users respectively.
+In the user space audio scenario, call the `UpdateSelfPosition` and `UpdateRemotePosition` methods to update the positions of the local user and remote users respectively.
 
-In the media player spatial audio scenario, call the `UpdateSelfPositionEx` and `UpdatePlayerPositionInfo` methods to update the position of the local user and the media player, respectively.
+In the media player spatial audio scenario, call the `UpdateSelfPosition` and `UpdatePlayerPositionInfo` methods to update the position of the local user and the media player, respectively.
 
 Typically, you call these methods when:
 
@@ -2233,26 +2233,33 @@ Typically, you call these methods when:
 - The relative positions of the local user, a remote user, or the media player changes.
 - There are other changes in your specific scenario.
 
+Use `UpdateSelfPosition` for the local user and `UpdateRemotePosition` with the remote user's UID for the remote position. The example stores the return values in `ret` and `remotePositionResult`, and logs each result separately to distinguish the local and remote updates.
+
+Place this method in the class that stores `SpatialAudioEngine`. Obtain `remoteUid` from Unity SDK 4.6.2's `OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)` callback and call `UpdateSpatialPositions(remoteUid)`. Pass the same user's UID again when updating a position. SDK arrays use forward/right/up order, corresponding to Unity `Vector3` components z/x/y; convert a Unity vector as `{ vector.z, vector.x, vector.y }`. The example keeps that unit basis and uses a nonzero unit forward vector for the remote user.
+
 ```csharp
-// Update the local user's position
-// This represents the spatial center of the soundproof area
-float[] localUserPosition = new float[] { 0.0f, 0.0f, 0.0f };
-// The unit vector pointing forward from the position, corresponding to the z-axis in Unity's Vector3
-float[] forward = new float[] { 1.0f, 0.0f, 0.0f };
-// The unit vector pointing right from the position, corresponding to the x-axis in Unity's Vector3
-float[] right = new float[] { 0.0f, 1.0f, 0.0f };
-// The unit vector pointing upward from the position, corresponding to the y-axis in Unity's Vector3
-float[] up = new float[] { 0.0f, 0.0f, 1.0f };
+private void UpdateSpatialPositions(uint remoteUid)
+{
+    // Update the local user's position
+    // The local user's position in the spatial coordinate system
+    float[] localUserPosition = new float[] { 0.0f, 0.0f, 0.0f };
+    // The unit vector pointing forward from the position, corresponding to the z-axis in Unity's Vector3
+    float[] forward = new float[] { 1.0f, 0.0f, 0.0f };
+    // The unit vector pointing right from the position, corresponding to the x-axis in Unity's Vector3
+    float[] right = new float[] { 0.0f, 1.0f, 0.0f };
+    // The unit vector pointing upward from the position, corresponding to the y-axis in Unity's Vector3
+    float[] up = new float[] { 0.0f, 0.0f, 1.0f };
 
-var ret = SpatialAudioEngine.UpdateSelfPosition(localUserPosition, forward, right, up);
-Debug.Log("UpdateSelfPosition return: " + ret);
+    var ret = SpatialAudioEngine.UpdateSelfPosition(localUserPosition, forward, right, up);
+    Debug.Log("UpdateSelfPosition return: " + ret);
 
-// Update the remote user's position
-float[] positionRemote = { 0.0f, 1.0f, 0.0f };
-float[] forwardRemote = { 0, 0, 0 };
-RemoteVoicePositionInfo remoteVoicePositionInfo = new RemoteVoicePositionInfo(positionRemote, forwardRemote);
-var ret = SpatialAudioEngine.UpdateRemotePosition(UidUseInMPK, remoteVoicePositionInfo);
-Debug.Log("_spatialAudio.UpdateRemotePosition returns: " + ret);
+    // Update the remote user's position
+    float[] positionRemote = { 0.0f, 1.0f, 0.0f };
+    float[] forwardRemote = { 1.0f, 0.0f, 0.0f };
+    RemoteVoicePositionInfo remoteVoicePositionInfo = new RemoteVoicePositionInfo(positionRemote, forwardRemote);
+    var remotePositionResult = SpatialAudioEngine.UpdateRemotePosition(remoteUid, remoteVoicePositionInfo);
+    Debug.Log("UpdateRemotePosition return: " + remotePositionResult);
+}
 ```
 
 ### Set spatial audio parameters

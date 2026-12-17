@@ -1,6 +1,15 @@
 ---
 title: "Manage chat rooms"
 description: "Shows how to manage chat rooms by calling Agora Chat RESTful APIs."
+httpMethods:
+  creating-a-chat-room: POST
+  retrieving-basic-information-of-all-chat-rooms: GET
+  retrieving-chat-rooms-that-a-user-joins: GET
+  retrieving-detailed-information-of-the-specified-chat-rooms: GET
+  modifying-chat-room-information: PUT
+  deleting-the-specified-chat-room: DELETE
+  retrieving-a-chat-room-announcement: GET
+  modifying-the-announcement-of-a-chat-room: POST
 ---
 
 This page shows how to manage chat rooms by calling Chat RESTful APIs, including adding, deleting, modifying, and retrieving chat rooms.
@@ -62,7 +71,7 @@ Creates a chat room.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms
 ```
 
@@ -136,7 +145,7 @@ Retrieves the basic information of all chat rooms under the app by page.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms?limit={N}&cursor={cursor}
 ```
 
@@ -195,7 +204,7 @@ Retrieves all the chat rooms that a user joins.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/joined_chatrooms?pagenum={N}&pagesize={N}
 ```
 
@@ -262,7 +271,7 @@ Retrieves the detailed information of one or more specified chat rooms.
 
 ### HTTP request
 
-```json
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}
 ```
 
@@ -378,7 +387,7 @@ Modifies the information of the specified chat room. You can only modify the `na
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}
 ```
 
@@ -453,7 +462,7 @@ Deletes the specified chat room. If the specified chat room does not exist, an e
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}
 ```
 
@@ -522,7 +531,7 @@ Retrieves the announcement text for the specified chat room.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/announcement
 ```
 
@@ -580,7 +589,7 @@ Modifies the announcement text of the specified chat room. The length cannot exc
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/announcement
 ```
 
