@@ -1,11 +1,14 @@
 ---
-title: 'Preload channels on the web'
-description: 'Reduce the time to the first video frame when viewers enter a live stream with the Agora Web SDK.'
+title: 'Preload channels'
+description: 'Preloading channels for faster rendering.'
+excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
-Use the Web SDK to preload channels as viewers browse a list of live streams. When a viewer hovers over a stream, you can join the channel and start rendering a preview before they click.
+This page explains how to implement channel preloading to achieve near-instant channel entry. By preloading channel information and media streams before users join, you can significantly reduce the time required to render the first video frame and create a smoother viewing experience.
 
-For native apps, see the channel preloading examples in *Optimize first-frame rendering* for [Android](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/android#preload-a-channel), [iOS](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/ios#preload-a-channel-1), [macOS](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/macos#preload-a-channel-2), or [Windows](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering/windows#preload-a-channel-3).
+:::info
+This guide covers the Web SDK. For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
+:::
 
 The following video demonstrates the channel preload experience:
 
@@ -26,10 +29,10 @@ To test the code used in this page you need to have:
 - An Agora [account](/en/introduction/account) and [project](/en/introduction/account).
 - A computer with Internet access.
   Ensure that no firewall is blocking your network communication.
-- Implemented the [Web SDK quickstart](/en/realtime-media/rtc/get-started-sdk/web).
-- A [supported browser](/en/realtime-media/rtc/reference/supported-platforms/web#desktop-browsers).
+- Implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk).
+- A [supported browser](../../reference/supported-platforms#desktop-browsers).
 - Physical media input devices, such as a camera and a microphone.
-- A JavaScript package manager such as [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/).
+- A JavaScript package manager such as [npm](https://www.npmjs.com/package/npm).
 
 ## Project setup
 
