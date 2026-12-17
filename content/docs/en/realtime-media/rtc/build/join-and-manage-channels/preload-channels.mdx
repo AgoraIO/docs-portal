@@ -7,6 +7,37 @@ excluded_platforms: ['react-js', 'blueprint', 'unreal', 'ios', 'macos', 'windows
 <PlatformStructured platform="web">
 This page explains how to implement channel preloading to achieve near-instant channel entry. By preloading channel information and media streams before users join, you can significantly reduce the time required to render the first video frame and create a smoother viewing experience.
 
+## Recommended flow for v4.25.0 and later
+
+With the updated channel joining flow, call [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join) directly without calling `preload` first. Agora plans to phase out `preload` over the next two to three releases. The method remains available in this release.
+
+1. Create a client and register the `user-published` handler before joining.
+2. Call `join` to join the channel.
+3. Subscribe to remote users in the `user-published` handler, then call `play` on the remote tracks. Audio playback remains subject to browser autoplay policies.
+
+```javascript
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "audience" });
+client.on("user-published", async (user, mediaType) => {
+  try {
+    await client.subscribe(user, mediaType);
+    if (mediaType === "video") {
+      user.videoTrack?.play("remote-video");
+    } else {
+      user.audioTrack?.play();
+    }
+  } catch (error) {
+    console.error("Subscription or playback failed:", error);
+  }
+});
+await client.join(APP_ID, CHANNEL, TOKEN, UID);
+```
+
+Create the `remote-video` container in your page and supply your project's App ID, channel name, Token, and user ID. Skipping `preload` does not remove the need to subscribe to and play remote media, or change billing for joining early or subscribing to media streams.
+
+## Legacy preload flow for v4.24.10 and earlier
+
+The following video, diagrams, performance example, and steps describe the earlier preload flow for applications maintaining older SDK versions. They are not performance guarantees for the v4.25.0 flow.
+
 The following video demonstrates the channel preload experience:
 
 <video src="https://assets-docs.agora.io/images/video-sdk/preload.mp4" controls style={{ width: '100%', height: 'auto' }} loop>

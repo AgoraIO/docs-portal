@@ -383,8 +383,22 @@ func initializeAgoraEngine() {
 参考以下示例代码：
 
 ```javascript
-AgoraRTC.setArea("ASIA");
+AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
 ```
+
+### 使用区域域名后缀
+
+自 v4.25.0 起，`setArea` 的区域配置对象支持可选字段 `domainSuffix`。使用前，请联系声网技术支持开通相应区域的域名，并确认域名已生效。在加入频道前完成区域配置。
+
+```javascript
+// approvedDomainSuffix 为技术支持确认已开通的后缀。
+AgoraRTC.setArea({
+  areaCode: [AgoraRTC.AREAS.NORTH_AMERICA],
+  domainSuffix: approvedDomainSuffix,
+});
+```
+
+`domainSuffix` 位于配置对象内，不是 `setArea` 的第二个参数。省略或传空字符串时使用原域名；后缀不能包含空白字符，生成域名时会转为小写。该字段用于选择已开通的区域服务域名，不能传入任意服务地址。详见 [`setArea`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#setarea)。
 
 ## 开发注意事项
 

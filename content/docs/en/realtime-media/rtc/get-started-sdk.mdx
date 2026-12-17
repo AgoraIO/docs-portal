@@ -3202,6 +3202,25 @@ Support for these formats may vary across browsers and devices. The following ta
 - For Chrome, support for H.264 on Android devices varies based on device hardware compatibility with hardware codecs mandated by Chrome.
 :::
 
+### Request a video codec change during a session
+
+From Web SDK v4.25.0, if a device cannot decode a video format correctly, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) after joining the channel and while the connection state is `CONNECTED`. The method requests removal of the specified codec from this connection's contribution to channel capability negotiation, without leaving the channel.
+
+```javascript
+// Exclude H.265. The argument is the codec to exclude, not the target codec.
+try {
+  const accepted = await client.downgradeCodec("h265");
+  console.log("Gateway responded to the codec request:", accepted);
+} catch (error) {
+  console.error("Codec request failed:", error);
+}
+```
+
+- This request can affect codec selection for other channel users and does not guarantee H.264.
+- To exclude multiple codecs, pass the complete list for that request, such as `["h265", "vp9"]`. Successive calls do not accumulate exclusions. Array requests require gateway support.
+- A return value of `true` means the gateway responded, not that the codec has switched or decoding has recovered. Check [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) and playback to assess recovery. Some browsers do not report `codecType`.
+- Requests use the SDK's existing signaling error and reconnection handling. Do not assume that a response timeout always rejects the Promise. See the API reference for the complete limitations.
+
 ### Local audio and video tracks
 
 The SDK uses a hierarchy where all local track objects derive from the `LocalTrack` base class. This class defines the common behavior for all local tracks. Specific track types, such as `LocalAudioTrack` and `LocalVideoTrack` inherit from `LocalTrack` and extend its functionality.

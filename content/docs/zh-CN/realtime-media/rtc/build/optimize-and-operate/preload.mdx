@@ -6,6 +6,37 @@ titlePlatforms:
 ---
 **秒开**是指在观众进入频道时，画面能够在最短的时间内加载并显示出来，没有明显的加载过程。秒开功能可以优化观看体验，让观众能够更快速地进入频道并即刻看到内容，提升观看的连贯性和流畅度。
 
+## v4.25.0 及以上版本的推荐流程
+
+使用新版进频道流程时，直接调用 [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 加入频道，无需先调用 `preload`。声网计划在后续 2 至 3 个版本中逐步废弃 `preload`；当前版本仍保留该接口。
+
+1. 创建客户端，并在加入频道前注册 `user-published` 事件处理。
+2. 调用 `join` 加入频道。
+3. 在 `user-published` 事件处理中订阅远端用户，获取轨道后调用 `play` 播放。音频播放仍受浏览器自动播放策略限制。
+
+```javascript
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "audience" });
+client.on("user-published", async (user, mediaType) => {
+  try {
+    await client.subscribe(user, mediaType);
+    if (mediaType === "video") {
+      user.videoTrack?.play("remote-video");
+    } else {
+      user.audioTrack?.play();
+    }
+  } catch (error) {
+    console.error("订阅或播放失败：", error);
+  }
+});
+await client.join(APP_ID, CHANNEL, TOKEN, UID);
+```
+
+示例中的 `remote-video` 是页面上已创建的视频容器。App ID、频道名、Token 和用户 ID 按你的项目配置提供。无需 `preload` 不代表无需订阅和播放，也不改变提前加入频道或订阅媒体流的计费规则。
+
+## v4.24.10 及更早版本的预加载方案
+
+以下视频、流程图、性能示例及步骤说明旧版预加载方案，供维护旧版本的应用参考，不作为 v4.25.0 新流程的性能承诺。
+
 点击如下视频体验频道秒开：
 
 <video controls width="100%" height="auto" src="https://web-cdn.agora.io/doc-cms/uploads/1724039885659-秒开demo.mp4"></video>

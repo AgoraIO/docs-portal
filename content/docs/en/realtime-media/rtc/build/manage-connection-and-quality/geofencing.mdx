@@ -668,7 +668,7 @@ Use one of the following values for `areaCode` and `excludedArea`:
 Refer to the following sample code:
 
 ```javascript
-AgoraRTC.setArea('ASIA');
+AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
 ```
 
 Use the `excludedArea` parameter to specify a smaller zone to be excluded from a larger zone. Currently, you can only set the larger zone to `GLOBAL`.
@@ -676,10 +676,24 @@ Use the `excludedArea` parameter to specify a smaller zone to be excluded from a
 ```js
 // Exclude Mainland China from media zones
 AgoraRTC.setArea({
-  areaCode: 'GLOBAL',
-  excludedArea: 'CHINA',
+  areaCode: [AgoraRTC.AREAS.GLOBAL],
+  excludedArea: AgoraRTC.AREAS.CHINA,
 });
 ```
+
+### Use a regional domain suffix
+
+From v4.25.0, the region configuration object passed to `setArea` supports the optional `domainSuffix` field. Before use, contact Agora technical support to register the domains for your regions and confirm that they are active. Configure the region before joining a channel.
+
+```javascript
+// approvedDomainSuffix is the suffix registered and confirmed by technical support.
+AgoraRTC.setArea({
+  areaCode: [AgoraRTC.AREAS.NORTH_AMERICA],
+  domainSuffix: approvedDomainSuffix,
+});
+```
+
+Set `domainSuffix` inside the configuration object, not as a second argument to `setArea`. Omit it or pass an empty string to use the original domains. The suffix must not contain whitespace and is converted to lowercase when generating domain names. It selects registered regional service domains; it is not an arbitrary service URL. See [`setArea`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#setarea).
 
 ## Reference
 This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.

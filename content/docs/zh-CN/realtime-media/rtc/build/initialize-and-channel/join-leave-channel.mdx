@@ -41,6 +41,25 @@ const client = AgoraRTC.createClient({
 - 2Android 设备上 Chrome 58 及以后版本对 H.264 的支持取决于设备。因为 Chrome 在 Android 设备上对 H.264 强制使用硬件编解码，即使 Chrome 支持 H.264，如果 Android 设备的芯片不支持 H.264 的硬件编解码，H.264 实际上也是不可用的。
 :::
 
+### 通话中请求调整视频编码
+
+自 v4.25.0 起，如果设备无法正常解码某种视频格式，你可以在客户端已加入频道且连接状态为 `CONNECTED` 时，调用 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 请求将该编码从当前连接参与的频道编码能力协商中排除，无需退出并重新加入频道。
+
+```javascript
+// 排除 H.265；传入的是要排除的编码，不是目标编码。
+try {
+  const accepted = await client.downgradeCodec("h265");
+  console.log("网关是否响应编码调整请求：", accepted);
+} catch (error) {
+  console.error("编码调整请求失败：", error);
+}
+```
+
+- 请求可能影响频道内其他用户的视频编码选择，不保证最终选择 H.264。
+- 如果要同时排除多个编码，传入本次完整列表，例如 `["h265", "vp9"]`。连续调用不会累计排除，数组请求需要网关支持。
+- 返回 `true` 仅表示网关响应了请求，不表示编码已切换或解码已恢复。结合[远端视频统计](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)和实际播放情况观察恢复，注意浏览器可能不提供 `codecType`。
+- 请求沿用 SDK 的信令错误和重连处理；不能假定响应超时一定会使 Promise 拒绝。完整限制见方法说明。
+
 ### 选择频道场景
 
 频道场景 (`mode`) 是声网为了对不同的实时音视频场景进行针对性算法优化而提供的一种设置选项。SDK 支持两种频道场景：`"rtc"`（通信场景）和 `"live"`（直播场景）。
