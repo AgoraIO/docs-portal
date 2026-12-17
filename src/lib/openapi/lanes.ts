@@ -669,6 +669,27 @@ export const OPENAPI_LANES = [
           'zh-CN': 'Update a session',
         },
       },
+      'speak-session': {
+        routeLeaf: 'speak-session',
+        title: {
+          en: 'Speak a line',
+          'zh-CN': 'Speak a line',
+        },
+      },
+      'inject-session': {
+        routeLeaf: 'inject-session',
+        title: {
+          en: 'Inject a user message',
+          'zh-CN': 'Inject a user message',
+        },
+      },
+      'interrupt-session': {
+        routeLeaf: 'interrupt-session',
+        title: {
+          en: 'Interrupt the agent',
+          'zh-CN': 'Interrupt the agent',
+        },
+      },
       'stop-session': {
         routeLeaf: 'stop-session',
         title: {
