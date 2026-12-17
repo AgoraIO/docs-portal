@@ -21,6 +21,7 @@ const FIXTURE_PATHS = [
   'src/lib/retired-cn-docs.mjs',
   'src/lib/legacy-one-to-one-docs.mjs',
   'src/lib/shengwang-guide-redirects.json',
+  'src/lib/legacy-sitemap/cloud-recording-redirects.mjs',
   'src/lib/legacy-sitemap/redirects.json',
   'src/lib/legacy-sitemap/gsc-observed-redirects.json',
   'src/lib/legacy-sitemap/posthog-revalidated-404s.json',
