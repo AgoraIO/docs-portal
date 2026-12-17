@@ -1,6 +1,21 @@
 ---
 title: "User system registration"
 description: "Agora Chat RESTful APIs for user system registration and management."
+httpMethods:
+  registering-a-user: POST
+  registering-multiple-users: POST
+  querying-a-user: GET
+  querying-multiple-users: GET
+  deleting-a-user: DELETE
+  deleting-multiple-users: DELETE
+  modifying-the-password: PUT
+  banning-a-user: POST
+  unbanning-a-user: POST
+  forcing-a-user-offline: GET
+  querying-the-online-state-of-a-user: GET
+  querying-the-online-state-of-multiple-users: POST
+  querying-the-number-of-offline-messages: GET
+  querying-the-delivery-state-of-an-offline-message: GET
 ---
 
 This page shows how to call Chat RESTful APIs to create and manage the user system, including how to register, modify, delete, ban, and unban a user, get user information, and force a user to log out.
@@ -71,7 +86,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users
 ```
 
@@ -147,7 +162,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users
 ```
 
@@ -302,7 +317,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -372,7 +387,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users?limit={N}&{cursor}
 ```
 
@@ -515,7 +530,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -583,7 +598,7 @@ For each App Key, the call frequency limit of this method is 30 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users?limit={N}&cursor={cursor}
 ```
 
@@ -669,7 +684,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/password
 ```
 
@@ -730,7 +745,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{username}/deactivate
 ```
 
@@ -794,7 +809,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{username}/activate
 ```
 
@@ -848,7 +863,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/disconnect
 ```
 
@@ -914,7 +929,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/status
 ```
 
@@ -976,7 +991,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/batch/status
 ```
 
@@ -1046,7 +1061,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/offline_msg_count
 ```
 
@@ -1110,7 +1125,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/offline_msg_status/{msg_id}
 ```
 

@@ -28,7 +28,7 @@ Before you begin, prepare the following:
 - An R1 development board based on BK7258
 - A 2.4 GHz Wi-Fi network that the R1 device can join
 - A USB cable for the `USB TO UART` interface
-- A Mac to run the BKFIL flashing tool
+- The latest desktop version of Chrome or Edge to run the BKFIL Web flashing tool
 
 ## Install Agora Skills and CLI
 
@@ -239,24 +239,18 @@ PY
 
 ## Flash the firmware
 
-Flash the firmware with the Beken Flash Image Loader (BKFIL) for macOS. Download the `all-app.bin` file from your Codespace to your computer first. In the Codespaces file explorer, right-click the file and select **Download**.
+Flash the firmware from your browser with [BKFIL Web](https://connect.aclsemi.com/), the web version of the Beken Flash Image Loader (BKFIL). You don't need to install a desktop flashing tool.
 
-If you use Windows, see the [Beken firmware flashing documentation](https://docs.bekencorp.com/arminodoc/bk_idk/bk7258/en/v_ai_2.0.1/get-started/index.html#burn-code).
-
-1. Download and unzip the [BKFIL macOS package](https://agora-packages.s3.us-west-2.amazonaws.com/BKFIL_macos_4.0.1.25123002.zip), then open BKFIL.
+1. Download the `all-app.bin` file from your Codespace to your computer. In the Codespaces file explorer, right-click the file and select **Download**.
 2. Connect the board to your computer using the `USB TO UART` interface.
-3. Click **Select Port** and choose the USB serial port, for example `/dev/cu.usbserial-1130`.
-4. Set **Baud** to `1500000` and **AppResetBaud** to `115200`, then click **OK**.
+3. Open [BKFIL Web](https://connect.aclsemi.com/) in the latest desktop version of Chrome or Edge.
+4. Click **Connect Device** and select the USB serial port of the board.
+5. Set **Download Baud Rate** to `1500000` and **APP Baud Rate** to `115200`.
+6. Click **Add BIN** and select your `all-app.bin` file.
+7. Click **Download**. If the tool prompts you to reset the board, press the reset button once.
+8. Wait for the download to reach 100% and the CRC check to pass before you unplug or restart the device.
 
-    ![Select serial port and baud](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-python/blob/r1-demo/.github/workshop/images/f64ace50-88d1-4314-b123-9a8e4c9b3c99.png?raw=1)
-
-5. In the **BIN** section, select your `all-app.bin` file.
-6. Click **Download**.
-7. If the log shows `Please reset the chip` and `Waiting reset`, press the reset button on the board once.
-
-    ![BKFIL erase and download progress](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-python/blob/r1-demo/.github/workshop/images/45652655-5c11-4e19-bd40-b3b33e3605b9.png?raw=1)
-
-8. Wait for erase and download to reach 100% before you unplug or restart the device.
+If you prefer a desktop tool, download [BKFIL](https://dl.bekencorp.com/tools/bkfil/v4) from Beken. For more information, see the [Beken firmware flashing documentation](https://docs.bekencorp.com/arminodoc/bk_idk/bk7258/en/v_ai_2.0.1/get-started/index.html#burn-code).
 
 ## Validate the workshop
 
@@ -279,7 +273,9 @@ Confirm each item before considering the workshop complete:
 
 | Issue | What to check |
 | --- | --- |
-| No serial device appears | Reconnect USB, close apps that may lock the serial port, then retry the flashing tool. |
+| BKFIL Web reports that serial connections are not supported | Open BKFIL Web in the latest desktop version of Chrome or Edge. |
+| No serial device appears | Reconnect the USB cable to the `USB TO UART` interface, then click **Connect Device** again. |
+| Serial port does not open | Close other apps and browser tabs that use the serial port, then reconnect. |
 | Flashing hangs at reset or check | Press the reset button on the board, then retry flashing. |
 | No frontend tunnel URL | Verify the ngrok auth token and restart `ngrok http 3000`. |
 | No backend tunnel URL | Verify the ngrok auth token and restart `ngrok http 8000`. |

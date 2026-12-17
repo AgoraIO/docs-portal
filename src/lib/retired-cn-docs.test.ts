@@ -55,6 +55,19 @@ const retiredPaths = [
 ];
 
 describe('retired Chinese product documentation', () => {
+  it('keeps the speech-to-text third-party list accessible only by link', async () => {
+    const url = '/realtime-media/speech-to-text/reference/third-party-services';
+    const page = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+      'speech-to-text',
+      'reference',
+      'third-party-services',
+    ]);
+    expect(page).toMatchObject({ activePath: `/zh-CN${url}` });
+    expect(JSON.stringify(source.getPageTree('zh-CN'))).not.toContain(url);
+    expect(isPublicCnSearchUrl(url)).toBe(false);
+    expect(isPublicCnSearchUrl(`/zh-CN${url}`)).toBe(false);
+  });
+
   it('retires RTSA Java namespaces while keeping C namespaces active', () => {
     for (const url of [
       '/zh-CN/api-reference/rtsa/java/overview',

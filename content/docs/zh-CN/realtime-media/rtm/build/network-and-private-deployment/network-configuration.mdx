@@ -79,7 +79,7 @@ late RtmClient rtmClient;
 const protocolType = RtmProtocolType.tcpOnly;
 const rtmConfig = RtmConfig( protocolType:protocolType );
 try {
-    final (status,client) = await RTM("myAppId", "Tony", rtmConfig:rtmConfig);
+    final (status,client) = await RTM("myAppId", "Tony", config: rtmConfig);
     if (status.error == true) {
         print(status);
     } else {
