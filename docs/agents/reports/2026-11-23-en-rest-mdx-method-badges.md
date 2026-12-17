@@ -52,3 +52,18 @@ package.json declares Node >=26.13.0 and Bun 1.4.4. Fresh production build,
 current-head dual-region full browser reports, companion parity and independent
 release acceptance remain incomplete. Earlier screenshots certify only their
 recorded snapshots. See local receipts under `review-20261216/`.
+
+
+Follow-up on 2026-12-17: rebase onto main `ca1435a6a`; regenerate the update
+manifest from Git history. The independent user review reported 167 targeted
+tests and successful STT navigation, Media Pull copying and Chat mobile anchors
+at `f4a88389a`. That review does not certify later commits.
+
+Remove five adjacent duplicate method/URL presentations from the IoT Channel
+management REST API page. Operation titles remain unchanged; the redundant
+request-heading captions become "Endpoint" with their exact historical IDs,
+while the colored request bars retain the literal URLs and copy payloads.
+A source regression now rejects duplicate adjacent declarations in all opted-in
+multi-operation articles and checks the IoT operation/request anchors.
+Fresh dual-region browser acceptance is being collected for this candidate;
+previous local screenshots remain historical evidence.

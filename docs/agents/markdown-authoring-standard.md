@@ -472,3 +472,7 @@ A single existing method/URL declaration can use an explicit `http endpoint`
 fence to display the method label and literal URL. Preserve its values and
 copy output. Broadcast Streaming retains its original source presentation and
 catalog visibility; this migration does not opt that retained content in.
+
+Do not repeat the same method and URL in an endpoint heading and its request
+frame. Keep the operation title and retain the original explicit heading ID
+when replacing a redundant method/URL heading with a short caption.

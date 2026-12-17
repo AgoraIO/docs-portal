@@ -103,6 +103,54 @@ function declaredOperationFragments(text: string, file: string): string[] {
 }
 
 describe('complete English REST method coverage', () => {
+  it('does not repeat an endpoint declaration in its preceding heading', () => {
+    const duplicates: string[] = [];
+    for (const page of source.getPages('en')) {
+      if (page.type !== 'docs' || !page.data.httpMethods) continue;
+      const text = readFileSync(`content/docs/${page.path}`, 'utf8');
+      const tree = unified().use(remarkParse).use(remarkMdx).parse(text);
+      visit(tree, 'code', (node, index, parent) => {
+        if (
+          node.lang !== 'http' ||
+          node.meta !== 'endpoint' ||
+          !parent ||
+          index === undefined
+        )
+          return;
+        const previous = parent.children[index - 1];
+        if (
+          previous?.type === 'heading' &&
+          headingText(previous) === node.value
+        )
+          duplicates.push(`${page.url}: ${node.value}`);
+      });
+    }
+    expect(duplicates).toEqual([]);
+  });
+
+  it('preserves the IoT operation and historical endpoint heading anchors', async () => {
+    const page = source.getPage(
+      ['realtime-media', 'iot', 'reference', 'channel-management-rest-api'],
+      'en',
+    );
+    if (page?.type !== 'docs') throw new Error('Missing IoT channel API');
+    const { toc } = await page.data.load();
+    const fragments = new Set(toc.map((item) => item.url));
+    for (const fragment of [
+      'query-channel-list',
+      'query-host-list',
+      'query-user-list',
+      'query-user-status',
+      'query-agora-notifications-ip-addresses',
+      'get-httpsapiagoraiodevv1channelappid',
+      'get-httpsapiagoraiodevv1channeluserappidchannelnamehosts_only',
+      'get-httpsapiagoraiodevv1channeluserappidchannelname',
+      'get-httpsapiagoraiodevv1channeluserpropertyappiduidchannelname',
+      'get-httpsapiagoraiov2ncsip',
+    ])
+      expect(fragments.has(`#${fragment}`), fragment).toBe(true);
+  });
+
   it('reports invalid optional method metadata with its source file and key', () => {
     const errors = references.flatMap((file) => {
       const text = readFileSync(file, 'utf8');
