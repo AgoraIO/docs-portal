@@ -1598,7 +1598,10 @@ describe('docs content regressions', () => {
       'Create a new project</TabsTrigger>\n  <TabsTrigger value="existing">Add to an existing project</TabsTrigger>',
     );
     expect(source).toContain(
-      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.',
+      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-1) to create a bare-bones UI.',
+    );
+    expect(source).toContain(
+      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-2) to create a bare-bones UI.',
     );
     expect(source).toContain(
       '1. In the Unreal Project Browser, click on **Browse** and locate the `.uproject` file.',
@@ -1693,7 +1696,7 @@ describe('docs content regressions', () => {
     );
     expect(unrealSection).toContain('1. Associate C++ classes and Widgets');
     expect(unrealSection).toContain(
-      '1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare bones UI.',
+      '1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-9) to create a bare bones UI.',
     );
   });
 
