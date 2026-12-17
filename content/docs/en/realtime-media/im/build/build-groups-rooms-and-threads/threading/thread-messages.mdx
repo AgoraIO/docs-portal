@@ -142,7 +142,9 @@ ChatClient.getInstance().chatManager().asyncFetchHistoryMessage(chatThreadId, ty
 
 #### Retrieve messages of a thread locally
 
-To retrieve thread messages from the local database, call [`getConversation`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_chat_manager.html#a4786fd85693c0e984332f7f263a7880d) with the thread ID, set the conversation type to `GroupChat`, and set `isChatThread` to `true`. Then call [`loadMoreMsgFromDB`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_conversation.html#ac2108743578b618079dc9e2a9cac791d) on the returned conversation.
+[`loadAllConversations`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_chat_manager.html#aa8b8d25ac5a03a0b0cc518da38005872) does not load thread conversations. To retrieve thread messages from the local database, call [`getConversation`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_chat_manager.html#a4786fd85693c0e984332f7f263a7880d) with the thread ID, set the conversation type to `GroupChat`, and set `isChatThread` to `true`. Then call [`loadMoreMsgFromDB`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_conversation.html#ac2108743578b618079dc9e2a9cac791d) on the returned conversation.
+
+Set `createIfNotExists` to `true`. Otherwise, `getConversation` returns `null` if the thread conversation is not in memory, even when its messages are stored locally.
 
 ```java
 Conversation conversation = ChatClient.getInstance().chatManager().getConversation(
@@ -157,6 +159,8 @@ if (conversation != null) {
     );
 }
 ```
+
+To load earlier messages, call `loadMoreMsgFromDB` again and pass the ID of the oldest message you loaded as the first parameter. You can load up to 400 messages per call.
 
 </PlatformStructured>
 
