@@ -144,6 +144,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
     ```groovy
     ...
+    // 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
     dependencies {
         ...
         // 对于 4.6.0 及之后的版本
@@ -152,7 +153,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
         // 对于 4.6.0 之前的版本
         // x.y.z 替换为具体的 SDK 版本号，如：4.5.2
-        implementation 'io.agora.rtc:voice-sdk:x.y.z'
+        // implementation 'io.agora.rtc:voice-sdk:x.y.z'
     }
     ```
 
@@ -874,15 +875,18 @@ import AgoraRtcKit
 
 ### 初始化引擎
 
-调用 `sharedEngineWithConfig` 方法，创建并初始化 `AgoraRtcEngineKit`。
+将以下属性和方法添加到 `ViewController` 类中，通过 `sharedEngine(withAppId:delegate:)` 创建并初始化引擎。
 
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
 ```swift
-// 在这里输入你在声网控制台中获取的 App ID
-agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId:<#Your App ID#>, delegate: self)
+var agoraKit: AgoraRtcEngineKit!
+
+func initializeAgoraEngine() {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId: <#Your App ID#>, delegate: self)
+}
 ```
 
 ### 加入频道并发布音频流
@@ -890,7 +894,8 @@ agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId:<#Your App ID#>, delegate: s
 调用 `joinChannelByToken`[2/4] 方法、填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
 
 ```swift
-let options = AgoraRtcChannelMediaOptions()
+func joinChannel() {
+    let options = AgoraRtcChannelMediaOptions()
     // 设置用户角色为主播
     options.clientRoleType = .broadcaster
     // 发布麦克风采集的音频
@@ -900,6 +905,7 @@ let options = AgoraRtcChannelMediaOptions()
     // 使用临时 Token 加入频道，在这里传入你的项目的 Token 和频道名
     // uid 为 0 表示由引擎内部随机生成; 成功后会触发 didJoinChannel 回调
     agoraKit.joinChannel(byToken: <#Your Token#>, channelId: <#Your Channel Name#>, uid: 0, mediaOptions: options)
+}
 ```
 
 ### 实现常用回调
@@ -1259,13 +1265,17 @@ import AgoraRtcKit
 
 ### 初始化引擎
 
-调用 `sharedEngineWithConfig` 方法，创建并初始化 `AgoraRtcEngineKit`。
+将以下属性和方法添加到 `ViewController` 类中，通过 `sharedEngine(withAppId:delegate:)` 创建并初始化引擎。
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
 ```swift
-agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+var agoraKit: AgoraRtcEngineKit!
+
+func initializeAgoraEngine() {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(withAppId: <#Your App ID#>, delegate: self)
+}
 ```
 
 ### 加入频道并发布音频流
@@ -1273,19 +1283,21 @@ agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 调用 `joinChannelByToken`[2/4] 方法、填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
 
 ```swift
-let options = AgoraRtcChannelMediaOptions()
-// 设置频道场景为直播
-options.channelProfile = .liveBroadcasting
-// 设置用户角色为主播
-// 如果要将用户角色设置为观众，则修改下一行代码为 options.clientRoleType = .audience
-options.clientRoleType = .broadcaster
-// 发布麦克风采集的音频
-options.publishMicrophoneTrack = true
-// 自动订阅所有音频流
-options.autoSubscribeAudio = true
-// 使用临时 Token 加入频道，在这里传入你的项目的 Token 和频道名
-// uid 为 0 表示由引擎内部随机生成; 成功后会触发 didJoinChannel 回调
-agoraKit.joinChannel(byToken: <#Your Token#>, channelId: <#Your Channel Name#>, uid: 0, mediaOptions: options)
+func joinChannel() {
+    let options = AgoraRtcChannelMediaOptions()
+    // 设置频道场景为直播
+    options.channelProfile = .liveBroadcasting
+    // 设置用户角色为主播
+    // 如果要将用户角色设置为观众，则修改下一行代码为 options.clientRoleType = .audience
+    options.clientRoleType = .broadcaster
+    // 发布麦克风采集的音频
+    options.publishMicrophoneTrack = true
+    // 自动订阅所有音频流
+    options.autoSubscribeAudio = true
+    // 使用临时 Token 加入频道，在这里传入你的项目的 Token 和频道名
+    // uid 为 0 表示由引擎内部随机生成; 成功后会触发 didJoinChannel 回调
+    agoraKit.joinChannel(byToken: <#Your Token#>, channelId: <#Your Channel Name#>, uid: 0, mediaOptions: options)
+}
 ```
 
 ### 实现常用回调
@@ -1315,6 +1327,7 @@ override func viewDidLoad() {
     super.viewDidLoad()
     // 当加载视图后，你可以进行其他设置
     // 当调用声网 API 时，以下函数会被调用
+    initializeAgoraEngine()
     joinChannel()
 }
 ```
@@ -4910,22 +4923,29 @@ const App = () => {
     const eventHandles = useRef<IRtcEngineEventHandler>(); // 回调函数
 
     useEffect(() => {
-        // 启动 App 时初始化引擎
-        setupVideoSDKEngine();
-        // 关闭 App 时释放内存
+        let disposed = false;
+        setupAudioSDKEngine(() => disposed);
         return () => {
-            agoraEngineRef.current?.unregisterEventHandler(eventHandles.current!);
-            agoraEngineRef.current?.release();
+            disposed = true;
+            const engine = agoraEngineRef.current;
+            const handler = eventHandles.current;
+            agoraEngineRef.current = undefined;
+            eventHandles.current = undefined;
+            if (engine && handler) {
+                engine.unregisterEventHandler(handler);
+            }
+            engine?.release();
         };
     }, []);
 
-    // 定义启动 App 时调用的 setupVideoSDKEngine 方法 
-    const setupVideoSDKEngine = async () => {
+    // 定义启动 App 时调用的 setupAudioSDKEngine 方法
+    const setupAudioSDKEngine = async (isDisposed: () => boolean) => {
         try {
             // 获取设备权限后创建 RtcEngine
-            if (Platform.OS === 'android') {
-                await getPermission()
-            };
+            const hasPermission = await getPermission();
+            if (!hasPermission || isDisposed()) {
+                return;
+            }
             agoraEngineRef.current = createAgoraRtcEngine();
             const agoraEngine = agoraEngineRef.current;
             eventHandles.current = {
@@ -5056,12 +5076,14 @@ const styles = StyleSheet.create({
     head: { fontSize: 20 },
 });
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED;
 };
 
 export default App;
@@ -5103,7 +5125,7 @@ const uid = 0; // 本地用户 ID，无需修改
 
 ### 获取设备权限
 
-根据你的目标平台选择获得麦克风和摄像头的使用权限的方式：
+根据你的目标平台获取麦克风权限。拒绝授权时不创建引擎；权限等待期间卸载组件后，也不得继续初始化。
 
 <Tabs defaultValue="android" groupId="permission" persist>
 <TabsList>
@@ -5113,18 +5135,20 @@ const uid = 0; // 本地用户 ID，无需修改
 
 <TabsContent value="android">
 
-在 Android 设备上，要获得麦克风和摄像头的使用权限，需要弹出提示框供用户选择。
+在 Android 设备上，请求麦克风权限，并检查返回值是否为 `GRANTED`。
 
 ```typescript
 // 导入获取 Android 设备权限相关组件
 import {PermissionsAndroid, Platform} from 'react-native';
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED;
 };
 ```
 
@@ -5143,14 +5167,36 @@ const getPermission = async () => {
 
 ### 初始化引擎
 
-调用 `createAgoraRtcEngine` 方法创建一个 `RtcEngine` 实例，然后调用 `initialize` 初始化引擎。
+将以下 effect 放在 `App` 组件内。授权成功且组件仍挂载时才创建引擎；关闭组件时先清空引用，再注销事件并释放实例。`setupEventHandler` 在后面的回调步骤中定义。
 
 ```typescript
-agoraEngineRef.current = createAgoraRtcEngine();
-const agoraEngine = agoraEngineRef.current;
-agoraEngine.initialize({
-    appId: appId,
-});
+const agoraEngineRef = useRef<IRtcEngine>();
+
+useEffect(() => {
+    let disposed = false;
+    const init = async () => {
+        const hasPermission = await getPermission();
+        if (!hasPermission || disposed) {
+            return;
+        }
+        const engine = createAgoraRtcEngine();
+        agoraEngineRef.current = engine;
+        engine.initialize({ appId });
+        setupEventHandler();
+    };
+    init().catch(console.error);
+    return () => {
+        disposed = true;
+        const engine = agoraEngineRef.current;
+        const handler = eventHandles.current;
+        agoraEngineRef.current = undefined;
+        eventHandles.current = undefined;
+        if (engine && handler) {
+            engine.unregisterEventHandler(handler);
+        }
+        engine?.release();
+    };
+}, []);
 ```
 
 ### 加入频道并发布音频流
@@ -5194,25 +5240,25 @@ if (isHost) {
 - `onUserOffline`：远端用户离开当前频道回调。
 
 ```typescript
-const eventHandles = useRef<IRtcEngineEventHandler>(); 
+const eventHandles = useRef<IRtcEngineEventHandler>();
 
-eventHandles.current = {
-    onJoinChannelSuccess: () => {
-        showMessage('成功加入频道：' + channelName);
-        setIsJoined(true);
-    },
-    onUserJoined: (_connection: RtcConnection, uid: number) => {
-        showMessage('远端用户 ' + uid + ' 已加入');
-        setRemoteUid(uid);
-    },
-    onUserOffline: (_connection: RtcConnection, uid: number) => {
-        showMessage('远端用户 ' + uid + '已离开频道');
-        setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
-    },
-}
-
-// 注册回调事件
-agoraEngine.registerEventHandler(eventHandles.current);
+const setupEventHandler = () => {
+    eventHandles.current = {
+        onJoinChannelSuccess: () => {
+            showMessage('成功加入频道：' + channelName);
+            setIsJoined(true);
+        },
+        onUserJoined: (_connection: RtcConnection, uid: number) => {
+            showMessage('远端用户 ' + uid + ' 已加入');
+            setRemoteUid(uid);
+        },
+        onUserOffline: (_connection: RtcConnection, uid: number) => {
+            showMessage('远端用户 ' + uid + '已离开频道');
+            setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
+        },
+    };
+    agoraEngineRef.current?.registerEventHandler(eventHandles.current);
+};
 ```
 
 ### 离开频道
@@ -5511,6 +5557,15 @@ void UAgoraWidget::SetupUI()
 }
 void UAgoraWidget::Join()
 {
+#if PLATFORM_ANDROID
+    if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO")))
+    {
+        CheckAndroidPermission();
+        UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+        return;
+    }
+#endif
+
     // 设置频道媒体选项
     agora::rtc::ChannelMediaOptions options;
     // 自动订阅所有音频流
@@ -5582,7 +5637,7 @@ public class Project : ModuleRules
     public Project(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
+    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
     if (Target.Platform == UnrealTargetPlatform.Android)
     {
         PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
@@ -5610,11 +5665,11 @@ public class Project : ModuleRules
 
 2. 添加声网依赖库
 
-    在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加声网依赖库。
+    在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加 `AgoraPlugin` 和 `UMG`。自定义 Widget 直接使用 UMG 类，因此项目模块也必须声明该依赖。
 
     ```cpp
     // 添加 AgoraPlugin 依赖库
-    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
+    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
     ```
 
 3. 初始化自定义的 Widget
@@ -5684,6 +5739,8 @@ void UAgoraWidget::NativeConstruct()
 #if PLATFORM_ANDROID
     CheckAndroidPermission();
 #endif
+    SetupUI();
+    SetupSDKEngine();
 }
 ```
 
@@ -5823,6 +5880,8 @@ void UAgoraWidget::SetupUI()
 
 ### 加入和离开频道
 
+Android 端需先同意设备权限请求。如果点击加入时仍缺少权限，示例会再次请求权限并返回；授权后请再次点击加入。分步实现中也需保留 `NativeConstruct()` 内的 UI 绑定与引擎初始化调用。
+
 在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加本地用户加入和离开频道的方法和实现。示例代码如下：
 
 ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
@@ -5837,6 +5896,15 @@ void Leave();
 // 在 SetupUI() 后添加如下代码：
 void UAgoraWidget::Join()
 {
+#if PLATFORM_ANDROID
+    if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO")))
+    {
+        CheckAndroidPermission();
+        UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+        return;
+    }
+#endif
+
     // 设置频道媒体选项
     agora::rtc::ChannelMediaOptions options;
     // 自动订阅所有音频流
@@ -5955,7 +6023,7 @@ void UAgoraWidget::NativeDestruct()
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-CPP-Example" />
+  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example" />
   <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
 </Cards>
 

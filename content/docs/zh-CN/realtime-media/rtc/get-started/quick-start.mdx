@@ -152,6 +152,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
     ```groovy
     ...
+    // 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
     dependencies {
         ...
         // 对于 4.6.0 及之后的版本
@@ -159,14 +160,14 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
         // 集成 Full SDK
         implementation 'cn.shengwang.rtc:full-sdk:4.7.1'
         // 集成 Lite SDK
-        implementation 'cn.shengwang.rtc:lite-sdk:4.7.1'
+        // implementation 'cn.shengwang.rtc:lite-sdk:4.7.1'
 
         // 对于 4.6.0 之前的版本
         // x.y.z 替换为具体的 SDK 版本号，如：4.0.0 或 4.1.0-1
         // 集成 Full SDK
-        implementation 'io.agora.rtc:full-sdk:x.y.z'
+        // implementation 'io.agora.rtc:full-sdk:x.y.z'
         // 或集成 Lite SDK
-        implementation 'io.agora.rtc:lite-sdk:x.y.z'
+        // implementation 'io.agora.rtc:lite-sdk:x.y.z'
     }
     ```
 
@@ -4421,7 +4422,7 @@ https://miniapp-4.agoraio.cn
 <a id="integrate"></a>
 ### 5. 集成 SDK
 
-你可以通过下载压缩包或 npm 任一种方式集成小程序 SDK。
+你可以通过下载压缩包或 npm 任一种方式集成小程序 SDK。以下示例按 npm SDK v2.6.5 的公开接口编写，下载包也应使用匹配版本。
 
 <Tabs defaultValue="download" groupId="integrate" persist>
 <TabsList>
@@ -4452,7 +4453,7 @@ https://miniapp-4.agoraio.cn
    npm init
    ```
 
-   完成后，打开你的项目文件夹中的 `package.json` 文件。在 `dependencies` 字段中添加 `agora-miniapp-sdk` 及版本号，设为 `latest` 即使用最新版本。
+   完成后，打开你的项目文件夹中的 `package.json` 文件。在 `dependencies` 字段中添加 `agora-miniapp-sdk` 及版本号。此示例固定为 `2.6.5`；使用其他版本时，请同时核对方法参数。
 
    ```json
    {
@@ -4464,9 +4465,8 @@ https://miniapp-4.agoraio.cn
         "test": "echo \"Error: no test specified\" && exit 1"
       },
       "dependencies": {
-        "agora-miniapp-sdk": "latest"
-      },
-      // 添加其他业务逻辑
+        "agora-miniapp-sdk": "2.6.5"
+      }
    }
    ```
 
@@ -4505,18 +4505,19 @@ https://miniapp-4.agoraio.cn
 
 ```javascript
 // Callback 形式调用
-let client = new AgoraMiniappSDK.Client();
-
-client.init(APPID () => {
-  Utils.log(`client init success`);
+const client = new AgoraMiniappSDK.Client({});
+client.init(APPID, () => {
+  console.log('client init success');
 }, e => {
-  Utils.log(`client init failed: ${e} ${e.code} ${e.reason}`);
-  reject(e)
+  console.error('client init failed', e);
 });
+```
 
-// Promise 形式调用
-let client = new AgoraMiniappSDK.Client();
-await client.init(APPID)
+以下为 Promise 形式，选择任意一种即可；在异步函数中调用：
+
+```javascript
+const client = new AgoraMiniappSDK.Client({});
+await client.init(APPID);
 ```
 
 ### 2. 加入频道
@@ -4527,61 +4528,68 @@ await client.init(APPID)
 
 ```javascript
 // Callback 形式调用
-client.join(yourToken, channel, uid, () => {
-  Utils.log(`client join channel success`);
+client.join(yourToken, channel, uid, false, undefined, () => {
+  console.log(`client join channel success`);
 }, e => {
-  Utils.log(`client join channel failed: ${e.code} ${e.reason}`);
-  reject(e)
+  console.log(`client join channel failed: ${e.code} ${e.reason}`);
+  console.error(e)
 });
 
 // Promise 形式调用
-await client.join(yourToken, channel, uid)
+await client.join(yourToken, channel, uid, false)
 ```
 
 ### 3. 发布本地流
 
-成功加入频道后，就能调用 [`client.publish`](/zh-CN/api-reference/rtc/mini-program/classes/client#publish) 方法将本地音视频流发布到频道中。成功发布后，SDK 会返回该路音视频流的 URL。
+成功加入频道后，先设为主播，再调用 [`client.publish`](/zh-CN/api-reference/rtc/mini-program/classes/client#publish) 发布本地流。观众不调用 `publish`。将返回的推流地址绑定到页面的 `live-pusher`。
 
-```javascript
-// Callback 形式调用
-client.publish(url => {
-  Utils.log(`client publish success`);
-  resolve(url);
-}, e => {
-  Utils.log(`client publish failed: ${e.code} ${e.reason}`);
-  reject(e)
-});
+```javascript tab="Callback" tabGroup="mini-publish"
+client.setRole("broadcaster", () => {
+  client.publish(url => {
+    console.log("client publish success", url);
+    // 将 url 绑定到 live-pusher 的 url 属性。
+  }, console.error);
+}, console.error);
+```
 
-// Promise 形式调用
-const url = await client.publish()
+```javascript tab="Promise" tabGroup="mini-publish"
+await client.setRole("broadcaster");
+const url = await client.publish();
+// 将 url 绑定到 live-pusher 的 url 属性。
 ```
 
 ### 4. 订阅远端流
 
-当远端流发布到频道时，会触发 `stream-added` 事件，我们需要通过 [`client.on`](/zh-CN/api-reference/rtc/mini-program/classes/client#on) 监听该事件并在回调中订阅新加入的远端流。
+通过 [`client.on`](/zh-CN/api-reference/rtc/mini-program/classes/client#on) 监听 `stream-added`，从事件的 `uid` 字段取得远端用户 ID。以下两种订阅方式任选其一，将返回的拉流地址绑定到 `live-player`。
 
-```javascript
-// Callback 形式调用
-client.on("stream-added", e => {
-  client.subscribe(uid => {
-    Utils.log(`stream ${uid} subscribed successful`);
-  }, e => {
-    Utils.log(`stream subscribed failed ${e} ${e.code} ${e.reason}`);
-  });
-});
-
-// Promise 形式调用
-client.on("stream-added", async e => {
-  const { url, rotation } = await client.subscribe(uid)
+```javascript tab="Callback" tabGroup="mini-subscribe"
+client.on("stream-added", event => {
+  const remoteUid = event.uid;
+  client.subscribe(remoteUid, { audio: true, video: true }, (url, rotation) => {
+    console.log("stream subscribed", remoteUid, url, rotation);
+    // 将 url 和 rotation 保存到对应远端用户的 live-player 配置。
+  }, console.error);
 });
 ```
 
-当远端用户取消发布流或退出频道时，关闭及移除对应的流。
+```javascript tab="Promise" tabGroup="mini-subscribe"
+client.on("stream-added", async event => {
+  try {
+    const remoteUid = event.uid;
+    const { url, rotation } = await client.subscribe(remoteUid);
+    console.log("stream subscribed", remoteUid, url, rotation);
+  } catch (error) {
+    console.error(error);
+  }
+});
+```
+
+当远端用户取消发布流或退出频道时，事件的 `uid` 字段给出该用户 ID。请在页面实现 `removeMedia(uid)`，按该 ID 停止并移除对应的 `live-player`。
 
 ```javascript
 client.on("stream-removed", e => {
   console.log(`stream-removed: ${JSON.stringify(e)}`)
-  let uid = e.uid[0];
+  const uid = e.uid;
   console.log(`stream ${uid} removed`);
   this.removeMedia(uid);
 });
@@ -4597,71 +4605,62 @@ client.on("stream-removed", e => {
 
 ```javascript
 // Callback 形式调用
-client.rejoin(yourToken, channel, uid, uids, () => {
-  Utils.log(`client join channel success`);
+client.rejoin(yourToken, channel, uid, uids, false, undefined, () => {
+  console.log(`client join channel success`);
 }, e => {
-  Utils.log(`client join channel failed: ${e.code} ${e.reason}`);
+  console.log(`client join channel failed: ${e.code} ${e.reason}`);
 });
 
 // Promise 形式调用
-await client.rejoin(yourToken, channel, uid, uids)
+await client.rejoin(yourToken, channel, uid, uids, false)
 ```
 
 ### 完整示例代码
 
-你可以直接参考如下示例代码，在项目中实现想要的功能。
+以下两种写法任选其一。填入 App ID、临时 Token、频道名和该频道内唯一的 UID。示例显式设为主播，发布成功后返回推流地址 `url`；将它赋给页面 `live-pusher` 的 `url` 属性，再通过微信推流组件开始推流。
 
-```javascript tab="以下为 callback 形式调用的完整示例代码"
-// 以下为 callback 形式调用的完整示例代码
-let client = new AgoraMiniappSDK.client();
+```javascript tab="Callback" tabGroup="mini-complete"
+const AgoraMiniappSDK = require("agora-miniapp-sdk");
 
-this.client = client;
-// 初始化客户端
-client.init(APPID, () => {
-  Utils.log(`client init success`);
-  // 加入频道
-  client.join(yourToken, channel, uid, () => {
-    Utils.log(`client join channel success`);
-    // 发布本地流
-    if (this.isBroadcaster()) {
-      client.publish(url => {
-        Utils.log(`client publish success`);
-        resolve(url);
-      }, e => {
-        Utils.log(`client publish failed: ${e.code} ${e.reason}`);
-        reject(e)
-      });
-    } else {
-      resolve();
-    }
-  }, e => {
-    Utils.log(`client join channel failed: ${e.code} ${e.reason}`);
-    reject(e)
+function joinAndPublish(appId, token, channel, uid) {
+  const client = new AgoraMiniappSDK.Client({});
+  return new Promise((resolve, reject) => {
+    client.init(appId, () => {
+      client.setRole("broadcaster", () => {
+        client.join(token, channel, uid, false, undefined, () => {
+          client.publish(url => resolve({ client, url }), reject);
+        }, reject);
+      }, reject);
+    }, reject);
+  });
+}
+
+joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
+  .then(({ client, url }) => {
+    console.log("Join and publish succeeded", url);
+    // 保存 client，将 url 绑定到页面的 live-pusher。
   })
-}, e => {
-  Utils.log(`client init failed: ${e} ${e.code} ${e.reason}`);
-  reject(e)
-});
+  .catch(console.error);
 ```
 
-```javascript tab="以下为 promise 形式调用的完整示例代码"
-// 以下为 promise 形式调用的完整示例代码
-try {
-  let client = new AgoraMiniappSDK.client();
-  // 初始化客户端
-  await client.init(APPID)
-  // 设置角色
-  this.role = "broadcaster"
-  await client.setRole(this.role)
-  // 加入频道
-  await client.join(yourToken, channel, uid)
-  if (this.isBroadcaster()) {
-    // 发布本地流
-    const url = await client.publish()
-  }
-} catch (e) {
-  console.error(e)
+```javascript tab="Promise" tabGroup="mini-complete"
+const AgoraMiniappSDK = require("agora-miniapp-sdk");
+
+async function joinAndPublish(appId, token, channel, uid) {
+  const client = new AgoraMiniappSDK.Client({});
+  await client.init(appId);
+  await client.setRole("broadcaster");
+  await client.join(token, channel, uid, false);
+  const url = await client.publish();
+  return { client, url };
 }
+
+joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
+  .then(({ client, url }) => {
+    console.log("Join and publish succeeded", url);
+    // 保存 client，将 url 绑定到页面的 live-pusher。
+  })
+  .catch(console.error);
 ```
 
 ## 运行项目
@@ -7709,6 +7708,16 @@ void UAgoraWidget::SetupUI()
 }
 void UAgoraWidget::Join()
 {
+#if PLATFORM_ANDROID
+    if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO"))
+        || !UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.CAMERA")))
+    {
+        CheckAndroidPermission();
+        UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+        return;
+    }
+#endif
+
     RtcEngineProxy->enableVideo();
     agora::rtc::ChannelMediaOptions options;
     options.autoSubscribeAudio = true;
@@ -7726,9 +7735,9 @@ void UAgoraWidget::Leave()
 void UAgoraWidget::NativeConstruct()
 {
     Super::NativeConstruct();
-    #if PLATFORM_ANDROID
-        CheckAndroidPermission();
-    #endif
+#if PLATFORM_ANDROID
+    CheckAndroidPermission();
+#endif
     SetupUI();
     SetupVideoSDKEngine();
 }
@@ -7745,47 +7754,76 @@ void UAgoraWidget::NativeDestruct()
 }
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = RemoteVideo;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = Widget->RemoteVideo;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = nullptr;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = nullptr;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, [this, uid]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
     {
-        UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
-        videoCanvas.view = LocalVideo;
+        videoCanvas.view = Widget->LocalVideo;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 {
-    AsyncTask(ENamedThreads::GameThread, [this]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis]()
     {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
         videoCanvas.view = nullptr;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 ```
@@ -7801,7 +7839,7 @@ public class Project : ModuleRules
     public Project(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
+    PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
     if (Target.Platform == UnrealTargetPlatform.Android)
     {
         PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
@@ -7830,11 +7868,11 @@ public class Project : ModuleRules
 
 2. 添加声网依赖库
 
-    在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加声网依赖库。
+    在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加 `AgoraPlugin` 和 `UMG`。自定义 Widget 直接使用 UMG 类，因此项目模块也必须声明该依赖。
 
         ```cpp
         // 添加 AgoraPlugin 依赖库
-        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","AgoraPlugin" });
+        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
         ```
 
 3. 初始化自定义的 Widget
@@ -7905,6 +7943,8 @@ void UAgoraWidget::NativeConstruct()
 #if PLATFORM_ANDROID
     CheckAndroidPermission();
 #endif
+    SetupUI();
+    SetupVideoSDKEngine();
 }
 ```
 
@@ -8051,6 +8091,8 @@ void UAgoraWidget::SetupUI()
 
 ### 加入和离开频道
 
+Android 端需先同意设备权限请求。如果点击加入时仍缺少权限，示例会再次请求权限并返回；授权后请再次点击加入。分步实现中也需保留 `NativeConstruct()` 内的 UI 绑定与引擎初始化调用。
+
 在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加本地用户加入和离开频道的方法和实现。示例代码如下：
 
 ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
@@ -8065,6 +8107,16 @@ void Leave();
 // 在 SetupUI() 后添加如下代码：
 void UAgoraWidget::Join()
 {
+#if PLATFORM_ANDROID
+    if (!UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.RECORD_AUDIO"))
+        || !UAndroidPermissionFunctionLibrary::CheckPermission(TEXT("android.permission.CAMERA")))
+    {
+        CheckAndroidPermission();
+        UE_LOG(LogTemp, Warning, TEXT("Grant device permissions, then press Join again."));
+        return;
+    }
+#endif
+
     // 启用视频模块
     RtcEngineProxy->enableVideo();
     // 设置频道媒体选项
@@ -8116,64 +8168,89 @@ void onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapse
 // 设置远端主播加入频道后触发的回调
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
 {
-    // 设置远端视频显示
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = RemoteVideo;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = Widget->RemoteVideo;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 
 // 设置远端主播离开频道时触发的回调
 void UAgoraWidget::onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE reason)
 {
-    // 设置远端视频显示
-    agora::rtc::VideoCanvas videoCanvas;
-    videoCanvas.view = nullptr;
-    videoCanvas.uid = uid;
-    videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
-
-    agora::rtc::RtcConnection connection;
-    FTCHARToUTF8 channelId(*_channelName);
-    connection.channelId = channelId.Get();
-
-    ((agora::rtc::IRtcEngineEx*)RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
+    {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
+        agora::rtc::VideoCanvas videoCanvas;
+        videoCanvas.view = nullptr;
+        videoCanvas.uid = uid;
+        videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_REMOTE;
+        agora::rtc::RtcConnection connection;
+        FTCHARToUTF8 channelId(*Widget->_channelName);
+        connection.channelId = channelId.Get();
+        static_cast<agora::rtc::IRtcEngineEx*>(Widget->RtcEngineProxy)->setupRemoteVideoEx(videoCanvas, connection);
+    });
 }
 
 // 设置本地用户加入频道时触发的回调
 void UAgoraWidget::onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed)
 {
-    AsyncTask(ENamedThreads::GameThread, [this, uid]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis, uid]()
     {
-        UE_LOG(LogTemp, Warning, TEXT("JoinChannelSuccess uid: %u"), uid);
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
-        videoCanvas.view = LocalVideo;
+        videoCanvas.view = Widget->LocalVideo;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 
 // 设置本地用户加入频道时触发的回调
 void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 {
-    AsyncTask(ENamedThreads::GameThread, [this]()
+    const TWeakObjectPtr<UAgoraWidget> WeakThis(this);
+    AsyncTask(ENamedThreads::GameThread, [WeakThis]()
     {
+        UAgoraWidget* Widget = WeakThis.Get();
+        if (Widget == nullptr || Widget->RtcEngineProxy == nullptr)
+        {
+            return;
+        }
         agora::rtc::VideoCanvas videoCanvas;
         videoCanvas.view = nullptr;
         videoCanvas.uid = 0;
         videoCanvas.sourceType = agora::rtc::VIDEO_SOURCE_TYPE::VIDEO_SOURCE_CAMERA;
-        RtcEngineProxy->setupLocalVideo(videoCanvas);
+        Widget->RtcEngineProxy->setupLocalVideo(videoCanvas);
     });
 }
 ```
 
 ### 清理所有会话相关的资源
+
+视频回调通过弱引用投递到 GameThread，并在任务执行时检查 Widget 和引擎。注销 SDK 事件不会取消已排队的应用任务，因此执行时仍需检查销毁状态。
 
 退出应用或不再使用 RTC 功能时，先注销事件处理器并离开频道，再调用 `AgoraUERtcEngine::Release()` 释放引擎单例。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中的 `NativeConstruct()` 后添加 `NativeDestruct()` 的方法和实现。
 
@@ -8224,7 +8301,7 @@ void UAgoraWidget::NativeDestruct()
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-CPP-Example" />
+  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example" />
   <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
 </Cards>
 
