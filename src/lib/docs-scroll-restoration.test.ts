@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   scrollDocsHashTarget,
   syncDocsHashTargetFromLocation,
@@ -7,6 +7,7 @@ import {
 import {
   installDocsScrollRestoration,
   restoreDocsHistoryScrollAfterLayout,
+  resumeDocsHistoryScrollAfterRender,
 } from './docs-scroll-restoration';
 
 let cleanup: (() => void) | undefined;
@@ -166,3 +167,256 @@ it('never reuses a discarded forward entry for a new route whose body has not ar
   vi.advanceTimersByTime(160);
   expect(f.scroll).not.toHaveBeenCalled();
 });
+
+function navigationFixture(source: string, target: string, nested = false) {
+  vi.useFakeTimers();
+  const history = createMemoryHistory({ initialEntries: [source] });
+  document.body.innerHTML = nested
+    ? '<div data-testid="docs-main-desktop-scroll" style="overflow-y:auto"></div>'
+    : '';
+  const container = document.querySelector<HTMLElement>(
+    '[data-testid="docs-main-desktop-scroll"]',
+  );
+  let windowTop = 950;
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => windowTop);
+  const scroll = vi.fn(
+    (optionsOrLeft?: ScrollToOptions | number, top?: number) => {
+      const nextTop =
+        typeof optionsOrLeft === 'number'
+          ? (top ?? 0)
+          : (optionsOrLeft?.top ?? 0);
+      if (container) container.scrollTop = nextTop;
+      else windowTop = nextTop;
+    },
+  );
+  vi.spyOn(window, 'scrollTo').mockImplementation(scroll);
+  if (container) {
+    container.scrollTop = 950;
+    vi.spyOn(container, 'scrollTo').mockImplementation(scroll);
+  }
+  const setTop = (top: number) => {
+    if (container) container.scrollTop = top;
+    else windowTop = top;
+  };
+  const renderBody = () => {
+    window.history.replaceState(
+      history.location.state,
+      '',
+      history.location.href,
+    );
+    const path = history.location.pathname;
+    (container ?? document.body).innerHTML =
+      `<article data-docs-path="/zh-CN${path}" data-docs-expected-content-path="${path}.mdx"><div data-docs-content-path="${path}.mdx"></div></article>`;
+  };
+  renderBody();
+  cleanup = installDocsScrollRestoration(history, vi.fn());
+  const returnToSource = (start = true) => {
+    history.back();
+    renderBody();
+    setTop(0);
+    if (start) restoreDocsHistoryScrollAfterLayout();
+  };
+  const forward = () => {
+    history.forward();
+    renderBody();
+    setTop(0);
+  };
+  history.push(target);
+  renderBody();
+  setTop(200);
+  return { history, renderBody, setTop, scroll, returnToSource, forward };
+}
+
+const navigationCases = [
+  ['/api-reference/rtc/ios/network', '/api-reference/rtc/android/network'],
+  [
+    '/api-reference/cloud-recording/go/structures',
+    '/api-reference/cloud-recording/java/structures',
+  ],
+  [
+    '/api-reference/common?apiCatalog=one#section',
+    '/api-reference/common?apiCatalog=two#section',
+  ],
+  ['/api-reference/common#section', '/api-reference/common#section'],
+] as const;
+
+describe.each([false, true])(
+  'history position ownership (nested=%s)',
+  (nested) => {
+    it.each(navigationCases)(
+      'keeps the saved position during unfinished POPs from %s',
+      (source, target) => {
+        const f = navigationFixture(source, target, nested);
+        f.returnToSource();
+        // Body identity already matches; layout restoration has not committed yet.
+        f.forward();
+        f.returnToSource();
+        vi.advanceTimersByTime(160);
+        expect(f.scroll).toHaveBeenLastCalledWith({
+          top: 950,
+          left: 0,
+          behavior: 'auto',
+        });
+        f.scroll.mockClear();
+        f.forward();
+        restoreDocsHistoryScrollAfterLayout();
+        vi.advanceTimersByTime(160);
+        expect(f.scroll).toHaveBeenLastCalledWith({
+          top: 200,
+          left: 0,
+          behavior: 'auto',
+        });
+      },
+    );
+
+    it('keeps confirmed positions when GO skips entries or PUSH abandons a pending POP', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.history.push('/api-reference/another-product/api');
+      f.renderBody();
+      f.setTop(450);
+      f.history.go(-2);
+      f.renderBody();
+      f.setTop(0);
+      restoreDocsHistoryScrollAfterLayout();
+      f.history.go(2);
+      f.renderBody();
+      f.setTop(0);
+      restoreDocsHistoryScrollAfterLayout();
+      f.history.go(-2);
+      f.renderBody();
+      f.setTop(0);
+      restoreDocsHistoryScrollAfterLayout();
+      f.history.push('/api-reference/new-product/api');
+      f.renderBody();
+      f.setTop(100);
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 950,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it('does not treat a restoration timeout as a newly read position', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource(false);
+      document
+        .querySelector('[data-docs-content-path]')
+        ?.setAttribute('data-docs-content-path', 'not-ready.mdx');
+      restoreDocsHistoryScrollAfterLayout();
+      vi.advanceTimersByTime(30_001);
+      f.renderBody();
+      f.forward();
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 950,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it.each([false, true])(
+      'accepts actual reader control before/after scheduling restoration (scheduled=%s)',
+      (scheduled) => {
+        const f = navigationFixture(...navigationCases[0], nested);
+        f.returnToSource(scheduled);
+        window.dispatchEvent(new Event('wheel'));
+        f.setTop(1200);
+        f.forward();
+        f.returnToSource();
+        vi.advanceTimersByTime(160);
+        expect(f.scroll).toHaveBeenLastCalledWith({
+          top: 1200,
+          left: 0,
+          behavior: 'auto',
+        });
+      },
+    );
+
+    it('accepts reader control after a timed-out restoration', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource(false);
+      document
+        .querySelector('[data-docs-content-path]')
+        ?.setAttribute('data-docs-content-path', 'not-ready.mdx');
+      restoreDocsHistoryScrollAfterLayout();
+      vi.advanceTimersByTime(30_001);
+      f.renderBody();
+      window.dispatchEvent(new Event('wheel'));
+      f.setTop(1200);
+      f.forward();
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 1200,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it('keeps browser history shortcuts from claiming the temporary position', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource();
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }),
+      );
+      f.forward();
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 950,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it('does not mistake input without viewport movement for a new reading position', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource();
+      window.dispatchEvent(new Event('pointerdown'));
+      f.forward();
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 950,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it('retains reader ownership after scrolling away and back to the interruption point', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource();
+      window.dispatchEvent(new Event('wheel'));
+      f.setTop(1200);
+      const viewport =
+        document.querySelector('[data-testid="docs-main-desktop-scroll"]') ??
+        window;
+      viewport.dispatchEvent(new Event('scroll'));
+      f.setTop(0);
+      viewport.dispatchEvent(new Event('scroll'));
+      f.forward();
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).toHaveBeenLastCalledWith({
+        top: 0,
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    it('does not reapply a completed restoration after the reader takes control', () => {
+      const f = navigationFixture(...navigationCases[0], nested);
+      f.returnToSource();
+      vi.advanceTimersByTime(160);
+      f.scroll.mockClear();
+      window.dispatchEvent(new Event('wheel'));
+      f.setTop(1200);
+      resumeDocsHistoryScrollAfterRender();
+      vi.advanceTimersByTime(160);
+      expect(f.scroll).not.toHaveBeenCalled();
+    });
+  },
+);

@@ -10,17 +10,26 @@ export const DOCS_SCROLL_CANCEL_EVENTS = [
   'pagehide',
 ] as const;
 
-type Position = {
+type ScrollPosition = {
   top: number;
   left: number;
   nested: boolean;
+};
+type Position = ScrollPosition & {
   docsPath: string;
   contentPath?: string;
 };
 type Restoration = {
+  entryKey: string;
   href: string;
   position: Position;
-  status: 'waiting' | 'done' | 'cancelled';
+  status:
+    | 'waiting'
+    | 'done'
+    | 'interrupted'
+    | 'reader-controlled'
+    | 'cancelled';
+  readerStart?: ScrollPosition;
 };
 let pending: Restoration | undefined;
 let cancel: (() => void) | undefined;
@@ -64,6 +73,15 @@ const key = (location: RouterHistory['location']) =>
     ? `initial:${location.href}`
     : (location.state.__TSR_key ?? location.state.key ?? location.href);
 
+function readScrollPosition(): ScrollPosition {
+  const container = getActiveDocsScrollContainer();
+  return {
+    top: container?.scrollTop ?? window.scrollY,
+    left: container?.scrollLeft ?? window.scrollX,
+    nested: !!container,
+  };
+}
+
 /** Keep real reading positions on POP; a stale URL hash must not override them. */
 export function installDocsScrollRestoration(
   history: RouterHistory,
@@ -74,26 +92,85 @@ export function installDocsScrollRestoration(
   pending = undefined;
   const positions = new Map<string, Position>();
   let previous = history.location;
+  const confirmReaderPosition = (entryKey: string) => {
+    if (
+      !pending ||
+      pending.entryKey !== entryKey ||
+      pending.status !== 'interrupted' ||
+      !pending.readerStart
+    )
+      return;
+    const { article, contentPath } = documentState();
+    if (
+      article?.dataset.docsPath !== pending.position.docsPath ||
+      contentPath !== pending.position.contentPath
+    )
+      return;
+    const current = readScrollPosition();
+    const start = pending.readerStart;
+    if (
+      current.top !== start.top ||
+      current.left !== start.left ||
+      current.nested !== start.nested
+    )
+      pending.status = 'reader-controlled';
+  };
+  const onReaderScroll = () => confirmReaderPosition(key(history.location));
+  // Reader ownership outlives the layout observer, including after a timeout.
+  const onReaderInput = (event: Event) => {
+    if (!pending || pending.entryKey !== key(history.location)) return;
+    if (event.type === 'pagehide') {
+      if (pending.status === 'waiting') pending.status = 'cancelled';
+    } else {
+      onReaderScroll();
+      const { article, contentPath } = documentState();
+      if (
+        article?.dataset.docsPath !== pending.position.docsPath ||
+        contentPath !== pending.position.contentPath
+      )
+        pending.status = 'cancelled';
+      else if (pending.status === 'done') pending.status = 'reader-controlled';
+      else if (
+        pending.status !== 'interrupted' &&
+        pending.status !== 'reader-controlled'
+      ) {
+        pending.readerStart = readScrollPosition();
+        pending.status = 'interrupted';
+      }
+    }
+    cancel?.();
+  };
+  for (const event of DOCS_SCROLL_CANCEL_EVENTS)
+    window.addEventListener(event, onReaderInput, { passive: true });
+  window.addEventListener('scroll', onReaderScroll, {
+    capture: true,
+    passive: true,
+  });
   const unsubscribe = history.subscribe(({ location, action }) => {
+    // A scroll event may still be queued when navigation starts.
+    confirmReaderPosition(key(previous));
     const { article, contentPath } = documentState();
     const docsPath = article?.dataset.docsPath;
     const expected = article?.dataset.docsExpectedContentPath;
+    const previousKey = key(previous);
+    const unsettled =
+      pending?.entryKey === previousKey &&
+      pending.status !== 'done' &&
+      pending.status !== 'reader-controlled';
     // A rapid second navigation can precede the first body's arrival. Do not
     // save that older body as the reading position of an unseen intermediate page.
     if (
+      !unsettled &&
       docsPath &&
       publicPath(docsPath).includes('/api-reference/') &&
       expected &&
       publicPath(docsPath) === publicPath(previous.pathname) &&
       expected === contentPath
     ) {
-      const container = getActiveDocsScrollContainer();
-      positions.set(key(previous), {
+      positions.set(previousKey, {
         docsPath,
         contentPath,
-        nested: !!container,
-        top: container?.scrollTop ?? window.scrollY,
-        left: container?.scrollLeft ?? window.scrollX,
+        ...readScrollPosition(),
       });
     }
     cancel?.();
@@ -107,6 +184,7 @@ export function installDocsScrollRestoration(
     const position = isPop ? positions.get(key(location)) : undefined;
     pending = position
       ? {
+          entryKey: key(location),
           href: new URL(location.href, window.location.origin).href,
           position,
           status: 'waiting',
@@ -117,6 +195,9 @@ export function installDocsScrollRestoration(
   const cleanup = () => {
     unsubscribe();
     cancel?.();
+    for (const event of DOCS_SCROLL_CANCEL_EVENTS)
+      window.removeEventListener(event, onReaderInput);
+    window.removeEventListener('scroll', onReaderScroll, true);
     pending = undefined;
     if (disconnect === cleanup) disconnect = undefined;
   };
@@ -144,9 +225,7 @@ export function restoreDocsHistoryScrollAfterLayout() {
     observer.disconnect();
     cancelAnimationFrame(frame);
     clearTimeout(timeout);
-    for (const event of DOCS_SCROLL_CANCEL_EVENTS)
-      window.removeEventListener(event, interrupt);
-    if (cancel === interrupt) cancel = undefined;
+    if (cancel === cleanup) cancel = undefined;
   };
   const interrupt = () => {
     restoration.status = 'cancelled';
@@ -191,7 +270,7 @@ export function restoreDocsHistoryScrollAfterLayout() {
         behavior: 'auto',
       });
   };
-  cancel = interrupt;
+  cancel = cleanup;
   const timeout = setTimeout(interrupt, 30_000);
   observer.observe(document.body, {
     childList: true,
@@ -204,8 +283,6 @@ export function restoreDocsHistoryScrollAfterLayout() {
       'hidden',
     ],
   });
-  for (const event of DOCS_SCROLL_CANCEL_EVENTS)
-    window.addEventListener(event, interrupt, { passive: true });
   frame = requestAnimationFrame(measure);
   return true;
 }
@@ -214,7 +291,9 @@ export function resumeDocsHistoryScrollAfterRender() {
   if (
     !pending ||
     pending.href !== window.location.href ||
-    pending.status === 'cancelled'
+    pending.status === 'cancelled' ||
+    pending.status === 'interrupted' ||
+    pending.status === 'reader-controlled'
   )
     return;
   if (pending.status === 'done') pending.status = 'waiting';
