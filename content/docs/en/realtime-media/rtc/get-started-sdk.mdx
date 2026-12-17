@@ -7634,9 +7634,11 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
 Take the following steps to add the RTC SDK to your project:
 
-1. Download the latest version of Agora Unreal RTC SDK from [Download SDKs](/en/api-reference/sdks) and unzip it.
+1. Download the [Agora Unreal Video SDK v4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_FULL_SDK_4.5.1_Unreal.zip) and unzip it.
 1. In your project root folder, create a `Plugins` folder.
 1. Copy `AgoraPlugin` from the Unreal SDK folder to `Plugins`.
+
+The C++ samples in this guide use Unreal SDK v4.5.1. Obtain the engine singleton with `AgoraUERtcEngine::Get()` and release it with `AgoraUERtcEngine::Release()`. For another SDK version, check its public interfaces and matching samples. See the [official v4.5.1 samples](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example) for the version used here.
 
 ## Implement Realtime Communication
 
@@ -7662,7 +7664,7 @@ To import Agora library, add the following to `AgoraWidget.h`:
 
 ### Initialize the engine
 
-For real-time communication, initialize an `IRtcEngine` instance and set up an event handler to manage user interactions within the channel. Use `RtcEngineContext` to specify [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-video-sdk-events), then call `RtcEngineProxy->initialize(RtcEngineContext)` to initialize the engine, enabling further channel operations.
+For real-time communication, call `AgoraUERtcEngine::Get()` to obtain the engine singleton and set up an event handler to manage user interactions within the channel. Use `RtcEngineContext` to specify [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-video-sdk-events), then call `RtcEngineProxy->initialize(RtcEngineContext)` to initialize the engine, enabling further channel operations.
 
 Add the `SetupSDKEngine` method declaration and implementation to the following files:
 
@@ -7672,7 +7674,7 @@ Add the `SetupSDKEngine` method declaration and implementation to the following 
     // Fill in your app ID
     FString _appID = "";
     // Define a global variable for IRtcEngine
-    agora::rtc::IRtcEngine* RtcEngineProxy;
+    agora::rtc::IRtcEngine* RtcEngineProxy = nullptr;
 
     private:
         // Create and initialize IRtcEngine
@@ -7691,7 +7693,7 @@ Add the `SetupSDKEngine` method declaration and implementation to the following 
         RtcEngineContext.eventHandler = this;
 
         // Create IRtcEngine instance
-        RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
+        RtcEngineProxy = AgoraUERtcEngine::Get();
 
         // Initialize IRtcEngine
         RtcEngineProxy->initialize(RtcEngineContext);
@@ -8012,7 +8014,9 @@ To leave a channel call `leaveChannel`. Implement the following method:
 
 ### Release resources
 
-When the local user leaves the channel, or exits the client, release memory by calling the `release` method of `IRtcEngine`. Override the `NativeDestruct()` method and add its implementation as follows:
+When the app exits or no longer needs RTC, unregister the event handler, leave the channel, and call `AgoraUERtcEngine::Release()` to release the engine singleton. Calling `Leave()` alone leaves the engine available for joining again. Override `NativeDestruct()` and add its implementation as follows:
+
+The sample Widget owns the engine lifecycle. If multiple components share the engine, use one owner to release it after all components have finished using it. `AgoraUERtcEngine::Release(bool sync = false)` defaults to `sync = false`; check the version-specific parameter and threading requirements if you need synchronous release. After release, set cached engine pointers to `nullptr` and obtain and initialize the engine again before making further RTC calls.
 
 * `AgoraWidget.h`
 
@@ -8029,8 +8033,8 @@ When the local user leaves the channel, or exits the client, release memory by c
         if (RtcEngineProxy != nullptr)
         {
             RtcEngineProxy->unregisterEventHandler(this);
-            RtcEngineProxy->release();
-            delete RtcEngineProxy;
+            RtcEngineProxy->leaveChannel();
+            AgoraUERtcEngine::Release();
 
             RtcEngineProxy = nullptr;
         }
@@ -8092,7 +8096,7 @@ public:
     UFUNCTION(BlueprintCallable)
     void Leave();
 
-    agora::rtc::IRtcEngine* RtcEngineProxy;
+    agora::rtc::IRtcEngine* RtcEngineProxy = nullptr;
 
     // Callback triggered when the local user leaves the channel
     void onLeaveChannel(const agora::rtc::RtcStats& stats) override;
@@ -8141,7 +8145,7 @@ void UAgoraWidget::SetupSDKEngine()
     FTCHARToUTF8 appId(*_appID);
     RtcEngineContext.appId = appId.Get();
     RtcEngineContext.eventHandler = this;
-    RtcEngineProxy = agora::rtc::ue::createAgoraRtcEngine();
+    RtcEngineProxy = AgoraUERtcEngine::Get();
     RtcEngineProxy->initialize(RtcEngineContext);
 }
 void UAgoraWidget::SetupUI()
@@ -8180,8 +8184,8 @@ void UAgoraWidget::NativeDestruct()
     if (RtcEngineProxy != nullptr)
     {
         RtcEngineProxy->unregisterEventHandler(this);
-        RtcEngineProxy->release();
-        delete RtcEngineProxy;
+        RtcEngineProxy->leaveChannel();
+        AgoraUERtcEngine::Release();
         RtcEngineProxy = nullptr;
     }
 }
