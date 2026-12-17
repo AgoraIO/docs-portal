@@ -1,0 +1,102 @@
+---
+analyticsPageType: task-guide
+title: Build a voice agent with Claude Code, Cursor, or Codex
+description: Use Claude Code, Cursor, or Codex to add an Agora voice agent to an existing Next.js app, test a two-way conversation, and customize the agent's behavior.
+---
+
+In this walkthrough, you'll add a **Practice speaking** button to an existing page. Your browser will stream microphone audio to an Agora voice agent, play its spoken replies, and display a transcript. You'll then turn the agent into an English conversation coach.
+
+You'll use the [official Next.js recipe](https://recipes.agora.io/recipes/nextjs-quickstart) as a working reference. If you just want to try a standalone demo, follow the [Voice agent quickstart](/en/ai/get-started/quickstart).
+
+## Run the reference app
+
+You'll need a Next.js App Router project with TypeScript, Node.js 22 or later, pnpm, Git, and the [Agora CLI](/en/introduction/agora-cli). Use an [Agora project](/en/introduction/account) with Conversational AI Engine enabled. The recipe uses [Agora-managed models](/en/ai/build/managed-mode), so you can start without separate model provider keys.
+
+In the **parent directory** of your existing app, create a separate reference project. Sign in when prompted. The CLI binds the recipe to an Agora project and writes its credentials to `.env.local`.
+
+```bash
+agora init voice-reference --recipe nextjs-quickstart
+```
+
+After initialization finishes, check the local configuration and run the app.
+
+```bash
+cd voice-reference
+pnpm install
+pnpm run doctor
+pnpm dev
+```
+
+Open the local URL printed by Next.js. Select **Start Conversation**, allow microphone access, and ask “What can you help me with?” Check that you hear a reply and see both sides of the exchange in the transcript. Select **End Conversation**, then stop the dev server.
+
+## Set up your coding assistant
+
+In the root of **your existing app**, install [Agora Skills](/en/introduction/agora-skills) for the tool you're using.
+
+```bash tab="Claude Code" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent claude-code --project
+```
+
+```bash tab="Cursor" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent cursor --project
+```
+
+```bash tab="Codex" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent codex --project
+```
+
+In Cursor, open your app folder and start an Agent chat. For Claude Code or Codex CLI, run `claude` or `codex` from your app root. If the assistant can't read the sibling project, replace the local recipe path in the prompt with the [recipe implementation guide URL](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/main/docs/ai/RECIPE.md).
+
+## Add a conversation to an existing page
+
+Send this prompt. Replace “home page” with the page where you want to add voice.
+
+```text
+Use the Agora skill to add a Practice speaking button to my home page.
+Inspect my Next.js app and ../voice-reference/docs/ai/RECIPE.md.
+Keep the existing page and use the reference app's managed models.
+Skip .env files. I'll configure credentials myself.
+
+Adapt the token, invite, and stop routes under app/api.
+Follow the audio and transcript flow in the reference app's
+components/LandingPage.tsx and components/ConversationComponent.tsx.
+Keep my app's authentication checks on the new routes.
+Start only on click. Show live transcripts and an End conversation button.
+On end, stop the agent, leave the channel, and release the microphone.
+Run the app's checks and summarize the files you changed.
+```
+
+Review the changes against the [client and server walkthrough](/en/ai/build/build-server-client). The reference app uses three server routes.
+
+| Route | What to check |
+| --- | --- |
+| `GET /api/generate-agora-token` | The server returns a token for RTC audio and RTM events, plus the user's UID and channel. |
+| `POST /api/invite-agent` | The client passes that UID as `requester_id` and the same channel as `channel_name`. It saves the returned `agent_id`. |
+| `POST /api/stop-conversation` | The client sends the saved `agent_id` when the user ends the call. |
+
+Copy these two settings from `voice-reference/.env.local` into your app's local, Git-ignored `.env.local` file. Keep any existing settings.
+
+- `NEXT_PUBLIC_AGORA_APP_ID` identifies the Agora project in the browser and on the server.
+- `NEXT_AGORA_APP_CERTIFICATE` stays on the server. Keep it out of prompts, client code, and API responses.
+
+Start or restart your app's dev server. Select **Practice speaking**, repeat the test question, then end the conversation. Start a second call and check that you hear a single reply and see a fresh transcript.
+
+## Turn the agent into a conversation coach
+
+The reference app sets the greeting and system instructions in `app/api/invite-agent/route.ts`. Ask your assistant to change the corresponding values in your app.
+
+```text
+In the server route that starts the agent, change GREETING to
+"Welcome! Tell me one thing you did yesterday."
+Replace ADA_PROMPT with instructions to act as an English coach.
+For each answer, correct one grammar mistake if there is one,
+then ask one short follow-up question. Keep the voice and models unchanged.
+```
+
+Start a new conversation and say “Yesterday I go to the park.” Listen for the correction “I went to the park” and a follow-up question. To test a different role, change the greeting and instructions together.
+
+## Troubleshoot the integration
+
+- **The reference app fails to start a conversation.** Run `agora project doctor --deep` in `voice-reference` to check the project binding and enabled services.
+- **Only your app fails.** Check the three requests in the browser's network panel. Verify that the client and agent use the same project and channel.
+- **Audio works but the transcript is empty.** Check that the token includes RTM access and the client subscribes to the channel used for the call. See [Debug agent failures](/en/ai/build/handle-runtime-events/debug-agent-failures).
