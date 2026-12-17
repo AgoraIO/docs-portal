@@ -49,7 +49,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
     1. 打开 **Android Studio**，选择 **New Project**。
     2. 选择 **Phone and Tablet > Empty Views Activity**，点击 **Next**。
-    3. 设置项目名称和存储路径，选择语言为 **Java**，点击 **Finish** 创建 Android 项目。
+    3. 设置项目名称和存储路径，选择语言为 **Java** 或 **Kotlin**，点击 **Finish** 创建 Android 项目。
 
         :::warning[注意]
         创建项目后，**Android Studio** 会自动开始同步 Gradle，稍等片刻至同步成功后再进行下一步操作。
@@ -83,7 +83,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
    - 快速配置：打开 `/app/proguard-rules.pro` 文件，添加如下规则，保留所有声网 SDK 相关类：
 
-     ```java
+     ```text
      -keep class io.agora.**{*;}
      -dontwarn io.agora.**
      ```
@@ -117,17 +117,17 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 <TabsContent value="maven">
 
-1. 进入项目根目录，打开 `settings.gradle` 文件，在 `dependencyResolutionManagement` 的 `repositories` 中添加声网 Maven CDN 仓库。
+1. 进入项目根目录，打开 `settings.gradle`（Groovy）或 `settings.gradle.kts`（Kotlin DSL）文件，在 `dependencyResolutionManagement` 的 `repositories` 中添加声网 Maven CDN 仓库。
 
     请保留项目中已有的 Maven 仓库配置，尤其是 `mavenCentral()`，并额外添加声网 Maven CDN 仓库。
 
     :::warning[注意]
-    如果你在 `settings.gradle` 中找不到 `dependencyResolutionManagement` 字段，可能是因为你的 Android Gradle Plugin 版本低于 v7.1.0。
+    如果你在 `settings.gradle` 或 `settings.gradle.kts` 中找不到 `dependencyResolutionManagement` 字段，可能是因为你的 Android Gradle Plugin 版本低于 v7.1.0。
 
         相关信息请参考 [Android Gradle Plugin Release Note v7.1.0](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes)。
     :::
 
-    ```groovy
+    ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
     dependencyResolutionManagement {
         repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
         repositories {
@@ -137,9 +137,19 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
     }
     ```
 
+    ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+    dependencyResolutionManagement {
+        repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+        repositories {
+            mavenCentral()
+            maven { url = uri("https://download.shengwang.cn/maven/") }
+        }
+    }
+    ```
+
     若你的 Android Gradle Plugin 版本低于 v7.1.0，请打开项目根目录下的 `build.gradle` 文件，在 `allprojects` 的 `repositories` 中添加如下配置：
 
-    ```groovy
+    ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
     allprojects {
         repositories {
             mavenCentral()
@@ -148,9 +158,18 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
     }
     ```
 
-2. 打开 `/app/build.gradle` 文件，在 `dependencies` 中添加声网 RTC SDK 的依赖。其他版本的变更请参考[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
+    ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+    allprojects {
+        repositories {
+            mavenCentral()
+            maven { url = uri("https://download.shengwang.cn/maven/") }
+        }
+    }
+    ```
 
-    ```groovy
+2. 打开 `/app/build.gradle`（Groovy）或 `/app/build.gradle.kts`（Kotlin DSL）文件，在 `dependencies` 中添加声网 RTC SDK 的依赖。其他版本的变更请参考[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
+
+    ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
     ...
     // 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
     dependencies {
@@ -168,6 +187,27 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
         // implementation 'io.agora.rtc:full-sdk:x.y.z'
         // 或集成 Lite SDK
         // implementation 'io.agora.rtc:lite-sdk:x.y.z'
+    }
+    ```
+
+    ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+    ...
+    // 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
+    dependencies {
+        ...
+        // 对于 4.6.0 及之后的版本
+        // 集成 v4.7.1
+        // 集成 Full SDK
+        implementation("cn.shengwang.rtc:full-sdk:4.7.1")
+        // 集成 Lite SDK
+        // implementation("cn.shengwang.rtc:lite-sdk:4.7.1")
+
+        // 对于 4.6.0 之前的版本
+        // x.y.z 替换为具体的 SDK 版本号，如：4.0.0 或 4.1.0-1
+        // 集成 Full SDK
+        // implementation("io.agora.rtc:full-sdk:x.y.z")
+        // 或集成 Lite SDK
+        // implementation("io.agora.rtc:lite-sdk:x.y.z")
     }
     ```
 
@@ -258,13 +298,15 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 ## 实现步骤
 
+Activity 的 Java/Kotlin 语言与 Gradle DSL 相互独立，请按实际 `.gradle` 或 `.gradle.kts` 文件选择配置。Java 与 Kotlin 使用同一份 `activity_main.xml` 布局。选择对应语言的完整代码及分步代码；示例包名请替换为你项目的 namespace。分步中的字段、回调和方法都添加到 `MainActivity` 类内。
+
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程：
 
 <DocsImage alt="实现流程" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-sequence.svg" displayWidth="70%" />
 
-下面列出了一段实现实时互动基本流程的完整代码以供参考。复制以下代码到 `/app/src/main/java/com/example/<projectname>/MainActivity.java` 文件中替换 `package com.example.<projectname>` 后的全部内容，即可快速体验实时互动基础功能。
+以下分别提供 Java 和 Kotlin 完整示例。Java：在项目的 `MainActivity.java` 中保留原有 package 声明，替换其后的全部内容。Kotlin：替换 `MainActivity.kt` 全部内容，并将示例 package 改为项目的 namespace。两种语言共享上方 XML 布局。
 
 :::info[信息]
 在 `appId`、`token` 和 `channelName` 字段中传入你在控制台获取到的 App ID、临时 Token，以及生成临时 Token 时填入的频道名。
@@ -273,7 +315,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 <Accordions>
 <Accordion title="实现实时音视频互动示例代码">
 
-```java
+```java tab="Java" tabGroup="android-language"
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -453,6 +495,184 @@ public class MainActivity extends AppCompatActivity {
 }
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+package com.example.agoraquickstart
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.SurfaceView
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import io.agora.rtc2.ChannelMediaOptions
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IRtcEngineEventHandler
+import io.agora.rtc2.RtcEngine
+import io.agora.rtc2.RtcEngineConfig
+import io.agora.rtc2.video.VideoCanvas
+
+class MainActivity : AppCompatActivity() {
+    private val PERMISSION_REQ_ID = 22
+    private val appId = "<Your app ID>"
+    private val channelName = "<Your channel name>"
+    private val token = "<Your token>"
+
+    private var mRtcEngine: RtcEngine? = null
+
+    private val mRtcEventHandler = object : IRtcEngineEventHandler() {
+        override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
+            super.onJoinChannelSuccess(channel, uid, elapsed)
+            runOnUiThread {
+                showToast("Joined channel $channel")
+            }
+        }
+
+        override fun onUserJoined(uid: Int, elapsed: Int) {
+            runOnUiThread {
+                setupRemoteVideo(uid)
+            }
+        }
+
+        override fun onUserOffline(uid: Int, reason: Int) {
+            super.onUserOffline(uid, reason)
+            runOnUiThread {
+                showToast("User offline: $uid")
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        if (checkPermissions()) {
+            initializeAndJoinChannel()
+        } else {
+            requestPermissions()
+        }
+    }
+
+    private fun requestPermissions() {
+        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID)
+    }
+
+    private fun checkPermissions(): Boolean {
+        for (permission in getRequiredPermissions()) {
+            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun getRequiredPermissions(): Array<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CAMERA,
+                Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.BLUETOOTH_CONNECT
+            )
+        } else {
+            arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CAMERA
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
+            initializeAndJoinChannel()
+        }
+    }
+
+    private fun initializeAndJoinChannel() {
+        initializeAgoraVideoSDK()
+        enableVideo()
+        setupLocalVideo()
+        joinChannel()
+    }
+
+    private fun initializeAgoraVideoSDK() {
+        try {
+            val config = RtcEngineConfig().apply {
+                mContext = applicationContext
+                mAppId = appId
+                mEventHandler = mRtcEventHandler
+            }
+            mRtcEngine = RtcEngine.create(config)
+        } catch (e: Exception) {
+            throw RuntimeException("Error initializing RTC engine: ${e.message}")
+        }
+    }
+
+    private fun enableVideo() {
+        mRtcEngine?.apply {
+            enableVideo()
+            startPreview()
+        }
+    }
+
+    private fun setupLocalVideo() {
+        val container = findViewById<FrameLayout>(R.id.local_video_view_container)
+        val surfaceView = SurfaceView(this)
+        container.addView(surfaceView)
+        mRtcEngine?.setupLocalVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0))
+    }
+
+    private fun joinChannel() {
+        val options = ChannelMediaOptions().apply {
+            clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
+            channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
+            // If setting the client role to audience, uncomment the following line to configure the latency level
+            // audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY
+            publishMicrophoneTrack = true
+            publishCameraTrack = true
+            autoSubscribeAudio = true
+            autoSubscribeVideo = true
+        }
+        mRtcEngine?.joinChannel(token, channelName, 0, options)
+    }
+
+    private fun setupRemoteVideo(uid: Int) {
+        val container = findViewById<FrameLayout>(R.id.remote_video_view_container)
+        val surfaceView = SurfaceView(this).apply {
+            setZOrderMediaOverlay(true)
+        }
+        container.addView(surfaceView)
+        mRtcEngine?.setupRemoteVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        cleanupAgoraEngine()
+    }
+
+    private fun cleanupAgoraEngine() {
+        val engine = mRtcEngine ?: return
+        mRtcEngine = null
+        engine.stopPreview()
+        engine.leaveChannel()
+        RtcEngine.destroy()
+    }
+
+    private fun showToast(message: String) {
+        runOnUiThread {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+```
+
 </Accordion>
 </Accordions>
 
@@ -462,7 +682,7 @@ public class MainActivity extends AppCompatActivity {
 
 1. 导入 Android 相关的类
 
-    ```java
+    ```java tab="Java" tabGroup="android-language"
     import android.Manifest;
     import android.content.pm.PackageManager;
     import android.os.Bundle;
@@ -476,11 +696,24 @@ public class MainActivity extends AppCompatActivity {
     import androidx.core.content.ContextCompat;
     ```
 
+    ```kotlin tab="Kotlin" tabGroup="android-language"
+    import android.Manifest
+    import android.content.pm.PackageManager
+    import android.os.Build
+    import android.os.Bundle
+    import android.view.SurfaceView
+    import android.widget.FrameLayout
+    import android.widget.Toast
+    import androidx.appcompat.app.AppCompatActivity
+    import androidx.core.app.ActivityCompat
+    import androidx.core.content.ContextCompat
+    ```
+
 2. 获取 Android 权限
 
     启动应用程序时，检查是否已在 App 中授予了实现实时互动所需的权限。
 
-    ```java
+    ```java tab="Java" tabGroup="android-language"
     private static final int PERMISSION_REQ_ID = 22;
 
     // 获取体验实时音视频互动所需的录音、摄像头等权限
@@ -512,11 +745,55 @@ public class MainActivity extends AppCompatActivity {
     }
     ```
 
+    ```kotlin tab="Kotlin" tabGroup="android-language"
+    private val PERMISSION_REQ_ID = 22
+
+    private fun getRequiredPermissions(): Array<String> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CAMERA,
+                Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.BLUETOOTH_CONNECT
+            )
+        } else {
+            arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CAMERA
+            )
+        }
+    }
+
+    private fun checkPermissions(): Boolean {
+        for (permission in getRequiredPermissions()) {
+            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun requestPermissions() {
+        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
+            initializeAndJoinChannel()
+        }
+    }
+    ```
+
 ### 导入声网相关的类
 
 导入声网 RTC SDK 相关的类和接口：
 
-```java
+```java tab="Java" tabGroup="android-language"
 import io.agora.rtc2.ChannelMediaOptions;
 import io.agora.rtc2.Constants;
 import io.agora.rtc2.IRtcEngineEventHandler;
@@ -525,17 +802,32 @@ import io.agora.rtc2.RtcEngineConfig;
 import io.agora.rtc2.video.VideoCanvas;
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+import io.agora.rtc2.ChannelMediaOptions
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IRtcEngineEventHandler
+import io.agora.rtc2.RtcEngine
+import io.agora.rtc2.RtcEngineConfig
+import io.agora.rtc2.video.VideoCanvas
+```
+
 ### 定义 App ID 和 Token
 
 传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
 
-```java
+```java tab="Java" tabGroup="android-language"
 // 填写声网控制台中获取的 App ID
 private String appId = "<#Your App ID#>";
 // 填写频道名
 private String channelName = "<#Your channel name#>";
 // 填写声网控制台中生成的临时 Token
 private String token = "<#Your Token#>";
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private val appId = "<#Your App ID#>"
+private val channelName = "<#Your channel name#>"
+private val token = "<#Your Token#>"
 ```
 
 ### 初始化引擎
@@ -546,7 +838,7 @@ private String token = "<#Your Token#>";
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
-```java
+```java tab="Java" tabGroup="android-language"
 private RtcEngine mRtcEngine;
 
 private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
@@ -562,6 +854,23 @@ config.mEventHandler = mRtcEventHandler;
 mRtcEngine = RtcEngine.create(config);
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+private var mRtcEngine: RtcEngine? = null
+
+private fun initializeAgoraVideoSDK() {
+    try {
+        val config = RtcEngineConfig().apply {
+            mContext = applicationContext
+            mAppId = appId
+            mEventHandler = mRtcEventHandler
+        }
+        mRtcEngine = RtcEngine.create(config)
+    } catch (e: Exception) {
+        throw RuntimeException("Error initializing RTC engine: ${e.message}")
+    }
+}
+```
+
 ### 启用视频模块
 
 按照以下步骤启用视频模块：
@@ -570,7 +879,7 @@ mRtcEngine = RtcEngine.create(config);
 2. 调用 `setupLocalVideo` 方法初始化本地视图，同时设置本地的视频显示属性。
 3. 调用 `startPreview` 方法，开启本地视频预览。
 
-```java
+```java tab="Java" tabGroup="android-language"
 // 启用视频模块
 mRtcEngine.enableVideo();
 
@@ -585,6 +894,22 @@ mRtcEngine.setupLocalVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_
 mRtcEngine.startPreview();
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun enableVideo() {
+    mRtcEngine?.apply {
+        enableVideo()
+        startPreview()
+    }
+}
+
+private fun setupLocalVideo() {
+    val container = findViewById<FrameLayout>(R.id.local_video_view_container)
+    val surfaceView = SurfaceView(this)
+    container.addView(surfaceView)
+    mRtcEngine?.setupLocalVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0))
+}
+```
+
 ### 加入频道并发布音视频流
 
 调用 `joinChannel` [2/2] 加入频道。在 `ChannelMediaOptions` 中进行如下配置：
@@ -593,7 +918,7 @@ mRtcEngine.startPreview();
 - 将 `publishMicrophoneTrack` 和 `publishCameraTrack` 设置为 `true`，发布麦克风采集的音频和摄像头采集的视频。
 - 将 `autoSubscribeAudio` 和 `autoSubscribeVideo` 设置为 `true`，自动订阅所有音视频流。
 
-```java
+```java tab="Java" tabGroup="android-language"
 // 创建 ChannelMediaOptions 对象，并进行配置
 ChannelMediaOptions options = new ChannelMediaOptions();
 // 设置用户角色为 BROADCASTER (主播) 或 AUDIENCE (观众)
@@ -613,11 +938,27 @@ options.autoSubscribeVideo = true;
 mRtcEngine.joinChannel(token, channelName, 0, options);
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun joinChannel() {
+    val options = ChannelMediaOptions().apply {
+        clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
+        channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
+        // If setting the client role to audience, uncomment the following line to configure the latency level
+        // audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY
+        publishMicrophoneTrack = true
+        publishCameraTrack = true
+        autoSubscribeAudio = true
+        autoSubscribeVideo = true
+    }
+    mRtcEngine?.joinChannel(token, channelName, 0, options)
+}
+```
+
 ### 设置远端视图
 
 调用 `setupRemoteVideo` 方法初始化远端用户视图，同时设置远端用户的视图在本地显示属性。你可以通过 `onUserJoined` 回调获取远端用户的 `uid`。
 
-```java
+```java tab="Java" tabGroup="android-language"
 private void setupRemoteVideo(int uid) {
     FrameLayout container = findViewById(R.id.remote_video_view_container);
     SurfaceView surfaceView = new SurfaceView (getBaseContext());
@@ -628,11 +969,22 @@ private void setupRemoteVideo(int uid) {
 }
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun setupRemoteVideo(uid: Int) {
+    val container = findViewById<FrameLayout>(R.id.remote_video_view_container)
+    val surfaceView = SurfaceView(this).apply {
+        setZOrderMediaOverlay(true)
+    }
+    container.addView(surfaceView)
+    mRtcEngine?.setupRemoteVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid))
+}
+```
+
 ### 实现常用回调
 
 根据使用场景，定义必要的回调。以下示例代码展示如何实现 `onJoinChannelSuccess`、 `onUserJoined` 和 `onUserOffline` 回调。
 
-```java
+```java tab="Java" tabGroup="android-language"
 // 成功加入频道回调
 @Override
 public void onJoinChannelSuccess(String channel, int uid, int elapsed) {
@@ -661,11 +1013,41 @@ public void onUserOffline(int uid, int reason) {
 }
 ```
 
+```kotlin tab="Kotlin" tabGroup="android-language"
+private val mRtcEventHandler = object : IRtcEngineEventHandler() {
+    override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
+        super.onJoinChannelSuccess(channel, uid, elapsed)
+        runOnUiThread {
+            showToast("Joined channel $channel")
+        }
+    }
+
+    override fun onUserJoined(uid: Int, elapsed: Int) {
+        runOnUiThread {
+            setupRemoteVideo(uid)
+        }
+    }
+
+    override fun onUserOffline(uid: Int, reason: Int) {
+        super.onUserOffline(uid, reason)
+        runOnUiThread {
+            showToast("User offline: $uid")
+        }
+    }
+}
+
+private fun showToast(message: String) {
+    runOnUiThread {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}
+```
+
 ### 开始音视频互动
 
 在 `onCreate` 中调用一系列方法加载界面布局、检查 App 是否获取实时互动所需权限，并加入频道开始音视频互动。
 
-```java
+```java tab="Java" tabGroup="android-language"
 @Override
 protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -676,6 +1058,25 @@ protected void onCreate(Bundle savedInstanceState) {
     } else {
         ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID);
     }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)
+    if (checkPermissions()) {
+        initializeAndJoinChannel()
+    } else {
+        requestPermissions()
+    }
+}
+
+private fun initializeAndJoinChannel() {
+    initializeAgoraVideoSDK()
+    enableVideo()
+    setupLocalVideo()
+    joinChannel()
 }
 ```
 
@@ -692,7 +1093,7 @@ protected void onCreate(Bundle savedInstanceState) {
       - 调用 `destroy` 后，你将无法再使用 SDK 的所有方法和回调。如需再次使用实时音视频互动功能，你必须重新创建一个新的引擎。详见[初始化引擎](#初始化引擎)。
    :::
 
-    ```java
+    ```java tab="Java" tabGroup="android-language"
     @Override
     protected void onDestroy() {
         super.onDestroy();
@@ -705,6 +1106,21 @@ protected void onCreate(Bundle savedInstanceState) {
             // 销毁引擎
             RtcEngine.destroy();
         }
+    }
+    ```
+
+    ```kotlin tab="Kotlin" tabGroup="android-language"
+    override fun onDestroy() {
+        super.onDestroy()
+        cleanupAgoraEngine()
+    }
+
+    private fun cleanupAgoraEngine() {
+        val engine = mRtcEngine ?: return
+        mRtcEngine = null
+        engine.stopPreview()
+        engine.leaveChannel()
+        RtcEngine.destroy()
     }
     ```
 
@@ -1841,7 +2257,7 @@ override func viewDidLoad() {
   - 搭载 2.2 GHz Intel 第二代 i3/i5/i7 处理器或同等性能的其他处理器。
 
 - 有效的声网账户和声网项目，请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，在声网控制台注册、登录并创建声网项目，然后获取项目的 App ID 和临时 Token。
-- 安装 [Node.js](https://nodejs.org/en/download/) 18 或更高版本。
+- 安装 [Node.js](https://nodejs.org/en/download/) 22.12 或更高的受支持 LTS 版本及 npm。本节使用 create-vite 9.4.1，工具环境要求见 [Vite 入门](https://vite.dev/guide/)。
 
   :::info[信息]
   有些框架模板可能需要更高版本的 Node.js 才能工作，如果你的包管理器发出警告，请升级你的 Node.js 版本。
@@ -1851,10 +2267,10 @@ override func viewDidLoad() {
 
 本节介绍如何快速搭建并实现一个实时音视频互动场景。根据你的开发偏好和需要，选择如下任意一种实现方式。
 
-<Tabs defaultValue="create-agora" groupId="integration-methods" persist>
+<Tabs defaultValue="npm" groupId="integration-methods" persist>
 <TabsList>
-  <TabsTrigger value="create-agora">使用包管理工具快速创建（推荐）</TabsTrigger>
-  <TabsTrigger value="npm">获取 SDK 后手动集成</TabsTrigger>
+  <TabsTrigger value="npm">使用 Vite 手动集成（推荐）</TabsTrigger>
+  <TabsTrigger value="create-agora">使用脚手架创建（可选）</TabsTrigger>
 </TabsList>
 
 <TabsContent value="create-agora">
@@ -1985,7 +2401,7 @@ yarn dev
 
 ### 5. 查看预期效果
 
-你的浏览器会自动打开以下页面：
+打开终端给出的地址后，你会看到以下页面：
 
 <DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/doc-cms/uploads/1725609431669-quick-start-update.png" displayWidth="80%" />
 
@@ -2005,41 +2421,25 @@ yarn dev
 
 ### 1. 创建 Web 项目
 
-创建一个名为 `agora_web_quickstart` 的文件夹。一个 Web 客户端项目至少需包含以下文件：
+使用 Vite 的原生 JavaScript 模板创建项目：
 
-- `index.html`: 用于设计 Web 应用的用户界面。
-- `basicEngagement.js`: 通过 `AgoraRTCClient` 实现具体应用逻辑的代码。
-- `package.json`: 安装并管理项目依赖。你可以通过命令行进入 `agora_web_quickstart` 目录并运行 `npm init` 命令来创建 `package.json` 文件。
+```shell
+npm create vite@9.4.1 agora_web_quickstart -- --template vanilla --no-interactive --no-immediate
+cd agora_web_quickstart
+npm install
+```
+
+项目入口为根目录 `index.html` 和 `src/main.js`；`package.json` 已包含 `dev`、`build`、`preview` 脚本。
 
 ### 2. 集成 SDK
 
-参考以下步骤通过 npm 将声网 Web SDK 集成到你的项目中：
+安装与本节示例和 CDN 版本对应的 Web SDK：
 
-在 `package.json` 文件的 `dependencies` 字段中添加 `agora-rtc-sdk-ng` 及版本号：
-
-```json
-{
-    "name": "agora_web_quickstart",
-    "version": "1.0.0",
-    "description": "",
-    "main": "basicEngagement.js",
-    "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1"
-    },
-    "dependencies": {
-        // [!code highlight:1]
-        "agora-rtc-sdk-ng": "latest"
-    },
-    "author": "",
-    "license": "ISC"
-}
+```shell
+npm install --save-exact agora-rtc-sdk-ng@4.24.10
 ```
 
-将以下代码复制到 `basicEngagement.js` 文件中，在你的项目中导入 `AgoraRTC` 模块。
-
-```javascript
-import AgoraRTC from "agora-rtc-sdk-ng"
-```
+后续完整代码已包含 `AgoraRTC` 导入。请按第 4 步替换 `src/main.js` 全部内容。
 
 ### 3. 实现用户界面
 
@@ -2059,10 +2459,6 @@ import AgoraRTC from "agora-rtc-sdk-ng"
     <head>
         <meta charset="UTF-8" />
         <title>Web SDK Video Quickstart</title>
-        <!--
-        This line is used to refer to the bundle.js file packaged by webpack. A sample webpack configuration is shown in the later step of running your app.
-        -->
-        <script src="./dist/bundle.js"></script>
     </head>
     <body>
         <h2 class="left-align">Web SDK Video Quickstart</h2>
@@ -2073,7 +2469,8 @@ import AgoraRTC from "agora-rtc-sdk-ng"
                 <button type="button" id="leave">Leave</button>
             </div>
         </div>
-    </body>
+        <script type="module" src="/src/main.js"></script>
+</body>
 </html>
 ```
 
@@ -2087,10 +2484,6 @@ import AgoraRTC from "agora-rtc-sdk-ng"
     <head>
         <meta charset="UTF-8" />
         <title>Web SDK Video Quickstart</title>
-        <!--
-        This line is used to refer to the bundle.js file packaged by webpack. A sample webpack configuration is shown in the later step of running your app.
-        -->
-        <script src="./dist/bundle.js"></script>
     </head>
     <body>
         <h2 class="left-align">Web SDK Video Quickstart</h2>
@@ -2100,7 +2493,8 @@ import AgoraRTC from "agora-rtc-sdk-ng"
                 <button type="button" id="leave">LEAVE</button>
             </div>
         </div>
-    </body>
+        <script type="module" src="/src/main.js"></script>
+</body>
 </html>
 ```
 
@@ -2120,7 +2514,7 @@ rtc.client = AgoraRTC.createClient({
 });
 ```
 
-将所选场景的代码复制到 `basicEngagement.js` 中，填入[你的 App ID 和临时 Token](#rtc-web-prerequisites) 以及频道名。同一频道内的每个用户都需要不同的 `uid`。如果生成 Token 时指定了用户 ID，请使用对应的 `uid`。
+将所选场景的完整代码替换 `src/main.js` 的全部内容，填入[你的 App ID 和临时 Token](#rtc-web-prerequisites) 以及频道名。同一频道内的每个用户都需要不同的 `uid`。如果生成 Token 时指定了用户 ID，请使用对应的 `uid`。
 
 创建客户端后，在加入频道前注册一次事件监听。主播和观众都可以订阅远端媒体。远端用户仅取消发布音频时，保留其视频窗口。
 
@@ -2399,72 +2793,20 @@ startBasicCall();
 
 ### 5. 测试 App
 
-本文使用 [webpack](https://webpack.js.org/) 打包项目，使用 `webpack-dev-server` 运行项目。
-
-参考以下步骤来测试你的 App：
-
-在 `package.json` 的 `dependencies` 字段中添加 `webpack`、`webpack-cli` 和 `webpack-dev-server`，并在 `scripts` 字段中添加 `build` 和 `start:dev`。
-
-```json
-{
-    "name": "agora_web_quickstart",
-    "version": "1.0.0",
-    "description": "",
-    "main": "basicEngagement.js",
-    "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
-        // [!code highlight:2]
-        "build": "webpack --config webpack.config.js",
-        "start:dev": "webpack serve --open --config webpack.config.js"
-    },
-    "dependencies": {
-        "agora-rtc-sdk-ng": "latest",
-        // [!code highlight:3]
-        "webpack": "5.28.0",
-        "webpack-dev-server": "3.11.2",
-        "webpack-cli": "4.10.0"
-    },
-    "author": "",
-    "license": "ISC"
-}
-```
-
-在项目目录中创建一个名为 `webpack.config.js` 的文件，将以下代码复制到 `webpack.config.js` 配置 webpack：
-
-```javascript
-const path = require("path");
-
-module.exports = {
-    entry: "./basicEngagement.js",
-    output: {
-        filename: "bundle.js",
-        path: path.resolve(__dirname, "./dist"),
-    },
-    devServer: {
-        compress: true,
-        port: 9000,
-    },
-};
-```
-
-运行下列命令安装依赖：
+在项目根目录启动 Vite 开发服务器：
 
 ```shell
-npm install
+npm run dev
 ```
 
-运行下列命令通过 webpack 编译项目：
+在浏览器中打开终端显示的地址，例如 `http://localhost:5173`。需要检查生产打包结果时，运行：
 
 ```shell
-# Use webpack to package the project
 npm run build
+npm run preview
 ```
 
-通过 webpack-dev-server 运行项目：
-
-```shell
-npm run start:dev
-```
+使用终端给出的预览地址访问构建结果。
 
 :::info[信息]
 - 在本地服务器 (localhost) 运行 Web 应用仅作为测试用途。部署生产环境时，请确保使用 HTTPS 协议。
@@ -2481,21 +2823,21 @@ npm run start:dev
 
 <TabsContent value="live">
 
-你的浏览器会自动打开以下页面：
+打开终端给出的地址后，你会看到以下页面：
 
 <DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/docs-files/1635499503072" displayWidth="80%" />
 
-点击 **Join as host** 以主播角色加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友以主播角色加入频道后，你们可以看到彼此，并听到彼此的声音；你的朋友以观众角色加入频道后，他可以看到你，并听到你的声音。
+点击 **Join as host** 以主播角色加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，按示例项目的 README 启动开发服务器并在浏览器中打开其地址，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友以主播角色加入频道后，你们可以看到彼此，并听到彼此的声音；你的朋友以观众角色加入频道后，他可以看到你，并听到你的声音。
 
 </TabsContent>
 
 <TabsContent value="rtc">
 
-你的浏览器会自动打开以下页面：
+打开终端给出的地址后，你会看到以下页面：
 
 <DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/docs-files/1619428543085" displayWidth="70%" />
 
-点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，在浏览器中打开 `src/index.html` 文件，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
+点击 **JOIN** 加入频道。你还可以邀请朋友克隆 [Gitee 示例项目](https://gitee.com/agoraio-community/API-Examples-Web)或 [GitHub 示例项目](https://github.com/Shengwang-Lab/API-Examples-Web)到本地，按示例项目的 README 启动开发服务器并在浏览器中打开其地址，使用相同的 App ID 和频道名、不同的 `uid`，以及各自对应的临时 Token。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
 
 </TabsContent>
 </Tabs>
@@ -2541,19 +2883,10 @@ npm run start:dev
 
  ### 常见问题
 
- **为什么在本地运行快速开始项目时会报错 `digital envelope routines::unsupported`？**
+ **Vite 提示 Node.js 版本不符合要求怎么办？**
 
- 本文中的快速开始项目通过 webpack 打包并在本地运行。由于 Node.js 16 及以上版本更改了对 OpenSSL 的依赖（详见 [node issue](https://github.com/nodejs/node/issues/29817)），影响了项目中本地开发环境的依赖（详见 [webpack issue](https://github.com/webpack/webpack/issues/14532)），运行项目会发生错误。解决方案如下：
+运行 `node --version` 检查本机版本，升级到本文要求的受支持 LTS 版本后重新运行 `npm install` 和 `npm run dev`。具体版本要求见 [Vite 入门](https://vite.dev/guide/)。
 
- - （推荐）运行如下命令，设置临时的环境变量：
-
-     ```shell
-     export NODE_OPTIONS=--openssl-legacy-provider
-     ```
-
- - 暂时换用低版本的 Node.js。
-
-  尝试以上解决方案后，再次尝试运行项目。
 
 </TabsContent>
 </Tabs>
@@ -3714,7 +4047,7 @@ namespace WindowsFormsApp2
 <TabsContent value="csharp">
 
 <Cards>
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/master/APIExample/src/Basic/JoinChannelVideo" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelVideo" />
   <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-C_Sharp-SDK/tree/main/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelVideo" />
 </Cards>
 
@@ -8732,21 +9065,28 @@ void UAgoraWidget::NativeDestruct()
 
 本节将分步骤介绍如何实现一个简单的视频通话 App。
 
-### 安装依赖
+### 创建本地项目并安装依赖 [#安装依赖]
+
+本地路径使用 Vite 的 React JavaScript 模板。请先安装 Node.js 22.12 或更高的受支持 LTS 版本及 npm：
 
 ```shell
-npm install agora-rtc-react
+npm create vite@9.4.1 agora_react_quickstart -- --template react --no-interactive --no-immediate
+cd agora_react_quickstart
+npm install
+npm install --save-exact agora-rtc-react@2.5.1
 ```
+
+以下代码使用本地模板的 `src/main.jsx`、`src/App.jsx`、`src/App.css` 和 `src/assets/react.svg`。上方在线示例保留其工程目录；本地模板的界面样式与在线示例可以不同。
 
 ### 初始化 SDK
 
-首先调用 Web SDK 提供的 [createClient](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc#createclient) 方法创建 `client` 对象，用于 `<AgoraRTCProvider />` 组件。
+将下方入口代码替换 `src/main.jsx`。首先调用 Web SDK 提供的 [createClient](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc#createclient) 方法创建 `client` 对象，用于 `<AgoraRTCProvider />` 组件。
 
 然后使用 `<AgoraRTCProvider />` 组件包裹 `<App />` 组件，方便后续使用状态和操作相关的 Hooks。
 
 本示例使用直播场景（`mode: "live"`），并将用户角色设为主播（`role: "host"`），以便所有参与通话的用户都能发布和订阅音视频。
 
-```jsx showLineNumbers title="/src/index.js"
+```jsx showLineNumbers title="src/main.jsx"
 import React, { StrictMode }  from 'react';
 import { createRoot } from "react-dom/client";
 import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
@@ -8772,7 +9112,7 @@ root.render(
 
 ### 加入频道
 
-在 `<App />` 组件中，我们再创建一个 `<Basics />` 组件，实现音视频通话的逻辑。
+将下方完整组件代码替换 `src/App.jsx`。在 `<App />` 组件中创建 `<Basics />`，实现音视频通话逻辑。
 
 首先使用 `useJoin` 这个 Hook 来加入频道，其中传入的 `joinOptions` 包含以下字段，获取方式详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)：
 
@@ -8782,7 +9122,7 @@ root.render(
 
 这些字段将通过表单的形式向用户收集。收集到字段后，还需要提供一个按钮给用户点击，表示准备好加入频道。
 
-```jsx showLineNumbers title="/src/App.js"
+```jsx showLineNumbers title="src/App.jsx"
 import {
   LocalUser,
   RemoteUser,
@@ -8795,8 +9135,8 @@ import {
 } from "agora-rtc-react";
 import React, { useState } from "react";
 
-import "./styles.css";
-import logo from "./logo.png";
+import "./App.css";
+import logo from "./assets/react.svg";
 export const Basics = () => {
   // 定义状态变量
   const [calling, setCalling] = useState(false); // 是否正在呼叫
@@ -8811,7 +9151,7 @@ export const Basics = () => {
     <>
       <div className="room">
           <div className="join-room">
-            <img alt="agora-logo" className="logo" src={logo} />
+            <img alt="React logo" className="logo" src={logo} />
             <input
               onChange={e => setAppId(e.target.value)}
               placeholder="<Your App ID>"
@@ -8871,7 +9211,7 @@ export default Basics;
 - 打开/关闭摄像头。
 - 结束通话。
 
-```jsx showLineNumbers title="/src/App.js"
+```jsx showLineNumbers title="src/App.jsx"
 export const Basics = () => {
   const [calling, setCalling] = useState(false);
   const [appId, setAppId] = useState("");
@@ -8920,17 +9260,17 @@ export const Basics = () => {
         <div className="control">
           <div className="left-control">
             <button className="btn" onClick={() => setMic(a => !a)}>
-              <i className={`i-microphone ${!micOn ? "off" : ""}`} />
+              {micOn ? "关闭麦克风" : "打开麦克风"}
             </button>
             <button className="btn" onClick={() => setCamera(a => !a)}>
-              <i className={`i-camera ${!cameraOn ? "off" : ""}`} />
+              {cameraOn ? "关闭摄像头" : "打开摄像头"}
             </button>
           </div>
           <button
             className={`btn btn-phone ${calling ? "btn-phone-active" : ""}`}
-            onClick={() => setCalling(a => !a)}
+            onClick={() => setCalling(false)}
           >
-            {calling ? <i className="i-phone-hangup" /> : <i className="i-mdi-phone" />}
+            离开频道
           </button>
         </div>
         // highlight-end
@@ -8954,7 +9294,7 @@ export default Basics;
 - 在加入频道界面点击加入频道后，如果用户连接成功，App 显示通话界面。
 - 在通话界面点击退出通话后，如果连接成功断开，App 显示加入频道界面。
 
-```jsx showLineNumbers title="/src/App.js"
+```jsx showLineNumbers title="src/App.jsx"
 export const Basics = () => {
   const [calling, setCalling] = useState(false);
   // highlight-next-line
@@ -9001,7 +9341,7 @@ export const Basics = () => {
         // highlight-next-line
         ) : (
           <div className="join-room">
-            <img alt="agora-logo" className="logo" src={logo} />
+            <img alt="React logo" className="logo" src={logo} />
             <input
               onChange={e => setAppId(e.target.value)}
               placeholder="<Your App ID>"
@@ -9034,17 +9374,17 @@ export const Basics = () => {
         <div className="control">
           <div className="left-control">
             <button className="btn" onClick={() => setMic(a => !a)}>
-              <i className={`i-microphone ${!micOn ? "off" : ""}`} />
+              {micOn ? "关闭麦克风" : "打开麦克风"}
             </button>
             <button className="btn" onClick={() => setCamera(a => !a)}>
-              <i className={`i-camera ${!cameraOn ? "off" : ""}`} />
+              {cameraOn ? "关闭摄像头" : "打开摄像头"}
             </button>
           </div>
           <button
             className={`btn btn-phone ${calling ? "btn-phone-active" : ""}`}
-            onClick={() => setCalling(a => !a)}
+            onClick={() => setCalling(false)}
           >
-            {calling ? <i className="i-phone-hangup" /> : <i className="i-mdi-phone" />}
+            离开频道
           </button>
         </div>
       // highlight-next-line
@@ -9058,7 +9398,9 @@ export default Basics;
 
 ### 离开频道
 
-当用户点击离开频道按钮、关闭浏览器窗口或刷新浏览器标签页时，由于触发了 React 组件的销毁，`useJoin` 会执行离开频道的操作。你不需要额外调用 API。
+点击**离开频道**将 `calling` 设为 false，由 `useJoin` 执行离房，`Basics` 组件仍挂载。卸载组件时，`useJoin` 也会离房，本地轨道 Hook 执行清理。若应用要求离房时同时释放设备，应让通话采集组件随会话结束而卸载。
+
+本地运行使用 `npm run dev`；构建与预览分别使用 `npm run build` 和 `npm run preview`。
 
 ## 后续步骤
 
