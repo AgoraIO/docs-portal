@@ -6555,6 +6555,54 @@ The image enhancement algorithm can reduce mobile device performance below accep
 
 <Accordions type="multiple" openFirst>
 
+<Accordion title="v4.25.0" id="web-sdk-v4-25-0" headingLevel={3} value="v4250">
+
+Release date to be confirmed.
+
+This release restructures the channel connection flow to reduce the time between joining a channel and displaying the first remote video frame. Applications use `join`, `subscribe`, and `play` without preloading channels. The `preload` method is deprecated as of this release.
+
+#### New features
+
+**Request a video codec change during a session**
+
+The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) method lets you request exclusion of a video codec that a device cannot decode correctly. The channel negotiates an available codec without requiring the client to leave and rejoin. The request can affect codec selection for other channel users.
+
+**Audio and video quality statistics**
+
+Eleven additional quality metrics provide information about available uplink bandwidth, retransmissions, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video. See [In-call quality monitoring](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web).
+
+#### Improvements
+
+- **Channel connection flow:** The SDK updates connection establishment to reduce the wait before receiving remote media. New integrations and upgraded applications call `join` directly without `preload` or its scheduling logic. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+
+- **Screen sharing quality:** Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration, introduced in v4.24.10.
+- **Dual-stream video quality:** Remote video becomes clear more quickly after the sender increases the camera video resolution in dual-stream scenarios.
+
+#### Fixed issues
+
+- Remote audio could occasionally sound abnormal when sending regular Opus audio with Multiopus enabled.
+- In some scenarios, the SDK could not automatically switch to another video codec when the browser did not support the preferred codec.
+- The low-stream frame rate or bitrate limit could occasionally fail to take effect when calling `setLowStreamParameter` immediately after enabling dual streams.
+- Some requests did not use the domains for the region specified with `setArea`.
+- Custom audio tracks could play automatically in Quark Browser before the application called `play`.
+
+#### API changes
+
+**Added**
+
+- `IAgoraRTCClient.downgradeCodec`.
+- The optional `domainSuffix` field in the region configuration object for `setArea`, using the `AreaOptions` type. Contact Agora technical support to register the regional domains before using a suffix.
+- `LocalAudioTrackStats.retransmittedBytesSent`.
+- `LocalVideoTrackStats.nackCount`, `retransmittedPacketsSent`, and `availableOutgoingBitrate`.
+- `RemoteAudioTrackStats.retransmittedPacketsReceived`, `concealedSamples`, and `concealmentEvents`.
+- `RemoteVideoTrackStats.framesDropped`, `framesDecoded`, `totalInterFrameDelay`, and `totalSquaredInterFrameDelay`.
+
+**Deprecated**
+
+[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of v4.25.0. Call `join` directly, then subscribe to and play remote media as usual. The method remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+
+</Accordion>
+
 <Accordion title="v4.24.10" id="web-sdk-v4-24-10" headingLevel={3} value="v42410">
 
 Released on November 16, 2026.
