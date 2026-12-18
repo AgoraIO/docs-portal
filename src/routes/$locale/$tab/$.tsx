@@ -132,12 +132,15 @@ export const Route = createFileRoute('/$locale/$tab/$')({
       }
     }
 
-    const loadPayload = (segments: string[]) =>
+    const loadPayload = (segments: string[], preloadModule = false) =>
       shouldUseStaticDocsPayload()
         ? resolvePlatformStaticDocsPayload<
             DocsPagePayload | DocsRedirectPayload
           >({
             locale: params.locale,
+            ...(preloadModule && params.locale === 'en'
+              ? { preloadModule }
+              : {}),
             slugSegments: segments,
             tab: params.tab,
           })
@@ -150,7 +153,7 @@ export const Route = createFileRoute('/$locale/$tab/$')({
             },
           });
 
-    let payload = await loadPayload(slugSegments);
+    let payload = await loadPayload(slugSegments, true);
     const currentPath = `/${[params.locale, params.tab, ...slugSegments].join('/')}`;
     let platformRoute:
       | { canonicalPath: string; platform: PlatformKey; url: string }

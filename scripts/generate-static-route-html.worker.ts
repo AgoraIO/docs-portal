@@ -1,9 +1,14 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { PUBLISHED_DOCS_LOCALES } from '../src/lib/site-region';
+import { DOCS_REGION, PUBLISHED_DOCS_LOCALES } from '../src/lib/site-region';
 import { getSitemapBaseUrl } from '../src/lib/sitemap';
 import { createStaticRouteHtml } from '../src/lib/static-route-html';
 import type { StaticSeoManifestPage } from '../src/lib/static-seo';
+
+import {
+  addDocsNavigationPreloadMetadata,
+  writeDocsNavigationPreloadIndexes,
+} from './lib/docs-navigation-preload';
 
 const repoRoot = process.cwd();
 const distRoot = path.join(repoRoot, 'dist', 'client');
@@ -17,6 +22,17 @@ export async function generateStaticRouteHtml() {
     fs.readFile(manifestPath, 'utf8'),
   ]);
   const pages = JSON.parse(manifestText) as StaticSeoManifestPage[];
+  const preloadIndexes =
+    DOCS_REGION === 'global'
+      ? await writeDocsNavigationPreloadIndexes(distRoot, pages)
+      : undefined;
+  const spaWithPreload = addDocsNavigationPreloadMetadata(
+    spaHtml,
+    preloadIndexes,
+  );
+  if (preloadIndexes) {
+    await fs.writeFile(spaIndexPath, spaWithPreload);
+  }
   let generated = 0;
 
   for (const page of pages) {
@@ -30,12 +46,10 @@ export async function generateStaticRouteHtml() {
     const routeHtml = await readOptionalTextFile(routeIndexPath);
     await fs.writeFile(
       routeIndexPath,
-      createStaticRouteHtml({
-        allowSpaFallback,
-        page,
-        routeHtml,
-        spaHtml,
-      }),
+      addDocsNavigationPreloadMetadata(
+        createStaticRouteHtml({ allowSpaFallback, page, routeHtml, spaHtml }),
+        preloadIndexes,
+      ),
     );
     generated += 1;
   }
@@ -44,11 +58,11 @@ export async function generateStaticRouteHtml() {
     const localeIndexPath = path.join(distRoot, locale, 'index.html');
 
     await fs.mkdir(path.dirname(localeIndexPath), { recursive: true });
-    await fs.writeFile(localeIndexPath, spaHtml);
+    await fs.writeFile(localeIndexPath, spaWithPreload);
     generated += 1;
   }
 
-  await fs.writeFile(path.join(distRoot, '404.html'), spaHtml);
+  await fs.writeFile(path.join(distRoot, '404.html'), spaWithPreload);
   await fs.writeFile(
     path.join(distRoot, 'robots.txt'),
     `User-agent: *\nAllow: /\nSitemap: ${getSitemapBaseUrl()}/sitemap.xml\n`,

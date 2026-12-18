@@ -45,6 +45,7 @@ export const Route = createFileRoute('/$locale/$tab/')({
     const payload = shouldUseStaticDocsPayload()
       ? await readStaticDocsPayload<DocsPagePayload | DocsRedirectPayload>({
           locale: params.locale,
+          ...(params.locale === 'en' ? { preloadModule: true } : {}),
           slugSegments: [],
           tab: params.tab,
         })

@@ -1,3 +1,4 @@
+import { preloadDocsNavigationModule } from './docs-navigation-preload';
 import type { DocsRedirectPayload } from './docs-page.server';
 import { resolvePlatformContext } from './platforms/context';
 import { isKnownPlatform, normalizePlatformKey } from './platforms/registry';
@@ -14,6 +15,7 @@ const LEGACY_SOLUTIONS_PRODUCT_SLUGS = new Set([
 
 type StaticDocsRouteInput = {
   locale: string;
+  preloadModule?: boolean;
   slugSegments: string[];
   tab: string;
 };
@@ -78,6 +80,10 @@ export async function readStaticDocsPayload<T>(input: StaticDocsRouteInput) {
     return readStaticDocsPayloadFromDisk<T>(routeInput);
   }
 
+  if (input.preloadModule && input.locale === 'en') {
+    const pathname = `/${[input.locale, input.tab, ...input.slugSegments.filter(Boolean)].join('/')}`;
+    preloadDocsNavigationModule(pathname);
+  }
   const response = await fetch(getCanonicalStaticDocsPayloadPath(routeInput));
 
   if (response.status === 404) {
@@ -126,6 +132,7 @@ export async function resolvePlatformStaticDocsPayload<
 
   const payload = await readStaticDocsPayload<T>({
     locale,
+    preloadModule: input.preloadModule,
     slugSegments,
     tab,
   });
