@@ -14,7 +14,7 @@ async function renderScenarioSteps() {
   const web = source.split('<PlatformStructured platform="web">')[1];
   const steps = web.slice(
     web.indexOf('### 实现用户界面 [#3-实现用户界面]'),
-    web.indexOf('## 5. 理解关键代码'),
+    web.indexOf('## 常见问题'),
   );
   const configureMdx = createDocsMdxOptions('cn');
   if (typeof configureMdx !== 'function') {
