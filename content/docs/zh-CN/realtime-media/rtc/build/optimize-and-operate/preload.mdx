@@ -1,31 +1,21 @@
 ---
 title: "频道秒开"
-description: "使用 Web SDK v4.25.0 的新版建连流程缩短视频首帧等待时间，并从 preload 预加载方案迁移。"
+description: "接收并播放远端视频，迁移旧版频道预加载代码。"
 titlePlatforms:
   - web
 ---
 
-Web SDK v4.25.0 重构了进频道建连流程，缩短加入频道后等待远端视频首帧显示的时间。应用按照 `join`、`subscribe`、`play` 的顺序接入即可使用该流程，无需在频道列表页或进入频道前调用 `preload`。
-
-本文介绍 v4.25.0 及以上版本的接入方法，以及从旧版预加载方案迁移的步骤。
+:::note[版本要求]
+适用于 Web SDK v4.25.0 及以上版本。加入频道前无需调用 `preload` 预加载频道信息。
+:::
 
 ## 前提条件
 
-- 使用 Web SDK v4.25.0 或以上版本。
-- 已获取 App ID、频道名、用户 ID 和有效 Token。Token 的授权范围必须覆盖加入频道时使用的用户 ID 和频道，详见[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)。
-- 频道内已有主播发布音视频。
+- 已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成 SDK 集成，并获取 App ID、频道名、用户 ID 和有效 Token。
+- 使用 HTTPS 或 localhost 打开页面。
+- 频道内已有主播发布视频。如需接收音频，主播还需发布音频。
 
-## 实现原理
-
-新版 SDK 在调用 `join` 时执行升级后的建连流程，减少从加入频道到接收远端媒体的等待。应用不再需要通过 `preload` 提前请求频道信息，也不需要为此维护频道列表预加载和刷新逻辑。
-
-应用侧的接入顺序如下：
-
-| 步骤 | 调用或事件 | 作用 |
-| --- | --- | --- |
-| 加入频道 | `join` | 建立频道连接 |
-| 订阅媒体 | `user-published`、`subscribe` | 订阅远端用户发布的音视频 |
-| 播放媒体 | 远端轨道的 `play` | 播放音频或将视频渲染到指定容器 |
+<a id="实现原理"></a>
 
 ## 实现步骤
 
@@ -51,7 +41,7 @@ const client = AgoraRTC.createClient({
 
 ### 2. 注册媒体发布事件
 
-在加入频道前监听 `user-published`。远端用户发布音视频后，调用 `subscribe`，然后播放对应轨道。
+在调用 `join` 前监听 `user-published`，以接收频道内已有媒体及后续新发布媒体的通知。收到事件后，调用 `subscribe`，订阅成功后播放对应轨道。
 
 ```javascript
 client.on("user-published", async (user, mediaType) => {
@@ -72,7 +62,7 @@ client.on("user-published", async (user, mediaType) => {
 
 ### 3. 加入频道
 
-调用 `join` 加入频道。示例使用数字型用户 ID；使用绑定具体用户 ID 的 Token 时，该值必须与生成 Token 时使用的用户 ID 一致，并且在频道内唯一。
+将以下参数替换为你的项目配置。用户 ID 必须在频道内唯一，Token 必须授权该用户 ID 和频道。
 
 ```javascript
 const APP_ID = "YOUR_APP_ID";
@@ -87,18 +77,20 @@ try {
 }
 ```
 
-将示例中的 App ID、频道名、用户 ID 和 Token 替换为你的项目配置。后续订阅和播放由步骤 2 的事件处理函数执行，无需增加预加载调用。
-
 :::note[自动分配用户 ID]
 如果使用通配用户 ID 的 Token，可以将 `UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。
 :::
 
 ### 4. 离开或切换频道
 
-离开当前频道时调用 `leave`。切换频道时，等待 `leave` 完成后再使用目标频道的名称和 Token 调用 `join`。
+离开频道时，等待 `leave` 完成。切换频道时，再使用目标频道的名称和 Token 调用 `join`。目标频道的 Token 必须授权本次使用的用户 ID：
 
 ```javascript
+const NEXT_CHANNEL_NAME = "YOUR_NEXT_CHANNEL_NAME";
+const NEXT_TOKEN = "YOUR_NEXT_CHANNEL_TOKEN";
+
 await client.leave();
+await client.join(APP_ID, NEXT_CHANNEL_NAME, NEXT_TOKEN, UID);
 ```
 
 <a id="v4250-及以上版本的推荐流程"></a>
@@ -111,32 +103,27 @@ await client.leave();
 
 ## 从旧版预加载方案迁移
 
-`preload` 自 v4.25.0 起废弃。升级现有应用时，按下表调整预加载相关代码，并保留正常的频道鉴权、订阅和播放流程。
+`preload` 自 v4.25.0 起废弃，SDK 仍保留该方法以兼容既有代码。升级 SDK 后，按下表移除预加载相关逻辑，保留频道鉴权、订阅和播放流程。
 
-| 旧版接入逻辑 | v4.25.0 及以上版本的调整 |
+| 旧版接入逻辑 | 升级后的调整 |
 | --- | --- |
 | 在频道列表加载、滚动或悬停时调用 `preload` | 删除这些预加载调用 |
 | 定时刷新预加载结果，或维护待预加载频道队列 | 删除仅用于 `preload` 的定时任务和调度逻辑 |
 | 等待预加载完成后再调用 `join` | 直接调用 `join` |
-| 为加入频道提供 Token | 继续为 `join` 提供目标频道的有效 Token |
-| 订阅远端音视频并播放 | 保留 `subscribe` 和远端轨道的 `play` 调用 |
-
-当前版本仍保留 `preload` 以兼容旧接入代码。接口废弃不表示接口已从 SDK 中删除；新接入和升级后的应用应使用本页介绍的流程。
 
 ## 验证接入结果
 
-完成接入或迁移后，检查以下结果：
+1. 加入频道后，能够收到远端视频的发布事件，订阅成功并显示画面。
+2. 主播发布音频时，能够播放远端音频。
+3. 切换频道后，能够订阅并播放目标频道的媒体。
+4. 对于迁移的应用，确认频道列表加载、滚动和进入频道的流程中已移除 `preload` 调用及其调度逻辑。
 
-1. 加入频道成功后，能够订阅并播放已发布的远端音视频。
-2. 频道列表加载、滚动和进入频道的业务流程中不再调用 `preload`。
-3. 离开和切换频道后，能够按相同流程重新订阅和播放。
-4. 在相同浏览器、设备和网络条件下，对比升级前后从调用 `join` 到远端视频首帧显示的耗时。
+如需评估首帧耗时，请在相同浏览器、设备和网络条件下，对比升级前后从调用 `join` 到首次显示远端视频的时间。`join` 完成仅表示加入频道成功，不能作为首帧已显示的判断依据。
 
 ## 注意事项
 
 - 音频播放仍受浏览器自动播放策略限制。处理方式见[自动播放失败](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
-- 如果应用选择提前加入频道并接收音视频，会产生相应费用，详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy)。
-- 本页介绍 Web SDK 的接入流程。首帧耗时验证应使用应用实际部署的浏览器、设备和网络环境。
+- 在用户进入目标频道时调用 `join`。提前加入频道并接收音视频会产生相应费用，详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy)。
 
 ## 相关文档
 
