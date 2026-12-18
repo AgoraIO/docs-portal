@@ -9,6 +9,30 @@ description: "Build a voice-only app using the Agora RTC SDK."
 
 This guide shows how to integrate the Agora RTC SDK in an Android app and implement voice calling.
 
+## Understand the tech [#understand-the-tech]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `MainActivity` file.
+
 ## 1. Prepare the environment and connection parameters [#prerequisites]
 
 - [Android Studio](https://developer.android.com/studio) 4.2 or higher.
@@ -563,30 +587,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling]
 
-### Understand the tech [#understand-the-tech]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `MainActivity` file.
-
 ### Import Agora classes
 
 Import the relevant Agora classes and interfaces:
@@ -1029,6 +1029,26 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 This guide shows how to integrate the Agora RTC SDK in an iOS app and implement voice calling.
 
+## Understand the tech [#understand-the-tech-1]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+![image](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+
+This guide includes [complete sample code](#complete-sample-code-1) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+
 ## 1. Prepare the environment and connection parameters [#prerequisites-1]
 
 - Xcode 13.0 or higher.
@@ -1323,26 +1343,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-1]
 
-### Understand the tech [#understand-the-tech-1]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-![image](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-
-This guide includes [complete sample code](#complete-sample-code-1) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import Agora framework
 
 Add the following import to your swift file:
@@ -1577,6 +1577,26 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 <a id="quickstart-macos-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in a macOS app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-2]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+![image](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+
+This guide includes [complete sample code](#complete-sample-code-2) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-2]
 
@@ -1868,26 +1888,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-2]
 
-### Understand the tech [#understand-the-tech-2]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-![image](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-
-This guide includes [complete sample code](#complete-sample-code-2) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import Agora framework
 
 Add the following import to your swift file:
@@ -2085,6 +2085,29 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 This guide shows how to integrate the Agora RTC SDK in a Web app and implement voice calling.
 
 * [RTC SDK API examples](https://github.com/AgoraIO/API-Examples-Web): Sample projects for the Agora RTC Web SDK 4.x, covering basic, advanced examples for Vue and React.
+
+## Understand the tech [#understand-the-tech-3]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence-voice-web.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-3) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-3]
 
@@ -2311,29 +2334,6 @@ Take the following steps to run and test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-3]
 
-### Understand the tech [#understand-the-tech-3]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence-voice-web.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-3) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import the `AgoraRTC` SDK
 
 ```js
@@ -2542,6 +2542,30 @@ Visit the [Download](/en/api-reference/sdks?product=video&platform=web) page to 
 <a id="quickstart-windows-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in a Windows app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-4]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-4) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-4]
 
@@ -2975,30 +2999,6 @@ To test your app, follow these steps:
 
 ## 5. Understand the key code [#implement-voice-calling-4]
 
-### Understand the tech [#understand-the-tech-4]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-4) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Initialize the engine
 
 For real-time communication, initialize an `IRtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineContext` to specify the [App ID](/en/introduction/account), and custom [event handler](#subscribe-to-rtc-sdk-events-3), then call `initialize` to initialize the engine, enabling further channel operations. Add the following code to your header and `.cpp` files:
@@ -3220,6 +3220,30 @@ The instructions above use C++. For a Windows Forms C# route, use the official [
 <a id="quickstart-electron-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in an Electron app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-5]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-5) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-5]
 
@@ -3525,30 +3549,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-5]
 
-### Understand the tech [#understand-the-tech-5]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-5) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Set up the main process
 
 The `main.js` file is the entry point for your Electron application. It defines the main process, which is responsible for creating and managing browser windows. This script initializes the app, loads the UI from `index.html`, and ensures proper behavior across platforms.
@@ -3798,6 +3798,30 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 <a id="quickstart-flutter-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in a Flutter app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-6]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-6) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-6]
 
@@ -4059,30 +4083,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-6]
 
-### Understand the tech [#understand-the-tech-6]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-6) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import packages
 Import the following packages in your dart file.
 
@@ -4288,6 +4288,30 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 <a id="quickstart-react-native-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in a React Native app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-7]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-7) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `App.tsx` file.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-7]
 
@@ -4655,30 +4679,6 @@ To run on the app on an iOS device:
 
 ## 5. Understand the key code [#implement-voice-calling-7]
 
-### Understand the tech [#understand-the-tech-7]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-7) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `App.tsx` file.
-
 ### Import dependencies
 
 Add the required Agora dependencies to your app.
@@ -5026,6 +5026,27 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 This guide shows how to integrate the Agora RTC SDK in a React app and implement voice calling.
 
+## Understand the tech [#understand-the-tech-8]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+:::note[React SDK and Web SDK relationship]
+The React SDK is built on Web SDK 4.x and includes its APIs. For example, `useLocalMicrophoneTrack` calls the Web SDK `createMicrophoneAudioTrack` method.
+Use the React SDK for basic real-time audio and video features. For advanced or complex scenarios, use the Web SDK. When a feature requires the Web SDK, the React SDK documentation links to the relevant Web SDK API pages.
+:::
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
+
+This guide includes [complete sample code](#complete-sample-code-8) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+
 ## 1. Prepare the environment and connection parameters [#prerequisites-8]
 
 - A [supported browser](reference/supported-platforms.md).
@@ -5240,27 +5261,6 @@ To run the demo code:
 
 ## 5. Understand the key code [#implement-voice-calling-8]
 
-### Understand the tech [#understand-the-tech-8]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-:::note[React SDK and Web SDK relationship]
-The React SDK is built on Web SDK 4.x and includes its APIs. For example, `useLocalMicrophoneTrack` calls the Web SDK `createMicrophoneAudioTrack` method.
-Use the React SDK for basic real-time audio and video features. For advanced or complex scenarios, use the Web SDK. When a feature requires the Web SDK, the React SDK documentation links to the relevant Web SDK API pages.
-:::
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
-
-This guide includes [complete sample code](#complete-sample-code-8) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import Agora hooks and components
 
 To use RTC SDK in your component, include the following imports:
@@ -5402,6 +5402,50 @@ Agora provides an open source [sample project on GitHub](https://github.com/Agor
 <a id="quickstart-unity-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in a Unity app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-9]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your game.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-9) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+
+Before proceeding, create and set up a script to implement Voice Calling and bind the script to the canvas.
+
+**Steps to set up a script**
+
+1. Create a new script and import the UI library.
+
+    1. In the **Project** tab, navigate to **Assets > Agora-Unity-RTC-SDK > Code > Rtc**, right-click and select **Create > C# Script**. A new file named `NewBehaviourScript.cs` appears in your Assets.
+
+    1. Rename the file to `JoinChannelAudio.cs` and open it.
+
+    1. Import the Unity namespaces to access UI components by adding the following code at the top of the file:
+
+        ```csharp
+        using UnityEngine;
+        using UnityEngine.UI;
+        ```
+1. Bind the script to the canvas.
+
+    In `Assets/Agora-Unity-RTC-SDK/Code/Rtc` , select the `JoinChannelAudio.cs` file, and drag it to the Canvas. In the **Inspector** panel, ensure that the file is bound to the Canvas.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-9]
 
@@ -5670,50 +5714,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-9]
 
-### Understand the tech [#understand-the-tech-9]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your game.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-9) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
-Before proceeding, create and set up a script to implement Voice Calling and bind the script to the canvas.
-
-**Steps to set up a script**
-
-1. Create a new script and import the UI library.
-
-    1. In the **Project** tab, navigate to **Assets > Agora-Unity-RTC-SDK > Code > Rtc**, right-click and select **Create > C# Script**. A new file named `NewBehaviourScript.cs` appears in your Assets.
-
-    1. Rename the file to `JoinChannelAudio.cs` and open it.
-
-    1. Import the Unity namespaces to access UI components by adding the following code at the top of the file:
-
-        ```csharp
-        using UnityEngine;
-        using UnityEngine.UI;
-        ```
-1. Bind the script to the canvas.
-
-    In `Assets/Agora-Unity-RTC-SDK/Code/Rtc` , select the `JoinChannelAudio.cs` file, and drag it to the Canvas. In the **Inspector** panel, ensure that the file is bound to the Canvas.
-
 ### Import Agora classes
 
 Import the `Agora.Rtc` namespace, which contains various classes and interfaces required to implement real-time audio and video functions.
@@ -5962,6 +5962,30 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 <a id="quickstart-unreal-goal"></a>
 
 This guide shows how to integrate the Agora RTC SDK in an Unreal Engine app and implement voice calling.
+
+## Understand the tech [#understand-the-tech-10]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your game.
+
+The following figure illustrates the essential steps:
+
+<Accordions>
+<Accordion title="Quick start sequence">
+![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
+</Accordion>
+</Accordions>
+
+This guide includes [complete sample code](#complete-sample-code-10) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-10]
 
@@ -6382,30 +6406,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-10]
 
-### Understand the tech [#understand-the-tech-10]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your game.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Quick start sequence](https://assets-docs.agora.io/images/video-sdk/quickstart-voice-call-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code-10) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
-
 ### Import Agora libraries
 
 To import Agora library, add the following to `AgoraWidget.h`:
@@ -6765,6 +6765,18 @@ To learn about Agora Unreal Blueprint development, refer to the [Unreal (Bluepri
 
 This guide shows how to integrate the Agora RTC SDK in an Unreal Blueprint app and implement voice calling.
 
+## Understand the tech [#understand-the-tech-11]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
 ## 1. Prepare the environment and connection parameters [#prerequisites-11]
 
 - Unreal Engine 4.27 or higher
@@ -6832,6 +6844,8 @@ Take the following steps to add the Unreal (Blueprint) RTC SDK to your project:
 1. Copy `AgoraPlugin` from the Unreal SDK folder to `Plugins`.
 
 <a id="quickstart-blueprint-implementation"></a>
+
+<a id="quickstart-blueprint-walkthrough"></a>
 
 ## 3. Add the minimal implementation [#implement-voice-calling-11]
 
@@ -7035,20 +7049,6 @@ Take the following steps to test the sample code:
 
 1. Invite a friend to run the demo game on a second device. Use the same app ID, channel name, and token to join. After your friend joins successfully, you can hear each other.
 
-## 5. Understand the key code [#quickstart-blueprint-walkthrough]
-
-### Understand the tech [#understand-the-tech-11]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
 ## Troubleshooting [#frequently-asked-questions-9]
 
 * [How can I listen for audience joining or leaving a channel?](/en/api-reference/faq/integration/audience_event)
@@ -7086,6 +7086,20 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 <a id="quickstart-python-goal"></a>
 
 This guide shows how to use the Agora RTC Server SDK in Python to publish and subscribe to audio.
+
+## Understand the tech [#understand-the-tech-12]
+
+To start a Voice Calling session, implement the following steps in your app:
+
+- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
+
+- **Join a channel**: Call methods to create and join a channel.
+
+- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
+
+![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
+
+This section guides you through the implementation of basic real-time audio interaction in your app.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-12]
 
@@ -7781,20 +7795,6 @@ After a successful connection, the sample joins the RTC channel and waits for ev
 <a id="quickstart-python-walkthrough"></a>
 
 ## 5. Understand the key code [#implement-voice-calling-12]
-
-### Understand the tech [#understand-the-tech-12]
-
-To start a Voice Calling session, implement the following steps in your app:
-
-- **Initialize the Agora Engine**: Before calling other APIs, create and initialize an Agora Engine instance.
-
-- **Join a channel**: Call methods to create and join a channel.
-
-- **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
-
-![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-This section guides you through the implementation of basic real-time audio interaction in your app.
 
 ### Import Agora classes
 
