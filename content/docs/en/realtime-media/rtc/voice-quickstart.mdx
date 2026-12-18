@@ -97,70 +97,75 @@ Use either of the following methods to add RTC SDK to your project.
 
 <TabsContent value="maven-central">
 
-1. Open the `settings.gradle` file in the project's root directory and add the Agora Maven CDN repository to `dependencyResolutionManagement.repositories`.
+1. Open `settings.gradle` (Groovy) or `settings.gradle.kts` (Kotlin DSL) in the project's root directory and add the Agora Maven CDN repository to `dependencyResolutionManagement.repositories`.
 
-    Don't remove existing repositories such as `google()` and `mavenCentral()`.
+   Keep existing repository configuration, including `google()` and `mavenCentral()`.
 
-    - Groovy `settings.gradle`
+   :::warning[Note]
+   If you cannot find the `dependencyResolutionManagement` field in `settings.gradle` or `settings.gradle.kts`, your Android Gradle plugin version might be earlier than 7.1.0.
 
-      ```groovy
-      dependencyResolutionManagement {
-          repositories {
-              google()
-              mavenCentral()
-              maven { url = 'https://download.agora.io/maven/' }
-          }
-      }
-      ```
+   For details, see [Android Gradle plugin 7.1.0 release notes](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes).
+   :::
 
-    - Kotlin `settings.gradle.kts`
+   ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+   dependencyResolutionManagement {
+       repositories {
+           google()
+           mavenCentral()
+           maven { url = 'https://download.agora.io/maven/' }
+       }
+   }
+   ```
 
-      ```kotlin
-      dependencyResolutionManagement {
-          repositories {
-              google()
-              mavenCentral()
-              maven { url = uri("https://download.agora.io/maven/") }
-          }
-      }
-      ```
+   ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+   dependencyResolutionManagement {
+       repositories {
+           google()
+           mavenCentral()
+           maven { url = uri("https://download.agora.io/maven/") }
+       }
+   }
+   ```
 
-    :::note
-    If you cannot find the `dependencyResolutionManagement` field in `settings.gradle` or `settings.gradle.kts`, your Android Gradle plugin version might be earlier than 7.1.0.
+   If your Android Gradle plugin version is earlier than 7.1.0, open the project-level `build.gradle` (Groovy) or `build.gradle.kts` (Kotlin DSL) file and add the following configuration to `allprojects.repositories`:
 
-    For details, see [Android Gradle plugin 7.1.0 release notes](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes).
-    :::
+   ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+   allprojects {
+       repositories {
+           mavenCentral()
+           maven { url = 'https://download.agora.io/maven/' }
+       }
+   }
+   ```
 
-    If your Android Gradle plugin version is earlier than 7.1.0, open the project-level `build.gradle` file and add the following configuration to `allprojects.repositories`:
+   ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+   allprojects {
+       repositories {
+           mavenCentral()
+           maven { url = uri("https://download.agora.io/maven/") }
+       }
+   }
+   ```
 
-    ```text
-    allprojects {
-        repositories {
-            mavenCentral()
-            maven { url = 'https://download.agora.io/maven/' }
-        }
-    }
-    ```
+1. Open the app module's `build.gradle` (Groovy) or `build.gradle.kts` (Kotlin DSL) file and configure its `dependencies` as shown below.
 
-1. To integrate the RTC SDK into your Android project, add the following to the `dependencies` block in your project module `build.gradle` file:
+   ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+   dependencies {
+       implementation 'io.agora.rtc:voice-sdk:x.y.z'
+   }
+   ```
 
-    - Groovy `build.gradle`
+   ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+   dependencies {
+       implementation("io.agora.rtc:voice-sdk:x.y.z")
+   }
+   ```
 
-        ```groovy
-        implementation 'io.agora.rtc:voice-sdk:x.y.z'
-        ```
+   Replace `x.y.z` with the specific SDK version number, such as `4.5.0`.
 
-    - Kotlin `build.gradle.kts`
-
-        ```kotlin
-        implementation("io.agora.rtc:voice-sdk:x.y.z")
-        ```
-
-    Replace `x.y.z` with the specific SDK version number, such as `4.5.0`.
-
-    :::note
-    To get the latest version number, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
-    :::
+   :::note
+   To get the latest version number, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
+   :::
 
 1. Prevent code obfuscation
 
