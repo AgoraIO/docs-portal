@@ -154,6 +154,10 @@ const enDocsFooterContent = {
           label: 'Documentation',
         },
         {
+          href: 'https://docs-legacy.agora.io/en/',
+          label: 'Legacy Docs',
+        },
+        {
           href: 'https://www.agora.io/en/talk-to-us/',
           label: 'Talk to Us',
         },
