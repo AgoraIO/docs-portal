@@ -953,8 +953,6 @@ Use `createScreenVideoTrack` to capture a sharing source selected by the user, t
 
 - Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) in your project.
 
-## Set up your project
-
 ## Implement screen sharing
 
 This section shows you how to implement screen sharing in your Web project.
@@ -962,6 +960,8 @@ This section shows you how to implement screen sharing in your Web project.
 ### Share documents and presentations
 
 In Web SDK v4.24.10 or later, set [`screenScenarioType`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) to `"Document"` when sharing mostly static content, such as documents, presentations, and spreadsheets. This setting makes text and charts clearer and helps video quality recover faster after network fluctuations.
+
+The following example assumes that `client` has joined a channel and is not publishing another video track. If it is publishing camera video, call and await `unpublish` with the published camera video track before publishing the screen track. To send both sources, see [Share screen and start video simultaneously](#share-screen-and-camera).
 
 ```javascript
 const screenTrack = await AgoraRTC.createScreenVideoTrack(
@@ -995,9 +995,9 @@ AgoraRTC.createScreenVideoTrack({
 
 #### Share audio
 
-The Web SDK supports simultaneous sharing the screen and locally played background sounds on Windows and macOS platforms with the Chrome browser version 74 and higher.
+Sharing audio requires Chrome 74 or later. The available audio depends on the operating system, browser version, and source selected by the user. Tab audio and system audio have different support conditions; see [`systemAudio`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#systemaudio) and [`windowAudio`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#windowaudio).
 
-When calling the `createScreenVideoTrack` method, set the `withAudio` parameter to `enable`.
+When calling the `createScreenVideoTrack` method, set the `withAudio` parameter to `"enable"`.
 
 The `createScreenVideoTrack` method returns a list containing the following:
 
@@ -1015,7 +1015,7 @@ AgoraRTC.createScreenVideoTrack({
 :::note
 - After you call the method, the end user must check **Share Audio** in the screen sharing popup box for the setting to take effect.
   ![Chrome Screen Share](https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-chrome.png)
-- If you choose to share a single app window, the audio cannot be shared.
+- Audio availability when sharing a window depends on the browser and operating system. Where supported, `windowAudio: "system"` allows system audio capture; it does not restrict capture to sound from the selected window.
 :::
 
 ### Edge browser
@@ -1129,19 +1129,19 @@ contextBridge.exposeInMainWorld("screenSources", {
 
 To customize the selection interface, refer to the following steps:
 
-1. Call `window.screenSources.getSources()` in the renderer to get information about the screens that can be shared. `sources` is a list of `source` objects that contain information about the sharing source and `sourceId`. Its `source` properties are as follows:
+1. Call `window.screenSources.getSources()` in the renderer to get information about the screens that can be shared. Each item in `sources` contains the following properties:
 
     ![Electron Screen Share Custom Interface Source Properties](https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-custom-interface-source-properties.png)
 
-  - **`id`**: The `sourceId`.
-  - **`name`**: The name of the screen source.
-  - **`thumbnail`**: The snapshot of the screen source.
+   - `id`: The source identifier. Pass the selected ID as `electronScreenSourceId`.
+   - `name`: The name of the screen source.
+   - `thumbnail`: A data URL string that can be assigned to an image element's `src`.
 
-  ``` javascript
-  window.screenSources.getSources().then(sources => {
-   console.log(sources);
-  })
-  ```
+   ```javascript
+   window.screenSources.getSources().then(sources => {
+     console.log(sources);
+   });
+   ```
 
 2. Based on the attributes of `source`, draw a selection interface using HTML and CSS to allow the user to select the screen source to be shared. The corresponding relationship between the properties of `source` and the screen sharing selection interface is as follows:
 
@@ -1162,35 +1162,48 @@ To customize the selection interface, refer to the following steps:
 
 ##### Additional notes
 
-- The `getElectronScreenSources` method is a wrapper around `desktopCapturer.getSources` provided by Electron, see [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer) for details.
+- This example calls `desktopCapturer.getSources` in the main process and exposes serializable source properties through the preload bridge. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer).
 - Passing in a non-Electron `sourceId` is ignored.
+
+<a id="share-screen-and-camera"></a>
 
 ### Share screen and start video simultaneously
 
 An `AgoraRTCClient` object can only send one video track at a time. If you need to share the screen and turn on camera video capture at the same time, create two `AgoraRTCClient`s, one to send the screen sharing track and the other to send the camera track.
 
-``` javascript
+Configure a different user ID for each client, with a Token authorizing that ID and the same channel. This example saves both IDs returned by `join` in `localUserIds` so the app can identify media published by its own clients.
+
+```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+// Each Token must authorize its matching user ID and channel.
+const screenUid = 12345;
+const screenToken = "YOUR_SCREEN_TOKEN";
+const cameraUid = 12346;
+const cameraToken = "YOUR_CAMERA_TOKEN";
+const localUserIds = new Set();
+
 async function startScreenCall() {
- const screenClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
- await screenClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
+  const screenClient = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+  const uid = await screenClient.join(APP_ID, CHANNEL_NAME, screenToken, screenUid);
+  localUserIds.add(uid);
 
- const screenTrack = await AgoraRTC.createScreenVideoTrack();
- await screenClient.publish(screenTrack);
-
- return screenClient;
+  const screenTrack = await AgoraRTC.createScreenVideoTrack();
+  await screenClient.publish(screenTrack);
+  return screenClient;
 }
 
 async function startVideoCall() {
- const videoClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
- await videoClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
+  const videoClient = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+  const uid = await videoClient.join(APP_ID, CHANNEL_NAME, cameraToken, cameraUid);
+  localUserIds.add(uid);
 
- const videoTrack = await AgoraRTC.createCameraVideoTrack();
- await videoClient.publish(videoTrack);
-
- return videoClient;
+  const videoTrack = await AgoraRTC.createCameraVideoTrack();
+  await videoClient.publish(videoTrack);
+  return videoClient;
 }
 
-Promise.all([startScreenCall(), startVideoCall()]).then(() => { /** ... **/ });
+Promise.all([startScreenCall(), startVideoCall()]).catch(console.error);
 ```
 
 Subscribing to your own track incurs additional charges, as illustrated in the following figure:
@@ -1210,8 +1223,6 @@ Be aware of the following limitations:
 - When screen sharing on the Windows platform, sharing the QQ chat window causes a black screen.
 
 ## Reference
-
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
 
 ### Sample project
 

@@ -2691,7 +2691,7 @@ To initialize a new Vite project, take the following steps:
 
 1. Open a terminal and run the following command:
 
-    ```
+    ```bash
     npm create vite@latest agora_web_quickstart -- --template vanilla
     ```
 
@@ -2699,12 +2699,12 @@ To initialize a new Vite project, take the following steps:
 
 1. Navigate to the newly created folder. Download and set up dependencies for your project:
 
-    ```
+    ```bash
     cd agora_web_quickstart
     npm install
     ```
 
-  1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones html layout.
+1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a basic HTML layout.
 
 </TabsContent>
 
@@ -2866,7 +2866,7 @@ See [Local audio and video tracks](#local-audio-and-video-tracks) to learn more 
 
 ### Set up event listeners
 
-Use the `on` method to register event listeners for SDK events. The SDK triggers the `user-published` event when a user publishes an audio track in the channel. Similarly, it triggers the `user-unpublished` event when a user leaves the channel, goes offline, or unpublishes a media track.
+Use the `on` method to register event listeners for SDK events. The SDK triggers `user-published` when a remote user publishes an audio or video track in the channel. The SDK triggers `user-unpublished` when a remote user stops publishing an audio or video track.
 
 ```javascript
 // Handle client events
@@ -2884,10 +2884,11 @@ function setupEventListeners() {
         }
     });
 
-    // Handle the "user-unpublished" event to unsubscribe from the user's media tracks
-    client.on("user-unpublished", async (user) => {
-        const remotePlayerContainer = document.getElementById(user.uid);
-        remotePlayerContainer && remotePlayerContainer.remove();
+    // Remove the video container only when video is unpublished.
+    client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(String(user.uid))?.remove();
+        }
     });
 }
 ```
@@ -3007,9 +3008,10 @@ function setupEventListeners() {
         }
     });
 
-    client.on("user-unpublished", (user) => {
-        const remotePlayerContainer = document.getElementById(user.uid);
-        remotePlayerContainer && remotePlayerContainer.remove();
+    client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(String(user.uid))?.remove();
+        }
     });
 }
 
@@ -3153,14 +3155,11 @@ Take the following steps to run and test the sample code:
 
     You can instead use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or the [sample project on GitHub](https://github.com/AgoraIO/API-Examples-Web) as the second client. Follow that client's connection controls and provide a Token matching its user ID and channel.
 
-        :::info[Note]
-        - Run the web app on a local server (localhost) for testing purposes only. When deploying to a production environment, use the HTTPS protocol.
-        - Due to browser security policies that restrict HTTP addresses to 127.0.0.1, the Agora Web SDK only supports HTTPS protocol and `http://localhost` (`http://127.0.0.1`). Please do not use the HTTP protocol to access your project, except for `http://localhost` (`http://127.0.0.1`).
-        :::
+    :::info[Secure context]
+    Use HTTPS when deploying the app. For local development, browsers also permit `http://localhost` and `http://127.0.0.1`.
+    :::
 
 ## Reference
-
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects of this product.
 
 * If a firewall is deployed in your network environment, refer to [Connect with Cloud Proxy](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy) to use Agora services normally.
 
@@ -3204,15 +3203,11 @@ It is suitable for use-cases where there are few publishers but many subscribers
 
 ### Video encoding formats
 
-You can set the `codec` parameter in the `createClient` method to the following video encoding formats:
-
-- `vp8` (VP8)
-- `h264` (H.264)
-- `vp9` (VP9)
+The `codec` parameter of `createClient` accepts `"vp8"` (VP8), `"h264"` (H.264), `"vp9"` (VP9), `"av1"` (AV1), and `"h265"` (H.265). Availability depends on the browser and device. See [`SDK_CODEC`](https://api-ref.agora.io/en/video-sdk/web/4.x/globals.html#sdk_codec) for Beta status, H.265 browser requirements, and cross-platform interoperability conditions.
 
 This setting only affects the video encoding format of the host. For the audience, as long as their device and browser support the decoding of this format, the subscription can be completed normally.
 
-Support for these formats may vary across browsers and devices. The following table lists the `codec` formats supported by different browsers for reference:
+The following table covers VP8, H.264, and VP9 in selected browsers. See the API reference above for AV1 and H.265 conditions:
 
 | Browser             | VP8 | H.264        | VP9               |
 |:---------------------|-----|---------------|-------------------|
