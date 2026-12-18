@@ -82,15 +82,6 @@ agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
 
 <TabsContent value="rest-api">
 
-:::info[Preview endpoint]
-Gemini TTS is available as an early access preview. Send your [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) request to the following preview endpoint instead of the standard endpoint, and include the required header:
-
-- **URL**: `https://partner.ai.agora.io/preview/api/conversational-ai-agent/v2/projects/<APP_ID>/join`
-- **Header**: `agora-feature: gemini-live`
-
-Send all later requests for the same agent, such as stopping the agent, to the preview endpoint with the same header.
-:::
-
 Use the following `tts` configuration in your request:
 
 ```json

@@ -389,12 +389,7 @@ export function DocsContent({
               </ol>
             </nav>
           ) : null}
-          <div
-            className={cn(
-              'flex flex-col gap-3',
-              canCopyMarkdownContent && 'lg:flex-row lg:items-start lg:gap-6',
-            )}
-          >
+          <div className="flex flex-col gap-3 min-[87.5rem]:flex-row min-[87.5rem]:items-start min-[87.5rem]:gap-6">
             <div className="min-w-0 flex-1">
               <div className="flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 className="min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]">
@@ -461,7 +456,7 @@ export function DocsContent({
             {!contentFillsWidth || (canCopyMarkdownContent && markdownUrl) ? (
               <div
                 className={cn(
-                  'flex min-w-0 flex-wrap items-start gap-2 self-start lg:ml-auto lg:shrink-0 lg:translate-y-1',
+                  'flex w-full min-w-0 flex-wrap items-center justify-between gap-2 min-[87.5rem]:w-auto min-[87.5rem]:shrink-0 min-[87.5rem]:translate-y-1',
                   !(canCopyMarkdownContent && markdownUrl) &&
                     'min-[87.5rem]:hidden',
                 )}
@@ -478,6 +473,7 @@ export function DocsContent({
                 ) : null}
                 {canCopyMarkdownContent && markdownUrl ? (
                   <DocsCopyMenu
+                    className="ml-auto"
                     locale={currentLocale}
                     markdownUrl={markdownUrl}
                     slug={slug ?? ''}
@@ -1251,22 +1247,26 @@ export function DocsTableOfContents({
           <PopoverTrigger asChild>
             <button
               aria-label={t('docs.toc')}
-              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 py-2 text-[13px] font-semibold text-[color:var(--ink-2)] hover:bg-[color:var(--surface-muted)]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 text-xs font-medium text-[color:var(--ink-3)] outline-none transition-colors hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--ink-1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9"
               type="button"
             >
               <ListIcon aria-hidden="true" className="size-4" />
-              <span className="hidden sm:inline">{t('docs.toc')}</span>
+              <span>{t('docs.toc')}</span>
               <ChevronDownIcon
                 aria-hidden="true"
-                className="hidden size-3.5 sm:block"
+                className={cn(
+                  'size-3.5 transition-transform',
+                  isMobileOpen && 'rotate-180',
+                )}
               />
             </button>
           </PopoverTrigger>
           <PopoverContent
-            align="end"
+            align="start"
             aria-label={t('docs.toc')}
             collisionPadding={16}
-            className="not-prose max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] w-[min(22rem,calc(100vw-2rem))] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto rounded-xl p-2"
+            sideOffset={8}
+            className="not-prose max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] w-[min(20rem,calc(100vw-2rem))] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto rounded-xl p-2"
             onCloseAutoFocus={(event) => {
               if (skipMenuRestoreFocus.current) {
                 event.preventDefault();

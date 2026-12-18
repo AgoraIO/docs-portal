@@ -230,7 +230,13 @@ export function resolveApiReferenceContext(
     requested.length === 1 && applicableCatalogHrefs.includes(requested[0])
       ? catalogs.find((entry) => entry.href === requested[0])
       : undefined;
-  const catalog = selected ?? physical;
+  // An unclassified page with one maintained owning directory is not neutral.
+  const catalog =
+    selected ??
+    physical ??
+    (applicableCatalogHrefs.length === 1
+      ? catalogs.find((entry) => entry.href === applicableCatalogHrefs[0])
+      : undefined);
   return {
     pageUrl,
     productId,
@@ -329,6 +335,67 @@ export function collectApiSharedPages(
     }));
   sharedCache.set(root, result);
   return result;
+}
+
+function mergeSharedPages(pages: ApiSharedPage[]): ApiSharedPage[] {
+  const merged = new Map<string, ApiSharedPage>();
+  for (const page of pages) {
+    const url = canonicalPath(page.url);
+    const previous = merged.get(url);
+    merged.set(url, {
+      url,
+      title: previous?.title ?? page.title,
+      catalogHrefs: [
+        ...new Set([...(previous?.catalogHrefs ?? []), ...page.catalogHrefs]),
+      ],
+    });
+  }
+  return [...merged.values()];
+}
+
+function withoutCatalogReferences(pages: ApiSharedPage[], catalog: string) {
+  return pages.flatMap((page) => {
+    const catalogHrefs = page.catalogHrefs.filter((href) => href !== catalog);
+    return catalogHrefs.length ? [{ ...page, catalogHrefs }] : [];
+  });
+}
+
+/** Effective directories override tree-level references for their owning catalog. */
+export function withApiSidebarReferences(
+  context: ApiReferenceContext | undefined,
+  sidebar: DocsSidebarNode[],
+): ApiReferenceContext | undefined {
+  const catalog = context?.articleCatalog;
+  if (!context || !catalog || context.navigationCatalog?.href !== catalog.href)
+    return context;
+  const references: ApiSharedPage[] = [];
+  const add = (url: string, title: string) => {
+    const path = canonicalPath(url);
+    if (
+      !path.startsWith('/zh-CN/api-reference/') ||
+      physicalCatalog(path)?.href === catalog.href
+    )
+      return;
+    if (resolveApiReferenceContext(path)?.productId !== context.productId)
+      return;
+    references.push({ url: path, title, catalogHrefs: [catalog.href] });
+  };
+  const visit = (nodes: DocsSidebarNode[]) => {
+    for (const node of nodes) {
+      if (node.type === 'section') {
+        if (node.url) add(node.url, node.title);
+        visit(node.children);
+      } else if (!node.external) add(node.url, node.title);
+    }
+  };
+  visit(sidebar);
+  return {
+    ...context,
+    sharedPages: mergeSharedPages([
+      ...withoutCatalogReferences(context.sharedPages, catalog.href),
+      ...references,
+    ]),
+  };
 }
 
 export function sharedApiDestination(
@@ -434,8 +501,44 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
   search: string | undefined,
   loadCatalog: (catalogHref: string) => Promise<ApiNavigationPayload | null>,
 ): Promise<T> {
-  const context = payload.sidebarHeader?.apiNavigation;
+  let context = payload.sidebarHeader?.apiNavigation;
   if (!context) return payload;
+  // Probe only a registered same-product source. Its effective directory must
+  // actually reference this article before an explicit context is accepted.
+  const requested = new URLSearchParams(search ?? '').getAll('apiCatalog');
+  const requestedCatalog =
+    requested.length === 1
+      ? context.catalogs.find(
+          (entry) =>
+            entry.href === requested[0] && entry.href.startsWith('/zh-CN/'),
+        )
+      : undefined;
+  const intrinsicCatalog = resolveApiReferenceContext(context.pageUrl, {
+    sharedPages: context.sharedPages,
+  })?.navigationCatalog;
+  let requestedSource: ApiNavigationPayload | null | undefined;
+  if (
+    requestedCatalog &&
+    requestedCatalog.href !== intrinsicCatalog?.href &&
+    requestedCatalog.href !== payload.activePath
+  ) {
+    requestedSource = await loadCatalog(requestedCatalog.href);
+    const sourceContext =
+      requestedSource?.sidebarHeader &&
+      canonicalPath(requestedSource.activePath) === requestedCatalog.href
+        ? withApiSidebarReferences(
+            resolveApiReferenceContext(requestedCatalog.href),
+            requestedSource.sidebar,
+          )
+        : undefined;
+    context = {
+      ...context,
+      sharedPages: mergeSharedPages([
+        ...withoutCatalogReferences(context.sharedPages, requestedCatalog.href),
+        ...(sourceContext?.sharedPages ?? []),
+      ]),
+    };
+  }
   const shared = !!sharedPageFor(context.pageUrl, context.sharedPages);
   const selected = resolveApiReferenceContext(context.pageUrl, {
     search,
@@ -457,7 +560,10 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
     const self = selected.navigationCatalog?.href === payload.activePath;
     const source =
       selected.navigationCatalog && !self
-        ? await loadCatalog(selected.navigationCatalog.href)
+        ? requestedSource &&
+          selected.navigationCatalog.href === requestedCatalog?.href
+          ? requestedSource
+          : await loadCatalog(selected.navigationCatalog.href)
         : null;
     if (source?.sidebarHeader) {
       const {

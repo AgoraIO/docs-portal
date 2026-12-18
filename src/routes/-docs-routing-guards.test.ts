@@ -284,27 +284,31 @@ describe('docs route locale guards', () => {
     throw new Error('expected loader to reject with notFound');
   });
 
-  it('redirects supported locale index routes into the introduction tab', async () => {
-    try {
-      await getLoader(LocaleIndexRoute)({
-        params: {
-          locale: 'en',
-        },
-      } as never);
-    } catch (error) {
-      expect(isRedirect(error)).toBe(true);
-      expect(error).toMatchObject({
-        options: {
-          href: '/en/introduction',
-          statusCode: 307,
-        },
-        status: 307,
-      });
-      return;
-    }
-
-    throw new Error('expected loader to reject with redirect');
-  });
+  it.each(['/en', '/en/'])(
+    'permanently redirects %s with the original search and hash',
+    async (pathname) => {
+      expect.assertions(2);
+      try {
+        await getLoader(LocaleIndexRoute)({
+          location: {
+            pathname,
+            searchStr: '?q=video%20call&tag=a&tag=b',
+            hash: 'intro',
+          },
+          params: { locale: 'en' },
+        } as never);
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true);
+        expect(error).toMatchObject({
+          options: {
+            href: '/en/introduction?q=video%20call&tag=a&tag=b#intro',
+            statusCode: 301,
+          },
+          status: 301,
+        });
+      }
+    },
+  );
 
   it('redirects legacy root docs links to the public docs host', async () => {
     try {

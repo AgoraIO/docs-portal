@@ -60,10 +60,7 @@ export function prepareApiSwitchFeedback(
       targetCatalogHref: target.href,
       notice: {
         title: `已切换至 ${label} 目录`,
-        description:
-          context.articleCatalog?.apiType === 'restful-api'
-            ? '当前服务端文档为各平台共用'
-            : '当前文档为各平台共用',
+        description: '当前文档保持不变',
         platformId: target.platformId,
       },
     };

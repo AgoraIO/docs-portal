@@ -241,7 +241,7 @@ with_stt(vendor: BaseSTT) -> Agent
 
 #### `with_mllm(vendor)`
 
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive). Calling `with_mllm()` automatically sets `mllm.enable = True`. MLLM sessions do not require TTS, STT, or LLM vendors.
+Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive) and [`FishAudioRealtime`](#fishaudiorealtime). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
 
 ```python
 with_mllm(vendor: BaseMLLM) -> Agent
@@ -1328,7 +1328,7 @@ from agora_agent.agentkit.vendors import GeminiSTT
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `api_key` | `str` | Yes | — | Google API key |
-| `model` | `str` | No | `None` | Transcription model. Defaults to `gemini-3.5-transcribe-live` |
+| `model` | `str` | No | `None` | Transcription model. Defaults to `gemini-3.5-transcribe-live`. For other models, see [Supported models](/en/ai/models/asr/gemini#supported-models) |
 | `language` | `str` | No | `None` | Recognition language |
 | `language_hints` | `List[str]` | No | `None` | Candidate transcription languages. `language_codes` is a deprecated alias |
 | `custom_vocabulary` | `List[str]` | No | `None` | Words and phrases to bias recognition toward |
@@ -1400,7 +1400,7 @@ Boolean options are serialized as the strings `"true"` or `"false"` for the Smal
 
 ### MLLM vendors
 
-Use with [`with_mllm()`](#with_mllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `with_mllm()` automatically enables the MLLM module (sets `mllm.enable=true`); the older `advanced_features.enable_mllm` flag is deprecated.
+Use with [`with_mllm()`](#with_mllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `with_mllm()` automatically enables MLLM mode. You don't need to set an enable flag.
 
 #### OpenAIRealtime
 
@@ -1456,7 +1456,7 @@ from agora_agent.agentkit.vendors import GeminiLive
 |---|---|---|---|---|
 | `api_key` | `str` | Yes | — | Google Gemini API key |
 | `model` | `str` | Yes | — | Gemini Live model name |
-| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-3.8-live-extended-thinking'` and `'gemini-4-live'` |
+| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-live-1'`, `'gemini-4-live'`, and `'models/gemini-3.8-live-extended-thinking'` |
 | `translate_to` | `str` | No | `None` | Target language code for `'gemini-4-live-translate'`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
 | `echo_target_language` | `bool` | No | `None` | Whether `'gemini-4-live-translate'` repeats speech already in the target language |
 | `url` | `str` | No | `None` | Custom WebSocket URL |
@@ -1474,6 +1474,31 @@ from agora_agent.agentkit.vendors import GeminiLive
 | `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
 | `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
 | `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
+
+#### GeminiLiveDuplex
+
+[Google Gemini Live Duplex](/en/ai/models/mllm/gemini-live-duplex) MLLM vendor (`mllm.vendor`: `"gemini_duplex"`). Requires SDK version 2.20.0 or later. The SDK automatically routes sessions that use this vendor to the preview endpoint. Raises an error if `api_key` is empty or `turn_detection` uses a mode other than `server_vad`.
+
+```python
+from agora_agent.agentkit.vendors import GeminiLiveDuplex
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Google Gemini API key |
+| `model` | `str` | No | `models/gemini-live-duplex-1` | Gemini Live Duplex model name |
+| `url` | `str` | No | `wss://generativelanguage.googleapis.com/v1beta/interactions/live` | WebSocket URL |
+| `voice` | `str` | No | `None` | Prebuilt voice name |
+| `language` | `str` | No | `None` | Language code. The model supports `en-US` only |
+| `instructions` | `str` | No | `None` | System instructions |
+| `thinking_level` | `str` | No | `None` | Reasoning budget: `'low'`, `'medium'`, or `'high'` |
+| `google_search` | `bool` | No | `None` | Enable grounding with Google Search |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters. Explicit options take precedence |
+| `tools` | `List[MllmToolInput]` | No | `None` | Inline REST tools. Requires `with_tools(True)` |
+| `mcp_servers` | `List[McpServerInput]` | No | `None` | MCP servers. Requires `with_tools(True)` |
+| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration. Supports `server_vad` only, which the SDK always sends |
 
 #### VertexAI
 
@@ -1527,10 +1552,6 @@ from agora_agent.agentkit.vendors import VertexAI
 
 [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). `with_mllm()` raises `ValueError` if `url` isn't a full `ws://` or `wss://` endpoint, `headers` isn't a JSON object string, `delegation` isn't `client` or `responses`, or `session_params` overrides a protected field.
 
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
-
 ```python
 from agora_agent import OpenAIGPTLive
 
@@ -1575,6 +1596,42 @@ mllm = OpenAIGPTLive(
 | `instructions` | `str` | No | `None` | Deprecated. Use `prompt` instead |
 
 `input_audio_transcription` and `turn_detection` are deprecated and accepted only for compatibility. GPT-Live doesn't support them: setting `input_audio_transcription` raises `ValueError`, and the SDK ignores `turn_detection` and logs a warning.
+
+#### FishAudioRealtime
+
+[Fish Audio Realtime](/en/ai/models/mllm/fish-audio) MLLM vendor. Realtime-1 Mini uses the OpenAI Realtime protocol, and the SDK sends `mllm.vendor`: `"openai"`. Raises a validation error if `api_key` is missing, or if `voice` is missing or empty. Requires SDK v2.17.0 or later.
+
+:::caution[Preview]
+Fish Audio Realtime-1 Mini is in preview. The SDK automatically routes sessions that use `realtime-1-mini` with the default URL to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```python
+from agora_agent import FishAudioRealtime
+
+mllm = FishAudioRealtime(
+    api_key='your-fish-audio-key',
+    voice='your-fish-voice-id',
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Fish Audio API key |
+| `voice` | `str` | Yes | — | Fish Audio voice ID |
+| `model` | `str` | No | `'realtime-1-mini'` | Model name |
+| `url` | `str` | No | `'wss://api.fish.audio/v1/realtime'` | WebSocket URL |
+| `instructions` | `str` | No | `None` | System instructions |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `input_modalities` | `List[str]` | No | `None` | Input modalities |
+| `output_modalities` | `List[str]` | No | `None` | Output modalities |
+| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation messages for short-term memory |
+| `params` | `Dict[str, Any]` | No | `None` | Additional parameters |
+| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools the model can call. Requires `with_tools(True)` |
+| `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
+| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
+
+User transcripts are always on. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn. Setting `input_audio_transcription` raises a validation error.
 
 ### Avatar vendors
 

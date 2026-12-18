@@ -237,9 +237,7 @@ describe('API selection feedback lifecycle', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       '已切换至 Java 目录',
     );
-    expect(screen.getByRole('status')).toHaveTextContent(
-      '当前文档为各平台共用',
-    );
+    expect(screen.getByRole('status')).toHaveTextContent('当前文档保持不变');
     await act(async () => {
       router.history.back();
     });
