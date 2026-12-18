@@ -1155,16 +1155,6 @@ private fun initializeAndJoinChannel() {
     }
     ```
 
-## 常见问题 [#常见问题]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ## 下一步 [#后续步骤]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
@@ -1172,7 +1162,7 @@ private fun initializeAndJoinChannel() {
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`) 实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息]
+## 参考信息 [#参考信息]
 
 ### 示例项目
 
@@ -1182,6 +1172,16 @@ private fun initializeAndJoinChannel() {
   <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-Android</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android" />
   <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-Android</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android" />
 </Cards>
+
+### 常见问题 [#常见问题]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
 ### 相关文档
 
@@ -1683,7 +1683,22 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 常见问题 [#常见问题-1]
+## 下一步 [#后续步骤-1]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+## 参考信息 [#参考信息-1]
+
+### 示例项目
+
+声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS/Agora-RTC-QuickStart-iOS" />
+  <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS" />
+</Cards>
+
+### 常见问题 [#常见问题-1]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -1695,21 +1710,6 @@ override func viewDidLoad() {
 - [为什么部分 iOS 版本 App 锁屏或切后台后音视频采集无效？](/zh-CN/reference/faq/quality/ios_background)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 - [如何增加隐私清单？](/zh-CN/reference/faq/other/ios_privacy_manifest)
-
-## 下一步 [#后续步骤-1]
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-### 示例与参考 [#参考信息-1]
-
-### 示例项目
-
-声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS/Agora-RTC-QuickStart-iOS" />
-  <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS" />
-</Cards>
 
 ### 相关文档
 
@@ -2233,7 +2233,22 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 常见问题 [#常见问题-2]
+## 下一步 [#后续步骤-2]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+## 参考信息 [#参考信息-2]
+
+### 示例项目
+
+声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
+</Cards>
+
+### 常见问题 [#常见问题-2]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -2243,21 +2258,6 @@ override func viewDidLoad() {
 - [编译 Xcode 项目时遇到 “无法打开 framework” 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
-## 下一步 [#后续步骤-2]
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-### 示例与参考 [#参考信息-2]
-
-### 示例项目
-
-声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
-</Cards>
 
 ### 相关文档
 
@@ -2746,12 +2746,6 @@ npm run preview
 </TabsContent>
 </Tabs>
 
-## 常见问题 [#常见问题-3]
-
- **Vite 提示 Node.js 版本不符合要求怎么办？**
-
-运行 `node --version` 检查本机版本，升级到本文要求的受支持 LTS 版本后重新运行 `npm install` 和 `npm run dev`。具体版本要求见 [Vite 入门](https://vite.dev/guide/)。
-
 ## 下一步 [#7-后续步骤]
 
  在完成音视频互动后，你可以阅读以下文档进一步了解：
@@ -2759,7 +2753,7 @@ npm run preview
  - 本文的示例使用了临时 Token 加入频道。在正式生产环境中，为保障通信安全，你需要在自己的 App 服务端生成 Token。详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
  - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-3]
+## 参考信息 [#参考信息-3]
 
  ### 示例项目
 
@@ -2932,6 +2926,12 @@ yarn dev
 
 </Accordion>
 </Accordions>
+
+### 常见问题 [#常见问题-3]
+
+ **Vite 提示 Node.js 版本不符合要求怎么办？**
+
+运行 `node --version` 检查本机版本，升级到本文要求的受支持 LTS 版本后重新运行 `npm install` 和 `npm run dev`。具体版本要求见 [Vite 入门](https://vite.dev/guide/)。
 
 </PlatformStructured>
 
@@ -4069,21 +4069,12 @@ namespace WindowsFormsApp2
 </TabsContent>
 </Tabs>
 
-## 常见问题 [#常见问题-4]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ## 下一步 [#后续步骤-3]
 
 - 在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-4]
+## 参考信息 [#参考信息-4]
 
 ### 示例项目
 
@@ -4113,6 +4104,15 @@ namespace WindowsFormsApp2
 
 </TabsContent>
 </Tabs>
+
+### 常见问题 [#常见问题-4]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
 ### 相关文档
 
@@ -4684,15 +4684,6 @@ Button("Join")
     this.rtcEngine = null;
     ```
 
-## 常见问题 [#常见问题-5]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分鸿蒙版本 App 锁屏或切后台音视频采集无效？](/zh-CN/reference/faq/quality/harmonyos_background)
-
 ## 下一步 [#后续步骤-4]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
@@ -4700,7 +4691,7 @@ Button("Join")
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`LOW_LATENCY`) 实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-5]
+## 参考信息 [#参考信息-5]
 
 ### 示例项目
 
@@ -4710,6 +4701,15 @@ Button("Join")
   <Card title={<RepositoryCardTitle provider="gitee">JoinVideoChannel</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/tree/main/HarmonyOS/APIExample/entry/src/main/ets/pages/basic" />
   <Card title={<RepositoryCardTitle provider="github">JoinVideoChannel</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/HarmonyOS/APIExample/entry/src/main/ets/pages/basic" />
 </Cards>
+
+### 常见问题 [#常见问题-5]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分鸿蒙版本 App 锁屏或切后台音视频采集无效？](/zh-CN/reference/faq/quality/harmonyos_background)
 
 ### 相关文档
 
@@ -5076,11 +5076,7 @@ client.rejoin(yourToken, channel, uid, uids, false, undefined, () => {
 await client.rejoin(yourToken, channel, uid, uids, false)
 ```
 
-## 常见问题 [#quickstart-mini-program-troubleshooting]
-
-如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
-
-## 下一步 [#参考信息-6]
+## 参考信息 [#参考信息-6]
 
 ### 与 Native 互通
 
@@ -5108,6 +5104,10 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 <Cards>
   <Card title="Agora-Miniapp-Tutorial" href="https://github.com/AgoraIO/Agora-Miniapp-Tutorial" />
 </Cards>
+
+### 常见问题 [#quickstart-mini-program-troubleshooting]
+
+如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
 
 ### 相关文档
 
@@ -5767,7 +5767,23 @@ rtcEngine.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-## 常见问题 [#常见问题-6]
+## 下一步 [#后续步骤-5]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+## 参考信息 [#参考信息-7]
+
+### 示例项目
+
+声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
+</Cards>
+
+### 常见问题 [#常见问题-6]
 
 - [Electron 平台常见开发问题](/zh-CN/reference/faq/integration/electron_faq)
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
@@ -5778,22 +5794,6 @@ rtcEngine.release();
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [运行 Electron App 时，控制台提示 “WARNING:Too many active WebGL contexts” 怎么办？](/zh-CN/reference/faq/integration/webgl_context)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
-## 下一步 [#后续步骤-5]
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-### 示例与参考 [#参考信息-7]
-
-### 示例项目
-
-声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
-</Cards>
 
 ### 相关文档
 
@@ -6460,15 +6460,6 @@ void OnApplicationQuit()
 }
 ```
 
-## 常见问题 [#常见问题-7]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [为什么使用 Unity 4.x SDK 开发的 iOS App 上传到 App Store 会报错？](/zh-CN/reference/faq/integration/ios_app_unity_reports_error)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ## 下一步 [#后续步骤-6]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
@@ -6476,7 +6467,7 @@ void OnApplicationQuit()
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-8]
+## 参考信息 [#参考信息-8]
 
 ### 示例项目
 
@@ -6486,6 +6477,15 @@ void OnApplicationQuit()
   <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-Unity-Quickstart/tree/main/API-Example-Unity/Assets/API-Example/Examples/Basic/JoinChannelVideo" />
   <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Unity-Quickstart/tree/main/API-Example-Unity/Assets/API-Example/Examples/Basic/JoinChannelVideo" />
 </Cards>
+
+### 常见问题 [#常见问题-7]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [为什么使用 Unity 4.x SDK 开发的 iOS App 上传到 App Store 会报错？](/zh-CN/reference/faq/integration/ios_app_unity_reports_error)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
 ### 相关文档
 
@@ -7028,7 +7028,23 @@ Future<void> _dispose() async {
 }
 ```
 
-## 常见问题 [#常见问题-8]
+## 下一步 [#后续步骤-7]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+## 参考信息 [#参考信息-9]
+
+### 示例项目
+
+声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">join_channel_video</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
+  <Card title={<RepositoryCardTitle provider="github">join_channel_video</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
+</Cards>
+
+### 常见问题 [#常见问题-8]
 
 - [如何解决 Flutter 上 iOS release 包初始化时报 symbol not found 的问题？](/zh-CN/reference/faq/integration/flutter_ios_build)
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
@@ -7039,22 +7055,6 @@ Future<void> _dispose() async {
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
-## 下一步 [#后续步骤-7]
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-### 示例与参考 [#参考信息-9]
-
-### 示例项目
-
-声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">join_channel_video</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
-  <Card title={<RepositoryCardTitle provider="github">join_channel_video</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
-</Cards>
 
 ### 相关文档
 
@@ -7853,22 +7853,12 @@ engine?.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-## 常见问题 [#常见问题-9]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ## 下一步 [#后续步骤-8]
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`AudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-10]
+## 参考信息 [#参考信息-10]
 
 ### 示例项目
 
@@ -7880,6 +7870,16 @@ engine?.release();
   <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/blob/10a16903705349e79a17882d21dafb7b4ba9264f/example/src/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
   <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/515832945193aea1b0442ac7988b7c7facd566c3/examples/legacy/src/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
 </Cards>
+
+### 常见问题 [#常见问题-9]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
 ### 相关文档
 
@@ -8721,24 +8721,13 @@ void UAgoraWidget::NativeDestruct()
 }
 ```
 
-## 常见问题 [#常见问题-10]
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
-- [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ## 下一步 [#后续步骤-9]
 
 - 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
 - 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-### 示例与参考 [#参考信息-11]
+## 参考信息 [#参考信息-11]
 
 ### 示例项目
 
@@ -8748,6 +8737,17 @@ void UAgoraWidget::NativeDestruct()
   <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example" />
   <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
 </Cards>
+
+### 常见问题 [#常见问题-10]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
 ### 相关文档
 
@@ -9108,7 +9108,23 @@ void UAgoraWidget::NativeDestruct()
    2. 在 **Unreal Editor** 中，点击 <InlineImage alt="编译按钮" src="https://web-cdn.agora.io/docs-files/1690867946685" width={25} /> 来运行你的项目，然后点击 **JoinChannel** 加入频道。
    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以**主播**身份加入，你们可以听见、看见对方；如果作为**观众**加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
 
-## 常见问题 [#常见问题-11]
+## 下一步 [#后续步骤-10]
+
+- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
+- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在实时互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+## 参考信息 [#参考信息-12]
+
+### 示例项目
+
+声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
+</Cards>
+
+### 常见问题 [#常见问题-11]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -9118,22 +9134,6 @@ void UAgoraWidget::NativeDestruct()
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
-## 下一步 [#后续步骤-10]
-
-- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
-- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在实时互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-### 示例与参考 [#参考信息-12]
-
-### 示例项目
-
-声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
-</Cards>
 
 ### 相关文档
 
@@ -9510,15 +9510,11 @@ export default Basics;
 
 在项目目录运行 `npm run dev`，打开终端显示的本地地址。填写 App ID、频道名和对应临时 Token 后加入频道，并在第二个客户端加入同一频道，验证双方可以看到和听到对方。麦克风、摄像头和离房操作可按下方在线示例中的说明验证。
 
-## 常见问题 [#quickstart-react-troubleshooting]
-
-如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
-
 ## 下一步 [#后续步骤-11]
 
 在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
-### 示例与参考 [#参考信息-13]
+## 参考信息 [#参考信息-13]
 
 ### 示例项目
 
@@ -9564,5 +9560,9 @@ export default Basics;
 :::info[信息]
 如果 CodeSandbox 访问速度较慢，请尝试更改你的网络配置。
 :::
+
+### 常见问题 [#quickstart-react-troubleshooting]
+
+如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
 
 </PlatformStructured>
