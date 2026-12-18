@@ -11,7 +11,7 @@ The Conversational AI Platform REST API lets you save agents, secrets, and phone
 - **Authentication**: Use [token authentication](authentication#token-authentication) or [Basic HTTP authentication](authentication#basic-http-authentication) for every request.
 - **Request**: Request and response bodies use JSON. Request URLs and request bodies are case-sensitive.
 - **IDs**: Each resource returns its ID in a `<resource>_id` field, such as `agent_id`, `number_id`, and `campaign_id`. Agent, number, and campaign IDs are UUIDs, such as `3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10`. Session IDs are 32 lowercase letters and digits.
-- **Timestamps**: Timestamps are Unix times in seconds, in fields that end in `_ts`. Durations have a unit suffix, such as `_ms` or `_seconds`. Campaign schedules are the exception: they use local times in the schedule's time zone.
+- **Timestamps**: Timestamps are Unix times in seconds, in fields that end in `_ts`. Durations use a `_ms` suffix in milliseconds. Campaign schedules are the exception: they use local times in the schedule's time zone.
 
 ## Conventions
 
@@ -44,6 +44,9 @@ A session runs one agent in an RTC channel or a phone call. Use these endpoints 
 - [List sessions](list-sessions): Retrieve the sessions that match your filters.
 - [Retrieve a session](retrieve-session): Retrieve the status of a session.
 - [Update a session](update-session): Renew the RTC token, or replace the messages or LLM parameters of a running session.
+- [Speak a line](speak-session): Speak literal text through the agent voice without calling the LLM.
+- [Inject a user message](inject-session): Send a text message to the running conversation and generate a reply.
+- [Interrupt the agent](interrupt-session): Stop current speech or response generation without ending the session.
 - [Stop a session](stop-session): Stop a running session.
 
 ### Secrets

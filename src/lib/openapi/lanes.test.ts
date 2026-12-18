@@ -160,6 +160,15 @@ describe('openapi lanes', () => {
       '/en/api-reference/api-ref/conversational-ai/join',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/platform/speak-session',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/platform/inject-session',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/platform/interrupt-session',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
       '/en/api-reference/api-ref/rtc/query-channel-list',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
@@ -185,7 +194,7 @@ describe('openapi lanes', () => {
     );
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/en/')),
-    ).toHaveLength(86);
+    ).toHaveLength(89);
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/zh-CN/')),
     ).toHaveLength(140);

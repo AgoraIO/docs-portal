@@ -13,7 +13,7 @@ Variables let you customize an agent for each conversation and capture its key o
 A variable is a named value that the agent declares. Each variable has a type, and you use it in one or both of the following ways:
 
 - **Personalize the conversation**: Refer to the variable as `{{variable_name}}` in the agent's `instructions`, `messages`, or `greeting.text`. When you start a session, you pass its value in `values`, and the Platform replaces each placeholder with that value. The agent doesn't store values. You pass them for every session.
-- **Extract outcomes**: In the variable declaration, set `extract` to `true` and describe what the variable means. After the session ends, the Platform extracts the value from the conversation transcript. The Preview API doesn't return the extracted values yet.
+- **Extract outcomes**: In the variable declaration, set `extract` to `true` and describe what the variable means. After the session ends, the Platform extracts the value from the conversation transcript. This API doesn't return the extracted values yet.
 
 You can also use variables in the LLM's failure message, the silence message, and generated filler word instructions.
 
