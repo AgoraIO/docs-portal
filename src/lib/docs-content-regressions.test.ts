@@ -1576,8 +1576,9 @@ describe('docs content regressions', () => {
     );
 
     expect(androidSection).toContain(
-      '2. Add a layout file for your activity.\n\n    Set up a basic layout for your activity. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.\n\n### Install the SDK',
+      '2. Add a layout file for your activity.\n\n    Set up a basic layout for your activity. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.',
     );
+    expect(androidSection).toContain('## Install the SDK [#install-the-sdk]');
     expect(androidSection).toContain(
       '1. Open the unzipped file and copy the following files or subfolders to your project path.\n\n    | File or folder        | Project path    |',
     );
@@ -1691,7 +1692,7 @@ describe('docs content regressions', () => {
     expect(unrealSection).toContain(
       '1. In the Unreal Project Browser, click on **Browse** and locate the `.uproject` file.',
     );
-    expect(unrealSection).toContain('3. Add the Agora dependency library');
+    expect(unrealSection).toContain('### Add the Agora dependency library');
     expect(unrealSection).toContain(
       '1. Create a new C++ class and generate header and library files',
     );
