@@ -892,8 +892,7 @@ description: "查看实时互动 RTC 的版本更新、问题修复、行为变�
 | [`onLyricResult`](/zh-CN/api-reference/rtc/android/play/drm#callback_imusiccontentcentereventhandler_onlyricresult) | [`errorCode`](/zh-CN/api-reference/rtc/android/play/rte-player#api_rteexception_errorcode) | `reason` |
 | [`onSongSimpleInfoResult`](/zh-CN/api-reference/rtc/android/play/drm#callback_imusiccontentcentereventhandler_onsongsimpleinforesult) | [`errorCode`](/zh-CN/api-reference/rtc/android/play/rte-player#api_rteexception_errorcode) | `reason` |
 | [`onPlayerStateChanged`](/zh-CN/api-reference/rtc/android/play/mediaplayer/mediaplayer-observer#callback_imediaplayersourceobserver_onplayersourcestatechanged) | `error` | `reason` |
-| [`onRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
-
+| `onRtmpStreamingStateChanged` | `errCode` | `reason` |
 
 <Slot for="release-notes-android-html-0-5-1">
 
@@ -928,7 +927,6 @@ description: "查看实时互动 RTC 的版本更新、问题修复、行为变�
 | <Slot name="release-notes-android-html-1-1-0" /> | [`startOrUpdateChannelMediaRelay`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-android-html-1-2-0" /> | [`startOrUpdateChannelMediaRelayEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `onChannelMediaRelayEvent` | [`onChannelMediaRelayStateChanged`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-android-html-1-1-0">
 
@@ -1680,7 +1678,7 @@ description: "查看实时互动 RTC 的版本更新、问题修复、行为变�
 
 - 新增 [`muteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx`、`updateRtmpTranscodingEx` 和 `stopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - 新增 [`leaveChannelEx`](/zh-CN/api-reference/rtc/android/channel#api_irtcengineex_leavechannelex2)[2/2] 方法，相较于 [`leaveChannelEx`](/zh-CN/api-reference/rtc/android/channel#api_irtcengineex_leavechannelex)[1/2] 方法新增了 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -1762,10 +1760,10 @@ description: "查看实时互动 RTC 的版本更新、问题修复、行为变�
 - [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/android/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx`
+- `startRtmpStreamWithTranscodingEx`
+- `updateRtmpTranscodingEx`
+- `stopRtmpStreamEx`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/android/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -1793,7 +1791,7 @@ description: "查看实时互动 RTC 的版本更新、问题修复、行为变�
 
 #### 删除
 
-- 删除了 [`LiveTranscoding`](/zh-CN/api-reference/rtc/android/class-livetranscoding) 类中的废弃成员参数 `backgroundImage` 和 `watermark`
+- 删除了 `LiveTranscoding` 类中的废弃成员参数 `backgroundImage` 和 `watermark`
 - `onChannelMediaRelayEvent` 中删除 `RELAY_EVENT_PACKET_UPDATE_DEST_CHANNEL_REFUSED`(8)
 
 </Accordion>
@@ -2892,8 +2890,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 | [`onLyricResult:songCode:lyricUrl:reason:`](/zh-CN/api-reference/rtc/ios/play/drm#callback_imusiccontentcentereventhandler_onlyricresult) | `errorCode` | `reason` |
 | [`onSongSimpleInfoResult:songCode:simpleInfo:reason:`](/zh-CN/api-reference/rtc/ios/play/drm#callback_imusiccontentcentereventhandler_onsongsimpleinforesult) | `errorCode` | `reason` |
 | [`AgoraRtcMediaPlayer:didChangedToState:reason:`](/zh-CN/api-reference/rtc/ios/play/mediaplayer/mediaplayer-observer#callback_imediaplayersourceobserver_onplayersourcestatechanged) | `error` | `reason` |
-| [`rtcEngine:rtmpStreamingChangedToState:state:reason:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
-
+| `rtcEngine:rtmpStreamingChangedToState:state:reason:` | `errCode` | `reason` |
 
 <Slot for="release-notes-ios-html-1-5-1">
 
@@ -2915,7 +2912,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
    | `AgoraLocalVideoStreamError`        | [`AgoraLocalVideoStreamReason`](/zh-CN/api-reference/rtc/ios/enum-localvideostreamreason)        |
    | `AgoraDirectCdnStreamingError`      | `AgoraDirectCdnStreamingReason`      |
    | `AgoraMediaPlayerError`             | [`AgoraMediaPlayerReason`](/zh-CN/api-reference/rtc/ios/enum-mediaplayerreason)             |
-   | `AgoraRtmpStreamingError`           | [`AgoraRtmpStreamingReason`](/zh-CN/api-reference/rtc/ios/enum-rtmpstreampublishreason)           |
+   | `AgoraRtmpStreamingError`           | `AgoraRtmpStreamingReason`           |
    | `AgoraMusicContentCenterStatusCode` | [`AgoraMusicContentCenterStateReason`](/zh-CN/api-reference/rtc/ios/enum-musiccontentcenterstatereason) |
 
    :::info[信息]
@@ -2931,7 +2928,6 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 | <Slot name="release-notes-ios-html-2-1-0" /> | [`startOrUpdateChannelMediaRelay:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-ios-html-2-2-0" /> | [`startOrUpdateChannelMediaRelayEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `didReceiveChannelMediaRelayEvent` | [`rtcEngine:channelMediaRelayStateDidChange:error:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-ios-html-2-1-0">
 
@@ -3711,7 +3707,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 
 - 新增 [`muteLocalAudioStreamEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx:transcoding:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx:connection:`、`startRtmpStreamWithTranscodingEx:transcoding:connection:`、`updateRtmpTranscodingEx:connection:` 和 `stopRtmpStreamEx:connection:` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 `stopChannelMediaRelayEx` 方法，用于实现多频道场景下的跨频道媒体流转发。
 - 新增 [`leaveChannelEx:options:leaveChannelBlock:`](/zh-CN/api-reference/rtc/ios/channel#api_irtcengineex_leavechannelex2) 方法，相较于 [`leaveChannelEx:leaveChannelBlock:`](/zh-CN/api-reference/rtc/ios/channel#api_irtcengineex_leavechannelex) 方法新增了 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -3792,10 +3788,10 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 - [`muteLocalVideoStreamEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx:connection:`](/zh-CN/api-reference/rtc/ios/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx:transcoding:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx:connection:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx:connection:`
+- `startRtmpStreamWithTranscodingEx:transcoding:connection:`
+- `updateRtmpTranscodingEx:connection:`
+- `stopRtmpStreamEx:connection:`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/ios/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -3826,7 +3822,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 
 #### 删除
 
-- 删除了 [`AgoraLiveTranscoding`](/zh-CN/api-reference/rtc/ios/class-livetranscoding) 类中的废弃成员参数 `backgroundImage` 和 `watermark`
+- 删除了 `AgoraLiveTranscoding` 类中的废弃成员参数 `backgroundImage` 和 `watermark`
 - `didReceiveChannelMediaRelayEvent` 中删除 `AgoraChannelMediaRelayEventUpdateDestinationChannelRefused`(8)
 
 </Accordion>
@@ -4742,7 +4738,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
    | `localVideoStateChanged`           | `error`         | `reason`            |
    | `onDirectCdnStreamingStateChanged:reason:message:` | `error`         | `reason`            |
    | [`AgoraRtcMediaPlayer:didChangedToState:reason:`](/zh-CN/api-reference/rtc/macos/play/mediaplayer/mediaplayer-observer#callback_imediaplayersourceobserver_onplayersourcestatechanged)                | `error`         | `reason`            |
-   | [`rtcEngine:rtmpStreamingChangedToState:state:reason:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged)      | `errCode`       | `reason`            |
+   | `rtcEngine:rtmpStreamingChangedToState:state:reason:`      | `errCode`       | `reason`            |
 
    | 原有枚举类                           | 现有枚举类                           |
    | ------------------------------------ | ------------------------------------ |
@@ -4750,7 +4746,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
    | `AgoraLocalVideoStreamError`        | [`AgoraLocalVideoStreamReason`](/zh-CN/api-reference/rtc/macos/enum-localvideostreamreason)        |
    | `AgoraDirectCdnStreamingError`      | `AgoraDirectCdnStreamingReason`      |
    | `AgoraMediaPlayerError`             | [`AgoraMediaPlayerReason`](/zh-CN/api-reference/rtc/macos/enum-mediaplayerreason)             |
-   | `AgoraRtmpStreamingError`           | [`AgoraRtmpStreamingReason`](/zh-CN/api-reference/rtc/macos/enum-rtmpstreampublishreason)           |
+   | `AgoraRtmpStreamingError`           | `AgoraRtmpStreamingReason`           |
    | `AgoraMusicContentCenterStatusCode` | `AgoraMusicContentCenterStateReason` |
 
    :::info[信息]
@@ -4766,7 +4762,6 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 | <Slot name="release-notes-macos-html-0-1-0" /> | [`startOrUpdateChannelMediaRelay:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-macos-html-0-2-0" /> | [`startOrUpdateChannelMediaRelayEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `didReceiveChannelMediaRelayEvent` | [`rtcEngine:channelMediaRelayStateDidChange:error:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-macos-html-0-1-0">
 
@@ -5459,7 +5454,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 
 - 新增 [`muteLocalAudioStreamEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx:transcoding:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx:connection:`、`startRtmpStreamWithTranscodingEx:transcoding:connection:`、`updateRtmpTranscodingEx:connection:` 和 `stopRtmpStreamEx:connection:` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - 新增 [`leaveChannelEx:options:leaveChannelBlock:`](/zh-CN/api-reference/rtc/macos/channel#api_irtcengineex_leavechannelex2) 方法，相较于 [`leaveChannelEx:leaveChannelBlock:`](/zh-CN/api-reference/rtc/macos/channel#api_irtcengineex_leavechannelex) 方法新增了 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -5560,10 +5555,10 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 - [`muteLocalVideoStreamEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx:connection:`](/zh-CN/api-reference/rtc/macos/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx:transcoding:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx:connection:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx:connection:`
+- `startRtmpStreamWithTranscodingEx:transcoding:connection:`
+- `updateRtmpTranscodingEx:connection:`
+- `stopRtmpStreamEx:connection:`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx:`](/zh-CN/api-reference/rtc/macos/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -5584,7 +5579,7 @@ v4.0.0 SDK 对部分功能的实现方式进行了优化，从而导致与 v3.7.
 
 #### 删除
 
-- 删除了 [`AgoraLiveTranscoding`](/zh-CN/api-reference/rtc/macos/class-livetranscoding) 类中的废弃成员参数 `backgroundImage` 和 `watermark`
+- 删除了 `AgoraLiveTranscoding` 类中的废弃成员参数 `backgroundImage` 和 `watermark`
 - `didReceiveChannelMediaRelayEvent` 中删除 `AgoraChannelMediaRelayEventUpdateDestinationChannelRefused`(8)
 
 </Accordion>
@@ -5935,7 +5930,6 @@ Multiopus 支持 Chrome 94 及以上版本，不支持 Firefox 和 Safari。
 - `CustomAudioTrackInitConfig.channelCount`。
 - `AudioRenderMode`。
 - `ILocalAudioTrack` 和 `IRemoteAudioTrack` 的 `selectChannels`、`getVolumeLevels` 方法。
-
 
 </Accordion>
 
@@ -6967,7 +6961,6 @@ Chrome 计划弃用 `RTCMediaStreamTrackStats`，详见[官方说明](https://gr
 | `RemoteVideoTrackStats` | <Slot name="release-notes-javascript-html-0-2-1" /> |
 | `RemoteAudioTrackStats` | <Slot name="release-notes-javascript-html-0-3-1" /> |
 
-
 <Slot for="release-notes-javascript-html-0-1-1">
 
 - `sendFrameRate`
@@ -7059,7 +7052,6 @@ v4.15.0 新增音强选流功能。该功能开启后，声网服务器会根据
 | 桌面端 | <Slot name="release-notes-javascript-html-1-1-1" /> |
 | Android 端 | <Slot name="release-notes-javascript-html-1-2-1" /> |
 | iOS 端 | Safari 16+ |
-
 
 <Slot for="release-notes-javascript-html-1-1-1">
 
@@ -8271,7 +8263,6 @@ v4.0.0 修复了以下问题：
 | [`ScreenCaptureConfiguration`](/zh-CN/api-reference/rtc/cpp-all-platforms/class-screencaptureconfiguration) | <Slot name="release-notes-windows-html-0-3-1" /> | <Slot name="release-notes-windows-html-0-3-2" /> |
 | [`ScreenCaptureSourceInfo`](/zh-CN/api-reference/rtc/cpp-all-platforms/class-screencapturesourceinfo) | <Slot name="release-notes-windows-html-0-4-1" /> | <Slot name="release-notes-windows-html-0-4-2" /> |
 
-
 <Slot for="release-notes-windows-html-0-3-1">
 
 - **displayId**
@@ -8607,7 +8598,7 @@ v4.0.0 修复了以下问题：
 | [`onLocalAudioStateChanged`](/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-basic#callback_irtcengineeventhandler_onlocalaudiostatechanged) | `error` | `reason` |
 | `onDirectCdnStreamingStateChanged` | `error` | `reason` |
 | [`onPlayerSourceStateChanged`](/zh-CN/api-reference/rtc/cpp-all-platforms/play/mediaplayer/mediaplayer-observer#callback_imediaplayersourceobserver_onplayersourcestatechanged) | `ec` | `reason` |
-| [`onRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
+| `onRtmpStreamingStateChanged` | `errCode` | `reason` |
 
 | 原有枚举类 | 现有枚举类 |
 | --- | --- |
@@ -8615,7 +8606,7 @@ v4.0.0 修复了以下问题：
 | `LOCAL_VIDEO_STREAM_ERROR` | [`LOCAL_VIDEO_STREAM_REASON`](/zh-CN/api-reference/rtc/cpp-all-platforms/enum-localvideostreamreason) |
 | `DIRECT_CDN_STREAMING_ERROR` | `DIRECT_CDN_STREAMING_REASON` |
 | `MEDIA_PLAYER_ERROR` | [`MEDIA_PLAYER_REASON`](/zh-CN/api-reference/rtc/cpp-all-platforms/enum-mediaplayerreason) |
-| `RTMP_STREAM_PUBLISH_ERROR` | [`RTMP_STREAM_PUBLISH_REASON`](/zh-CN/api-reference/rtc/cpp-all-platforms/enum-rtmpstreampublishreason) |
+| `RTMP_STREAM_PUBLISH_ERROR` | `RTMP_STREAM_PUBLISH_REASON` |
 
    为了使一些回调中的参数以及枚举类中的枚举命名更加便于理解，该版本进行了如下修改，请在升级到该版本后修改回调中的参数设置。
 
@@ -9060,7 +9051,6 @@ v4.0.0 修复了以下问题：
 | <Slot name="release-notes-windows-html-4-3-0" /> | [`startScreenCapture`](/zh-CN/api-reference/rtc/cpp-all-platforms/video/screencapture#api_irtcengine_startscreencapture2)[2/2] |
 | <Slot name="release-notes-windows-html-4-4-0" /> | [`stopScreenCapture`](/zh-CN/api-reference/rtc/cpp-all-platforms/video/screencapture#api_irtcengine_stopscreencapture2)[2/2] |
 
-
 <Slot for="release-notes-windows-html-4-1-0">
 
 - `startPrimaryCameraCapture`
@@ -9385,7 +9375,7 @@ v4.0.0 修复了以下问题：
 
 - 新增 [`muteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx`、`updateRtmpTranscodingEx` 和 `stopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - 新增 [`leaveChannelEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#api_irtcengineex_leavechannelex2)[2/2] 方法，相较于[`leaveChannelEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#api_irtcengineex_leavechannelex)[1/2] 方法新增了 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -9511,13 +9501,13 @@ v4.0.0 修复了以下问题：
 
 - [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
 
-- [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
+- `startRtmpStreamWithoutTranscodingEx`
 
-- [`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
+- `startRtmpStreamWithTranscodingEx`
 
-- [`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
+- `updateRtmpTranscodingEx`
 
-- [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/cpp-all-platforms/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `stopRtmpStreamEx`
 
 - `startChannelMediaRelayEx`
 
@@ -9955,7 +9945,7 @@ SDK 会根据你在 `VideoEncoderConfiguration` 中的设置，自动选择选�
 
 该版本删除了下列参数：
 
-- [`LiveTranscoding`](/zh-CN/api-reference/rtc/harmonyos/class-livetranscoding#class_livetranscoding).`metadata`（该属性已废弃）
+- `LiveTranscoding`.`metadata`（该属性已废弃）
 
 ### 新增特性
 
@@ -10087,7 +10077,7 @@ SDK 会根据你在 `VideoEncoderConfiguration` 中的设置，自动选择选�
 
 #### 删除
 
-- [`LiveTranscoding`](/zh-CN/api-reference/rtc/harmonyos/class-livetranscoding#class_livetranscoding).`metadata`
+- `LiveTranscoding`.`metadata`
 
 </Accordion>
 
@@ -11109,7 +11099,7 @@ https://miniapp-4.agoraio.cn
    | [`onLocalAudioStateChanged`](/zh-CN/api-reference/rtc/electron/audio/audio-basic#callback_irtcengineeventhandler_onlocalaudiostatechanged)         | `error`    | `reason`   |
    | [`onLocalVideoStateChanged`](/zh-CN/api-reference/rtc/electron/video/video-basic#callback_irtcengineeventhandler_onlocalvideostatechanged)         | `error`    | `reason`   |
    | `onDirectCdnStreamingStateChanged` | `error`    | `reason`   |
-   | [`onRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged)      | `errCode`  | `reason`   |
+   | `onRtmpStreamingStateChanged`      | `errCode`  | `reason`   |
 
    | 原有枚举类                   | 现有枚举类                 |
    | ---------------------------- | -------------------------- |
@@ -11117,7 +11107,7 @@ https://miniapp-4.agoraio.cn
    | `LocalVideoStreamError`      | [`LocalVideoStreamReason`](/zh-CN/api-reference/rtc/electron/enum-localvideostreamreason)   |
    | `DirectCdnStreamingError`    | `DirectCdnStreamingReason` |
    | `MediaPlayerError`           | [`MediaPlayerReason`](/zh-CN/api-reference/rtc/electron/enum-mediaplayerreason)        |
-   | `RtmpStreamPublishErrorType` | [`RtmpStreamPublishReason`](/zh-CN/api-reference/rtc/electron/enum-rtmpstreampublishreason)  |
+   | `RtmpStreamPublishErrorType` | `RtmpStreamPublishReason`  |
 
    :::info[信息]
    有关具体枚举的改名详见 [API 变更](#430-api-changes)。
@@ -11132,7 +11122,6 @@ https://miniapp-4.agoraio.cn
 | <Slot name="release-notes-electron-html-0-1-0" /> | [`startOrUpdateChannelMediaRelay`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-electron-html-0-2-0" /> | [`startOrUpdateChannelMediaRelayEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `onChannelMediaRelayEvent` | [`onChannelMediaRelayStateChanged`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-electron-html-0-1-0">
 
@@ -11561,7 +11550,6 @@ https://miniapp-4.agoraio.cn
 | <Slot name="release-notes-electron-markdown-1-3-0" /> | [`startScreenCaptureBySourceType`](/zh-CN/api-reference/rtc/electron/video/screencapture#api_irtcengine_startscreencapture2) |
 | <Slot name="release-notes-electron-markdown-1-4-0" /> | [`stopScreenCaptureBySourceType`](/zh-CN/api-reference/rtc/electron/video/screencapture#api_irtcengine_stopscreencapture2) |
 
-
 <Slot for="release-notes-electron-markdown-1-1-0">
 
 - `startPrimaryCameraCapture`
@@ -11915,7 +11903,7 @@ SDK 默认使用播放设备为声卡采集设备，自该版本起，你可以�
 
 - 新增 [`muteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx`、`updateRtmpTranscodingEx` 和 `stopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - [`leaveChannelEx`](/zh-CN/api-reference/rtc/electron/channel#api_irtcengineex_leavechannelex2) 方法新增 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -12102,10 +12090,10 @@ SDK 默认使用播放设备为声卡采集设备，自该版本起，你可以�
 - [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/electron/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx`
+- `startRtmpStreamWithTranscodingEx`
+- `updateRtmpTranscodingEx`
+- `stopRtmpStreamEx`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/electron/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -12365,8 +12353,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/elect
 
 由于 AirPods Pro 不支持在通话音量模式下使用 A2DP 协议，可能会导致该设备在该模式下无法成功连接。
 
-
-
 <Accordions type="multiple" openFirst>
 
 <Accordion title="v4.6.2" id="v462-6" headingLevel={2} value="v462-6">
@@ -12604,7 +12590,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/elect
 | [`StartScreenCaptureByWindowId`](/zh-CN/api-reference/rtc/unity/video/screencapture#api_irtcengine_startscreencapturebywindowid) | **windowId** | 由 view_t 型变更为 long 型 |
 | [`ScreenCaptureConfiguration`](/zh-CN/api-reference/rtc/unity/class-screencaptureconfiguration) | <Slot name="release-notes-unity-html-0-2-1" /> | 由 unit 型变更为 long 型 |
 | [`ScreenCaptureSourceInfo`](/zh-CN/api-reference/rtc/unity/class-screencapturesourceinfo) | <Slot name="release-notes-unity-html-0-3-1" /> | 由 view_t 型变更为 long 型 |
-
 
 <Slot for="release-notes-unity-html-0-2-1">
 
@@ -13023,7 +13008,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/elect
 | [`OnMusicCollectionResult`](/zh-CN/api-reference/rtc/unity/play/drm#callback_imusiccontentcentereventhandler_onmusiccollectionresult) | `errorCode` | `reason` |
 | [`OnLyricResult`](/zh-CN/api-reference/rtc/unity/play/drm#callback_imusiccontentcentereventhandler_onlyricresult) | `errorCode` | `reason` |
 | [`OnSongSimpleInfoResult`](/zh-CN/api-reference/rtc/unity/play/drm#callback_imusiccontentcentereventhandler_onsongsimpleinforesult) | `errorCode` | `reason` |
-| [`OnRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
+| `OnRtmpStreamingStateChanged` | `errCode` | `reason` |
 
 <Slot for="release-notes-slot-32-6-1">
 
@@ -13045,7 +13030,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/elect
 | `LOCAL_VIDEO_STREAM_ERROR` | [`LOCAL_VIDEO_STREAM_REASON`](/zh-CN/api-reference/rtc/unity/enum-localvideostreamreason) |
 | `DIRECT_CDN_STREAMING_ERROR` | `DIRECT_CDN_STREAMING_REASON` |
 | `MEDIA_PLAYER_ERROR` | [`MEDIA_PLAYER_REASON`](/zh-CN/api-reference/rtc/unity/enum-mediaplayerreason) |
-| `RTMP_STREAM_PUBLISH_ERROR` | [`RTMP_STREAM_PUBLISH_REASON`](/zh-CN/api-reference/rtc/unity/enum-rtmpstreampublishreason) |
+| `RTMP_STREAM_PUBLISH_ERROR` | `RTMP_STREAM_PUBLISH_REASON` |
 | `MusicContentCenterStatusCode` | [`MusicContentCenterStateReason`](/zh-CN/api-reference/rtc/unity/enum-musiccontentcenterstatereason) |
 
    **注：** 有关具体枚举的改名详见 [API 变更](#apichange)。
@@ -13622,7 +13607,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/elect
 | <Slot name="release-notes-unity-html-5-3-0" /> | [`StartScreenCapture`](/zh-CN/api-reference/rtc/unity/video/screencapture#api_irtcengine_startscreencapture2)[2/2] |
 | <Slot name="release-notes-unity-html-5-4-0" /> | [`StopScreenCapture`](/zh-CN/api-reference/rtc/unity/video/screencapture#api_irtcengine_stopscreencapture2)[2/2] |
 
-
 <Slot for="release-notes-unity-html-5-1-0">
 
 - `StartPrimaryCameraCapture` (Windows)
@@ -14055,7 +14039,7 @@ SDK 默认使用播放设备为声卡采集设备，自该版本起，你可以�
 
 - 新增 [`MuteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`MuteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`MuteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`MuteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`StartRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`StartRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`UpdateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`StopRtmpStreamEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `StartRtmpStreamWithoutTranscodingEx`、`StartRtmpStreamWithTranscodingEx`、`UpdateRtmpTranscodingEx` 和 `StopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `StartChannelMediaRelayEx`、`UpdateChannelMediaRelayEx`、[`PauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`ResumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex)、[`StopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - 新增 [`LeaveChannelEx`](/zh-CN/api-reference/rtc/unity/channel#api_irtcengineex_leavechannelex2)[2/2] 方法，相较于[`LeaveChannelEx`](/zh-CN/api-reference/rtc/unity/channel#api_irtcengineex_leavechannelex)[1/2] 方法新增了 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -14241,10 +14225,10 @@ macOS：
 - [`MuteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`MuteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`MuteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/unity/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`StartRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`StartRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`UpdateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`StopRtmpStreamEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `StartRtmpStreamWithoutTranscodingEx`
+- `StartRtmpStreamWithTranscodingEx`
+- `UpdateRtmpTranscodingEx`
+- `StopRtmpStreamEx`
 - `StartChannelMediaRelayEx`
 - `UpdateChannelMediaRelayEx`
 - [`PauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/unity/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -14284,7 +14268,7 @@ macOS：
 #### 删除
 
 - `EnableDualStreamMode`[2/3]
-- 删除了 [`LiveTranscoding`](/zh-CN/api-reference/rtc/unity/class-livetranscoding) 类中的废弃成员参数 `backgroundImage` 和 `watermark` （Android/iOS/macOS）
+- 删除了 `LiveTranscoding` 类中的废弃成员参数 `backgroundImage` 和 `watermark` （Android/iOS/macOS）
 - `OnChannelMediaRelayEvent` 中删除 `RELAY_EVENT_PACKET_UPDATE_DEST_CHANNEL_REFUSED`(8)
 
 </Accordion>
@@ -14489,8 +14473,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
 
 由于 AirPods Pro 不支持在通话音量模式下使用 A2DP 协议，可能会导致该设备在该模式下无法成功连接。
 
-
-
 <Accordions type="multiple" openFirst>
 
 <Accordion title="v6.6.4 (对应 Native v4.6.4)" id="v664-对应-native-v464" headingLevel={2} value="v664-对应-native-v464">
@@ -14500,7 +14482,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
 ### 升级必看
 
 #### iOS 27 横屏采集画面方向适配 (iOS)
-
 
 在使用 Xcode 27 编译 App 并运行于 iOS 27.0 及以上系统时，由于声网 RTC SDK 旧版本依赖的界面方向相关系统 API，如 [`UIApplicationWillChangeStatusBarOrientationNotification`](https://developer.apple.com/documentation/uikit/uiapplication/willchangestatusbarorientationnotification)，在 iOS 27 中不再支持，导致 App 在横屏界面下启用摄像头采集时出现采集画面方向异常。该版本已完成新方案适配。
 
@@ -15152,8 +15133,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
 | [`onLyricResult`](/zh-CN/api-reference/rtc/flutter/play/drm#callback_imusiccontentcentereventhandler_onlyricresult) | `errorCode` | `reason` |
 | [`onSongSimpleInfoResult`](/zh-CN/api-reference/rtc/flutter/play/drm#callback_imusiccontentcentereventhandler_onsongsimpleinforesult) | `errorCode` | `reason` |
 | [`onPlayerSourceStateChanged`](/zh-CN/api-reference/rtc/flutter/play/mediaplayer/mediaplayer-observer#callback_imediaplayersourceobserver_onplayersourcestatechanged) | `ec` | `reason` |
-| [`onRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
-
+| `onRtmpStreamingStateChanged` | `errCode` | `reason` |
 
 <Slot for="release-notes-flutter-html-1-5-1">
 
@@ -15175,7 +15155,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
    | `LocalVideoStreamError`   | [`LocalVideoStreamReason`](/zh-CN/api-reference/rtc/flutter/enum-localvideostreamreason)      |
    | `DirectCdnStreamingError` | `DirectCdnStreamingReason`    |
    | `MediaPlayerError`        | [`MediaPlayerReason`](/zh-CN/api-reference/rtc/flutter/enum-mediaplayerreason)           |
-   | `RtmpStreamPublishErrorType`  | [`RtmpStreamPublishReason`](/zh-CN/api-reference/rtc/flutter/enum-rtmpstreampublishreason)     |
+   | `RtmpStreamPublishErrorType`  | `RtmpStreamPublishReason`     |
    | `MusicContentCenterStatusCode`  | [`MusicContentCenterStateReason`](/zh-CN/api-reference/rtc/flutter/enum-musiccontentcenterstatereason) |
 
    :::info[信息]
@@ -15191,7 +15171,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
 | <Slot name="release-notes-flutter-html-2-1-0" /> | [`startOrUpdateChannelMediaRelay`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-flutter-html-2-2-0" /> | [`startOrUpdateChannelMediaRelayEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `onChannelMediaRelayEvent` | [`onChannelMediaRelayStateChanged`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-flutter-html-2-1-0">
 
@@ -15718,7 +15697,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/unity
 | <Slot name="release-notes-flutter-html-3-3-0" /> | [`startScreenCaptureBySourceType`](/zh-CN/api-reference/rtc/flutter/video/screencapture#api_irtcengine_startscreencapture2) (Windows) |
 | <Slot name="release-notes-flutter-html-3-4-0" /> | [`stopScreenCaptureBySourceType`](/zh-CN/api-reference/rtc/flutter/video/screencapture#api_irtcengine_stopscreencapture2) (Windows) |
 
-
 <Slot for="release-notes-flutter-html-3-1-0">
 
 - `startPrimaryCameraCapture` (Windows)
@@ -16139,7 +16117,7 @@ SDK 默认使用播放设备为声卡采集设备，自该版本起，你可以�
 
 - 新增 [`muteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、[`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)、[`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex) 和 [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx`、`updateRtmpTranscodingEx` 和 `stopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - [`leaveChannelEx`](/zh-CN/api-reference/rtc/flutter/channel#api_irtcengineex_leavechannelex2) 方法新增 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -16350,10 +16328,10 @@ SDK 默认使用播放设备为声卡采集设备，自该版本起，你可以�
 - [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/flutter/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx`
+- `startRtmpStreamWithTranscodingEx`
+- `updateRtmpTranscodingEx`
+- `stopRtmpStreamEx`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/flutter/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -17244,8 +17222,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/flutt
 | [`onMusicCollectionResult`](/zh-CN/api-reference/rtc/react-native/play/drm#callback_imusiccontentcentereventhandler_onmusiccollectionresult) | `errorCode` | `reason` |
 | [`onLyricResult`](/zh-CN/api-reference/rtc/react-native/play/drm#callback_imusiccontentcentereventhandler_onlyricresult) | `errorCode` | `reason` |
 | [`onSongSimpleInfoResult`](/zh-CN/api-reference/rtc/react-native/play/drm#callback_imusiccontentcentereventhandler_onsongsimpleinforesult) | `errorCode` | `reason` |
-| [`onRtmpStreamingStateChanged`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#callback_irtcengineeventhandler_onrtmpstreamingstatechanged) | `errCode` | `reason` |
-
+| `onRtmpStreamingStateChanged` | `errCode` | `reason` |
 
 <Slot for="release-notes-rn-html-0-5-1">
 
@@ -17267,7 +17244,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/flutt
 | `LocalVideoStreamError`        | [`LocalVideoStreamReason`](/zh-CN/api-reference/rtc/react-native/enum-localvideostreamreason)      |
 | `DirectCdnStreamingError`      | `DirectCdnStreamingReason`    |
 | `MediaPlayerError`             | [`MediaPlayerReason`](/zh-CN/api-reference/rtc/react-native/enum-mediaplayerreason)           |
-| `RtmpStreamPublishErrorType`   | [`RtmpStreamPublishReason`](/zh-CN/api-reference/rtc/react-native/enum-rtmpstreampublishreason)     |
+| `RtmpStreamPublishErrorType`   | `RtmpStreamPublishReason`     |
 | `MusicContentCenterStatusCode` | [`MusicContentCenterStateReason`](/zh-CN/api-reference/rtc/react-native/enum-musiccontentcenterstatereason) |
 
 :::info[信息]
@@ -17283,7 +17260,6 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/flutt
 | <Slot name="release-notes-rn-html-1-1-0" /> | [`startOrUpdateChannelMediaRelay`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengine_startorupdatechannelmediarelay) |
 | <Slot name="release-notes-rn-html-1-2-0" /> | [`startOrUpdateChannelMediaRelayEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengineex_startorupdatechannelmediarelayex) |
 | `onChannelMediaRelayEvent` | [`onChannelMediaRelayStateChanged`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#callback_irtcengineeventhandler_onchannelmediarelaystatechanged) |
-
 
 <Slot for="release-notes-rn-html-1-1-0">
 
@@ -18040,7 +18016,7 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/flutt
 
 - 新增 [`muteLocalAudioStreamEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_mutelocalaudiostreamex) 和 [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex) 方法，分别用于取消或恢复发布本地音频流和视频流。
 - 新增 [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex) 和 [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex) 方法，分别用于取消或恢复订阅所有远端用户的音频流和视频流。
-- 新增 [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)、`startRtmpStreamWithTranscodingEx、updateRtmpTranscodingEx` 和 [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex) 方法，用于实现多频道场景下的旁路推流。
+- 新增 `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx、updateRtmpTranscodingEx` 和 `stopRtmpStreamEx` 方法，用于实现多频道场景下的旁路推流。
 - 新增 `startChannelMediaRelayEx`、`updateChannelMediaRelayEx`、[`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)、[`resumeAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengineex_resumeallchannelmediarelayex) 和 [`stopChannelMediaRelayEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengineex_stopchannelmediarelayex) 方法，用于实现多频道场景下的跨频道媒体流转发。
 - [`leaveChannelEx`](/zh-CN/api-reference/rtc/react-native/channel#api_irtcengineex_leavechannelex2) 方法新增 `options` 参数，用于在多频道场景下离开频道时，选择是否停止麦克风采集。
 
@@ -18176,10 +18152,10 @@ SDK 会根据你在 [`VideoEncoderConfiguration`](/zh-CN/api-reference/rtc/flutt
 - [`muteLocalVideoStreamEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_mutelocalvideostreamex)
 - [`muteAllRemoteAudioStreamsEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_muteallremoteaudiostreamsex)
 - [`muteAllRemoteVideoStreamsEx`](/zh-CN/api-reference/rtc/react-native/publishnsubscribe#api_irtcengineex_muteallremotevideostreamsex)
-- [`startRtmpStreamWithoutTranscodingEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithouttranscodingex)
-- [`startRtmpStreamWithTranscodingEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_startrtmpstreamwithtranscodingex)
-- [`updateRtmpTranscodingEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_updatertmptranscodingex)
-- [`stopRtmpStreamEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/media-push#api_irtcengineex_stoprtmpstreamex)
+- `startRtmpStreamWithoutTranscodingEx`
+- `startRtmpStreamWithTranscodingEx`
+- `updateRtmpTranscodingEx`
+- `stopRtmpStreamEx`
 - `startChannelMediaRelayEx`
 - `updateChannelMediaRelayEx`
 - [`pauseAllChannelMediaRelayEx`](/zh-CN/api-reference/rtc/react-native/cloud-media-relay/channel-media-relay#api_irtcengineex_pauseallchannelmediarelayex)
@@ -18397,8 +18373,6 @@ v4.0.0 SDK 包名由 `react-native-agora-rtc-ng` 变更为 `react-native-agora`�
 [Audio]
 AudioMixerModuleName=
 ```
-
-
 
 <Accordions type="multiple" openFirst>
 
@@ -18731,8 +18705,6 @@ SDK 提供了一套强大的 C++ API，使开发者可以轻松构建具备实�
 [Audio]
 AudioMixerModuleName=
 ```
-
-
 
 <Accordions type="multiple" openFirst>
 

@@ -8,6 +8,10 @@ import {
   legacyOneToOneDocsRedirect,
 } from '../src/lib/legacy-one-to-one-docs.mjs';
 import {
+  retiredCnClientRtmpLegacyPattern,
+  retiredCnClientRtmpPublicPattern,
+} from '../src/lib/retired-cn-client-rtmp.mjs';
+import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
   retiredGlobalLegacyDocsRoute,
@@ -247,6 +251,21 @@ function getBulkRedirectPreserveQueryParams(pathRules) {
 }
 
 function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
+  const apiRefFallback = baseRedirects.find(
+    (rule) =>
+      rule.destination === 'https://doc.shengwang.cn/api-ref/:path*' &&
+      rule.source.includes(':path('),
+  )?.source;
+  const guardedBaseRedirects = baseRedirects.map((rule) => {
+    if (rule.destination !== 'https://doc.shengwang.cn/api-ref/:path*')
+      return rule;
+    const deny = `(?!${retiredCnClientRtmpLegacyPattern.slice('api-ref/'.length)}(?:/|\\.(?:html|mdx?)|$))`;
+    const source = (apiRefFallback ?? '/api-ref/:path(.*)?').replace(
+      ':path(',
+      `:path(${deny}`,
+    );
+    return { ...rule, source };
+  });
   // Reviewed guide moves must precede the generic Shengwang old-host fallback.
   const guideRedirects = Object.entries(shengwangGuideRedirects).flatMap(
     ([source, destination]) => {
@@ -264,7 +283,7 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
   const redirects = [
     ...guideRedirects,
     ...(region === 'cn' ? [legacyOneToOneDocsRedirect] : []),
-    ...baseRedirects.filter(
+    ...guardedBaseRedirects.filter(
       (rule) => !Object.hasOwn(shengwangGuideRedirects, rule.source),
     ),
     ...configRedirects,
@@ -275,7 +294,15 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
 
 function createRoutesConfig(region, queryRedirectRoutes, baseRoutes = []) {
   const routes = [
-    ...baseRoutes.filter((route) => route.status === 404),
+    ...baseRoutes
+      .filter((route) => route.status === 404)
+      .map((route) => ({
+        ...route,
+        src: route.src.replace(
+          '(?:zh-CN/)?(?:',
+          `(?:zh-CN/)?(?:${retiredCnClientRtmpPublicPattern}|`,
+        ),
+      })),
     region === 'cn' ? retiredCnLegacyDocsRoute : retiredGlobalLegacyDocsRoute,
     ...queryRedirectRoutes,
     ...baseRoutes.filter((route) => route.status !== 404),
