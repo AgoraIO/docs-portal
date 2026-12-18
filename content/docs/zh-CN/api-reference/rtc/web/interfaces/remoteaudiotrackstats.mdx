@@ -227,12 +227,60 @@ transportDelay: number
 
 </ApiSignature>
 
-传输延迟（ms)。
+传输延迟，单位为毫秒（ms）。
 
 从远端发送音频到本地接收音频的延迟。
 
 <a id="retransmittedpacketsreceived"></a>
 
+<a id="optional-retransmittedpacketsreceived"></a>
+
+### retransmittedPacketsReceived
+
+<ApiSignature labels="Optional">
+
+retransmittedPacketsReceived: number
+
+</ApiSignature>
+
+接收音频重传的总包数。如果浏览器不提供该字段，则为 undefined。
+
+:::info[since]
+4.25.0
+:::
+
 <a id="concealedsamples"></a>
 
+<a id="optional-concealedsamples"></a>
+
+### concealedSamples
+
+<ApiSignature labels="Optional">
+
+concealedSamples: number
+
+</ApiSignature>
+
+接收端累计补偿的音频采样点数。浏览器未提供该数据时可能为 0。
+
+:::info[since]
+4.25.0
+:::
+
 <a id="concealmentevents"></a>
+
+<a id="optional-concealmentevents"></a>
+
+### concealmentEvents
+
+<ApiSignature labels="Optional">
+
+concealmentEvents: number
+
+</ApiSignature>
+
+接收端音频补偿事件的累计次数。连续补偿多个采样点计为一次。浏览器未提供该数据时可能为 0。
+
+:::info[since]
+4.25.0
+:::

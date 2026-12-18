@@ -2053,7 +2053,8 @@ Web SDK v4.25.0 重构了进频道建连流程，以缩短视频首帧等待时�
 
 在旧版方案中，该方法在观众加入频道前请求并缓存频道信息，以减少加入频道时的等待。
 
-如果当前频道已经成功预加载，观众加入、离开频道后如需再次加入该频道，只要预加载时传入的 Token 仍在有效期内，则无需重新预加载。
+如果当前频道已经成功预加载，观众再次加入该频道时，在预加载缓存仍有效且 Token 未过期的情况下，无需再次预加载。
+ 缓存有效期独立于 Token 有效期。
 
 :::caution[注意]
 - 预加载的有效时间只有两分钟。
@@ -2081,11 +2082,11 @@ Web SDK v4.25.0 重构了进频道建连流程，以缩短视频首帧等待时�
 </Parameter>
 <Parameter name="token" type="string | null" required>
 
-用于鉴权的 token。
+用于鉴权的 Token。
 
-- 如果你的项目没有开启 token 鉴权，这里填 `null`。
-- 安全要求不高: 你可以使用控制台生成的临时 token，详见[获取 RTC 临时 Token](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
-- 安全要求高：传入从你的服务端获得的正式 token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你的项目没有开启 Token 鉴权，这里填 `null`。
+- 安全要求不高：你可以使用控制台生成的临时 Token，详见[获取 RTC 临时 Token](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+- 安全要求高：传入从你的服务端获得的正式 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 </Parameter>
 <Parameter name="uid" optional>
@@ -2306,7 +2307,7 @@ AgoraRTC.setArea({
 
 </ParameterType>
 
-服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)。你可以设置 `areaCode` 参数指定单个访问区域。
+服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)。传入区域数组，或使用配置对象的 `areaCode` 字段指定区域数组。
 
 </Parameter>
 </ParameterList>

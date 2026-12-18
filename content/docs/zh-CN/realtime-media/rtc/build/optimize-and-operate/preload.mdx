@@ -12,7 +12,7 @@ Web SDK v4.25.0 重构了进频道建连流程，缩短加入频道后等待远�
 ## 前提条件
 
 - 使用 Web SDK v4.25.0 或以上版本。
-- 已获取 App ID、频道名和有效 Token，详见[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)。
+- 已获取 App ID、频道名、用户 ID 和有效 Token。Token 的授权范围必须覆盖加入频道时使用的用户 ID 和频道，详见[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)。
 - 频道内已有主播发布音视频。
 
 ## 实现原理
@@ -72,17 +72,26 @@ client.on("user-published", async (user, mediaType) => {
 
 ### 3. 加入频道
 
-调用 `join` 加入频道。示例中传入 `null` 作为用户 ID，由服务端分配数字型用户 ID；应用也可以传入符合项目要求的用户 ID。
+调用 `join` 加入频道。示例使用数字型用户 ID；使用绑定具体用户 ID 的 Token 时，该值必须与生成 Token 时使用的用户 ID 一致，并且在频道内唯一。
 
 ```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+const UID = 12345; // 与生成 Token 时使用的用户 ID 一致。
+const TOKEN = "YOUR_TOKEN";
+
 try {
-  await client.join(APP_ID, CHANNEL_NAME, TOKEN, null);
+  await client.join(APP_ID, CHANNEL_NAME, TOKEN, UID);
 } catch (error) {
   console.error("加入频道失败：", error);
 }
 ```
 
-将 `APP_ID`、`CHANNEL_NAME` 和 `TOKEN` 替换为你的项目配置。后续订阅和播放由步骤 2 的事件处理函数执行，无需增加预加载调用。
+将示例中的 App ID、频道名、用户 ID 和 Token 替换为你的项目配置。后续订阅和播放由步骤 2 的事件处理函数执行，无需增加预加载调用。
+
+:::note[自动分配用户 ID]
+如果使用通配用户 ID 的 Token，可以将 `UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。
+:::
 
 ### 4. 离开或切换频道
 

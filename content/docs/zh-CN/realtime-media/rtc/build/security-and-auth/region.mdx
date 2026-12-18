@@ -370,7 +370,7 @@ func initializeAgoraEngine() {
 
 你可以调用 `AgoraRTC.setArea` 方法来指定访问区域。默认情况下，SDK 会就近选择声网服务器进行连接。设置访问区域之后，SDK 只会连接到指定区域内的声网服务器。
 
-目前仅支持指定单个访问区域。区域可设为：
+通过访问区域数组指定 SDK 的访问范围。可用区域如下：
 
 - `ASIA`: 除中国大陆以外的亚洲区域。
 - `CHINA`: 中国大陆。
@@ -391,7 +391,8 @@ AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
 自 v4.25.0 起，`setArea` 的区域配置对象支持可选字段 `domainSuffix`。使用前，请联系声网技术支持开通相应区域的域名，并确认域名已生效。在加入频道前完成区域配置。
 
 ```javascript
-// approvedDomainSuffix 为技术支持确认已开通的后缀。
+// 将占位值替换为技术支持已开通的域名后缀。
+const approvedDomainSuffix = "YOUR_REGISTERED_SUFFIX";
 AgoraRTC.setArea({
   areaCode: [AgoraRTC.AREAS.NORTH_AMERICA],
   domainSuffix: approvedDomainSuffix,

@@ -266,14 +266,78 @@ transportDelay: number
 
 </ApiSignature>
 
-传输延迟（ms)。
+传输延迟，单位为毫秒（ms）。
 
 从远端发送视频到本地接收视频的延迟。
 
 <a id="framesdropped"></a>
 
+<a id="optional-framesdropped"></a>
+
+### framesDropped
+
+<ApiSignature labels="Optional">
+
+framesDropped: number
+
+</ApiSignature>
+
+接收端累计丢帧数。如果浏览器不提供该字段，则为 undefined。
+
+:::info[since]
+4.25.0
+:::
+
 <a id="framesdecoded"></a>
+
+<a id="optional-framesdecoded"></a>
+
+### framesDecoded
+
+<ApiSignature labels="Optional">
+
+framesDecoded: number
+
+</ApiSignature>
+
+接收端累计解码的视频帧数。
+
+:::info[since]
+4.25.0
+:::
 
 <a id="totalinterframedelay"></a>
 
+<a id="optional-totalinterframedelay"></a>
+
+### totalInterFrameDelay
+
+<ApiSignature labels="Optional">
+
+totalInterFrameDelay: number
+
+</ApiSignature>
+
+接收端相邻视频帧的时间间隔之和（秒）。
+
+:::info[since]
+4.25.0
+:::
+
 <a id="totalsquaredinterframedelay"></a>
+
+<a id="optional-totalsquaredinterframedelay"></a>
+
+### totalSquaredInterFrameDelay
+
+<ApiSignature labels="Optional">
+
+totalSquaredInterFrameDelay: number
+
+</ApiSignature>
+
+接收端相邻视频帧的时间间隔平方和（秒²）。
+
+:::info[since]
+4.25.0
+:::

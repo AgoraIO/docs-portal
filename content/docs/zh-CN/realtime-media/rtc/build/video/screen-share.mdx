@@ -1075,15 +1075,11 @@ await client.publish(screenTrack);
 
 调用 `publish` 前需先加入频道。不设置 `screenScenarioType` 时，保留原有屏幕共享行为。
 
-v4.25.0 在此配置下进一步改善翻页时的清晰度和网络波动后的画质恢复，无需更换接口。
-
 ### Chrome 屏幕共享
 
-Web SDK 支持在 Chrome 58 及以上版本上进行屏幕共享。你可以按照以下步骤进行屏幕共享。
+在 Chrome 72 及以上版本上，可以直接调用 `createScreenVideoTrack` 创建屏幕共享轨道，无需安装屏幕共享插件。共享音频另需 Chrome 74 及以上版本，详见下文。
 
-直接调用 `createScreenVideoTrack` 创建屏幕共享轨道即可。
-
-这种方式要求 Chrome 74 或以上版本。如果你使用的软件版本不满足此要求，请使用屏幕共享插件实现在 Chrome 上共享屏幕。
+Chrome 58–71 的旧版插件方案与原生屏幕共享流程不同，适用范围见[浏览器兼容性](/zh-CN/realtime-media/rtc/reference/browser-compatibility?platform=web)。
 
 ```javascript
 AgoraRTC.createScreenVideoTrack({
@@ -1136,17 +1132,17 @@ AgoraRTC.createScreenVideoTrack({
 
 ### Firefox 屏幕共享
 
-Web SDK 支持在 Firefox 56 及以上版本上进行屏幕共享。在 Firefox 屏幕共享需要通过设置 `screenSourceType` 指定分享屏幕的类型，`screenSourceType` 的选择如下：
-
-- `screen`: 分享整个显示器屏幕。
-- `application`: 分享某个应用的所有窗口（Firefox 在 Windows 平台不支持该模式）。
-- `window`: 分享某个应用的某个窗口。
+在支持屏幕共享的 Firefox 桌面浏览器中，调用 `createScreenVideoTrack` 创建轨道，由用户在浏览器选择器中选择可共享的来源。
 
 ```javascript
-AgoraRTC.createScreenVideoTrack({
-  screenSourceType: 'screen' // 'screen', 'application', 'window'
-}).then(localScreenTrack => { /** ... **/ });
+const screenTrack = await AgoraRTC.createScreenVideoTrack({
+  encoderConfig: "1080p_1",
+});
 ```
+
+:::note[兼容性]
+`screenSourceType` 自 v4.17.1 起废弃，新接入代码无需配置该属性。旧版浏览器的支持范围见[浏览器兼容性](/zh-CN/realtime-media/rtc/reference/browser-compatibility?platform=web)。
+:::
 
 ### Safari 屏幕共享
 
@@ -1271,7 +1267,7 @@ contextBridge.exposeInMainWorld("screenSources", {
 ```javascript
 async function startScreenCall() {
   const screenClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-  await screenClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+  await screenClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
 
   const screenTrack = await AgoraRTC.createScreenVideoTrack();
   await screenClient.publish(screenTrack);
@@ -1281,7 +1277,7 @@ async function startScreenCall() {
 
 async function startVideoCall() {
   const videoClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-  await videoClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+  await videoClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
 
   const videoTrack = await AgoraRTC.createCameraVideoTrack();
   await videoClient.publish(videoTrack);
