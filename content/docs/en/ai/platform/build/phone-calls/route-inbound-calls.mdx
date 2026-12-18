@@ -79,20 +79,20 @@ if err != nil {
 
 <TabsContent value="rest-api">
 
-In the number's `inbound` object, set `agent` to the agent ID, and set a `call_policy`. To update a number, send a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/platform/update-number), and pass its `ETag` from your last create or retrieve request in the `If-Match` header:
+In the number's `inbound` object, set `agent_id` to the agent ID, and set a `call_policy`. To update a number, send a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/platform/update-number), and pass its `ETag` from your last create or retrieve request in the `If-Match` header:
 
 ```bash
 curl --request PATCH \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/numbers/<number_id> \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/numbers/<number_id> \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --header 'If-Match: <etag>' \
   --data '
 {
   "inbound": {
-    "agent": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
+    "agent_id": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
     "call_policy": {
-      "max_call_duration_seconds": 1800
+      "max_call_duration_ms": 1800000
     }
   }
 }'
@@ -144,7 +144,7 @@ if err != nil {
 
 <TabsContent value="rest-api">
 
-Set `inbound.agent` to `null` in a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/platform/update-number).
+Set `inbound.agent_id` to `null` in a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/platform/update-number).
 
 </TabsContent>
 </Tabs>
@@ -222,9 +222,9 @@ Set `call_policy` in the number's `inbound` object:
 
 ```json
 "inbound": {
-  "agent": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
   "call_policy": {
-    "max_call_duration_seconds": 1800,
+    "max_call_duration_ms": 1800000,
     "max_silence_duration_ms": 60000,
     "end_call": {
       "on_user_request": true
@@ -238,15 +238,16 @@ Set `call_policy` in the number's `inbound` object:
 
 | Field | Description |
 |---|---|
-| `max_call_duration_seconds` | The maximum length of a call in seconds, from when it's answered. |
-| `max_silence_duration_ms` | Hang up when nobody on the call has spoken for this many milliseconds. To remind the caller before the agent hangs up, set the agent's [`pipeline.silence_config`](/en/api-reference/api-ref/conversational-ai/platform/create-agent) with a shorter `timeout_ms`. |
+| `max_call_duration_ms` | The maximum length of a call in milliseconds, from when it's answered, up to 72 hours (`259200000` ms). Enforced at whole-second resolution (truncated toward zero). |
+| `max_silence_duration_ms` | Hang up when nobody on the call has spoken for this many milliseconds, from `5000` to `259200000`. To remind the caller before the agent hangs up, set the agent's [`pipeline.silence_config`](/en/api-reference/api-ref/conversational-ai/platform/create-agent) with a shorter `timeout_ms`. |
 | `end_call` | The conditions under which the agent can end the call itself. Each condition is off unless you set it to `true`. `on_user_request`: the caller clearly says goodbye or asks to hang up. `on_voicemail`: the call reaches voicemail. `on_ai_assistant`: an AI assistant or another automated system answers. |
+| `transfer_enabled` | Whether the agent can transfer inbound calls. Requires an inbound `agent_id` and at least one rule in `transfer`. |
+| `transfer` | Transfer rules for handing the call to another phone number or SIP URI. Only the first rule is used. |
 
 If you omit a limit, it doesn't apply.
 
 {/* TODO(platform-confirm): The Go `AssignNumber()` example fails in the Go preview (v2.14.0-alpha.4): `agentkit.InboundEndCallPolicy` always sends `on_conversation_complete` and `on_fax`, which the API rejects with `400 InvalidRequestBody` (SDK bug list #37, reported to the SDK team). Retest it when the SDK is fixed. */}
 
-{/* TODO(platform-confirm): In pre-release testing (2026-10-27), inbound `end_call` was accepted, `transfer` returned `400 NotImplemented` ("Transfer policy is not supported"), and `inbound.agent` without `call_policy` returned `400 MissingRequiredField`. The launch contract lists `transfer`. Add it back when it's supported. */}
 
 ## Reference
 

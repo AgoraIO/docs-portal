@@ -239,7 +239,7 @@ Send a request to [Create an agent](/en/api-reference/api-ref/conversational-ai/
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/agents \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/agents \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --data '
@@ -424,7 +424,7 @@ In the `Idempotency-Key` header, pass a unique value for each session you start.
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --header 'Idempotency-Key: <your_unique_key>' \
@@ -447,11 +447,16 @@ curl --request POST \
 If the request is successful, the response contains the session ID and its [status](#check-the-session-status):
 
 ```json
-// 200 OK
+// 201 Created
 {
   "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
+  "agent_name": "Support agent",
+  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+  "status": "running",
   "create_ts": 1737111452,
-  "status": "RUNNING"
+  "start_ts": 1737111452,
+  "stop_ts": null,
+  "failure": null
 }
 ```
 
@@ -514,7 +519,7 @@ Send a request to [Retrieve a session](/en/api-reference/api-ref/conversational-
 
 ```bash
 curl --request GET \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/<agent_session_id> \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id> \
   --header 'Authorization: Basic <your_base64_encoded_credentials>'
 ```
 
@@ -524,25 +529,29 @@ When the agent is in the channel, the response looks like this:
 // 200 OK
 {
   "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
-  "status": "RUNNING",
-  "start_ts": 1735035893,
-  "message": "ok"
+  "agent_name": "Support agent",
+  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+  "status": "running",
+  "create_ts": 1737111452,
+  "start_ts": 1737111453,
+  "stop_ts": null,
+  "failure": null
 }
 ```
 
 </TabsContent>
 </Tabs>
 
-When the agent is in the channel, `status` is `RUNNING`. A session has one of the following statuses:
+When the agent is in the channel, `status` is `running`. A session has one of the following statuses:
 
 | Status | Description |
 |---|---|
-| `IDLE` | The session is idle. |
-| `STARTING` | The session is starting, and the agent hasn't joined the channel yet. |
-| `RUNNING` | The agent is in the channel. |
-| `STOPPING` | The session is stopping. |
-| `STOPPED` | The session has ended, and the agent has left the channel. |
-| `FAILED` | The session failed. Check `message` for the reason. |
+| `idle` | The session is idle. |
+| `starting` | The session is starting, and the agent hasn't joined the channel yet. |
+| `running` | The agent is in the channel. |
+| `stopping` | The session is stopping. |
+| `stopped` | The session has ended, and the agent has left the channel. |
+| `failed` | The session failed. Check `failure` for the reason. |
 
 {/* TODO(platform-confirm): Confirm when a session is `IDLE` and how it differs from `STARTING`. The launch contract describes it only as "The session is idle." */}
 
@@ -596,21 +605,30 @@ Send a request to [Stop a session](/en/api-reference/api-ref/conversational-ai/p
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/<agent_session_id>/stop \
+  --url 'https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id>:stop' \
   --header 'Authorization: Basic <your_base64_encoded_credentials>'
 ```
 
-If the request is successful, the response is an empty JSON object:
+If the request is successful, the response contains the updated session:
 
 ```json
 // 200 OK
-{}
+{
+  "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
+  "agent_name": "Support agent",
+  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+  "status": "stopping",
+  "create_ts": 1737111452,
+  "start_ts": null,
+  "stop_ts": null,
+  "failure": null
+}
 ```
 
 </TabsContent>
 </Tabs>
 
-A session also stops asynchronously. To confirm that the session has ended, retrieve it and check that `status` is `STOPPED`. If you don't stop a session, it ends when it reaches a `lifecycle` limit. By default, a session ends 30 seconds after no participant is present, or 5 minutes after it starts. You can set `lifecycle.max_duration_ms` up to 1 hour when you start the session.
+A session also stops asynchronously. To confirm that the session has ended, retrieve it and check that `status` is `stopped`. If you don't stop a session, it ends when it reaches a `lifecycle` limit. By default, a session ends 30 seconds after no participant is present, or 5 minutes after it starts. You can set `lifecycle.max_duration_ms` up to 72 hours (`259200000` ms) when you start the session; server-generated RTC tokens expire after 24 hours, so renew `transport.token` with [Update a session](/en/api-reference/api-ref/conversational-ai/platform/update-session) for longer RTC sessions.
 
 ## Test a configuration without saving an agent
 
@@ -727,7 +745,7 @@ Send a request to [Start an ephemeral session](/en/api-reference/api-ref/convers
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/ephemeral \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/ephemeral \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --data '
@@ -788,4 +806,7 @@ For more information, see the following pages:
 - [Start an ephemeral session](/en/api-reference/api-ref/conversational-ai/platform/start-ephemeral-session)
 - [Retrieve a session](/en/api-reference/api-ref/conversational-ai/platform/retrieve-session)
 - [List sessions](/en/api-reference/api-ref/conversational-ai/platform/list-sessions)
+- [Speak a line](/en/api-reference/api-ref/conversational-ai/platform/speak-session)
+- [Inject a user message](/en/api-reference/api-ref/conversational-ai/platform/inject-session)
+- [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/platform/interrupt-session)
 - [Stop a session](/en/api-reference/api-ref/conversational-ai/platform/stop-session)
