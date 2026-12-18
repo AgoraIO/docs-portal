@@ -56,6 +56,24 @@ describe('published Chinese billing content', () => {
     expect(screen.getByText(/本月账单 = 800 \+ \[/)).toHaveTextContent(
       '1520 元',
     );
+    const videoExample = screen.getByRole('heading', { name: /^需求三：/ });
+    expect(videoExample).toHaveAttribute(
+      'id',
+      '需求三视频审核包含色情检测暴恐检测涉政检测广告检测',
+    );
+    for (const model of [
+      '色情',
+      '性感低俗',
+      '涉政',
+      '暴恐',
+      '违禁',
+      '涉价值观',
+      '广告',
+      '二维码',
+    ]) {
+      expect(videoExample).toHaveTextContent(model);
+    }
+
     expect(screen.getAllByRole('link', { name: '计费项' })).toHaveLength(3);
     for (const link of screen.getAllByRole('link', { name: '计费项' })) {
       expect(decodeURIComponent(link.getAttribute('href') ?? '')).toBe(
