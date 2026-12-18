@@ -1,14 +1,24 @@
 ---
-title: OpenAI
-description: >
-  Integrate an OpenAI LLM into Conversational AI Engine.
+title: OpenAI LLM
+description: Generate replies for an Agora voice agent with an OpenAI language model. Choose Agora-managed credentials or your own API key.
 ---
 
-OpenAI provides frontier models ranging from lightweight to high-capability.
+For the speech stages of a cascaded pipeline, see [OpenAI ASR](/en/ai/models/asr/openai) and [OpenAI TTS](/en/ai/models/tts/openai). For speech-to-speech conversations, see [OpenAI Realtime API](/en/ai/models/mllm/openai).
+
+### Can I use OpenAI without my own API key?
+
+To use an OpenAI LLM without your own OpenAI key, choose a [supported OpenAI model](/en/ai/build/managed-mode#supported-vendors) such as `gpt-4.1-mini` and use Agora-managed credentials. You still need [Agora credentials](/en/ai/build/managed-mode#prerequisites).
+
+| Credentials | Agora Agents SDKs | REST API |
+| --- | --- | --- |
+| Agora-managed | Omit the OpenAI API key and base URL. | Set `llm.credential_mode` to `"managed"` and omit `llm.api_key`. |
+| Your own key (BYOK) | Supply your OpenAI API key and the endpoint shown for your SDK. | Supply `llm.api_key` and `llm.url`. The default credential mode is `"byok"`. |
+
+To check managed mode, start a session without an OpenAI key, ask a question, and verify that the agent replies.
 
 ### Sample configuration
 
-The following examples show how to configure OpenAI LLM when starting a conversational AI agent.
+To try this in a working app, follow the [Voice Agent quickstart](/en/ai/get-started/quickstart). Use the following LLM configuration when you [start an agent](/en/ai/build/start-stop-agent).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>

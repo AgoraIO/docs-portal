@@ -1,10 +1,9 @@
 ---
 title: Google Gemini Live Translate
-description: >
- Integrate Google Gemini Live Translate with the Conversational AI Engine for real-time speech translation.
+description: Translate live speech with an Agora voice agent using Google Gemini Live Translate. Choose the target language for spoken output.
 ---
 
-Google Gemini Live Translate translates the user's speech into a target language and speaks the translation, without separate ASR, LLM, or TTS components. The model detects the source language automatically. You set only the target language. This page explains how to integrate Gemini Live Translate through the Gemini Developer API.
+With Gemini Live Translate, the model detects the source language automatically and speaks the translation in your target language. You don't need separate ASR, LLM, or TTS components. To build a conversational assistant using the same Gemini Developer API, see [Google Gemini Live](/en/ai/models/mllm/gemini).
 
 :::info[Preview endpoint]
 `gemini-4-live-translate` runs on a preview endpoint. The Agora Agents SDKs send sessions that use this model to the preview endpoint automatically. This requires Python SDK 2.16.0, TypeScript SDK 2.16.1, Go SDK 2.16.0, or later.
@@ -18,6 +17,8 @@ Send all later requests for this agent to the preview host with the same header.
 :::
 
 ### Sample configuration
+
+For a working app, see the [Voice Agent quickstart](/en/ai/get-started/quickstart).
 
 To start a translation session, set `model` to `gemini-4-live-translate` and set `translate_to` to the target language code. The following examples translate the user's speech into Spanish:
 

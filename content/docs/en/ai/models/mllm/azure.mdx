@@ -1,14 +1,15 @@
 ---
 title: Azure OpenAI Realtime API
-description: >
- Integrate Azure OpenAI Realtime API MLLM into Conversational AI Engine.
+description: Build a speech-to-speech agent on Agora with an Azure OpenAI Realtime deployment. Choose a voice and turn detection mode.
 ---
 
-Azure OpenAI Realtime API provides multimodal large language model capabilities with real-time audio processing through Microsoft Azure's infrastructure, enabling natural voice conversations without separate ASR/TTS components. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+For separate speech recognition and synthesis providers, use [Azure OpenAI as the LLM](/en/ai/models/llm/azure-openai) in a cascaded pipeline.
+
+When you enable the multimodal large language model (MLLM), Agora disables the separate ASR, LLM, and TTS stages.
 
 ### Sample configuration
 
-The following examples show how to configure Azure OpenAI Realtime MLLM when starting a conversational AI agent.
+Set up your app with the [Voice Agent quickstart](/en/ai/get-started/quickstart). When you [start an agent](/en/ai/build/start-stop-agent), replace the three separate stages with the MLLM configuration below.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>

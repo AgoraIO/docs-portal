@@ -1,14 +1,13 @@
 ---
 title: Google Gemini Live
-description: >
- Integrate Google Gemini Live with the Conversational AI Engine using the Gemini Developer API.
+description: Build a real-time voice agent on Agora with Google Gemini Live. Gemini handles speech input and output without separate ASR and TTS services.
 ---
 
-Agora has [partnered with Google Gemini Live](https://ai.google.dev/gemini-api/docs/live-api#partner-integrations) to bring frontier multimodal large language model capabilities to your app. Gemini Live provides real-time audio processing, enabling natural voice conversations without separate ASR and TTS components. This page explains how to integrate Gemini Live through the Gemini Developer API. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+This [Agora integration](https://ai.google.dev/gemini-api/docs/live-api#partner-integrations) uses the Gemini Developer API. If you use Google Cloud credentials, see [Gemini Live on Vertex AI](/en/ai/models/mllm/google-vertex-ai).
+
+When you enable the multimodal large language model (MLLM), Agora disables the separate ASR, LLM, and TTS stages.
 
 ### Supported models
-
-The following Gemini Live models are supported:
 
 | Model | Description |
 | --- | --- |
@@ -21,6 +20,10 @@ Specify each model identifier exactly as shown. `gemini-4-live` has no `models/`
 
 For full-duplex conversations, see [Google Gemini Live Duplex](/en/ai/models/mllm/gemini-live-duplex). For live speech translation, see [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate).
 
+### Sample configuration
+
+For Gemini 4 Live, set `model` to `gemini-4-live` without the `models/` prefix.
+
 :::info[Preview endpoint]
 `models/gemini-live-1` and `gemini-4-live` run on a preview endpoint. The Agora Agents SDKs send sessions that use these models to the preview endpoint automatically. This requires the following SDK versions or later:
 
@@ -32,12 +35,10 @@ If you call the REST API directly, send your [Start a conversational AI agent](/
 - **URL**: `https://us-west-1-preview.ai.agora.io/api/conversational-ai-agent/v2/projects/<APP_ID>/join`
 - **Header**: `agora-feature: gemini`
 
-Send all later requests for this agent to the preview host with the same header.
+Use the same host and header for all subsequent requests. To [stop the agent](/en/api-reference/api-ref/conversational-ai/leave), use the `agent_id` from the join response in `POST /api/conversational-ai-agent/v2/projects/<APP_ID>/agents/<AGENT_ID>/leave`.
 :::
 
-### Sample configuration
-
-The following examples show how to configure Google Gemini Live MLLM (Gemini Developer API) when starting a conversational AI agent.
+Set up your app with the [Voice Agent quickstart](/en/ai/get-started/quickstart). When you [start an agent](/en/ai/build/start-stop-agent), replace the three separate stages with the MLLM configuration below.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>

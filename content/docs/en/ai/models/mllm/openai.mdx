@@ -1,14 +1,15 @@
 ---
 title: OpenAI Realtime API
-description: >
- Integrate OpenAI Realtime MLLM into Conversational AI Engine.
+description: Build an Agora voice agent with the OpenAI Realtime API. Configure input transcription, turn detection, and spoken replies.
 ---
 
-OpenAI Realtime provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate ASR/TTS components. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+For a cascaded pipeline, use [OpenAI ASR](/en/ai/models/asr/openai), [OpenAI LLM](/en/ai/models/llm/openai), and [OpenAI TTS](/en/ai/models/tts/openai) as separate stages.
+
+When you enable the multimodal large language model (MLLM), Agora disables the separate ASR, LLM, and TTS stages.
 
 ### Sample configuration
 
-The following examples show how to configure OpenAI Realtime MLLM when starting a conversational AI agent.
+Set up your app with the [Voice Agent quickstart](/en/ai/get-started/quickstart). When you [start an agent](/en/ai/build/start-stop-agent), replace the three separate stages with the MLLM configuration below.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
