@@ -7,30 +7,15 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 <PlatformStructured platform="android">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-android-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-android-implementation) · [运行验证](#quickstart-android-verify) · [关键代码](#quickstart-android-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -44,7 +29,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目]
 
 本小节介绍如何创建项目并为项目添加体验实时互动所需的权限。
 
@@ -108,7 +93,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
      }
      ```
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk]
 
 你可以选用以下任一方式集成声网实时互动 SDK。
 
@@ -244,7 +229,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 </TabsContent>
 </Tabs>
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面]
 
 根据实时音视频互动的场景需要，为你的项目创建两个视图框，分别用于展示本地视频和远端视频。如下图所示：
 
@@ -299,7 +284,9 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 <a id="实现流程"></a>
 
-## 实现步骤
+<a id="quickstart-android-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤]
 
 Activity 的 Java/Kotlin 语言与 Gradle DSL 相互独立，请按实际 `.gradle` 或 `.gradle.kts` 文件选择配置。Java 与 Kotlin 使用同一份 `activity_main.xml` 布局。选择对应语言的完整代码及分步代码；示例包名请替换为你项目的 namespace。分步中的字段、回调和方法都添加到 `MainActivity` 类内。
 
@@ -678,6 +665,55 @@ class MainActivity : AppCompatActivity() {
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-android-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试-app]
+
+按照以下步骤测试直播 App：
+
+1. 开启 Android 设备的开发者选项，打开 USB 调试，通过 USB 连接线将 Android 设备接入电脑，并在 Android 设备选项中勾选你的 Android 设备。
+
+2. 在 Android Studio 中，点击 <InlineImage alt="同步 Gradle 项目" src="https://web-cdn.agora.io/docs-files/1689672727614" width={25} /> (**Sync Project with Gradle Files**) 进行 Gradle 同步。
+
+3. 待同步成功后，点击 <InlineImage alt="运行" src="https://web-cdn.agora.io/docs-files/1687670569781" width={25} /> (**Run 'app'**) 开始编译。片刻后，App 便会安装到你的 Android 设备上。
+
+4. 启动 App，授予录音和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
+
+5. 使用第二台 Android 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
+    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
+    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
+
+   <DocsImage alt="Android 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/android-quick-start-inchannel.png" displayWidth="30%" />
+
+## 5. 理解关键代码 [#quickstart-android-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-android-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 处理权限请求
 
@@ -1127,32 +1163,24 @@ private fun initializeAndJoinChannel() {
     }
     ```
 
-## 调试 App
+## 常见问题 [#常见问题]
 
-按照以下步骤测试直播 App：
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
-1. 开启 Android 设备的开发者选项，打开 USB 调试，通过 USB 连接线将 Android 设备接入电脑，并在 Android 设备选项中勾选你的 Android 设备。
-
-2. 在 Android Studio 中，点击 <InlineImage alt="同步 Gradle 项目" src="https://web-cdn.agora.io/docs-files/1689672727614" width={25} /> (**Sync Project with Gradle Files**) 进行 Gradle 同步。
-
-3. 待同步成功后，点击 <InlineImage alt="运行" src="https://web-cdn.agora.io/docs-files/1687670569781" width={25} /> (**Run 'app'**) 开始编译。片刻后，App 便会安装到你的 Android 设备上。
-
-4. 启动 App，授予录音和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
-
-5. 使用第二台 Android 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
-    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
-    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
-
-   <DocsImage alt="Android 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/android-quick-start-inchannel.png" displayWidth="30%" />
-
-## 后续步骤
+## 下一步 [#后续步骤]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`) 实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-## 参考信息
+### 示例与参考 [#参考信息]
 
 ### 示例项目
 
@@ -1163,16 +1191,6 @@ private fun initializeAndJoinChannel() {
   <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-Android</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android" />
 </Cards>
 
-### 常见问题
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -1182,31 +1200,15 @@ private fun initializeAndJoinChannel() {
 
 <PlatformStructured platform="ios">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-ios-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-ios-implementation) · [运行验证](#quickstart-ios-verify) · [关键代码](#quickstart-ios-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-1]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -1221,7 +1223,7 @@ private fun initializeAndJoinChannel() {
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-1]
 
 按照以下步骤，在 Xcode 中创建一个项目：
 
@@ -1250,7 +1252,7 @@ private fun initializeAndJoinChannel() {
     | Privacy - Microphone Usage Description | String | 使用麦克风的目的，例如：for a call or live interactive streaming。 |
     | Privacy - Camera Usage Description | String | 使用摄像头的目的，例如：for a call or live interactive streaming。 |
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-1]
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
@@ -1336,7 +1338,7 @@ private fun initializeAndJoinChannel() {
 自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `aosl.xcframework` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `aosl.xcframework` 库。4.6.0 RTC SDK `aosl.xcframework` 库版本为 1.3.0。你可以通过查看 `aosl.xcframework` 文件的属性来得知库的版本信息。
 :::
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-1]
 
 在 `ViewController.swift` 文件中，为你的项目创建一个用户界面，包括本地视频窗口和远端视频窗口，分别用于展示本地视频和远端视频。如下所示：
 
@@ -1387,7 +1389,9 @@ class ViewController: UIViewController {
 </Accordion>
 </Accordions>
 
-## 实现步骤
+<a id="quickstart-ios-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-1]
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程。
 
@@ -1512,6 +1516,53 @@ extension ViewController: AgoraRtcEngineDelegate{
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-ios-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试-app-1]
+
+参考以下步骤来测试你的 App：
+
+1. 将 iOS 设备连接至计算机。
+2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
+3. 允许 App 访问设备的麦克风和摄像头权限。
+4. （可选）如果设备上弹出**不受信任的开发者**提示，则首先点击**取消**关闭该提示，然后在 iOS 设备上打开**设置 > 通用 > VPN 与设备管理**，在**开发者 APP** 中选择信任该开发者。
+5. 使用第二台 iOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：
+
+   - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
+   - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
+
+   <DocsImage alt="iOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/ios-quick-start-inchannel.png" displayWidth="30%" />
+
+## 5. 理解关键代码 [#quickstart-ios-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-ios-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 导入声网组件
 
@@ -1646,37 +1697,7 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 调试 App
-
-参考以下步骤来测试你的 App：
-
-1. 将 iOS 设备连接至计算机。
-2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
-3. 允许 App 访问设备的麦克风和摄像头权限。
-4. （可选）如果设备上弹出**不受信任的开发者**提示，则首先点击**取消**关闭该提示，然后在 iOS 设备上打开**设置 > 通用 > VPN 与设备管理**，在**开发者 APP** 中选择信任该开发者。
-5. 使用第二台 iOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：
-
-   - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
-   - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
-
-   <DocsImage alt="iOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/ios-quick-start-inchannel.png" displayWidth="30%" />
-
-## 后续步骤
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 参考信息
-
-### 示例项目
-
-声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS/Agora-RTC-QuickStart-iOS" />
-  <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS" />
-</Cards>
-
-### 常见问题
+## 常见问题 [#常见问题-1]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -1689,6 +1710,21 @@ override func viewDidLoad() {
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 - [如何增加隐私清单？](/zh-CN/reference/faq/other/ios_privacy_manifest)
 
+## 下一步 [#后续步骤-1]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-1]
+
+### 示例项目
+
+声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS/Agora-RTC-QuickStart-iOS" />
+  <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-iOS</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/iOS/Agora-RTC-QuickStart-iOS" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -1698,31 +1734,15 @@ override func viewDidLoad() {
 
 <PlatformStructured platform="macos">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-macos-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-macos-implementation) · [运行验证](#quickstart-macos-verify) · [关键代码](#quickstart-macos-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-2]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -1737,7 +1757,7 @@ override func viewDidLoad() {
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-2]
 
 按照以下步骤，在 Xcode 中创建一个项目：
 
@@ -1795,8 +1815,7 @@ override func viewDidLoad() {
 
 </Slot>
 
-
-## 集成 SDK
+### 集成 SDK [#集成-sdk-2]
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
@@ -1872,7 +1891,7 @@ override func viewDidLoad() {
 自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `aosl.xcframework` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `aosl.xcframework` 库。4.6.0 RTC SDK `aosl.xcframework` 库版本为 1.3.0。你可以通过查看 `aosl.xcframework` 文件的属性来得知库的版本信息。
 :::
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-2]
 
 根据使用场景，为你的项目创建一个用户界面，包括本地视频窗口和远端视频窗口。用以下代码替换 `ViewController.swift` 文件中的内容：
 
@@ -1913,7 +1932,9 @@ class ViewController: NSViewController {
 }
 ```
 
-## 实现步骤
+<a id="quickstart-macos-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-2]
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程。
 
@@ -2045,6 +2066,52 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-macos-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试-app-2]
+
+参考以下步骤来测试你的 App：
+
+1. 将 macOS 设备连接至计算机。
+2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
+3. 允许 App 访问设备的麦克风和摄像头权限。
+4. 使用第二台 macOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：
+
+   - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
+   - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
+
+   <DocsImage alt="macOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/mac-quick-start-inchannel.png" displayWidth="60%" />
+
+## 5. 理解关键代码 [#quickstart-macos-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-macos-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 导入声网组件
 
@@ -2186,36 +2253,7 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 调试 App
-
-参考以下步骤来测试你的 App：
-
-1. 将 macOS 设备连接至计算机。
-2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
-3. 允许 App 访问设备的麦克风和摄像头权限。
-4. 使用第二台 macOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：
-
-   - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
-   - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
-
-   <DocsImage alt="macOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/mac-quick-start-inchannel.png" displayWidth="60%" />
-
-## 后续步骤
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 参考信息
-
-### 示例项目
-
-声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
-</Cards>
-
-### 常见问题
+## 常见问题 [#常见问题-2]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -2226,6 +2264,21 @@ override func viewDidLoad() {
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
+## 下一步 [#后续步骤-2]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AgoraAudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-2]
+
+### 示例项目
+
+声网提供了开源的实时互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/macOS/APIExample/Examples/Basic/JoinChannelVideo" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -2235,21 +2288,17 @@ override func viewDidLoad() {
 
 <PlatformStructured platform="web">
 
-本文介绍如何集成声网实时互动 Web SDK，通过少量代码从 0 开始实现一个简单的实时互动 App。
-开始之前，你需要首先了解音视频实时互动的[相关概念和流程](/zh-CN/realtime-media/rtc/reference/key-concept#音视频基本流程)。
+## 本页目标与示例约定 [#quickstart-web-goal]
 
-实时音视频互动主要包含互动直播和视频通话两大场景，你可以按需搭建想要的场景：
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-- **互动直播**：频道内的用户分为主播和观众，只有主播可以自由发言并且被其他用户看见。
-- **视频通话**：将所有参与通话的用户设置为主播，使其都能发送和接收音视频。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-:::caution[注意]
-通信场景（`"rtc"`）存在兼容性问题，不推荐使用。建议使用直播场景（`"live"`），该场景同时适用于一对一通话和多人互动。
-:::
+阅读入口：[最小实现](#quickstart-web-implementation) · [运行验证](#quickstart-web-verify) · [关键代码](#quickstart-web-walkthrough)。
 
 <a id="rtc-web-prerequisites"></a>
 
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-3]
 
 在集成声网实时互动 Web SDK 快速实现音视频互动前，请确保开发环境满足以下要求：
 
@@ -2266,163 +2315,15 @@ override func viewDidLoad() {
   有些框架模板可能需要更高版本的 Node.js 才能工作，如果你的包管理器发出警告，请升级你的 Node.js 版本。
   :::
 
-## 实现步骤
+## 2. 创建工程并集成 SDK [#quickstart-web-setup]
 
-本节介绍如何快速搭建并实现一个实时音视频互动场景。根据你的开发偏好和需要，选择如下任意一种实现方式。
-
-<Tabs defaultValue="npm" groupId="integration-methods" persist>
-<TabsList>
-  <TabsTrigger value="npm">使用 Vite 手动集成（推荐）</TabsTrigger>
-  <TabsTrigger value="create-agora">使用脚手架创建（可选）</TabsTrigger>
-</TabsList>
-
-<TabsContent value="create-agora">
-
-:::info[信息]
-使用包管理工具可以快速搭建视频通话场景。创建项目后，请检查客户端配置，将 `mode` 设置为 `"live"`，并将需要发布音视频的用户角色 `role` 设置为 `"host"`。如果你希望体验区分主播和观众的互动直播场景，请选用获取 SDK 后手动集成的方式。
-:::
-
-### 1. 获取快速开始安装包
-
-在使用包管理器创建项目之前，你需要通过以下任意一种途径下载声网实时互动 Web SDK 快速开始安装包资源：
-
-<Tabs defaultValue="github" groupId="quickstart-download" persist>
-<TabsList>
-  <TabsTrigger value="github">通过 GitHub 下载</TabsTrigger>
-  <TabsTrigger value="npm">使用 npm 安装</TabsTrigger>
-</TabsList>
-
-<TabsContent value="github">
-
-#### 通过 GitHub 下载
-
-下载或克隆 [create-agora-app](https://github.com/AgoraIO-Community/create-agora-app)获取快速开始安装包资源。
-
-</TabsContent>
-
-<TabsContent value="npm">
-
-#### 通过 npm 下载
-
-
-安装 [Node.js 及 npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)，然后在终端通过 npm 安装快速开始资源包：
-
-```shell
-npm i create-agora-app
-```
-
-</TabsContent>
-</Tabs>
-
-### 2. 使用包管理器创建项目
-
-根据你的开发需要，使用如下一款包管理工具并继续：
-
-<Tabs defaultValue="yarn" groupId="package-manager" persist>
-<TabsList>
-  <TabsTrigger value="yarn">使用 Yarn</TabsTrigger>
-  <TabsTrigger value="pnpm">使用 pnpm</TabsTrigger>
-  <TabsTrigger value="npm">使用 npm</TabsTrigger>
-  <TabsTrigger value="bun">使用 Bun</TabsTrigger>
-</TabsList>
-
-<TabsContent value="yarn">
-
-开始前，请确保你的开发环境已[安装 Yarn](https://yarnpkg.com/getting-started/install)。
-
-运行如下命令行安装快速开始资源包：
-
-```shell
-yarn create agora-app
-```
-
-</TabsContent>
-
-<TabsContent value="pnpm">
-
-开始前，请确保你的开发环境已[安装 pnpm](https://pnpm.io/installation)。
-
-运行如下命令行安装快速开始资源包：
-
-```shell
-pnpm create agora-app
-```
-
-</TabsContent>
-
-<TabsContent value="npm">
-
-开始前，请确保你的开发环境已[安装 npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)。
-
-运行如下命令行安装快速开始资源包：
-
-```shell
-npm create agora-app@latest
-```
-
-</TabsContent>
-
-<TabsContent value="bun">
-
-开始前，请确保你的开发环境已[安装 Bun](https://bun.sh/docs/installation)。
-
-运行如下命令行安装快速开始资源包：
-
-```shell
-bunx create-agora-app
-```
-
-</TabsContent>
-</Tabs>
-
-你可以在项目创建过程中修改你的项目名称，例如 `agora-project`。
-
-### 3. 选择框架模板
-
-在创建过程中，系统会提示你选择一个前端框架模板（包括 `Vanilla-js`、`Vue-ts`、`React-ts` 或 `Svelte-ts`）。你可以根据你的需求选择相应的框架。
-
-### 4. 启动项目
-
-系统将根据你的选择生成项目骨架，你需要进入项目目录并安装依赖，然后启动开发服务器。
-
-以下是使用 yarn 创建了一个 `React-ts` 项目的示例，按照屏幕提示输入命令行来完成相关操作即可：
-
-```shell
-Scaffolding project in agora-project...
-Done. Now run:
-
-cd agora-project
-yarn
-yarn dev
-```
-
-此时，开发服务器将启动，你可以在浏览器中访问 `http://localhost:5173/` 查看项目运行情况。
-
-:::info[信息]
-在本地服务器 (localhost) 运行 Web 应用仅作为测试用途。部署生产环境时，请确保使用 HTTPS 协议。
-:::
-
-### 5. 查看预期效果
-
-打开终端给出的地址后，你会看到以下页面：
-
-<DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/doc-cms/uploads/1725609431669-quick-start-update.png" displayWidth="80%" />
-
-打开摄像头和麦克风确认设备没有问题，之后根据界面提示，输入 App ID、临时 Token，以及生成临时 Token 时填入的频道名，可以快速实现加入频道、发布音视频流和离开频道等基础音视频互动功能。
-
-:::info[信息]
-上图以 `React-ts` 框架打开的界面为例。根据你所选择的前端框架模板，浏览器打开的界面可能有所不同。
-:::
-
-</TabsContent>
-
-<TabsContent value="npm">
+下面以 Vite 手动集成为主线，脚手架方式保留在文末的可选方案中。
 
 #### 获取 SDK 后手动集成
 
 你可以参考以下步骤，获取 SDK 后进行手动集成，以搭建你想要实现的音视频互动场景（视频通话或互动直播）。
 
-### 1. 创建 Web 项目
+### 创建 Web 项目 [#1-创建-web-项目]
 
 使用 Vite 的原生 JavaScript 模板创建项目：
 
@@ -2434,7 +2335,7 @@ npm install
 
 项目入口为根目录 `index.html` 和 `src/main.js`；`package.json` 已包含 `dev`、`build`、`preview` 脚本。
 
-### 2. 集成 SDK
+### 集成 SDK [#2-集成-sdk]
 
 安装与本节示例和 CDN 版本对应的 Web SDK：
 
@@ -2444,7 +2345,7 @@ npm install --save-exact agora-rtc-sdk-ng@4.24.10
 
 后续完整代码已包含 `AgoraRTC` 导入。请按第 4 步替换 `src/main.js` 全部内容。
 
-### 3. 实现用户界面
+### 实现用户界面 [#3-实现用户界面]
 
 将以下代码复制到 `index.html` 实现客户端用户界面：
 
@@ -2504,7 +2405,11 @@ npm install --save-exact agora-rtc-sdk-ng@4.24.10
 </TabsContent>
 </Tabs>
 
-### 4. 复制项目示例代码
+<a id="quickstart-web-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-3]
+
+### 完整示例代码 [#4-复制项目示例代码]
 
 视频通话和互动直播均推荐使用直播场景（`mode: "live"`）。视频通话中，所有参与通话的用户都应设为主播（`role: "host"`）；互动直播中，需要发布音视频的用户设为主播，仅接收音视频的用户设为观众。
 
@@ -2794,7 +2699,9 @@ startBasicCall();
 </TabsContent>
 </Tabs>
 
-### 5. 测试 App
+<a id="quickstart-web-verify"></a>
+
+## 4. 运行并验证双端通话 [#5-测试-app]
 
 在项目根目录启动 Vite 开发服务器：
 
@@ -2816,7 +2723,7 @@ npm run preview
 - 由于浏览器的安全策略，声网对除 127.0.0.1 以外的 HTTP 地址作了限制。
 :::
 
- ### 6. 查看预期效果
+### 查看预期效果 [#6-查看预期效果]
 
 <Tabs defaultValue="live" groupId="mode" persist>
 <TabsList>
@@ -2845,14 +2752,40 @@ npm run preview
 </TabsContent>
 </Tabs>
 
- ### 7. 后续步骤
+## 5. 理解关键代码 [#quickstart-web-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-web-flow]
+
+本文介绍如何集成声网实时互动 Web SDK，通过少量代码从 0 开始实现一个简单的实时互动 App。
+开始之前，你需要首先了解音视频实时互动的[相关概念和流程](/zh-CN/realtime-media/rtc/reference/key-concept#音视频基本流程)。
+
+实时音视频互动主要包含互动直播和视频通话两大场景，你可以按需搭建想要的场景：
+
+- **互动直播**：频道内的用户分为主播和观众，只有主播可以自由发言并且被其他用户看见。
+- **视频通话**：将所有参与通话的用户设置为主播，使其都能发送和接收音视频。
+
+:::caution[注意]
+通信场景（`"rtc"`）存在兼容性问题，不推荐使用。建议使用直播场景（`"live"`），该场景同时适用于一对一通话和多人互动。
+:::
+
+上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
+
+## 常见问题 [#常见问题-3]
+
+ **Vite 提示 Node.js 版本不符合要求怎么办？**
+
+运行 `node --version` 检查本机版本，升级到本文要求的受支持 LTS 版本后重新运行 `npm install` 和 `npm run dev`。具体版本要求见 [Vite 入门](https://vite.dev/guide/)。
+
+## 下一步 [#7-后续步骤]
 
  在完成音视频互动后，你可以阅读以下文档进一步了解：
 
  - 本文的示例使用了临时 Token 加入频道。在正式生产环境中，为保障通信安全，你需要在自己的 App 服务端生成 Token。详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
  - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
- ## 参考信息
+### 示例与参考 [#参考信息-3]
 
  ### 示例项目
 
@@ -2884,45 +2817,159 @@ npm run preview
   在以上方法中，SDK 都会在全局导出一个 `AgoraRTC` 对象，直接访问这个对象即可操作 SDK。
   :::
 
- ### 常见问题
+<Accordions>
+<Accordion title="使用脚手架创建（可选）">
 
- **Vite 提示 Node.js 版本不符合要求怎么办？**
+:::info[信息]
+使用包管理工具可以快速搭建视频通话场景。创建项目后，请检查客户端配置，将 `mode` 设置为 `"live"`，并将需要发布音视频的用户角色 `role` 设置为 `"host"`。如果你希望体验区分主播和观众的互动直播场景，请选用获取 SDK 后手动集成的方式。
+:::
 
-运行 `node --version` 检查本机版本，升级到本文要求的受支持 LTS 版本后重新运行 `npm install` 和 `npm run dev`。具体版本要求见 [Vite 入门](https://vite.dev/guide/)。
+### 1. 获取快速开始安装包
 
+在使用包管理器创建项目之前，你需要通过以下任意一种途径下载声网实时互动 Web SDK 快速开始安装包资源：
+
+<Tabs defaultValue="github" groupId="quickstart-download" persist>
+<TabsList>
+  <TabsTrigger value="github">通过 GitHub 下载</TabsTrigger>
+  <TabsTrigger value="npm">使用 npm 安装</TabsTrigger>
+</TabsList>
+
+<TabsContent value="github">
+
+#### 通过 GitHub 下载
+
+下载或克隆 [create-agora-app](https://github.com/AgoraIO-Community/create-agora-app)获取快速开始安装包资源。
+
+</TabsContent>
+
+<TabsContent value="npm">
+
+#### 通过 npm 下载
+
+
+安装 [Node.js 及 npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)，然后在终端通过 npm 安装快速开始资源包：
+
+```shell
+npm i create-agora-app
+```
 
 </TabsContent>
 </Tabs>
+
+### 2. 使用包管理器创建项目
+
+根据你的开发需要，使用如下一款包管理工具并继续：
+
+<Tabs defaultValue="yarn" groupId="package-manager" persist>
+<TabsList>
+  <TabsTrigger value="yarn">使用 Yarn</TabsTrigger>
+  <TabsTrigger value="pnpm">使用 pnpm</TabsTrigger>
+  <TabsTrigger value="npm">使用 npm</TabsTrigger>
+  <TabsTrigger value="bun">使用 Bun</TabsTrigger>
+</TabsList>
+
+<TabsContent value="yarn">
+
+开始前，请确保你的开发环境已[安装 Yarn](https://yarnpkg.com/getting-started/install)。
+
+运行如下命令行安装快速开始资源包：
+
+```shell
+yarn create agora-app
+```
+
+</TabsContent>
+
+<TabsContent value="pnpm">
+
+开始前，请确保你的开发环境已[安装 pnpm](https://pnpm.io/installation)。
+
+运行如下命令行安装快速开始资源包：
+
+```shell
+pnpm create agora-app
+```
+
+</TabsContent>
+
+<TabsContent value="npm">
+
+开始前，请确保你的开发环境已[安装 npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)。
+
+运行如下命令行安装快速开始资源包：
+
+```shell
+npm create agora-app@latest
+```
+
+</TabsContent>
+
+<TabsContent value="bun">
+
+开始前，请确保你的开发环境已[安装 Bun](https://bun.sh/docs/installation)。
+
+运行如下命令行安装快速开始资源包：
+
+```shell
+bunx create-agora-app
+```
+
+</TabsContent>
+</Tabs>
+
+你可以在项目创建过程中修改你的项目名称，例如 `agora-project`。
+
+### 3. 选择框架模板
+
+在创建过程中，系统会提示你选择一个前端框架模板（包括 `Vanilla-js`、`Vue-ts`、`React-ts` 或 `Svelte-ts`）。你可以根据你的需求选择相应的框架。
+
+### 4. 启动项目
+
+系统将根据你的选择生成项目骨架，你需要进入项目目录并安装依赖，然后启动开发服务器。
+
+以下是使用 yarn 创建了一个 `React-ts` 项目的示例，按照屏幕提示输入命令行来完成相关操作即可：
+
+```shell
+Scaffolding project in agora-project...
+Done. Now run:
+
+cd agora-project
+yarn
+yarn dev
+```
+
+此时，开发服务器将启动，你可以在浏览器中访问 `http://localhost:5173/` 查看项目运行情况。
+
+:::info[信息]
+在本地服务器 (localhost) 运行 Web 应用仅作为测试用途。部署生产环境时，请确保使用 HTTPS 协议。
+:::
+
+### 5. 查看预期效果
+
+打开终端给出的地址后，你会看到以下页面：
+
+<DocsImage alt="Web 音视频互动示例运行界面" src="https://web-cdn.agora.io/doc-cms/uploads/1725609431669-quick-start-update.png" displayWidth="80%" />
+
+打开摄像头和麦克风确认设备没有问题，之后根据界面提示，输入 App ID、临时 Token，以及生成临时 Token 时填入的频道名，可以快速实现加入频道、发布音视频流和离开频道等基础音视频互动功能。
+
+:::info[信息]
+上图以 `React-ts` 框架打开的界面为例。根据你所选择的前端框架模板，浏览器打开的界面可能有所不同。
+:::
+
+</Accordion>
+</Accordions>
 
 </PlatformStructured>
 
 <PlatformStructured platform="windows">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-windows-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
-
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-4]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -2945,7 +2992,7 @@ npm run preview
 
 <TabsContent value="windows">
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-3]
 
     以 Windows 11 为例，参考以下操作或[官方文档](https://learn.microsoft.com/en-us/visualstudio/ide/create-new-project?view=vs-2022)在 Visual Studio 2022 中创建一个项目来实现实时音视频互动功能，如果你已有自己的项目，可跳过这一步骤。
 
@@ -2953,7 +3000,7 @@ npm run preview
 
     2. 在弹出的 MFC 应用程序窗口中，将**应用程序类型**设为**基于对话框**，将**使用 MFC** 设为**在共享 DLL 中使用 MFC**。进入**生成的类**，将**生成的类**设为 **Dlg**，将**基类**设为 **CDialog**，最后点击**完成**。
 
-    ## 集成 SDK
+### 集成 SDK [#集成-sdk-3]
 
     1. 从[下载](/zh-CN/realtime-media/rtc/reference/downloads)获取最新的 Windows SDK，解压并打开。
     2. 打开已下载的 SDK 文件，并将其中的 `sdk` 文件夹复制到你的项目路径下。保证 `sdk` 文件夹和你的 `sln` 文件处于同一目录。
@@ -2962,7 +3009,7 @@ npm run preview
     自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `libaosl.dll` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `libaosl.dll` 库。4.6.0 RTC SDK `libaosl.dll` 库版本为 1.3.0。你可以通过查看 `libaosl.dll` 文件的属性来得知库的版本信息。
     :::
 
-    ## 配置项目属性
+### 配置项目属性 [#配置项目属性]
 
     在**解决方案资源管理器**窗口中，右击项目名称并点击**属性**进行以下配置：
 
@@ -2983,7 +3030,7 @@ npm run preview
     5. 进入**生成事件 > 生成后事件 >命令行** 菜单，输入 `copy $(SolutionDir)sdk\x86_64\*.dll $(SolutionDir)$(Platform)\$(Configuration)`。
     6. 完成上述配置后点击**应用**。
 
-    ## 创建用户界面
+### 创建用户界面 [#创建用户界面-3]
 
     根据实时音视频互动的场景需要，你需要在你的应用中添加如下 UI：
 
@@ -3015,8 +3062,7 @@ npm run preview
 </Accordion>
 </Accordions>
 
-
-    ## 实现步骤
+## 3. 添加最小通话实现 [#实现步骤-4]
 
     本小节介绍如何实现一个实时音视频互动应用。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -3361,6 +3407,20 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
     参考下列步骤来在你的应用中实现实时互动：
 
+## 4. 运行并验证双端通话 [#调试应用]
+
+    按照以下步骤来测试你的应用：
+
+    1. 在 Visual Studio 中，选择**本地 Windows 调试器**开始编译应用。
+    2. 在输入框中输入你要加入的频道名，并点击**加入**按钮加入频道，你将在本地视图中看到自己。
+    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见、看见对方。
+
+       <DocsImage alt="互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/windows-quickstart-inchannel.png" displayWidth="70%" />
+
+## 5. 理解关键代码 [#quickstart-windows-windows-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
     ### 初始化引擎
 
     在调用其他声网 API 前，你需要调用 `createAgoraRtcEngine` 创建一个`IRtcEngine` 对象，然后调用 `initialize` 并传入 App ID，初始化 `IRtcEngine`。
@@ -3544,28 +3604,18 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     }
     ```
 
-    ## 调试应用
-
-    按照以下步骤来测试你的应用：
-
-    1. 在 Visual Studio 中，选择**本地 Windows 调试器**开始编译应用。
-    2. 在输入框中输入你要加入的频道名，并点击**加入**按钮加入频道，你将在本地视图中看到自己。
-    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见、看见对方。
-
-       <DocsImage alt="互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/windows-quickstart-inchannel.png" displayWidth="70%" />
-
 </TabsContent>
 
 <TabsContent value="csharp">
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-4]
 
     参考以下操作，在 Visual Studio 中创建一个 Windows 项目：
 
     1. 在 Visual Studio 上创建一个 Windows Forms 应用项目，详见 [Create a Windows Forms app in Visual Studio with C#](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2017/ide/create-csharp-winform-visual-studio?view=vs-2017)。
     3. 打开 **Configuration Manager** 窗口，在 **Active solution platform** 下拉菜单中选择 **New**，在弹出的窗口中选择 **x64** 或 **x86** 作为目标平台。
 
-    ## 集成 SDK
+### 集成 SDK [#集成-sdk-4]
 
     使用 Visual Studio 中的 NuGet 包管理器，将 SDK 集成到项目中。详见[快速入门：在 Visual Studio 中安装和使用包](https://learn.microsoft.com/zh-cn/nuget/quickstart/install-and-use-a-package-in-visual-studio)。
 
@@ -3573,7 +3623,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     你可以在 [agora_rtc_sdk](https://www.nuget.org/packages/agora_rtc_sdk/#versions-body-tab) 中获取最新发布的 SDK 的版本信息。
     :::
 
-    ## 创建用户界面
+### 创建用户界面 [#创建用户界面-4]
 
     为直观地体验视频通话，你需要根据应用场景创建用户界面（UI）。若你的项目中已有用户界面，可略过此步骤。
 
@@ -3611,7 +3661,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
 ![Windows Forms 用户界面示意图](https://web-cdn.agora.io/docs-files/1684404223720)
 
-    ## 实现步骤
+## 3. 添加最小通话实现 [#实现步骤-5]
 
     本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -3819,6 +3869,18 @@ namespace WindowsFormsApp2
 </Accordion>
 </Accordions>
 
+## 4. 运行并验证双端通话 [#测试你的项目]
+
+    按照以下步骤来测试你的视频通话项目：
+
+    1. 将你从声网控制台获取的 App ID 和临时 Token 分别填入到 `Form1.cs` 文件的 `APP_ID` 和 `APP_TOKEN` 中。
+    1. 在 Visual Studio 中点击 **Start** 按钮运行你的项目，你将在本地视图中看到自己。
+    2. 在输入框中输入你在声网控制台生成临时 Token 时填写的频道名，并点击 **Join** 按钮加入频道。
+    4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见、看见对方。
+
+## 5. 理解关键代码 [#quickstart-windows-csharp-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
     ### 导入声网相关的类
 
@@ -4010,23 +4072,50 @@ namespace WindowsFormsApp2
                 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
         :::
 
-    ## 测试你的项目
-    按照以下步骤来测试你的视频通话项目：
-
-    1. 将你从声网控制台获取的 App ID 和临时 Token 分别填入到 `Form1.cs` 文件的 `APP_ID` 和 `APP_TOKEN` 中。
-    1. 在 Visual Studio 中点击 **Start** 按钮运行你的项目，你将在本地视图中看到自己。
-    2. 在输入框中输入你在声网控制台生成临时 Token 时填写的频道名，并点击 **Join** 按钮加入频道。
-    4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见、看见对方。
-
 </TabsContent>
 </Tabs>
 
-## 后续步骤
+### 基础概念与流程 [#quickstart-windows-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
+
+## 常见问题 [#常见问题-4]
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
+
+## 下一步 [#后续步骤-3]
 
 - 在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-## 参考信息
+### 示例与参考 [#参考信息-4]
 
 ### 示例项目
 
@@ -4057,15 +4146,6 @@ namespace WindowsFormsApp2
 </TabsContent>
 </Tabs>
 
-### 常见问题
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -4075,31 +4155,15 @@ namespace WindowsFormsApp2
 
 <PlatformStructured platform="harmonyos">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-harmonyos-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-harmonyos-implementation) · [运行验证](#quickstart-harmonyos-verify) · [关键代码](#quickstart-harmonyos-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-5]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -4114,7 +4178,7 @@ namespace WindowsFormsApp2
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-5]
 
 本小节介绍如何创建项目并为项目添加体验实时互动所需的权限。
 
@@ -4177,7 +4241,7 @@ namespace WindowsFormsApp2
     }
     ```
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-5]
 
 1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载最新版本的鸿蒙视频 SDK，并在本地解压。
 2. 打开解压文件，将 `AgoraRtcSdk.har` 文件复制到项目 **entry -> libs** 目录下（libs 文件夹需要手动创建）。
@@ -4189,7 +4253,9 @@ namespace WindowsFormsApp2
     }
     ```
 
-## 实现步骤
+<a id="quickstart-harmonyos-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-6]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -4340,6 +4406,56 @@ struct Index {
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-harmonyos-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试-app-3]
+
+按照以下步骤测试直播 App：
+
+1. 开启鸿蒙 NEXT 设备的开发者选项，打开 USB 调试，通过 USB 连接线将鸿蒙 NEXT 设备接入电脑。
+
+2. 在 DevEcho Studio 中，点击 **Sync and Refresh Project**进行同步。
+
+3. 待同步成功后，点击 **Run 'app'** 开始编译。片刻后，App 便会安装到你的鸿蒙 NEXT 设备上。
+
+4. 启动 App，授予录音和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
+
+5. 使用第二台鸿蒙 NEXT 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
+    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
+    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
+
+   <DocsImage alt="快速开始" src="https://web-cdn.agora.io/docs-portal/img/rtc/harmony-quick-start-inchannel.png" displayWidth="40%" />
+
+## 5. 理解关键代码 [#quickstart-harmonyos-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-harmonyos-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 处理权限请求
 
@@ -4606,32 +4722,23 @@ Button("Join")
     this.rtcEngine = null;
     ```
 
-## 调试 App
+## 常见问题 [#常见问题-5]
 
-按照以下步骤测试直播 App：
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分鸿蒙版本 App 锁屏或切后台音视频采集无效？](/zh-CN/reference/faq/quality/harmonyos_background)
 
-1. 开启鸿蒙 NEXT 设备的开发者选项，打开 USB 调试，通过 USB 连接线将鸿蒙 NEXT 设备接入电脑。
-
-2. 在 DevEcho Studio 中，点击 **Sync and Refresh Project**进行同步。
-
-3. 待同步成功后，点击 **Run 'app'** 开始编译。片刻后，App 便会安装到你的鸿蒙 NEXT 设备上。
-
-4. 启动 App，授予录音和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
-
-5. 使用第二台鸿蒙 NEXT 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
-    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
-    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
-
-   <DocsImage alt="快速开始" src="https://web-cdn.agora.io/docs-portal/img/rtc/harmony-quick-start-inchannel.png" displayWidth="40%" />
-
-## 后续步骤
+## 下一步 [#后续步骤-4]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`LOW_LATENCY`) 实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-## 参考信息
+### 示例与参考 [#参考信息-5]
 
 ### 示例项目
 
@@ -4642,15 +4749,6 @@ Button("Join")
   <Card title={<RepositoryCardTitle provider="github">JoinVideoChannel</RepositoryCardTitle>} href="https://github.com/Shengwang-Community/API-Examples/tree/main/HarmonyOS/APIExample/entry/src/main/ets/pages/basic" />
 </Cards>
 
-### 常见问题
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分鸿蒙版本 App 锁屏或切后台音视频采集无效？](/zh-CN/reference/faq/quality/harmonyos_background)
-
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -4660,8 +4758,15 @@ Button("Join")
 
 <PlatformStructured platform="mini-program">
 
-本文介绍如何建立一个简单的项目并使用声网小程序 SDK 实现基础的视频通话。
-## 前提条件
+## 本页目标与示例约定 [#quickstart-mini-program-goal]
+
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
+
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
+
+阅读入口：[最小实现](#quickstart-mini-program-implementation) · [运行验证](#quickstart-mini-program-verify) · [关键代码](#quickstart-mini-program-walkthrough)。
+
+## 1. 准备环境和接入参数 [#前提条件-6]
 
 开始前，请确保你的开发环境满足如下条件：
 
@@ -4679,7 +4784,7 @@ Button("Join")
 在集成微信小程序组件之前，声网建议你先阅读[微信小程序官方文档](https://developers.weixin.qq.com/miniprogram/dev/framework/)。
 :::
 
-## 准备开发环境
+## 2. 创建工程并集成 SDK [#准备开发环境]
 
 ### 1. 获取小程序组件权限
 
@@ -4825,7 +4930,71 @@ https://miniapp-4.agoraio.cn
 </TabsContent>
 </Tabs>
 
-## 实现音视频互动
+## 3. 添加最小通话实现 [#quickstart-mini-program-implementation]
+
+### 完整示例代码
+
+以下两种写法任选其一。填入 App ID、临时 Token、频道名和该频道内唯一的 UID。示例显式设为主播，发布成功后返回推流地址 `url`；将它赋给页面 `live-pusher` 的 `url` 属性，再通过微信推流组件开始推流。
+
+```javascript tab="Callback" tabGroup="mini-complete"
+const AgoraMiniappSDK = require("agora-miniapp-sdk");
+
+function joinAndPublish(appId, token, channel, uid) {
+  const client = new AgoraMiniappSDK.Client({});
+  return new Promise((resolve, reject) => {
+    client.init(appId, () => {
+      client.setRole("broadcaster", () => {
+        client.join(token, channel, uid, false, undefined, () => {
+          client.publish(url => resolve({ client, url }), reject);
+        }, reject);
+      }, reject);
+    }, reject);
+  });
+}
+
+joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
+  .then(({ client, url }) => {
+    console.log("Join and publish succeeded", url);
+    // 保存 client，将 url 绑定到页面的 live-pusher。
+  })
+  .catch(console.error);
+```
+
+```javascript tab="Promise" tabGroup="mini-complete"
+const AgoraMiniappSDK = require("agora-miniapp-sdk");
+
+async function joinAndPublish(appId, token, channel, uid) {
+  const client = new AgoraMiniappSDK.Client({});
+  await client.init(appId);
+  await client.setRole("broadcaster");
+  await client.join(token, channel, uid, false);
+  const url = await client.publish();
+  return { client, url };
+}
+
+joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
+  .then(({ client, url }) => {
+    console.log("Join and publish succeeded", url);
+    // 保存 client，将 url 绑定到页面的 live-pusher。
+  })
+  .catch(console.error);
+```
+
+<a id="quickstart-mini-program-verify"></a>
+
+## 4. 运行并验证双端通话 [#运行项目]
+
+为保证运行效果，我们建议你在真机上运行项目。完成开发后，点击**微信开发者工具**界面的**真机调试**。扫描生成的二维码，即可在手机端运行和调试项目。
+
+<a id="quickstart-mini-program-walkthrough"></a>
+
+## 5. 理解关键代码 [#实现音视频互动]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-mini-program-flow]
+
+本文介绍如何建立一个简单的项目并使用声网小程序 SDK 实现基础的视频通话。
 
 完成上述步骤后，你可以参考下图中的业务流程图，在你的项目中实现通话功能。
 
@@ -4951,59 +5120,11 @@ client.rejoin(yourToken, channel, uid, uids, false, undefined, () => {
 await client.rejoin(yourToken, channel, uid, uids, false)
 ```
 
-### 完整示例代码
+## 常见问题 [#quickstart-mini-program-troubleshooting]
 
-以下两种写法任选其一。填入 App ID、临时 Token、频道名和该频道内唯一的 UID。示例显式设为主播，发布成功后返回推流地址 `url`；将它赋给页面 `live-pusher` 的 `url` 属性，再通过微信推流组件开始推流。
+如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
 
-```javascript tab="Callback" tabGroup="mini-complete"
-const AgoraMiniappSDK = require("agora-miniapp-sdk");
-
-function joinAndPublish(appId, token, channel, uid) {
-  const client = new AgoraMiniappSDK.Client({});
-  return new Promise((resolve, reject) => {
-    client.init(appId, () => {
-      client.setRole("broadcaster", () => {
-        client.join(token, channel, uid, false, undefined, () => {
-          client.publish(url => resolve({ client, url }), reject);
-        }, reject);
-      }, reject);
-    }, reject);
-  });
-}
-
-joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
-  .then(({ client, url }) => {
-    console.log("Join and publish succeeded", url);
-    // 保存 client，将 url 绑定到页面的 live-pusher。
-  })
-  .catch(console.error);
-```
-
-```javascript tab="Promise" tabGroup="mini-complete"
-const AgoraMiniappSDK = require("agora-miniapp-sdk");
-
-async function joinAndPublish(appId, token, channel, uid) {
-  const client = new AgoraMiniappSDK.Client({});
-  await client.init(appId);
-  await client.setRole("broadcaster");
-  await client.join(token, channel, uid, false);
-  const url = await client.publish();
-  return { client, url };
-}
-
-joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
-  .then(({ client, url }) => {
-    console.log("Join and publish succeeded", url);
-    // 保存 client，将 url 绑定到页面的 live-pusher。
-  })
-  .catch(console.error);
-```
-
-## 运行项目
-
-为保证运行效果，我们建议你在真机上运行项目。完成开发后，点击**微信开发者工具**界面的**真机调试**。扫描生成的二维码，即可在手机端运行和调试项目。
-
-## 参考信息
+## 下一步 [#参考信息-6]
 
 ### 与 Native 互通
 
@@ -5044,31 +5165,15 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 
 <PlatformStructured platform="electron">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-electron-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-electron-implementation) · [运行验证](#quickstart-electron-verify) · [关键代码](#quickstart-electron-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-7]
 
 - [Node.js](https://nodejs.org/en/download/) 14 或更高版本。
 - 可以访问互联网的 Windows 或 macOS 电脑。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
@@ -5077,7 +5182,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
 
 <a id="project"></a>
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-6]
 
 在本地文件夹中为 Electron 项目新建一个目录，并在项目根目录下创建以下文件：
 
@@ -5086,7 +5191,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 - `main.js`：主进程文件。
 - `renderer.js`：渲染进程文件，用于实现与声网 Electron SDK 的交互。
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-6]
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
@@ -5180,7 +5285,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 </TabsContent>
 </Tabs>
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-5]
 
 在 `index.html` 文件中添加以下代码，创建一个只包含本地视频窗口和远端视频窗口的用户界面：
 
@@ -5208,7 +5313,9 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 </html>
 ```
 
-## 实现步骤
+<a id="quickstart-electron-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-7]
 
 本节介绍如何实现一个实时音视频互动 App。
 
@@ -5463,6 +5570,56 @@ app.on("window-all-closed", function () {
 });
 ```
 
+<a id="quickstart-electron-verify"></a>
+
+## 4. 运行并验证双端通话 [#测试项目]
+
+参考以下步骤测试你的 Electron 项目：
+
+1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+
+2. 在终端中进入项目根目录，运行以下命令：
+
+    ```shell
+    npm start
+    ```
+
+    项目成功运行后，你会看到一个自动弹出的窗口，在窗口中看到本地的视频画面。
+
+3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道。
+
+4. 你的朋友成功加入后，你们可以听见、看见对方。
+
+## 5. 理解关键代码 [#quickstart-electron-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-electron-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
+
 ### 获取设备权限 (macOS)
 
 如果目标平台是 macOS，请执行此步骤。macOS 自 v10.14 起，使用摄像头和麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求摄像头和麦克风权限。
@@ -5660,41 +5817,7 @@ rtcEngine.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-##  测试项目
-
-参考以下步骤测试你的 Electron 项目：
-
-1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
-
-2. 在终端中进入项目根目录，运行以下命令：
-
-    ```shell
-    npm start
-    ```
-
-    项目成功运行后，你会看到一个自动弹出的窗口，在窗口中看到本地的视频画面。
-
-3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道。
-
-4. 你的朋友成功加入后，你们可以听见、看见对方。
-
-## 后续步骤
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 参考信息
-
-### 示例项目
-
-声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
-</Cards>
-
-### 常见问题
+## 常见问题 [#常见问题-6]
 
 - [Electron 平台常见开发问题](/zh-CN/reference/faq/integration/electron_faq)
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
@@ -5706,6 +5829,22 @@ rtcEngine.release();
 - [运行 Electron App 时，控制台提示 “WARNING:Too many active WebGL contexts” 怎么办？](/zh-CN/reference/faq/integration/webgl_context)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
+## 下一步 [#后续步骤-5]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-7]
+
+### 示例项目
+
+声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelVideo</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -5715,31 +5854,15 @@ rtcEngine.release();
 
 <PlatformStructured platform="unity">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-unity-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-unity-implementation) · [运行验证](#quickstart-unity-verify) · [关键代码](#quickstart-unity-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-8]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -5764,7 +5887,7 @@ rtcEngine.release();
   临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
   :::
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-7]
 
 参考以下步骤或 [Unity 官方文档](https://docs.unity.com/en-us/hub/project-create)创建一个 **Unity** 项目。若已有 **Unity** 项目，可略过此步骤至下一步[集成 SDK](#integrate)。
 
@@ -5776,14 +5899,14 @@ rtcEngine.release();
     - **Template**：项目类型。选择 **3D**。
 
 <a id="integrate"></a>
-## 集成 SDK
+### 集成 SDK [#集成-sdk-7]
 
 参考下列步骤来集成声网实时互动 SDK：
 
 1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版的 Unity SDK。
 2. 下载完成后在你的 Unity 编辑器中打开下载好的 SDK 包并取消勾选不需要的插件（默认会勾选 SDK 包含的所有插件），然后点击 **Import** 来导入 SDK。
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-6]
 
 根据应用场景为你的项目创建一个用户界面（UI）。
 
@@ -5836,7 +5959,9 @@ rtcEngine.release();
 </Accordion>
 </Accordions>
 
-## 实现步骤
+<a id="quickstart-unity-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-8]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -6034,6 +6159,47 @@ public class JoinChannelVideo : MonoBehaviour
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-unity-verify"></a>
+
+## 4. 运行并验证双端通话 [#测试你的项目-1]
+
+按照以下步骤来测试你的音视频互动项目：
+
+1. 在声网控制台获取一个临时 Token。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取。
+3. 在 `JoinChannelVideo.cs` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
+4. 在 Unity Editor 中，点击 **Play** 按钮来运行你的项目，然后点击 **Join** 按钮加入频道。
+6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见、看见对方。
+
+## 5. 理解关键代码 [#quickstart-unity-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-unity-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 导入类
 
@@ -6350,23 +6516,23 @@ void OnApplicationQuit()
 }
 ```
 
-## 测试你的项目
+## 常见问题 [#常见问题-7]
 
-按照以下步骤来测试你的音视频互动项目：
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [为什么使用 Unity 4.x SDK 开发的 iOS App 上传到 App Store 会报错？](/zh-CN/reference/faq/integration/ios_app_unity_reports_error)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
-1. 在声网控制台获取一个临时 Token。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取。
-3. 在 `JoinChannelVideo.cs` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
-4. 在 Unity Editor 中，点击 **Play** 按钮来运行你的项目，然后点击 **Join** 按钮加入频道。
-6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见、看见对方。
-
-## 后续步骤
+## 下一步 [#后续步骤-6]
 
 在完成音视频互动后，你可以阅读以下文档进一步了解：
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-## 参考信息
+### 示例与参考 [#参考信息-8]
 
 ### 示例项目
 
@@ -6377,15 +6543,6 @@ void OnApplicationQuit()
   <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Unity-Quickstart/tree/main/API-Example-Unity/Assets/API-Example/Examples/Basic/JoinChannelVideo" />
 </Cards>
 
-### 常见问题
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [为什么使用 Unity 4.x SDK 开发的 iOS App 上传到 App Store 会报错？](/zh-CN/reference/faq/integration/ios_app_unity_reports_error)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -6395,31 +6552,15 @@ void OnApplicationQuit()
 
 <PlatformStructured platform="flutter">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-flutter-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-flutter-implementation) · [运行验证](#quickstart-flutter-verify) · [关键代码](#quickstart-flutter-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-9]
 
 - Flutter 3.0.0 或更高版本。
 - Dart 2.17.0 或更高版本。
@@ -6431,7 +6572,7 @@ void OnApplicationQuit()
     - App ID：声网随机生成的字符串，用于识别你的项目。
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-8]
 
 根据你选用的 IDE 不同，创建 Flutter 项目有多种方式，详见 [Create the app](https://docs.flutter.dev/get-started/test-drive?tab=vscode#create-app)。在本文中，以在终端中运行 `flutter create` 命令创建 Flutter 项目为例。
 
@@ -6440,7 +6581,7 @@ void OnApplicationQuit()
   flutter create <Project Name>
   ```
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-8]
 
 1. 打开 `pubspec.yaml` 文件，添加以下依赖。本示例使用以下版本范围：`agora_rtc_engine: ^6.5.0` 和 `permission_handler: ^11.3.1`。保留项目中更严格的 `environment` 约束及其他依赖，以下仅列出本示例所需的配置：
 
@@ -6469,7 +6610,7 @@ void OnApplicationQuit()
 
 完成依赖安装后，按 [permission_handler 11.3.1 的平台配置说明](https://pub.dev/packages/permission_handler/versions/11.3.1)配置权限插件：Android 需启用 AndroidX，并将应用的 `compileSdkVersion` 设为 33 或更高版本；iOS 需在已有 `Podfile` 的 `post_install` 配置中启用 `PERMISSION_MICROPHONE=1` 和 `PERMISSION_CAMERA=1`，保留其他 Flutter 构建设置，再在 `ios` 目录运行 `pod install`。设备权限声明见下方“处理权限请求”。
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-7]
 
 根据实时音视频互动的场景需要，为你的项目创建两个视图框，分别用于展示本地视频和远端视频。复制以下代码即可快速创建场景所需的用户界面。
 
@@ -6517,7 +6658,9 @@ Widget build(BuildContext context) {
 </Accordion>
 </Accordions>
 
-## 实现步骤
+<a id="quickstart-flutter-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-9]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解其中的核心 API 调用。
 
@@ -6702,6 +6845,60 @@ class _MyAppState extends State<MyApp> {
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-flutter-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试-app-4]
+
+按照以下步骤测试直播 App：
+
+1. 将目标设备连接到电脑。
+
+2. 打开终端，在项目路径下执行以下命令在目标设备上运行示例项目：
+
+    ```shell
+    flutter run
+    ```
+
+3. 启动 App，授予麦克风和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
+
+4. 使用第二台设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
+    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
+    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
+
+  以 Android 设备为例，编译成功后的 App 如下图所示：
+
+<DocsImage alt="Flutter 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/flutter-quick-start-inchannel.png" displayWidth="30%" />
+
+## 5. 理解关键代码 [#quickstart-flutter-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-flutter-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 导入 package
 
@@ -6893,45 +7090,7 @@ Future<void> _dispose() async {
 }
 ```
 
-## 调试 App
-
-按照以下步骤测试直播 App：
-
-1. 将目标设备连接到电脑。
-
-2. 打开终端，在项目路径下执行以下命令在目标设备上运行示例项目：
-
-    ```shell
-    flutter run
-    ```
-
-3. 启动 App，授予麦克风和摄像头权限，如果你将用户角色设置为主播，便会在本地视图中看到自己。
-
-4. 使用第二台设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：
-    - 如果两台设备均作为主播加入频道，则可以看到对方并且听到对方的声音。
-    - 如果两台设备分别作为主播和观众加入，则主播可以在本地视频窗口看到自己；观众可以在远端视频窗口看到主播、并听到主播的声音。
-
-  以 Android 设备为例，编译成功后的 App 如下图所示：
-
-<DocsImage alt="Flutter 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/flutter-quick-start-inchannel.png" displayWidth="30%" />
-
-## 后续步骤
-
-- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 参考信息
-
-### 示例项目
-
-声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">join_channel_video</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
-  <Card title={<RepositoryCardTitle provider="github">join_channel_video</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
-</Cards>
-
-### 常见问题
+## 常见问题 [#常见问题-8]
 
 - [如何解决 Flutter 上 iOS release 包初始化时报 symbol not found 的问题？](/zh-CN/reference/faq/integration/flutter_ios_build)
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
@@ -6943,6 +7102,22 @@ Future<void> _dispose() async {
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
+## 下一步 [#后续步骤-7]
+
+- 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-9]
+
+### 示例项目
+
+声网提供了开源的实时音视频互动示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">join_channel_video</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
+  <Card title={<RepositoryCardTitle provider="github">join_channel_video</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Agora-Flutter-SDK/tree/main/example/lib/examples/basic/join_channel_video" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -6952,31 +7127,15 @@ Future<void> _dispose() async {
 
 <PlatformStructured platform="react-native">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-react-native-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-react-native-implementation) · [运行验证](#quickstart-react-native-verify) · [关键代码](#quickstart-react-native-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-10]
 
 - React Native 0.60 或以上版本。
 - Node.js 18 或以上版本，并满足所选 React Native 版本的环境要求。
@@ -7015,7 +7174,7 @@ Future<void> _dispose() async {
 </TabsContent>
 </Tabs>
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-9]
 
 参考以下步骤，创建一个 React Native 项目。
 
@@ -7038,7 +7197,7 @@ Future<void> _dispose() async {
 
 现在你已经成功运行了项目，可以开始尝试集成声网 SDK 并修改项目。
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-9]
 
 本节介绍如何在 React Native 0.60 或以上版本集成声网 React Native SDK。
 
@@ -7108,7 +7267,7 @@ React Native 0.60.0 或以上版本支持自动链接原生模块，请勿手动
 </TabsContent>
 </Tabs>
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-8]
 
 根据实时音视频互动的场景需要，为你的项目创建两个视图框，并使用 [`RtcSurfaceView`](/zh-CN/api-reference/rtc/react-native/rtc-interface-class#class_rtcsurfaceview) 组件展示本地视频和远端视频，并配置加入频道和离开频道按钮。复制以下代码即可快速创建场景所需的用户界面。
 
@@ -7218,7 +7377,9 @@ const styles = StyleSheet.create({
 </Accordion>
 </Accordions>
 
-## 实现步骤
+<a id="quickstart-react-native-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-10]
 
 本节介绍如何实现一个实时音视频互动 App。
 
@@ -7492,6 +7653,66 @@ export default App;
 将 `<-- Insert App Id -->`、`<-- Insert Token -->` 和 `<-- Insert Channel Name -->` 分别替换为你在控制台获取到的 App ID、临时 Token，以及生成临时 Token 时填入的频道名。
 :::
 
+<a id="quickstart-react-native-verify"></a>
+
+## 4. 运行并验证双端通话 [#调试项目]
+
+1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。
+2. 运行 App。部分模拟机可能无法支持本项目的全部功能，建议你在真机中运行该项目。
+
+   - 在 Android 设备上运行：
+
+		a. 开启 Android 设备的开发者选项，通过 USB 连接线将 Android 设备接入电脑。
+
+		b. 在项目根目录下执行 `npx react-native run-android`。
+
+   - 在 iOS 设备上运行：
+
+		a. 使用 Xcode 打开 `ProjectName/ios/ProjectName.xcworkspace` 文件夹。
+
+		b. 通过 USB 线将 iOS 设备接入你的电脑。
+
+		c. 在 Xcode 中，点击 **Build and run** 按钮。
+
+    :::info[信息]
+    - 在 Android 或 iOS 真机上运行 App 的详细步骤，请参考 [Running On Device](https://reactnative.dev/docs/running-on-device)。
+        - 由于声网引擎是一个本地进程，使用 Metro 打包器重新载入 App 时可能会丢失对引擎的引用，导致无法加入频道。此时可以重新启动 App 解决问题。
+    :::
+
+3. 启动 App，点击按钮加入频道。
+
+4. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
+
+## 5. 理解关键代码 [#quickstart-react-native-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-react-native-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
+
 ### 导入声网组件
 
 导入构建 App 所需的声网组件。
@@ -7700,40 +7921,22 @@ engine?.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-## 调试项目
+## 常见问题 [#常见问题-9]
 
-1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。
-2. 运行 App。部分模拟机可能无法支持本项目的全部功能，建议你在真机中运行该项目。
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
-   - 在 Android 设备上运行：
-
-		a. 开启 Android 设备的开发者选项，通过 USB 连接线将 Android 设备接入电脑。
-
-		b. 在项目根目录下执行 `npx react-native run-android`。
-
-   - 在 iOS 设备上运行：
-
-		a. 使用 Xcode 打开 `ProjectName/ios/ProjectName.xcworkspace` 文件夹。
-
-		b. 通过 USB 线将 iOS 设备接入你的电脑。
-
-		c. 在 Xcode 中，点击 **Build and run** 按钮。
-
-    :::info[信息]
-    - 在 Android 或 iOS 真机上运行 App 的详细步骤，请参考 [Running On Device](https://reactnative.dev/docs/running-on-device)。
-        - 由于声网引擎是一个本地进程，使用 Metro 打包器重新载入 App 时可能会丢失对引擎的引用，导致无法加入频道。此时可以重新启动 App 解决问题。
-    :::
-
-3. 启动 App，点击按钮加入频道。
-
-4. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
-
-## 后续步骤
+## 下一步 [#后续步骤-8]
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在实时音视频互动的基础上，通过修改观众端的延时级别为低延时 (`AudienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
-## 参考信息
+### 示例与参考 [#参考信息-10]
 
 ### 示例项目
 
@@ -7746,16 +7949,6 @@ engine?.release();
   <Card title={<RepositoryCardTitle provider="github">JoinChannelVideo</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/515832945193aea1b0442ac7988b7c7facd566c3/examples/legacy/src/examples/basic/JoinChannelVideo/JoinChannelVideo.tsx" />
 </Cards>
 
-### 常见问题
-
-- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
-- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
-- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
-- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
-- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
-- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
-- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -7765,31 +7958,15 @@ engine?.release();
 
 <PlatformStructured platform="unreal">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-unreal-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-unreal-implementation) · [运行验证](#quickstart-unreal-verify) · [关键代码](#quickstart-unreal-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-11]
 
 - [Unreal Engine](https://www.unrealengine.com/zh-CN/download) 4.27 及以上版本
 - 两台设备，不可使用虚拟机。参考下方列出的 Unreal Engine 官方文档，根据你的目标平台和引擎版本准备开发环境：
@@ -7805,7 +7982,7 @@ engine?.release();
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
     - 频道名：用于标识频道的字符串。
 
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-10]
 
 参考以下步骤或 [Unreal 官方操作指南](https://dev.epicgames.com/documentation/en-us/unreal-engine/onboarding-guide-for-unreal-engine-games-licensees?application_version=5.1)创建一个 **Unreal** 项目。若已有 **Unreal** 项目，可以直接查看[集成 SDK](#integration)。
 
@@ -7821,7 +7998,7 @@ engine?.release();
    ![创建 Unreal 项目的界面示意图](https://web-cdn.agora.io/docs-files/1672739315112)
 
 <a id="integration"></a>
-## 集成 SDK
+### 集成 SDK [#集成-sdk-10]
 
 1. 下载 [Unreal 视频 SDK v4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_FULL_SDK_4.5.1_Unreal.zip)，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
@@ -7829,7 +8006,7 @@ engine?.release();
 
 本文 C++ 示例使用 Unreal SDK v4.5.1，通过 `AgoraUERtcEngine::Get()` 获取引擎单例，通过 `AgoraUERtcEngine::Release()` 释放。若使用其他版本，请核对该版本的公开接口和对应示例；本文所用版本的示例见[官方 v4.5.1 示例](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example)。
 
-## 创建用户界面
+### 创建用户界面 [#创建用户界面-9]
 
 为直观地体验视频直播，需根据应用场景创建用户界面（UI）。
 
@@ -7900,7 +8077,9 @@ engine?.release();
 
       ![](https://web-cdn.agora.io/docs-files/1672127270201)
 
-## 实现步骤
+<a id="quickstart-unreal-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-11]
 
 示例中的项目和主模块都叫 `Project`。请按实际项目名调整 `Project.Target.cs` 和 `ProjectTarget`，按实际模块名调整 `Project.Build.cs`、模块类及其构造函数、`ExtraModuleNames` 和导出宏 `PROJECT_API`。
 
@@ -8155,6 +8334,46 @@ public class Project : ModuleRules
 
 </Accordion>
 </Accordions>
+
+<a id="quickstart-unreal-verify"></a>
+
+## 4. 运行并验证双端通话 [#测试你的项目-2]
+
+按照以下步骤来测试你的视频直播项目：
+
+1. 在 `AgoraWidget.h` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
+2. 在 **Unreal Editor** 中，点击播放按钮来运行你的项目，然后点击 **Join** 来加入直播。
+3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以主播身份加入，你们可以听见、看见对方；如果作为观众加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
+
+## 5. 理解关键代码 [#quickstart-unreal-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-unreal-flow]
+
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
+
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
 ### 处理系统逻辑
 
@@ -8576,32 +8795,7 @@ void UAgoraWidget::NativeDestruct()
 }
 ```
 
-## 测试你的项目
-
-按照以下步骤来测试你的视频直播项目：
-
-1. 在 `AgoraWidget.h` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
-2. 在 **Unreal Editor** 中，点击播放按钮来运行你的项目，然后点击 **Join** 来加入直播。
-3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以主播身份加入，你们可以听见、看见对方；如果作为观众加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
-
-## 后续步骤
-
-- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
-- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 参考信息
-
-### 示例项目
-
-声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
-
-<Cards>
-  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example" />
-  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
-</Cards>
-
-### 常见问题
+## 常见问题 [#常见问题-10]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -8612,6 +8806,23 @@ void UAgoraWidget::NativeDestruct()
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
+## 下一步 [#后续步骤-9]
+
+- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
+- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-11]
+
+### 示例项目
+
+声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title="Unreal C++ 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example" />
+  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -8621,31 +8832,15 @@ void UAgoraWidget::NativeDestruct()
 
 <PlatformStructured platform="blueprint">
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
-首先，你需要了解以下有关音视频实时互动的基础概念：
+## 本页目标与示例约定 [#quickstart-blueprint-goal]
 
-- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
-- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
-- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
-- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
 
-更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
 
-下图展示在 App 中实现音视频互动的基本工作流程：
+阅读入口：[最小实现](#quickstart-blueprint-implementation) · [运行验证](#quickstart-blueprint-verify) · [关键代码](#quickstart-blueprint-walkthrough)。
 
-<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
-
-1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
-
-   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
-   - 视频通话：将所有用户的角色都设为主播。
-2. 加入频道后，不同角色的用户具备不同的行为：
-
-   - 所有用户默认都可以接收频道中的音视频流。
-   - 主播可以在频道内发布音视频流。
-   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-## 前提条件
+## 1. 准备环境和接入参数 [#前提条件-12]
 
 - [Unreal Engine](https://www.unrealengine.com/zh-CN/download) 4.27 及以上版本
 - 两台设备，不可使用虚拟机。参考下方列出的 Unreal Engine 官方文档，根据你的目标平台和引擎版本准备开发环境：
@@ -8662,7 +8857,7 @@ void UAgoraWidget::NativeDestruct()
     - 频道名：用于标识频道的字符串。
 
 <a id="project"></a>
-## 创建项目
+## 2. 创建工程并集成 SDK [#创建项目-11]
 
 参考以下步骤或 [Unreal 官方操作指南](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/create-a-new-project?application_version=4.27)创建一个 **Unreal** 项目。如果已有 **Unreal** 项目，可进行下一步[集成 SDK](#集成-sdk-11)。
 
@@ -8676,7 +8871,7 @@ void UAgoraWidget::NativeDestruct()
 
        ![创建 Unreal 项目的界面示意图](https://web-cdn.agora.io/docs-files/1689850102339)
 
-## 集成 SDK
+### 集成 SDK [#集成-sdk-11]
 
 1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版本的 Unreal 视频 SDK，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
@@ -8684,7 +8879,7 @@ void UAgoraWidget::NativeDestruct()
 
    ![](https://web-cdn.agora.io/docs-files/1689830211462)
 
-## 创建 UMG
+### 创建 UMG [#创建-umg]
 
 为直观地体验实时音视频互动，需根据应用场景创建以下控件：
 
@@ -8724,7 +8919,9 @@ void UAgoraWidget::NativeDestruct()
         - **Size Y**：130
 4. 保存上述更改。
 
-## 实现步骤
+<a id="quickstart-blueprint-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-12]
 
 本节介绍如何使用声网 RTC SDK 在你的项目中实现实时音视频互动功能。
 
@@ -8951,13 +9148,9 @@ void UAgoraWidget::NativeDestruct()
    2. 取消注册 RTC 事件回调。
    3. 销毁 `IRtcEngine` 对象，释放声网 SDK 使用的所有资源。
 
-## 后续步骤
+<a id="quickstart-blueprint-verify"></a>
 
-- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
-- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
-- 如果你想要实现极速直播场景，可以在实时互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
-
-## 测试你的项目
+## 4. 运行并验证双端通话 [#测试你的项目-3]
 
 按照以下步骤来测试你的实时音视频互动项目：
 
@@ -8965,17 +9158,39 @@ void UAgoraWidget::NativeDestruct()
    2. 在 **Unreal Editor** 中，点击 <InlineImage alt="编译按钮" src="https://web-cdn.agora.io/docs-files/1690867946685" width={25} /> 来运行你的项目，然后点击 **JoinChannel** 加入频道。
    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以**主播**身份加入，你们可以听见、看见对方；如果作为**观众**加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
 
-## 参考信息
+## 5. 理解关键代码 [#quickstart-blueprint-walkthrough]
 
-### 示例项目
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
-声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
+### 基础概念与流程 [#quickstart-blueprint-flow]
 
-<Cards>
-  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
-</Cards>
+本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
+首先，你需要了解以下有关音视频实时互动的基础概念：
 
-### 常见问题
+- 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
+- 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
+- 主播：可以在频道内**发布**音视频，同时也可以**订阅**其他主播发布的音视频。
+- 观众：可以在频道内**订阅**音视频，不具备**发布**音视频权限。
+
+更多概念详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+下图展示在 App 中实现音视频互动的基本工作流程：
+
+<DocsImage alt="实现音视频互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-tech.png" displayWidth="60%" />
+
+1. 所有用户调用 `joinChannel` 方法加入频道，并根据需要设置用户角色：
+
+   - 互动直播：如果用户需要在频道中发流，则设为主播；如果用户只需要收流，则设为观众。
+   - 视频通话：将所有用户的角色都设为主播。
+2. 加入频道后，不同角色的用户具备不同的行为：
+
+   - 所有用户默认都可以接收频道中的音视频流。
+   - 主播可以在频道内发布音视频流。
+   - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
+
+上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
+
+## 常见问题 [#常见问题-11]
 
 - [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
 - [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
@@ -8986,6 +9201,22 @@ void UAgoraWidget::NativeDestruct()
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
 
+## 下一步 [#后续步骤-10]
+
+- 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
+- 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你想要实现极速直播场景，可以在实时互动直播的基础上，通过修改观众端的延时级别为低延时 (`AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
+
+### 示例与参考 [#参考信息-12]
+
+### 示例项目
+
+声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
+
+<Cards>
+  <Card title="Unreal Blueprint 示例项目" href="https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/main/Agora-Unreal-SDK-Blueprint-Example" />
+</Cards>
+
 ### 相关文档
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
@@ -8995,43 +9226,22 @@ void UAgoraWidget::NativeDestruct()
 
 <PlatformStructured platform="react">
 
-本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
-## 前提条件
+## 本页目标与示例约定 [#quickstart-react-goal]
+
+本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
+
+先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
+
+阅读入口：[最小实现](#quickstart-react-implementation) · [运行验证](#quickstart-react-verify) · [关键代码](#quickstart-react-walkthrough)。
+
+## 1. 准备环境和接入参数 [#前提条件-13]
 
 开始之前你需要满足以下前提条件：
 
 - 创建一个声网项目，并获取 App ID、频道名和临时 Token，详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
 - 了解 [React 基础知识](https://react.dev/learn)。
 
-## 立即体验
-
-在 [CodeSandbox](https://codesandbox.io/s/github/AgoraIO/quickstart-examples/tree/main/rtc/react-quickstart) 上，只需简单几步就能立即体验完整代码的运行效果。
-
-<iframe src="https://codesandbox.io/embed/github/AgoraIO/quickstart-examples/tree/main/rtc/react-quickstart?codemirror=1&fontsize=14&hidenavigation=1&theme=dark&hidedevtools=1&module=/src/index.js"
-  style={{ width: '100%', height: '500px', border: '0', borderRadius: '4px', overflow: 'hidden' }}
-  title="agora-rtc-react-quickstart"
-  allow="accelerometer; ambient-light-sensor; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; payment; usb; vr; xr-spatial-tracking"
-  sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
-></iframe>
-
-具体步骤：
-
-1. 填入你获取的 App ID、频道名、临时 Token。
-2. 点击 **Join Channel** 按钮。你可以在视频画面中看到自己。
-3. 请一位朋友在浏览器中打开相同的页面链接，重复步骤 1 和 2 并确保填入和你相同的 App ID、频道名和临时 Token。成功加入频道后，你们可以看到和听到对方。
-4. 点击左下角的麦克风和摄像头按钮即可关闭或打开对应设备，点击右下角的挂断按钮即可结束通话。
-
-你还可以直接修改左侧编辑器的代码，在右侧实时预览运行效果。
-
-:::info[信息]
-如果 CodeSandbox 访问速度较慢，请尝试更改你的网络配置。
-:::
-
-## 实现步骤
-
-本节将分步骤介绍如何实现一个简单的视频通话 App。
-
-### 创建本地项目并安装依赖 [#安装依赖]
+## 2. 创建工程并集成 SDK [#安装依赖]
 
 本地路径使用 Vite 的 React JavaScript 模板。请先安装 Node.js 22.12 或更高的受支持 LTS 版本及 npm：
 
@@ -9042,7 +9252,13 @@ npm install
 npm install --save-exact agora-rtc-react@2.5.1
 ```
 
-以下代码使用本地模板的 `src/main.jsx`、`src/App.jsx`、`src/App.css` 和 `src/assets/react.svg`。上方在线示例保留其工程目录；本地模板的界面样式与在线示例可以不同。
+以下代码使用本地模板的 `src/main.jsx`、`src/App.jsx`、`src/App.css` 和 `src/assets/react.svg`。文末在线示例保留其工程目录；本地模板的界面样式与在线示例可以不同。
+
+<a id="quickstart-react-implementation"></a>
+
+## 3. 添加最小通话实现 [#实现步骤-13]
+
+本节将分步骤介绍如何实现一个简单的视频通话 App。
 
 ### 初始化 SDK
 
@@ -9368,11 +9584,29 @@ export default Basics;
 
 本地运行使用 `npm run dev`；构建与预览分别使用 `npm run build` 和 `npm run preview`。
 
-## 后续步骤
+## 4. 运行并验证双端通话 [#quickstart-react-verify]
+
+在项目目录运行 `npm run dev`，打开终端显示的本地地址。填写 App ID、频道名和对应临时 Token 后加入频道，并在第二个客户端加入同一频道，验证双方可以看到和听到对方。麦克风、摄像头和离房操作可按下方在线示例中的说明验证。
+
+## 5. 理解关键代码 [#quickstart-react-walkthrough]
+
+本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
+
+### 基础概念与流程 [#quickstart-react-flow]
+
+本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
+
+上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
+
+## 常见问题 [#quickstart-react-troubleshooting]
+
+如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
+
+## 下一步 [#后续步骤-11]
 
 在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
-## 参考信息
+### 示例与参考 [#参考信息-13]
 
 ### 示例项目
 
@@ -9394,5 +9628,29 @@ export default Basics;
 <!-- 如果以上依赖库都已经通过 npm 集成，只需要添加这一行 -->
 <script src="https://download.agora.io/sdk/release/agora-rtc-react.2.5.1.js"></script>
 ```
+
+### 在线体验（可选） [#立即体验]
+
+在 [CodeSandbox](https://codesandbox.io/s/github/AgoraIO/quickstart-examples/tree/main/rtc/react-quickstart) 上，只需简单几步就能立即体验完整代码的运行效果。
+
+<iframe src="https://codesandbox.io/embed/github/AgoraIO/quickstart-examples/tree/main/rtc/react-quickstart?codemirror=1&fontsize=14&hidenavigation=1&theme=dark&hidedevtools=1&module=/src/index.js"
+  style={{ width: '100%', height: '500px', border: '0', borderRadius: '4px', overflow: 'hidden' }}
+  title="agora-rtc-react-quickstart"
+  allow="accelerometer; ambient-light-sensor; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; payment; usb; vr; xr-spatial-tracking"
+  sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
+></iframe>
+
+具体步骤：
+
+1. 填入你获取的 App ID、频道名、临时 Token。
+2. 点击 **Join Channel** 按钮。你可以在视频画面中看到自己。
+3. 请一位朋友在浏览器中打开相同的页面链接，重复步骤 1 和 2 并确保填入和你相同的 App ID、频道名和临时 Token。成功加入频道后，你们可以看到和听到对方。
+4. 点击左下角的麦克风和摄像头按钮即可关闭或打开对应设备，点击右下角的挂断按钮即可结束通话。
+
+你还可以直接修改左侧编辑器的代码，在右侧实时预览运行效果。
+
+:::info[信息]
+如果 CodeSandbox 访问速度较慢，请尝试更改你的网络配置。
+:::
 
 </PlatformStructured>
