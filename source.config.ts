@@ -7,8 +7,8 @@ import { parseHttpMethod, parseHttpMethods } from './src/lib/docs-http-method';
 import { docsMetaSchema } from './src/lib/docs-meta-schema';
 import { createDocsMdxOptions } from './src/lib/mdx/docs-preset';
 import {
+  hasRetiredCnDocsUnder,
   isRetiredCnDocsPath,
-  retiredCnDocPaths,
 } from './src/lib/retired-cn-docs.mjs';
 
 const useDynamicDocsRuntime =
@@ -26,7 +26,7 @@ function publishedCollectionFiles(
   if (isRetiredCnDocsPath(directory)) return [];
   const prefix = directory ? `${directory}/` : '';
   const pattern = kind === 'docs' ? '*.{md,mdx}' : 'meta.{json,yaml}';
-  if (!retiredCnDocPaths.some((path) => path.startsWith(prefix))) {
+  if (!hasRetiredCnDocsUnder(directory)) {
     return [`${prefix}**/${pattern}`];
   }
 

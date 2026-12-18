@@ -23,7 +23,7 @@ public abstract int addVideoWatermark(AgoraImage watermark)
 
 自 v2.9.1 版本废弃，请改用 [addVideoWatermark [3/3]](/zh-CN/api-reference/rtc/android/video/pre-and-post-processing/watermark#api_irtcengine_addvideowatermark3)。
 
-该方法在直播场景中向本地视频流添加 PNG 格式的水印图像。频道内的所有用户（包括 CDN 观众）以及视频采集设备都可以看到并采集该水印图像。如果你只想向 CDN 推流添加水印，请使用 [startRtmpStreamWithTranscoding](/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push#api_irtcengine_startrtmpstreamwithtranscoding) 方法。
+该方法在直播场景中向本地视频流添加 PNG 格式的水印图像。频道内的所有用户（包括 CDN 观众）以及视频采集设备都可以看到并采集该水印图像。
 
 注：
 
@@ -81,7 +81,6 @@ public abstract int addVideoWatermark(String watermarkUrl, WatermarkOptions opti
 注：
 
 - 请确保在调用该方法前已调用 enableVideo。
-- 如果你只想为媒体推流添加水印，可以调用该方法或 startRtmpStreamWithTranscoding 方法。
 - 该方法仅支持添加 PNG 文件格式的水印图像。支持的 PNG 图像像素格式包括 RGBA、RGB、Palette、Gray 和 Alpha_gray。
 - 如果 PNG 图像的尺寸与该方法中的设置不一致，图像将被裁剪或缩放以符合设置。
 - 如果你为本地视频启用了镜像模式，则本地视频中的水印也会被镜像。为避免水印被镜像，声网建议不要同时使用本地视频的镜像和水印功能。你可以在应用层实现水印功能。

@@ -49,7 +49,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     const retired = finalMap.records.filter(
       (record: { status: string }) => record.status === 'retired',
     );
-    expect(retired).toHaveLength(1100);
+    expect(retired).toHaveLength(1230);
     const nginx = readFileSync(
       `${inputRoot}legacy-url-redirects.nginx.conf`,
       'utf8',
@@ -84,9 +84,9 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     }
     expect(finalMap.summary).toMatchObject({
       total: 8221 + 715,
-      redirect: 7119 + 715,
+      redirect: 7704,
       noRedirect: 2,
-      retired: 1100,
+      retired: 1230,
     });
   });
 
