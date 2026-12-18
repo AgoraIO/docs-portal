@@ -2,6 +2,9 @@
 title: "实现音视频互动"
 description: "了解如何快速接入实时互动 RTC，完成环境准备、参数配置、示例运行和核心流程验证。"
 ---
+
+本文示例统一使用直播场景（Live Broadcasting，Web 和 React 中为 `live` 模式）。语音或视频通话中的所有参与者均设为主播，以便相互发布和订阅；仅收流的观众不发布音视频。
+
 <PlatformStructured platform="android">
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
@@ -31,9 +34,9 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 在实现功能以前，请按照以下要求准备开发环境：
 
-- Android Studio 4.1 以上版本。
-- Android API 级别 16 或以上。
-- 两台运行 Android 4.1 或以上版本的移动设备。
+- Android Studio 4.2 或以上版本。
+- Android API 级别 21 或以上。
+- 两台运行 Android 5.0 或以上版本的移动设备。
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 一个有效的声网账号以及声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)从声网控制台获得 App ID 和临时 Token。
 
@@ -1207,10 +1210,10 @@ private fun initializeAndJoinChannel() {
 
 在实现功能以前，请按照以下要求准备开发环境：
 
-- Xcode 12.0 或以上版本。
+- Xcode 13.0 或以上版本。
 - Apple 开发者账号。
 - 如需使用 Cocoapods 集成 SDK，则确保已安装 Cocoapods，否则请参考 [Getting Started with CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started) 进行安装。
-- 两台 iOS 9.0 或以上版本的设备。
+- 两台 iOS 14.0 或以上版本的设备。
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 一个有效的声网账号以及声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)从声网控制台获得 App ID 和临时 Token。
 
@@ -1271,7 +1274,7 @@ private fun initializeAndJoinChannel() {
     source 'https://cdn.cocoapods.org/'
     source 'https://download.shengwang.cn/cocoapods/'
 
-    platform :ios, '9.0'
+    platform :ios, '14.0'
     target 'Your App' do
         # 对于 4.6.0 及之后的版本
         # 集成 Full SDK
@@ -1723,7 +1726,7 @@ override func viewDidLoad() {
 
 在实现功能以前，请按照以下要求准备开发环境：
 
-- Xcode 12.0 或以上版本。
+- Xcode 13.0 或以上版本。
 - Apple 开发者账号。
 - 如需使用 Cocoapods 集成 SDK，则确保已安装 Cocoapods，否则请参考 [Getting Started with CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started) 进行安装。
 - 两台 macOS 10.10 或以上版本的设备。
@@ -5067,7 +5070,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 
 ## 前提条件
 
-- [Node.js](https://nodejs.org/en/download/) 6.9.1 或更高版本。
+- [Node.js](https://nodejs.org/en/download/) 14 或更高版本。
 - 可以访问互联网的 Windows 或 macOS 电脑。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 一个有效的声网账号以及声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)从声网控制台获得以下信息：
     - App ID：声网随机生成的字符串，用于识别你的项目。
@@ -5750,9 +5753,9 @@ rtcEngine.release();
 
 | 开发平台 | 操作系统版本 | 编译器版本 |
 | --- | --- | --- |
-| Android | Android 4.1 或以上 | Android Studio 3.0 或以上 |
-| iOS | iOS 9.0 或以上 | Xcode 9.0 或以上 |
-| macOS | macOS 10.10 或以上 | Xcode 9.0 或以上 |
+| Android | Android 4.1 或以上 | Android Studio 4.1 或以上 |
+| iOS | 参见所用 SDK 版本的[支持平台要求](https://docs.agora.io/en/realtime-media/rtc/reference/supported-platforms/unity) | Xcode 9.0 或以上 |
+| macOS | macOS 10.15 或以上 | Xcode 9.0 或以上 |
 | Windows | Windows 7 或以上 | Microsoft Visual Studio 2017 或以上 |
 
 - 一个有效的声网账号以及声网项目。请参考 [开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，从声网控制台获得 App ID 和临时 Token。
@@ -7019,6 +7022,9 @@ Future<void> _dispose() async {
 
 ## 前提条件
 
+- React Native 0.60 或以上版本。
+- Node.js 16 或以上版本。
+
 <Tabs defaultValue="android" groupId="preq" persist>
 <TabsList>
   <TabsTrigger value="android">目标平台为 Android</TabsTrigger>
@@ -7029,6 +7035,7 @@ Future<void> _dispose() async {
 
 - 已参考 [React Native 官方文档](https://reactnative.dev/docs/environment-setup)搭建好开发环境。
 - macOS、Windows 或 Linux 操作系统
+- JDK 11 或以上版本，以及最新版本的 Android Studio。
 - Android 5.0 或以上设备
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 有效的声网账户和声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，从声网控制台获取以下信息：
@@ -7041,7 +7048,8 @@ Future<void> _dispose() async {
 
 - 已参考 [React Native 官方文档](https://reactnative.dev/docs/environment-setup)搭建好开发环境。
 - macOS 操作系统
-- iOS 9.0 或以上设备。如果你使用 React Native 0.63 或以上版本，请确保 iOS 的版本高于 10.0。
+- Xcode 10 或以上版本。
+- iOS 9.0 或以上设备。如果你使用 React Native 0.63 或以上版本，请确保 iOS 为 10.0 或以上版本。
 - 已安装 CocoaPods，否则请参考 [Getting Started with CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started) 进行安装。
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 有效的声网账户和声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，从声网控制台获取以下信息：
