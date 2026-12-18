@@ -67,7 +67,7 @@ channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/r
 回调携带当前跨频道媒体流转发服务的状态 [ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/enums/channelmediarelaystate)。
 
 :::note[当前版本的回调参数]
-本页对应的 Web SDK 4.24.10 在运行时只传入 `state`，未传入第二个 `code` 参数。此处签名保留了发布包类型声明中的 `code`，但其运行时值为 `undefined`，请勿依赖它判断 Token 过期或其他转发失败原因。
+该回调在运行时只传入 `state`，未传入第二个 `code` 参数。签名保留发布包类型声明中的 `code`，但其运行时值为 `undefined`，请勿依赖它判断 Token 过期或其他转发失败原因。
 :::
 
 <ParameterList title="Parameters">
@@ -305,7 +305,7 @@ SDK 监测到异常事件回调。
 
 每个异常事件都有对应的恢复事件。
 
-以下表格列出本页对应的 Web SDK 4.24.10 会报告的事件。该版本不报告历史文档中的音频解码事件 `2005` 和 `4005`；接收音量过低及恢复分别对应 `2002` 和 `4002`。
+以下表格列出 SDK 报告的异常事件和对应恢复事件。SDK 不报告历史文档中的音频解码事件 `2005` 和 `4005`；接收音量过低及恢复分别对应 `2002` 和 `4002`。
 
 **异常事件**见下表：
 

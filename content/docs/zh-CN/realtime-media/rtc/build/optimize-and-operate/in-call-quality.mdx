@@ -613,9 +613,9 @@ const localStats = {
 
 | 字段             | 描述                                                         |
 | :--------------- | :----------------------------------------------------------- |
-| `end2EndDelay`   | 端到端延时（毫秒），从远端采集音频或视频到本地播放音频或视频的延时。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
-| `receiveDelay`   | 接收音频延时（毫秒），从远端发送音频或视频到本地播放音频或视频的延时，图中阶段 2 + 3 + 4 + 5 + 6。 |
-| `transportDelay` | 传输延时（毫秒），从远端发送音频或视频到本地接收音频或视频的延时。图中阶段 2 + 3 + 4。 |
+| `end2EndDelay`   | 端到端延迟，单位为毫秒（ms），从远端采集音频或视频到本地播放音频或视频的延迟。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
+| `receiveDelay`   | 接收延迟，单位为毫秒（ms），从远端发送音频或视频到本地播放音频或视频的延迟，图中阶段 2 + 3 + 4 + 5 + 6。 |
+| `transportDelay` | 传输延迟，单位为毫秒（ms），从远端发送音频或视频到本地接收音频或视频的延迟。图中阶段 2 + 3 + 4。 |
 
 ```javascript
 const remoteTracksStats = {
@@ -682,7 +682,16 @@ client.on("exception", function(evt) {
 
 每个异常事件都有对应的恢复事件，详见下表：
 
-![异常事件和恢复事件](https://web-cdn.agora.io/docs-files/1547180167044)
+| 异常事件码 | 提示消息 | 异常说明 | 恢复事件码 | 恢复消息 | 恢复说明 |
+| --- | --- | --- | --- | --- | --- |
+| 1001 | `FRAMERATE_INPUT_TOO_LOW` | 视频采集帧率过低 | 3001 | `FRAMERATE_INPUT_TOO_LOW_RECOVER` | 视频采集帧率恢复正常 |
+| 1002 | `FRAMERATE_SENT_TOO_LOW` | 视频发送帧率过低 | 3002 | `FRAMERATE_SENT_TOO_LOW_RECOVER` | 视频发送帧率恢复正常 |
+| 1003 | `SEND_VIDEO_BITRATE_TOO_LOW` | 视频发送码率过低 | 3003 | `SEND_VIDEO_BITRATE_TOO_LOW_RECOVER` | 视频发送码率恢复正常 |
+| 1005 | `RECV_VIDEO_DECODE_FAILED` | 接收视频解码失败 | 3005 | `RECV_VIDEO_DECODE_FAILED_RECOVER` | 接收视频解码恢复正常 |
+| 2001 | `AUDIO_INPUT_LEVEL_TOO_LOW` | 发送音量过低 | 4001 | `AUDIO_INPUT_LEVEL_TOO_LOW_RECOVER` | 发送音量恢复正常 |
+| 2002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW` | 接收音量过低 | 4002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW_RECOVER` | 接收音量恢复正常 |
+| 2003 | `SEND_AUDIO_BITRATE_TOO_LOW` | 音频发送码率过低 | 4003 | `SEND_AUDIO_BITRATE_TOO_LOW_RECOVER` | 音频发送码率恢复正常 |
+| 2004 | `VIDEO_ENCODE_FAILED` | 本地视频编码失败 | 4004 | `VIDEO_ENCODE_FAILED_RECOVER` | 本地视频编码恢复正常 |
 
 ## 开发注意事项
 
