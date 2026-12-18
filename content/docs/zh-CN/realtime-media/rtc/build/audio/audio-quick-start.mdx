@@ -4469,10 +4469,10 @@ void OnApplicationQuit()
 
 在实现功能以前，请按照以下要求准备开发环境：
 
-- Flutter 2.10.5 或更高版本。
-- Dart 2.14.0 或更高版本。
+- Flutter 3.0.0 或更高版本。
+- Dart 2.17.0 或更高版本。
 - Android Studio、IntelliJ、VS Code 或其他支持 Flutter 的 IDE，详见 [Set up an editor](https://docs.flutter.dev/get-started/editor)。
-- 根据[目标平台](https://docs.flutter.dev/get-started/install)准备开发和测试环境，并运行 `flutter doctor` 检查环境配置。
+- 根据[SDK 支持平台](/zh-CN/realtime-media/rtc/reference/supported-platforms/flutter)和 [Flutter 安装指南](https://docs.flutter.dev/get-started/install)准备目标平台的开发和测试环境，并运行 `flutter doctor` 检查环境配置。
 
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 一个有效的声网账号以及声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)从声网控制台获得 App ID 和临时 Token。
@@ -4492,25 +4492,23 @@ void OnApplicationQuit()
 
 ## 集成 SDK
 
-1. 打开 `pubspec.yaml` 文件，添加以下依赖：
+1. 打开 `pubspec.yaml` 文件，添加以下依赖。本示例使用以下版本范围：`agora_rtc_engine: ^6.5.0` 和 `permission_handler: ^11.3.1`。保留项目中更严格的 `environment` 约束及其他依赖，以下仅列出本示例所需的配置：
 
     - 添加 `agora_rtc_engine` 依赖项，集成声网 Flutter SDK。关于 `agora_rtc_engine` 的最新版本可以查询 [https://pub.dev/packages/agora_rtc_engine](https://pub.dev/packages/agora_rtc_engine)
     - 添加 `permission_handler` 依赖项，安装权限处理插件。
 
     ```yaml
     environment:
-      sdk: ">=2.12.0 <3.0.0"
+      sdk: ">=2.17.0 <4.0.0"
+      flutter: ">=3.0.0"
     # 依赖项
     dependencies:
       flutter:
         sdk: flutter
-      # The following adds the Cupertino Icons font to your application.
-      # Use with the CupertinoIcons class for iOS style icons.
-      cupertino_icons: ^0.1.3
-      # 声网 Flutter SDK 依赖项，请使用最新版本的 agora_rtc_engine
-      agora_rtc_engine: ^6.0.0
+      # 声网 Flutter SDK 依赖项
+      agora_rtc_engine: ^6.5.0
       #  权限处理插件依赖项
-      permission_handler: ^8.3.0
+      permission_handler: ^11.3.1
     ```
 
 2. 添加依赖并保存文件后，打开终端，在项目路径下执行以下命令获取并安装依赖：
@@ -4518,6 +4516,8 @@ void OnApplicationQuit()
     ```shell
     flutter pub get
     ```
+
+完成依赖安装后，按 [permission_handler 11.3.1 的平台配置说明](https://pub.dev/packages/permission_handler/versions/11.3.1)配置权限插件：Android 需启用 AndroidX，并将应用的 `compileSdkVersion` 设为 33 或更高版本；iOS 需在已有 `Podfile` 的 `post_install` 配置中启用 `PERMISSION_MICROPHONE=1`，保留其他 Flutter 构建设置，再在 `ios` 目录运行 `pod install`。设备权限声明见下方“处理权限请求”。
 
 ## 创建用户界面
 
@@ -4904,7 +4904,7 @@ Future<void> _dispose() async {
 ## 前提条件
 
 - React Native 0.60 或以上版本。
-- Node.js 16 或以上版本。
+- Node.js 18 或以上版本，并满足所选 React Native 版本的环境要求。
 
 <Tabs defaultValue="android" groupId="preq" persist>
 <TabsList>
@@ -4982,7 +4982,7 @@ Future<void> _dispose() async {
    - **方法一**：使用 npm 下载
 
      ```shell
-     npm i --save react-native-agora
+     npm install --save-exact react-native-agora@4.6.2
      ```
 
    - **方法二**：使用 yarn 下载
@@ -4991,7 +4991,7 @@ Future<void> _dispose() async {
      # 安装 yarn
      npm install -g yarn
      # 使用 yarn 下载声网 React Native SDK
-     yarn add react-native-agora
+     yarn add --exact react-native-agora@4.6.2
      ```
 
 :::info[信息]
@@ -5007,7 +5007,7 @@ React Native 0.60.0 或以上版本支持自动链接原生模块，请勿手动
  - **方法一**：使用 npm 下载
 
    ```shell
-   npm i --save react-native-agora
+   npm install --save-exact react-native-agora@4.6.2
    ```
 
  - **方法二**：使用 yarn 下载
@@ -5016,7 +5016,7 @@ React Native 0.60.0 或以上版本支持自动链接原生模块，请勿手动
    # 安装 yarn
    npm install -g yarn
    # 使用 yarn 下载声网 React Native SDK
-   yarn add react-native-agora
+   yarn add --exact react-native-agora@4.6.2
    ```
 
  :::info[信息]
@@ -5572,10 +5572,12 @@ agoraEngineRef.current?.release();
 
 ### 示例项目
 
+本节安装 `react-native-agora 4.6.2`，GitHub 参考链接固定到已核对的 4.6.2 源码。Gitee 镜像链接固定到 4.5.3 参考工程；运行镜像工程时，请按其 README 使用对应的依赖和开发环境。
+
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 <Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelAudio</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/blob/3.x/example/src/examples/basic/JoinChannelAudio/JoinChannelAudio.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">JoinChannelAudio</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/examples/legacy/src/examples/basic/JoinChannelAudio/JoinChannelAudio.tsx" />
+  <Card title={<RepositoryCardTitle provider="gitee">JoinChannelAudio</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/blob/10a16903705349e79a17882d21dafb7b4ba9264f/example/src/examples/basic/JoinChannelAudio/JoinChannelAudio.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">JoinChannelAudio</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/515832945193aea1b0442ac7988b7c7facd566c3/examples/legacy/src/examples/basic/JoinChannelAudio/JoinChannelAudio.tsx" />
 </Cards>
 
 ### 常见问题
