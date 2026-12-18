@@ -100,6 +100,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/mllm/google-vertex-ai',
     'models/mllm/openai',
     'models/mllm/openai-gpt-live',
+    'models/mllm/rime',
     'models/mllm/xai',
     'models/avatar/akool',
     'models/avatar/anam',

@@ -176,7 +176,7 @@ withStt(vendor: SttVendor): Agent<TTSSampleRate, TArea>
 
 #### `withMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`GeminiLiveDuplex`](#geminiliveduplex), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), or [`FishAudioRealtime`](#fishaudiorealtime). Calling `withMllm()` automatically enables MLLM mode. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
+Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`GeminiLiveDuplex`](#geminiliveduplex), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), or [`RimePrism`](#rimeprism). Calling `withMllm()` automatically enables MLLM mode. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
 
 :::info
 Avatars are only supported with the cascading ASR + LLM + TTS pipeline. If you combine `withMllm()` with `withAvatar()`, the SDK throws an error when `toProperties()` or `session.start()` is called.
@@ -804,7 +804,7 @@ new CartesiaTTS<SR extends CartesiaSampleRate>(options: CartesiaTTSOptions<SR>)
 | `MiniMaxTTS` | `key?`, `groupId?`, `model`, `voiceId?`, `url?` |
 | `MurfTTS` | `key`, `voiceId?`, `baseUrl?`, `locale?`, `rate?`, `pitch?`, `model?`, `sampleRate?` |
 | `SarvamTTS` | `key`, `speaker`, `targetLanguageCode`, `pitch?`, `pace?`, `loudness?`, `model?`, `speechSampleRate?`, `enablePreprocessing?`, `additionalParams?`, `skipPatterns?`. `sampleRate?` is deprecated; use `speechSampleRate`. |
-| `GradiumTTS` | `apiKey`, `url?`, `modelName?`, `voiceId?`, `sampleRate?`, `additionalParams?` |
+| `GradiumTTS` | `apiKey`, `url?`, `modelName?`, `voiceId?`, `speakers?`, `sampleRate?`, `additionalParams?`. `speakers` (`GradiumSpeaker[]`, each `{ name, voiceId }`, SDK v2.21.0 or later) turns on [two-voice output](/en/ai/models/tts/gradium#speak-with-two-voices) and can't be combined with `voiceId` |
 | `MistralTTS` | `apiKey`, `model?`, `voice?`, `additionalParams?` |
 | `TypecastTTS` | `apiKey`, `voiceId`, `model`, `additionalParams?` |
 | `XAiTTS` | `apiKey`, `language`, `voiceId?`, `sampleRate?`, `additionalParams?` |
@@ -1100,6 +1100,34 @@ new FishAudioRealtime(options: FishAudioRealtimeOptions)
 | `turnDetection` | `MllmTurnDetectionConfig` | No | MLLM turn detection configuration; overrides top-level `turnDetection` |
 
 User transcripts are always on. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn.
+
+#### RimePrism
+
+[Rime Prism](/en/ai/models/mllm/rime) MLLM vendor. The SDK sends `mllm.vendor`: `"rime"`. The constructor throws if `apiKey` is missing, empty, or whitespace-only. Requires SDK v2.21.0 or later.
+
+:::caution[Preview]
+Rime Prism is in preview. The SDK automatically routes sessions that use `RimePrism` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```typescript
+new RimePrism(options: RimePrismOptions)
+```
+
+| Option | Type | Required | Description |
+|---|---|---|---|
+| `apiKey` | `string` | Yes | Rime API key |
+| `url` | `string` | No | WebSocket URL. Defaults to `wss://prism.api.rime.ai/v1/realtime` |
+| `voice` | `string` | No | Voice ID, sent as `params.voice`. Defaults to `aurora`. Takes precedence over `params.voice` |
+| `instructions` | `string` | No | System prompt, sent as the first `system` message in `messages` |
+| `messages` | `Record<string, unknown>[]` | No | Conversation messages for short-term memory, sent after `instructions` |
+| `greetingMessage` | `string` | No | Agent greeting message |
+| `failureMessage` | `string` | No | Message played when the model call fails |
+| `turnDetection` | `MllmTurnDetectionConfig` | No | MLLM turn detection configuration. Defaults to `{ mode: "server_vad" }` |
+| `params` | `Record<string, unknown>` | No | Additional Rime Prism session fields, merged into `params`. Explicit options take precedence |
+| `mcpServers` | `McpServer[]` | No | MCP servers whose tools the model can call. Requires `withTools(true)` |
+| `tools` | `LlmTool[]` | No | Custom tools the model can call. Requires `withTools(true)` |
+
+To send the user's audio directly to Prism for lower latency, call `withParameters({ mllm_direct_audio: true })` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/models/mllm/rime#reduce-response-latency).
 
 ### Avatar vendors
 
