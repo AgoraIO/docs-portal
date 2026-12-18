@@ -3,19 +3,11 @@ title: "Voice-only quickstart"
 description: "Build a voice-only app using the Agora RTC SDK."
 ---
 
-The examples in this guide use the Live Broadcasting channel profile (`live` mode on Web and React). For voice or video calls, every participant joins as a broadcaster or host so that all participants can publish and subscribe. Audience-only variants subscribe without publishing.
-
 <PlatformStructured platform="android">
 
-## Goal and sample conventions [#quickstart-android-goal]
+<a id="quickstart-android-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-android-implementation), [verification](#quickstart-android-verify), or [code walkthrough](#quickstart-android-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in an Android app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites]
 
@@ -571,8 +563,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -1035,15 +1025,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="ios">
 
-## Goal and sample conventions [#quickstart-ios-goal]
+<a id="quickstart-ios-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-ios-implementation), [verification](#quickstart-ios-verify), or [code walkthrough](#quickstart-ios-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in an iOS app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-1]
 
@@ -1339,8 +1323,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-1]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-1]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -1592,15 +1574,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="macos">
 
-## Goal and sample conventions [#quickstart-macos-goal]
+<a id="quickstart-macos-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-macos-implementation), [verification](#quickstart-macos-verify), or [code walkthrough](#quickstart-macos-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a macOS app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-2]
 
@@ -1892,8 +1868,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-2]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-2]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -2106,15 +2080,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="web">
 
-## Goal and sample conventions [#quickstart-web-goal]
+<a id="quickstart-web-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-web-implementation), [verification](#quickstart-web-verify), or [code walkthrough](#quickstart-web-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a Web app and implement voice calling.
 
 * [RTC SDK API examples](https://github.com/AgoraIO/API-Examples-Web): Sample projects for the Agora RTC Web SDK 4.x, covering basic, advanced examples for Vue and React.
 
@@ -2343,8 +2311,6 @@ Take the following steps to run and test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-3]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-3]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -2375,6 +2341,8 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 ```
 
 ### Initialize an instance of `AgoraRTCClient`
+
+The sample uses `live` mode; both callers join with the `host` role so that each can publish and subscribe.
 
 Call [`createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) to initialize an `AgoraRTCClient` object. Set the [Channel mode](#channel-modes) based on your use case.
 
@@ -2571,15 +2539,9 @@ Visit the [Download](/en/api-reference/sdks?product=video&platform=web) page to 
 
 <PlatformStructured platform="windows">
 
-## Goal and sample conventions [#quickstart-windows-goal]
+<a id="quickstart-windows-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-windows-implementation), [verification](#quickstart-windows-verify), or [code walkthrough](#quickstart-windows-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a Windows app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-4]
 
@@ -3013,8 +2975,6 @@ To test your app, follow these steps:
 
 ## 5. Understand the key code [#implement-voice-calling-4]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-4]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -3257,15 +3217,9 @@ The instructions above use C++. For a Windows Forms C# route, use the official [
 
 <PlatformStructured platform="electron">
 
-## Goal and sample conventions [#quickstart-electron-goal]
+<a id="quickstart-electron-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-electron-implementation), [verification](#quickstart-electron-verify), or [code walkthrough](#quickstart-electron-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in an Electron app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-5]
 
@@ -3571,8 +3525,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-5]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-5]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -3843,15 +3795,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="flutter">
 
-## Goal and sample conventions [#quickstart-flutter-goal]
+<a id="quickstart-flutter-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-flutter-implementation), [verification](#quickstart-flutter-verify), or [code walkthrough](#quickstart-flutter-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a Flutter app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-6]
 
@@ -4113,8 +4059,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-6]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-6]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -4341,15 +4285,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="react-native">
 
-## Goal and sample conventions [#quickstart-react-native-goal]
+<a id="quickstart-react-native-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-react-native-implementation), [verification](#quickstart-react-native-verify), or [code walkthrough](#quickstart-react-native-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a React Native app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-7]
 
@@ -4716,8 +4654,6 @@ To run on the app on an iOS device:
 <a id="quickstart-react-native-walkthrough"></a>
 
 ## 5. Understand the key code [#implement-voice-calling-7]
-
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
 
 ### Understand the tech [#understand-the-tech-7]
 
@@ -5086,15 +5022,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="react-js">
 
-## Goal and sample conventions [#quickstart-react-js-goal]
+<a id="quickstart-react-js-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-react-js-implementation), [verification](#quickstart-react-js-verify), or [code walkthrough](#quickstart-react-js-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a React app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-8]
 
@@ -5310,8 +5240,6 @@ To run the demo code:
 
 ## 5. Understand the key code [#implement-voice-calling-8]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-8]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -5352,6 +5280,8 @@ import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 ```
 
 ### Initialize the client
+
+The sample uses `live` mode; both callers join with the `host` role so that each can publish and subscribe.
 
 Use the `createClient` method provided by the SDK to create a client object for the `<AgoraRTCProvider />` component. Wrap the `<Basics />` component with `<AgoraRTCProvider />` to enable state management and access operation-related hooks.
 
@@ -5469,15 +5399,9 @@ Agora provides an open source [sample project on GitHub](https://github.com/Agor
 
 <PlatformStructured platform="unity">
 
-## Goal and sample conventions [#quickstart-unity-goal]
+<a id="quickstart-unity-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-unity-implementation), [verification](#quickstart-unity-verify), or [code walkthrough](#quickstart-unity-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in a Unity app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-9]
 
@@ -5745,8 +5669,6 @@ Take the following steps to test the sample code:
 <a id="quickstart-unity-walkthrough"></a>
 
 ## 5. Understand the key code [#implement-voice-calling-9]
-
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
 
 ### Understand the tech [#understand-the-tech-9]
 
@@ -6037,15 +5959,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="unreal">
 
-## Goal and sample conventions [#quickstart-unreal-goal]
+<a id="quickstart-unreal-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-unreal-implementation), [verification](#quickstart-unreal-verify), or [code walkthrough](#quickstart-unreal-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in an Unreal Engine app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-10]
 
@@ -6466,8 +6382,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#implement-voice-calling-10]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-10]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -6847,15 +6761,9 @@ To learn about Agora Unreal Blueprint development, refer to the [Unreal (Bluepri
 
 <PlatformStructured platform="blueprint">
 
-## Goal and sample conventions [#quickstart-blueprint-goal]
+<a id="quickstart-blueprint-goal"></a>
 
-Use the minimal example to connect two clients and verify that they can hear each other.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-blueprint-implementation), [verification](#quickstart-blueprint-verify), or [code walkthrough](#quickstart-blueprint-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to integrate the Agora RTC SDK in an Unreal Blueprint app and implement voice calling.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-11]
 
@@ -7129,8 +7037,6 @@ Take the following steps to test the sample code:
 
 ## 5. Understand the key code [#quickstart-blueprint-walkthrough]
 
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
-
 ### Understand the tech [#understand-the-tech-11]
 
 To start a Voice Calling session, implement the following steps in your app:
@@ -7142,8 +7048,6 @@ To start a Voice Calling session, implement the following steps in your app:
 - **Send and receive audio**: All users can publish streams to the channel and subscribe to audio streams published by other users in the channel.
 
 ![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
-
-The minimal implementation above covers initialization, events, joining, media exchange, and cleanup. Review the original workflow below, then use the next-step references to extend the example.
 
 ## Troubleshooting [#frequently-asked-questions-9]
 
@@ -7179,15 +7083,9 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="python">
 
-## Goal and sample conventions [#quickstart-python-goal]
+<a id="quickstart-python-goal"></a>
 
-This example connects a Python server client to an RTC channel and demonstrates audio publishing, subscription, and disconnection.
-
-Prepare the project, add the minimal implementation, and verify it before reviewing the code walkthrough.
-
-Jump to the [minimal implementation](#quickstart-python-implementation), [verification](#quickstart-python-verify), or [code walkthrough](#quickstart-python-walkthrough).
-
-This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
+This guide shows how to use the Agora RTC Server SDK in Python to publish and subscribe to audio.
 
 ## 1. Prepare the environment and connection parameters [#prerequisites-12]
 
@@ -7883,8 +7781,6 @@ After a successful connection, the sample joins the RTC channel and waits for ev
 <a id="quickstart-python-walkthrough"></a>
 
 ## 5. Understand the key code [#implement-voice-calling-12]
-
-Use this section to review the implementation above; you do not need to repeat code or setup steps you have already completed.
 
 ### Understand the tech [#understand-the-tech-12]
 
