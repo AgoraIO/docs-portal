@@ -5904,7 +5904,19 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 发布日期待定。
 
-本版本重构进频道建连流程，缩短加入频道后等待远端视频首帧显示的时间。应用按照 `join`、`subscribe`、`play` 的顺序接入，无需预加载频道。原 `preload` 方法自本版本起废弃。
+### 改进 [#web-v4250-improvements]
+
+#### 进频道建连流程升级 [#web-v4250-join]
+
+优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。加入频道前无需预加载频道信息，接入和迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+
+#### 屏幕共享画质 [#web-v4250-screen]
+
+优化文档、表格和演示文稿等静态内容的共享画质，有助于减少翻页时短暂模糊，并加快网络波动后的画质恢复。共享这类内容时，使用 [`screenScenarioType: "Document"`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#screenscenariotype) 配置。
+
+#### 视频双流画质 [#web-v4250-dual-stream]
+
+在双流场景下，发送端调高摄像头分辨率后，远端画面可更快恢复清晰。
 
 ### 新增特性 [#web-v4250-features]
 
@@ -5915,20 +5927,6 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 #### 音视频质量统计 [#web-v4250-stats]
 
 新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题。详见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
-
-### 改进 [#web-v4250-improvements]
-
-#### 进频道建连流程升级 [#web-v4250-join]
-
-SDK 升级了频道连接的建立流程，减少从加入频道到接收远端媒体的等待。新接入和升级后的应用可直接调用 `join`，无需调用 `preload` 或维护相应的预加载调度逻辑。迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
-
-#### 屏幕共享画质 [#web-v4250-screen]
-
-优化文档、表格和演示文稿等静态内容的共享画质，有助于减少翻页时短暂模糊，并加快网络波动后的画质恢复。沿用自 v4.24.10 起提供的 [`screenScenarioType: "Document"`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#screenscenariotype) 配置。
-
-#### 视频双流画质 [#web-v4250-dual-stream]
-
-在双流场景下，发送端调高摄像头分辨率后，远端画面可更快恢复清晰。
 
 ### 问题修复 [#web-v4250-fixes]
 
@@ -5951,7 +5949,7 @@ SDK 升级了频道连接的建立流程，减少从加入频道到接收远端�
 
 #### 废弃 [#web-v4250-deprecation]
 
-[`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 自 v4.25.0 起废弃。请直接调用 `join`，并按正常流程订阅和播放远端音视频。当前版本保留该方法以兼容旧接入代码。迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+[`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 自本版本起废弃，仍保留以兼容既有代码。迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
 </Accordion>
 

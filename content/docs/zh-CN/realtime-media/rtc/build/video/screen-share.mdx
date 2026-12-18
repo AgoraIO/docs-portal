@@ -1035,12 +1035,7 @@ agoraKit.stopScreenCapture()
 
 <PlatformStructured platform="web">
 
-在视频通话或互动直播中进行屏幕共享，可以将说话人或主播的屏幕内容，以视频画面的方式分享给其他说话人或观众观看，以提高沟通效率。
-
-屏幕共享在如下场景中应用广泛：
-
-- 视频会议场景中，屏幕共享可以将讲话者本地的文件、数据、网页、PPT 等画面分享给其他与会人。
-- 在线课堂场景中，屏幕共享可以将老师的课件、笔记、讲课内容等画面展示给学生观看。
+将屏幕内容作为视频发送给频道内的其他用户。
 
 点击[在线体验](https://webdemo.agora.io/example/advanced/shareTheScreen/index.html)试用屏幕共享功能。
 
@@ -1059,11 +1054,15 @@ Web 端屏幕共享，实际上是通过创建一个屏幕共享的视频轨道�
 
 ## 实现方法
 
-开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start)在你的项目中实现基本的实时音视频功能。
+开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)在你的项目中实现基本的实时音视频功能。
 
 ### 文档类屏幕共享
 
-自 v4.24.10 起，共享文档、PPT、表格等以静态内容为主的屏幕时，可以将 `screenScenarioType` 设置为 `"Document"`，提升文字和图表的清晰度，并改善网络波动后的画质恢复体验。
+:::note[版本要求]
+`screenScenarioType` 自 Web SDK v4.24.10 起提供。
+:::
+
+共享文档、PPT、表格等静态内容时，将 [`screenScenarioType`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#screenscenariotype) 设置为 `"Document"`，优化文字和图表的清晰度。
 
 以下示例中的 `client` 已加入频道，且尚未发布其他视频轨道。如果该客户端正在发布摄像头视频，请先调用 `unpublish` 并传入已发布的摄像头视频轨道，等待取消发布完成后，再发布屏幕共享轨道。需要同时发送摄像头和屏幕时，参考[同时共享屏幕和开启视频](#share-screen-and-camera)。
 
@@ -1074,8 +1073,6 @@ const screenTrack = await AgoraRTC.createScreenVideoTrack({
 });
 await client.publish(screenTrack);
 ```
-
-调用 `publish` 前需先加入频道。不设置 `screenScenarioType` 时，保留原有屏幕共享行为。
 
 ### Chrome 屏幕共享
 

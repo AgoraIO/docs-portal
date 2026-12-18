@@ -388,7 +388,11 @@ AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
 
 ### 使用区域域名后缀
 
-自 v4.25.0 起，`setArea` 的区域配置对象支持可选字段 `domainSuffix`。使用前，请联系声网技术支持开通相应区域的域名，并确认域名已生效。在加入频道前完成区域配置。
+:::note[版本要求]
+`domainSuffix` 自 Web SDK v4.25.0 起提供。
+:::
+
+使用前，请联系声网技术支持开通相应区域域名，并确认已生效。在调用 `join` 前，将 `domainSuffix` 和 `areaCode` 一起传给 `setArea`：
 
 ```javascript
 // 将占位值替换为技术支持已开通的域名后缀。
@@ -399,11 +403,11 @@ AgoraRTC.setArea({
 });
 ```
 
-`domainSuffix` 位于配置对象内，不是 `setArea` 的第二个参数。省略或传空字符串时使用原域名；后缀不能包含空白字符，生成域名时会转为小写。该字段用于选择已开通的区域服务域名，不能传入任意服务地址。详见 [`setArea`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#setarea)。
+后缀用于选择已开通的声网区域服务域名。格式、默认行为及错误条件见 [`AreaOptions.domainSuffix`](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix)。
 
 ## 开发注意事项
 
-如果你的网络环境部署了防火墙，使用该功能还需要根据[应用企业防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)将对应的域名添加到防火墙白名单，不对 IP 地址设限，且开放相应端口。
+如果你的网络环境部署了防火墙，使用该功能还需要根据[应用企业防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall?platform=web)将对应的域名添加到防火墙白名单，不对 IP 地址设限，且开放相应端口。
 
 </PlatformStructured>
 

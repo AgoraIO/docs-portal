@@ -1,12 +1,10 @@
 ---
 title: "加入和离开频道"
-description: "了解如何在实时互动 RTC 中加入和离开频道，包括适用场景、配置步骤、实现要点和注意事项。"
+description: "创建 Web 客户端，加入和离开频道，并在通话中请求调整视频编码。"
 titlePlatforms:
   - web
 ---
-声网 Web SDK 使用 AgoraRTCClient 对象来管理一个本地用户在目标频道内的行为。
-
-在加入目标频道之前，你需要先创建一个 `AgoraRTCClient` 对象。
+使用 `AgoraRTCClient` 对象管理本地用户在频道中的连接、发布和订阅。
 
 ## 创建 AgoraRTCClient 对象
 
@@ -43,22 +41,29 @@ const client = AgoraRTC.createClient({
 
 ### 通话中请求调整视频编码
 
-自 v4.25.0 起，如果设备无法正常解码某种视频格式，你可以在客户端已加入频道且连接状态为 `CONNECTED` 时，调用 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 请求将该编码从当前连接参与的频道编码能力协商中排除，无需退出并重新加入频道。
+:::note[版本要求]
+`downgradeCodec` 自 Web SDK v4.25.0 起提供。
+:::
+
+设备无法正常解码远端视频时，可调用 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 请求排除该编码格式，无需重新加入频道。调用前，客户端必须已加入频道且连接状态为 `CONNECTED`。
+
+传入要排除的编码格式。例如，以下代码请求排除 H.265：
 
 ```javascript
-// 排除 H.265；传入的是要排除的编码，不是目标编码。
 try {
-  const accepted = await client.downgradeCodec("h265");
-  console.log("网关是否响应编码调整请求：", accepted);
+  const responded = await client.downgradeCodec("h265");
+  console.log("是否收到编码调整响应：", responded);
 } catch (error) {
   console.error("编码调整请求失败：", error);
 }
 ```
 
-- 请求可能影响频道内其他用户的视频编码选择，不保证最终选择 H.264。
-- 如果要同时排除多个编码，传入本次完整列表，例如 `["h265", "vp9"]`。连续调用不会累计排除，数组请求需要网关支持。
-- 返回 `true` 仅表示网关响应了请求，不表示编码已切换或解码已恢复。结合[远端视频统计](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)和实际播放情况观察恢复，注意浏览器可能不提供 `codecType`。
-- 请求沿用 SDK 的信令错误和重连处理；不能假定响应超时一定会使 Promise 拒绝。完整限制见方法说明。
+- 一次排除多个编码时，传入完整列表，例如 `["h265", "vp9"]`。连续调用不会累计排除，数组请求需要服务端支持。
+- 请求可能影响频道内其他用户的编码选择，不保证最终选择 H.264。
+
+返回 `true` 仅表示收到请求响应；返回 `false` 表示缺少必要的协商信息或未获得有效响应。两者都不能代替播放结果检查。请求可能持续等待响应，完整等待行为及错误条件见方法说明。
+
+调用后观察远端画面是否恢复，并结合[远端视频统计](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)检查实际编码和播放状态。浏览器可能不提供 `codecType`。
 
 ### 选择频道场景
 
@@ -112,11 +117,11 @@ await client.leave();
 
 在加入频道的过程中，因为 SDK 使用不当或者网络异常等原因，可能会抛出以下错误：
 
-- `INVALID_PARAMS`: 提供的参数错误，比如提供了格式非法的 Token。
-- `INVALID_OPERATION`: 非法操作。该错误通常是重复加入频道引起的，请确保重复加入时先调用 `leave`。
-- `OPERATION_ABORTED`: 加入被中止，表示在 `join` 方法成功之前就调用了 `leave` 方法。
-- `UNEXPECTED_RESPONSE`: 声网服务器返回了非预期的响应，通常是因为 App ID 或 Token 鉴权失败，例如开启了 App 证书却未传入 Token。
-- `UID_CONFLICT`: 创建了多个 `AgoraRTCClient` 对象，且重复使用了同一个用户 ID。
+- `INVALID_PARAMS`：提供的参数错误，比如提供了格式非法的 Token。
+- `INVALID_OPERATION`：非法操作。该错误通常是重复加入频道引起的，请确保重复加入时先调用 `leave`。
+- `OPERATION_ABORTED`：加入被中止，表示在 `join` 方法成功之前就调用了 `leave` 方法。
+- `UNEXPECTED_RESPONSE`：声网服务器返回了非预期的响应，通常是因为 App ID 或 Token 鉴权失败，例如开启了 App 证书却未传入 Token。
+- `UID_CONFLICT`：创建了多个 `AgoraRTCClient` 对象，且重复使用了同一个用户 ID。
 
 <a id="connection"></a>
 ### 频道内的连接状态

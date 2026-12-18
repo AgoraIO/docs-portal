@@ -1417,8 +1417,8 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 加入频道。
 
-自 v4.25.0 起，SDK 使用升级后的进频道建连流程，以缩短视频首帧等待时间。
- 无需提前调用 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)；加入频道后按正常流程订阅和播放远端音视频。
+自 v4.25.0 起，无需提前调用 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)。
+ 加入频道后，订阅并播放远端音视频。
 
 该方法让用户加入通话频道，在同一个频道内的用户可以互相通话。
 
@@ -2026,7 +2026,7 @@ downgradeCodec(codec: [SDK_CODEC](/zh-CN/api-reference/rtc/web/globals#sdk_codec
 仅支持已连接的 RTC 或直播客户端。
  此操作可能改变频道内其他用户的视频编码，不保证最终选择 H.264。
  每次请求基于入会时的能力，连续调用不会累计排除编码；数组应包含本次完整排除列表。
- 数组参数需要网关支持，SDK 不会将数组拆分为多次请求。
+ 数组参数需要网关支持。
  本接口本身不执行音视频退订或重新订阅。
 
 未加入频道或连接状态不是 `CONNECTED` 时，以 `INVALID_OPERATION` 拒绝。
@@ -2065,9 +2065,10 @@ Promise&lt;boolean&gt;
 
 </ApiReturnType>
 
-网关是否响应了请求。`true` 不表示编码切换或解码恢复已完成。
- 连接缺少必要的协商信息或未获得有效响应时，返回 `false`。
- 请求沿用 SDK 现有的信令错误、重连及重发处理。
+- `true`：已收到网关响应，不表示编码切换或解码恢复已完成。
+- `false`：连接缺少必要的协商信息或未获得有效响应。
+
+请求沿用 SDK 现有的信令错误、重连及重发处理。
  响应超时本身不会使 Promise 被拒绝；未收到响应且连接未断开时可能持续等待。
  可通过远端视频统计确认实际编码及解码恢复。
 

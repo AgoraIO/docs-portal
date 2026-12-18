@@ -2045,13 +2045,8 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 
 使用 `appid`、`channel`、`token` 和 `uid` 预加载频道。
 
-Web SDK v4.25.0 重构了进频道建连流程，以缩短视频首帧等待时间。
- 请直接调用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，然后订阅和播放远端音视频，无需提前调用本方法。
- 本方法自 v4.25.0 起废弃，当前版本仍保留该接口以兼容旧接入代码。
-
-以下说明旧版预加载方案的行为和参数。
-
-在旧版方案中，该方法在观众加入频道前请求并缓存频道信息，以减少加入频道时的等待。
+本方法在观众加入频道前请求并缓存频道信息，仍保留以兼容既有代码。
+ 新接入代码请直接调用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，然后订阅和播放远端音视频。
 
 如果当前频道已经成功预加载，观众再次加入该频道时，在预加载缓存仍有效且 Token 未过期的情况下，无需再次预加载。
  缓存有效期独立于 Token 有效期。
@@ -2294,9 +2289,8 @@ AgoraRTC.setArea({
 ```
 
 自 v4.25.0 起，区域配置对象支持可选的 [AreaOptions.domainSuffix](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix) 字段。
- 该字段位于 `area` 对象中，不是本方法的第二个参数。
  使用 `domainSuffix` 前，请联系声网技术支持注册对应区域的域名，确认域名生效后再调用该接口。
- 后缀不能包含空白字符。省略或传空字符串时使用原域名。
+ 后缀格式、默认行为及错误条件详见 [AreaOptions.domainSuffix](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix)。
 
 <ParameterList title="Parameters">
 <Parameter name="area" required>
