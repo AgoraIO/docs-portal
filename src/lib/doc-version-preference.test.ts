@@ -24,7 +24,7 @@ describe('documentation release preference', () => {
     ).toBe('v2');
     expect(
       getStoredDocVersionSelections(
-        '/en/api-reference/api-ref/conversational-ai/authentication',
+        '/en/api-reference/api-ref/conversational-ai/v2/authentication',
       )['convoai-api'],
     ).toBe('v1');
   });
@@ -48,7 +48,7 @@ describe('documentation release preference', () => {
       ],
     ).toBe('v1');
     expect(
-      getStoredDocVersionSelections('/en/ai/platform/build/managed-mode')[
+      getStoredDocVersionSelections('/en/ai/build/managed-mode')[
         'convoai-guides'
       ],
     ).toBe('v2');

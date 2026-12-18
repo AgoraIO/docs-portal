@@ -194,10 +194,10 @@ describe('DocsContent', () => {
   it('keeps version selection out of the article and shows only the legacy notice below its header', async () => {
     renderWithRouter(
       <DocsContent
-        activePath="/en/api-reference/api-ref/conversational-ai/authentication"
+        activePath="/en/api-reference/api-ref/conversational-ai/v2/authentication"
         breadcrumb={[]}
         contentPath="en/api-reference/api-ref/conversational-ai/authentication.mdx"
-        markdownUrl="/en/api-reference/api-ref/conversational-ai/authentication.md"
+        markdownUrl="/en/api-reference/api-ref/conversational-ai/v2/authentication.md"
         slug="api-ref/conversational-ai/authentication"
         title="RESTful authentication"
         toc={[]}
@@ -218,7 +218,7 @@ describe('DocsContent', () => {
     expect(note.nextElementSibling).toHaveAttribute('data-static-docs-body');
     expect(within(note).getByRole('link')).toHaveAttribute(
       'href',
-      '/en/api-reference/api-ref/conversational-ai/platform/authentication',
+      '/en/api-reference/api-ref/conversational-ai/authentication',
     );
   });
 

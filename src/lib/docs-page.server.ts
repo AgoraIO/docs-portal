@@ -1594,20 +1594,25 @@ function resolveLegacyConversationalAiRestRedirect(
   normalizedPath: string,
 ) {
   const prefix = 'conversational-ai/rest-api';
+  // The old REST paths document the v2 Engine, which is under /v2 in English.
+  const root =
+    locale === 'en'
+      ? '/en/api-reference/api-ref/conversational-ai/v2'
+      : `/${locale}/api-reference/api-ref/conversational-ai`;
 
   if (normalizedPath === prefix) {
-    return `/${locale}/api-reference/api-ref/conversational-ai`;
+    return root;
   }
 
   if (normalizedPath === `${prefix}/authentication`) {
     return locale === 'zh-CN'
       ? '/zh-CN/ai/build/http-basic-auth'
-      : `/${locale}/api-reference/api-ref/conversational-ai/authentication`;
+      : `${root}/authentication`;
   }
 
   if (normalizedPath === `${prefix}/status-codes`) {
     return locale === 'en'
-      ? `/${locale}/api-reference/api-ref/conversational-ai/status-codes`
+      ? `${root}/status-codes`
       : `/${locale}/ai/api/response-code`;
   }
 
@@ -1621,7 +1626,7 @@ function resolveLegacyConversationalAiRestRedirect(
     ];
 
   return routeLeaf
-    ? `/${locale}/api-reference/api-ref/conversational-ai/${routeLeaf}`
+    ? `${root}/${routeLeaf}`
     : null;
 }
 
@@ -1635,15 +1640,22 @@ function resolveAiDocsRedirect(
   }
 
   const normalizedPath = slugSegments.join('/');
+  // English legacy-only guides moved under /v2 when the Platform took the root.
+  const legacyRoot = locale === 'en' ? '/en/ai/v2' : `/${locale}/ai`;
+  // Old entry points open the Platform quickstart in English.
+  const quickstart =
+    locale === 'en'
+      ? '/en/ai/get-started/start-stop-agent'
+      : `/${locale}/ai/get-started/quickstart`;
 
   const redirects: Record<string, string> = {
-    'conversational-ai': `/${locale}/ai/get-started/quickstart`,
-    [`choose-your-path/${CONVERSATIONAL_AI_PATH_ENTRY_SLUG}`]: `/${locale}/ai/get-started/quickstart`,
-    'build/code-first-architecture': `/${locale}/ai/build/architecture`,
+    'conversational-ai': quickstart,
+    [`choose-your-path/${CONVERSATIONAL_AI_PATH_ENTRY_SLUG}`]: quickstart,
+    'build/code-first-architecture': `${legacyRoot}/build/architecture`,
     'build/event-types': `/${locale}/ai/reference/event-types`,
     pricing: `/${locale}/ai/reference/pricing`,
-    'reference/code-first-architecture': `/${locale}/ai/build/architecture`,
-    'reference/architecture': `/${locale}/ai/build/architecture`,
+    'reference/code-first-architecture': `${legacyRoot}/build/architecture`,
+    'reference/architecture': `${legacyRoot}/build/architecture`,
     create_asr_extension: `/${locale}/ai/reference/ten-agent/create-asr-extension`,
     create_tts_extension: `/${locale}/ai/reference/ten-agent/create-tts-extension`,
     'ten-agent/develop/create-asr-extension-project': `/${locale}/ai/reference/ten-agent/create-asr-extension`,

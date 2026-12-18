@@ -20,7 +20,7 @@ describe('shouldPrerenderRoute', () => {
 
   it('includes openapi endpoint canonical routes for static generation', () => {
     expect(getOpenApiPrerenderPaths()).toContain(
-      '/en/api-reference/api-ref/conversational-ai/join',
+      '/en/api-reference/api-ref/conversational-ai/v2/join',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
       '/zh-CN/api-reference/api-ref/conversational-ai/join',
@@ -29,7 +29,7 @@ describe('shouldPrerenderRoute', () => {
 
   it('seeds canonical source pages instead of relying on crawled links', () => {
     const paths = createDocsPrerenderPaths({
-      openApiPaths: ['/en/api-reference/api-ref/conversational-ai/join'],
+      openApiPaths: ['/en/api-reference/api-ref/conversational-ai/v2/join'],
       pages: [
         { url: '/zh-CN/ai/domain-overview' },
         { url: '/en/introduction/about-agora' },
@@ -38,11 +38,11 @@ describe('shouldPrerenderRoute', () => {
 
     expect(paths).toEqual([
       '/',
-      '/en/api-reference/api-ref/conversational-ai/join',
+      '/en/api-reference/api-ref/conversational-ai/v2/join',
       '/en/introduction/about-agora',
     ]);
     expect(paths).toContain('/en/introduction/about-agora');
     expect(paths).not.toContain('/zh-CN/ai/domain-overview');
-    expect(paths).toContain('/en/api-reference/api-ref/conversational-ai/join');
+    expect(paths).toContain('/en/api-reference/api-ref/conversational-ai/v2/join');
   });
 });

@@ -146,7 +146,7 @@ describe('docs content regressions', () => {
 
   it('keeps AI short-term memory notification event link in the AI reference section', () => {
     const content = readDoc(
-      'ai/build/shape-the-conversation/short-term-memory.mdx',
+      'ai/v2/build/shape-the-conversation/short-term-memory.mdx',
     );
 
     expect(content).toContain(
@@ -171,7 +171,7 @@ describe('docs content regressions', () => {
 
   it('keeps AI short-term memory Custom LLM link in custom model integration', () => {
     const content = readDoc(
-      'ai/build/shape-the-conversation/short-term-memory.mdx',
+      'ai/v2/build/shape-the-conversation/short-term-memory.mdx',
     );
 
     expect(content).toContain(
@@ -182,11 +182,11 @@ describe('docs content regressions', () => {
 
   it('keeps AI interrupt agent quickstart link on the RTC SDK quickstart', () => {
     const content = readDoc(
-      'ai/build/shape-the-conversation/interrupt-agent.mdx',
+      'ai/v2/build/shape-the-conversation/interrupt-agent.mdx',
     );
 
     expect(content).toContain(
-      '[Quickstart](../../../realtime-media/rtc/get-started-sdk)',
+      '[Quickstart](/en/realtime-media/rtc/get-started-sdk)',
     );
     expect(content).not.toContain(
       '[Quickstart](../../introduction/realtime-audio-video)',
@@ -224,7 +224,7 @@ describe('docs content regressions', () => {
       const contentPath = relative(dirname(docsRoot), file);
       return [...content.matchAll(/\]\(interrupt-agent\)/g)].flatMap((match) =>
         normalizeDocsHref('interrupt-agent', { contentPath }).href ===
-        '/en/ai/build/shape-the-conversation/interrupt-agent'
+        '/en/ai/v2/build/shape-the-conversation/interrupt-agent'
           ? []
           : [`${contentPath}:${match.index ?? 0}`],
       );
@@ -266,10 +266,10 @@ describe('docs content regressions', () => {
   });
 
   it('keeps AI regional restriction media zone links on the Video SDK geofencing page', () => {
-    const content = readDoc('ai/best-practices/regional-restrictions.mdx');
+    const content = readDoc('ai/v2/best-practices/regional-restrictions.mdx');
 
     expect(content).toContain(
-      '[Restrict media zones](../../realtime-media/rtc/build/manage-connection-and-quality/geofencing)',
+      '[Restrict media zones](/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing)',
     );
     expect(content).not.toContain(
       '[Restrict media zones](../../best-practices/geofencing)',
@@ -277,7 +277,7 @@ describe('docs content regressions', () => {
   });
 
   it('keeps AI best practices start-stop links in the build section', () => {
-    const content = readDoc('ai/best-practices/record-agent-conversation.mdx');
+    const content = readDoc('ai/v2/best-practices/record-agent-conversation.mdx');
 
     expect(content).toContain(
       '[Start and stop an agent](../build/start-stop-agent)',
@@ -288,7 +288,7 @@ describe('docs content regressions', () => {
   });
 
   it('keeps the filler words MCP link on the tools guide', () => {
-    const content = readDoc('ai/build/shape-the-conversation/filler-words.mdx');
+    const content = readDoc('ai/v2/build/shape-the-conversation/filler-words.mdx');
 
     expect(content).toContain('[MCP server](../tools/mcp-tools)');
     expect(content).not.toContain(
@@ -361,7 +361,7 @@ describe('docs content regressions', () => {
   });
 
   it('keeps AI event type goal link in handle runtime events', () => {
-    const content = readDoc('ai/reference/event-types.mdx');
+    const content = readDoc('ai/v2/reference/event-types.mdx');
 
     expect(content).toContain(
       '[Monitor agent status, errors, and performance](../build/handle-runtime-events/monitor-agent-runtime)',
@@ -385,7 +385,7 @@ describe('docs content regressions', () => {
 
   it('keeps custom model integration audio output subtitles links on the AI build transcripts page', () => {
     const content = readDoc(
-      'ai/build/custom-model-integration/audio-output.mdx',
+      'ai/v2/build/custom-model-integration/audio-output.mdx',
     );
 
     expect(content).toContain('[Display live subtitles](../transcripts)');
@@ -393,7 +393,7 @@ describe('docs content regressions', () => {
   });
 
   it('keeps custom model integration tutorial prerequisites focused on Agora-managed presets', () => {
-    const content = readDoc('ai/build/build-server-client.mdx');
+    const content = readDoc('ai/v2/build/build-server-client.mdx');
 
     expect(content).toContain('- An active [Agora account]');
     expect(content).toContain('Agora-managed presets');
@@ -407,7 +407,7 @@ describe('docs content regressions', () => {
     expect(content).not.toContain(
       'Using Ares ASR incurs charges under the "ARES ASR Task" pricing category',
     );
-    expect(content).not.toContain('[pricing](/en/ai/pricing)');
+    expect(content).not.toContain('[pricing](/en/ai/v2/pricing)');
   });
 
   it('keeps Whiteboard IA centered on the product root and Reference section', () => {
@@ -1088,8 +1088,12 @@ describe('docs content regressions', () => {
           slugs: ['introduction'],
         },
         {
-          expectedTitle: 'Voice Agent overview',
+          expectedTitle: 'Conversational AI Platform overview',
           slugs: ['ai'],
+        },
+        {
+          expectedTitle: 'Voice Agent overview',
+          slugs: ['ai', 'v2'],
         },
         {
           expectedTitle: 'Real-Time Communications overview',
@@ -1321,7 +1325,7 @@ describe('docs content regressions', () => {
     async () => {
       const { source, getLLMText } = await import('./source.server');
       const page = source.getPage(
-        ['ai', 'best-practices', 'optimize-latency'],
+        ['ai', 'v2', 'best-practices', 'optimize-latency'],
         'en',
       );
 
@@ -1636,10 +1640,10 @@ describe('docs content regressions', () => {
 
   it('keeps nested AI build quickstart links pointed at the in-app quickstart page', () => {
     const customInformationSource = readDoc(
-      'ai/build/shape-the-conversation/custom-information.mdx',
+      'ai/v2/build/shape-the-conversation/custom-information.mdx',
     );
     const customLlmSource = readDoc(
-      'ai/build/custom-model-integration/custom-llm.mdx',
+      'ai/v2/build/custom-model-integration/custom-llm.mdx',
     );
 
     expect(customInformationSource).toContain(
@@ -1654,7 +1658,7 @@ describe('docs content regressions', () => {
   });
 
   it('keeps the OpenAI MLLM page free of broken overview self-links', () => {
-    const source = readDoc('ai/models/mllm/openai.mdx');
+    const source = readDoc('ai/v2/models/mllm/openai.mdx');
 
     expect(source).not.toContain('[MLLM Overview](overview)');
     expect(source).not.toContain('[MLLM Overview](.)');

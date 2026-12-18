@@ -68,9 +68,9 @@ describe('English product REST menus', () => {
   );
 
   it('keeps Preview groups, method labels, and the product sidebar on its own endpoints only', async () => {
-    const product = await load('/en/ai/platform');
+    const product = await load('/en/ai');
     const api = await load(
-      '/en/api-reference/api-ref/conversational-ai/platform/create-agent',
+      '/en/api-reference/api-ref/conversational-ai/create-agent',
     );
     const groups = flatten(product.sidebar).filter(
       (n) => n.title === 'Agents' && n.type === 'section',
@@ -103,11 +103,11 @@ describe('English product REST menus', () => {
     ).toBe(unrelated);
     expect(getProductSidebarSource('//example.com')).toBeUndefined();
     expect(
-      getProductSidebarSource('/en/ai/../../api-reference'),
+      getProductSidebarSource('/en/ai/v2/../../api-reference'),
     ).toBeUndefined();
   });
   it('shows one Main edition REST menu without Preview endpoints', async () => {
-    const page = await load('/en/ai');
+    const page = await load('/en/ai/v2');
     const entries = flatten(page.sidebar).filter((n) =>
       /^REST(ful)? API$/.test(n.title),
     );
@@ -116,12 +116,12 @@ describe('English product REST menus', () => {
     const nodes = flatten(page.sidebar);
     expect(
       nodes.some(
-        (n) => n.type === 'page' && n.url.endsWith('/conversational-ai/join'),
+        (n) => n.type === 'page' && n.url.endsWith('/conversational-ai/v2/join'),
       ),
     ).toBe(true);
     expect(
       nodes.some(
-        (n) => n.type === 'page' && n.url.endsWith('/platform/create-agent'),
+        (n) => n.type === 'page' && n.url.endsWith('/conversational-ai/create-agent'),
       ),
     ).toBe(false);
   });

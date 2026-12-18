@@ -208,8 +208,8 @@ describe('DocsSidebar', () => {
   });
 
   it.each([
-    ['/en/ai', 'Legacy'],
-    ['/en/ai/platform', 'Platform'],
+    ['/en/ai/v2', 'Legacy'],
+    ['/en/ai', 'Platform'],
   ])(
     'renders the version selector before the page tree on %s',
     (activePath, label) => {
@@ -287,7 +287,7 @@ describe('DocsSidebar', () => {
     expect(scrollToTop).toHaveBeenCalledTimes(1);
 
     rerenderSidebar({
-      activePath: '/en/ai/get-started',
+      activePath: '/en/ai/v2/get-started',
       resetKey: 'ai',
     });
 

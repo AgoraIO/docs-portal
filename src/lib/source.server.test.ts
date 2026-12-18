@@ -11,7 +11,10 @@ import {
 
 describe('fumadocs source loader', () => {
   it('uses the same summary in Markdown and the legacy version index', async () => {
-    const page = source.getPage(['ai', 'models', 'asr', 'deepgram'], 'en');
+    const page = source.getPage(
+      ['ai', 'v2', 'models', 'asr', 'deepgram'],
+      'en',
+    );
     if (!page?.data.description) throw new Error('Missing ASR guide summary');
     const summary = page.data.description.trim();
     const markdown = await getLLMText(page);
@@ -87,7 +90,7 @@ describe('fumadocs source loader', () => {
     'cleans versioned %s exports while retaining their documentation identity',
     async (variant) => {
       const page = source.getPage(
-        ['ai', 'platform', 'build', 'managed-mode'],
+        ['ai', 'build', 'managed-mode'],
         'en',
       );
       if (page?.type !== 'docs') {
@@ -217,12 +220,12 @@ Web instructions only.
   }, 30_000);
   it('resolves localized OpenAPI operation pages from the merged source', () => {
     const page = source.getPage(
-      ['api-reference', 'api-ref', 'conversational-ai', 'join'],
+      ['api-reference', 'api-ref', 'conversational-ai', 'v2', 'join'],
       'en',
     );
 
     expect(page?.type).toBe('openapi');
-    expect(page?.url).toBe('/en/api-reference/api-ref/conversational-ai/join');
+    expect(page?.url).toBe('/en/api-reference/api-ref/conversational-ai/v2/join');
     expect(page?.data._openapi?.method).toBe('post');
   });
 

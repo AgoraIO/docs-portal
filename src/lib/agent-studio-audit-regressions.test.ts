@@ -3,16 +3,16 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const orderedListTargets = [
-  'content/docs/en/ai/studio/build/integrations.mdx',
-  'content/docs/en/ai/studio/build/test-agent.mdx',
-  'content/docs/en/ai/studio/deploy/campaign.mdx',
-  'content/docs/en/ai/studio/deploy/deploy-agent.mdx',
-  'content/docs/en/ai/studio/deploy/import.mdx',
-  'content/docs/en/ai/studio/deploy/inbound.mdx',
-  'content/docs/en/ai/studio/deploy/sip-trunk.mdx',
-  'content/docs/en/ai/studio/observe/analytics.mdx',
-  'content/docs/en/ai/studio/observe/call-history.mdx',
-  'content/docs/en/ai/studio/quickstart.md',
+  'content/docs/en/ai/v2/studio/build/integrations.mdx',
+  'content/docs/en/ai/v2/studio/build/test-agent.mdx',
+  'content/docs/en/ai/v2/studio/deploy/campaign.mdx',
+  'content/docs/en/ai/v2/studio/deploy/deploy-agent.mdx',
+  'content/docs/en/ai/v2/studio/deploy/import.mdx',
+  'content/docs/en/ai/v2/studio/deploy/inbound.mdx',
+  'content/docs/en/ai/v2/studio/deploy/sip-trunk.mdx',
+  'content/docs/en/ai/v2/studio/observe/analytics.mdx',
+  'content/docs/en/ai/v2/studio/observe/call-history.mdx',
+  'content/docs/en/ai/v2/studio/quickstart.md',
 ];
 
 function readContent(path: string) {

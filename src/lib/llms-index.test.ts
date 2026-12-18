@@ -10,7 +10,7 @@ describe('machine-readable docs indexes', () => {
       baseUrl: 'https://docs.example.com',
       docsIndex: [
         '# Existing index',
-        '- [Quickstart](/en/ai/get-started/quickstart)',
+        '- [Quickstart](/en/ai/v2/get-started/quickstart)',
         '- [RTC overview](/en/realtime-media/rtc/overview)',
         '- [External API reference](https://api-ref.example.com/rtc)',
       ].join('\n'),
@@ -21,9 +21,9 @@ describe('machine-readable docs indexes', () => {
       ]),
       publishedRoutes: [
         {
-          canonicalPath: '/en/ai/get-started/quickstart',
-          markdownPath: '/en/ai/get-started/quickstart.md',
-          url: '/en/ai/get-started/quickstart',
+          canonicalPath: '/en/ai/v2/get-started/quickstart',
+          markdownPath: '/en/ai/v2/get-started/quickstart.md',
+          url: '/en/ai/v2/get-started/quickstart',
         },
         {
           canonicalPath: '/en/realtime-media/rtc/overview',
@@ -74,7 +74,7 @@ describe('machine-readable docs indexes', () => {
       (target) => !target.endsWith('-full.txt'),
     );
     expect(leafTargets).toEqual([
-      'https://docs.example.com/en/ai/get-started/quickstart.md',
+      'https://docs.example.com/en/ai/v2/get-started/quickstart.md',
       'https://api-ref.example.com/rtc',
       'https://docs.example.com/en/realtime-media/rtc/overview.md',
       'https://docs.example.com/en/realtime-media/rtc/overview/android.md',
@@ -271,20 +271,20 @@ describe('machine-readable docs indexes', () => {
   it('validates index references against published and emitted artifacts', async () => {
     const publishedRoutes = [
       {
-        canonicalPath: '/en/ai/quickstart',
-        markdownPath: '/en/ai/quickstart.md',
-        url: '/en/ai/quickstart',
+        canonicalPath: '/en/ai/v2/quickstart',
+        markdownPath: '/en/ai/v2/quickstart.md',
+        url: '/en/ai/v2/quickstart',
       },
     ];
     const files = createMachineReadableDocsIndexes({
       baseUrl: 'https://docs.example.com',
-      docsIndex: '- [Quickstart](/en/ai/quickstart)',
+      docsIndex: '- [Quickstart](/en/ai/v2/quickstart)',
       locale: 'en',
       publishedRoutes,
     });
     const emittedPaths = new Set([
       ...files.map((file) => file.path),
-      '/en/ai/quickstart.md',
+      '/en/ai/v2/quickstart.md',
     ]);
 
     await expect(
@@ -297,7 +297,7 @@ describe('machine-readable docs indexes', () => {
       }),
     ).resolves.toBeUndefined();
 
-    emittedPaths.delete('/en/ai/quickstart.md');
+    emittedPaths.delete('/en/ai/v2/quickstart.md');
 
     await expect(
       validateMachineReadableDocsArtifacts({

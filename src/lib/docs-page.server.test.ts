@@ -83,7 +83,7 @@ const pageTree: Root = {
               $id: 'ai-device-kit-entry',
               name: 'Deploy to IoT devices',
               type: 'page',
-              url: '/en/ai/choose-your-path/quickstart-device-kit',
+              url: '/en/ai/v2/choose-your-path/quickstart-device-kit',
             },
             {
               $id: 'ai-device-kit-folder',
@@ -230,14 +230,14 @@ const pageTree: Root = {
               $id: 'ai-quickstart',
               name: 'Quickstart',
               type: 'page',
-              url: '/en/ai/get-started/quickstart',
+              url: '/en/ai/v2/get-started/quickstart',
             },
           ],
           index: {
             $id: 'ai-index',
             name: 'AI',
             type: 'page',
-            url: '/en/ai',
+            url: '/en/ai/v2',
           },
           name: 'AI',
           root: true,
@@ -271,20 +271,20 @@ const platformGroupPageTree: Root = {
                   $id: 'ai-platform-split-ios',
                   name: 'iOS',
                   type: 'page',
-                  url: '/en/ai/get-started/platform-split/ios',
+                  url: '/en/ai/v2/get-started/platform-split/ios',
                 },
                 {
                   $id: 'ai-platform-split-android',
                   name: 'Android',
                   type: 'page',
-                  url: '/en/ai/get-started/platform-split/android',
+                  url: '/en/ai/v2/get-started/platform-split/android',
                 },
               ],
               index: {
                 $id: 'ai-platform-split-index',
                 name: 'Split platform page',
                 type: 'page',
-                url: '/en/ai/get-started/platform-split',
+                url: '/en/ai/v2/get-started/platform-split',
               },
               name: 'Split platform page',
               type: 'folder',
@@ -294,7 +294,7 @@ const platformGroupPageTree: Root = {
             $id: 'ai-index',
             name: 'AI',
             type: 'page',
-            url: '/en/ai',
+            url: '/en/ai/v2',
           },
           name: 'AI',
           root: true,
@@ -399,14 +399,14 @@ const apiReferencePageTree: Root = {
                   $id: 'api-reference-conversational-ai-authentication',
                   name: 'Authentication',
                   type: 'page',
-                  url: '/en/api-reference/api-ref/conversational-ai/authentication',
+                  url: '/en/api-reference/api-ref/conversational-ai/v2/authentication',
                 },
               ],
               index: {
                 $id: 'api-reference-conversational-ai-index',
                 name: 'Conversational AI',
                 type: 'page',
-                url: '/en/api-reference/api-ref/conversational-ai',
+                url: '/en/api-reference/api-ref/conversational-ai/v2',
               },
               name: 'Conversational AI',
               type: 'folder',
@@ -1125,7 +1125,7 @@ function createApiReferenceOverviewPageTree(): Root {
     [
       'api-reference-api-ref-conversational-ai-folder',
       'Conversational AI',
-      '/en/api-reference/api-ref/conversational-ai',
+      '/en/api-reference/api-ref/conversational-ai/v2',
     ],
     [
       'api-reference-api-ref-rtc-folder',
@@ -1372,10 +1372,10 @@ function createOpenApiPage(): PageWithSource {
       ],
       type: 'openapi',
     },
-    path: 'en/api-reference/api-ref/conversational-ai/join.mdx',
-    slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'join'],
+    path: 'en/api-reference/api-ref/conversational-ai/v2/join.mdx',
+    slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'join'],
     type: 'openapi',
-    url: '/en/api-reference/api-ref/conversational-ai/join',
+    url: '/en/api-reference/api-ref/conversational-ai/v2/join',
   } as unknown as PageWithSource;
 }
 
@@ -1419,7 +1419,7 @@ function createPlatformGroupPage(): PageWithSource {
     },
     path: 'en/ai/get-started/platform-split/index.mdx',
     slugs: ['en', 'ai', 'get-started', 'platform-split'],
-    url: '/en/ai/get-started/platform-split',
+    url: '/en/ai/v2/get-started/platform-split',
   } as unknown as PageWithSource;
 }
 
@@ -1432,7 +1432,7 @@ function createPlatformPanelPage(platform: 'android' | 'ios'): PageWithSource {
     },
     path: `en/ai/get-started/platform-split/${platform}.mdx`,
     slugs: ['en', 'ai', 'get-started', 'platform-split', platform],
-    url: `/en/ai/get-started/platform-split/${platform}`,
+    url: `/en/ai/v2/get-started/platform-split/${platform}`,
   } as unknown as PageWithSource;
 }
 
@@ -1447,7 +1447,7 @@ describe('loadDocsTabIndex', () => {
         ...createPage(),
         path: 'en/ai/index.md',
         slugs: ['en', 'ai', 'index'],
-        url: '/en/ai',
+        url: '/en/ai/v2',
       };
     });
     mockedGetPages.mockReturnValue([]);
@@ -1458,7 +1458,7 @@ describe('loadDocsTabIndex', () => {
     await expect(loadDocsTabIndex('en', 'ai')).resolves.toMatchObject({
       locale: 'en',
       tab: 'ai',
-      url: '/en/ai',
+      url: '/en/ai/v2',
     });
   });
 
@@ -1545,7 +1545,7 @@ describe('loadDocsSearchIndex', () => {
                     {
                       name: 'Start a conversational AI agent',
                       type: 'page',
-                      url: '/en/api-reference/api-ref/conversational-ai/join',
+                      url: '/en/api-reference/api-ref/conversational-ai/v2/join',
                     },
                   ],
                   name: 'Conversational AI',
@@ -1589,7 +1589,7 @@ describe('loadDocsSearchIndex', () => {
           objectType: 'openapi',
           tab: 'api-reference',
           title: 'Start a conversational AI agent',
-          url: '/en/api-reference/api-ref/conversational-ai/join',
+          url: '/en/api-reference/api-ref/conversational-ai/v2/join',
         }),
       ]),
     );
@@ -1601,7 +1601,7 @@ describe('loadDocsSearchIndex', () => {
     expect(
       pages.filter(
         (item) =>
-          item.url === '/en/api-reference/api-ref/conversational-ai/join',
+          item.url === '/en/api-reference/api-ref/conversational-ai/v2/join',
       ),
     ).toHaveLength(1);
   });
@@ -1643,20 +1643,20 @@ describe('loadDocsSearchIndex', () => {
           description:
             'Build a working mental model of Agora by understanding what it is.',
           title: 'Split platform page',
-          url: '/en/ai/get-started/platform-split',
+          url: '/en/ai/v2/get-started/platform-split',
         }),
       ]),
     );
     const pages = await loadDocsSearchIndex('en');
 
     expect(pages.map((page) => page.url)).toContain(
-      '/en/ai/get-started/platform-split/ios',
+      '/en/ai/v2/get-started/platform-split/ios',
     );
     expect(pages.map((page) => page.url)).toContain(
-      '/en/ai/get-started/platform-split/android',
+      '/en/ai/v2/get-started/platform-split/android',
     );
     expect(
-      pages.find((page) => page.url === '/en/ai/get-started/platform-split/ios')
+      pages.find((page) => page.url === '/en/ai/v2/get-started/platform-split/ios')
         ?.breadcrumbs,
     ).toEqual(['AI', 'Get started', 'Split platform page']);
   });
@@ -1692,13 +1692,13 @@ describe('loadDocsPagePayload', () => {
   });
 
   it.each([
-    ['/en/ai/build/managed-mode', '/en/ai', '/en/ai/platform'],
-    ['/en/ai/platform/build/managed-mode', '/en/ai/platform', '/en/ai'],
+    ['/en/ai/v2/build/managed-mode', '/en/ai/v2', '/en/ai'],
+    ['/en/ai/build/managed-mode', '/en/ai', '/en/ai/v2'],
   ])(
     'scopes the actual AI payload sidebar for %s',
     async (url, current, other) => {
-      const voice = '/en/ai';
-      const platform = '/en/ai/platform';
+      const voice = '/en/ai/v2';
+      const platform = '/en/ai';
       const item = (url: string) => ({ type: 'page' as const, name: url, url });
       const tree: Root = {
         name: 'Docs',
@@ -1706,16 +1706,16 @@ describe('loadDocsPagePayload', () => {
           {
             type: 'folder',
             name: 'AI',
-            index: item(voice),
+            index: item(platform),
             children: [
-              item(`${voice}/build/managed-mode`),
-              item(`${voice}/studio`),
-              item(`${voice}/device-kit`),
+              item(`${platform}/build/managed-mode`),
+              item(`${platform}/studio`),
+              item(`${platform}/device-kit`),
               {
                 type: 'folder',
-                name: 'Conversational AI Platform',
-                index: item(platform),
-                children: [item(`${platform}/build/managed-mode`)],
+                name: 'Voice Agent API (v2 Engine)',
+                index: item(voice),
+                children: [item(`${voice}/build/managed-mode`)],
               },
             ],
           },
@@ -1733,12 +1733,12 @@ describe('loadDocsPagePayload', () => {
       if (!payload || 'redirectUrl' in payload)
         throw new Error('expected AI payload');
       expect(flattenSidebarPageUrls(payload.sidebar)).toEqual(
-        current === voice
+        current === platform
           ? [
               current,
               `${current}/build/managed-mode`,
-              `${voice}/studio`,
-              `${voice}/device-kit`,
+              `${platform}/studio`,
+              `${platform}/device-kit`,
             ]
           : [current, `${current}/build/managed-mode`],
       );
@@ -2355,7 +2355,7 @@ Web body
     });
     expect(
       flattenSidebarPageUrls(unwrapPayload(payload).sidebar),
-    ).not.toContain('/en/ai/get-started/platform-split/ios');
+    ).not.toContain('/en/ai/v2/get-started/platform-split/ios');
   });
 
   it('resolves split-file platform panel routes with the selected platform active', async () => {
@@ -2375,7 +2375,7 @@ Web body
     ]);
 
     expect(payload).toMatchObject({
-      activePath: '/en/ai/get-started/platform-split',
+      activePath: '/en/ai/v2/get-started/platform-split',
       body: {
         contentPath: 'en/ai/get-started/platform-split/index.mdx',
         kind: 'platform-group',
@@ -2383,7 +2383,7 @@ Web body
           initialPlatform: 'ios',
         },
       },
-      markdownUrl: '/en/ai/get-started/platform-split/ios.md',
+      markdownUrl: '/en/ai/v2/get-started/platform-split/ios.md',
     });
   });
 
@@ -2451,14 +2451,14 @@ Web body
         ...createPage().data,
         info: {
           fullPath:
-            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/index.mdx',
-          path: 'en/api-reference/api-ref/conversational-ai/index.mdx',
+            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/v2/index.mdx',
+          path: 'en/api-reference/api-ref/conversational-ai/v2/index.mdx',
         },
         title: 'Conversational AI',
       },
-      path: 'en/api-reference/api-ref/conversational-ai/index.mdx',
-      slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'index'],
-      url: '/en/api-reference/api-ref/conversational-ai',
+      path: 'en/api-reference/api-ref/conversational-ai/v2/index.mdx',
+      slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'index'],
+      url: '/en/api-reference/api-ref/conversational-ai/v2',
     } as unknown as PageWithSource;
     const authenticationPage = {
       ...createPage(),
@@ -2466,20 +2466,21 @@ Web body
         ...createPage().data,
         info: {
           fullPath:
-            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/authentication.md',
-          path: 'en/api-reference/api-ref/conversational-ai/authentication.md',
+            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/v2/authentication.md',
+          path: 'en/api-reference/api-ref/conversational-ai/v2/authentication.md',
         },
         title: 'RESTful authentication',
       },
-      path: 'en/api-reference/api-ref/conversational-ai/authentication.md',
+      path: 'en/api-reference/api-ref/conversational-ai/v2/authentication.md',
       slugs: [
         'en',
         'api-reference',
         'api-ref',
         'conversational-ai',
+        'v2',
         'authentication',
       ],
-      url: '/en/api-reference/api-ref/conversational-ai/authentication',
+      url: '/en/api-reference/api-ref/conversational-ai/v2/authentication',
     } as unknown as PageWithSource;
     mockedGetPages.mockReturnValue([conversationalAiPage, authenticationPage]);
     mockedGetPageTree.mockReturnValue(apiReferencePageTree);
@@ -2487,11 +2488,12 @@ Web body
     const payload = await loadDocsPagePayload('en', 'api-reference', [
       'api-ref',
       'conversational-ai',
+      'v2',
       'join',
     ]);
 
     expect(payload).toMatchObject({
-      activePath: '/en/api-reference/api-ref/conversational-ai/join',
+      activePath: '/en/api-reference/api-ref/conversational-ai/v2/join',
       activeTab: 'api-reference',
       analyticsPageType: 'sdk-api-reference',
       body: {
@@ -2506,16 +2508,16 @@ Web body
           ],
         },
       },
-      contentPath: 'en/api-reference/api-ref/conversational-ai/join.mdx',
+      contentPath: 'en/api-reference/api-ref/conversational-ai/v2/join.mdx',
       layoutMode: 'openapi',
       localeLinks: [
         {
-          href: '/en/api-reference/api-ref/conversational-ai/join',
+          href: '/en/api-reference/api-ref/conversational-ai/v2/join',
           isActive: true,
           locale: 'en',
         },
       ],
-      markdownUrl: '/en/api-reference/api-ref/conversational-ai/join.md',
+      markdownUrl: '/en/api-reference/api-ref/conversational-ai/v2/join.md',
       tabs: [
         {
           id: 'api-reference',
@@ -2533,7 +2535,7 @@ Web body
       ],
     });
     expect(resolveDocsLastUpdatedMetadataMock).toHaveBeenCalledWith([
-      'content/docs/en/api-reference/api-ref/conversational-ai/join.mdx',
+      'content/docs/en/api-reference/api-ref/conversational-ai/v2/join.mdx',
       'content/openapi/conversational-ai/rest-api.en.yaml',
     ]);
 
@@ -2543,15 +2545,15 @@ Web body
 
     expect(flattenSidebarPageUrls(payload.sidebar)).toEqual(
       expect.arrayContaining([
-        '/en/api-reference/api-ref/conversational-ai',
-        '/en/api-reference/api-ref/conversational-ai/authentication',
-        '/en/api-reference/api-ref/conversational-ai/join',
+        '/en/api-reference/api-ref/conversational-ai/v2',
+        '/en/api-reference/api-ref/conversational-ai/v2/authentication',
+        '/en/api-reference/api-ref/conversational-ai/v2/join',
       ]),
     );
     expect(
       findSidebarPage(
         payload.sidebar,
-        '/en/api-reference/api-ref/conversational-ai/join',
+        '/en/api-reference/api-ref/conversational-ai/v2/join',
       ),
     ).toMatchObject({
       method: 'POST',
@@ -2559,7 +2561,7 @@ Web body
     });
     expect(
       flattenSidebarPageUrls(payload.sidebar).filter(
-        (url) => url === '/en/api-reference/api-ref/conversational-ai/join',
+        (url) => url === '/en/api-reference/api-ref/conversational-ai/v2/join',
       ),
     ).toHaveLength(1);
     expect(flattenSidebarPageUrls(payload.sidebar)).not.toContain(
@@ -2568,7 +2570,7 @@ Web body
     expect(payload.navigation).toEqual({
       next: {
         title: 'Stop a conversational AI agent',
-        url: '/en/api-reference/api-ref/conversational-ai/leave',
+        url: '/en/api-reference/api-ref/conversational-ai/v2/leave',
       },
       previous: undefined,
     });
@@ -2891,7 +2893,7 @@ Web body
         'join',
       ]),
     ).resolves.toEqual({
-      redirectUrl: '/en/api-reference/api-ref/conversational-ai/join',
+      redirectUrl: '/en/api-reference/api-ref/conversational-ai/v2/join',
     });
 
     await expect(
@@ -2935,14 +2937,14 @@ Web body
         ...createPage().data,
         info: {
           fullPath:
-            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/index.mdx',
+            '/virtual/content/docs/en/api-reference/api-ref/conversational-ai/v2/index.mdx',
           path: 'en/api-reference/api-ref/conversational-ai/index.mdx',
         },
         title: 'Overview',
       },
       path: 'en/api-reference/api-ref/conversational-ai/index.mdx',
       slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'index'],
-      url: '/en/api-reference/api-ref/conversational-ai',
+      url: '/en/api-reference/api-ref/conversational-ai/v2',
     };
 
     mockedGetPage.mockReturnValue(overviewPage);
@@ -2959,7 +2961,7 @@ Web body
     }
 
     expect(payload).toMatchObject({
-      activePath: '/en/api-reference/api-ref/conversational-ai',
+      activePath: '/en/api-reference/api-ref/conversational-ai/v2',
       body: {
         kind: 'mdx',
       },
@@ -2967,14 +2969,14 @@ Web body
     });
     expect(flattenSidebarPageUrls(payload.sidebar)).toEqual(
       expect.arrayContaining([
-        '/en/api-reference/api-ref/conversational-ai',
-        '/en/api-reference/api-ref/conversational-ai/join',
+        '/en/api-reference/api-ref/conversational-ai/v2',
+        '/en/api-reference/api-ref/conversational-ai/v2/join',
       ]),
     );
     expect(
       findSidebarPage(
         payload.sidebar,
-        '/en/api-reference/api-ref/conversational-ai/join',
+        '/en/api-reference/api-ref/conversational-ai/v2/join',
       ),
     ).toMatchObject({
       method: 'POST',
@@ -3538,9 +3540,9 @@ Web body
 
       return {
         ...page,
-        path: 'en/ai/get-started/quickstart.md',
-        slugs: ['en', 'ai', 'get-started', 'quickstart'],
-        url: '/en/ai/get-started/quickstart',
+        path: 'en/ai/v2/get-started/quickstart.md',
+        slugs: ['en', 'ai', 'v2', 'get-started', 'quickstart'],
+        url: '/en/ai/v2/get-started/quickstart',
       };
     });
     mockedGetPageTree.mockImplementation((locale) =>
@@ -3548,11 +3550,11 @@ Web body
     );
 
     await expect(
-      loadDocsPagePayload('en', 'ai', ['get-started', 'quickstart']),
+      loadDocsPagePayload('en', 'ai', ['v2', 'get-started', 'quickstart']),
     ).resolves.toMatchObject({
       localeLinks: [
         {
-          href: '/en/ai/get-started/quickstart',
+          href: '/en/ai/v2/get-started/quickstart',
           isActive: true,
           locale: 'en',
         },
@@ -3787,7 +3789,7 @@ Web body
         'quickstart-coding',
       ]),
     ).resolves.toEqual({
-      redirectUrl: '/en/ai/get-started/quickstart',
+      redirectUrl: '/en/ai/get-started/start-stop-agent',
     });
   });
 
@@ -3795,7 +3797,7 @@ Web body
     await expect(
       loadDocsPagePayload('en', 'ai', ['conversational-ai']),
     ).resolves.toEqual({
-      redirectUrl: '/en/ai/get-started/quickstart',
+      redirectUrl: '/en/ai/get-started/start-stop-agent',
     });
   });
 
@@ -3905,7 +3907,7 @@ Web body
       expect.arrayContaining([
         '/en/api-reference',
         '/en/api-reference/recipes',
-        '/en/api-reference/api-ref/conversational-ai',
+        '/en/api-reference/api-ref/conversational-ai/v2',
       ]),
     );
     expect(flattenSidebarPageUrls(payload.sidebar)).not.toEqual(
@@ -4951,19 +4953,19 @@ Web body
     await expect(
       loadDocsPagePayload('en', 'ai', ['build', 'code-first-architecture']),
     ).resolves.toEqual({
-      redirectUrl: '/en/ai/build/architecture',
+      redirectUrl: '/en/ai/v2/build/architecture',
     });
 
     await expect(
       loadDocsPagePayload('en', 'ai', ['reference', 'code-first-architecture']),
     ).resolves.toEqual({
-      redirectUrl: '/en/ai/build/architecture',
+      redirectUrl: '/en/ai/v2/build/architecture',
     });
 
     await expect(
       loadDocsPagePayload('en', 'ai', ['reference', 'architecture']),
     ).resolves.toEqual({
-      redirectUrl: '/en/ai/build/architecture',
+      redirectUrl: '/en/ai/v2/build/architecture',
     });
 
     await expect(
@@ -5428,12 +5430,12 @@ Web body
     });
   });
 
-  it('returns a unified Voice Agent sidebar for device pages', async () => {
+  it('returns the unified zh-CN Voice Agent sidebar for device pages', async () => {
     const page = createPage();
     const unifiedAiPageTree: Root = {
       children: [
         {
-          $id: 'en-root-unified-ai',
+          $id: 'zh-CN-root-unified-ai',
           children: [
             {
               $id: 'ai-folder',
@@ -5442,13 +5444,13 @@ Web body
                   $id: 'ai-legacy-coding-entry',
                   name: 'Voice agent quickstart',
                   type: 'page',
-                  url: '/en/ai/choose-your-path/quickstart-coding',
+                  url: '/zh-CN/ai/choose-your-path/quickstart-coding',
                 },
                 {
                   $id: 'ai-legacy-device-kit-entry',
                   name: 'Deploy to IoT devices',
                   type: 'page',
-                  url: '/en/ai/choose-your-path/quickstart-device-kit',
+                  url: '/zh-CN/ai/choose-your-path/quickstart-device-kit',
                 },
                 {
                   $id: 'ai-get-started-folder',
@@ -5457,7 +5459,7 @@ Web body
                       $id: 'ai-quickstart',
                       name: 'Quickstart',
                       type: 'page',
-                      url: '/en/ai/get-started/quickstart',
+                      url: '/zh-CN/ai/get-started/quickstart',
                     },
                   ],
                   name: 'Get started',
@@ -5470,13 +5472,13 @@ Web body
                       $id: 'ai-build-architecture',
                       name: 'Voice agent app architecture',
                       type: 'page',
-                      url: '/en/ai/build/architecture',
+                      url: '/zh-CN/ai/build/architecture',
                     },
                     {
                       $id: 'ai-build-start-stop',
                       name: 'Start and stop an agent',
                       type: 'page',
-                      url: '/en/ai/build/start-stop-agent',
+                      url: '/zh-CN/ai/build/start-stop-agent',
                     },
                   ],
                   name: 'Build',
@@ -5489,7 +5491,7 @@ Web body
                       $id: 'ai-best-practices-optimize-latency',
                       name: 'Optimize latency',
                       type: 'page',
-                      url: '/en/ai/best-practices/optimize-latency',
+                      url: '/zh-CN/ai/best-practices/optimize-latency',
                     },
                   ],
                   name: 'Best practices',
@@ -5502,14 +5504,14 @@ Web body
                       $id: 'ai-models-asr',
                       name: 'ASR',
                       type: 'page',
-                      url: '/en/ai/models/asr',
+                      url: '/zh-CN/ai/models/asr',
                     },
                   ],
                   index: {
                     $id: 'ai-models-index',
                     name: 'Models',
                     type: 'page',
-                    url: '/en/ai/models',
+                    url: '/zh-CN/ai/models',
                   },
                   name: 'Models',
                   type: 'folder',
@@ -5521,7 +5523,7 @@ Web body
                       $id: 'ai-reference-event-types',
                       name: 'Notification event types',
                       type: 'page',
-                      url: '/en/ai/reference/event-types',
+                      url: '/zh-CN/ai/reference/event-types',
                     },
                     {
                       $id: 'ai-reference-ten-agent',
@@ -5530,13 +5532,13 @@ Web body
                           $id: 'ai-reference-ten-agent-create-asr-extension',
                           name: 'Contribute an ASR extension',
                           type: 'page',
-                          url: '/en/ai/reference/ten-agent/create-asr-extension',
+                          url: '/zh-CN/ai/reference/ten-agent/create-asr-extension',
                         },
                         {
                           $id: 'ai-reference-ten-agent-create-tts-extension',
                           name: 'Contribute a TTS extension',
                           type: 'page',
-                          url: '/en/ai/reference/ten-agent/create-tts-extension',
+                          url: '/zh-CN/ai/reference/ten-agent/create-tts-extension',
                         },
                       ],
                       name: 'Contribute an ASR/TTS extension',
@@ -5546,13 +5548,13 @@ Web body
                       $id: 'ai-reference-release-notes',
                       name: 'Release notes',
                       type: 'page',
-                      url: '/en/ai/reference/release-notes',
+                      url: '/zh-CN/ai/reference/release-notes',
                     },
                     {
                       $id: 'ai-reference-pricing',
                       name: 'Pricing',
                       type: 'page',
-                      url: '/en/ai/reference/pricing',
+                      url: '/zh-CN/ai/reference/pricing',
                     },
                   ],
                   name: 'Reference',
@@ -5565,7 +5567,7 @@ Web body
                       $id: 'device-kit-release-notes',
                       name: 'Release notes',
                       type: 'page',
-                      url: '/en/ai/device-kit/reference/release-notes',
+                      url: '/zh-CN/ai/device-kit/reference/release-notes',
                     },
                     {
                       $id: 'device-kit-build-folder',
@@ -5574,13 +5576,13 @@ Web body
                           $id: 'device-kit-run-r1-demo',
                           name: 'Run the R1 demo',
                           type: 'page',
-                          url: '/en/ai/device-kit/build/run-the-r1-demo',
+                          url: '/zh-CN/ai/device-kit/build/run-the-r1-demo',
                         },
                         {
                           $id: 'device-kit-device-controls',
                           name: 'Device controls',
                           type: 'page',
-                          url: '/en/ai/device-kit/build/device-controls',
+                          url: '/zh-CN/ai/device-kit/build/device-controls',
                         },
                       ],
                       name: 'Build',
@@ -5593,7 +5595,7 @@ Web body
                           $id: 'device-kit-pricing',
                           name: 'Pricing',
                           type: 'page',
-                          url: '/en/ai/device-kit/reference/pricing',
+                          url: '/zh-CN/ai/device-kit/reference/pricing',
                         },
                       ],
                       name: 'Reference',
@@ -5604,7 +5606,7 @@ Web body
                     $id: 'device-kit-index',
                     name: 'Convo AI Device Kit',
                     type: 'page',
-                    url: '/en/ai/device-kit',
+                    url: '/zh-CN/ai/device-kit',
                   },
                   name: 'Convo AI Device Kit',
                   type: 'folder',
@@ -5616,14 +5618,14 @@ Web body
                       $id: 'ai-studio-quickstart',
                       name: 'Create your first agent',
                       type: 'page',
-                      url: '/en/ai/studio/quickstart',
+                      url: '/zh-CN/ai/studio/quickstart',
                     },
                   ],
                   index: {
                     $id: 'ai-studio-index',
                     name: 'Overview',
                     type: 'page',
-                    url: '/en/ai/studio',
+                    url: '/zh-CN/ai/studio',
                   },
                   name: 'Agent Studio',
                   type: 'folder',
@@ -5633,7 +5635,7 @@ Web body
                 $id: 'ai-index',
                 name: 'Voice Agent overview',
                 type: 'page',
-                url: '/en/ai',
+                url: '/zh-CN/ai',
               },
               name: 'Voice Agent',
               root: true,
@@ -5648,22 +5650,22 @@ Web body
     };
     mockedGetPage.mockReturnValue({
       ...page,
-      path: 'en/ai/device-kit/start-here/quickstart.md',
-      slugs: ['en', 'ai', 'device-kit', 'start-here', 'quickstart'],
-      url: '/en/ai/device-kit/start-here/quickstart',
+      path: 'zh-CN/ai/device-kit/start-here/quickstart.md',
+      slugs: ['zh-CN', 'ai', 'device-kit', 'start-here', 'quickstart'],
+      url: '/zh-CN/ai/device-kit/start-here/quickstart',
       data: {
         ...page.data,
         info: {
           fullPath:
-            '/virtual/content/docs/en/ai/device-kit/start-here/quickstart.md',
-          path: 'en/ai/device-kit/start-here/quickstart.md',
+            '/virtual/content/docs/zh-CN/ai/device-kit/start-here/quickstart.md',
+          path: 'zh-CN/ai/device-kit/start-here/quickstart.md',
         },
         title: 'Quickstart',
       },
     });
     mockedGetPageTree.mockReturnValue(unifiedAiPageTree);
 
-    const payload = await loadDocsPagePayload('en', 'ai', [
+    const payload = await loadDocsPagePayload('zh-CN', 'ai', [
       'device-kit',
       'start-here',
       'quickstart',
@@ -5676,40 +5678,40 @@ Web body
     expect(payload.sidebarHeader).toBeUndefined();
     expect(flattenSidebarPageUrls(payload.sidebar)).toEqual(
       expect.arrayContaining([
-        '/en/ai',
-        '/en/ai/get-started/quickstart',
-        '/en/api-reference/api-ref/server-sdk/typescript',
-        '/en/ai/reference/event-types',
-        '/en/ai/reference/ten-agent/create-asr-extension',
-        '/en/ai/reference/ten-agent/create-tts-extension',
-        '/en/ai/reference/release-notes',
-        '/en/ai/reference/pricing',
-        '/en/ai/device-kit/build/run-the-r1-demo',
-        '/en/ai/device-kit/build/device-controls',
-        '/en/ai/device-kit/reference/release-notes',
-        '/en/ai/device-kit/reference/pricing',
+        '/zh-CN/ai',
+        '/zh-CN/ai/get-started/quickstart',
+        '/zh-CN/api-reference/conversational-ai/server-sdk/typescript',
+        '/zh-CN/ai/reference/event-types',
+        '/zh-CN/ai/reference/ten-agent/create-asr-extension',
+        '/zh-CN/ai/reference/ten-agent/create-tts-extension',
+        '/zh-CN/ai/reference/release-notes',
+        '/zh-CN/ai/reference/pricing',
+        '/zh-CN/ai/device-kit/build/run-the-r1-demo',
+        '/zh-CN/ai/device-kit/build/device-controls',
+        '/zh-CN/ai/device-kit/reference/release-notes',
+        '/zh-CN/ai/device-kit/reference/pricing',
       ]),
     );
     expect(flattenSidebarPageUrls(payload.sidebar)).not.toEqual(
       expect.arrayContaining([
-        '/en/ai/conversational-ai',
-        '/en/ai/device-kit',
-        '/en/ai/choose-your-path/quickstart-coding',
-        '/en/ai/choose-your-path/quickstart-device-kit',
-        '/en/ai/device-kit/reference/enable-services',
-        '/en/ai/create_asr_extension',
-        '/en/ai/create_tts_extension',
-        '/en/ai/reference/ten-agent/build-dependencies',
-        '/en/ai/reference/ten-agent/package-and-runtime-architecture',
-        '/en/ai/reference/ten-agent/debug-ten-applications',
-        '/en/ai/reference/ten-agent/test-ten-extensions-and-apps',
+        '/zh-CN/ai/conversational-ai',
+        '/zh-CN/ai/device-kit',
+        '/zh-CN/ai/choose-your-path/quickstart-coding',
+        '/zh-CN/ai/choose-your-path/quickstart-device-kit',
+        '/zh-CN/ai/device-kit/reference/enable-services',
+        '/zh-CN/ai/create_asr_extension',
+        '/zh-CN/ai/create_tts_extension',
+        '/zh-CN/ai/reference/ten-agent/build-dependencies',
+        '/zh-CN/ai/reference/ten-agent/package-and-runtime-architecture',
+        '/zh-CN/ai/reference/ten-agent/debug-ten-applications',
+        '/zh-CN/ai/reference/ten-agent/test-ten-extensions-and-apps',
       ]),
     );
     expect(payload.sidebar.map((node) => node.title)).toEqual([
-      'Voice Agent overview',
-      'Voice agent in apps',
+      '概览',
+      'Voice Agent in apps',
       'Agent Studio',
-      'Voice agent on dedicated devices',
+      'Voice Agent on dedicated devices',
     ]);
 
     const agentStudioSection = payload.sidebar.find(
@@ -5721,12 +5723,12 @@ Web body
     }
 
     expect(flattenSidebarPageUrls([agentStudioSection])).toEqual([
-      '/en/ai/studio',
-      '/en/ai/studio/quickstart',
+      '/zh-CN/ai/studio',
+      '/zh-CN/ai/studio/quickstart',
     ]);
 
     const softwareSection = payload.sidebar.find(
-      (node) => node.type === 'section' && node.title === 'Voice agent in apps',
+      (node) => node.type === 'section' && node.title === 'Voice Agent in apps',
     );
 
     if (!softwareSection || softwareSection.type !== 'section') {
@@ -5736,11 +5738,11 @@ Web body
     expect(softwareSection.children.slice(0, 2)).toMatchObject([
       {
         type: 'page',
-        url: '/en/ai/reference/release-notes',
+        url: '/zh-CN/ai/reference/release-notes',
       },
       {
         type: 'page',
-        url: '/en/ai/get-started/quickstart',
+        url: '/zh-CN/ai/get-started/quickstart',
       },
     ]);
     expect(
@@ -5761,7 +5763,7 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/en/ai/reference/release-notes',
+          node.type === 'page' && node.url === '/zh-CN/ai/reference/release-notes',
       ),
     ).toBe(false);
 
@@ -5783,7 +5785,7 @@ Web body
     const dedicatedDevicesSection = payload.sidebar.find(
       (node) =>
         node.type === 'section' &&
-        node.title === 'Voice agent on dedicated devices',
+        node.title === 'Voice Agent on dedicated devices',
     );
 
     if (
@@ -5796,7 +5798,7 @@ Web body
     expect(dedicatedDevicesSection.children.slice(0, 2)).toMatchObject([
       {
         type: 'page',
-        url: '/en/ai/device-kit/reference/release-notes',
+        url: '/zh-CN/ai/device-kit/reference/release-notes',
       },
       {
         type: 'section',
@@ -5822,28 +5824,28 @@ Web body
       dedicatedReferenceSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/device-kit/reference/enable-services',
+          node.url === '/zh-CN/ai/device-kit/reference/enable-services',
       ),
     ).toBe(false);
     expect(
       dedicatedReferenceSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/device-kit/reference/release-notes',
+          node.url === '/zh-CN/ai/device-kit/reference/release-notes',
       ),
     ).toBe(false);
     expect(
       dedicatedReferenceSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/device-kit/reference/pricing',
+          node.url === '/zh-CN/ai/device-kit/reference/pricing',
       ),
     ).toBe(true);
     expect(
       dedicatedDevicesSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/device-kit/start-here/quickstart',
+          node.url === '/zh-CN/ai/device-kit/start-here/quickstart',
       ),
     ).toBe(false);
     expect(
@@ -5866,7 +5868,7 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/en/ai/reference/event-types',
+          node.type === 'page' && node.url === '/zh-CN/ai/reference/event-types',
       ),
     ).toBe(true);
     const tenAgentSection = softwareReferenceSection.children.find(
@@ -5883,21 +5885,21 @@ Web body
       tenAgentSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/reference/ten-agent/create-asr-extension',
+          node.url === '/zh-CN/ai/reference/ten-agent/create-asr-extension',
       ),
     ).toBe(true);
     expect(
       tenAgentSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/reference/ten-agent/create-tts-extension',
+          node.url === '/zh-CN/ai/reference/ten-agent/create-tts-extension',
       ),
     ).toBe(true);
     expect(
       tenAgentSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/reference/ten-agent/build-dependencies',
+          node.url === '/zh-CN/ai/reference/ten-agent/build-dependencies',
       ),
     ).toBe(false);
     expect(
@@ -5905,14 +5907,14 @@ Web body
         (node) =>
           node.type === 'page' &&
           node.url ===
-            '/en/ai/reference/ten-agent/package-and-runtime-architecture',
+            '/zh-CN/ai/reference/ten-agent/package-and-runtime-architecture',
       ),
     ).toBe(false);
     expect(
       tenAgentSection.children.some(
         (node) =>
           node.type === 'page' &&
-          node.url === '/en/ai/reference/ten-agent/debug-ten-applications',
+          node.url === '/zh-CN/ai/reference/ten-agent/debug-ten-applications',
       ),
     ).toBe(false);
     expect(
@@ -5920,7 +5922,7 @@ Web body
         (node) =>
           node.type === 'page' &&
           node.url ===
-            '/en/ai/reference/ten-agent/test-ten-extensions-and-apps',
+            '/zh-CN/ai/reference/ten-agent/test-ten-extensions-and-apps',
       ),
     ).toBe(false);
     expect(
@@ -5931,16 +5933,73 @@ Web body
     expect(
       softwareSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/en/ai/get-started/quickstart',
+          node.type === 'page' && node.url === '/zh-CN/ai/get-started/quickstart',
       ),
     ).toBe(true);
     expect(payload.sidebar[0]).toEqual(
       expect.objectContaining({
-        title: 'Voice Agent overview',
+        title: '概览',
         type: 'page',
-        url: '/en/ai',
+        url: '/zh-CN/ai',
       }),
     );
+  });
+
+  it('returns the Platform sidebar for unversioned Device Kit pages', async () => {
+    const page = createPage();
+    const item = (url: string) => ({ type: 'page' as const, name: url, url });
+    const tree: Root = {
+      name: 'Docs',
+      children: [
+        {
+          type: 'folder',
+          name: 'AI',
+          index: item('/en/ai'),
+          children: [
+            item('/en/ai/get-started/start-stop-agent'),
+            {
+              type: 'folder',
+              name: 'Convo AI Device Kit',
+              index: item('/en/ai/device-kit'),
+              children: [item('/en/ai/device-kit/build/device-controls')],
+            },
+            {
+              type: 'folder',
+              name: 'Voice Agent API (v2 Engine)',
+              index: item('/en/ai/v2'),
+              children: [item('/en/ai/v2/get-started/quickstart')],
+            },
+          ],
+        },
+      ],
+    };
+    mockedGetPage.mockReturnValue({
+      ...page,
+      path: 'en/ai/device-kit/build/device-controls.md',
+      slugs: ['en', 'ai', 'device-kit', 'build', 'device-controls'],
+      url: '/en/ai/device-kit/build/device-controls',
+    });
+    mockedGetPageTree.mockReturnValue(tree);
+
+    const payload = await loadDocsPagePayload('en', 'ai', [
+      'device-kit',
+      'build',
+      'device-controls',
+    ]);
+
+    if (!payload || 'redirectUrl' in payload) {
+      throw new Error('expected a docs page payload');
+    }
+
+    const urls = flattenSidebarPageUrls(payload.sidebar);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        '/en/ai',
+        '/en/ai/get-started/start-stop-agent',
+        '/en/ai/device-kit/build/device-controls',
+      ]),
+    );
+    expect(urls.filter((url) => url.startsWith('/en/ai/v2'))).toEqual([]);
   });
 
   it('returns a scoped Recipes sidebar with a Back to Reference header', async () => {
@@ -6064,7 +6123,7 @@ Web body
     expect(flattenSidebarPageUrls(payload.sidebar)).not.toEqual(
       expect.arrayContaining([
         '/en/api-reference/voice-ai-recipes',
-        '/en/api-reference/api-ref/conversational-ai',
+        '/en/api-reference/api-ref/conversational-ai/v2',
       ]),
     );
     expect(payload.sidebar).toEqual(

@@ -121,8 +121,14 @@ const CONVOAI_ROOTS = [
   'api-reference/api-ref/conversational-ai',
   'api-reference/api-ref/server-sdk',
 ];
+// Legacy pages outside the sidebar, which the generated page list omits.
+const CONVOAI_UNLISTED_LEGACY_GUIDES = [
+  'build/architecture',
+  'reference/openai-realtime-integration',
+];
 const CONVOAI_LEGACY_ONLY_PATHS = new Set([
   ...legacyOnly(CONVOAI_GUIDE_PAGES).map((page) => `ai/${page}`),
+  ...CONVOAI_UNLISTED_LEGACY_GUIDES.map((page) => `ai/${page}`),
   ...legacyOnly(CONVOAI_API_PAGES).map(
     (page) => `api-reference/api-ref/conversational-ai/${page}`,
   ),
@@ -150,6 +156,15 @@ function resolveConvoAiMovedRedirect(guidePath: string, suffix: string) {
       : null;
   }
   return null;
+}
+
+/**
+ * Returns the current URL for an English ConvoAI path from before the GA move:
+ * a legacy-only page opens under /v2, any other path is returned unchanged.
+ */
+export function toCurrentConvoAiPath(path: string) {
+  if (!path.startsWith('/en/')) return path;
+  return resolveConvoAiMovedRedirect(path.slice('/en/'.length), '') ?? path;
 }
 
 function resolveEnglishMovedDocsRedirect(

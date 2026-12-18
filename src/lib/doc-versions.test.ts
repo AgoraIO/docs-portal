@@ -265,7 +265,7 @@ describe('documentation releases', () => {
   });
 
   it('gives Markdown and discovery indexes a fixed version identity', () => {
-    const url = '/en/ai/platform/build/managed-mode';
+    const url = '/en/ai/build/managed-mode';
     const markdown = withDocVersionMetadata(
       '# List widgets\n\nMock payload.',
       url,
@@ -275,7 +275,7 @@ describe('documentation releases', () => {
     expect(withDocVersionMetadata('# Ordinary docs', '/en/introduction')).toBe(
       '# Ordinary docs',
     );
-    const urls = ['/en/ai/build/managed-mode', url];
+    const urls = ['/en/ai/v2/build/managed-mode', url];
     const files = createMachineReadableDocsIndexes({
       baseUrl: 'https://docs.example',
       locale: 'en',
@@ -291,7 +291,7 @@ describe('documentation releases', () => {
     );
     expect(newIndex?.content).toContain(`${url}.md`);
     expect(newIndex?.content).not.toContain(
-      'https://docs.example/en/ai/build/managed-mode.md',
+      'https://docs.example/en/ai/v2/build/managed-mode.md',
     );
     expect(newIndex?.content).toContain(
       'doc-versions-convoai-guides-v2-full.txt',

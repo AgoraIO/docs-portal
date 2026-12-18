@@ -14,7 +14,7 @@ function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
 }
 
 describe('real ConvoAI edition sidebars', () => {
-  it.each([[], ['api-ref', 'server-sdk', 'platform', 'go']])(
+  it.each([[], ['api-ref', 'server-sdk', 'go']])(
     'has a version-aware Voice Agents catalog for %s',
     async (...slug) => {
       const payload = await loadDocsPagePayload('en', 'api-reference', slug);
@@ -32,61 +32,75 @@ describe('real ConvoAI edition sidebars', () => {
         throw new Error('Missing Voice Agents section');
       const scope = getDocVersionCatalogScope(payload.activePath, catalog.id);
       if (!scope) throw new Error('Missing catalog registration');
-      const urls = sidebarUrls(
+      const platformUrls = sidebarUrls(
         getDocVersionCatalogPages(catalog.children, scope, 'v2'),
       );
-      for (const language of ['python', 'typescript', 'go'])
-        expect(urls).toContain(
-          `/en/api-reference/api-ref/server-sdk/platform/${language}`,
-        );
-      expect(urls).toContain(
-        '/en/api-reference/api-ref/conversational-ai/platform',
+      const legacyUrls = sidebarUrls(
+        getDocVersionCatalogPages(catalog.children, scope, 'v1'),
       );
-    },
-  );
-  it.each([{ slug: [] }, { slug: ['build', 'managed-mode'] }])(
-    'preserves the complete Main catalog for $slug',
-    async ({ slug }) => {
-      const payload = await loadDocsPagePayload('en', 'ai', slug);
-      if (!payload || 'redirectUrl' in payload)
-        throw new Error('Expected a Main guide');
-      expect(payload.sidebar.map((node) => node.title)).toEqual([
-        'Voice Agent overview',
-        'Voice agent in apps',
-        'Agent Studio',
-        'Voice agent on dedicated devices',
-      ]);
-      expect(payload.sidebarHeader).toBeUndefined();
-      const urls = sidebarUrls(payload.sidebar);
-      expect(urls).toContain('/en/ai/studio/quickstart');
-      expect(urls).toContain('/en/ai/device-kit/build/device-controls');
-      expect(urls).not.toContain('/en/ai/platform');
-      expect(
-        urls.filter((url) => url === '/en/ai/reference/pricing'),
-      ).toHaveLength(1);
-      expect(urls.some((url) => url.includes('/platform/'))).toBe(false);
+      for (const language of ['python', 'typescript', 'go']) {
+        expect(platformUrls).toContain(
+          `/en/api-reference/api-ref/server-sdk/${language}`,
+        );
+        expect(legacyUrls).toContain(
+          `/en/api-reference/api-ref/server-sdk/v2/${language}`,
+        );
+      }
+      expect(platformUrls).toContain(
+        '/en/api-reference/api-ref/conversational-ai',
+      );
+      expect(legacyUrls).toContain(
+        '/en/api-reference/api-ref/conversational-ai/v2',
+      );
     },
   );
 
-  it('keeps Preview SDK links and excludes deferred content and independent products', async () => {
-    const payload = await loadDocsPagePayload('en', 'ai', ['platform']);
+  it.each([{ slug: ['v2'] }, { slug: ['v2', 'build', 'managed-mode'] }])(
+    'scopes the legacy sidebar to the legacy guides for $slug',
+    async ({ slug }) => {
+      const payload = await loadDocsPagePayload('en', 'ai', slug);
+      if (!payload || 'redirectUrl' in payload)
+        throw new Error('Expected a legacy guide');
+      expect(payload.sidebar.map((node) => node.title)).toEqual([
+        'Voice Agent overview',
+        'Release notes',
+        'Get started',
+        'Agent Studio',
+        'Build',
+        'Best practices',
+        'Models',
+        'Reference',
+      ]);
+      expect(payload.sidebarHeader).toBeUndefined();
+      const urls = sidebarUrls(payload.sidebar);
+      expect(urls).toContain('/en/ai/v2/studio/quickstart');
+      expect(urls).not.toContain('/en/ai');
+      expect(
+        urls.filter((url) => url === '/en/ai/v2/reference/pricing'),
+      ).toHaveLength(1);
+      expect(urls.some((url) => url.startsWith('/en/ai/device-kit'))).toBe(
+        false,
+      );
+      expect(urls.some((url) => url.includes('/platform'))).toBe(false);
+    },
+  );
+
+  it('keeps Platform SDK links and Device Kit, and excludes legacy and deferred content', async () => {
+    const payload = await loadDocsPagePayload('en', 'ai', []);
     if (!payload || 'redirectUrl' in payload)
-      throw new Error('Expected a Preview guide');
+      throw new Error('Expected a Platform guide');
     const urls = sidebarUrls(payload.sidebar);
     for (const language of ['python', 'typescript', 'go']) {
       expect(urls).toContain(
-        `/en/api-reference/api-ref/server-sdk/platform/${language}`,
+        `/en/api-reference/api-ref/server-sdk/${language}`,
       );
     }
-    expect(urls).toContain(
-      '/en/api-reference/api-ref/conversational-ai/platform',
-    );
-    expect(urls).toContain('/en/ai/platform/reference/pricing');
-    expect(urls).not.toContain('/en/ai/reference/pricing');
-    expect(urls).not.toContain('/en/ai/platform/get-started/quickstart');
-    expect(urls).not.toContain('/en/ai/platform/models/tts/generic-http');
-    expect(urls.some((url) => url.startsWith('/en/ai/studio'))).toBe(false);
-    expect(urls.some((url) => url.startsWith('/en/ai/device-kit'))).toBe(false);
+    expect(urls).toContain('/en/api-reference/api-ref/conversational-ai');
+    expect(urls).toContain('/en/ai/reference/pricing');
+    expect(urls).toContain('/en/ai/studio/quickstart');
+    expect(urls).toContain('/en/ai/device-kit/build/device-controls');
+    expect(urls).not.toContain('/en/ai/models/tts/generic-http');
+    expect(urls.some((url) => url.startsWith('/en/ai/v2'))).toBe(false);
     expect(payload.sidebarHeader).toBeUndefined();
   });
 
@@ -94,20 +108,22 @@ describe('real ConvoAI edition sidebars', () => {
     const payload = await loadDocsPagePayload('en', 'api-reference', [
       'api-ref',
       'conversational-ai',
-      'platform',
       'start-session',
     ]);
     if (!payload || 'redirectUrl' in payload)
-      throw new Error('Expected a Preview API page');
+      throw new Error('Expected a Platform API page');
     const urls = sidebarUrls(payload.sidebar);
     expect(urls).toContain(
-      '/en/api-reference/api-ref/conversational-ai/platform/start-session',
+      '/en/api-reference/api-ref/conversational-ai/start-session',
     );
     for (const operation of ['speak', 'inject-context', 'interrupt']) {
       expect(urls).not.toContain(
-        `/en/api-reference/api-ref/conversational-ai/platform/${operation}`,
+        `/en/api-reference/api-ref/conversational-ai/${operation}`,
       );
     }
+    expect(urls.some((url) => url.includes('/conversational-ai/v2'))).toBe(
+      false,
+    );
     expect(payload.sidebarHeader).not.toHaveProperty('backHref');
   });
 });

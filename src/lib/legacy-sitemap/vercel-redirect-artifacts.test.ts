@@ -326,7 +326,7 @@ describe('legacy redirect Vercel artifacts', () => {
           statusCode: 301,
         },
         {
-          destination: '/en/ai/models/mllm/openai',
+          destination: '/en/ai/v2/models/mllm/openai',
           source: '/conversational-ai/models/mllm/overview',
           statusCode: 301,
         },

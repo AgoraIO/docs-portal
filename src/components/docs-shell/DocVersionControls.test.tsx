@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const root = '/en/api-reference/api-ref/conversational-ai';
+const legacy = `${root}/v2`;
 
 function openSelector() {
   fireEvent.keyDown(screen.getByRole('button', { name: /^Documentation:/ }), {
@@ -33,8 +34,8 @@ describe('documentation version controls', () => {
   });
 
   it.each([
-    ['fresh browser', null, `${root}/platform`],
-    ['saved legacy', 'v1', root],
+    ['fresh browser', null, root],
+    ['saved legacy', 'v1', legacy],
   ])('restores %s only at the neutral entry', async (_, saved, expected) => {
     if (saved)
       localStorage.setItem(
@@ -57,8 +58,8 @@ describe('documentation version controls', () => {
       .mockImplementation(() => {});
     render(
       <>
-        <DocVersionSelector activePath={`${root}/authentication`} />
-        <DocVersionNotice activePath={`${root}/authentication`} />
+        <DocVersionSelector activePath={`${legacy}/authentication`} />
+        <DocVersionNotice activePath={`${legacy}/authentication`} />
       </>,
     );
     expect(replace).not.toHaveBeenCalled();
@@ -76,7 +77,7 @@ describe('documentation version controls', () => {
     const preview = screen.getByRole('menuitem', {
       name: 'Platform',
     });
-    expect(preview).toHaveAttribute('href', `${root}/platform/authentication`);
+    expect(preview).toHaveAttribute('href', `${root}/authentication`);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v2"}',
     );
@@ -87,7 +88,7 @@ describe('documentation version controls', () => {
 
   it('saves a deliberate selection of legacy docs', async () => {
     render(
-      <DocVersionSelector activePath={`${root}/platform/authentication`} />,
+      <DocVersionSelector activePath={`${root}/authentication`} />,
     );
     await openSelector();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Legacy' }));
@@ -98,7 +99,7 @@ describe('documentation version controls', () => {
 
   it('shows the current Platform release and maps selection to the matching legacy topic', async () => {
     render(
-      <DocVersionSelector activePath={`${root}/platform/authentication`} />,
+      <DocVersionSelector activePath={`${root}/authentication`} />,
     );
     expect(
       screen.getByRole('button', { name: 'Documentation: Platform' }),
@@ -109,7 +110,7 @@ describe('documentation version controls', () => {
       'page',
     );
     const previous = screen.getByRole('menuitem', { name: 'Legacy' });
-    expect(previous).toHaveAttribute('href', `${root}/authentication`);
+    expect(previous).toHaveAttribute('href', `${legacy}/authentication`);
     fireEvent.click(previous);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v1"}',
@@ -118,7 +119,7 @@ describe('documentation version controls', () => {
 
   it('links the legacy notice to the Platform and saves only a normal click', () => {
     localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
-    render(<DocVersionNotice activePath={`${root}/authentication`} />);
+    render(<DocVersionNotice activePath={`${legacy}/authentication`} />);
     expect(
       screen.getByRole('note', { name: 'Legacy documentation' }),
     ).toHaveTextContent(
@@ -127,7 +128,7 @@ describe('documentation version controls', () => {
     const next = screen.getByRole('link', {
       name: 'Switch to Conversational AI Platform.',
     });
-    expect(next).toHaveAttribute('href', `${root}/platform/authentication`);
+    expect(next).toHaveAttribute('href', `${root}/authentication`);
     fireEvent.click(next, { ctrlKey: true });
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v1"}',
@@ -140,10 +141,10 @@ describe('documentation version controls', () => {
 
   it('falls back to the overview for an exclusive topic and explains a missing-topic arrival', () => {
     location.searchStr = '?versionFallback=1';
-    render(<DocVersionNotice activePath={`${root}/join`} />);
+    render(<DocVersionNotice activePath={`${legacy}/join`} />);
     expect(screen.getByRole('link')).toHaveAttribute(
       'href',
-      `${root}/platform?versionFallback=1`,
+      `${root}?versionFallback=1`,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
       'No matching page in Legacy. Showing its overview.',
@@ -161,10 +162,10 @@ describe('documentation version controls', () => {
   });
 
   it.each([
-    ['/en/ai/documentation-versions', '/en/ai/platform'],
+    ['/en/ai/documentation-versions', '/en/ai'],
     [
       '/en/api-reference/api-ref/conversational-ai/documentation-versions',
-      '/en/api-reference/api-ref/conversational-ai/platform',
+      '/en/api-reference/api-ref/conversational-ai',
     ],
   ])('opens the Platform by default at %s', async (entry, target) => {
     const replace = vi
@@ -178,7 +179,7 @@ describe('documentation version controls', () => {
   });
 
   it('identifies legacy docs without repeating their label and remembers the legacy choice', async () => {
-    const path = '/en/ai/build/managed-mode';
+    const path = '/en/ai/v2/build/managed-mode';
     localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
     render(
       <>
@@ -200,7 +201,7 @@ describe('documentation version controls', () => {
     const platform = screen.getByRole('menuitem', { name: 'Platform' });
     expect(platform).toHaveAttribute(
       'href',
-      '/en/ai/platform/build/managed-mode',
+      '/en/ai/build/managed-mode',
     );
     fireEvent.click(platform);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
@@ -245,7 +246,7 @@ describe('documentation version controls', () => {
     const onSelect = vi.fn();
     render(
       <DocVersionSelector
-        activePath="/en/api-reference/api-ref/server-sdk/platform/go"
+        activePath="/en/api-reference/api-ref/server-sdk/go"
         scopeId="convoai-api"
         onSelectPath={onSelect}
       />,
@@ -254,7 +255,7 @@ describe('documentation version controls', () => {
     const main = screen.getByRole('menuitem', { name: 'Legacy' });
     expect(main).toHaveAttribute(
       'href',
-      '/en/api-reference/api-ref/server-sdk/go',
+      '/en/api-reference/api-ref/server-sdk/v2/go',
     );
     fireEvent.click(main);
     expect(onSelect).toHaveBeenCalledOnce();
