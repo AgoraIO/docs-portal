@@ -15,7 +15,7 @@ This guide covers the Web SDK. For Android, iOS, macOS, and Windows, see [Optimi
 ## Prerequisites
 
 - Use Web SDK v4.25.0 or later.
-- Obtain an App ID, channel name, and valid Token. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
+- Obtain an App ID, channel name, user ID, and valid Token. The Token must authorize the user ID and channel used to join. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
 - Ensure that a host is publishing audio or video in the channel.
 
 ## Understand the connection flow
@@ -75,17 +75,26 @@ To display multiple remote users, create a separate video container for each use
 
 ### 3. Join the channel
 
-Call `join`. Passing `null` as the user ID lets the server assign a numeric user ID. You can also supply a user ID that meets your project's requirements.
+Call `join`. This example uses a numeric user ID that matches the Token and is unique within the channel.
 
 ```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+const UID = 12345; // Must match the user ID used to generate the Token.
+const TOKEN = "YOUR_TOKEN";
+
 try {
-  await client.join(APP_ID, CHANNEL_NAME, TOKEN, null);
+  await client.join(APP_ID, CHANNEL_NAME, TOKEN, UID);
 } catch (error) {
   console.error("Failed to join the channel:", error);
 }
 ```
 
-Replace `APP_ID`, `CHANNEL_NAME`, and `TOKEN` with your project values. The handler in step 2 subscribes to and plays remote media. No preload call is required.
+Replace the App ID, channel name, user ID, and Token with your project values. The handler in step 2 subscribes to and plays remote media. No preload call is required.
+
+:::note[Assign a user ID automatically]
+With a Token that permits wildcard user IDs, you can set `UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching user ID.
+:::
 
 ### 4. Leave or switch channels
 

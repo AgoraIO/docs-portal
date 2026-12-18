@@ -636,7 +636,7 @@ After you turn on the restricted media zones feature, the SDK only accesses the 
 | North America | China | North America | Quality may be affected |
 
 :::info
-* If a server in the specified zone is not available, the SDK reports an error.
+* If no servers in the specified region are available, the SDK reports an error.
 * Due to cross-regional public internet between the designated zone and the geographical location where the app user is located, the audio and video experience may be affected.
 
 :::
@@ -655,7 +655,7 @@ This section shows you how to restrict access to media zones in your app.
 
 You call the `AgoraRTC.setArea` method to specify the media zone. By default, the SDK selects the nearest Agora server region to connect to. After you set the media zone, the SDK only connects to Agora servers in the specified zone.
 
-Use one of the following values for `areaCode` and `excludedArea`:
+Use the following region values in the `areaCode` array or for `excludedArea`:
 
 * `ASIA`: Asia except Mainland China
 * `CHINA`: Mainland China
@@ -686,7 +686,8 @@ AgoraRTC.setArea({
 From v4.25.0, the region configuration object passed to `setArea` supports the optional `domainSuffix` field. Before use, contact Agora technical support to register the domains for your regions and confirm that they are active. Configure the region before joining a channel.
 
 ```javascript
-// approvedDomainSuffix is the suffix registered and confirmed by technical support.
+// Replace the placeholder with the domain suffix registered by technical support.
+const approvedDomainSuffix = "YOUR_REGISTERED_SUFFIX";
 AgoraRTC.setArea({
   areaCode: [AgoraRTC.AREAS.NORTH_AMERICA],
   domainSuffix: approvedDomainSuffix,

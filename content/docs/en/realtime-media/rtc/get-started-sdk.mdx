@@ -2648,7 +2648,7 @@ This page provides a step-by-step guide on how to create a basic real-time app u
 
 To start a real-time session, implement the following steps in your app:
 
-- **Initialize the engine**: Before calling other APIs, create and initialize an engine instance.
+- **Create a client**: Call `AgoraRTC.createClient` to create an `AgoraRTCClient` instance before joining a channel.
 
 - **Join a channel**: Call methods to create and join a channel.
 
@@ -2776,6 +2776,11 @@ Set the `mode`, `role`, and audience latency `level` according to your use case:
 The following example shows the configuration for interactive live streaming with the host role:
 
 ```javascript
+// Set the role before initialization. Audience clients receive media without publishing.
+const mode = "live"; // Use "rtc" for calling or "live" for streaming.
+const role = "host"; // In live mode, use "audience" for a receive-only client.
+const audienceLatencyLevel = 2; // 2: ultra-low latency; 1: low latency.
+
 // RTC client instance
 let client = null;
 
@@ -2783,7 +2788,7 @@ let client = null;
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases (see table above)
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 ```
@@ -2798,7 +2803,7 @@ To join a channel, call `join` with the following parameters:
 
 - **Authentication token**: A dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
 
-- **User ID**: A 32-bit signed integer that identifies a user in the channel. You can specify a unique user ID for each user yourself. If you set the user ID to `0` when joining a channel, the SDK generates a random number for the user ID.
+- **User ID**: A 32-bit unsigned integer or a string that uniquely identifies a user in the channel. Use the user ID and channel name authorized by your Token. With a Token that permits wildcard user IDs, you can pass `null` to let the server assign a numeric user ID; `join` resolves with that ID.
 
 When you join as a host, you can publish local media streams in the channel; you can also subscribe to streams published by other hosts. As an audience member, you may only subscribe to media streams published by hosts.
 
@@ -2808,19 +2813,24 @@ The `mode` and `role` you set when you [Initialize an instance of `AgoraRTCClien
 ```javascript
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalMediaTracks();
-    displayLocalVideo();
-    publishLocalTracks();
+    if (mode === "live" && role === "audience") {
+        await client.setClientRole("audience", { level: audienceLatencyLevel });
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalMediaTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+    }
 }
 ```
 
-For the audience role in `live` mode, change the role and latency level after joining by calling `setClientRole`:
+For an audience client in `live` mode, set `role` to `"audience"` before initialization. Configure its latency before calling `join`, as shown in `joinChannel` above. Audience clients skip local media capture and publication:
 
 ```javascript
-// Low audience latency level; use 2 for ultra-low latency
-let clientRoleOptions = { level: 1 };
-client.setClientRole("audience", clientRoleOptions);
+if (mode === "live" && role === "audience") {
+    await client.setClientRole("audience", { level: audienceLatencyLevel });
+}
 ```
 
 ### Create local media tracks
@@ -2956,6 +2966,11 @@ A complete code sample demonstrating the basic process of real-time interaction 
 ```javascript
 import AgoraRTC from "agora-rtc-sdk-ng";
 
+// Set the role before initialization. Audience clients receive media without publishing.
+const mode = "live"; // Use "rtc" for calling or "live" for streaming.
+const role = "host"; // In live mode, use "audience" for a receive-only client.
+const audienceLatencyLevel = 2; // 2: ultra-low latency; 1: low latency.
+
 // RTC client instance
 let client = null;
 
@@ -2967,13 +2982,13 @@ let localVideoTrack = null;
 let appId = "<-- Insert app ID -->";
 let channel = "<-- Insert channel name -->";
 let token = "<-- Insert token -->";
-let uid = 0; // User ID
+let uid = 12345; // Use a unique user ID authorized by the Token.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 
@@ -3000,11 +3015,16 @@ function setupEventListeners() {
 
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalTracks();
-    await publishLocalTracks();
-    displayLocalVideo();
-    console.log("Publish success!");
+    if (mode === "live" && role === "audience") {
+        await client.setClientRole("audience", { level: audienceLatencyLevel });
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+        console.log("Publish success!");
+    }
 }
 
 // Create local audio and video tracks
@@ -3043,9 +3063,15 @@ function displayRemoteVideo(user) {
 
 // Leave the channel and clean up
 async function leaveChannel() {
-    // Close local tracks
-    localAudioTrack.close();
-    localVideoTrack.close();
+    // Audience clients have no local tracks to close.
+    if (localAudioTrack) {
+        localAudioTrack.close();
+        localAudioTrack = null;
+    }
+    if (localVideoTrack) {
+        localVideoTrack.close();
+        localVideoTrack = null;
+    }
 
     // Remove local video container
     const localPlayerContainer = document.getElementById(uid);
@@ -3109,7 +3135,7 @@ Open `index.html` in the project's root folder and replace the contents with the
 
 Take the following steps to run and test the sample code:
 
-1. In your `.js` file, update the values for `appId`, and `token` with values from Agora Console. Use the same `channel` name you used to generate the token.
+1. In your `.js` file, set `appId`, `channel`, `uid`, and `token`. The Token must authorize the configured user ID and channel name. Use a different user ID for each client in the channel.
 
 1. To start the development server, use the following command:
 
@@ -3123,10 +3149,9 @@ Take the following steps to run and test the sample code:
 
     ![](https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png)
 
-1. On a second device, repeat the previous steps to install and launch the client. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or clone the [sample project on Github](https://github.com/AgoraIO/API-Examples-Web) to join the same channel and test the following use-cases:
+1. On a second device, configure another copy of the app with the same App ID and channel name, a different user ID, and a Token that authorizes that user. Start the app, then click **Join** in both clients. The local sample reads these values from code; its page only contains **Join** and **Leave** buttons.
 
-    1. Click **Join** to join the channel.
-    1. Enter the same app ID, channel name, and temporary token.
+    You can instead use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or the [sample project on GitHub](https://github.com/AgoraIO/API-Examples-Web) as the second client. Follow that client's connection controls and provide a Token matching its user ID and channel.
 
         :::info[Note]
         - Run the web app on a local server (localhost) for testing purposes only. When deploying to a production environment, use the HTTPS protocol.

@@ -939,33 +939,9 @@ Agora provides an open source macOS [sample project](https://github.com/AgoraIO/
 <PlatformStructured platform="web">
 Try out the [online demo](https://webdemo-global.agora.io/index.html) for [Screen sharing](https://webdemo-global.agora.io/example/advanced/shareTheScreen/index.html).
 
-Agora screen sharing offers the following advantages:
-
-- **Ultra HD quality experience**: Supports Ultra HD video (4K resolution, 60 FPS frame rate), giving users a smoother, high-definition, ultimate picture experience.
-- **Multi-app support**: Compatible with many mainstream apps such as WPS Office, Microsoft Office Power Point, Visual Studio Code, Adobe Photoshop, Windows Media Player, and Scratch. This makes it convenient for users to directly share specific apps.
-- **Multi-device support**: Supports multiple devices sharing at the same time. Screen sharing is compatible with Windows 8 systems, devices without independent graphics cards, dual graphics card devices, and external screen devices.
-- **Multi-platform adaptation**: Supports iOS, Android, macOS, Windows, Web, Unity, Flutter, React Native, Unreal Engine, and other platforms.
-- **High security**: Supports sharing only a single app or part of the screen. Also supports blocking specified app windows, effectively ensuring user information security.
-
-This page shows you how to implement screen sharing in your app.
-
 ## Understand the tech
 
-The screen sharing feature provides the following screen sharing modes for use in various use-cases:
-
-**Screen sharing use-cases**
-
-![Screen Sharing Functionality](https://assets-docs.agora.io/images/video-sdk/screen-sharing-functionality.png)
-
-- **Share the entire screen**: Share your entire screen, including all the information on the screen. This feature supports collecting and sharing information from two screens at the same time.
-- **Share an app window**: If you don't want to share the entire screen with other users, you can share only the area within an app window.
-- **Share a designated screen area**: If you only want to share a portion of the screen or app window, you can set a sharing area when starting screen sharing.
-
-Screen sharing modes are available on different platforms as follows:
-
-- **Desktop** (Windows and macOS): Supports all screen sharing features listed above.
-
-- **Mobile** (Android and iOS): Screen sharing is not supported on mobile browsers.
+Use `createScreenVideoTrack` to capture a sharing source selected by the user, then publish the video track to the channel. Available sources, such as displays, windows, and browser tabs, depend on the browser and operating system.
 
 ## Prerequisites
 
@@ -987,8 +963,6 @@ This section shows you how to implement screen sharing in your Web project.
 
 In Web SDK v4.24.10 or later, set [`screenScenarioType`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) to `"Document"` when sharing mostly static content, such as documents, presentations, and spreadsheets. This setting makes text and charts clearer and helps video quality recover faster after network fluctuations.
 
-Version 4.25.0 further improves clarity when changing pages and quality recovery after network fluctuations with this configuration. No API change is required.
-
 ```javascript
 const screenTrack = await AgoraRTC.createScreenVideoTrack(
   {
@@ -1004,11 +978,9 @@ Call `publish` after joining the channel. If you omit `screenScenarioType`, the 
 
 ### Chrome browser
 
-The Agora Web SDK supports screen sharing on Chrome version 58 and higher. Follow these steps to share your screen.
+On Chrome 72 or later, call `createScreenVideoTrack` directly to create a screen-sharing track without an extension. Sharing audio additionally requires Chrome 74 or later; see the next section.
 
-Call `createScreenVideoTrack` to create a screen sharing track.
-
-This method requires Chrome 74 or above. If you are using an older version, use the screen sharing plug-in to share the screen.
+The legacy extension flow for Chrome 58–71 differs from native screen capture. See [Supported platforms](/en/realtime-media/rtc/reference/supported-platforms?platform=web) for browser support.
 
 ```javascript
 AgoraRTC.createScreenVideoTrack({
@@ -1063,21 +1035,17 @@ AgoraRTC.createScreenVideoTrack({
 
 ### Firefox browser
 
-RTC SDK for Web supports screen sharing on Firefox 56 and higher. For Firefox, you specify the type of screen sharing by setting `screenSourceType`.
+In a supported Firefox desktop browser, call `createScreenVideoTrack` and let the user select an available source in the browser's sharing dialog.
 
-Choose one of the following values for `screenSourceType`:
-
-- `screen`: Share the entire screen.
-- `application`: Share all windows of an application (Firefox does not support this mode on Windows).
-- `window`: Share a window of an application.
-
-``` javascript
-AgoraRTC.createScreenVideoTrack({
- screenSourceType: 'screen' // 'screen', 'application', 'window'
-}).then(localScreenTrack => {
-  /** ... **/
+```javascript
+const screenTrack = await AgoraRTC.createScreenVideoTrack({
+  encoderConfig: "1080p_1",
 });
 ```
+
+:::note[Compatibility]
+`screenSourceType` is deprecated as of v4.17.1 and is not required in new integrations. See [Supported platforms](/en/realtime-media/rtc/reference/supported-platforms?platform=web) for legacy browser support.
+:::
 
 ### Safari browser
 
@@ -1121,7 +1089,7 @@ ipcMain.handle("SCREEN_SHARING_GET_SOURCES", async () => {
 
 #### Default interface
 
-If you choose to use the default interface, there is no difference between using screen sharing under Electron and eb. Just call `createScreenVideoTrack` directly:
+If you choose to use the default interface, there is no difference between using screen sharing in Electron and on the Web. Just call `createScreenVideoTrack` directly:
 
 ``` javascript
 AgoraRTC.createScreenVideoTrack({
@@ -1204,7 +1172,7 @@ An `AgoraRTCClient` object can only send one video track at a time. If you need 
 ``` javascript
 async function startScreenCall() {
  const screenClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
- await screenClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+ await screenClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
 
  const screenTrack = await AgoraRTC.createScreenVideoTrack();
  await screenClient.publish(screenTrack);
@@ -1214,7 +1182,7 @@ async function startScreenCall() {
 
 async function startVideoCall() {
  const videoClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
- await videoClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+ await videoClient.join("<APP_ID>", "<CHANNEL>", "<TOKEN>");
 
  const videoTrack = await AgoraRTC.createCameraVideoTrack();
  await videoClient.publish(videoTrack);
