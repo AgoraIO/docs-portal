@@ -1,111 +1,134 @@
 ---
-title: 'Preload channels'
-description: 'Preload channels with the Web SDK to render the first video frame faster.'
+title: 'Reduce first-frame rendering time'
+description: 'Receive and play remote video, and migrate existing channel-preloading code.'
 excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
-This page explains how to implement channel preloading to achieve near-instant channel entry. By preloading channel information and media streams before users join, you can significantly reduce the time required to render the first video frame and create a smoother viewing experience.
+:::note[SDK version]
+Use Web SDK v4.25.0 or later. You do not need to call `preload` to request channel information before joining.
 
-:::info
-This guide covers the Web SDK. For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
+For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
 :::
-
-The following video demonstrates the channel preload experience:
-
-<video src="https://assets-docs.agora.io/images/video-sdk/preload.mp4" controls style={{ width: '100%', height: 'auto' }} loop>
-Your browser does not support the <code>video</code> element.
-</video>
-
-The following figure illustrates the best practice when preloading channels:
-
-![preload channels best practice](https://assets-docs.agora.io/images/video-sdk/preload-channels-best-practice.png)
-
-Following these guidelines, you can reduce the first frame loading time for Chrome browsers on Windows and macOS to as low as 300 milliseconds.
 
 ## Prerequisites
 
-To test the code used in this page you need to have:
+- Complete SDK integration and obtain an App ID, channel name, user ID, and valid Token. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
+- Open the page over HTTPS or localhost.
+- Ensure that a host is publishing video in the channel. To receive audio, the host must also publish audio.
 
-- An Agora [account](/en/introduction/account) and [project](/en/introduction/account).
-- A computer with Internet access.
-  Ensure that no firewall is blocking your network communication.
-- Implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk).
-- A [supported browser](../../reference/supported-platforms#desktop-browsers).
-- Physical media input devices, such as a camera and a microphone.
-- A JavaScript package manager such as [npm](https://www.npmjs.com/package/npm).
+<a id="understand-the-connection-flow"></a>
 
-## Project setup
-
-No additional project setup is required for Web.
+<a id="project-setup"></a>
 
 ## Implementation
 
-Follow these steps to implement channel preloading:
+The following example shows an audience client receiving audio and video from one host. Run the JavaScript in a module that imports `AgoraRTC`.
 
-### Preload channel list
+### 1. Prepare a video container and create a client
 
-On the channel list page, preload the channels within the user's view area with the `preload` method.
+Add a video container to the page:
 
-- If the total number of channels does not exceed 10, preload all channels.
-- If the total number of channels exceeds 10, preload only the first 10 channels. If the user scrolls the channel list, wait for the scrolling to stop, then preload the new channels in the user's view area.
+```html
+<div id="remote-video" style="width: 640px; height: 360px;"></div>
+```
 
-To speed up the subsequent joining of the channel, use a [wildcard token](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server#generate-wildcard-tokens) in the `token` parameter of the `preload` method.
+Create a client with the audience role:
 
-### Pre-join individual channels
+```javascript
+const client = AgoraRTC.createClient({
+  mode: "live",
+  codec: "vp8",
+  role: "audience",
+});
+```
 
-Implement pre-joining for different mouse interactions:
+### 2. Register the media publication handler
 
-- Before entering the channel
+Register `user-published` before calling `join` to receive notifications about existing and newly published media. When an event arrives, call `subscribe`, then play the track after the subscription succeeds.
 
-    When a user hovers over a channel, best practice is to join the channel and subscribe to audio and video before entering. The specific operations include the following:
+```javascript
+client.on("user-published", async (user, mediaType) => {
+  try {
+    await client.subscribe(user, mediaType);
+    if (mediaType === "video") {
+      user.videoTrack.play("remote-video");
+    } else if (mediaType === "audio") {
+      user.audioTrack.play();
+    }
+  } catch (error) {
+    console.error("Failed to subscribe to or play remote media:", error);
+  }
+});
+```
 
-    - Call `join` to join the channel and subscribe to the host's audio and video streams.
-    - Render the video in advance in a small preview window.
+To display multiple remote users, create a separate video container for each user.
 
-    To speed up joining the channel, use a [wildcard token](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server#generate-wildcard-tokens) in the `token` parameter of the `join` method.
+### 3. Join the channel
 
-- Entering the channel
+Replace the following parameters with your project values. The user ID must be unique in the channel, and the Token must authorize that user ID and channel.
 
-    To reduce the time it takes to render the first frame of the host's video, enable subscribing to the host's media stream as soon as the user enters the channel. When calling `join`, set `autoSubscribe` to `true` in `options`:
+```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+const UID = 12345; // Must match the user ID used to generate the Token.
+const TOKEN = "YOUR_TOKEN";
 
-    ```js
-    // Create client
-    const client = AgoraRTC.createClient({
-        mode: 'live',
-        codec: 'vp8',
-        role: 'host',
-    });
+try {
+  await client.join(APP_ID, CHANNEL_NAME, TOKEN, UID);
+} catch (error) {
+  console.error("Failed to join the channel:", error);
+}
+```
 
-    // Enables auto subscription when the client joins a channel
-    await client.join(APP_ID, CNAME, TOKEN, UID / null, {
-        autoSubscribe: true,
-    });
-    ```
+:::note[Assign a user ID automatically]
+With a Token that permits wildcard user IDs, you can set `UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching user ID.
+:::
 
-    The following table compares the steps from when a user enters the channel to when the host's media stream is rendered, before and after enabling this function:
+### 4. Leave or switch channels
 
-    | Before | After |
-    |--------|-------|
-    | 1. The user joins the channel.<br />2. The channel sends the host/media information.<br />3. The user subscribes to the media stream in the channel.<br />4. The Agora backend starts sending the media stream in the channel.<br />5. The user waits for the Agora backend to send the media stream, receives it, and renders it locally. | 1. The user joins the channel.<br />2. The Agora backend immediately sends the media stream in the channel.<br />3. The channel sends the host/media information.<br />4. After the user subscribes to the media stream, they can immediately receive and render the media stream locally. |
+Call `leave` to exit the current channel. To switch channels, wait for it to complete before calling `join` with the target channel's name and Token. That Token must authorize the user ID used for this join:
 
-    ![first-frame-rendring](https://assets-docs.agora.io/images/video-sdk/first-frame-rendering.png)
+```javascript
+const NEXT_CHANNEL_NAME = "YOUR_NEXT_CHANNEL_NAME";
+const NEXT_TOKEN = "YOUR_NEXT_CHANNEL_TOKEN";
 
-    :::info[Note]
+await client.leave();
+await client.join(APP_ID, NEXT_CHANNEL_NAME, NEXT_TOKEN, UID);
+```
 
-    Joining a channel incurs additional fees due to the transmission of media streams. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy#cost-calculation) for details.
+<a id="recommended-flow-for-v4250-and-later"></a>
+<a id="legacy-preload-flow-for-v42410-and-earlier"></a>
+<a id="preload-channel-list"></a>
+<a id="pre-join-individual-channels"></a>
 
-    :::
+## Migrate from channel preloading
 
-    When a user clicks on the channel in the list, take the following actions:
+`preload` is deprecated as of v4.25.0 and remains available for compatibility with existing applications. After upgrading the SDK, remove the following preload-related logic and retain channel authentication, subscription, and playback.
 
-    - Switch the app interface from the channel list page to the single channel page. Best practice is to add a page switching animation.
-    - Call `IRemoteAudioTrack.play` and `IRemoteVideoTrack.play`. The video needs to be passed in the specified DOM element.
+| Earlier implementation | Change after upgrading |
+| --- | --- |
+| Call `preload` when the channel list loads, scrolls, or receives a hover event | Remove these preload calls |
+| Refresh preload results or maintain a queue of channels to preload | Remove timers and scheduling used only for `preload` |
+| Wait for preloading before calling `join` | Call `join` directly |
 
-- Leaving without entering
+## Verify the integration
 
-    When a user hovers over a channel but does not click to enter, best practice is to call `leave`.
+1. After joining, confirm that the client receives a remote video publication event, subscribes successfully, and displays the video.
+2. If the host publishes audio, confirm that the client plays it.
+3. Switch channels and confirm that the client subscribes to and plays media from the target channel.
+4. For a migrated app, confirm that channel-list and channel-entry code no longer calls or schedules `preload`.
 
-### Precautions
+To evaluate first-frame timing, compare the time from calling `join` to displaying the first remote video frame before and after upgrading, using the same browser, device, and network conditions. Completion of `join` means that the client has joined the channel; it does not indicate that a video frame is displayed.
 
-- Wildcard tokens can speed up the process of joining a channel but may cause room overflow. Decide whether to use wildcard tokens based on your specific needs.
-- Pre-joining channels incurs additional charges.
+<a id="precautions"></a>
+
+## Considerations
+
+- Browser autoplay policies still apply to audio. See [`onAutoplayFailed`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#onautoplayfailed).
+- Call `join` when the user enters the target channel. Joining early and receiving media incurs the corresponding charges. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy).
+
+## Related APIs
+
+- [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join)
+- [`subscribe`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#subscribe)
+- [`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload)
