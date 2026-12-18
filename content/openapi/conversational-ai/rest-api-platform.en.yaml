@@ -18,8 +18,8 @@ servers:
   - url: https://jp.agents.api.agora.io
     description: Japan endpoint. Use it for projects that run in Japan.
 x-docs-auth-links:
-  tokenAuth: /en/api-reference/api-ref/conversational-ai/platform/authentication#token-authentication
-  basicAuth: /en/api-reference/api-ref/conversational-ai/platform/authentication#basic-http-authentication
+  tokenAuth: /en/api-reference/api-ref/conversational-ai/authentication#token-authentication
+  basicAuth: /en/api-reference/api-ref/conversational-ai/authentication#basic-http-authentication
 security:
   - tokenAuth: []
   - basicAuth: []
@@ -71,7 +71,7 @@ paths:
           markdown: >-
             Set `credential` on each pipeline stage. With `byok`, pass your provider keys in
             `credential.fields` as `$secrets.<set>.<key>` references to a [secret
-            set](/en/api-reference/api-ref/conversational-ai/platform/create-secret-set). Most
+            set](/en/api-reference/api-ref/conversational-ai/create-secret-set). Most
             providers take one field, `api_key`. Agora checks that each reference exists when you
             create the agent. Keep credentials out of `params`.
       parameters:
@@ -273,7 +273,7 @@ paths:
         - position: after-description
           markdown: >-
             The response includes the agent's current `ETag`. Pass it in the `If-Match` header when
-            you [update the agent](/en/api-reference/api-ref/conversational-ai/platform/update-agent).
+            you [update the agent](/en/api-reference/api-ref/conversational-ai/update-agent).
             Pipeline stages report only `credential.mode`. API keys and secret references are never
             returned.
       parameters:
@@ -328,7 +328,7 @@ paths:
 
             The update applies to sessions that start afterward. Running sessions keep the
             configuration they started with. To change a running session, use [Update a
-            session](/en/api-reference/api-ref/conversational-ai/platform/update-session).
+            session](/en/api-reference/api-ref/conversational-ai/update-session).
       parameters:
         - $ref: "#/components/parameters/AppId"
         - $ref: "#/components/parameters/AgentId"
@@ -425,13 +425,13 @@ paths:
           markdown: >-
             The session uses the agent's configuration as saved when the session starts. To run a
             configuration without saving an agent first, use [Start an ephemeral
-            session](/en/api-reference/api-ref/conversational-ai/platform/start-ephemeral-session).
+            session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session).
 
 
             A `200` response confirms that the session exists. It doesn't confirm that the agent
             has joined the RTC channel or that an outbound call was answered. To follow the
-            session, [retrieve it](/en/api-reference/api-ref/conversational-ai/platform/retrieve-session).
-            The session ends when you [stop it](/en/api-reference/api-ref/conversational-ai/platform/stop-session),
+            session, [retrieve it](/en/api-reference/api-ref/conversational-ai/retrieve-session).
+            The session ends when you [stop it](/en/api-reference/api-ref/conversational-ai/stop-session),
             or when it reaches a limit in `lifecycle`.
       parameters:
         - $ref: "#/components/parameters/AppId"
@@ -630,7 +630,7 @@ paths:
           markdown: >-
             Use this endpoint to start a session without saving an agent first, for example to
             test a configuration. The request body is the same as [Start a
-            session](/en/api-reference/api-ref/conversational-ai/platform/start-session), but with the
+            session](/en/api-reference/api-ref/conversational-ai/start-session), but with the
             agent configuration in `agent` instead of `agent_id`. The configuration isn't saved.
       parameters:
         - $ref: "#/components/parameters/AppId"
@@ -883,8 +883,8 @@ paths:
 
             If a set with the same name exists, the request fails with `SecretSetAlreadyExists`.
             To change values, [update the
-            set](/en/api-reference/api-ref/conversational-ai/platform/update-secret-set) or [set a
-            key](/en/api-reference/api-ref/conversational-ai/platform/set-secret-key).
+            set](/en/api-reference/api-ref/conversational-ai/update-secret-set) or [set a
+            key](/en/api-reference/api-ref/conversational-ai/set-secret-key).
       parameters:
         - $ref: "#/components/parameters/AppId"
         - name: Idempotency-Key
@@ -1037,9 +1037,9 @@ paths:
           markdown: >-
             Use this endpoint to rotate keys that must change together. Pass a string to add or
             replace a key, or `null` to remove it. Keys you omit don't change. To change one key,
-            [set the key](/en/api-reference/api-ref/conversational-ai/platform/set-secret-key) instead.
+            [set the key](/en/api-reference/api-ref/conversational-ai/set-secret-key) instead.
             To replace the whole set, use [Replace a secret
-            set](/en/api-reference/api-ref/conversational-ai/platform/replace-secret-set).
+            set](/en/api-reference/api-ref/conversational-ai/replace-secret-set).
 
 
             Running sessions keep the values they resolved when they started. New sessions use the
@@ -1271,7 +1271,7 @@ paths:
           markdown: >-
             You can't remove a key that an agent references. A secret set must also keep at least
             one key. To remove the last key, [delete the
-            set](/en/api-reference/api-ref/conversational-ai/platform/delete-secret-set) instead.
+            set](/en/api-reference/api-ref/conversational-ai/delete-secret-set) instead.
       parameters:
         - $ref: "#/components/parameters/AppId"
         - $ref: "#/components/parameters/SecretSetName"
@@ -1614,8 +1614,8 @@ paths:
 
 
             Before you create a campaign, [create the
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent) and [register the
-            phone number](/en/api-reference/api-ref/conversational-ai/platform/create-number) to call
+            agent](/en/api-reference/api-ref/conversational-ai/create-agent) and [register the
+            phone number](/en/api-reference/api-ref/conversational-ai/create-number) to call
             from.
       x-docs-callouts:
         - type: caution
@@ -1625,7 +1625,7 @@ paths:
             A campaign places real phone calls. When `schedule.mode` is `immediate`, dialing
             starts as soon as the campaign is created. To test, create a `scheduled` campaign with
             a start time in the future, then [cancel
-            it](/en/api-reference/api-ref/conversational-ai/platform/cancel-campaign).
+            it](/en/api-reference/api-ref/conversational-ai/cancel-campaign).
       parameters:
         - $ref: "#/components/parameters/AppId"
       requestBody:
@@ -1932,7 +1932,7 @@ paths:
         - position: after-description
           markdown: >-
             You can't delete a campaign that is `scheduled`, `running`, or `paused`. [Cancel
-            it](/en/api-reference/api-ref/conversational-ai/platform/cancel-campaign) first.
+            it](/en/api-reference/api-ref/conversational-ai/cancel-campaign) first.
       parameters:
         - $ref: "#/components/parameters/AppId"
         - $ref: "#/components/parameters/CampaignId"
@@ -1969,7 +1969,7 @@ paths:
           markdown: >-
             You can pause a campaign whose status is `running`. Calls already in progress continue.
             To continue dialing, [resume the
-            campaign](/en/api-reference/api-ref/conversational-ai/platform/resume-campaign).
+            campaign](/en/api-reference/api-ref/conversational-ai/resume-campaign).
       parameters:
         - $ref: "#/components/parameters/AppId"
         - $ref: "#/components/parameters/CampaignId"
@@ -2105,7 +2105,7 @@ paths:
         - position: after-description
           markdown: Use this endpoint to end a session as soon as its task is complete. Send the request
             without a body. The stop happens asynchronously. [Retrieve the
-            session](/en/api-reference/api-ref/conversational-ai/platform/retrieve-session) to confirm
+            session](/en/api-reference/api-ref/conversational-ai/retrieve-session) to confirm
             that its status is `stopped`.
       parameters:
         - $ref: "#/components/parameters/AppId"
@@ -2356,7 +2356,7 @@ components:
       description: >-
         Use Basic HTTP authentication with your Agora customer ID and customer secret.
         Recommended for telephony-only use. See [Choose an authentication
-        method](/en/api-reference/api-ref/conversational-ai/platform/authentication#choose-an-authentication-method).
+        method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method).
     tokenAuth:
       type: apiKey
       in: header
@@ -2365,7 +2365,7 @@ components:
         Use a token generated with your App ID and App Certificate, in the format
         `agora token="<your_token>"`. Recommended when your agent joins an RTC channel. See
         [Choose an authentication
-        method](/en/api-reference/api-ref/conversational-ai/platform/authentication#choose-an-authentication-method).
+        method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method).
         A token with the ConvoAI service authenticates any request.
         To start an RTC session, also include the RTC service and pass the same token in
         `transport.token`.
@@ -2465,7 +2465,7 @@ components:
         already started with this key, the request fails with `409` and reason
         `IdempotencyKeyConflict`, and no new session starts. The API doesn't return the original
         response. To find the session, [list
-        sessions](/en/api-reference/api-ref/conversational-ai/platform/list-sessions). Keep the same
+        sessions](/en/api-reference/api-ref/conversational-ai/list-sessions). Keep the same
         key when you retry; never switch keys.
     Cursor:
       name: cursor
@@ -2566,7 +2566,7 @@ components:
     Error:
       description: >-
         The request failed. The response body contains the `reason` and `detail` of the failure.
-        For possible reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/platform/status-codes).
+        For possible reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/status-codes).
       headers:
         Agora-Request-Id:
           $ref: "#/components/headers/Agora-Request-Id"
@@ -2590,7 +2590,7 @@ components:
           type: string
           description: >-
             A machine-readable error reason, such as `InvalidFieldValue` or `ResourceNotFound`.
-            For all reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/platform/status-codes).
+            For all reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/status-codes).
       example:
         detail: The requested session was not found.
         reason: TaskNotFound
@@ -2926,7 +2926,7 @@ components:
             one field, such as an AWS access key ID and secret access key. Each model page lists its
             provider's fields. In an agent, each value must be a `$secrets.<set_name>.<key>`
             reference to a [secret
-            set](/en/api-reference/api-ref/conversational-ai/platform/create-secret-set). An
+            set](/en/api-reference/api-ref/conversational-ai/create-secret-set). An
             ephemeral session also accepts the values themselves. Agora resolves references when
             each session starts. The values are never returned.
     StageHeaders:
@@ -3596,7 +3596,7 @@ components:
       type: object
       description: >-
         The agent configuration for this session. It has the same fields as
-        [Create an agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent), except
+        [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent), except
         `agent_name`. The configuration isn't saved.
       properties:
         instructions:
@@ -3641,13 +3641,13 @@ components:
           additionalProperties: true
           description: >-
             Changes to the greeting. Pass any of the `greeting` fields of [Create an
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Set it to `null`
+            agent](/en/api-reference/api-ref/conversational-ai/create-agent). Set it to `null`
             to remove the greeting.
         pipeline:
           type: object
           additionalProperties: true
           description: "Changes to the pipeline. Pass any of the `pipeline` fields of [Create an
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects merge
+            agent](/en/api-reference/api-ref/conversational-ai/create-agent). Nested objects merge
             field by field. When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only
             fields `max_wait_ms` and `pause_state_enabled` are cleared for you. The agent keeps a cascaded
             profile and a realtime profile: pass only `mode` (`cascaded` or `realtime`) to switch back to the
@@ -3658,7 +3658,7 @@ components:
           additionalProperties: true
           description: >-
             Changes to the filler words. Pass any of the `filler_words` fields of [Create an
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent).
+            agent](/en/api-reference/api-ref/conversational-ai/create-agent).
     Agent:
       type: object
       required:
@@ -3893,7 +3893,7 @@ components:
           description: The RTC token the agent uses to join the channel. If you omit it, Agora generates a
             token signed for your project that lasts for the session. If you pass a token, it's used as is,
             and you must also pass a nonzero `uid` that the token was issued for. To renew it, [update the
-            session](/en/api-reference/api-ref/conversational-ai/platform/update-session).
+            session](/en/api-reference/api-ref/conversational-ai/update-session).
         # TODO(platform-confirm): uid and subscribe_uids are documented as string or integer, as the
         # product supports both. On 2026-10-30, studio-backend main (v3 RtcTransport) accepted only
         # strings and returned 400 for an integer uid.
@@ -3960,7 +3960,7 @@ components:
           format: uuid
           description: >-
             The `number_id` of the number in the project to call from. Phone numbers aren't
-            accepted. [Import the number](/en/api-reference/api-ref/conversational-ai/platform/create-number)
+            accepted. [Import the number](/en/api-reference/api-ref/conversational-ai/create-number)
             first.
         to:
           type: string
@@ -4883,7 +4883,7 @@ components:
           type: object
           description: >-
             Changes to the pacing. Pass any of the `pacing` fields of [Create a
-            campaign](/en/api-reference/api-ref/conversational-ai/platform/create-campaign). Fields you
+            campaign](/en/api-reference/api-ref/conversational-ai/create-campaign). Fields you
             omit keep their saved values.
           properties:
             max_concurrent:

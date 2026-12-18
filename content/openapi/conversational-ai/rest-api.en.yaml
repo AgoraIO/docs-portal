@@ -9,8 +9,8 @@ servers:
   - url: https://api.agora.io/api/conversational-ai-agent
     description: Base endpoint for Conversational AI RESTful APIs.
 x-docs-auth-links:
-  tokenAuth: /en/api-reference/api-ref/conversational-ai/authentication#token-authentication
-  basicAuth: /en/api-reference/api-ref/conversational-ai/authentication#basic-http-authentication
+  tokenAuth: /en/api-reference/api-ref/conversational-ai/v2/authentication#token-authentication
+  basicAuth: /en/api-reference/api-ref/conversational-ai/v2/authentication#basic-http-authentication
 components:
   securitySchemes:
     basicAuth:
@@ -24,7 +24,7 @@ components:
       description: >-
         Recommended. Use a token generated with your App ID and App Certificate, in the format
         `agora token="<your_token>"`. See [RESTful
-        authentication](/en/api-reference/api-ref/conversational-ai/authentication#token-authentication).
+        authentication](/en/api-reference/api-ref/conversational-ai/v2/authentication#token-authentication).
   parameters:
     Authorization:
       name: Authorization
@@ -65,7 +65,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the `detail` and `reason` for failure. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the possible reasons for
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the possible reasons for
             failure.
 
 
@@ -1446,7 +1446,7 @@ paths:
                           position: after-description
                           markdown: >
                             For precise and reliable control over the agent's lifecycle, use the
-                            [`leave`](/en/api-reference/api-ref/conversational-ai/leave) API to
+                            [`leave`](/en/api-reference/api-ref/conversational-ai/v2/leave) API to
                             terminate the agent as soon as its task is complete.
                     geofence:
                       type: object
@@ -1500,7 +1500,7 @@ paths:
                             Whether to enable the Signaling (RTM) service. When enabled, the agent
                             can combine the capabilities provided by Signaling to implement advanced
                             functions, such as delivering [custom
-                            information](/en/ai/build/shape-the-conversation/custom-information).
+                            information](/en/ai/v2/build/shape-the-conversation/custom-information).
                           x-docs-callouts:
                             - type: info
                               title: Note
@@ -1553,7 +1553,7 @@ paths:
 
                             - `managed`: Use Agora-managed credentials. You do not need to provide an
                             API key. See [Use managed
-                            mode](/en/ai/build/custom-model-integration/managed-mode).
+                            mode](/en/ai/v2/build/managed-mode).
 
 
                             - `byok`: Bring your own key. Provide your own provider credentials,
@@ -1584,31 +1584,31 @@ paths:
                             ASR provider:
 
                             - `ares`: [Adaptive Recognition Engine for
-                            Speech](/en/ai/models/asr/ares)
+                            Speech](/en/ai/v2/models/asr/ares)
 
                             - `microsoft`: [Microsoft
-                            Azure](/en/ai/models/asr/microsoft)
+                            Azure](/en/ai/v2/models/asr/microsoft)
 
-                            - `deepgram`: [Deepgram](/en/ai/models/asr/deepgram)
+                            - `deepgram`: [Deepgram](/en/ai/v2/models/asr/deepgram)
 
-                            - `openai`: [OpenAI](/en/ai/models/asr/openai)
+                            - `openai`: [OpenAI](/en/ai/v2/models/asr/openai)
 
                             - `speechmatics`:
-                            [Speechmatics](/en/ai/models/asr/speechmatics)
+                            [Speechmatics](/en/ai/v2/models/asr/speechmatics)
 
-                            - `assemblyai`: [AssemblyAI](/en/ai/models/asr/assembly-ai)
+                            - `assemblyai`: [AssemblyAI](/en/ai/v2/models/asr/assembly-ai)
 
                             - `amazon`: Amazon Transcribe
 
-                            - `google`: [Google](/en/ai/models/asr/google)
+                            - `google`: [Google](/en/ai/v2/models/asr/google)
 
-                            - `gemini`: [Gemini](/en/ai/models/asr/gemini)
+                            - `gemini`: [Gemini](/en/ai/v2/models/asr/gemini)
 
-                            - `sarvam`: [Sarvam](/en/ai/models/asr/sarvam)
+                            - `sarvam`: [Sarvam](/en/ai/v2/models/asr/sarvam)
 
-                            - `smallestai`: [Smallest AI](/en/ai/models/asr/smallest-ai)
+                            - `smallestai`: [Smallest AI](/en/ai/v2/models/asr/smallest-ai)
 
-                            - `xai`: [xAI](/en/ai/models/asr/xai)
+                            - `xai`: [xAI](/en/ai/v2/models/asr/xai)
                         keywords:
                           type: array
                           items:
@@ -1616,7 +1616,7 @@ paths:
                           maxItems: 128
                           description: >-
                             ASR keywords used to improve recognition accuracy for specific terms.
-                            See [ARES](/en/ai/models/asr/ares) for details.
+                            See [ARES](/en/ai/v2/models/asr/ares) for details.
 
 
                             - You can only set `properties.asr.keywords` when
@@ -1659,7 +1659,7 @@ paths:
 
                             - `managed`: Use Agora-managed credentials. You do not need to provide an
                             API key. See [Use managed
-                            mode](/en/ai/build/custom-model-integration/managed-mode).
+                            mode](/en/ai/v2/build/managed-mode).
 
 
                             - `byok`: Bring your own key. Provide your own provider credentials,
@@ -1689,46 +1689,46 @@ paths:
                           description: >-
                             TTS provider.
 
-                            - `amazon`: [Amazon Polly](/en/ai/models/tts/amazon)
+                            - `amazon`: [Amazon Polly](/en/ai/v2/models/tts/amazon)
 
-                            - `cartesia` : [Cartesia](/en/ai/models/tts/cartesia)
+                            - `cartesia` : [Cartesia](/en/ai/v2/models/tts/cartesia)
 
-                            - `deepgram`: [Deepgram](/en/ai/models/tts/deepgram)
+                            - `deepgram`: [Deepgram](/en/ai/v2/models/tts/deepgram)
 
-                            - `elevenlabs`: [ElevenLabs](/en/ai/models/tts/elevenlabs)
+                            - `elevenlabs`: [ElevenLabs](/en/ai/v2/models/tts/elevenlabs)
 
-                            - `fishaudio`: [Fish Audio](/en/ai/models/tts/fish-audio)
+                            - `fishaudio`: [Fish Audio](/en/ai/v2/models/tts/fish-audio)
 
-                            - `gemini`: [Gemini](/en/ai/models/tts/gemini)
+                            - `gemini`: [Gemini](/en/ai/v2/models/tts/gemini)
 
-                            - `generic_http`: [Generic TTS](/en/ai/models/tts/generic-http),
+                            - `generic_http`: [Generic TTS](/en/ai/v2/models/tts/generic-http),
                             integrated using the OpenAI TTS protocol. Requires `tts.url`,
                             `tts.headers`, and `tts.params`.
 
-                            - `google`: [Google](/en/ai/models/tts/google)
+                            - `google`: [Google](/en/ai/v2/models/tts/google)
 
-                            - `gradium`: [Gradium](/en/ai/models/tts/gradium)
+                            - `gradium`: [Gradium](/en/ai/v2/models/tts/gradium)
 
                             - `microsoft`: [Microsoft
-                            Azure](/en/ai/models/tts/microsoft)
+                            Azure](/en/ai/v2/models/tts/microsoft)
 
-                            - `minimax`: [MiniMax](/en/ai/models/tts/minimax)
+                            - `minimax`: [MiniMax](/en/ai/v2/models/tts/minimax)
 
-                            - `mistral`: [Mistral](/en/ai/models/tts/mistral)
+                            - `mistral`: [Mistral](/en/ai/v2/models/tts/mistral)
 
-                            - `murf`: [Murf](/en/ai/models/tts/murf)
+                            - `murf`: [Murf](/en/ai/v2/models/tts/murf)
 
-                            - `openai`: [OpenAI](/en/ai/models/tts/openai)
+                            - `openai`: [OpenAI](/en/ai/v2/models/tts/openai)
 
-                            - `rime`: [Rime](/en/ai/models/tts/rime)
+                            - `rime`: [Rime](/en/ai/v2/models/tts/rime)
 
-                            - `sarvam`: [Sarvam](/en/ai/models/tts/sarvam)
+                            - `sarvam`: [Sarvam](/en/ai/v2/models/tts/sarvam)
 
-                            - `smallestai`: [Smallest AI](/en/ai/models/tts/smallest-ai)
+                            - `smallestai`: [Smallest AI](/en/ai/v2/models/tts/smallest-ai)
 
-                            - `typecast`: [Typecast](/en/ai/models/tts/typecast)
+                            - `typecast`: [Typecast](/en/ai/v2/models/tts/typecast)
 
-                            - `xai`: [xAI](/en/ai/models/tts/xai)
+                            - `xai`: [xAI](/en/ai/v2/models/tts/xai)
                         url:
                           type: string
                           description: >-
@@ -1831,7 +1831,7 @@ paths:
 
                             - `managed`: Use Agora-managed credentials. You do not need to provide an
                             API key. See [Use managed
-                            mode](/en/ai/build/custom-model-integration/managed-mode).
+                            mode](/en/ai/v2/build/managed-mode).
 
 
                             - `byok`: Bring your own key. Provide your own provider credentials,
@@ -2009,13 +2009,13 @@ paths:
                           description: >-
                             LLM provider, supports the following settings:
 
-                            - `openai`: [OpenAI](/en/ai/models/llm/openai)
+                            - `openai`: [OpenAI](/en/ai/v2/models/llm/openai)
 
-                            - `azure`: [Azure OpenAI](/en/ai/models/llm/azure-openai)
+                            - `azure`: [Azure OpenAI](/en/ai/v2/models/llm/azure-openai)
 
-                            - `xai`: [xAI Grok](/en/ai/models/llm/xai)
+                            - `xai`: [xAI Grok](/en/ai/v2/models/llm/xai)
 
-                            - `custom`: [Custom LLM](/en/ai/build/custom-model-integration/custom-llm). When
+                            - `custom`: [Custom LLM](/en/ai/v2/build/custom-model-integration/custom-llm). When
                             you set this option, the agent includes the following fields, in
                             addition to `role` and `content` when making requests to the custom LLM:
 
@@ -2134,7 +2134,7 @@ paths:
                             MCP (Model Context Protocol) server configuration. By configuring MCP
                             servers, agents can call tools provided by external services to
                             implement advanced functionality. See [Use MCP
-                            tools](/en/ai/build/mcp-tools).
+                            tools](/en/ai/v2/build/tools/mcp-tools).
                         tools:
                           type: array
                           maxItems: 32
@@ -2580,23 +2580,23 @@ paths:
                           description: >-
                             MLLM provider. Currently supports:
 
-                            - `openai`: [OpenAI Realtime API](/en/ai/models/mllm/openai) and
-                            [Fish Audio Realtime](/en/ai/models/mllm/fish-audio)
+                            - `openai`: [OpenAI Realtime API](/en/ai/v2/models/mllm/openai) and
+                            [Fish Audio Realtime](/en/ai/v2/models/mllm/fish-audio)
 
-                            - `azure`: [Azure OpenAI Realtime API](/en/ai/models/mllm/azure)
+                            - `azure`: [Azure OpenAI Realtime API](/en/ai/v2/models/mllm/azure)
 
-                            - `gemini`: [Google Gemini Live](/en/ai/models/mllm/gemini)
+                            - `gemini`: [Google Gemini Live](/en/ai/v2/models/mllm/gemini)
 
                             - `gemini_duplex`: [Google Gemini Live
-                            Duplex](/en/ai/models/mllm/gemini-live-duplex)
+                            Duplex](/en/ai/v2/models/mllm/gemini-live-duplex)
 
                             - `vertexai`: [Google Gemini Live (Vertex
-                            AI)](/en/ai/models/mllm/google-vertex-ai)
+                            AI)](/en/ai/v2/models/mllm/google-vertex-ai)
 
-                            - `xai`: [xAI Grok](/en/ai/models/mllm/xai)
+                            - `xai`: [xAI Grok](/en/ai/v2/models/mllm/xai)
 
                             - `openai_gpt_live`: [OpenAI
-                            GPT-Live](/en/ai/models/mllm/openai-gpt-live)
+                            GPT-Live](/en/ai/v2/models/mllm/openai-gpt-live)
                         mcp_servers:
                           type: array
                           items:
@@ -2657,7 +2657,7 @@ paths:
                             MCP (Model Context Protocol) server configuration for the MLLM module.
                             By configuring MCP servers, agents can call tools provided by external
                             services to implement advanced functionality. See [Use MCP
-                            tools](/en/ai/build/mcp-tools).
+                            tools](/en/ai/v2/build/tools/mcp-tools).
                         tools:
                           type: array
                           maxItems: 32
@@ -3126,10 +3126,10 @@ paths:
                             - generic
                           description: |-
                             Avatar vendor. Supports the following values:
-                            - `akool`: [Akool](/en/ai/models/avatar/akool)
-                            - `liveavatar`: [LiveAvatar](/en/ai/models/avatar/heygen)
-                            - `anam`: [Anam](/en/ai/models/avatar/anam)
-                            - `generic`: [Generic](/en/ai/models/avatar/generic)
+                            - `akool`: [Akool](/en/ai/v2/models/avatar/akool)
+                            - `liveavatar`: [LiveAvatar](/en/ai/v2/models/avatar/heygen)
+                            - `anam`: [Anam](/en/ai/v2/models/avatar/anam)
+                            - `generic`: [Generic](/en/ai/v2/models/avatar/generic)
                         params:
                           type: object
                           additionalProperties: true
@@ -4016,7 +4016,7 @@ paths:
 
                             This setting only takes effect when `advanced_features.enable_rtm` is
                             `true`. See [Listen to agent
-                            events](/en/ai/build/handle-runtime-events/webhooks) to learn how to use client
+                            events](/en/ai/v2/build/handle-runtime-events/webhooks) to learn how to use client
                             components to receive agent performance data.
                         enable_error_message:
                           type: boolean
@@ -4031,7 +4031,7 @@ paths:
 
                             This setting only takes effect when `advanced_features.enable_rtm` is
                             `true`. See [Listen to agent
-                            events](/en/ai/build/handle-runtime-events/webhooks) to learn how to use client
+                            events](/en/ai/v2/build/handle-runtime-events/webhooks) to learn how to use client
                             components to receive agent error events.
                         audio_scenario:
                           type: string
@@ -4090,7 +4090,7 @@ paths:
                   description: >-
                     Deprecated. Use `credential_mode: "managed"` within the `asr`, `llm`, or `tts`
                     block instead. See [Use managed
-                    mode](/en/ai/build/custom-model-integration/managed-mode).
+                    mode](/en/ai/v2/build/managed-mode).
 
 
                     A comma-separated string of one or more presets. Each preset provides a
@@ -4118,7 +4118,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the error code and description. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: stop-agent
       parameters:
@@ -4135,7 +4135,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -4207,7 +4207,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the `detail` and `reason` for failure. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: agent-update
       x-codeSamples:
@@ -4332,7 +4332,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -4397,7 +4397,7 @@ paths:
                         The dynamic key used by the agent to join the RTC channel. If your project
                         has App Certificate enabled, you must provide a valid token. When the agent
                         receives a [`104 agent
-                        expire`](/en/ai/reference/event-types#104-agent-expire) event,
+                        expire`](/en/ai/v2/reference/event-types#104-agent-expire) event,
                         call this endpoint with a new token to refresh it before it expires.
                     llm:
                       type: object
@@ -4465,7 +4465,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the `detail` and `reason` for failure. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: query-agent-status
       x-codeSamples:
@@ -4510,7 +4510,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -4532,7 +4532,7 @@ paths:
                     type: string
                     description: >-
                       The agent name provided when calling [Start a conversational AI
-                      agent](/en/api-reference/api-ref/conversational-ai/join). Unique within a
+                      agent](/en/api-reference/api-ref/conversational-ai/v2/join). Unique within a
                       channel.
                   status:
                     type: string
@@ -4583,7 +4583,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the `detail` and `reason` for failure. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: get-agent-list
       x-codeSamples:
@@ -4794,7 +4794,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the error code and description. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: agent-speak
       x-codeSamples:
@@ -4860,7 +4860,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -4946,7 +4946,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the error code and description. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       parameters:
         - name: appid
@@ -4962,7 +4962,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: >-
@@ -5051,7 +5051,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the `detail` and `reason` for failure. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: agent-think
       x-codeSamples:
@@ -5141,7 +5141,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -5260,7 +5260,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the error code and description. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the possible reasons for
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the possible reasons for
             failure.
       operationId: get-history
       x-codeSamples:
@@ -5307,7 +5307,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
       responses:
         "200":
           description: The request was successful. The response body contains the result of the request.
@@ -5409,7 +5409,7 @@ paths:
 
             - If the returned status code is not `200`, the request failed. The response body
             includes the error code and description. Refer to [status
-            codes](/en/api-reference/api-ref/conversational-ai/status-codes) to understand the
+            codes](/en/api-reference/api-ref/conversational-ai/v2/status-codes) to understand the
             possible reasons for failure.
       operationId: get-turns
       x-codeSamples:
@@ -5465,7 +5465,7 @@ paths:
             type: string
           description: >-
             The agent instance ID you obtained after successfully calling `join` to [Start a
-            conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
+            conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
         - name: page_index
           in: query
           required: false
@@ -5666,12 +5666,12 @@ paths:
                                     - `semantic`: The turn was ignored because semantic
                                     end-of-speech detection determined no response was required.
                                     Applies when
-                                    [`turn_detection.config.end_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-turn-detection-config-end-of-speech-mode)
+                                    [`turn_detection.config.end_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-end-of-speech-mode)
                                     is set to `semantic`.
 
                                     - `keywords`: The turn was ignored because the start keyword was
                                     not detected. Applies when
-                                    [`turn_detection.config.start_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-turn-detection-config-start-of-speech-mode)
+                                    [`turn_detection.config.start_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-start-of-speech-mode)
                                     is set to `keywords`.
 
                                     - `disable`: The turn was ignored because interruption is
