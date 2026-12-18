@@ -951,7 +951,7 @@ Use `createScreenVideoTrack` to capture a sharing source selected by the user, t
   - Edge 80 and above on Windows 10+ platform.
   - Safari 13 or above.
 
-- Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) in your project.
+- Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web) in your project.
 
 ## Implement screen sharing
 
@@ -959,7 +959,11 @@ This section shows you how to implement screen sharing in your Web project.
 
 ### Share documents and presentations
 
-In Web SDK v4.24.10 or later, set [`screenScenarioType`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) to `"Document"` when sharing mostly static content, such as documents, presentations, and spreadsheets. This setting makes text and charts clearer and helps video quality recover faster after network fluctuations.
+:::note[Availability]
+`screenScenarioType` is available in Web SDK v4.24.10 and later.
+:::
+
+When sharing documents, presentations, or spreadsheets, set [`screenScenarioType`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) to `"Document"` to optimize text and chart clarity.
 
 The following example assumes that `client` has joined a channel and is not publishing another video track. If it is publishing camera video, call and await `unpublish` with the published camera video track before publishing the screen track. To send both sources, see [Share screen and start video simultaneously](#share-screen-and-camera).
 
@@ -973,8 +977,6 @@ const screenTrack = await AgoraRTC.createScreenVideoTrack(
 );
 await client.publish(screenTrack);
 ```
-
-Call `publish` after joining the channel. If you omit `screenScenarioType`, the SDK uses the default screen sharing behavior.
 
 ### Chrome browser
 

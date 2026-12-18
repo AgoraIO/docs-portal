@@ -2634,7 +2634,7 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 <PlatformStructured platform="web">
 
-This page provides a step-by-step guide on how to create a basic real-time app using the Agora RTC SDK. The same steps apply whether you're building voice calling, video calling, interactive live streaming, or broadcast streaming — only a few configuration values change based on your use case.
+Create a browser app to join a channel and publish or receive audio and video.
 
 <Cards>
   <Card
@@ -2735,16 +2735,13 @@ npm install agora-rtc-sdk-ng
 
 ## Implement Realtime Communication
 
-This section guides you through the implementation of basic real-time audio and video interaction in your app.
-
-The following figure illustrates the essential steps:
 <Accordions>
 <Accordion title="Quick start sequence">
 ![Realtime Communication quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence-web.svg)
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+For a runnable implementation, use the [complete sample code](#complete-sample-code).
 
 ### Import the `AgoraRTC` SDK
 
@@ -3110,7 +3107,7 @@ startBasicCall();
 
 Open `index.html` in the project's root folder and replace the contents with the following code to implement a basic client user interface:
 
-### Sample code to create the user interface
+#### Sample code to create the user interface
 
 ```html
 <!DOCTYPE html>
@@ -3224,22 +3221,29 @@ The following table covers VP8, H.264, and VP9 in selected browsers. See the API
 
 ### Request a video codec change during a session
 
-From Web SDK v4.25.0, if a device cannot decode a video format correctly, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) after joining the channel and while the connection state is `CONNECTED`. The method requests removal of the specified codec from this connection's contribution to channel capability negotiation, without leaving the channel.
+:::note[Availability]
+`downgradeCodec` is available in Web SDK v4.25.0 and later.
+:::
+
+If a device cannot decode remote video correctly, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) to request exclusion of that codec without rejoining the channel. The client must have joined the channel and its connection state must be `CONNECTED`.
+
+Pass the codec to exclude. For example, the following code requests exclusion of H.265:
 
 ```javascript
-// Exclude H.265. The argument is the codec to exclude, not the target codec.
 try {
-  const accepted = await client.downgradeCodec("h265");
-  console.log("Gateway responded to the codec request:", accepted);
+  const responded = await client.downgradeCodec("h265");
+  console.log("Codec request response received:", responded);
 } catch (error) {
   console.error("Codec request failed:", error);
 }
 ```
 
-- This request can affect codec selection for other channel users and does not guarantee H.264.
-- To exclude multiple codecs, pass the complete list for that request, such as `["h265", "vp9"]`. Successive calls do not accumulate exclusions. Array requests require gateway support.
-- A return value of `true` means the gateway responded, not that the codec has switched or decoding has recovered. Check [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) and playback to assess recovery. Some browsers do not report `codecType`.
-- Requests use the SDK's existing signaling error and reconnection handling. Do not assume that a response timeout always rejects the Promise. See the API reference for the complete limitations.
+- To exclude multiple codecs in one request, pass the complete list, such as `["h265", "vp9"]`. Successive calls do not accumulate exclusions. Array requests require server support.
+- The request can affect codec selection for other channel users and does not guarantee H.264.
+
+A return value of `true` means that a response was received. A return value of `false` means that required negotiation information or a valid response was unavailable. Check playback to determine recovery. The request may remain pending; see the method reference for waiting behavior and errors.
+
+After the call, check whether remote video recovers and use [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) to inspect the codec and playback state. Some browsers do not report `codecType`.
 
 ### Local audio and video tracks
 

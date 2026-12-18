@@ -510,42 +510,27 @@ Use these statistics and the `exception` event to investigate media quality issu
 
 ![Audio transmission process](https://assets-docs.agora.io/images/video-sdk/in-call-quality.svg)
 
-Use the following events and query methods to monitor call quality:
-
-**Network quality**
-
-The `network-quality` event reports the local user's uplink and downlink last-mile network quality. Use `getRemoteNetworkQuality()` to query the reported quality of remote users to whom the local client subscribes. Last mile refers to the network from your device to Agora server. The [Network quality scores](#network-quality-score) are calculated based on factors such as sending or receiving bitrate, network packet loss rate, round-trip delay, and network jitter.
-
-**Statistics**
-
-Call `getRTCStats()` to query metrics such as call duration and the number of participants.
-
-**Audio quality**
-
-Call `getLocalAudioStats()` and `getRemoteAudioStats()` to query statistics for published and subscribed audio tracks.
-
-**Video quality**
-
-Call `getLocalVideoStats()` and `getRemoteVideoStats()` to query statistics for published and subscribed video tracks.
+Last mile is the network between the user's device and an Agora edge server. See [Network quality scores](#network-quality-score) to interpret its quality rating.
 
 ## Prerequisites
-Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) in your project.
+
+Complete the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web) and join a channel. Call statistics query methods after joining. Publish a local track before querying its statistics, and subscribe to remote media before querying its track statistics.
 
 ## Implement in-call quality monitoring
 
-Implement the following real-time interaction quality statistics methods and audio or video state monitoring methods to understand user interaction experience:
-
-- `network-quality`: Reports uplink and downlink last mile network quality.
-- `getRTCStats`: Reports real-time interaction statistics.
-- `getLocalAudioStats`: Reports statistics for the sent audio stream.
-- `getRemoteAudioStats`: Reports statistics for the received remote audio stream.
-- `getLocalVideoStats`: Reports statistics for the sent video stream.
-- `getRemoteVideoStats`: Reports statistics for the received remote video stream.
+| Data | Event or method | Scope |
+| --- | --- | --- |
+| Local network quality | `network-quality` | Local user's uplink and downlink |
+| Remote network quality | `getRemoteNetworkQuality()` | Remote users subscribed to by the local client |
+| Channel statistics | `getRTCStats()` | Current channel session |
+| Local audio and video | `getLocalAudioStats()`, `getLocalVideoStats()` | Published local tracks |
+| Remote audio and video | `getRemoteAudioStats()`, `getRemoteVideoStats()` | Subscribed remote tracks |
+| Abnormal events and recovery | `exception` | User identified by the event's `uid` |
 
 The following example assumes that `client` has joined a channel and `remoteUid` identifies a subscribed remote user:
 
 ```javascript
-// Subscribe to the "network-quality" event to receive uplink network conditions
+// Receive local uplink and downlink network quality
 client.on("network-quality", (quality) => {
  console.log("Network quality:", quality);
 });
@@ -597,7 +582,7 @@ The statistics methods return the following optional fields to help investigate 
 | `RemoteVideoTrackStats` | `totalInterFrameDelay` | Sum of consecutive video frame intervals, seconds |
 | `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | Sum of squared video frame intervals, seconds squared |
 
-In the following example, `client` has joined a channel, and `remoteUid` is the ID of a subscribed remote user.
+The following example reads available uplink bandwidth and cumulative dropped frames:
 
 ```javascript
 const localVideoStats = client.getLocalVideoStats();
@@ -656,7 +641,7 @@ Each abnormal event has a corresponding recovery event, as described in the foll
 | 5 | The quality is so bad that users can barely communicate. |
 | 6 | The network is down and users cannot communicate at all. |
 
- ### API reference
+### API reference
 
 - [`network-quality`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_network_quality)
 

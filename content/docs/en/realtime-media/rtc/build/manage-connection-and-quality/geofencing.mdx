@@ -683,7 +683,11 @@ AgoraRTC.setArea({
 
 ### Use a regional domain suffix
 
-From v4.25.0, the region configuration object passed to `setArea` supports the optional `domainSuffix` field. Before use, contact Agora technical support to register the domains for your regions and confirm that they are active. Configure the region before joining a channel.
+:::note[Availability]
+`domainSuffix` is available in Web SDK v4.25.0 and later.
+:::
+
+Before use, contact Agora technical support to register your regional domains and confirm that they are active. Before calling `join`, pass `domainSuffix` and `areaCode` together in the `setArea` configuration object:
 
 ```javascript
 // Replace the placeholder with the domain suffix registered by technical support.
@@ -694,7 +698,7 @@ AgoraRTC.setArea({
 });
 ```
 
-Set `domainSuffix` inside the configuration object, not as a second argument to `setArea`. Omit it or pass an empty string to use the original domains. The suffix must not contain whitespace and is converted to lowercase when generating domain names. It selects registered regional service domains; it is not an arbitrary service URL. See [`setArea`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#setarea).
+The suffix selects registered Agora regional service domains. See [`AreaOptions.domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) for its format, default behavior, and errors.
 
 ## Reference
 ### API reference

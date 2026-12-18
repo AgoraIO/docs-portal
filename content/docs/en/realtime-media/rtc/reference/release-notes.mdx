@@ -6559,7 +6559,12 @@ The image enhancement algorithm can reduce mobile device performance below accep
 
 Release date to be confirmed.
 
-This release restructures the channel connection flow to reduce the time between joining a channel and displaying the first remote video frame. Applications use `join`, `subscribe`, and `play` without preloading channels. The `preload` method is deprecated as of this release.
+#### Improvements
+
+- **Channel connection flow:** Optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame, without preloading channel information. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+
+- **Screen sharing quality:** Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration when sharing this content.
+- **Dual-stream video quality:** Remote video becomes clear more quickly after the sender increases the camera video resolution in dual-stream scenarios.
 
 #### New features
 
@@ -6570,13 +6575,6 @@ The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfa
 **Audio and video quality statistics**
 
 Eleven additional quality metrics provide information about available uplink bandwidth, retransmissions, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video. See [In-call quality monitoring](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web).
-
-#### Improvements
-
-- **Channel connection flow:** The SDK updates connection establishment to reduce the wait before receiving remote media. New integrations and upgraded applications call `join` directly without `preload` or its scheduling logic. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
-
-- **Screen sharing quality:** Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration, introduced in v4.24.10.
-- **Dual-stream video quality:** Remote video becomes clear more quickly after the sender increases the camera video resolution in dual-stream scenarios.
 
 #### Fixed issues
 
@@ -6599,7 +6597,7 @@ Eleven additional quality metrics provide information about available uplink ban
 
 **Deprecated**
 
-[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of v4.25.0. Call `join` directly, then subscribe to and play remote media as usual. The method remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of this release and remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
 
 </Accordion>
 
