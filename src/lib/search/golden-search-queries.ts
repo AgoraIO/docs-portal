@@ -38,8 +38,8 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
     query: 'start and stop an agent',
     expectedKind: 'guide',
-    expectedTitle: 'Start and stop an agent',
-    expectedUrl: '/en/ai/v2/build/start-stop-agent',
+    expectedTitle: 'Create an agent and start a session',
+    expectedUrl: '/en/ai/get-started/start-stop-agent',
   },
   {
     query: 'connect your own TTS service',
@@ -173,7 +173,7 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     previewBlocking: false,
     firstResult: true,
     expectedKind: 'guide',
-    expectedTitle: 'Voice Agent Overview',
+    expectedTitle: 'Conversational AI Platform REST API overview',
     expectedUrl: '/en/api-reference/api-ref/conversational-ai',
   },
   {
