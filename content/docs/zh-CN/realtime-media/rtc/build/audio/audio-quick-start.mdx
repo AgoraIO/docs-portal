@@ -78,6 +78,12 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
 
 ## 集成 SDK [#集成-sdk]
 
+<a id="sdk-version-baseline-android"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Native RTC SDK 4.7.1](https://download.shengwang.cn/sdk/release/Shengwang_Native_SDK_for_Android_v4.7.1_VOICE.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 注释中的旧包名 `4.5.2` 仅用于历史项目迁移对照，不与当前基线混装。
+:::
+
 你可以选用以下任一方式集成声网实时互动 SDK。
 
 <Tabs defaultValue="maven" groupId="integrate-sdk" persist>
@@ -138,7 +144,7 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
     }
     ```
 
-2. 打开 `/app/build.gradle`（Groovy）或 `/app/build.gradle.kts`（Kotlin DSL）文件，在 `dependencies` 中添加声网 RTC SDK 的依赖。你可以从[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)中查询 SDK 的最新版本，并将 `x.y.z` 替换为具体的版本号。
+2. 打开 `/app/build.gradle`（Groovy）或 `/app/build.gradle.kts`（Kotlin DSL）文件，在 `dependencies` 中添加声网 RTC SDK 的依赖。以下依赖固定为本例基线 `4.7.1`；升级前请核对[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
 
     ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
     ...
@@ -146,12 +152,12 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
     dependencies {
         ...
         // 对于 4.6.0 及之后的版本
-        // x.y.z 替换为具体的 SDK 版本号，如：4.6.1
-        implementation 'cn.shengwang.rtc:voice-sdk:x.y.z'
+        // 本文固定基线：4.7.1。
+        implementation 'cn.shengwang.rtc:voice-sdk:4.7.1'
 
         // 对于 4.6.0 之前的版本
-        // x.y.z 替换为具体的 SDK 版本号，如：4.5.2
-        // implementation 'io.agora.rtc:voice-sdk:x.y.z'
+        // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
+        // implementation 'io.agora.rtc:voice-sdk:4.5.2'
     }
     ```
 
@@ -161,12 +167,12 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
     dependencies {
         ...
         // 对于 4.6.0 及之后的版本
-        // x.y.z 替换为具体的 SDK 版本号，如：4.6.1
-        implementation("cn.shengwang.rtc:voice-sdk:x.y.z")
+        // 本文固定基线：4.7.1。
+        implementation("cn.shengwang.rtc:voice-sdk:4.7.1")
 
         // 对于 4.6.0 之前的版本
-        // x.y.z 替换为具体的 SDK 版本号，如：4.5.2
-        // implementation("io.agora.rtc:voice-sdk:x.y.z")
+        // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
+        // implementation("io.agora.rtc:voice-sdk:4.5.2")
     }
     ```
 
@@ -174,7 +180,7 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
 
 <TabsContent value="manual">
 
-1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载最新版本的 Android 实时互动 SDK，并解压。
+1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载本文基线版本的 Android 实时互动 SDK，并解压。
 
 2. 打开解压文件，将以下文件或子文件夹复制到你的项目路径中。
 
@@ -1043,6 +1049,12 @@ private fun initializeAndJoinChannel() {
 
 ## 集成 SDK [#集成-sdk-1]
 
+<a id="sdk-version-baseline-ios"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Native RTC SDK 4.7.1](https://download.shengwang.cn/sdk/release/Shengwang_Native_SDK_for_iOS_v4.7.1_VOICE.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 注释中的旧包名 `4.5.2` 仅用于历史项目迁移对照，不与当前基线混装。
+:::
+
 为了减小集成 SDK 后的 App 体积，声网推荐你集成音频 SDK 来实现纯语音互动。
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
@@ -1059,7 +1071,7 @@ private fun initializeAndJoinChannel() {
 1. 在终端里进入项目根目录，并运行 `pod init` 命令。项目文件夹下会生成一个 `Podfile` 文本文件。
 2. 打开 `Podfile` 文件，在文件顶部添加声网 CocoaPods CDN 源。请保留项目中已有的源配置；如果项目还依赖公共仓库中的其他 Pod，请同时保留公共源，例如 `source 'https://cdn.cocoapods.org/'`。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
 
-    以下示例将 CocoaPods 官方公共源放在声网源前面。将 `Your App` 替换为你的 Target 名称，将 `x.y.z` 替换为具体的 SDK 版本号，可通过[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)获取版本信息。示例默认集成 v4.6.0 及之后版本；如需之前的版本，请注释默认的 `pod` 行，并取消 `AgoraAudio_iOS` 所在行的注释。
+    以下示例将 CocoaPods 公共源放在声网源前面。将 `Your App` 替换为你的 Target 名称；本例固定使用 v4.7.1。升级前请参考[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。注释中的旧包名仅展示 4.5.2 历史项目的迁移对照。
 
     `Podfile` 中的平台版本应与工程的 **iOS Deployment Target** 保持一致，且不低于 SDK 支持的最低版本。
 
@@ -1070,10 +1082,10 @@ private fun initializeAndJoinChannel() {
     platform :ios, '14.0'
     target 'Your App' do
         # 对于 4.6.0 及之后的版本
-        pod 'ShengwangAudio_iOS', 'x.y.z'
+        pod 'ShengwangAudio_iOS', '4.7.1'
 
         # 对于 4.6.0 之前的版本
-        # pod 'AgoraAudio_iOS', 'x.y.z'
+        # pod 'AgoraAudio_iOS', '4.5.2'
     end
     ```
 
@@ -1107,7 +1119,7 @@ private fun initializeAndJoinChannel() {
     https://github.com/AgoraIO/AgoraAudio_iOS.git
     ```
 
-2. 在 **Dependency Rule** 中选择 **Exact Version**，输入需要集成的 SDK 版本（例如 `4.7.0`），然后点击 **Add Package**。
+2. 在 **Dependency Rule** 中选择 **Exact Version**，输入 `4.7.1`，然后点击 **Add Package**。
 3. 在产品列表中，为应用的 Target 选择 `RtcBasic` 基础组件，其他组件按功能需要选择，然后完成添加。
 
    添加完成后，可在工程的 **Package Dependencies** 中确认 SDK 版本。更多设置请参考 [Apple 官方文档](https://help.apple.com/xcode/mac/current/#/devb83d64851)。
@@ -1459,6 +1471,12 @@ override func viewDidLoad() {
 
 ## 集成 SDK [#集成-sdk-2]
 
+<a id="sdk-version-baseline-macos"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Native RTC SDK 4.7.0](https://download.shengwang.cn/sdk/release/Shengwang_Native_SDK_for_Mac_v4.7.0_FULL.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 本平台的纯语音示例使用完整 SDK，仅调用音频相关功能。 注释中的旧包名 `4.5.2` 仅用于历史项目迁移对照，不与当前基线混装。
+:::
+
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
 <Tabs defaultValue="cocoapods" groupId="integrate-sdk" persist>
@@ -1473,7 +1491,7 @@ override func viewDidLoad() {
 1. 在终端里进入项目根目录，并运行 `pod init` 命令。项目文件夹下会生成一个 `Podfile` 文本文件。
 2. 打开 `Podfile` 文件，在文件顶部添加声网 CocoaPods CDN 源。请保留项目中已有的源配置；如果项目还依赖公共仓库中的其他 Pod，请同时保留公共源，例如 `source 'https://cdn.cocoapods.org/'`。已有项目保留原来的 SDK 包名、版本号和组件配置，仅补充源配置。
 
-    以下示例将 CocoaPods 官方公共源放在声网源前面。将 `Your App` 替换为你的 Target 名称，将 `x.y.z` 替换为具体的 SDK 版本号，可通过[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)获取版本信息。示例默认集成 v4.6.0 及之后版本；如需之前的版本，请注释默认的 `pod` 行，并取消 `AgoraRtcEngine_macOS` 所在行的注释。
+    以下示例将 CocoaPods 公共源放在声网源前面。将 `Your App` 替换为你的 Target 名称；本例固定使用 v4.7.0。升级前请参考[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。注释中的旧包名仅展示 4.5.2 历史项目的迁移对照。
 
     `Podfile` 中的平台版本应与工程的 **macOS Deployment Target** 保持一致，且不低于 SDK 支持的最低版本。
 
@@ -1484,10 +1502,10 @@ override func viewDidLoad() {
     platform :macos, '10.11'
     target 'Your App' do
       # 对于 4.6.0 及之后的版本
-      pod 'ShengwangRtcEngine_macOS', 'x.y.z'
+      pod 'ShengwangRtcEngine_macOS', '4.7.0'
 
       # 对于 4.6.0 之前的版本
-      # pod 'AgoraRtcEngine_macOS', 'x.y.z'
+      # pod 'AgoraRtcEngine_macOS', '4.5.2'
     end
     ```
 
@@ -1521,7 +1539,7 @@ override func viewDidLoad() {
     https://github.com/AgoraIO/AgoraRtcEngine_macOS.git
     ```
 
-2. 在 **Dependency Rule** 中选择 **Exact Version**，输入需要集成的 SDK 版本（例如 `4.7.0`），然后点击 **Add Package**。
+2. 在 **Dependency Rule** 中选择 **Exact Version**，输入 `4.7.0`，然后点击 **Add Package**。
 3. 在产品列表中，为应用的 Target 选择 `RtcBasic` 基础组件，其他组件按功能需要选择，然后完成添加。
 
    添加完成后，可在工程的 **Package Dependencies** 中确认 SDK 版本。更多设置请参考 [Apple 官方文档](https://help.apple.com/xcode/mac/current/#/devb83d64851)。
@@ -1802,6 +1820,12 @@ npm install
 
 ## 集成 SDK [#1-集成-sdk]
 
+<a id="sdk-version-baseline-web"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 `Web RTC SDK 4.24.10`。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
+
 安装与本节示例和 CDN 版本对应的 Web SDK：
 
 ```shell
@@ -2065,7 +2089,7 @@ startBasicCall();
 
 <a id="project"></a>
 
-<Tabs defaultValue="windows" groupId="release" persist>
+<Tabs defaultValue="windows" groupId="rtc-windows-language" persist>
 <TabsList>
   <TabsTrigger value="windows">C++</TabsTrigger>
   <TabsTrigger value="csharp">C#</TabsTrigger>
@@ -2083,7 +2107,13 @@ startBasicCall();
 
 ## 集成 SDK [#集成-sdk-3]
 
-    1. 从[下载](/zh-CN/realtime-media/rtc/reference/downloads)获取最新的 Windows SDK，解压并打开。
+<a id="sdk-version-baseline-windows"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Native RTC (C++) SDK 4.7.0](https://download.shengwang.cn/sdk/release/Shengwang_Native_SDK_for_Windows_v4.7.0_FULL.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 本平台的纯语音示例使用完整 SDK，仅调用音频相关功能。
+:::
+
+    1. 从[下载](/zh-CN/realtime-media/rtc/reference/downloads)获取本文基线 Windows SDK，解压并打开。
     2. 打开已下载的 SDK 文件，并将其中的 `sdk` 文件夹复制到你的项目路径下。保证 `sdk` 文件夹和你的 `sln` 文件处于同一目录。
 
     :::warning[注意]
@@ -2654,64 +2684,49 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
 ## 创建项目 [#创建项目-4]
 
-    参考以下操作，在 Visual Studio 中创建一个 Windows 项目：
+1. 在 Visual Studio 中创建 **Windows Forms App (.NET Framework)** 项目，项目名称设为 `WindowsFormsApp2`，目标框架选择 **.NET Framework 4.8**。安装 .NET 桌面开发工作负载和对应的 4.8 Targeting Pack。操作方式见 [Create a Windows Forms app](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2017/ide/create-csharp-winform-visual-studio?view=vs-2017)。
+2. 打开 **Configuration Manager**，将 **Active solution platform** 设为 **x64**。若使用 x86，项目目标与 NuGet 拷贝的 Native 库架构须一致，避免使用 Any CPU 混放两套 Native DLL。
 
-    1. 在 Visual Studio 上创建一个 Windows Forms 应用项目，详见 [Create a Windows Forms app in Visual Studio with C#](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2017/ide/create-csharp-winform-visual-studio?view=vs-2017)。
-    2. 打开 **Configuration Manager** 窗口，在 **Active solution platform** 下拉菜单中选择 **New**，在弹出的窗口中选择 **x64** 或 **x86** 作为目标平台。
+.NET Framework 4.8 是此 WinForms 示例的工程目标，不是 C# SDK 的最低框架要求。下方代码使用命名空间 `WindowsFormsApp2`；已有工程使用其他命名空间时，请同步代码与设计器文件。
 
 ## 集成 SDK [#集成-sdk-4]
 
-    使用 Visual Studio 中的 NuGet 包管理器，将 SDK 集成到项目中。详见[快速入门：在 Visual Studio 中安装和使用包](https://learn.microsoft.com/zh-cn/nuget/quickstart/install-and-use-a-package-in-visual-studio)。
+<a id="sdk-version-baseline-windows-csharp"></a>
 
-    :::info[信息]
-    你可以在 [agora_rtc_sdk](https://www.nuget.org/packages/agora_rtc_sdk/#versions-body-tab) 中获取最新发布的 SDK 的版本信息。
-    :::
+:::note[示例版本基线]
+本例固定使用 [`agora_rtc_sdk 4.2.0.1`](https://www.nuget.org/packages/agora_rtc_sdk/4.2.0.1)，与下方官方 4.x 参考工程声明的 NuGet 版本一致。此版本用于复现示例；其他版本见 [NuGet 版本列表](https://www.nuget.org/packages/agora_rtc_sdk/#versions-body-tab)。
+:::
+
+在 Visual Studio 的 **Package Manager Console** 中执行以下命令，或通过 [NuGet 包管理器](https://learn.microsoft.com/zh-cn/nuget/quickstart/install-and-use-a-package-in-visual-studio)选择同一版本。NuGet 的构建目标负责将对应架构的 Native 库复制到输出目录。
+
+```text
+Install-Package agora_rtc_sdk -Version 4.2.0.1
+```
 
 ## 创建用户界面 [#创建用户界面-3]
 
-    为直观地体验音频互动，你需要根据应用场景创建用户界面（UI）。若你的项目中已有用户界面，可略过此步骤。
+使用 WinForms 设计器创建以下控件，名称须与代码一致。纯语音路线不需要视频控件。
 
-    推荐在 UI 上添加以下控件：
+| 控件 | Name | Text / 属性 |
+| --- | --- | --- |
+| Button | `btnJoin` | `Join` |
+| Button | `btnLeave` | `Leave` |
+| TextBox | `txChannelName` | 填写频道名 |
 
-    - 加入频道按钮
-    - 离开频道按钮
-
-    参考以下步骤创建 UI。
-
-    1. 创建 **Join** 和 **Leave** 按钮
-
-       1. 在你的项目中，打开 **Solution Explorer** 窗口，双击 **Form1.cs**，打开 **Toolbox** 窗口，选择 **Button** 控件，依次添加两个按钮，并将两个按钮拖放至合适位置。
-       1. 将鼠标移至其中一个按钮上，点击鼠标右键，选中 **Properties**，在打开的 **Properties** 窗口中修改 **Text** 属性为 **Join**，修改 **Name** 属性为 **btnJoin**。
-       1. 重复上一个步骤来修改另一个按钮的属性：修改 **Text** 为 **Leave**；修改 **Name** 为 **btnLeave**。
-
-    2. 创建频道名输入框
-
-       1. 打开 **Toolbox** 窗口，选中 **TextBox** 控件，然后将其拖拽至合适位置。
-       1. 将鼠标移至添加好的输入框控件上，点击鼠标右键，选中 **Properties** ，修改其属性 **Name** 为 **txChannelName**。
-
-    3. 保存上述步骤的更改。
-
-    4. 分别双击 **Join** 和 **Leave** 按钮，IDE 会自动关联点击事件处理函数。
-
+1. 在 **Solution Explorer** 中打开 `Form1.cs` 的设计视图，从 **Toolbox** 拖入按钮和输入框，再通过 **Properties** 设置上表中的名称和属性。
+2. 双击 **Join** 和 **Leave** 按钮，生成 `btnJoin_Click` 与 `btnLeave_Click` 事件绑定。保存界面。
+3. 保留设计器生成的 `Form1.Designer.cs` 和模板生成的 `Program.cs`，将下方完整代码替换到 `Form1.cs`。`InitializeComponent()` 和控件字段由设计器提供；不要将代码追加到已生成的同名事件方法后面。
 
 ## 实现步骤 [#quickstart-windows-csharp-walkthrough]
 
 ### 完整示例代码 [#实现步骤-5]
 
-    本小节介绍如何实现一个纯语音互动 App。你可以先复制完整的示例代码到你的项目中，快速体验纯语音互动的基础功能，再按照实现步骤了解核心 API 调用。
-
-    下图展示了使用声网 RTC SDK 实现纯语音互动的基本流程。
+将 App ID 和临时 Token 分别填写到 `APP_ID`、`APP_TOKEN`；频道名由 `txChannelName` 输入框提供。示例以直播场景和主播角色加入，保留原有收发设置。若 Token 绑定 UID，请将 `JoinChannel` 中的 `0` 改为匹配的 UID。
 
 <DocsImage alt="实现流程" src="https://web-cdn.agora.io/docs-portal/img/rtc/audio-quick-start-sequence.svg" displayWidth="70%" />
 
-    下面列出了一段实现实时互动基本流程的完整代码以供参考。
-
-    :::info[信息]
-    在 `APP_ID` 和 `Token` 字段中传入你在控制台获取到的 App ID 和临时 Token。
-    :::
-
-<Accordions type="multiple">
-<Accordion title="实现纯语音互动示例代码">
+<Accordions>
+<Accordion title="Form1.cs">
 
 ```csharp
 using System;
@@ -2747,7 +2762,7 @@ namespace WindowsFormsApp2
             {
                 appId = APP_ID,
                 areaCode = AREA_CODE.AREA_CODE_GLOB,
-                logConfig = { filePath = "rtc.log" }
+                logConfig = new LogConfig { filePath = "rtc.log" }
             };
 
             // 初始化引擎
@@ -2762,6 +2777,18 @@ namespace WindowsFormsApp2
             engine_.InitEventHandler(handler_);
         }
 
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            var engine = engine_;
+            engine_ = null;
+            if (engine != null)
+            {
+                engine.LeaveChannel();
+                engine.Dispose();
+            }
+            base.OnFormClosed(e);
+        }
+
         private void btnJoin_Click(object sender, EventArgs e)
         {
             if (null != engine_)
@@ -2773,9 +2800,9 @@ namespace WindowsFormsApp2
                 options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
 
                 // 发布麦克风采集的音频流
-                options.publishMicrophoneTrack = true;
+                options.publishMicrophoneTrack.SetValue(true);
                 // 自动订阅所有音频流
-                options.autoSubscribeAudio = true;
+                options.autoSubscribeAudio.SetValue(true);
 
                 var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
 
@@ -2845,147 +2872,171 @@ namespace WindowsFormsApp2
 </Accordion>
 </Accordions>
 
-
 ### 导入声网相关的类 [#导入声网相关的类-1]
 
-    导入声网 RTC SDK 相关的类。
+在 `Form1.cs` 中导入 RTC 类型。
 
-    ```csharp
-    using Agora.Rtc;
-    ```
+```csharp
+using Agora.Rtc;
+```
 
-    <a id="cs-initialize"></a>
+<a id="cs-initialize"></a>
+
 ### 初始化引擎 [#初始化引擎-3]
 
-    调用 `CreateAgoraRtcEngine` 方法创建一个 `RtcEngine` 对象，然后调用 `initialize` 初始化 `RtcEngine`。
+在构造函数的 `InitializeComponent()` 之后创建并初始化 `IRtcEngine`，检查返回值后再调用其他 RTC 接口。
 
-    ```csharp
-    // 创建引擎
-    engine_ = RtcEngine.CreateAgoraRtcEngine();
+```csharp
+// 创建引擎
+engine_ = RtcEngine.CreateAgoraRtcEngine();
 
-    // 配置引擎实例
-    RtcEngineContext ctx = new RtcEngineContext()
-    {
-        appId = APP_ID,
-        areaCode = AREA_CODE.AREA_CODE_GLOB,
-        logConfig = { filePath = "rtc.log" }
-    };
+// 配置引擎实例
+RtcEngineContext ctx = new RtcEngineContext()
+{
+    appId = APP_ID,
+    areaCode = AREA_CODE.AREA_CODE_GLOB,
+    logConfig = new LogConfig { filePath = "rtc.log" }
+};
 
-    //  初始化引擎
-    var ret = engine_.Initialize(ctx);
-    if (ret != 0)
-    {
-        Console.WriteLine("=====>Initialize failed {0}", ret);
-        return;
-    }
-    ```
-
-### 加入频道并发布音频流 [#加入频道并发布音频流-4]
-
-    调用 `JoinChannel`[2/2] 加入频道,填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。以下配置需放在后续 `btnJoin_Click` 函数内部，完整按钮实现见“开始纯语音互动”步骤。
-
-    ```csharp
-    ChannelMediaOptions options = new ChannelMediaOptions();
-    // 设置频道场景为直播
-    options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
-    // 设置用户角色为主播
-    options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-
-    // 发布麦克风采集的音频流
-    options.publishMicrophoneTrack = true;
-    // 自动订阅所有音频流
-    options.autoSubscribeAudio = true;
-
-    var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
-    ```
+//  初始化引擎
+var ret = engine_.Initialize(ctx);
+if (ret != 0)
+{
+    Console.WriteLine("=====>Initialize failed {0}", ret);
+    return;
+}
+```
 
 ### 实现常用回调 [#实现常用回调-4]
 
-    根据使用场景，定义必要的回调。以下示例代码展示如何实现 `OnJoinChannelSuccess`、`OnUserJoined` 和 `OnUserOffline` 回调。
+在 `RtcEventHandler` 类内实现相应回调，并在初始化后通过 `InitEventHandler` 注册。以下回调与完整示例中的事件处理器对应。
 
-    ```csharp
-    public override void OnJoinChannelSuccess(RtcConnection connection, int elapsed)
-    {
-        Console.WriteLine("----->OnJoinChannelSuccess channel={0} uid={1}", connection.channelId,connection.localUid);
-    }
-    public override void OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)
-    {
-        Console.WriteLine("----->OnUserJoined uid={0}", remoteUid);
-        if (EventOnUserJoined != null)
-            EventOnUserJoined.Invoke(connection, remoteUid, elapsed);
-    }
-    public override void OnUserOffline(
-        RtcConnection connection,
-        uint remoteUid,
-        USER_OFFLINE_REASON_TYPE reason
-    )
-    {
-        Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
-    }
-    ```
+先注册完整示例使用的事件处理器：
+
+```csharp
+handler_ = new RtcEventHandler();
+engine_.InitEventHandler(handler_);
+```
+
+事件处理器中的回调示例：
+
+```csharp
+public override void OnJoinChannelSuccess(RtcConnection connection, int elapsed)
+{
+    Console.WriteLine("----->OnJoinChannelSuccess channel={0} uid={1}", connection.channelId,connection.localUid);
+}
+public override void OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)
+{
+    Console.WriteLine("----->OnUserJoined uid={0}", remoteUid);
+    if (EventOnUserJoined != null)
+        EventOnUserJoined.Invoke(connection, remoteUid, elapsed);
+}
+public override void OnUserOffline(
+    RtcConnection connection,
+    uint remoteUid,
+    USER_OFFLINE_REASON_TYPE reason
+)
+{
+    Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
+}
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-4]
+
+在 `btnJoin_Click` 中设置频道媒体选项，再使用 Token、输入的频道名及 UID 调用 `JoinChannel`。此包的可选配置项使用 `SetValue(...)` 赋值；这些代码保留示例原有的发布和订阅设置。
+
+```csharp
+ChannelMediaOptions options = new ChannelMediaOptions();
+// 设置频道场景为直播
+options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+// 设置用户角色为主播
+options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+
+// 发布麦克风采集的音频流
+options.publishMicrophoneTrack.SetValue(true);
+// 自动订阅所有音频流
+options.autoSubscribeAudio.SetValue(true);
+
+var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
+```
 
 ### 开始纯语音互动 [#开始纯语音互动-1]
 
-    在 `btnJoin_Click` 函数中调用 `JoinChannel`[2/2] 方法，当用户点击 **Join** 按钮时开始纯语音互动。
+设计器已将 **Join** 绑定到 `btnJoin_Click`。点击按钮后执行以下入会逻辑。
 
-    ```csharp
-    private void btnJoin_Click(object sender, EventArgs e)
+```csharp
+private void btnJoin_Click(object sender, EventArgs e)
+{
+    if (null != engine_)
     {
-        if (null != engine_)
-        {
-            ChannelMediaOptions options = new ChannelMediaOptions();
-            // 设置频道场景为直播
-            options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
-            // 设置用户角色为主播
-            options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+        ChannelMediaOptions options = new ChannelMediaOptions();
+        // 设置频道场景为直播
+        options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+        // 设置用户角色为主播
+        options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
 
-            // 发布麦克风采集的音频流
-            options.publishMicrophoneTrack = true;
-            // 自动订阅所有音频流
-            options.autoSubscribeAudio = true;
-            var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
-            Console.WriteLine("=====>JoinChannel result {0}", ret);
-        }
+        // 发布麦克风采集的音频流
+        options.publishMicrophoneTrack.SetValue(true);
+        // 自动订阅所有音频流
+        options.autoSubscribeAudio.SetValue(true);
+
+        var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
+
+        Console.WriteLine("=====>JoinChannel result {0}", ret);
     }
-
-    ```
+}
+```
 
 ### 结束纯语音互动 [#结束纯语音互动-1]
 
-    1. 在 **btnLeave_Click** 函数中调用 `LeaveChannel` 方法，当用户点击 **Leave** 按钮时结束纯语音互动。
+**Leave** 按钮调用 `LeaveChannel`。
 
-        ```csharp
-        private void btnLeave_Click(object sender, EventArgs e)
-        {
-            if (null != engine_)
-            {
-                var ret = engine_.LeaveChannel();
-                Console.WriteLine("=====>LeaveChannel result {0}", ret);
-            }
-        }
-        ```
+```csharp
+private void btnLeave_Click(object sender, EventArgs e)
+{
+    if (null != engine_)
+    {
+        var ret = engine_.LeaveChannel();
+        Console.WriteLine("=====>LeaveChannel result {0}", ret);
+    }
+}
+```
 
-    2. 调用 `Dispose` 销毁引擎，并释放声网 SDK 中使用的所有资源。
+### 清理资源 [#windows-csharp-cleanup]
 
-        ```csharp
-        engine_.Dispose();
-        ```
+不再使用引擎时，调用已有的释放接口：
 
-        :::warning[注意]
-        - 调用 `Dispose` 后，你将无法再使用 SDK 的所有方法和回调。如需再次使用纯语音互动功能，你必须重新创建一个新的引擎。详见[初始化引擎](#cs-initialize)。
-                - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
-        :::
+```csharp
+engine_.Dispose();
+```
 
+完整示例在窗口关闭时统一清理。先移除该表单持有的引擎引用，避免迟到的 UI 回调继续操作，再离房并释放 SDK。此处引擎由单个表单持有。
+
+```csharp
+protected override void OnFormClosed(FormClosedEventArgs e)
+{
+    var engine = engine_;
+    engine_ = null;
+    if (engine != null)
+    {
+        engine.LeaveChannel();
+        engine.Dispose();
+    }
+    base.OnFormClosed(e);
+}
+```
+
+:::warning[警告]
+释放后不能继续使用该引擎的方法或回调；再次使用 RTC 时需要重新创建并初始化。不要在 SDK 回调中销毁引擎；同步/异步释放及线程要求以所用版本接口说明为准。详见[初始化引擎](#cs-initialize)。
+:::
 
 ## 测试项目 [#测试你的项目]
 
-    按照以下步骤来测试你的项目：
-
-    1. 将你从声网控制台获取的 App ID 和临时 Token 分别填入到 `Form1.cs` 文件的 `APP_ID` 和 `APP_TOKEN` 中。
-    2. 在 Visual Studio 中点击 **Start** 按钮运行你的项目，然后等待片刻。
-    3. 在应用的输入框中输入你在声网控制台获取的频道名，并点击 **Join** 按钮加入频道。
-    4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见对方。
-
+1. 在 `Form1.cs` 中填写 `APP_ID`、`APP_TOKEN`。若 Token 绑定 UID，同时修改 `JoinChannel` 的 UID 参数。
+2. 在 Visual Studio 中选择 **x64** 并点击 **Start**，允许系统使用麦克风。
+3. 在输入框中填写生成 Token 时使用的频道名，点击 **Join**。
+4. 第二个客户端使用相同 App ID 和频道名加入；各用户 UID 须唯一，使用与对应 UID/频道匹配的 Token。确认双方可以听见对方。
+5. 点击 **Leave** 离房，然后关闭窗口，触发 `OnFormClosed` 中的资源释放。
 
 </TabsContent>
 </Tabs>
@@ -3024,6 +3075,22 @@ namespace WindowsFormsApp2
 
 </TabsContent>
 </Tabs>
+
+#### Windows C# 参考工程（可选） [#windows-c-starter-route]
+
+上方 C# 标签页提供内联 WinForms 示例。你也可以使用官方 [4.x 参考工程](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelAudio)。该固定提交声明 `agora_rtc_sdk 4.2.0.1`，工程目标为 `netcoreapp3.1`；这些是参考工程自身的构建设置，与上方内联示例的 .NET Framework 4.8 目标分别维护。依赖见[工程文件](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.csproj)和 [README](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/README.md)。
+
+1. 克隆仓库并切换到固定提交：
+
+   ```bash
+   git clone https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK.git
+   git -C Agora-C_Sharp-SDK checkout 924e073cf7fb5216b97eeaea81088ddd5f769b5c
+   ```
+
+2. 在 Windows 上用 Visual Studio 打开 `Agora-C_Sharp-SDK/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.sln`，安装该工程所需的开发组件，恢复声明的 NuGet 包，并选择 **x64**。
+3. 使用 Token 鉴权时，先在 [JoinChannelAudio.cs](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelAudio/JoinChannelAudio.cs) 的 `JoinChannel` 调用中，将第一个空字符串替换为与 App ID、频道和 UID 匹配的临时 Token。参考工程使用 UID `0`；Token 若绑定 UID，还需同步修改 UID 参数。该工程的界面没有 Token 输入框。
+4. 编译并运行，填写 **AppId** 和 **ChannelId**，点击 **Update**，选择 **Voice Calling** 标签，再点击 **joinChannel**。
+5. 第二个客户端使用相同 App ID/频道、唯一 UID 和对应 Token 加入。点击 **leaveChannel** 结束会话，示例会离房并释放引擎。
 
 ### 常见问题 [#常见问题-4]
 
@@ -3527,6 +3594,12 @@ Button("Join")
 
 ## 集成 SDK [#集成-sdk-6]
 
+<a id="sdk-version-baseline-electron"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 `Electron RTC SDK 4.6.2`。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
+
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
 <Tabs defaultValue="npm" groupId="integrate" persist>
@@ -3555,7 +3628,7 @@ Button("Join")
         "platform": "darwin",
         "prebuilt": true
       },
-      "dependencies": { "agora-electron-sdk": "latest" },
+      "dependencies": { "agora-electron-sdk": "4.6.2" },
       "devDependencies": {"electron": "latest" }
     }
     ```
@@ -3577,14 +3650,14 @@ Button("Join")
         "prebuilt": true,
         "arch": "ia32"
       },
-      "dependencies": { "agora-electron-sdk": "latest" },
+      "dependencies": { "agora-electron-sdk": "4.6.2" },
       "devDependencies": {"electron": "latest" }
     }
     ```
 
   字段的具体含义如下：
 
-  - `agora-electron-sdk`：声网 Electron SDK 的版本号。设为 `latest` 表示获取最新版本的 SDK，其它版本可在 [agora-electron-sdk](https://www.npmjs.com/package/agora-electron-sdk) 中查看。
+  - `agora-electron-sdk`：声网 Electron SDK 的版本号。本例固定为 `4.6.2`，其它版本可在 [agora-electron-sdk](https://www.npmjs.com/package/agora-electron-sdk) 中查看。
   - `electron`：Electron 的版本号，支持 5.0.0 及以上版本（包括最新版本）。如果使用搭载 M1 芯片的 macOS 设备，Electron 的版本号需要设为 11.0.0 或以上。
   - （可选）`platform`：默认根据系统选择，macOS 为 `darwin`，Windows 为 `win32`。
   - （可选）`prebuilt`：默认设为 `true`，防止出现 Electron 或 Node.js 版本与 SDK 不兼容的问题。
@@ -3614,7 +3687,7 @@ Button("Join")
 
 <TabsContent value="manual">
 
-除了使用 npm 集成以外，你也可以进入 [Electron-SDK](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/main/) 手动编译最新的 SDK，集成到应用中。
+除了使用 npm 集成以外，你也可以使用 [4.6.2 对应源码提交](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/5fcf9a51642ec3ce6e4e5d32059b2ab90bea3356)，按 [Electron-SDK](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/main/) 的构建说明手动编译并集成。
 
 </TabsContent>
 </Tabs>
@@ -4113,9 +4186,15 @@ rtcEngine.release();
 <a id="integrate"></a>
 ## 集成 SDK [#集成-sdk-7]
 
+<a id="sdk-version-baseline-unity"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Unity RTC SDK 4.6.2](https://download.agora.io/sdk/release/Agora_Unity_RTC_SDK_FULL_20260212_633_4.6.2-build.1.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 本文对应下载包为 `4.6.2-build.1`。
+:::
+
 参考下列步骤来集成声网实时互动 SDK：
 
-1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版的 Unity 音频 SDK。
+1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载本文基线版本的 Unity 音频 SDK。
 2. 下载完成后在你的 Unity 编辑器中打开下载好的 SDK 包并取消勾选不需要的插件（默认会勾选 SDK 包含的所有插件），然后点击 **Import** 来导入 SDK。
 
 ## 创建用户界面 [#创建用户界面-5]
@@ -4643,7 +4722,13 @@ void OnApplicationQuit()
 
 ## 集成 SDK [#集成-sdk-8]
 
-1. 打开 `pubspec.yaml` 文件，添加以下依赖。本示例使用以下版本范围：`agora_rtc_engine: ^6.5.0` 和 `permission_handler: ^11.3.1`。保留项目中更严格的 `environment` 约束及其他依赖，以下仅列出本示例所需的配置：
+<a id="sdk-version-baseline-flutter"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 `Flutter RTC SDK 6.5.0`。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。 权限插件同时固定为 `permission_handler 11.3.1`。
+:::
+
+1. 打开 `pubspec.yaml` 文件，添加以下依赖。本示例使用以下固定版本：`agora_rtc_engine: 6.5.0` 和 `permission_handler: 11.3.1`。保留项目中更严格的 `environment` 约束及其他依赖，以下仅列出本示例所需的配置：
 
     - 添加 `agora_rtc_engine` 依赖项，集成声网 Flutter SDK。关于 `agora_rtc_engine` 的最新版本可以查询 [https://pub.dev/packages/agora_rtc_engine](https://pub.dev/packages/agora_rtc_engine)
     - 添加 `permission_handler` 依赖项，安装权限处理插件。
@@ -4657,9 +4742,9 @@ void OnApplicationQuit()
       flutter:
         sdk: flutter
       # 声网 Flutter SDK 依赖项
-      agora_rtc_engine: ^6.5.0
+      agora_rtc_engine: 6.5.0
       #  权限处理插件依赖项
-      permission_handler: ^11.3.1
+      permission_handler: 11.3.1
     ```
 
 2. 添加依赖并保存文件后，打开终端，在项目路径下执行以下命令获取并安装依赖：
@@ -5134,6 +5219,12 @@ Future<void> _dispose() async {
 | Privacy - Microphone Usage Description | String | 使用麦克风的目的，例如：for a call or live interactive streaming。 |
 
 ## 集成 SDK [#集成-sdk-9]
+
+<a id="sdk-version-baseline-react-native"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 `React Native RTC SDK 4.6.2`。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
 
 本节介绍如何在 React Native 0.60 或以上版本集成声网 React Native SDK。
 
@@ -5849,6 +5940,12 @@ agoraEngineRef.current?.release();
 <a id="integration"></a>
 ## 集成 SDK [#集成-sdk-10]
 
+<a id="sdk-version-baseline-unreal"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Unreal RTC SDK 4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
+
 1. 下载 [Unreal 音频 SDK v4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip)，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
 3. 将 Unreal SDK 文件夹中的 `AgoraPlugin` 拷贝到 `Plugins` 中。
@@ -6524,7 +6621,13 @@ void UAgoraWidget::NativeDestruct()
 
 ## 集成 SDK [#集成-sdk-11]
 
-1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版本的 Unreal 音频 SDK，并解压缩。
+<a id="sdk-version-baseline-blueprint"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 [Unreal RTC SDK 4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip)。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
+
+1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载本文基线版本的 Unreal 音频 SDK，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
 3. 将 Unreal SDK 文件夹中的 `AgoraPlugin` 拷贝到 `Plugins` 中。
 
@@ -6838,6 +6941,12 @@ npm install
 ```
 
 ## 集成 SDK [#install-the-sdk-react]
+
+<a id="sdk-version-baseline-react"></a>
+
+:::note[示例版本基线]
+本文新建示例固定使用 `React RTC SDK 2.5.1`。版本号用于复现本文示例；最新版本和平台支持要求请查看本平台发版说明。已有项目升级前，需核对所用包名、组件和对应接口。
+:::
 
 ```shell
 npm install --save-exact agora-rtc-react@2.5.1
