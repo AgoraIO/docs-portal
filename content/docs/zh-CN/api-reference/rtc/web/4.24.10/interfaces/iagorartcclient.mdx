@@ -10,7 +10,7 @@ _migration:
   warnings: []
 ---
 
-你可以通过 [createClient](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) 创建一个 `AgoraRTCClient` 对象。一个 `AgoraRTCClient` 对象代表一个本地客户端。
+你可以通过 [createClient](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createclient) 创建一个 `AgoraRTCClient` 对象。一个 `AgoraRTCClient` 对象代表一个本地客户端。
 
 ## Events
 
@@ -20,7 +20,7 @@ _migration:
 
 <ApiSignature>
 
-channel-media-relay-event(event: [ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/enums/channelmediarelayevent)): void
+channel-media-relay-event(event: [ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelayevent)): void
 
 </ApiSignature>
 
@@ -31,11 +31,11 @@ channel-media-relay-event(event: [ChannelMediaRelayEvent](/zh-CN/api-reference/r
 
 <ParameterType>
 
-[ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/enums/channelmediarelayevent)
+[ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelayevent)
 
 </ParameterType>
 
-事件码，详见 [ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/enums/channelmediarelayevent)。
+事件码，详见 [ChannelMediaRelayEvent](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelayevent)。
 
 </Parameter>
 </ParameterList>
@@ -56,7 +56,7 @@ void
 
 <ApiSignature>
 
-channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/enums/channelmediarelaystate), code: [ChannelMediaRelayError](/zh-CN/api-reference/rtc/web/enums/channelmediarelayerror)): void
+channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelaystate), code: [ChannelMediaRelayError](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelayerror)): void
 
 </ApiSignature>
 
@@ -64,7 +64,7 @@ channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/r
 
 当跨频道媒体流转发状态发生改变时，SDK 会触发该回调，并报告当前的转发状态。
 
-回调携带当前跨频道媒体流转发服务的状态 [ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/enums/channelmediarelaystate)。
+回调携带当前跨频道媒体流转发服务的状态 [ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelaystate)。
 
 :::note[当前版本的回调参数]
 本页对应的 Web SDK 4.24.10 在运行时只传入 `state`，未传入第二个 `code` 参数。此处签名保留了发布包类型声明中的 `code`，但其运行时值为 `undefined`，请勿依赖它判断 Token 过期或其他转发失败原因。
@@ -75,7 +75,7 @@ channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/r
 
 <ParameterType>
 
-[ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/enums/channelmediarelaystate)
+[ChannelMediaRelayState](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelaystate)
 
 </ParameterType>
 
@@ -86,7 +86,7 @@ channel-media-relay-state(state: [ChannelMediaRelayState](/zh-CN/api-reference/r
 
 <ParameterType>
 
-[ChannelMediaRelayError](/zh-CN/api-reference/rtc/web/enums/channelmediarelayerror)
+[ChannelMediaRelayError](/zh-CN/api-reference/rtc/web/4.24.10/enums/channelmediarelayerror)
 
 </ParameterType>
 
@@ -111,7 +111,7 @@ void
 
 <ApiSignature>
 
-connection-state-change(curState: [ConnectionState](/zh-CN/api-reference/rtc/web/globals#connectionstate), revState: [ConnectionState](/zh-CN/api-reference/rtc/web/globals#connectionstate), reason?: [ConnectionDisconnectedReason](/zh-CN/api-reference/rtc/web/enums/connectiondisconnectedreason)): void
+connection-state-change(curState: [ConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/globals#connectionstate), revState: [ConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/globals#connectionstate), reason?: [ConnectionDisconnectedReason](/zh-CN/api-reference/rtc/web/4.24.10/enums/connectiondisconnectedreason)): void
 
 </ApiSignature>
 
@@ -122,7 +122,7 @@ SDK 与服务器的连接状态发生改变回调。
 
 <ParameterType>
 
-[ConnectionState](/zh-CN/api-reference/rtc/web/globals#connectionstate)
+[ConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/globals#connectionstate)
 
 </ParameterType>
 
@@ -133,7 +133,7 @@ SDK 与服务器的连接状态发生改变回调。
 
 <ParameterType>
 
-[ConnectionState](/zh-CN/api-reference/rtc/web/globals#connectionstate)
+[ConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/globals#connectionstate)
 
 </ParameterType>
 
@@ -144,7 +144,7 @@ SDK 与服务器的连接状态发生改变回调。
 
 <ParameterType>
 
-[ConnectionDisconnectedReason](/zh-CN/api-reference/rtc/web/enums/connectiondisconnectedreason)
+[ConnectionDisconnectedReason](/zh-CN/api-reference/rtc/web/4.24.10/enums/connectiondisconnectedreason)
 
 </ParameterType>
 
@@ -169,7 +169,7 @@ void
 
 <ApiSignature>
 
-content-inspect-connection-state-change(preState: [InspectState](/zh-CN/api-reference/rtc/web/enums/inspectstate), newState: [InspectState](/zh-CN/api-reference/rtc/web/enums/inspectstate)): void
+content-inspect-connection-state-change(preState: [InspectState](/zh-CN/api-reference/rtc/web/4.24.10/enums/inspectstate), newState: [InspectState](/zh-CN/api-reference/rtc/web/4.24.10/enums/inspectstate)): void
 
 </ApiSignature>
 
@@ -186,7 +186,7 @@ client.on("content-inspect-connection-state-change", (preState, state) => {
 
 <ParameterType>
 
-[InspectState](/zh-CN/api-reference/rtc/web/enums/inspectstate)
+[InspectState](/zh-CN/api-reference/rtc/web/4.24.10/enums/inspectstate)
 
 </ParameterType>
 
@@ -197,7 +197,7 @@ client.on("content-inspect-connection-state-change", (preState, state) => {
 
 <ParameterType>
 
-[InspectState](/zh-CN/api-reference/rtc/web/enums/inspectstate)
+[InspectState](/zh-CN/api-reference/rtc/web/4.24.10/enums/inspectstate)
 
 </ParameterType>
 
@@ -275,7 +275,7 @@ crypt-error(): void
 
 解密失败回调。
 
-该回调表示用户在订阅过程中出现了解密失败，通常是由于和发布端设置的加密参数不一致导致的。详见 [setEncryptionConfig](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setencryptionconfig)。
+该回调表示用户在订阅过程中出现了解密失败，通常是由于和发布端设置的加密参数不一致导致的。详见 [setEncryptionConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setencryptionconfig)。
 
 <ApiReturns>
 
@@ -351,7 +351,7 @@ SDK 监测到异常事件回调。
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -379,7 +379,7 @@ void
 
 <ApiSignature>
 
-image-moderation-connection-state-change(newState: [ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/enums/imagemoderationconnectionstate), preState: [ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/enums/imagemoderationconnectionstate)): void
+image-moderation-connection-state-change(newState: [ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/enums/imagemoderationconnectionstate), preState: [ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/enums/imagemoderationconnectionstate)): void
 
 </ApiSignature>
 
@@ -397,7 +397,7 @@ client.on("image-moderation-connection-state-change", (curState, preState) => {
 
 <ParameterType>
 
-[ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/enums/imagemoderationconnectionstate)
+[ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/enums/imagemoderationconnectionstate)
 
 </ParameterType>
 
@@ -408,7 +408,7 @@ client.on("image-moderation-connection-state-change", (curState, preState) => {
 
 <ParameterType>
 
-[ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/enums/imagemoderationconnectionstate)
+[ImageModerationConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/enums/imagemoderationconnectionstate)
 
 </ParameterType>
 
@@ -443,8 +443,8 @@ is-using-cloud-proxy(isUsingProxy: boolean): void
 
 SDK 通过这个回调通知当前媒体流是否经云代理服务转发。触发时机如下：
 
-- v4.10.0 之前：成功调用 [publish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) 后。
-- v4.10.0 及之后：成功调用 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 后。
+- v4.10.0 之前：成功调用 [publish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#publish) 后。
+- v4.10.0 及之后：成功调用 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 后。
 
 <ParameterList title="Parameters">
 <Parameter name="isUsingProxy" type="boolean" required>
@@ -485,7 +485,7 @@ join-fallback-to-proxy(proxyServer: string): void
 
 SDK 自动切换至 TCP/TLS 443 回调。
 
-自 v4.11.0 起，如果调用 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 后 SDK 直接连接 SD-RTN™ 失败，SDK 会自动切换到 TCP/TLS 443 通道，从而保障 SDK 的连通性。
+自 v4.11.0 起，如果调用 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 后 SDK 直接连接 SD-RTN™ 失败，SDK 会自动切换到 TCP/TLS 443 通道，从而保障 SDK 的连通性。
 
 <ParameterList title="Parameters">
 <Parameter name="proxyServer" type="string" required>
@@ -517,7 +517,7 @@ live-streaming-error(url: string, err: AgoraRTCError): void
 
 推流发生错误回调。
 
-在调用 [startLiveStreaming](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startlivestreaming) 成功开始推流后，推流中途发生错误时，会通过这个事件抛出。
+在调用 [startLiveStreaming](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startlivestreaming) 成功开始推流后，推流中途发生错误时，会通过这个事件抛出。
 
 你可以访问 `err.code` 来获取错误码字符串，下面列出可能出现的错误：
 
@@ -563,7 +563,7 @@ live-streaming-warning(url: string, warning: AgoraRTCError): void
 
 推流发生警告回调。
 
-在调用 [startLiveStreaming](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startlivestreaming) 成功开始推流后，推流中途发生警告时，会通过这个事件抛出。
+在调用 [startLiveStreaming](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startlivestreaming) 成功开始推流后，推流中途发生警告时，会通过这个事件抛出。
 
 你可以访问 `warning.code` 来获取警告码字符串，下面列举可能出现的警告：
 
@@ -600,7 +600,7 @@ void
 
 <ApiSignature>
 
-media-reconnect-end(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid)): void
+media-reconnect-end(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)): void
 
 </ApiSignature>
 
@@ -611,7 +611,7 @@ SDK 重新建立媒体连接（用于发布和订阅）结束的回调。
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -636,7 +636,7 @@ void
 
 <ApiSignature>
 
-media-reconnect-start(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid)): void
+media-reconnect-start(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)): void
 
 </ApiSignature>
 
@@ -647,7 +647,7 @@ SDK 开始尝试重新建立媒体连接（用于发布和订阅）的回调。
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -672,7 +672,7 @@ void
 
 <ApiSignature>
 
-network-quality(stats: [NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/networkquality)): void
+network-quality(stats: [NetworkQuality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/networkquality)): void
 
 </ApiSignature>
 
@@ -689,7 +689,7 @@ network-quality(stats: [NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/
 
 <ParameterType>
 
-[NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/networkquality)
+[NetworkQuality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/networkquality)
 
 </ParameterType>
 
@@ -753,7 +753,7 @@ void
 
 <ApiSignature>
 
-published-user-list(users: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)[]): void
+published-user-list(users: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)[]): void
 
 </ApiSignature>
 
@@ -761,11 +761,11 @@ published-user-list(users: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/in
 *4.11.0*
 :::
 
-如果开启了单频道支持 128 位主播的功能，该回调会在调用 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 时触发，返回当前频道内发布音频和视频轨道的用户。
+如果开启了单频道支持 128 位主播的功能，该回调会在调用 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 时触发，返回当前频道内发布音频和视频轨道的用户。
 
 :::note[注意事项]
 - 频道内所有用户必须都使用整数型用户 ID（`uid`），`published-user-list` 才会触发。
-- `published-user-list` 对 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_joined) 和 [AgoraRTCClient.on("user-published")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 有以下影响：
+- `published-user-list` 对 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_joined) 和 [AgoraRTCClient.on("user-published")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_published) 有以下影响：
 
   - 如果监听了 `published-user-list`，已经在 `published-user-list` 中返回的用户不会再通过 `user-joined` 和 `user-published` 重复返回。
   - 如果没有监听 `published-user-list`，`user-joined` 和 `user-published` 会正常触发。
@@ -776,7 +776,7 @@ published-user-list(users: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/in
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)[]
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)[]
 
 </ParameterType>
 
@@ -801,20 +801,20 @@ void
 
 <ApiSignature>
 
-stream-fallback(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), isFallbackOrRecover: "fallback" | "recover"): void
+stream-fallback(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), isFallbackOrRecover: "fallback" | "recover"): void
 
 </ApiSignature>
 
 订阅的音视频流回退为音频流或恢复为音视频流回调。
 
-如果在 [setStreamFallbackOption](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setstreamfallbackoption) 中将 `fallbackType` 设为 2，当下行网络环境不理想、仅接收远端音频流时，或当下行网络改善、恢复订阅音视频流时，会触发该回调。
+如果在 [setStreamFallbackOption](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setstreamfallbackoption) 中将 `fallbackType` 设为 2，当下行网络环境不理想、仅接收远端音频流时，或当下行网络改善、恢复订阅音视频流时，会触发该回调。
 
 <ParameterList title="Parameters">
 <Parameter name="uid" required>
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -847,7 +847,7 @@ void
 
 <ApiSignature>
 
-stream-message(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), payload: Uint8Array): void
+stream-message(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), payload: Uint8Array): void
 
 </ApiSignature>
 
@@ -864,7 +864,7 @@ client.on("stream-message", (uid, payload) => {
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -894,7 +894,7 @@ void
 
 <ApiSignature>
 
-stream-type-changed(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)): void
+stream-type-changed(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)): void
 
 </ApiSignature>
 
@@ -907,7 +907,7 @@ stream-type-changed(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), stream
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -918,7 +918,7 @@ stream-type-changed(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), stream
 
 <ParameterType>
 
-[RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)
+[RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)
 
 </ParameterType>
 
@@ -954,7 +954,7 @@ Token 已过期回调。
 
 在 token 过期后，会收到该回调。
 
-一般情况下，在收到该消息之后，应向服务端重新申请 token，并调用 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 方法传入新的 token 重新加入频道。
+一般情况下，在收到该消息之后，应向服务端重新申请 token，并调用 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 方法传入新的 token 重新加入频道。
 
 ```javascript
 client.on("token-privilege-did-expire", async () => {
@@ -987,7 +987,7 @@ Token 即将过期回调。
 
 在 token 过期前 30 秒，会收到该回调。
 
-在收到该回调之后，应向服务端重新申请 token，并调用 [renewToken](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#renewtoken) 方法传入新的 token。
+在收到该回调之后，应向服务端重新申请 token，并调用 [renewToken](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#renewtoken) 方法传入新的 token。
 
 ```javascript
 client.on("token-privilege-will-expire", async function(){
@@ -1012,16 +1012,16 @@ void
 
 <ApiSignature>
 
-user-info-updated(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), msg: "mute-audio" | "mute-video" | "enable-local-video" | "unmute-audio" | "unmute-video" | "disable-local-video"): void
+user-info-updated(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), msg: "mute-audio" | "mute-video" | "enable-local-video" | "unmute-audio" | "unmute-video" | "disable-local-video"): void
 
 </ApiSignature>
 
 该回调用于提示用户状态变化。
 
-在大部分情况下，你只需要监听 [user-published](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 和 [user-unpublished](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_unpublished) 就可以完成订阅、取消订阅、展示远端用户是否打开了摄像头和麦克风等工作，无需特别关注实际用户状态的变化，SDK 会自动处理用户状态变化。
+在大部分情况下，你只需要监听 [user-published](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_published) 和 [user-unpublished](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_unpublished) 就可以完成订阅、取消订阅、展示远端用户是否打开了摄像头和麦克风等工作，无需特别关注实际用户状态的变化，SDK 会自动处理用户状态变化。
 
 :::caution[注意]
-即使用户状态表示该用户的音视频流是活跃的，不一定意味着该用户可订阅。是否可订阅的唯一标志是收到 [user-published](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 事件。
+即使用户状态表示该用户的音视频流是活跃的，不一定意味着该用户可订阅。是否可订阅的唯一标志是收到 [user-published](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_published) 事件。
 :::
 
 <ParameterList title="Parameters">
@@ -1029,7 +1029,7 @@ user-info-updated(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), msg: "mu
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -1059,7 +1059,7 @@ void
 
 <ApiSignature>
 
-user-joined(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)): void
+user-joined(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)): void
 
 </ApiSignature>
 
@@ -1070,8 +1070,8 @@ user-joined(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/
 
 该回调在以下情况下会被触发：
 
-- 通信场景的远端用户/直播场景的远端主播调用 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 方法加入频道。
-- 直播场景的远端观众加入频道后调用 [setClientRole](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setclientrole) 将用户角色改变为主播。
+- 通信场景的远端用户/直播场景的远端主播调用 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 方法加入频道。
+- 直播场景的远端观众加入频道后调用 [setClientRole](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setclientrole) 将用户角色改变为主播。
 - 通信场景的远端用户/直播场景的远端主播网络中断后重新加入频道。
 
 <ParameterList title="Parameters">
@@ -1079,7 +1079,7 @@ user-joined(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)
 
 </ParameterType>
 
@@ -1104,7 +1104,7 @@ void
 
 <ApiSignature>
 
-user-left(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser), reason: string): void
+user-left(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser), reason: string): void
 
 </ApiSignature>
 
@@ -1125,7 +1125,7 @@ user-left(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/ia
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)
 
 </ParameterType>
 
@@ -1136,7 +1136,7 @@ user-left(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/ia
 
 用户离线的原因。
 
-- `"Quit"`: 用户调用了 [leave](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) 主动离开频道。
+- `"Quit"`: 用户调用了 [leave](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#leave) 主动离开频道。
 - `"ServerTimeOut"`: 因过长时间收不到对方数据包，超时掉线。注意：由于 SDK 使用的是不可靠通道，也有可能对方主动离开本方没收到对方离开消息而误判为超时掉线。
 - `"BecomeAudience"`: 用户角色从主播切换为观众。
 
@@ -1159,13 +1159,13 @@ void
 
 <ApiSignature>
 
-user-published(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser), mediaType: "audio" | "video" | "datachannel", config?: IDataChannelConfig): void
+user-published(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser), mediaType: "audio" | "video" | "datachannel", config?: IDataChannelConfig): void
 
 </ApiSignature>
 
 该回调通知远端用户发布了新的音频轨道或者视频轨道。
 
-你可以在该回调中订阅并播放远端用户的音视频轨道。详见 [subscribe](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 和 [RemoteTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack#play)。
+你可以在该回调中订阅并播放远端用户的音视频轨道。详见 [subscribe](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#subscribe) 和 [RemoteTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack#play)。
 
 :::caution[注意]
 如果用户加入频道时频道内已经有其他用户的音视频轨道，也会收到该回调报告已经存在的远端轨道。
@@ -1190,7 +1190,7 @@ client.on("user-published", async (user, mediaType) => {
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)
 
 </ParameterType>
 
@@ -1229,7 +1229,7 @@ void
 
 <ApiSignature>
 
-user-unpublished(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser), mediaType: "audio" | "video" | "datachannel", config?: IDataChannelConfig): void
+user-unpublished(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser), mediaType: "audio" | "video" | "datachannel", config?: IDataChannelConfig): void
 
 </ApiSignature>
 
@@ -1240,7 +1240,7 @@ user-unpublished(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interf
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)
 
 </ParameterType>
 
@@ -1285,7 +1285,7 @@ volume-indicator(result: object[]): void
 
 报告频道内正在说话的本地和远端用户及其音量的回调。
 
-默认禁用。可以通过 [enableAudioVolumeIndicator](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#enableaudiovolumeindicator) 方法开启；开启后，无论频道内是否有人说话，都会每两秒返回提示音量。
+默认禁用。可以通过 [enableAudioVolumeIndicator](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#enableaudiovolumeindicator) 方法开启；开启后，无论频道内是否有人说话，都会每两秒返回提示音量。
 
 音量范围为 0 到 100 之间。通常在列表中音量大于 60 的用户为持续说话的人。
 
@@ -1344,7 +1344,7 @@ channelName: string
 
 <ApiSignature labels="Readonly">
 
-connectionState: [ConnectionState](/zh-CN/api-reference/rtc/web/globals#connectionstate)
+connectionState: [ConnectionState](/zh-CN/api-reference/rtc/web/4.24.10/globals#connectionstate)
 
 </ApiSignature>
 
@@ -1358,7 +1358,7 @@ SDK 和声网服务器的连接状态。
 
 <ApiSignature labels="Readonly">
 
-localTracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[]
+localTracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack)[]
 
 </ApiSignature>
 
@@ -1368,8 +1368,8 @@ localTracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[
 
 保存当前正在发布的本地轨道对象列表。
 
-- 调用 [publish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) 成功后，发布的轨道对象会自动添加到这个列表中。
-- 调用 [unpublish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#unpublish) 成功后，取消发布的轨道对象会自动从这个列表中移除。
+- 调用 [publish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#publish) 成功后，发布的轨道对象会自动添加到这个列表中。
+- 调用 [unpublish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#unpublish) 成功后，取消发布的轨道对象会自动从这个列表中移除。
 
 <a id="remoteusers"></a>
 
@@ -1379,7 +1379,7 @@ localTracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[
 
 <ApiSignature labels="Readonly">
 
-remoteUsers: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)[]
+remoteUsers: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)[]
 
 </ApiSignature>
 
@@ -1395,7 +1395,7 @@ remoteUsers: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagor
 
 <ApiSignature labels="Optional Readonly">
 
-uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ApiSignature>
 
@@ -1411,7 +1411,7 @@ uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid)
 
 <ApiSignature>
 
-join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/globals#uid) | null, options?: object): Promise&lt;[UID](/zh-CN/api-reference/rtc/web/globals#uid)&gt;
+join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null, options?: object): Promise&lt;[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)&gt;
 
 </ApiSignature>
 
@@ -1419,9 +1419,9 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 该方法让用户加入通话频道，在同一个频道内的用户可以互相通话。
 
-调用该方法加入频道时，本地会触发 [AgoraRTCClient.on("connection-state-change")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_connection_state_change) 回调。
+调用该方法加入频道时，本地会触发 [AgoraRTCClient.on("connection-state-change")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_connection_state_change) 回调。
 
-通信场景下的用户和直播场景下的主播加入频道后，远端会触发 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_joined) 回调。
+通信场景下的用户和直播场景下的主播加入频道后，远端会触发 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_joined) 回调。
 
 <ParameterList title="Parameters">
 <Parameter name="appid" type="string" required>
@@ -1453,7 +1453,7 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid) | null
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null
 
 </ParameterType>
 
@@ -1473,7 +1473,7 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 </Parameter>
 <Parameter name="options" type="object" optional>
 
-加入频道选项。详见 [IJoinOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions)。
+加入频道选项。详见 [IJoinOptions](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ijoinoptions)。
 
 <ParameterList>
 <Parameter name="autoReceiveAndPlayAudio" type="boolean" optional />
@@ -1488,7 +1488,7 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 <ApiReturnType>
 
-Promise&lt;[UID](/zh-CN/api-reference/rtc/web/globals#uid)&gt;
+Promise&lt;[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)&gt;
 
 </ApiReturnType>
 
@@ -1514,9 +1514,9 @@ leave(): Promise&lt;void&gt;
 
 离开频道即挂断或退出通话。
 
-调用该方法离开频道时，本地会触发 [AgoraRTCClient.on("connection-state-change")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_connection_state_change) 回调。
+调用该方法离开频道时，本地会触发 [AgoraRTCClient.on("connection-state-change")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_connection_state_change) 回调。
 
-通信场景下的用户和直播场景下的主播离开频道后，远端会触发 [AgoraRTCClient.on("user-left")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_left) 回调。
+通信场景下的用户和直播场景下的主播离开频道后，远端会触发 [AgoraRTCClient.on("user-left")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_left) 回调。
 
 <ApiReturns>
 
@@ -1534,7 +1534,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-publish(tracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[]): Promise&lt;void&gt;
+publish(tracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack)[]): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -1542,10 +1542,10 @@ publish(tracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrac
 
 该方法将本地音视频轨道发布至频道中。
 
-发布音视频轨道之后，远端会触发 [AgoraRTCClient.on("user-published")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 回调。
+发布音视频轨道之后，远端会触发 [AgoraRTCClient.on("user-published")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_published) 回调。
 
 :::note[注意事项]
-- 直播场景中，调用该方法前，必须先调用 [setClientRole](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setclientrole) 将用户角色设为主播。
+- 直播场景中，调用该方法前，必须先调用 [setClientRole](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setclientrole) 将用户角色设为主播。
 - 你可以多次调用该方法添加要发布的轨道。
 - 一个 `AgoraRTCClient` 对象可以发布多个音频轨道，SDK 会自动混音，将多个音频轨道合并为一个音频轨道。Safari 12 之前的版本不支持发布多个音频轨道。
 - 一个 `AgoraRTCClient` 对象**只能发布一个视频轨道**。如果你想要更换视频轨道，例如已经发布了一个摄像头视频轨道，想要切换为屏幕共享视频轨道，你必须先取消发布。
@@ -1556,11 +1556,11 @@ publish(tracks: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrac
 
 <ParameterType>
 
-[ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[]
+[ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack)[]
 
 </ParameterType>
 
-通过 [AgoraRTC.createMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) / [AgoraRTC.createCameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createcameravideotrack) 或其他方法创建的本地 Track 对象。
+通过 [AgoraRTC.createMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createmicrophoneaudiotrack) / [AgoraRTC.createCameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createcameravideotrack) 或其他方法创建的本地 Track 对象。
 
 </Parameter>
 </ParameterList>
@@ -1583,7 +1583,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "video"): Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack)&gt;
+subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "video"): Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack)&gt;
 
 </ApiSignature>
 
@@ -1600,7 +1600,7 @@ track.play(container);
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -1621,12 +1621,12 @@ track.play(container);
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack)&gt;
+Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack)&gt;
 
 </ApiReturnType>
 
-订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#videotrack) 上更新，
- 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack#play) 就可以播放了。
+订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#videotrack) 上更新，
+ 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack#play) 就可以播放了。
 
 :::caution[注意]
 如果指定要订阅的音视频轨道不存在会抛出 `TRACK_IS_NOT_PUBLISHED` 错误。
@@ -1638,7 +1638,7 @@ Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevi
 
 <ApiSignature>
 
-subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "audio"): Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack)&gt;
+subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "audio"): Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack)&gt;
 
 </ApiSignature>
 
@@ -1658,7 +1658,7 @@ Agora Core
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -1679,12 +1679,12 @@ Agora Core
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack)&gt;
+Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack)&gt;
 
 </ApiReturnType>
 
-订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#videotrack) 上更新，
- 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack#play) 就可以播放了。
+订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#videotrack) 上更新，
+ 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack#play) 就可以播放了。
 
 :::caution[注意]
 如果指定要订阅的音视频轨道不存在会抛出 `TRACK_IS_NOT_PUBLISHED` 错误。
@@ -1696,7 +1696,7 @@ Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteau
 
 <ApiSignature>
 
-subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "video" | "audio" | "datachannel", channelId?: number): Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack) | IRemoteDataChannel&gt;
+subscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "video" | "audio" | "datachannel", channelId?: number): Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack) | IRemoteDataChannel&gt;
 
 </ApiSignature>
 
@@ -1716,7 +1716,7 @@ Agora Core
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -1739,12 +1739,12 @@ Agora Core
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack) | IRemoteDataChannel&gt;
+Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack) | IRemoteDataChannel&gt;
 
 </ApiReturnType>
 
-订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser#videotrack) 上更新，
- 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack#play) 就可以播放了。
+订阅的异步操作完成后，返回远端轨道对象，该对象也会在 [user.audioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#audiotrack) 和 [user.videoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser#videotrack) 上更新，
+ 之后直接调用 [audioTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack#play) 或 [videoTrack.play](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack#play) 就可以播放了。
 
 :::caution[注意]
 如果指定要订阅的音视频轨道不存在会抛出 `TRACK_IS_NOT_PUBLISHED` 错误。
@@ -1758,16 +1758,16 @@ Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack) 
 
 <ApiSignature>
 
-unpublish(tracks?: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[]): Promise&lt;void&gt;
+unpublish(tracks?: [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack)[]): Promise&lt;void&gt;
 
 </ApiSignature>
 
 取消发布本地音视频轨道。
 
-取消发布音视频轨道之后，远端会触发 [AgoraRTCClient.on("user-unpublished")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_unpublished) 回调。
+取消发布音视频轨道之后，远端会触发 [AgoraRTCClient.on("user-unpublished")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_unpublished) 回调。
 
 :::note[注意事项]
-直播场景中，主播调用 [unpublish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#unpublish) 取消发布轨道之后，用户角色不会自动切换为观众。如需将用户角色切换为观众，必须调用 [setClientRole](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setclientrole)。
+直播场景中，主播调用 [unpublish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#unpublish) 取消发布轨道之后，用户角色不会自动切换为观众。如需将用户角色切换为观众，必须调用 [setClientRole](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setclientrole)。
 :::
 
 <ParameterList title="Parameters">
@@ -1775,7 +1775,7 @@ unpublish(tracks?: [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalt
 
 <ParameterType>
 
-[ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack)[]
+[ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack) | [ILocalTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocaltrack)[]
 
 </ParameterType>
 
@@ -1800,7 +1800,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-unsubscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType?: "video" | "audio" | "datachannel", channelId?: number): Promise&lt;void&gt;
+unsubscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType?: "video" | "audio" | "datachannel", channelId?: number): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -1811,7 +1811,7 @@ unsubscribe(user: [IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/
 
 <ParameterType>
 
-[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[IAgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser) | [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -1855,7 +1855,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-startChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)): Promise&lt;void&gt;
+startChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -1863,10 +1863,10 @@ startChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-refe
 
 调用该方法后，SDK 会触发以下回调：
 
-- [AgoraRTCClient.on("channel-media-relay-state")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_channel_media_relay_state)，报告当前的跨频道媒体流转发状态。
+- [AgoraRTCClient.on("channel-media-relay-state")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_channel_media_relay_state)，报告当前的跨频道媒体流转发状态。
 
   - 源或目标频道 Token 过期等导致转发失败时，该回调中 `state` 为 `"RELAY_STATE_FAILURE"`。当前版本该事件不提供 `code`，不能据此获取失败原因。转发失败后，不应直接在同一转发实例上再次调用本方法。
-- [AgoraRTCClient.on("channel-media-relay-event")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_channel_media_relay_event)，报告跨频道媒体流转发相关的事件。
+- [AgoraRTCClient.on("channel-media-relay-event")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_channel_media_relay_event)，报告跨频道媒体流转发相关的事件。
 
   - 如果跨频道服务开始向目标频道发送数据包，会触发回调，`event` 为 `"PACKET_SENT_TO_DEST_CHANNEL"`。
   - 临时信令断连可通过该事件中的 `"NETWORK_DISCONNECTED"` 观察。断连后成功恢复时，状态回调 `channel-media-relay-state` 可能先后报告 `"RELAY_STATE_IDLE"` 和 `"RELAY_STATE_RUNNING"`，而未触发 `"RELAY_STATE_FAILURE"`；不应仅监听失败状态来判断是否发生过信令断连。
@@ -1876,7 +1876,7 @@ startChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-refe
 - 该功能不支持 String 型 UID。
 - 请在成功加入频道后调用该方法。
 - 直播场景下，只有主播可以调用该方法。
-- 成功调用该方法后，若你想再次调用该方法，必须先调用 [stopChannelMediaRelay](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#stopchannelmediarelay) 方法退出当前的转发状态。
+- 成功调用该方法后，若你想再次调用该方法，必须先调用 [stopChannelMediaRelay](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#stopchannelmediarelay) 方法退出当前的转发状态。
 :::
 
 ```javascript
@@ -1892,11 +1892,11 @@ client.startChannelMediaRelay(config).then(() => {
 
 <ParameterType>
 
-[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)
+[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)
 
 </ParameterType>
 
-跨频道媒体流转发参数配置，详见 [ChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)。
+跨频道媒体流转发参数配置，详见 [ChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)。
 
 </Parameter>
 </ParameterList>
@@ -1945,7 +1945,7 @@ Promise 对象。当 Promise resolve 后，表示成功停止了跨频道服务�
 
 <ApiSignature>
 
-updateChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)): Promise&lt;void&gt;
+updateChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -1954,7 +1954,7 @@ updateChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-ref
 成功开始跨频道转发媒体流后，如果你希望添加或删除媒体流转发的目标频道，可以调用该方法。
 
 :::note[注意事项]
-- 请在 [startChannelMediaRelay](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startchannelmediarelay) 后调用该方法，更新媒体流转发的频道。
+- 请在 [startChannelMediaRelay](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startchannelmediarelay) 后调用该方法，更新媒体流转发的频道。
 - 跨频道媒体流转发最多支持 4 个目标频道。
 :::
 
@@ -1963,11 +1963,11 @@ updateChannelMediaRelay(config: [IChannelMediaRelayConfiguration](/zh-CN/api-ref
 
 <ParameterType>
 
-[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)
+[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)
 
 </ParameterType>
 
-跨频道媒体流转发参数配置，详见 [ChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)。
+跨频道媒体流转发参数配置，详见 [ChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)。
 
 </Parameter>
 </ParameterList>
@@ -1980,7 +1980,7 @@ Promise&lt;void&gt;
 
 </ApiReturnType>
 
-Promise 对象。Promise resolve 表示更新成功；Promise reject 表示本次更新失败。更新失败时，原有转发可能仍处于 `RELAY_STATE_RUNNING`，不能假定转发状态已自动重置。业务应处理更新失败，并结合最近一次 [channel-media-relay-state](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_channel_media_relay_state) 事件报告的转发状态决定后续操作，不应仅因更新失败就重新调用 [startChannelMediaRelay](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startchannelmediarelay)。
+Promise 对象。Promise resolve 表示更新成功；Promise reject 表示本次更新失败。更新失败时，原有转发可能仍处于 `RELAY_STATE_RUNNING`，不能假定转发状态已自动重置。业务应处理更新失败，并结合最近一次 [channel-media-relay-state](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_channel_media_relay_state) 事件报告的转发状态决定后续操作，不应仅因更新失败就重新调用 [startChannelMediaRelay](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startchannelmediarelay)。
 
 </ApiReturns>
 
@@ -2023,7 +2023,7 @@ enableDualStream(): Promise&lt;void&gt;
 该方法为本地流开启双流模式。双流为视频大流和视频小流：
 
 - 视频大流指高分辨率、高码率的视频流。
-- 视频小流指低分辨率、低码率的视频流。小流的视频属性默认值固定为分辨率（宽 × 高） 160 × 120，码率 50 Kbps，帧率 15 fps。如果你不想要使用默认的小流视频属性，可以调用 [setLowStreamParameter](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setlowstreamparameter) 自定义小流参数，防止因小流码率过高而造成带宽压力。
+- 视频小流指低分辨率、低码率的视频流。小流的视频属性默认值固定为分辨率（宽 × 高） 160 × 120，码率 50 Kbps，帧率 15 fps。如果你不想要使用默认的小流视频属性，可以调用 [setLowStreamParameter](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setlowstreamparameter) 自定义小流参数，防止因小流码率过高而造成带宽压力。
 
 :::note[注意事项]
 - 在部分 Android 设备的浏览器上调用 `enableDualStream` 方法开启双流，会出现对端无法切换小流的问题。
@@ -2055,13 +2055,13 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setLowStreamParameter(streamParameter: [LowStreamParameter](/zh-CN/api-reference/rtc/web/interfaces/lowstreamparameter)): void
+setLowStreamParameter(streamParameter: [LowStreamParameter](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lowstreamparameter)): void
 
 </ApiSignature>
 
 设置小流视频属性。
 
-如果你调用 [enableDualStream](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#enabledualstream) 开启了双流模式，该方法设置小流的视频属性。
+如果你调用 [enableDualStream](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#enabledualstream) 开启了双流模式，该方法设置小流的视频属性。
 
 如果不设置，SDK 使用默认的小流配置：分辨率（宽 × 高）160 × 120、帧率 15 fps、码率 50 Kbps。浏览器限制可能使实际生效的参数与配置不同。
 
@@ -2078,7 +2078,7 @@ setLowStreamParameter(streamParameter: [LowStreamParameter](/zh-CN/api-reference
 
 <ParameterType>
 
-[LowStreamParameter](/zh-CN/api-reference/rtc/web/interfaces/lowstreamparameter)
+[LowStreamParameter](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lowstreamparameter)
 
 </ParameterType>
 
@@ -2103,7 +2103,7 @@ void
 
 <ApiSignature>
 
-setRemoteDefaultVideoStreamType(streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)): Promise&lt;void&gt;
+setRemoteDefaultVideoStreamType(streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -2113,7 +2113,7 @@ setRemoteDefaultVideoStreamType(streamType: [RemoteStreamType](/zh-CN/api-refere
 
 :::caution[注意]
 - 建议在加入频道前调用 `setRemoteDefaultVideoStreamType`。
-- 如果你调用了 [setRemoteVideoStreamType](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setremotevideostreamtype) 指定某个用户的流类型，则以该调用为准。
+- 如果你调用了 [setRemoteVideoStreamType](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setremotevideostreamtype) 指定某个用户的流类型，则以该调用为准。
 :::
 
 <ParameterList title="Parameters">
@@ -2121,11 +2121,11 @@ setRemoteDefaultVideoStreamType(streamType: [RemoteStreamType](/zh-CN/api-refere
 
 <ParameterType>
 
-[RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)
+[RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)
 
 </ParameterType>
 
-订阅的视频流类型，0 代表大流，1 代表小流，详见 [RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)。
+订阅的视频流类型，0 代表大流，1 代表小流，详见 [RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)。
 
 </Parameter>
 </ParameterList>
@@ -2146,7 +2146,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setRemoteVideoStreamType(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)): Promise&lt;void&gt;
+setRemoteVideoStreamType(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), streamType: [RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -2155,8 +2155,8 @@ setRemoteVideoStreamType(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), s
 如果远端用户开启了双流模式，该用户会发送两路视频流（一路大流和一路小流）。你可以通过 `setRemoteVideoStreamType` 在接收端选择订阅该用户的大流还是小流。如不设置，默认订阅大流。
 
 :::caution[注意]
-- 该方法只可在发送端通过 [enableDualStream](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#enabledualstream) 开启双流模式的情况下使用。
-- 对同一远端用户同时使用本方法和 [setStreamFallbackOption](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setstreamfallbackoption) 时，`setRemoteVideoStreamType` 指定期望订阅的视频流类型，SDK 根据 `setStreamFallbackOption` 配置的回退策略和网络状况动态调整实际订阅状态。回退策略如下：
+- 该方法只可在发送端通过 [enableDualStream](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#enabledualstream) 开启双流模式的情况下使用。
+- 对同一远端用户同时使用本方法和 [setStreamFallbackOption](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setstreamfallbackoption) 时，`setRemoteVideoStreamType` 指定期望订阅的视频流类型，SDK 根据 `setStreamFallbackOption` 配置的回退策略和网络状况动态调整实际订阅状态。回退策略如下：
 
   - `0`（`DISABLE`）：不会触发自动回退，订阅的视频流类型由 `setRemoteVideoStreamType` 的设置决定。
   - `1`（`LOW_STREAM`）：网络较差时，自动订阅视频小流。
@@ -2168,7 +2168,7 @@ setRemoteVideoStreamType(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), s
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -2179,11 +2179,11 @@ setRemoteVideoStreamType(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), s
 
 <ParameterType>
 
-[RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)
+[RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)
 
 </ParameterType>
 
-订阅的视频流类型，`0`（`HIGH_STREAM`）代表大流，`1`（`LOW_STREAM`）代表小流，详见 [RemoteStreamType](/zh-CN/api-reference/rtc/web/enums/remotestreamtype)。
+订阅的视频流类型，`0`（`HIGH_STREAM`）代表大流，`1`（`LOW_STREAM`）代表小流，详见 [RemoteStreamType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamtype)。
 
 </Parameter>
 </ParameterList>
@@ -2204,7 +2204,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setStreamFallbackOption(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), fallbackType: [RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/enums/remotestreamfallbacktype)): Promise&lt;void&gt;
+setStreamFallbackOption(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), fallbackType: [RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamfallbacktype)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -2213,11 +2213,11 @@ setStreamFallbackOption(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), fa
 该方法用于设置接收远端音视频流的回退策略。在弱网环境下，SDK 支持订阅视频小流（低分辨率、低码率视频流）或者仅订阅音频流。
 
 当订阅流从视频大流回退为视频小流或从视频小流恢复为视频大流时，本地会触发
- [AgoraRTCClient.on("stream-type-changed")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_stream_type_changed) 回调。当订阅流回退为音频流或从音频流恢复为音视频流时，本地会触发 [AgoraRTCClient.on("stream-fallback")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_stream_fallback) 回调。
+ [AgoraRTCClient.on("stream-type-changed")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_stream_type_changed) 回调。当订阅流回退为音频流或从音频流恢复为音视频流时，本地会触发 [AgoraRTCClient.on("stream-fallback")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_stream_fallback) 回调。
 
 :::caution[注意]
-- 回退到视频小流要求远端能够提供可订阅的小流，例如 Web SDK 发送端可通过 [enableDualStream](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#enabledualstream) 开启双流。是否实际回退取决于网络状况和所选回退策略。
-- 远端用户开启双流模式后，如果本地没有调用过 `setStreamFallbackOption`，默认的回退策略将生效，即在弱网环境下 SDK 会自动订阅远端用户的视频小流（[RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/enums/remotestreamfallbacktype) 为 `1`）。
+- 回退到视频小流要求远端能够提供可订阅的小流，例如 Web SDK 发送端可通过 [enableDualStream](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#enabledualstream) 开启双流。是否实际回退取决于网络状况和所选回退策略。
+- 远端用户开启双流模式后，如果本地没有调用过 `setStreamFallbackOption`，默认的回退策略将生效，即在弱网环境下 SDK 会自动订阅远端用户的视频小流（[RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamfallbacktype) 为 `1`）。
 :::
 
 <ParameterList title="Parameters">
@@ -2225,7 +2225,7 @@ setStreamFallbackOption(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), fa
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -2236,11 +2236,11 @@ setStreamFallbackOption(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), fa
 
 <ParameterType>
 
-[RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/enums/remotestreamfallbacktype)
+[RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamfallbacktype)
 
 </ParameterType>
 
-回退策略选项，详见 [RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/enums/remotestreamfallbacktype)。
+回退策略选项，详见 [RemoteStreamFallbackType](/zh-CN/api-reference/rtc/web/4.24.10/enums/remotestreamfallbacktype)。
 
 </Parameter>
 </ParameterList>
@@ -2263,7 +2263,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setLiveTranscoding(config: [LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/interfaces/livestreamingtranscodingconfig)): Promise&lt;void&gt;
+setLiveTranscoding(config: [LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/livestreamingtranscodingconfig)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -2280,11 +2280,11 @@ setLiveTranscoding(config: [LiveStreamingTranscodingConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/interfaces/livestreamingtranscodingconfig)
+[LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/livestreamingtranscodingconfig)
 
 </ParameterType>
 
-直播转码的设置，详见 [LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/interfaces/livestreamingtranscodingconfig)。
+直播转码的设置，详见 [LiveStreamingTranscodingConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/livestreamingtranscodingconfig)。
 
 </Parameter>
 </ParameterList>
@@ -2330,9 +2330,9 @@ await client.startLiveStreaming("rtmp://xxxx", true);
 </Parameter>
 <Parameter name="transcodingEnabled" type="boolean" optional>
 
-(可选) 是否启用直播转码。转码是指在旁路推流时对音视频流进行转码处理后，再推送到其他 RTMP 服务器，适用于频道内有多个主播，需要进行混流、合图的场景。如果设为 `true`，需要在调用该方法前先调用 [setLiveTranscoding](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setlivetranscoding)。
+(可选) 是否启用直播转码。转码是指在旁路推流时对音视频流进行转码处理后，再推送到其他 RTMP 服务器，适用于频道内有多个主播，需要进行混流、合图的场景。如果设为 `true`，需要在调用该方法前先调用 [setLiveTranscoding](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setlivetranscoding)。
 
-- `true`: 启用转码，需要在调用该方法前先调用 [setLiveTranscoding](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setlivetranscoding)。
+- `true`: 启用转码，需要在调用该方法前先调用 [setLiveTranscoding](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#setlivetranscoding)。
 - `false`: （默认）不启用转码，这种情况下需要保证当前用户正在发布。
 
 </Parameter>
@@ -2463,7 +2463,7 @@ enableAudioVolumeIndicator(): void
 
 该方法允许 SDK 定期报告正在说话的本地和远端用户及其音量。
 
-启用音量提示后，无论频道中有没有人说话，SDK 都会每两秒触发 [AgoraRTCClient.on("volume-indicator")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_volume_indicator) 回调。
+启用音量提示后，无论频道中有没有人说话，SDK 都会每两秒触发 [AgoraRTCClient.on("volume-indicator")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_volume_indicator) 回调。
 
 :::caution[注意]
 如果本地用户离开频道后再加入频道，你需要重新调用 `enableAudioVolumeIndicator`。
@@ -2494,13 +2494,13 @@ void
 
 <ApiSignature>
 
-enableContentInspect(inspectConfig: [InspectConfiguration](/zh-CN/api-reference/rtc/web/interfaces/inspectconfiguration)): Promise&lt;void&gt;
+enableContentInspect(inspectConfig: [InspectConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/inspectconfiguration)): Promise&lt;void&gt;
 
 </ApiSignature>
 
 开启视频截图上传。
 
-开启视频截图上传后，SDK 会根据你在 [InspectConfiguration](/zh-CN/api-reference/rtc/web/interfaces/inspectconfiguration) 中设置的类型和频率，对本地用户发送的视频进行截图并上传。
+开启视频截图上传后，SDK 会根据你在 [InspectConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/inspectconfiguration) 中设置的类型和频率，对本地用户发送的视频进行截图并上传。
  截图完成后，声网服务器会以 HTTPS 请求的形式，向你的服务器发送回调通知，并将所有截图发送至你指定的第三方云存储。具体步骤详见[视频截图上传](/zh-CN/realtime-media/rtc/build/video/content-inspect)。
 
 :::caution[注意]
@@ -2523,7 +2523,7 @@ client.enableContentInspect({
 
 <ParameterType>
 
-[InspectConfiguration](/zh-CN/api-reference/rtc/web/interfaces/inspectconfiguration)
+[InspectConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/inspectconfiguration)
 
 </ParameterType>
 
@@ -2580,7 +2580,7 @@ Function[]
 
 <ApiSignature>
 
-getLocalAudioStats(): [LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/interfaces/localaudiotrackstats)
+getLocalAudioStats(): [LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/localaudiotrackstats)
 
 </ApiSignature>
 
@@ -2594,7 +2594,7 @@ getLocalAudioStats(): [LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/interf
 
 <ApiReturnType>
 
-[LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/interfaces/localaudiotrackstats)
+[LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/localaudiotrackstats)
 
 </ApiReturnType>
 
@@ -2606,7 +2606,7 @@ getLocalAudioStats(): [LocalAudioTrackStats](/zh-CN/api-reference/rtc/web/interf
 
 <ApiSignature>
 
-getLocalVideoStats(): [LocalVideoTrackStats](/zh-CN/api-reference/rtc/web/interfaces/localvideotrackstats)
+getLocalVideoStats(): [LocalVideoTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/localvideotrackstats)
 
 </ApiSignature>
 
@@ -2624,7 +2624,7 @@ iOS 14.4 及更早版本上无法获取到 `encodeDelay` 字段。
 
 <ApiReturnType>
 
-[LocalVideoTrackStats](/zh-CN/api-reference/rtc/web/interfaces/localvideotrackstats)
+[LocalVideoTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/localvideotrackstats)
 
 </ApiReturnType>
 
@@ -2636,7 +2636,7 @@ iOS 14.4 及更早版本上无法获取到 `encodeDelay` 字段。
 
 <ApiSignature>
 
-getNetworkQuality(): [NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/networkquality)
+getNetworkQuality(): [NetworkQuality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/networkquality)
 
 </ApiSignature>
 
@@ -2644,7 +2644,7 @@ getNetworkQuality(): [NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/ne
 
 <ApiReturnType>
 
-[NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/networkquality)
+[NetworkQuality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/networkquality)
 
 </ApiReturnType>
 
@@ -2683,7 +2683,7 @@ number
 
 <ApiSignature>
 
-getRTCStats(): [AgoraRTCStats](/zh-CN/api-reference/rtc/web/interfaces/agorartcstats)
+getRTCStats(): [AgoraRTCStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/agorartcstats)
 
 </ApiSignature>
 
@@ -2693,7 +2693,7 @@ getRTCStats(): [AgoraRTCStats](/zh-CN/api-reference/rtc/web/interfaces/agorartcs
 
 <ApiReturnType>
 
-[AgoraRTCStats](/zh-CN/api-reference/rtc/web/interfaces/agorartcstats)
+[AgoraRTCStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/agorartcstats)
 
 </ApiReturnType>
 
@@ -2734,7 +2734,7 @@ object
 
 <ParameterType>
 
-string]:[RemoteAudioTrackStats](/zh-CN/api-reference/rtc/web/interfaces/remoteaudiotrackstats)
+string]:[RemoteAudioTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/remoteaudiotrackstats)
 
 </ParameterType>
 
@@ -2772,7 +2772,7 @@ object
 
 <ParameterType>
 
-string]:[NetworkQuality](/zh-CN/api-reference/rtc/web/interfaces/networkquality)
+string]:[NetworkQuality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/networkquality)
 
 </ParameterType>
 
@@ -2814,7 +2814,7 @@ object
 
 <ParameterType>
 
-string]:[RemoteVideoTrackStats](/zh-CN/api-reference/rtc/web/interfaces/remotevideotrackstats)
+string]:[RemoteVideoTrackStats](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/remotevideotrackstats)
 
 </ParameterType>
 
@@ -2863,7 +2863,7 @@ for(const {track, mediaType, error} of result) {
 
 订阅的远端用户列表。列表中的每一条都包含以下信息：
 
-- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)。
+- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)。
 - `mediaType`：订阅的轨道媒体类型。
 
   - `"video"`: 订阅指定用户的视频轨道。
@@ -2882,12 +2882,12 @@ Promise&lt;object[]&gt;
 
 正常情况下，返回列表的长度与顺序和 `subscribeList` 一致。列表中的每一条都包含以下信息：
 
-- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)。
+- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)。
 - `mediaType`：已订阅的轨道媒体类型。
 
   - `"video"`: 已订阅指定用户发布的视频轨道。
   - `"audio"`: 已订阅指定用户发布的音频轨道。
-- `track`：远端轨道对象，详见 [RemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack)。
+- `track`：远端轨道对象，详见 [RemoteTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack)。
 - `error`：错误信息。如果对单个用户的音视频轨道订阅失败，会通过这个参数返回错误。
 
 </ApiReturns>
@@ -2917,7 +2917,7 @@ client.massUnsubscribe([{user:userA}, {user: userB}]);
 
 取消订阅的远端用户列表。列表中的每一条都包含以下信息：
 
-- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser)。
+- `user`：远端用户对象，详见 [AgoraRTCRemoteUser](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcremoteuser)。
 - `mediaType`：取消订阅的轨道媒体类型。
 
   - `"video"`: 取消订阅指定用户的视频轨道。
@@ -3002,7 +3002,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_peerconnection_state_change" required>
 
-详见 [peerconnection-state-change](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_peerconnection_state_change)。
+详见 [peerconnection-state-change](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_peerconnection_state_change)。
 
 </Parameter>
 </ParameterList>
@@ -3037,7 +3037,7 @@ SDK 与服务器的连接状态发生改变回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_connection_state_change" required>
 
-详见 [connection-state-change](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_connection_state_change)。
+详见 [connection-state-change](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_connection_state_change)。
 
 </Parameter>
 </ParameterList>
@@ -3072,7 +3072,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_user_joined" required>
 
-详见 [user-joined](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_joined)。
+详见 [user-joined](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_joined)。
 
 </Parameter>
 </ParameterList>
@@ -3107,7 +3107,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_user_left" required>
 
-详见 [user-left](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_left)。
+详见 [user-left](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_left)。
 
 </Parameter>
 </ParameterList>
@@ -3142,7 +3142,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_user_published" required>
 
-详见 [user-published](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published)。
+详见 [user-published](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_published)。
 
 </Parameter>
 </ParameterList>
@@ -3177,7 +3177,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_user_unpublished" required>
 
-详见 [user-unpublished](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_unpublished)。
+详见 [user-unpublished](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_unpublished)。
 
 </Parameter>
 </ParameterList>
@@ -3212,7 +3212,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_user_info_updated" required>
 
-详见 [user-info-updated](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_info_updated)。
+详见 [user-info-updated](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_info_updated)。
 
 </Parameter>
 </ParameterList>
@@ -3247,7 +3247,7 @@ SDK 开始尝试重新建立媒体连接（用于发布和订阅）的回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_media_reconnect_start" required>
 
-详见 [media-reconnect-start](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_media_reconnect_start)。
+详见 [media-reconnect-start](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_media_reconnect_start)。
 
 </Parameter>
 </ParameterList>
@@ -3282,7 +3282,7 @@ SDk 重新建立媒体连接（用于发布和订阅）结束的回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_media_reconnect_end" required>
 
-详见 [media-reconnect-end](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_media_reconnect_end)。
+详见 [media-reconnect-end](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_media_reconnect_end)。
 
 </Parameter>
 </ParameterList>
@@ -3317,7 +3317,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_stream_type_changed" required>
 
-详见 [stream-type-changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_stream_type_changed)。
+详见 [stream-type-changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_stream_type_changed)。
 
 </Parameter>
 </ParameterList>
@@ -3352,7 +3352,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_stream_fallback" required>
 
-详见 [stream-fallback](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_stream_fallback)。
+详见 [stream-fallback](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_stream_fallback)。
 
 </Parameter>
 </ParameterList>
@@ -3387,7 +3387,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_channel_media_relay_state" required>
 
-详见 [channel-media-relay-state](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_channel_media_relay_state)。
+详见 [channel-media-relay-state](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_channel_media_relay_state)。
 
 </Parameter>
 </ParameterList>
@@ -3422,7 +3422,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_channel_media_relay_event" required>
 
-详见 [channel-media-relay-event](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_channel_media_relay_event)。
+详见 [channel-media-relay-event](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_channel_media_relay_event)。
 
 </Parameter>
 </ParameterList>
@@ -3457,7 +3457,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_volume_indicator" required>
 
-详见 [volume-indicator](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_volume_indicator)。
+详见 [volume-indicator](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_volume_indicator)。
 
 </Parameter>
 </ParameterList>
@@ -3492,7 +3492,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_crypt_error" required>
 
-详见 [crypt-error](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_crypt_error)。
+详见 [crypt-error](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_crypt_error)。
 
 </Parameter>
 </ParameterList>
@@ -3527,7 +3527,7 @@ Token 即将过期回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_token_privilege_will_expire" required>
 
-详见 [token-privilege-will-expire](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_token_privilege_will_expire)。
+详见 [token-privilege-will-expire](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_token_privilege_will_expire)。
 
 </Parameter>
 </ParameterList>
@@ -3562,7 +3562,7 @@ Token 已过期回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_token_privilege_did_expire" required>
 
-详见 [token-privilege-did-expire](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_token_privilege_did_expire)。
+详见 [token-privilege-did-expire](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_token_privilege_did_expire)。
 
 </Parameter>
 </ParameterList>
@@ -3597,7 +3597,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_network_quality" required>
 
-详见 [network-quality](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_network_quality)。
+详见 [network-quality](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_network_quality)。
 
 </Parameter>
 </ParameterList>
@@ -3632,7 +3632,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_live_streaming_error" required>
 
-详见 [live-streaming-error](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_live_streaming_error)。
+详见 [live-streaming-error](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_live_streaming_error)。
 
 </Parameter>
 </ParameterList>
@@ -3667,7 +3667,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_live_streaming_warning" required>
 
-详见 [live-streaming-warning](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_live_streaming_warning)。
+详见 [live-streaming-warning](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_live_streaming_warning)。
 
 </Parameter>
 </ParameterList>
@@ -3702,7 +3702,7 @@ SDk 检测到异常事件回调。
 </Parameter>
 <Parameter name="listener" type="typeof event_exception" required>
 
-详见 [exception](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_exception)。
+详见 [exception](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_exception)。
 
 </Parameter>
 </ParameterList>
@@ -3737,7 +3737,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_is_using_cloud_proxy" required>
 
-详见 [is-using-cloud-proxy](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_is_using_cloud_proxy)。
+详见 [is-using-cloud-proxy](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_is_using_cloud_proxy)。
 
 </Parameter>
 </ParameterList>
@@ -3777,7 +3777,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_join_fallback_to_proxy" required>
 
-详见 [join-fallback-to-proxy](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_join_fallback_to_proxy)。
+详见 [join-fallback-to-proxy](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_join_fallback_to_proxy)。
 
 </Parameter>
 </ParameterList>
@@ -3812,7 +3812,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_published_user_list" required>
 
-详见 [published-user-list](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_published_user_list)。
+详见 [published-user-list](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_published_user_list)。
 
 </Parameter>
 </ParameterList>
@@ -3847,7 +3847,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_content_inspect_connection_state_change" required>
 
-详见 [content-inspect-connection-state-change](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_content_inspect_connection_state_change)。
+详见 [content-inspect-connection-state-change](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_content_inspect_connection_state_change)。
 
 </Parameter>
 </ParameterList>
@@ -3882,7 +3882,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_content_inspect_error" required>
 
-详见 [content-inspect-error](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_content_inspect_error)。
+详见 [content-inspect-error](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_content_inspect_error)。
 
 </Parameter>
 </ParameterList>
@@ -3917,7 +3917,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_image_moderation_connection_state_change" required>
 
-详见 [image-moderation-connection-state-change](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_image_moderation_connection_state_change)。
+详见 [image-moderation-connection-state-change](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_image_moderation_connection_state_change)。
 
 </Parameter>
 </ParameterList>
@@ -3952,7 +3952,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_stream_message" required>
 
-详见 [stream-message](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_stream_message)。
+详见 [stream-message](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_stream_message)。
 
 </Parameter>
 </ParameterList>
@@ -4049,7 +4049,7 @@ void
 
 <ApiSignature>
 
-presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "audio"): Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack)&gt;
+presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "audio"): Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack)&gt;
 
 </ApiSignature>
 
@@ -4058,7 +4058,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "a
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -4070,7 +4070,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "a
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack)&gt;
+Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack)&gt;
 
 </ApiReturnType>
 
@@ -4080,7 +4080,7 @@ Promise&lt;[IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteau
 
 <ApiSignature>
 
-presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "video"): Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack)&gt;
+presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "video"): Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack)&gt;
 
 </ApiSignature>
 
@@ -4089,7 +4089,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "v
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -4101,7 +4101,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "v
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack)&gt;
+Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack)&gt;
 
 </ApiReturnType>
 
@@ -4111,7 +4111,7 @@ Promise&lt;[IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevi
 
 <ApiSignature>
 
-presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "video" | "audio"): Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack)&gt;
+presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid), mediaType: "video" | "audio"): Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack)&gt;
 
 </ApiSignature>
 
@@ -4120,7 +4120,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "v
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid)
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid)
 
 </ParameterType>
 
@@ -4132,7 +4132,7 @@ presubscribe(uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid), mediaType: "v
 
 <ApiReturnType>
 
-Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotetrack)&gt;
+Promise&lt;[IRemoteTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotetrack)&gt;
 
 </ApiReturnType>
 
@@ -4182,7 +4182,7 @@ renewToken(token: string): Promise&lt;void&gt;
 
 更新 token。
 
-如果启用了 token 机制，过一段时间后 token 会失效。当收到 [AgoraRTCClient.on("token-privilege-will-expire")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_token_privilege_will_expire) 回调时, 调用该方法传入新的 token，否则 SDK 会无法和服务器建立连接。
+如果启用了 token 机制，过一段时间后 token 会失效。当收到 [AgoraRTCClient.on("token-privilege-will-expire")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_token_privilege_will_expire) 回调时, 调用该方法传入新的 token，否则 SDK 会无法和服务器建立连接。
 
 <ParameterList title="Parameters">
 <Parameter name="token" type="string" required>
@@ -4208,7 +4208,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-sendCustomReportMessage(reports: [EventCustomReportParams](/zh-CN/api-reference/rtc/web/interfaces/eventcustomreportparams)[] | [EventCustomReportParams](/zh-CN/api-reference/rtc/web/interfaces/eventcustomreportparams)): Promise&lt;void&gt;
+sendCustomReportMessage(reports: [EventCustomReportParams](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/eventcustomreportparams)[] | [EventCustomReportParams](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/eventcustomreportparams)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -4223,7 +4223,7 @@ sendCustomReportMessage(reports: [EventCustomReportParams](/zh-CN/api-reference/
 
 <ParameterType>
 
-[EventCustomReportParams](/zh-CN/api-reference/rtc/web/interfaces/eventcustomreportparams)[] | [EventCustomReportParams](/zh-CN/api-reference/rtc/web/interfaces/eventcustomreportparams)
+[EventCustomReportParams](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/eventcustomreportparams)[] | [EventCustomReportParams](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/eventcustomreportparams)
 
 </ParameterType>
 
@@ -4258,19 +4258,19 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setClientRole(role: [ClientRole](/zh-CN/api-reference/rtc/web/globals#clientrole), options?: [ClientRoleOptions](/zh-CN/api-reference/rtc/web/interfaces/clientroleoptions)): Promise&lt;void&gt;
+setClientRole(role: [ClientRole](/zh-CN/api-reference/rtc/web/4.24.10/globals#clientrole), options?: [ClientRoleOptions](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientroleoptions)): Promise&lt;void&gt;
 
 </ApiSignature>
 
-设置直播场景中（[mode](/zh-CN/api-reference/rtc/web/interfaces/clientconfig#mode) 设为 `"live"`）的用户角色。
+设置直播场景中（[mode](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientconfig#mode) 设为 `"live"`）的用户角色。
 
-- 用户角色 (role) 确定用户在 SDK 层的权限，包含是否可以发送流、是否可以接收流、是否可以推流到 CDN 等。用户角色有 `"host"`（主播）和 `"audience"`（观众）。主播既可发布轨道，也可订阅轨道；观众不能进行 [publish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) 操作。直播场景中的用户角色默认为观众。如需发布音视频，必须先调用本方法切换角色为主播。
+- 用户角色 (role) 确定用户在 SDK 层的权限，包含是否可以发送流、是否可以接收流、是否可以推流到 CDN 等。用户角色有 `"host"`（主播）和 `"audience"`（观众）。主播既可发布轨道，也可订阅轨道；观众不能进行 [publish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#publish) 操作。直播场景中的用户角色默认为观众。如需发布音视频，必须先调用本方法切换角色为主播。
 - 用户角色具体设置包含用户级别 (level)。用户级别确定用户在其权限范围内可以操作和享受到的服务级别。例如对于观众，选择接收低延时还是超低延时的视频流。不同的级别会影响计费。
 
 :::note[注意事项]
-- 通信场景（[mode](/zh-CN/api-reference/rtc/web/interfaces/clientconfig#mode) 设为 `"rtc"`）无法使用本方法，默认所有用户都是 `"host"` 角色。
-- 如果在加入频道后调用该方法切换用户角色，远端会触发 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_joined) 或者 [AgoraRTCClient.on("user-left")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_left) 回调。
-- 如果已经调用了 [publish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish)，想要将用户角色切换为 `"audience"` 时，必须先调用 [unpublish](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#unpublish) 取消发布后再调用本方法，否则会设置失败并抛出异常。
+- 通信场景（[mode](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientconfig#mode) 设为 `"rtc"`）无法使用本方法，默认所有用户都是 `"host"` 角色。
+- 如果在加入频道后调用该方法切换用户角色，远端会触发 [AgoraRTCClient.on("user-joined")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_joined) 或者 [AgoraRTCClient.on("user-left")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_user_left) 回调。
+- 如果已经调用了 [publish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#publish)，想要将用户角色切换为 `"audience"` 时，必须先调用 [unpublish](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#unpublish) 取消发布后再调用本方法，否则会设置失败并抛出异常。
 :::
 
 <ParameterList title="Parameters">
@@ -4278,7 +4278,7 @@ setClientRole(role: [ClientRole](/zh-CN/api-reference/rtc/web/globals#clientrole
 
 <ParameterType>
 
-[ClientRole](/zh-CN/api-reference/rtc/web/globals#clientrole)
+[ClientRole](/zh-CN/api-reference/rtc/web/4.24.10/globals#clientrole)
 
 </ParameterType>
 
@@ -4289,7 +4289,7 @@ setClientRole(role: [ClientRole](/zh-CN/api-reference/rtc/web/globals#clientrole
 
 <ParameterType>
 
-[ClientRoleOptions](/zh-CN/api-reference/rtc/web/interfaces/clientroleoptions)
+[ClientRoleOptions](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientroleoptions)
 
 </ParameterType>
 
@@ -4314,7 +4314,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setDualStreamMode(mode: [SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/enums/simulcast-stream-mode), streamParameter?: [LowStreamParameter](/zh-CN/api-reference/rtc/web/interfaces/lowstreamparameter)): Promise&lt;void&gt;
+setDualStreamMode(mode: [SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/4.24.10/enums/simulcast-stream-mode), streamParameter?: [LowStreamParameter](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lowstreamparameter)): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -4330,7 +4330,7 @@ setDualStreamMode(mode: [SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/enu
 - `DISABLE_SIMULCAST_STREM`，表示始终不发送小流。
 - `ENABLE_SIMULCAST_STREAM`，表示始终发送小流。
 
-这组 API 与 [enableDualStream](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#enabledualstream)/[disableDualStream](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#disabledualstream) 的模式控制不能视为完全等价：
+这组 API 与 [enableDualStream](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#enabledualstream)/[disableDualStream](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#disabledualstream) 的模式控制不能视为完全等价：
 
 - 需要禁止后续小流申请触发开启小流时，应调用 `setDualStreamMode(0)`，即设置 `DISABLE_SIMULCAST_STREM` 模式。
 - 在 `AUTO_SIMULCAST_STREAM` 模式下，小流尚未开启时调用 `disableDualStream()` 会直接返回，不会退出自动模式；后续收到小流申请时，SDK 仍可能开启小流。
@@ -4350,7 +4350,7 @@ setDualStreamMode(mode: [SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/enu
 
 <ParameterType>
 
-[SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/enums/simulcast-stream-mode)
+[SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/4.24.10/enums/simulcast-stream-mode)
 
 </ParameterType>
 
@@ -4361,7 +4361,7 @@ setDualStreamMode(mode: [SIMULCAST_STREAM_MODE](/zh-CN/api-reference/rtc/web/enu
 
 <ParameterType>
 
-[LowStreamParameter](/zh-CN/api-reference/rtc/web/interfaces/lowstreamparameter)
+[LowStreamParameter](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lowstreamparameter)
 
 </ParameterType>
 
@@ -4386,7 +4386,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setEncryptionConfig(encryptionMode: [EncryptionMode](/zh-CN/api-reference/rtc/web/globals#encryptionmode), secret: string, salt?: Uint8Array, encryptDataStream?: boolean): void
+setEncryptionConfig(encryptionMode: [EncryptionMode](/zh-CN/api-reference/rtc/web/4.24.10/globals#encryptionmode), secret: string, salt?: Uint8Array, encryptDataStream?: boolean): void
 
 </ApiSignature>
 
@@ -4394,7 +4394,7 @@ setEncryptionConfig(encryptionMode: [EncryptionMode](/zh-CN/api-reference/rtc/we
 
 该方法用于设置 SDK 内置的加密算法和密钥，开启内置加密功能。
 
-如果该方法设置错误，在发布或者订阅时会触发 [AgoraRTCClient.on("crypt-error")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_crypt_error) 回调。
+如果该方法设置错误，在发布或者订阅时会触发 [AgoraRTCClient.on("crypt-error")](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_crypt_error) 回调。
 
 :::note[注意事项]
 - 同一频道内的所有用户必须设置相同的加密模式、密钥和盐值才能进行互通。
@@ -4408,7 +4408,7 @@ setEncryptionConfig(encryptionMode: [EncryptionMode](/zh-CN/api-reference/rtc/we
 
 <ParameterType>
 
-[EncryptionMode](/zh-CN/api-reference/rtc/web/globals#encryptionmode)
+[EncryptionMode](/zh-CN/api-reference/rtc/web/4.24.10/globals#encryptionmode)
 
 </ParameterType>
 
@@ -4481,13 +4481,13 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setImageModeration(enabled: true, config: [ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/interfaces/imagemoderationconfiguration)): Promise&lt;void&gt;
+setImageModeration(enabled: true, config: [ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imagemoderationconfiguration)): Promise&lt;void&gt;
 
 </ApiSignature>
 
 开启和配置第三方视频审核服务。
 
-调用该方法后，SDK 会触发 [image-moderation-connection-state-change](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_image_moderation_connection_state_change) 回调，并且对本地用户发送的视频进行截图、发送给第三方服务商进行审核。
+调用该方法后，SDK 会触发 [image-moderation-connection-state-change](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#event_image_moderation_connection_state_change) 回调，并且对本地用户发送的视频进行截图、发送给第三方服务商进行审核。
 
 :::caution[注意]
 - 调用该方法前，请确保满足以下要求：
@@ -4506,11 +4506,11 @@ setImageModeration(enabled: true, config: [ImageModerationConfiguration](/zh-CN/
 
 <ParameterType>
 
-[ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/interfaces/imagemoderationconfiguration)
+[ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imagemoderationconfiguration)
 
 </ParameterType>
 
-视频审核服务的配置。详见 [ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/interfaces/imagemoderationconfiguration)。
+视频审核服务的配置。详见 [ImageModerationConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imagemoderationconfiguration)。
 
 </Parameter>
 </ParameterList>
@@ -4531,7 +4531,7 @@ Promise&lt;void&gt;
 
 <ApiSignature>
 
-setLocalAccessPointsV2(config: [LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/globals#localaccesspointconfig)): void
+setLocalAccessPointsV2(config: [LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#localaccesspointconfig)): void
 
 </ApiSignature>
 
@@ -4545,7 +4545,7 @@ setLocalAccessPointsV2(config: [LocalAccessPointConfig](/zh-CN/api-reference/rtc
  联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 了解和部署声网混合云或声网私有化平台。
 
 :::note[Note]
-- 使用混合云或私有化平台时，不支持开启云代理服务，因此该方法不能与 [startProxyServer](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver) 一起调用。
+- 使用混合云或私有化平台时，不支持开启云代理服务，因此该方法不能与 [startProxyServer](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startproxyserver) 一起调用。
 - 成功配置混合云或私有化平台后，SDK 如果直接连接 SD-RTN™ 失败，将不会自动切换到 TCP/TLS 443 通道，即不会再触发 `join-fallback-to-proxy` 回调。
 - 由于 [Chrome 已知问题](https://bugs.chromium.org/p/chromium/issues/detail?id=1290390)，使用该接口过程中 Chrome 控制台可能会误报错误信息提示，开发者可以忽略。
 :::
@@ -4572,11 +4572,11 @@ client.setLocalAccessPointsV2({
 
 <ParameterType>
 
-[LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/globals#localaccesspointconfig)
+[LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#localaccesspointconfig)
 
 </ParameterType>
 
-混合云或私有化平台的配置参数。详见 [LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/globals#localaccesspointconfig)。
+混合云或私有化平台的配置参数。详见 [LocalAccessPointConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#localaccesspointconfig)。
 
 </Parameter>
 </ParameterList>
@@ -4609,13 +4609,13 @@ setProxyServer(proxyServer: string): void
 
 部署你的代理服务器。
 
-该方法不能与 [startProxyServer](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver) 同时调用，二者区别如下：
+该方法不能与 [startProxyServer](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#startproxyserver) 同时调用，二者区别如下：
 
 - `setProxyServer`：自定义代理，可以用于信令传输、日志上传、事件上报等，但不能用于媒体传输。
 - `startProxyServer`：声网提供的云代理服务，可以传输媒体流、信令等，只需简单设置即可使用。详见[使用云代理服务](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)。
 
 :::note[注意事项]
-- 该方法必须在 [join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 之前调用。
+- 该方法必须在 [join](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient#join) 之前调用。
 - 在使用 Firefox 浏览器时，跨运营商代理速度会比较慢。声网建议使用同运营商进行代理。如果必须使用跨运营商代理，则避免使用 Firefox 浏览器。
 :::
 

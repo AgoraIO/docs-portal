@@ -539,19 +539,13 @@ extension JoinChannelVideoMain: AgoraRtcEngineDelegate {
 
 <PlatformStructured platform="web">
 
-声网 Web SDK 支持获取以下统计数据来检测通话质量：
-
-- Last mile 上下行网络质量
-- 当前通话的统计数据
-- 本地轨道的统计数据
-- 远端轨道的统计数据
-- 频道内的异常事件
+通过网络质量事件和音视频统计数据排查声音断续、画面卡顿等问题。
 
 点击[在线体验](https://webdemo.agora.io/example/advanced/displayCallStats/index.html)试用通话中质量监测功能。
 
 ## 前提条件
 
-开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start)在你的项目中实现基本的实时音视频功能。
+已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成 SDK 集成并加入频道。统计查询方法在加入频道后调用；查询本地轨道前需发布该轨道，查询远端轨道前需订阅对应媒体。
 
 ## 实现方法
 
@@ -613,16 +607,60 @@ const localStats = {
 
 | 字段             | 描述                                                         |
 | :--------------- | :----------------------------------------------------------- |
-| `end2EndDelay`   | 端到端延时（毫秒），从远端采集音频或视频到本地播放音频或视频的延时。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
-| `receiveDelay`   | 接收音频延时（毫秒），从远端发送音频或视频到本地播放音频或视频的延时，图中阶段 2 + 3 + 4 + 5 + 6。 |
-| `transportDelay` | 传输延时（毫秒），从远端发送音频或视频到本地接收音频或视频的延时。图中阶段 2 + 3 + 4。 |
+| `end2EndDelay`   | 端到端延迟，单位为毫秒（ms），从远端采集音频或视频到本地播放音频或视频的延迟。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
+| `receiveDelay`   | 接收延迟，单位为毫秒（ms），从远端发送音频或视频到本地播放音频或视频的延迟，图中阶段 2 + 3 + 4 + 5 + 6。 |
+| `transportDelay` | 传输延迟，单位为毫秒（ms），从远端发送音频或视频到本地接收音频或视频的延迟。图中阶段 2 + 3 + 4。 |
+
+以下示例中的 `remoteUid` 为已订阅远端用户的用户 ID，可通过 `user-published` 回调的 `user.uid` 获取。
 
 ```javascript
 const remoteTracksStats = {
-  video: client.getRemoteVideoStats()[uid],
-  audio: client.getRemoteAudioStats()[uid]
+  video: client.getRemoteVideoStats()[remoteUid],
+  audio: client.getRemoteAudioStats()[remoteUid]
 };
 ```
+
+<a id="使用-v4250-新增的质量指标"></a>
+
+### 获取音视频质量指标
+
+:::note[版本要求]
+本节介绍的统计字段自 Web SDK v4.25.0 起提供。
+:::
+
+统计查询方法返回以下可选字段，可用于排查重传、音频补偿和视频帧间隔异常。
+
+| 返回类型 | 字段 | 含义与单位 |
+| --- | --- | --- |
+| `LocalAudioTrackStats` | `retransmittedBytesSent` | 累计音频重传字节数，bytes |
+| `LocalVideoTrackStats` | `nackCount` | 视频发送端累计收到的 NACK 数 |
+| `LocalVideoTrackStats` | `retransmittedPacketsSent` | 累计视频重传包数 |
+| `LocalVideoTrackStats` | `availableOutgoingBitrate` | 当前连接的上行可用带宽估计，bps |
+| `RemoteAudioTrackStats` | `retransmittedPacketsReceived` | 累计收到的音频重传包数 |
+| `RemoteAudioTrackStats` | `concealedSamples` | 累计补偿的音频采样点数 |
+| `RemoteAudioTrackStats` | `concealmentEvents` | 累计音频补偿事件数；连续补偿多个采样点计一次 |
+| `RemoteVideoTrackStats` | `framesDropped` | 接收端累计丢帧数 |
+| `RemoteVideoTrackStats` | `framesDecoded` | 接收端累计解码帧数 |
+| `RemoteVideoTrackStats` | `totalInterFrameDelay` | 相邻视频帧时间间隔累计值，秒 |
+| `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | 帧间隔平方累计值，秒² |
+
+以下示例读取上行可用带宽估计和累计丢帧数：
+
+```javascript
+const localVideoStats = client.getLocalVideoStats();
+const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];
+
+if (localVideoStats.availableOutgoingBitrate !== undefined) {
+  console.log("上行可用带宽估计（bps）：", localVideoStats.availableOutgoingBitrate);
+}
+if (remoteVideoStats?.framesDropped !== undefined) {
+  console.log("累计丢帧数：", remoteVideoStats.framesDropped);
+}
+```
+
+浏览器未提供统计时，部分字段可能为 `undefined`；可用带宽和部分音频补偿统计也可能为 0。不要把缺失值转换为 0 后判断“没有异常”。上行可用带宽是连接级估计，不是单条视频的发送码率。
+
+对累计指标，应比较同一媒体流相邻两次采样的差值。重连或媒体流替换时，如计数回退，应重新建立采样基线；不能把累计帧数当作帧率，或把丢帧数当作丢包数。
 
 ### 关注频道内的异常事件
 
@@ -640,11 +678,18 @@ client.on("exception", function(evt) {
 
 每个异常事件都有对应的恢复事件，详见下表：
 
-![异常事件和恢复事件](https://web-cdn.agora.io/docs-files/1547180167044)
+| 异常事件码 | 提示消息 | 异常说明 | 恢复事件码 | 恢复消息 | 恢复说明 |
+| --- | --- | --- | --- | --- | --- |
+| 1001 | `FRAMERATE_INPUT_TOO_LOW` | 视频采集帧率过低 | 3001 | `FRAMERATE_INPUT_TOO_LOW_RECOVER` | 视频采集帧率恢复正常 |
+| 1002 | `FRAMERATE_SENT_TOO_LOW` | 视频发送帧率过低 | 3002 | `FRAMERATE_SENT_TOO_LOW_RECOVER` | 视频发送帧率恢复正常 |
+| 1003 | `SEND_VIDEO_BITRATE_TOO_LOW` | 视频发送码率过低 | 3003 | `SEND_VIDEO_BITRATE_TOO_LOW_RECOVER` | 视频发送码率恢复正常 |
+| 1005 | `RECV_VIDEO_DECODE_FAILED` | 接收视频解码失败 | 3005 | `RECV_VIDEO_DECODE_FAILED_RECOVER` | 接收视频解码恢复正常 |
+| 2001 | `AUDIO_INPUT_LEVEL_TOO_LOW` | 发送音量过低 | 4001 | `AUDIO_INPUT_LEVEL_TOO_LOW_RECOVER` | 发送音量恢复正常 |
+| 2002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW` | 接收音量过低 | 4002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW_RECOVER` | 接收音量恢复正常 |
+| 2003 | `SEND_AUDIO_BITRATE_TOO_LOW` | 音频发送码率过低 | 4003 | `SEND_AUDIO_BITRATE_TOO_LOW_RECOVER` | 音频发送码率恢复正常 |
+| 2004 | `VIDEO_ENCODE_FAILED` | 本地视频编码失败 | 4004 | `VIDEO_ENCODE_FAILED_RECOVER` | 本地视频编码恢复正常 |
 
-## 开发注意事项
-
-上述所有方法必须在成功加入频道之后调用。
+<a id="开发注意事项"></a>
 
 </PlatformStructured>
 

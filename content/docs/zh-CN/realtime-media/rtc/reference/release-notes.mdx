@@ -5900,6 +5900,59 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 <Accordions type="multiple" openFirst>
 
+<Accordion title="v4.25.0" id="v4250" headingLevel={2} value="v4250">
+
+发布日期待定。
+
+### 改进 [#web-v4250-improvements]
+
+#### 进频道建连流程升级 [#web-v4250-join]
+
+优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。加入频道前无需预加载频道信息，接入和迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+
+#### 屏幕共享画质 [#web-v4250-screen]
+
+优化文档、表格和演示文稿等静态内容的共享画质，有助于减少翻页时短暂模糊，并加快网络波动后的画质恢复。共享这类内容时，使用 [`screenScenarioType: "Document"`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#screenscenariotype) 配置。
+
+#### 视频双流画质 [#web-v4250-dual-stream]
+
+在双流场景下，发送端调高摄像头分辨率后，远端画面可更快恢复清晰。
+
+### 新增特性 [#web-v4250-features]
+
+#### 通话中请求调整视频编码 [#web-v4250-codec]
+
+新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法。当设备无法正常解码某种视频格式时，你可以请求将该编码从频道协商中排除，由频道重新协商可用编码，无需重新加入频道。该请求可能影响频道内其他用户的编码选择。
+
+#### 音视频质量统计 [#web-v4250-stats]
+
+新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题。详见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
+
+### 问题修复 [#web-v4250-fixes]
+
+- 修复启用 Multiopus 后，发送普通 Opus 音频时远端偶现声音异常的问题。
+- 修复浏览器不支持首选视频编码格式时，部分场景下无法自动切换到其他编码格式的问题。
+- 修复开启双流后立即调用 `setLowStreamParameter` 时，小流帧率或码率上限偶尔不生效的问题。
+- 修复调用 `setArea` 后，部分请求未使用指定区域对应域名的问题。
+- 修复夸克浏览器中创建自定义音频轨道后，未调用 `play` 就自动播放音频的问题。
+
+### API 变更 [#web-v4250-api-changes]
+
+#### 新增 [#web-v4250-api-additions]
+
+- `IAgoraRTCClient.downgradeCodec`。
+- `setArea` 的区域配置对象新增可选字段 `domainSuffix`，配置类型为 `AreaOptions`。使用后缀前请联系声网技术支持开通相应区域域名。
+- `LocalAudioTrackStats.retransmittedBytesSent`。
+- `LocalVideoTrackStats.nackCount`、`retransmittedPacketsSent`、`availableOutgoingBitrate`。
+- `RemoteAudioTrackStats.retransmittedPacketsReceived`、`concealedSamples`、`concealmentEvents`。
+- `RemoteVideoTrackStats.framesDropped`、`framesDecoded`、`totalInterFrameDelay`、`totalSquaredInterFrameDelay`。
+
+#### 废弃 [#web-v4250-deprecation]
+
+[`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 自本版本起废弃，仍保留以兼容既有代码。迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+
+</Accordion>
+
 <Accordion title="v4.24.10" id="v42410" headingLevel={2} value="v42410">
 
 该版本于 2026 年 11 月 16 日发布。

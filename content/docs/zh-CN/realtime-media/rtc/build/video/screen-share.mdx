@@ -1035,12 +1035,7 @@ agoraKit.stopScreenCapture()
 
 <PlatformStructured platform="web">
 
-在视频通话或互动直播中进行屏幕共享，可以将说话人或主播的屏幕内容，以视频画面的方式分享给其他说话人或观众观看，以提高沟通效率。
-
-屏幕共享在如下场景中应用广泛：
-
-- 视频会议场景中，屏幕共享可以将讲话者本地的文件、数据、网页、PPT 等画面分享给其他与会人。
-- 在线课堂场景中，屏幕共享可以将老师的课件、笔记、讲课内容等画面展示给学生观看。
+将屏幕内容作为视频发送给频道内的其他用户。
 
 点击[在线体验](https://webdemo.agora.io/example/advanced/shareTheScreen/index.html)试用屏幕共享功能。
 
@@ -1059,11 +1054,17 @@ Web 端屏幕共享，实际上是通过创建一个屏幕共享的视频轨道�
 
 ## 实现方法
 
-开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start)在你的项目中实现基本的实时音视频功能。
+开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)在你的项目中实现基本的实时音视频功能。
 
 ### 文档类屏幕共享
 
-自 v4.24.10 起，共享文档、PPT、表格等以静态内容为主的屏幕时，可以将 `screenScenarioType` 设置为 `"Document"`，提升文字和图表的清晰度，并改善网络波动后的画质恢复体验。
+:::note[版本要求]
+`screenScenarioType` 自 Web SDK v4.24.10 起提供。
+:::
+
+共享文档、PPT、表格等静态内容时，将 [`screenScenarioType`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#screenscenariotype) 设置为 `"Document"`，优化文字和图表的清晰度。
+
+以下示例中的 `client` 已加入频道，且尚未发布其他视频轨道。如果该客户端正在发布摄像头视频，请先调用 `unpublish` 并传入已发布的摄像头视频轨道，等待取消发布完成后，再发布屏幕共享轨道。需要同时发送摄像头和屏幕时，参考[同时共享屏幕和开启视频](#share-screen-and-camera)。
 
 ```javascript
 const screenTrack = await AgoraRTC.createScreenVideoTrack({
@@ -1073,15 +1074,11 @@ const screenTrack = await AgoraRTC.createScreenVideoTrack({
 await client.publish(screenTrack);
 ```
 
-调用 `publish` 前需先加入频道。不设置 `screenScenarioType` 时，保留原有屏幕共享行为。
-
 ### Chrome 屏幕共享
 
-Web SDK 支持在 Chrome 58 及以上版本上进行屏幕共享。你可以按照以下步骤进行屏幕共享。
+在 Chrome 72 及以上版本上，可以直接调用 `createScreenVideoTrack` 创建屏幕共享轨道，无需安装屏幕共享插件。共享音频另需 Chrome 74 及以上版本，详见下文。
 
-直接调用 `createScreenVideoTrack` 创建屏幕共享轨道即可。
-
-这种方式要求 Chrome 74 或以上版本。如果你使用的软件版本不满足此要求，请使用屏幕共享插件实现在 Chrome 上共享屏幕。
+Chrome 58–71 的旧版插件方案与原生屏幕共享流程不同，适用范围见[浏览器兼容性](/zh-CN/realtime-media/rtc/reference/browser-compatibility?platform=web)。
 
 ```javascript
 AgoraRTC.createScreenVideoTrack({
@@ -1096,9 +1093,9 @@ AgoraRTC.createScreenVideoTrack({
 
 **分享音频**
 
-Web SDK 支持在 Windows 和 macOS 平台的 Chrome 浏览器（74 及以上版本）上同时共享屏幕和本地播放的背景音。
+共享音频需要 Chrome 74 及以上版本。可采集的音频取决于操作系统、浏览器版本和用户选择的共享来源；标签页音频与系统音频的支持条件不同。相关配置及限制见 [`systemAudio`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#systemaudio) 和 [`windowAudio`](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig#windowaudio)。
 
-你需要在调用 `createScreenVideoTrack` 方法时将 `withAudio` 参数设为 `enable`。
+你需要在调用 `createScreenVideoTrack` 方法时将 `withAudio` 参数设为 `"enable"`。
 
 这样设置后，该方法会返回一个列表，包含屏幕共享的视频轨道对象和本地播放背景音的音频轨道对象。
 
@@ -1112,7 +1109,7 @@ AgoraRTC.createScreenVideoTrack({
 
 :::warning[注意]
 - 使用这个方法后，还需要终端用户在屏幕共享的弹出框上勾选**分享音频**才能真正生效。
- - 如果选择共享单个应用窗口，无法分享音频。
+- 共享窗口时是否可分享音频取决于浏览器和操作系统。在支持的环境中，`windowAudio: "system"` 表示允许采集系统音频，不表示仅采集所选窗口的声音。
 :::
 
 ![](https://web-cdn.agora.io/docs-files/1574070243757)
@@ -1134,17 +1131,17 @@ AgoraRTC.createScreenVideoTrack({
 
 ### Firefox 屏幕共享
 
-Web SDK 支持在 Firefox 56 及以上版本上进行屏幕共享。在 Firefox 屏幕共享需要通过设置 `screenSourceType` 指定分享屏幕的类型，`screenSourceType` 的选择如下：
-
-- `screen`: 分享整个显示器屏幕。
-- `application`: 分享某个应用的所有窗口（Firefox 在 Windows 平台不支持该模式）。
-- `window`: 分享某个应用的某个窗口。
+在支持屏幕共享的 Firefox 桌面浏览器中，调用 `createScreenVideoTrack` 创建轨道，由用户在浏览器选择器中选择可共享的来源。
 
 ```javascript
-AgoraRTC.createScreenVideoTrack({
-  screenSourceType: 'screen' // 'screen', 'application', 'window'
-}).then(localScreenTrack => { /** ... **/ });
+const screenTrack = await AgoraRTC.createScreenVideoTrack({
+  encoderConfig: "1080p_1",
+});
 ```
+
+:::note[兼容性]
+`screenSourceType` 自 v4.17.1 起废弃，新接入代码无需配置该属性。旧版浏览器的支持范围见[浏览器兼容性](/zh-CN/realtime-media/rtc/reference/browser-compatibility?platform=web)。
+:::
 
 ### Safari 屏幕共享
 
@@ -1262,32 +1259,45 @@ contextBridge.exposeInMainWorld("screenSources", {
 - 在非 Electron 下传入 `sourceId` 会被忽略。
 :::
 
+<a id="share-screen-and-camera"></a>
+
 ### 同时共享屏幕和开启视频
 
 因为一个 `AgoraRTCClient` 对象只能发送一路视频轨道，所以如果要在一个发送端同时分享屏幕和开启摄像头视频采集，需要创建两个 `AgoraRTCClient`，一路发送屏幕共享轨道，一路发送摄像头轨道。
 
+为屏幕和摄像头客户端分别配置不同的用户 ID，以及授权相应用户 ID 和同一频道的 Token。示例将两次 `join` 返回的用户 ID 保存到 `localUserIds`，供应用过滤本地用户发布的媒体。
+
 ```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+// 每个 Token 必须授权对应的用户 ID 和频道。
+const screenUid = 12345;
+const screenToken = "YOUR_SCREEN_TOKEN";
+const cameraUid = 12346;
+const cameraToken = "YOUR_CAMERA_TOKEN";
+const localUserIds = new Set();
+
 async function startScreenCall() {
-  const screenClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-  await screenClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+  const screenClient = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+  const uid = await screenClient.join(APP_ID, CHANNEL_NAME, screenToken, screenUid);
+  localUserIds.add(uid);
 
   const screenTrack = await AgoraRTC.createScreenVideoTrack();
   await screenClient.publish(screenTrack);
-
   return screenClient;
 }
 
 async function startVideoCall() {
-  const videoClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-  await videoClient.join("<APP_ID", "<CHANNEL>", "<TOKEN>");
+  const videoClient = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+  const uid = await videoClient.join(APP_ID, CHANNEL_NAME, cameraToken, cameraUid);
+  localUserIds.add(uid);
 
   const videoTrack = await AgoraRTC.createCameraVideoTrack();
   await videoClient.publish(videoTrack);
-
   return videoClient;
 }
 
-Promise.all([startScreenCall(), startVideoCall()]).then(() => { /** ... **/ });
+Promise.all([startScreenCall(), startVideoCall()]).catch(console.error);
 ```
 
 自己订阅自己，会产生额外的计费，如图：

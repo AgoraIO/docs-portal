@@ -1,116 +1,133 @@
 ---
 title: "频道秒开"
-description: "了解如何在实时互动 RTC 中频道秒开，包括适用场景、配置步骤、实现要点和注意事项。"
+description: "接收并播放远端视频，迁移旧版频道预加载代码。"
 titlePlatforms:
   - web
 ---
-**秒开**是指在观众进入频道时，画面能够在最短的时间内加载并显示出来，没有明显的加载过程。秒开功能可以优化观看体验，让观众能够更快速地进入频道并即刻看到内容，提升观看的连贯性和流畅度。
 
-点击如下视频体验频道秒开：
+:::note[版本要求]
+适用于 Web SDK v4.25.0 及以上版本。加入频道前无需调用 `preload` 预加载频道信息。
+:::
 
-<video controls width="100%" height="auto" src="https://web-cdn.agora.io/doc-cms/uploads/1724039885659-秒开demo.mp4"></video>
+## 前提条件
 
-本文介绍如何在你的 App 中实现频道秒开的效果。参考本文完成集成后，在 Windows 和 macOS 端的 Chrome 浏览器上，首帧出图时间最低可至 300 毫秒以内。
+- 已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成 SDK 集成，并获取 App ID、频道名、用户 ID 和有效 Token。
+- 使用 HTTPS 或 localhost 打开页面。
+- 频道内已有主播发布视频。如需接收音频，主播还需发布音频。
 
-## 实现原理
-
-下图是秒开最佳实践的原理图：
-
-<DocsImage alt="秒开关键逻辑" src="https://web-cdn.agora.io/doc-cms/uploads/1727075137853-秒开流程图.png" displayWidth="88%" />
+<a id="实现原理"></a>
 
 ## 实现步骤
 
-按照以下流程实现秒开最佳实践：
+以下示例以观众接收单个主播的音视频为例。代码在已导入 `AgoraRTC` 的 JavaScript 模块中运行。
 
-### 1. 在频道列表页面
+### 1. 准备视频容器并创建客户端
 
-在频道列表页面，对用户视野范围内的频道进行预加载，并按需使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)。
+在页面中添加视频容器：
 
-具体操作如下：
+```html
+<div id="remote-video" style="width: 640px; height: 360px;"></div>
+```
 
-- 如果频道总数量不超过 10，通过 [`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 方法对所有频道进行预加载。
-- 如果频道总数量超过 10，通过 `preload` 方法对仅前 10 个进行频道预加载。如果用户滑动频道列表，那么当滑动停止时，再通过 `preload` 方法对视野范围内的频道进行预加载。
-- `preload` 方法的 `token` 参数可以使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)，以加快后续加入频道的速度。
-
-### 2. 与单个频道入口交互
-
-在频道列表页面，用户通过鼠标悬停在某个频道的入口。对于不同的鼠标交互动作，你需要为秒开做的具体操作如下：
-
-#### 2.1 进入频道前
-
-用户将鼠标**悬停**到某个频道的入口时，进入频道前，建议提前加入频道，订阅音视频流。
-
-具体操作如下：
-
-- 调用 [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 加入频道，并订阅主播的音视频流。
-- 可以在预览的小窗口提前渲染视频。
-- `join` 方法的 `token` 参数可以使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)，以加快加入频道的速度。
-
-#### 2.2 进入频道
-
-用户进入频道时，为减少等待主播视频首帧渲染出图的时间，你可以开启用户进入频道即下发主播媒体流的功能：在调用 `join` 加入频道时，将 `options` 参数中的 `autoSubscribe` 设为 `true`，表示自动订阅主播的媒体流。
+创建客户端，并将用户角色设置为观众：
 
 ```javascript
-// 创建 client
 const client = AgoraRTC.createClient({
   mode: "live",
   codec: "vp8",
-  role: "host",
-});
- 
-// client 加入频道，并且开启 预订阅
-await client.join(APP_ID, CNAME, TOKEN, UID / null, {
-  // highlight-start
-  autoSubscribe: true,
-  // highlight-end
+  role: "audience",
 });
 ```
 
-:::warning[注意]
-如果设置自动订阅主播的媒体流，声网后台会在用户加入频道时就开始下发媒体流，并开始计费。详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy#基础服务)。
+### 2. 注册媒体发布事件
+
+在调用 `join` 前监听 `user-published`，以接收频道内已有媒体及后续新发布媒体的通知。收到事件后，调用 `subscribe`，订阅成功后播放对应轨道。
+
+```javascript
+client.on("user-published", async (user, mediaType) => {
+  try {
+    await client.subscribe(user, mediaType);
+    if (mediaType === "video") {
+      user.videoTrack.play("remote-video");
+    } else if (mediaType === "audio") {
+      user.audioTrack.play();
+    }
+  } catch (error) {
+    console.error("订阅或播放远端媒体失败：", error);
+  }
+});
+```
+
+如果需要同时显示多个远端用户的视频，请为每个用户创建独立的视频容器。
+
+### 3. 加入频道
+
+将以下参数替换为你的项目配置。用户 ID 必须在频道内唯一，Token 必须授权该用户 ID 和频道。
+
+```javascript
+const APP_ID = "YOUR_APP_ID";
+const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
+const UID = 12345; // 与生成 Token 时使用的用户 ID 一致。
+const TOKEN = "YOUR_TOKEN";
+
+try {
+  await client.join(APP_ID, CHANNEL_NAME, TOKEN, UID);
+} catch (error) {
+  console.error("加入频道失败：", error);
+}
+```
+
+:::note[自动分配用户 ID]
+如果使用通配用户 ID 的 Token，可以将 `UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。
 :::
 
-下文对比开启下发媒体流功能前后，用户进入频道至渲染主播媒体流的步骤：
+### 4. 离开或切换频道
 
-| **开启前** | **开启后** |
+离开频道时，等待 `leave` 完成。切换频道时，再使用目标频道的名称和 Token 调用 `join`。目标频道的 Token 必须授权本次使用的用户 ID：
+
+```javascript
+const NEXT_CHANNEL_NAME = "YOUR_NEXT_CHANNEL_NAME";
+const NEXT_TOKEN = "YOUR_NEXT_CHANNEL_TOKEN";
+
+await client.leave();
+await client.join(APP_ID, NEXT_CHANNEL_NAME, NEXT_TOKEN, UID);
+```
+
+<a id="v4250-及以上版本的推荐流程"></a>
+<a id="v42410-及更早版本的预加载方案"></a>
+<a id="1-在频道列表页面"></a>
+<a id="2-与单个频道入口交互"></a>
+<a id="21-进入频道前"></a>
+<a id="22-进入频道"></a>
+<a id="23-不进入频道"></a>
+
+## 从旧版预加载方案迁移
+
+`preload` 自 v4.25.0 起废弃，SDK 仍保留该方法以兼容既有代码。升级 SDK 后，按下表移除预加载相关逻辑，保留频道鉴权、订阅和播放流程。
+
+| 旧版接入逻辑 | 升级后的调整 |
 | --- | --- |
-| <Slot name="preload-javascript-html-0-1-0" /> | <Slot name="preload-javascript-html-0-1-1" /> |
+| 在频道列表加载、滚动或悬停时调用 `preload` | 删除这些预加载调用 |
+| 定时刷新预加载结果，或维护待预加载频道队列 | 删除仅用于 `preload` 的定时任务和调度逻辑 |
+| 等待预加载完成后再调用 `join` | 直接调用 `join` |
 
-<Slot for="preload-javascript-html-0-1-0">
+## 验证接入结果
 
-1. 用户加入频道
-2. 频道下发主播/媒体信息
-3. 用户设置订阅频道内媒体流
-4. 声网后台开始下发频道内媒体流
-5. 用户等待声网后台下发媒体流完成，接收并本地渲染媒体流
+1. 加入频道后，能够收到远端视频的发布事件，订阅成功并显示画面。
+2. 主播发布音频时，能够播放远端音频。
+3. 切换频道后，能够订阅并播放目标频道的媒体。
+4. 对于迁移的应用，确认频道列表加载、滚动和进入频道的流程中已移除 `preload` 调用及其调度逻辑。
 
-</Slot>
-
-<Slot for="preload-javascript-html-0-1-1">
-
-1. 用户加入频道
-2. 声网后台立即下发频道内媒体流
-3. 频道下发主播/媒体信息
- 4. 用户设置订阅媒体流后，即可立刻接收并本地渲染媒体流
-
-</Slot>
-
-![首帧优化流程](https://web-cdn.agora.io/doc-cms/uploads/1727075418730-首帧优化.png)
-
-当用户触碰频道入口完成有效点击后，进入频道，那么建议操作如下：
-
-- 当用户完成有效点击时，App 界面应该从“频道列表页面”切换到“单个频道页面”，建议你增加页面切换动画。
-- 音视频分别调用 [`IRemoteAudioTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) 和 [`IRemoteVideoTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack) 方法，注意视频需要传入指定的 DOM 元素。
-
-#### 2.3 不进入频道
-
-如果用户悬停频道入口后，移开鼠标，未完成有效点击，不进入频道，那么建议操作：调用 [`leave`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) 离开频道。
+如需评估首帧耗时，请在相同浏览器、设备和网络条件下，对比升级前后从调用 `join` 到首次显示远端视频的时间。`join` 完成仅表示加入频道成功，不能作为首帧已显示的判断依据。
 
 ## 注意事项
 
-- [通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token) 可以加快加入频道的速度，但是可能会引起“炸房”风险，请结合具体需求决定是否使用通配 Token。
-- 预先加入上述频道会增加额外的费用，请在使用时注意。详见[基础服务](/zh-CN/realtime-media/rtc/reference/billing-strategy#基础服务)。
+- 音频播放仍受浏览器自动播放策略限制。处理方式见[自动播放失败](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
+- 在用户进入目标频道时调用 `join`。提前加入频道并接收音视频会产生相应费用，详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy)。
 
 ## 相关文档
 
-当前秀场直播场景已实现秒开秒切功能，相关信息可参考[实现秒开秒切](/zh-CN/solutions/showroom/build/video-loader/integrate)。
+- [加入和离开频道](/zh-CN/realtime-media/rtc/build/initialize-and-channel/join-leave-channel?platform=web)
+- [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)
+- [`subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe)
+- [`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)

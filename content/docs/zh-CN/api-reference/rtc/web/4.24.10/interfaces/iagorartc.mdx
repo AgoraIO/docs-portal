@@ -34,7 +34,7 @@ audio-context-state-changed(currState: AudioContextState | "interrupted", prevSt
 当前的状态，取值如下：
 
 - `AudioContextState`：枚举值的含义详见 [BaseAudioContext.state](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state)。
-- `"interrupted"`：App 的音视频播放被微信通话或系统电话打断。你可以调用 [resumeAudioContext](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#resumeaudiocontext) 方法恢复音视频播放。
+- `"interrupted"`：App 的音视频播放被微信通话或系统电话打断。你可以调用 [resumeAudioContext](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#resumeaudiocontext) 方法恢复音视频播放。
 
 </Parameter>
 <Parameter name="prevState" type="AudioContextState | &quot;interrupted&quot; | undefined" required>
@@ -72,7 +72,7 @@ autoplay-failed(): void
 *4.18.0*
 :::
 
-如果你需要更灵活地监听自动播放失败事件，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 方法中传入该回调来代替 [onAutoplayFailed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
+如果你需要更灵活地监听自动播放失败事件，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 方法中传入该回调来代替 [onAutoplayFailed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#onautoplayfailed)。
 
 ```javascript
 AgoraRTC.on("autoplay-failed", () => {
@@ -96,7 +96,7 @@ void
 
 <ApiSignature>
 
-camera-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+camera-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -104,7 +104,7 @@ camera-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/
 *4.18.0*
 :::
 
-如果你需要更灵活地监听视频采集设备状态变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 方法中传入该回调来代替 [onCameraChanged](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#oncamerachanged)。
+如果你需要更灵活地监听视频采集设备状态变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 方法中传入该回调来代替 [onCameraChanged](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#oncamerachanged)。
 
 ```javascript
 AgoraRTC.on("camera-changed", (info) => {
@@ -117,11 +117,11 @@ AgoraRTC.on("camera-changed", (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
-设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 </Parameter>
 </ParameterList>
@@ -142,7 +142,7 @@ void
 
 <ApiSignature>
 
-microphone-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+microphone-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -150,7 +150,7 @@ microphone-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfa
 *4.18.0*
 :::
 
-如果你需要更灵活地监听麦克风设备变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 方法中传入该回调来代替 [onMicrophoneChanged](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onmicrophonechanged)。
+如果你需要更灵活地监听麦克风设备变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 方法中传入该回调来代替 [onMicrophoneChanged](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#onmicrophonechanged)。
 
 ```javascript
 AgoraRTC.on("microphone-changed", (info) => {
@@ -163,11 +163,11 @@ AgoraRTC.on("microphone-changed", (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
-设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 </Parameter>
 </ParameterList>
@@ -188,7 +188,7 @@ void
 
 <ApiSignature>
 
-playback-device-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+playback-device-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -196,7 +196,7 @@ playback-device-changed(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/in
 *4.18.0*
 :::
 
-如果你需要更灵活地监听音频播放设备变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 方法中传入该回调来代替 [onPlaybackDeviceChanged](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onplaybackdevicechanged)。
+如果你需要更灵活地监听音频播放设备变化，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 方法中传入该回调来代替 [onPlaybackDeviceChanged](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#onplaybackdevicechanged)。
 
 ```javascript
 AgoraRTC.on("playback-device-changed", (info) => {
@@ -209,11 +209,11 @@ AgoraRTC.on("playback-device-changed", (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
-设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 </Parameter>
 </ParameterList>
@@ -242,7 +242,7 @@ security-policy-violation(): void
 *4.18.0*
 :::
 
-如果你需要更灵活地监听触发 CSP 规则事件，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 方法中传入该回调来代替 [onSecurityPolicyViolation](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onsecuritypolicyviolation)。
+如果你需要更灵活地监听触发 CSP 规则事件，推荐通过在 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 方法中传入该回调来代替 [onSecurityPolicyViolation](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#onsecuritypolicyviolation)。
 
 ```javascript
 AgoraRTC.on("security-policy-violation", (info) => {
@@ -279,7 +279,7 @@ onAudioAutoplayFailed: function
 <a id="deprecated"></a>
 
 :::warning[deprecated]
-自 4.6.0 起废弃，请改用 [onAutoplayFailed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
+自 4.6.0 起废弃，请改用 [onAutoplayFailed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#onautoplayfailed)。
 :::
 
 该回调在音频轨道自动播放失败的时候触发。如果短时间内有多个音频轨道对象都调用了 `play`，SDK 会触发多次 `onAudioAutoplayFailed`。
@@ -434,7 +434,7 @@ AgoraRTC.onCameraChanged = (info) => {
 
 **Parameters**
 
-- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 使用 `agora-rtc-sdk-ng/esm` 的具名导出时，调用 `onCameraChanged(callback)` 注册回调。该 ESM 函数接收回调函数作为参数；上面的 `AgoraRTC` 对象属性采用赋值方式。
 
@@ -442,7 +442,7 @@ AgoraRTC.onCameraChanged = (info) => {
 
 <ApiSignature>
 
-(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -451,7 +451,7 @@ AgoraRTC.onCameraChanged = (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
@@ -496,7 +496,7 @@ AgoraRTC.onMicrophoneChanged = (info) => {
 
 **Parameters**
 
-- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 使用 `agora-rtc-sdk-ng/esm` 的具名导出时，调用 `onMicrophoneChanged(callback)` 注册回调。该 ESM 函数接收回调函数作为参数；上面的 `AgoraRTC` 对象属性采用赋值方式。
 
@@ -504,7 +504,7 @@ AgoraRTC.onMicrophoneChanged = (info) => {
 
 <ApiSignature>
 
-(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -513,7 +513,7 @@ AgoraRTC.onMicrophoneChanged = (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
@@ -558,13 +558,13 @@ AgoraRTC.onPlaybackDeviceChanged = (info) => {
 
 **Parameters**
 
-- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)。
+- **deviceInfo**：设备信息，详见 [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)。
 
 #### Type declaration
 
 <ApiSignature>
 
-(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)): void
+(deviceInfo: [DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)): void
 
 </ApiSignature>
 
@@ -573,7 +573,7 @@ AgoraRTC.onPlaybackDeviceChanged = (info) => {
 
 <ParameterType>
 
-[DeviceInfo](/zh-CN/api-reference/rtc/web/interfaces/deviceinfo)
+[DeviceInfo](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/deviceinfo)
 
 </ParameterType>
 
@@ -657,7 +657,7 @@ Agora Web SDK 的版本信息。
 
 <ApiSignature>
 
-createClient(config: [ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clientconfig)): [IAgoraRTCClient](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient)
+createClient(config: [ClientConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientconfig)): [IAgoraRTCClient](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient)
 
 </ApiSignature>
 
@@ -668,11 +668,11 @@ createClient(config: [ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clie
 
 <ParameterType>
 
-[ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clientconfig)
+[ClientConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientconfig)
 
 </ParameterType>
 
-客户端的配置，包括通话场景、编码格式等，默认使用 `vp8` 编码，`rtc` 通话场景。详见 [ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clientconfig)。
+客户端的配置，包括通话场景、编码格式等，默认使用 `vp8` 编码，`rtc` 通话场景。详见 [ClientConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/clientconfig)。
 
 </Parameter>
 </ParameterList>
@@ -681,7 +681,7 @@ createClient(config: [ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clie
 
 <ApiReturnType>
 
-[IAgoraRTCClient](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient)
+[IAgoraRTCClient](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcclient)
 
 </ApiReturnType>
 
@@ -695,7 +695,7 @@ createClient(config: [ClientConfig](/zh-CN/api-reference/rtc/web/interfaces/clie
 
 <ApiSignature>
 
-createBufferSourceAudioTrack(config: [BufferSourceAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/buffersourceaudiotrackinitconfig)): Promise&lt;[IBufferSourceAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ibuffersourceaudiotrack)&gt;
+createBufferSourceAudioTrack(config: [BufferSourceAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/buffersourceaudiotrackinitconfig)): Promise&lt;[IBufferSourceAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ibuffersourceaudiotrack)&gt;
 
 </ApiSignature>
 
@@ -712,7 +712,7 @@ createBufferSourceAudioTrack(config: [BufferSourceAudioTrackInitConfig](/zh-CN/a
 
 <ParameterType>
 
-[BufferSourceAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/buffersourceaudiotrackinitconfig)
+[BufferSourceAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/buffersourceaudiotrackinitconfig)
 
 </ParameterType>
 
@@ -725,7 +725,7 @@ createBufferSourceAudioTrack(config: [BufferSourceAudioTrackInitConfig](/zh-CN/a
 
 <ApiReturnType>
 
-Promise&lt;[IBufferSourceAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ibuffersourceaudiotrack)&gt;
+Promise&lt;[IBufferSourceAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ibuffersourceaudiotrack)&gt;
 
 </ApiReturnType>
 
@@ -739,7 +739,7 @@ Promise&lt;[IBufferSourceAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ibu
 
 <ApiSignature>
 
-createCameraVideoTrack(config?: [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/cameravideotrackinitconfig)): Promise&lt;[ICameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/icameravideotrack)&gt;
+createCameraVideoTrack(config?: [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/cameravideotrackinitconfig)): Promise&lt;[ICameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/icameravideotrack)&gt;
 
 </ApiSignature>
 
@@ -750,11 +750,11 @@ createCameraVideoTrack(config?: [CameraVideoTrackInitConfig](/zh-CN/api-referenc
 
 <ParameterType>
 
-[CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/cameravideotrackinitconfig)
+[CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/cameravideotrackinitconfig)
 
 </ParameterType>
 
-采集视频的配置，包括采集设备、编码配置等。详见 [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/cameravideotrackinitconfig)。
+采集视频的配置，包括采集设备、编码配置等。详见 [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/cameravideotrackinitconfig)。
 
 </Parameter>
 </ParameterList>
@@ -763,7 +763,7 @@ createCameraVideoTrack(config?: [CameraVideoTrackInitConfig](/zh-CN/api-referenc
 
 <ApiReturnType>
 
-Promise&lt;[ICameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/icameravideotrack)&gt;
+Promise&lt;[ICameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/icameravideotrack)&gt;
 
 </ApiReturnType>
 
@@ -775,7 +775,7 @@ Promise&lt;[ICameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/icameravi
 
 <ApiSignature>
 
-createCustomAudioTrack(config: [CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customaudiotrackinitconfig)): [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)
+createCustomAudioTrack(config: [CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customaudiotrackinitconfig)): [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)
 
 </ApiSignature>
 
@@ -788,11 +788,11 @@ createCustomAudioTrack(config: [CustomAudioTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customaudiotrackinitconfig)
+[CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customaudiotrackinitconfig)
 
 </ParameterType>
 
-自定义音频的配置，详见 [CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customaudiotrackinitconfig)。
+自定义音频的配置，详见 [CustomAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customaudiotrackinitconfig)。
 
 </Parameter>
 </ParameterList>
@@ -801,7 +801,7 @@ createCustomAudioTrack(config: [CustomAudioTrackInitConfig](/zh-CN/api-reference
 
 <ApiReturnType>
 
-[ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)
+[ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)
 
 </ApiReturnType>
 
@@ -813,7 +813,7 @@ createCustomAudioTrack(config: [CustomAudioTrackInitConfig](/zh-CN/api-reference
 
 <ApiSignature>
 
-createCustomVideoTrack(config: [CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customvideotrackinitconfig)): [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)
+createCustomVideoTrack(config: [CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customvideotrackinitconfig)): [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)
 
 </ApiSignature>
 
@@ -826,14 +826,14 @@ createCustomVideoTrack(config: [CustomVideoTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customvideotrackinitconfig)
+[CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customvideotrackinitconfig)
 
 </ParameterType>
 
-自定义视频轨道的配置，详见 [CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/customvideotrackinitconfig)。
+自定义视频轨道的配置，详见 [CustomVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customvideotrackinitconfig)。
 
 :::caution[注意]
-自 v4.17.1 起，自定义视频轨道配置 [config](/zh-CN/api-reference/rtc/web/interfaces/customvideotrackinitconfig) 除了支持设置码率，还支持设置分辨率和帧率。
+自 v4.17.1 起，自定义视频轨道配置 [config](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/customvideotrackinitconfig) 除了支持设置码率，还支持设置分辨率和帧率。
 :::
 
 </Parameter>
@@ -843,7 +843,7 @@ createCustomVideoTrack(config: [CustomVideoTrackInitConfig](/zh-CN/api-reference
 
 <ApiReturnType>
 
-[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)
+[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)
 
 </ApiReturnType>
 
@@ -855,7 +855,7 @@ createCustomVideoTrack(config: [CustomVideoTrackInitConfig](/zh-CN/api-reference
 
 <ApiSignature>
 
-createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/microphoneaudiotrackinitconfig), videoConfig?: [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/cameravideotrackinitconfig)): Promise&lt;[[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imicrophoneaudiotrack), [ICameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/icameravideotrack)]&gt;
+createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/microphoneaudiotrackinitconfig), videoConfig?: [CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/cameravideotrackinitconfig)): Promise&lt;[[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imicrophoneaudiotrack), [ICameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/icameravideotrack)]&gt;
 
 </ApiSignature>
 
@@ -864,7 +864,7 @@ createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/
 通过麦克风采集的音频创建一个音频轨道，同时通过摄像头采集的视频创建一个视频轨道。
 
 :::caution[注意]
-调用该方法和分别调用 [createMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) 以及 [createCameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createcameravideotrack) 的区别是：
+调用该方法和分别调用 [createMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createmicrophoneaudiotrack) 以及 [createCameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createcameravideotrack) 的区别是：
 
 - 调用该方法会同时要求麦克风和摄像头的授权，用户只需授权一次。
 - 分别创建音频轨道和视频轨道需要用户分别对麦克风和摄像头进行授权，也就是说用户需要授权两次。
@@ -875,7 +875,7 @@ createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/
 
 <ParameterType>
 
-[MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/microphoneaudiotrackinitconfig)
+[MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/microphoneaudiotrackinitconfig)
 
 </ParameterType>
 
@@ -886,7 +886,7 @@ createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/
 
 <ParameterType>
 
-[CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/cameravideotrackinitconfig)
+[CameraVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/cameravideotrackinitconfig)
 
 </ParameterType>
 
@@ -899,7 +899,7 @@ createMicrophoneAndCameraTracks(audioConfig?: [MicrophoneAudioTrackInitConfig](/
 
 <ApiReturnType>
 
-Promise&lt;[[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imicrophoneaudiotrack), [ICameraVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/icameravideotrack)]&gt;
+Promise&lt;[[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imicrophoneaudiotrack), [ICameraVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/icameravideotrack)]&gt;
 
 </ApiReturnType>
 
@@ -913,7 +913,7 @@ Promise&lt;[[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imic
 
 <ApiSignature>
 
-createMicrophoneAudioTrack(config?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/microphoneaudiotrackinitconfig)): Promise&lt;[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imicrophoneaudiotrack)&gt;
+createMicrophoneAudioTrack(config?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/microphoneaudiotrackinitconfig)): Promise&lt;[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imicrophoneaudiotrack)&gt;
 
 </ApiSignature>
 
@@ -924,11 +924,11 @@ createMicrophoneAudioTrack(config?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-
 
 <ParameterType>
 
-[MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/microphoneaudiotrackinitconfig)
+[MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/microphoneaudiotrackinitconfig)
 
 </ParameterType>
 
-麦克风采集音频的配置，包括采集设备、音频编码配置等，详见 [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/microphoneaudiotrackinitconfig)。
+麦克风采集音频的配置，包括采集设备、音频编码配置等，详见 [MicrophoneAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/microphoneaudiotrackinitconfig)。
 
 </Parameter>
 </ParameterList>
@@ -937,7 +937,7 @@ createMicrophoneAudioTrack(config?: [MicrophoneAudioTrackInitConfig](/zh-CN/api-
 
 <ApiReturnType>
 
-Promise&lt;[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imicrophoneaudiotrack)&gt;
+Promise&lt;[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/imicrophoneaudiotrack)&gt;
 
 </ApiReturnType>
 
@@ -951,7 +951,7 @@ Promise&lt;[IMicrophoneAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/imicr
 
 <ApiSignature>
 
-createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig), withAudio: "enable"): Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)]&gt;
+createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig), withAudio: "enable"): Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)]&gt;
 
 </ApiSignature>
 
@@ -962,7 +962,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig)
+[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig)
 
 </ParameterType>
 
@@ -976,7 +976,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 - `enable`: 分享音频。
 - `disable`: （默认）不分享音频。
 - `auto`: 根据浏览器是否支持决定是否分享音频。
-- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`）和本地音频播放设置。
+- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`）和本地音频播放设置。
 
   :::note[注意事项]
   - 该功能仅适用于支持 Web SDK 的浏览器桌面端，不支持移动端。具体支持列表详见[浏览器兼容性和已知问题](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
@@ -995,7 +995,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ApiReturnType>
 
-Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)]&gt;
+Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)]&gt;
 
 </ApiReturnType>
 
@@ -1012,7 +1012,7 @@ Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvid
 
 <ApiSignature>
 
-createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig), withAudio: "disable"): Promise&lt;[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)&gt;
+createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig), withAudio: "disable"): Promise&lt;[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)&gt;
 
 </ApiSignature>
 
@@ -1023,7 +1023,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig)
+[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig)
 
 </ParameterType>
 
@@ -1037,7 +1037,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 - `enable`: 分享音频。
 - `disable`: （默认）不分享音频。
 - `auto`: 根据浏览器是否支持决定是否分享音频。
-- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`）和本地音频播放设置。
+- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`）和本地音频播放设置。
 
   :::note[注意事项]
   - 该功能仅适用于支持 Web SDK 的浏览器桌面端，不支持移动端。具体支持列表详见[浏览器兼容性和已知问题](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
@@ -1056,7 +1056,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ApiReturnType>
 
-Promise&lt;[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)&gt;
+Promise&lt;[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)&gt;
 
 </ApiReturnType>
 
@@ -1073,7 +1073,7 @@ Promise&lt;[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvide
 
 <ApiSignature>
 
-createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig), withAudio?: "enable" | "disable" | "auto" | [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/globals#screenaudiotrackinitconfig)): Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)] | [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)&gt;
+createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig), withAudio?: "enable" | "disable" | "auto" | [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#screenaudiotrackinitconfig)): Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)] | [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)&gt;
 
 </ApiSignature>
 
@@ -1084,7 +1084,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/interfaces/screenvideotrackinitconfig)
+[ScreenVideoTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/screenvideotrackinitconfig)
 
 </ParameterType>
 
@@ -1095,7 +1095,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ParameterType>
 
-"enable" | "disable" | "auto" | [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/globals#screenaudiotrackinitconfig)
+"enable" | "disable" | "auto" | [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#screenaudiotrackinitconfig)
 
 </ParameterType>
 
@@ -1104,7 +1104,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 - `enable`: 分享音频。
 - `disable`: （默认）不分享音频。
 - `auto`: 根据浏览器是否支持决定是否分享音频。
-- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`) 和本地音频播放及采集设置。
+- [ScreenAudioTrackInitConfig](/zh-CN/api-reference/rtc/web/4.24.10/globals#screenaudiotrackinitconfig): 自定义音频共享的初始化配置，包含 3A 处理参数 (`AEC`、`AGC`、`ANS`) 和本地音频播放及采集设置。
 
   :::caution[注意]
   - 该功能仅适用于支持 Web SDK 的浏览器桌面端，不支持移动端。具体支持列表详见[浏览器兼容性和已知问题](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。
@@ -1123,7 +1123,7 @@ createScreenVideoTrack(config: [ScreenVideoTrackInitConfig](/zh-CN/api-reference
 
 <ApiReturnType>
 
-Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack)] | [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack)&gt;
+Promise&lt;[[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack), [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack)] | [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack)&gt;
 
 </ApiReturnType>
 
@@ -1150,7 +1150,7 @@ disableLogUpload(): void
 
 关闭日志上传。
 
-日志上传默认是关闭状态，如果你调用了开启日志上传（[enableLogUpload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#enablelogupload))，可以通过本方法停止上传日志。
+日志上传默认是关闭状态，如果你调用了开启日志上传（[enableLogUpload](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#enablelogupload))，可以通过本方法停止上传日志。
 
 <ApiReturns>
 
@@ -1324,13 +1324,13 @@ Promise&lt;MediaDeviceInfo[]&gt;
 
 <ApiSignature>
 
-getElectronScreenSources(type?: [ScreenSourceType](/zh-CN/api-reference/rtc/web/globals#screensourcetype)): Promise&lt;[ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/interfaces/electrondesktopcapturersource)[]&gt;
+getElectronScreenSources(type?: [ScreenSourceType](/zh-CN/api-reference/rtc/web/4.24.10/globals#screensourcetype)): Promise&lt;[ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/electrondesktopcapturersource)[]&gt;
 
 </ApiSignature>
 
 在 Electron 环境下获取屏幕共享源。
 
-调用成功后 SDK 会返回一组 [ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/interfaces/electrondesktopcapturersource) 对象。
+调用成功后 SDK 会返回一组 [ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/electrondesktopcapturersource) 对象。
 
 :::caution[注意]
 如果你的 Electron 运行环境开启了 contextIsolation 配置，调用此方法会报错。你需要自己使用 contextBridge.exposeInMainWorld 来获取视频源 id。
@@ -1365,11 +1365,11 @@ contextBridge.exposeInMainWorld(
 
 <ParameterType>
 
-[ScreenSourceType](/zh-CN/api-reference/rtc/web/globals#screensourcetype)
+[ScreenSourceType](/zh-CN/api-reference/rtc/web/4.24.10/globals#screensourcetype)
 
 </ParameterType>
 
-需要获取的共享源类型（窗口/应用/屏幕），详见 [ScreenSourceType](/zh-CN/api-reference/rtc/web/globals#screensourcetype)。如果为空则获取所有可以获取的共享源。
+需要获取的共享源类型（窗口/应用/屏幕），详见 [ScreenSourceType](/zh-CN/api-reference/rtc/web/4.24.10/globals#screensourcetype)。如果为空则获取所有可以获取的共享源。
 
 </Parameter>
 </ParameterList>
@@ -1378,7 +1378,7 @@ contextBridge.exposeInMainWorld(
 
 <ApiReturnType>
 
-Promise&lt;[ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/interfaces/electrondesktopcapturersource)[]&gt;
+Promise&lt;[ElectronDesktopCapturerSource](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/electrondesktopcapturersource)[]&gt;
 
 </ApiReturnType>
 
@@ -1475,7 +1475,7 @@ Promise&lt;MediaDeviceInfo[]&gt;
 
 <ApiSignature>
 
-checkAudioTrackIsActive(track: [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack) | [IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack), timeout?: number): Promise&lt;boolean&gt;
+checkAudioTrackIsActive(track: [ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack) | [IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack), timeout?: number): Promise&lt;boolean&gt;
 
 </ApiSignature>
 
@@ -1505,7 +1505,7 @@ AgoraRTC.checkAudioTrackIsActive(audioTrack).then(result => {
 
 <ParameterType>
 
-[ILocalAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalaudiotrack) | [IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack)
+[ILocalAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalaudiotrack) | [IRemoteAudioTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremoteaudiotrack)
 
 </ParameterType>
 
@@ -1546,7 +1546,7 @@ checkSystemRequirements(): boolean
 
 检查 Agora Web SDK 对正在使用的浏览器的适配情况。
 
-该方法必须在创建客户端对象 [createClient](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) 之前调用。
+该方法必须在创建客户端对象 [createClient](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#createclient) 之前调用。
 
 <ApiReturns>
 
@@ -1569,7 +1569,7 @@ boolean
 
 <ApiSignature>
 
-checkVideoTrackIsActive(track: [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack) | [IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack), timeout?: number): Promise&lt;boolean&gt;
+checkVideoTrackIsActive(track: [ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack) | [IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack), timeout?: number): Promise&lt;boolean&gt;
 
 </ApiSignature>
 
@@ -1598,7 +1598,7 @@ AgoraRTC.checkVideoTrackIsActive(videoTrack).then(result => {
 
 <ParameterType>
 
-[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/ilocalvideotrack) | [IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/interfaces/iremotevideotrack)
+[ILocalVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ilocalvideotrack) | [IRemoteVideoTrack](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iremotevideotrack)
 
 </ParameterType>
 
@@ -1633,7 +1633,7 @@ Promise&lt;boolean&gt;
 
 <ApiSignature>
 
-createChannelMediaRelayConfiguration(): [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)
+createChannelMediaRelayConfiguration(): [IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)
 
 </ApiSignature>
 
@@ -1643,7 +1643,7 @@ createChannelMediaRelayConfiguration(): [IChannelMediaRelayConfiguration](/zh-CN
 
 <ApiReturnType>
 
-[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/interfaces/ichannelmediarelayconfiguration)
+[IChannelMediaRelayConfiguration](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/ichannelmediarelayconfiguration)
 
 </ApiReturnType>
 
@@ -1788,7 +1788,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_camera_changed" required>
 
-详见 [event_camera_changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_camera_changed)。
+详见 [event_camera_changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_camera_changed)。
 
 </Parameter>
 </ParameterList>
@@ -1825,7 +1825,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_microphone_changed" required>
 
-详见 [event_microphone_changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_microphone_changed)。
+详见 [event_microphone_changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_microphone_changed)。
 
 </Parameter>
 </ParameterList>
@@ -1862,7 +1862,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_playback_device_changed" required>
 
-详见 [event_playback_device_changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_playback_device_changed)。
+详见 [event_playback_device_changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_playback_device_changed)。
 
 </Parameter>
 </ParameterList>
@@ -1899,7 +1899,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_autoplay_failed" required>
 
-详见 [event_autoplay_failed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_autoplay_failed)。
+详见 [event_autoplay_failed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_autoplay_failed)。
 
 </Parameter>
 </ParameterList>
@@ -1936,7 +1936,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_security_policy_violation" required>
 
-详见 [event_security_policy_violation](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_security_policy_violation)。
+详见 [event_security_policy_violation](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_security_policy_violation)。
 
 </Parameter>
 </ParameterList>
@@ -1973,7 +1973,7 @@ Overrides EventEmitter.on
 </Parameter>
 <Parameter name="listener" type="typeof event_audio_context_state_changed" required>
 
-详见 [event_audio_context_state_changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_audio_context_state_changed)。
+详见 [event_audio_context_state_changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_audio_context_state_changed)。
 
 </Parameter>
 </ParameterList>
@@ -2033,7 +2033,7 @@ void
 
 <ApiSignature>
 
-preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/globals#uid) | null): Promise&lt;void&gt;
+preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null): Promise&lt;void&gt;
 
 </ApiSignature>
 
@@ -2080,7 +2080,7 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid) | null
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null
 
 </ParameterType>
 
@@ -2238,7 +2238,7 @@ resumeAudioContext(): void
 
 在某些版本的 iOS 设备上，App 通话被微信通话或系统电话打断后有概率无法自动恢复。你可以调用该方法恢复 App 通话。
 
-声网推荐你通过 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#on) 监听 `"audio-context-state-changed"` 事件，并在回调函数 [event_audio_context_state_changed](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#event_audio_context_state_changed) 中进行以下处理：
+声网推荐你通过 [IAgoraRTC.on](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#on) 监听 `"audio-context-state-changed"` 事件，并在回调函数 [event_audio_context_state_changed](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc#event_audio_context_state_changed) 中进行以下处理：
 
 - 当状态变为 `"interrupted"` 时，弹窗提示用户 App 通话被打断，需要点击按钮恢复通话。用户点击按钮后，调用 `resumeAudioContext`。
 - 当状态变为 `"running"` 时，关闭弹窗。
@@ -2259,7 +2259,7 @@ void
 
 <ApiSignature>
 
-setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | object): void
+setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/4.24.10/enums/areas)[] | object): void
 
 </ApiSignature>
 
@@ -2285,11 +2285,11 @@ AgoraRTC.setArea({
 
 <ParameterType>
 
-[AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | object
+[AREAS](/zh-CN/api-reference/rtc/web/4.24.10/enums/areas)[] | object
 
 </ParameterType>
 
-服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)。你可以设置 `areaCode` 参数指定单个访问区域。
+服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/4.24.10/enums/areas)。你可以设置 `areaCode` 参数指定单个访问区域。
 
 </Parameter>
 </ParameterList>
@@ -2310,7 +2310,7 @@ void
 
 <ApiSignature>
 
-startLastmileProbeTest(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/globals#uid) | null): Promise&lt;[LastmileProbeResult](/zh-CN/api-reference/rtc/web/interfaces/lastmileproberesult)&gt;
+startLastmileProbeTest(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null): Promise&lt;[LastmileProbeResult](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lastmileproberesult)&gt;
 
 </ApiSignature>
 
@@ -2350,7 +2350,7 @@ startLastmileProbeTest(appid: string, channel: string, token: string | null, uid
 
 <ParameterType>
 
-[UID](/zh-CN/api-reference/rtc/web/globals#uid) | null
+[UID](/zh-CN/api-reference/rtc/web/4.24.10/globals#uid) | null
 
 </ParameterType>
 
@@ -2374,7 +2374,7 @@ startLastmileProbeTest(appid: string, channel: string, token: string | null, uid
 
 <ApiReturnType>
 
-Promise&lt;[LastmileProbeResult](/zh-CN/api-reference/rtc/web/interfaces/lastmileproberesult)&gt;
+Promise&lt;[LastmileProbeResult](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/lastmileproberesult)&gt;
 
 </ApiReturnType>
 
@@ -2386,7 +2386,7 @@ Promise&lt;[LastmileProbeResult](/zh-CN/api-reference/rtc/web/interfaces/lastmil
 
 <ApiSignature>
 
-use(plugin: [IAgoraRTCServicePlugin](/zh-CN/api-reference/rtc/web/interfaces/iagorartcserviceplugin)): [IAgoraRTC](/zh-CN/api-reference/rtc/web/interfaces/iagorartc)
+use(plugin: [IAgoraRTCServicePlugin](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcserviceplugin)): [IAgoraRTC](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc)
 
 </ApiSignature>
 
@@ -2404,7 +2404,7 @@ AgoraRTC.use(AiAudioModeService);
 
 <ParameterType>
 
-[IAgoraRTCServicePlugin](/zh-CN/api-reference/rtc/web/interfaces/iagorartcserviceplugin)
+[IAgoraRTCServicePlugin](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartcserviceplugin)
 
 </ParameterType>
 
@@ -2417,7 +2417,7 @@ AgoraRTC.use(AiAudioModeService);
 
 <ApiReturnType>
 
-[IAgoraRTC](/zh-CN/api-reference/rtc/web/interfaces/iagorartc)
+[IAgoraRTC](/zh-CN/api-reference/rtc/web/4.24.10/interfaces/iagorartc)
 
 </ApiReturnType>
 

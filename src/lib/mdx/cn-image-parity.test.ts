@@ -191,14 +191,15 @@ describe('reviewed Chinese image sizing', () => {
     const count = (entries: { count: number }[]) =>
       entries.reduce((total, entry) => total + entry.count, 0);
 
-    expect(count(dimensions.restore)).toBe(556);
-    expect(dimensions.restore).toHaveLength(311);
+    // The obsolete preload flow diagram was removed with the Web 4.25.0 guide rewrite.
+    expect(count(dimensions.restore)).toBe(555);
+    expect(dimensions.restore).toHaveLength(310);
     expect(
       new Set(dimensions.restore.map((fixture) => fixture.file)).size,
-    ).toBe(158);
+    ).toBe(157);
     expect(
       count(dimensions.restore.filter((fixture) => 'displayWidth' in fixture)),
-    ).toBe(554);
+    ).toBe(553);
     expect(
       count(dimensions.restore.filter((fixture) => 'displayHeight' in fixture)),
     ).toBe(2);
