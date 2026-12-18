@@ -3,6 +3,8 @@ title: "Quickstart"
 description: "Build a basic voice calling, video calling, or streaming app with the Agora RTC SDK."
 ---
 
+The examples in this guide use the Live Broadcasting channel profile (`live` mode on Web and React). For voice or video calls, every participant joins as a broadcaster or host so that all participants can publish and subscribe. Audience-only variants subscribe without publishing.
+
 <PlatformStructured platform="android">
 
 This page provides a step-by-step guide on how to create a basic real-time app using the Agora RTC SDK. The same steps apply whether you're building voice calling, video calling, interactive live streaming, or broadcast streaming — only a few configuration values change based on your use case.
@@ -358,14 +360,14 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | N/A |
-| Video calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Voice calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Video calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
 :::info[Note]
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 
@@ -1446,7 +1448,7 @@ Use one of the following methods to install the RTC SDK.
    source 'https://cdn.cocoapods.org/'
    source 'https://download.agora.io/cocoapods/'
 
-   platform :ios, '9.0'
+   platform :ios, '14.0'
    target 'Your App' do
      # Replace x.y.z with the specific SDK version number, such as 4.4.0.
      # Integrate the Full SDK
@@ -1533,15 +1535,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `.communication` | `.broadcaster` | N/A |
-| Video calling | `.communication` | `.broadcaster` | N/A |
+| Voice calling | `.liveBroadcasting` | `.broadcaster` | N/A |
+| Video calling | `.liveBroadcasting` | `.broadcaster` | N/A |
 | Interactive live streaming | `.liveBroadcasting` | `.broadcaster` or `.audience` | `.ultraLow` (default) |
 | Broadcast streaming | `.liveBroadcasting` | `.broadcaster` or `.audience` | `.low` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -2195,15 +2197,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `.communication` | `.broadcaster` | N/A |
-| Video calling | `.communication` | `.broadcaster` | N/A |
+| Voice calling | `.liveBroadcasting` | `.broadcaster` | N/A |
+| Video calling | `.liveBroadcasting` | `.broadcaster` | N/A |
 | Interactive live streaming | `.liveBroadcasting` | `.broadcaster` or `.audience` | `.ultraLow` (default) |
 | Broadcast streaming | `.liveBroadcasting` | `.broadcaster` or `.audience` | `.low` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -2761,7 +2763,7 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 Call [`createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) to initialize an `AgoraRTCClient` object.
 Set the [Channel mode](#channel-modes) and [Video encoding format](#video-encoding-formats) based on your use case.
 
-Set the `mode`, `role`, and audience latency `level` according to your use case:
+The following table describes supported SDK modes. The examples below use `live` mode, including for voice and video calls, with every publishing participant set to `host`:
 
 | Use case | Mode | Role | Latency level |
 |----------|------|------|----------------|
@@ -2782,13 +2784,13 @@ The following example shows the configuration for interactive live streaming wit
 ```javascript
 // RTC client instance
 let client = null;
-let mode = "live"; // Use "rtc" for calling, or "live" for host/audience streaming.
+const mode = "live"; // Use live mode for both calls and streaming.
 let role = "host"; // Audience members only subscribe; they do not capture or publish.
 let audienceLevel = 2; // 2: ultra-low latency; 1: low latency.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
-    // Set mode to "live" for streaming use cases, or "rtc" for calling use cases (see table above)
+    // Use live mode; all participants in a call join as hosts.
     // Set role to "host" or "audience" according to your use case
     client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
@@ -2815,11 +2817,9 @@ The `mode` and `role` you set when you [Initialize an instance of `AgoraRTCClien
 ```javascript
 // Join a channel and publish local media
 async function joinChannel() {
-    if (mode === "live") {
-        await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
-    }
+    await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
     uid = await client.join(appId, channel, token, uid);
-    if (mode === "rtc" || role === "host") {
+    if (role === "host") {
         await createLocalMediaTracks();
         await publishLocalTracks();
         displayLocalVideo();
@@ -2970,7 +2970,7 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 
 // RTC client instance
 let client = null;
-let mode = "live"; // Use "rtc" for calling, or "live" for host/audience streaming.
+const mode = "live"; // Use live mode for both calls and streaming.
 let role = "host"; // Audience members only subscribe; they do not capture or publish.
 let audienceLevel = 2; // 2: ultra-low latency; 1: low latency.
 
@@ -2986,7 +2986,7 @@ let uid = null; // Or use the unique UID for which your token was generated.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
-    // Set mode to "live" for streaming use cases, or "rtc" for calling use cases
+    // Use live mode; all participants in a call join as hosts.
     // Set role to "host" or "audience" according to your use case
     client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
@@ -3016,11 +3016,9 @@ function setupEventListeners() {
 
 // Join a channel and publish local media
 async function joinChannel() {
-    if (mode === "live") {
-        await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
-    }
+    await client.setClientRole(role, role === "audience" ? { level: audienceLevel } : undefined);
     uid = await client.join(appId, channel, token, uid);
-    if (mode === "rtc" || role === "host") {
+    if (role === "host") {
         await createLocalTracks();
         await publishLocalTracks();
         displayLocalVideo();
@@ -3441,15 +3439,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | N/A |
-| Video calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Voice calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Video calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -4472,14 +4470,14 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `ChannelProfileCommunication` | `ClientRoleBroadcaster` | N/A |
-| Video calling | `ChannelProfileCommunication` | `ClientRoleBroadcaster` | N/A |
+| Voice calling | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` | N/A |
+| Video calling | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` | N/A |
 | Interactive live streaming | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` or `ClientRoleAudience` | `AudienceLatencyLevelUltraLowLatency` (default) |
 | Broadcast streaming | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` or `ClientRoleAudience` | `AudienceLatencyLevelLowLatency` |
 
 :::info[Note]
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 
@@ -5066,8 +5064,8 @@ Unlike other platforms, Flutter sets the channel profile once, when you initiali
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `channelProfileCommunication` | `clientRoleBroadcaster` | N/A |
-| Video calling | `channelProfileCommunication` | `clientRoleBroadcaster` | N/A |
+| Voice calling | `channelProfileLiveBroadcasting` | `clientRoleBroadcaster` | N/A |
+| Video calling | `channelProfileLiveBroadcasting` | `clientRoleBroadcaster` | N/A |
 | Interactive live streaming | `channelProfileLiveBroadcasting` | `clientRoleBroadcaster` or `clientRoleAudience` | `audienceLatencyLevelUltraLowLatency` (default) |
 | Broadcast streaming | `channelProfileLiveBroadcasting` | `clientRoleBroadcaster` or `clientRoleAudience` | `audienceLatencyLevelLowLatency` |
 
@@ -5085,7 +5083,7 @@ Future<void> _initializeAgoraVideoSDK() async {
 
 :::info[Note]
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 
@@ -5734,15 +5732,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `ChannelProfileCommunication` | `ClientRoleBroadcaster` | N/A |
-| Video calling | `ChannelProfileCommunication` | `ClientRoleBroadcaster` | N/A |
+| Voice calling | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` | N/A |
+| Video calling | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` | N/A |
 | Interactive live streaming | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` or `ClientRoleAudience` | `AudienceLatencyLevelUltraLowLatency` (default) |
 | Broadcast streaming | `ChannelProfileLiveBroadcasting` | `ClientRoleBroadcaster` or `ClientRoleAudience` | `AudienceLatencyLevelLowLatency` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -6523,6 +6521,8 @@ Use the `createClient` method provided by the SDK to create a client object for 
 
 Set the channel profile, client role, and audience latency level according to your use case.
 
+The following table describes supported SDK modes. This guide uses `"live"` with `"host"` for each publishing participant, including voice and video calls.
+
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
 | Voice calling | `"rtc"` | — | `2`: Ultra low latency (default) |
@@ -6532,7 +6532,7 @@ Set the channel profile, client role, and audience latency level according to yo
 
 :::info[Note]
 - In live mode, only hosts can publish media. Audience members cannot publish until promoted to host.
-- Choose `rtc` mode for calls where every user publishes, typically fewer than 17 participants. Choose `live` mode for larger events with separate hosts and audience.
+- This guide uses `live` mode for calls and streaming. For calls, assign every participant the `host` role; for streaming, assign hosts and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 
@@ -6543,8 +6543,7 @@ export const RealtimeCommunication = () => {
   // Hosts can publish and subscribe.
   const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
 
-  // For voice or video calling:
-  // use mode: "rtc" and do not set a client role
+  // For voice or video calling, every participant uses live mode with the host role.
 
   // For broadcast streaming:
   // client.setClientRole("audience", { level: 1 });
@@ -6868,7 +6867,7 @@ To start a real-time session, implement the following steps in your app:
   | Development platform | Operating system version | Compiler version |
   | :------------------- | :----------------------- | :--------------- |
   | Android | Android 4.1 or later | Android Studio 4.1 or later |
-  | iOS | iOS 10.15 or later | Xcode 9.0 or later |
+  | iOS | See [supported platforms](/en/realtime-media/rtc/reference/supported-platforms/unity) for the SDK version you use | Xcode 9.0 or later |
   | macOS | macOS 10.15 or later | Xcode 9.0 or later |
   | Windows | Windows 7 or later | Microsoft Visual Studio 2017 or later |
 
@@ -6994,15 +6993,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
-| Video calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
+| Voice calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Video calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -7767,15 +7766,15 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
-| Video calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
+| Voice calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Video calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
 :::info[Note]
 
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 
 :::
@@ -8772,14 +8771,14 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
-| Voice calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
-| Video calling | `CHANNEL_PROFILE_COMMUNICATION` | `CLIENT_ROLE_BROADCASTER` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
+| Voice calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
+| Video calling | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` | N/A |
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
 :::info[Note]
 - Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- Choose Communication mode for calls where every user publishes, typically fewer than 17 participants. Choose Live Broadcasting mode for larger events with separate hosts and audience.
+- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
 - The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
 :::
 

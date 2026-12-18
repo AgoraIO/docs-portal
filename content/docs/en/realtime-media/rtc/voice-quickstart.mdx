@@ -3,6 +3,8 @@ title: "Voice-only quickstart"
 description: "Build a voice-only app using the Agora RTC SDK."
 ---
 
+The examples in this guide use the Live Broadcasting channel profile (`live` mode on Web and React). For voice or video calls, every participant joins as a broadcaster or host so that all participants can publish and subscribe. Audience-only variants subscribe without publishing.
+
 <PlatformStructured platform="android">
 This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.
 
@@ -321,7 +323,7 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_COMMUNICATION` and the user role to `CLIENT_ROLE_BROADCASTER`.
+For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_LIVE_BROADCASTING` and the user role to `CLIENT_ROLE_BROADCASTER`.
 
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
@@ -339,7 +341,7 @@ private String token = "<Your token>";
 private void joinChannel() {
   ChannelMediaOptions options = new ChannelMediaOptions();
   options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-  options.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
+  options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
   options.publishMicrophoneTrack = true;
   mRtcEngine.joinChannel(token, channelName, 0, options);
 }
@@ -356,7 +358,7 @@ private val token = "<Your token>"
 private fun joinChannel() {
   val options = ChannelMediaOptions().apply {
     clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
-    channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
+    channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
     publishMicrophoneTrack = true;
   }
   mRtcEngine?.joinChannel(token, channelName, 0, options)
@@ -745,7 +747,7 @@ public class MainActivity extends AppCompatActivity {
   private void joinChannel() {
     ChannelMediaOptions options = new ChannelMediaOptions();
     options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-    options.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
+    options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
     options.publishMicrophoneTrack = true;
     mRtcEngine.joinChannel(token, channelName, 0, options);
   }
@@ -884,7 +886,7 @@ class MainActivity : AppCompatActivity() {
   private fun joinChannel() {
     val options = ChannelMediaOptions().apply {
       clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
-      channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
+      channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
       publishMicrophoneTrack = true
     }
     mRtcEngine?.joinChannel(token, channelName, 0, options)
@@ -1114,7 +1116,7 @@ Use one of the following methods to install RTC SDK.
    source 'https://cdn.cocoapods.org/'
    source 'https://download.agora.io/cocoapods/'
 
-   platform :ios, '9.0'
+   platform :ios, '14.0'
    target 'Your App' do
      # Replace x.y.z with the required SDK version.
      pod 'AgoraAudio_iOS', 'x.y.z'
@@ -1190,7 +1192,7 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `AgoraRtcChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `.communication` and the `clientRoleType` to `.broadcaster`.
+For Voice Calling, set the `channelProfile` to `.liveBroadcasting` and the `clientRoleType` to `.broadcaster`.
 
 ```swift
 let channelName = "demo"  // Replace with your actual channel name
@@ -1198,7 +1200,7 @@ let token = "<Authentication token>" // Replace with your token
 
 func joinChannel() {
   let options = AgoraRtcChannelMediaOptions()
-  options.channelProfile = .communication
+  options.channelProfile = .liveBroadcasting
   // Set user role to broadcaster; to set user role to audience, keep the default value
   options.clientRoleType = .broadcaster
   // Publish microphone audio
@@ -1341,8 +1343,8 @@ class ViewController: UIViewController {
   // Join the channel with specified options
   func joinChannel() {
     let options = AgoraRtcChannelMediaOptions()
-    // In voice calling, set the channel use-case to communication
-    options.channelProfile = .communication
+    // In voice calling, set the channel use-case to live broadcasting
+    options.channelProfile = .liveBroadcasting
     // Set the user role as broadcaster (default is audience)
     options.clientRoleType = .broadcaster
     // Publish audio captured by microphone
@@ -1729,7 +1731,7 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `AgoraRtcChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `.communication` and the `clientRoleType` to `.broadcaster`.
+For Voice Calling, set the `channelProfile` to `.liveBroadcasting` and the `clientRoleType` to `.broadcaster`.
 
 ```swift
 let channelName = "demo"  // Replace with your actual channel name
@@ -1737,7 +1739,7 @@ let token = "<Authentication token>" // Replace with your token
 
 func joinChannel() {
   let options = AgoraRtcChannelMediaOptions()
-  options.channelProfile = .communication
+  options.channelProfile = .liveBroadcasting
   // Set user role to broadcaster; to set user role to audience, keep the default value
   options.clientRoleType = .broadcaster
   // Publish microphone audio
@@ -1904,8 +1906,8 @@ class ViewController: NSViewController {
   // Join the channel with specified options
   func joinChannel() {
     let options = AgoraRtcChannelMediaOptions()
-    // In voice calling, set the channel use-case to communication
-    options.channelProfile = .communication
+    // In voice calling, set the channel use-case to live broadcasting
+    options.channelProfile = .liveBroadcasting
     // Set the user role as broadcaster (default is audience)
     options.clientRoleType = .broadcaster
     // Publish audio captured by microphone
@@ -2142,7 +2144,7 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 
 Call [`createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) to initialize an `AgoraRTCClient` object. Set the [Channel mode](#channel-modes) based on your use case.
 
-For Voice Calling Set `mode` to `rtc`.
+For this voice calling example, set `mode` to `"live"` and `role` to `"host"` for every participant so that each can publish and subscribe to audio.
 
 ```javascript
 // RTC client instance
@@ -2150,7 +2152,7 @@ let client = null;
 
 // Initialize the AgoraRTC client
 function initializeClient() {
-  client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+  client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
   setupEventListeners();
 }
 ```
@@ -2270,7 +2272,7 @@ let uid = null; // Or use the unique UID for which your token was generated.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
-  client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+  client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
   setupEventListeners();
 }
 
@@ -2629,13 +2631,13 @@ To join a channel, call `joinChannel`[2/2] with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_COMMUNICATION` and the user role to `CLIENT_ROLE_BROADCASTER`.
+For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_LIVE_BROADCASTING` and the user role to `CLIENT_ROLE_BROADCASTER`.
 
 ```cpp
 void CAgoraQuickStartDlg::joinChannel(const char* token, const char* channelName) {
   ChannelMediaOptions options;
-  // Set channel profile to communication
-  options.channelProfile = CHANNEL_PROFILE_COMMUNICATION;
+  // Set channel profile to live broadcasting
+  options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
   // Set user role to broadcaster; keep default value if setting user role to audience
   options.clientRoleType = CLIENT_ROLE_BROADCASTER;
   // Publish the audio stream captured by the microphone
@@ -3007,7 +3009,7 @@ std::string CAgoraQuickStartDlg::cs2utf8(CString str) {
 
 void CAgoraQuickStartDlg::joinChannel(const char* token, const char* channelName) {
   ChannelMediaOptions options;
-  options.channelProfile = CHANNEL_PROFILE_COMMUNICATION;
+  options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
   options.clientRoleType = CLIENT_ROLE_BROADCASTER;
   options.publishMicrophoneTrack = true;
   options.autoSubscribeAudio = true;
@@ -3423,13 +3425,13 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `ChannelProfileCommunication` and the `clientRoleType` to `ClientRoleBroadcaster`.
+For Voice Calling, set the `channelProfile` to `ChannelProfileLiveBroadcasting` and the `clientRoleType` to `ClientRoleBroadcaster`.
 
 ```js
 // Join the channel using a temporary token
 rtcEngine.joinChannel(token, channel, uid, {
-  // Set the channel profile to communication
-  channelProfile: ChannelProfileType.ChannelProfileCommunication,
+  // Set the channel profile to live broadcasting
+  channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
   // Set the user role to broadcaster; keep the default value for audience role
   clientRoleType: ClientRoleType.ClientRoleBroadcaster,
   // Publish audio collected from the microphone
@@ -3619,8 +3621,8 @@ window.onload = () => {
 
   // Join the channel using a temporary token
   rtcEngine.joinChannel(token, channel, uid, {
-    // Set the channel profile to communication
-    channelProfile: ChannelProfileType.ChannelProfileCommunication,
+    // Set the channel profile to live broadcasting
+    channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
     // Set the user role to broadcaster; keep default for audience
     clientRoleType: ClientRoleType.ClientRoleBroadcaster,
     // Publish audio captured by the microphone
@@ -3843,7 +3845,7 @@ Future<void> _initializeAgoraVoiceSDK() async {
  _engine = createAgoraRtcEngine();
  await _engine.initialize(const RtcEngineContext(
   appId: "<-- Insert app Id -->",
-  channelProfile: ChannelProfileType.channelProfileCommunication,
+  channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
  ));
 }
 ```
@@ -4365,7 +4367,7 @@ To join a channel, call `joinChannel` with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `ChannelProfileCommunication` and the `clientRoleType` to `ClientRoleBroadcaster`.
+For Voice Calling, set the `channelProfile` to `ChannelProfileLiveBroadcasting` and the `clientRoleType` to `ClientRoleBroadcaster`.
 
 ```tsx
 const token = '<-- Insert token -->';
@@ -4380,7 +4382,7 @@ const join = async () => {
   // Join the channel as a broadcaster
   agoraEngineRef.current?.joinChannel(token, channelName, localUid, {
     // Set channel profile to live broadcast
-    channelProfile: ChannelProfileType.ChannelProfileCommunication,
+    channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
     // Set user role to broadcaster
     clientRoleType: ClientRoleType.ClientRoleBroadcaster,
     // Publish audio collected by the microphone
@@ -4599,7 +4601,7 @@ const App = () => {
       // Join the channel as a broadcaster
       agoraEngineRef.current?.joinChannel(token, channelName, localUid, {
         // Set channel profile to live broadcast
-        channelProfile: ChannelProfileType.ChannelProfileCommunication,
+        channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
         // Set user role to broadcaster
         clientRoleType: ClientRoleType.ClientRoleBroadcaster,
         // Publish audio collected by the microphone
@@ -5022,11 +5024,11 @@ import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 
 Use the `createClient` method provided by the SDK to create a client object for the `<AgoraRTCProvider />` component. Wrap the `<Basics />` component with `<AgoraRTCProvider />` to enable state management and access operation-related hooks.
 
-For Voice Calling, set the `mode` property of `ClientConfig` to `"rtc"`.
+For this voice calling example, set the `mode` property of `ClientConfig` to `"live"` and `role` to `"host"` for every participant so that each can publish and subscribe to audio.
 
 ```tsx
 
-const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
 
 export const AgoraVoiceCalling = () => {
  return(
@@ -5118,7 +5120,7 @@ import {
 import { useState } from "react";
 import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 
-const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
 
 export const AgoraVoiceCalling = () => {
  return(
@@ -5295,7 +5297,7 @@ To start a Voice Calling session, implement the following steps in your app:
     | Development platform | Operating system version | Compiler version |
     |:---------------------|:-------------------------|:-----------------|
     | Android | Android 4.1 or later | Android Studio 4.1 or later |
-    | iOS | iOS 10.15 or later | Xcode 9.0 or later |
+    | iOS | See [supported platforms](/en/realtime-media/rtc/reference/supported-platforms/unity) for the SDK version you use | Xcode 9.0 or later |
     | macOS | macOS 10.15 or later | Xcode 9.0 or later |
     | Windows | Windows 7 or later | Microsoft Visual Studio 2017 or later |
 
@@ -5404,7 +5406,7 @@ private void SetupAudioSDKEngine()
   RtcEngine = Agora.Rtc.RtcEngine.CreateAgoraRtcEngine();
   RtcEngineContext context = new RtcEngineContext();
   context.appId = _appID;
-  context.channelProfile = CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_COMMUNICATION;
+  context.channelProfile = CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING;
   context.audioScenario = AUDIO_SCENARIO_TYPE.AUDIO_SCENARIO_DEFAULT;
   // Initialize the instance
   RtcEngine.Initialize(context);
@@ -5423,7 +5425,7 @@ To join a channel, call `JoinChannel` with the following parameters:
 
 - **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
 
-For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_COMMUNICATION` and the `clientRoleType` to `CLIENT_ROLE_BROADCASTER`.
+For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_LIVE_BROADCASTING` and the `clientRoleType` to `CLIENT_ROLE_BROADCASTER`.
 
 ```csharp
 // Fill in your channel name
@@ -5443,7 +5445,7 @@ public void Join()
   // Automatically subscribe to all audio streams
   options.autoSubscribeAudio.SetValue(true);
   // Set the channel profile to live broadcast
-  options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_COMMUNICATION);
+  options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
   // Set the user role to broadcaster
   options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
   // Join the channel
@@ -5667,7 +5669,7 @@ private ArrayList permissionList = new ArrayList() { Permission.Microphone };
     RtcEngine = Agora.Rtc.RtcEngine.CreateAgoraRtcEngine();
     RtcEngineContext context = new RtcEngineContext();
     context.appId = _appID;
-    context.channelProfile = CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_COMMUNICATION;
+    context.channelProfile = CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING;
     context.audioScenario = AUDIO_SCENARIO_TYPE.AUDIO_SCENARIO_DEFAULT;
     // Initialize the IRtcEngine
     RtcEngine.Initialize(context);
@@ -5685,7 +5687,7 @@ private ArrayList permissionList = new ArrayList() { Permission.Microphone };
     // Automatically subscribe to all audio streams
     options.autoSubscribeAudio.SetValue(true);
     // Set the channel profile to live broadcast
-    options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_COMMUNICATION);
+    options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
     // Set the user role to broadcaster
     options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
     // Join the channel
@@ -6056,7 +6058,7 @@ Add the `Join` method declaration and implementation to the following files:
 
 * `AgoraWidget.cpp`
 
-  For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_COMMUNICATION` and the user role to `CLIENT_ROLE_BROADCASTER`.
+  For Voice Calling, set the `channelProfile` to `CHANNEL_PROFILE_LIVE_BROADCASTING` and the user role to `CLIENT_ROLE_BROADCASTER`.
 
     ```cpp
     void UAgoraWidget::Join()
@@ -6077,7 +6079,7 @@ Add the `Join` method declaration and implementation to the following files:
         // Publish microphone audio
         options.publishMicrophoneTrack = true;
         // Set the channel profile for voice calling
-        options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_COMMUNICATION;
+        options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_LIVE_BROADCASTING;
         // Both callers publish audio as broadcasters
         options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
         // Join a channel
@@ -6408,7 +6410,7 @@ void UAgoraWidget::Join()
     // Publish the audio collected by the microphone
     options.publishMicrophoneTrack = true;
     // Set the channel profile for voice calling
-    options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_COMMUNICATION;
+    options.channelProfile = agora::CHANNEL_PROFILE_TYPE::CHANNEL_PROFILE_LIVE_BROADCASTING;
     // Set user role to broadcaster
     options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
     // Join the channel
@@ -6824,7 +6826,7 @@ Add variables to create an engine instance and join a channel.
 
     1. Call **Initialize** to initialize the RTC engine.
 
-    2. Connect to the **RtcEngineContext** configuration `IRtcEngine` instance and select **Channel Profile** as `CHANNEL_PROFILE_COMMUNICATION`.
+    2. Connect to the **RtcEngineContext** configuration `IRtcEngine` instance and select **Channel Profile** as `CHANNEL_PROFILE_LIVE_BROADCASTING`.
 
 ### Bind UI events
 
@@ -6839,8 +6841,8 @@ To bind UI events:
     3. Set the following parameters in **Make ChannelMediaOptions**:
         - Set **Publish Microphone Track** to `AGORA TRUE VALUE` to publish the audio stream recorded by the microphone.
         - Set **Auto Subscribe Video** to `AGORA TRUE VALUE` to automatically subscribe to all video streams.
-        - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE`, to set the user role to host or audience.
-        - Check **Channel Profile Set Value** and set **Channel Profile** to `CHANNEL_PROFILE_COMMUNICATION`.
+        - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` for every participant so that each can publish and subscribe to audio.
+        - Check **Channel Profile Set Value** and set **Channel Profile** to `CHANNEL_PROFILE_LIVE_BROADCASTING`.
 
 1. Create and implement the `OnLeaveChannelClicked` event callback. When the event is triggered, call **Leave Channel** to leave the channel.
 
