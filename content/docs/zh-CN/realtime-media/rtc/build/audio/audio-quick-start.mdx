@@ -1989,6 +1989,28 @@ startBasicCall();
   <Card title={<RepositoryCardTitle provider="github">示例项目</RepositoryCardTitle>} href="https://github.com/Shengwang-Lab/API-Examples-Web/tree/main/src/example" />
 </Cards>
 
+### API 参考 [#web-api-reference]
+
+| 操作 | API |
+| --- | --- |
+| 创建客户端 | [`AgoraRTC.createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) |
+| 创建麦克风轨道 | [`AgoraRTC.createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) |
+| 加入频道 | [`client.join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) |
+| 发布本地轨道 | [`client.publish`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) |
+| 订阅远端轨道 | [`client.subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) |
+| 播放远端音频 | [`RemoteAudioTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) |
+| 关闭本地轨道 | [`LocalTrack.close`](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack#close) |
+| 离开频道 | [`client.leave`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) |
+
+### 本地音频轨道 [#web-local-tracks]
+
+本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是本地轨道的基础类型，`LocalAudioTrack` 表示本地音频轨道，`MicrophoneAudioTrack` 是由麦克风采集得到的具体类型。
+
+- **创建**：`createMicrophoneAudioTrack` 创建麦克风轨道。创建轨道不等于向频道发布。
+- **发布**：加入频道后，将本地轨道传给 `client.publish`，频道内其他用户才能订阅对应媒体。
+- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe` 订阅远端媒体，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
+- **清理**：结束采集时调用本地轨道的 `close` 释放设备资源，再按示例调用 `client.leave` 离开频道；只离开频道不等于关闭本地采集轨道。
+
 ### 常见问题 [#常见问题-3]
 
 **Vite 提示 Node.js 版本不符合要求怎么办？**
@@ -6798,6 +6820,10 @@ void UAgoraWidget::NativeDestruct()
 
 本节使用 React 与 `agora-rtc-react` 实现仅采集麦克风的纯语音通话，包含入会、发布、订阅、麦克风开关及离房。
 
+:::note[React SDK 与 Web SDK 的关系]
+React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。使用 React SDK 实现基本音视频互动时，可以通过组件和 Hooks 管理客户端、频道及媒体轨道；需要了解底层接口或实现更复杂的功能时，可继续查阅 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)。
+:::
+
 ## 前提条件 [#前提条件-12]
 
 - Node.js 22.12 或更高的受支持 LTS 版本及 npm，工具要求见 [Vite 入门](https://vite.dev/guide/)。
@@ -6945,6 +6971,91 @@ export default AgoraVoiceCalling;
 </Accordion>
 </Accordions>
 
+### 导入声网组件 [#react-voice-imports]
+
+在 `src/App.tsx` 中导入完整示例使用的组件和 Hooks。
+
+```tsx
+import {
+ LocalUser,
+ RemoteUser,
+ useIsConnected,
+ useJoin,
+ useLocalMicrophoneTrack,
+ usePublish,
+ useRemoteUsers,
+} from "agora-rtc-react";
+import { useState } from "react";
+import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
+```
+
+### 初始化客户端 [#react-voice-initialize-client]
+
+在组件外创建客户端，并通过 `AgoraRTCProvider` 将客户端传给 `Basics` 及其内部的 Hooks。客户端不随组件每次渲染而重新创建。本示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
+
+```tsx
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+
+export const AgoraVoiceCalling = () => {
+ return (
+  <AgoraRTCProvider client={client}>
+   <Basics />
+  </AgoraRTCProvider>
+ );
+};
+```
+
+### 加入频道 [#react-voice-join-channel]
+
+在 `Basics` 顶层调用 `useJoin`，传入 App ID、频道名和临时 Token。完整示例通过输入框更新这些参数，再将 `calling` 设为 `true` 发起入会。
+
+```tsx
+const [appId, setAppId] = useState("");
+const [channel, setChannel] = useState("");
+const [token, setToken] = useState("");
+const [calling, setCalling] = useState(false);
+
+useJoin({appid: appId, channel: channel, token: token ? token : null}, calling);
+```
+
+频道中的各用户使用相同的 App ID 和频道名，并保证 UID 唯一。省略 `uid` 时，SDK 自动分配数值 UID；如果 Token 绑定了特定 UID，需在 `useJoin` 的入会参数中填写匹配的 `uid`。
+
+### 创建并发布本地音频轨道 [#react-voice-publish-audio]
+
+在 `Basics` 顶层调用 `useLocalMicrophoneTrack` 创建麦克风轨道，再通过 `usePublish` 发布。`micOn` 状态与完整示例中的麦克风按钮关联。Hooks 应在组件顶层调用，不放入条件分支或按钮回调中。
+
+```tsx
+const [micOn, setMic] = useState(true);
+const { localMicrophoneTrack } = useLocalMicrophoneTrack(micOn);
+usePublish([localMicrophoneTrack]);
+```
+
+`LocalUser` 用于展示本地用户。示例为它设置 `playAudio={false}`，避免本机播放自己的麦克风声音产生回声。
+
+### 播放远端音频 [#react-voice-play-remote-audio]
+
+使用 `useRemoteUsers` 获取当前频道内的远端用户，再为每位用户渲染 `RemoteUser`，由组件处理对应的远端媒体订阅与播放。纯语音场景不创建摄像头轨道。
+
+```tsx
+const remoteUsers = useRemoteUsers();
+```
+
+在 `Basics` 返回的 JSX 中使用这个列表：
+
+```tsx
+{remoteUsers.map((user) => (
+ <div key={user.uid}>
+  <RemoteUser user={user}>
+   <samp>{user.uid}</samp>
+  </RemoteUser>
+ </div>
+))}
+```
+
+### 离开频道 [#react-voice-leave-channel]
+
+完整示例的离房按钮调用 `setCalling(false)`，由 `useJoin` 执行离房。此时 `Basics` 仍挂载，离房不等于卸载组件或释放麦克风。组件卸载时，`useJoin` 也会离房，本地轨道 Hook 执行清理；如果需要离房时同时释放设备，应让通话采集组件随会话结束而卸载。
+
 <a id="quickstart-react-verify"></a>
 
 ## 测试项目 [#运行与验证]
@@ -6954,7 +7065,6 @@ export default AgoraVoiceCalling;
 3. 在第二台设备重复上述步骤，使用同一 App ID/频道和各自匹配的 Token。Token 若绑定 UID，需同时在 `useJoin` 参数中填写对应 UID，并保证频道内唯一。
 4. 验证双方可以听见对方，点击麦克风按钮测试静音，再点击**离开频道**。该按钮将 `calling` 设为 false，由 `useJoin` 执行离房。
 
-`calling=false` 负责离房，并不卸载通话组件；本地轨道 Hook 在组件卸载时清理设备。需要离房即释放设备时，请按会话管理采集组件的挂载。
 
 部署时使用 HTTPS。构建与本地预览分别运行 `npm run build` 和 `npm run preview`。
 
@@ -6963,6 +7073,7 @@ export default AgoraVoiceCalling;
 ### 示例项目 [#sample-project-react]
 
 - [React SDK 示例与 Hooks](https://github.com/AgoraIO-Extensions/agora-rtc-react)
+
 ### 常见问题 [#quickstart-react-troubleshooting]
 
 如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。

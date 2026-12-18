@@ -2935,6 +2935,29 @@ yarn dev
 </Accordion>
 </Accordions>
 
+### API 参考 [#web-api-reference]
+
+| 操作 | API |
+| --- | --- |
+| 创建客户端 | [`AgoraRTC.createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) |
+| 创建麦克风轨道 | [`AgoraRTC.createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) |
+| 创建摄像头轨道 | [`AgoraRTC.createCameraVideoTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createcameravideotrack) |
+| 加入频道 | [`client.join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) |
+| 发布本地轨道 | [`client.publish`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) |
+| 订阅远端轨道 | [`client.subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) |
+| 播放远端音频 | [`RemoteAudioTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) |
+| 关闭本地轨道 | [`LocalTrack.close`](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack#close) |
+| 离开频道 | [`client.leave`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) |
+
+### 本地音视频轨道 [#web-local-tracks]
+
+本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是本地轨道的基础类型，`LocalAudioTrack` 和 `LocalVideoTrack` 分别表示音频和视频轨道。麦克风与摄像头轨道是对应的具体类型。
+
+- **创建**：`createMicrophoneAudioTrack` 和 `createCameraVideoTrack` 分别创建麦克风与摄像头轨道。创建轨道不等于向频道发布。
+- **发布**：加入频道后，将本地轨道传给 `client.publish`，频道内其他用户才能订阅对应媒体。
+- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe` 订阅远端媒体，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
+- **清理**：结束采集时调用本地轨道的 `close` 释放设备资源，再按示例调用 `client.leave` 离开频道；只离开频道不等于关闭本地采集轨道。
+
 ### 常见问题 [#常见问题-3]
 
  **Vite 提示 Node.js 版本不符合要求怎么办？**
@@ -9170,6 +9193,10 @@ void UAgoraWidget::NativeDestruct()
 ## 基础概念与流程 [#quickstart-react-flow]
 
 本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
+
+:::note[React SDK 与 Web SDK 的关系]
+React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。使用 React SDK 实现基本音视频互动时，可以通过组件和 Hooks 管理客户端、频道及媒体轨道；需要了解底层接口或实现更复杂的功能时，可继续查阅 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)。
+:::
 
 ## 前提条件 [#前提条件-13]
 
