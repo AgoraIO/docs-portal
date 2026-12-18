@@ -169,7 +169,24 @@ function GlobalDocsCopyMenu({
           ) : (
             <BotIcon className="size-3.5" />
           )}
-          <span>{isPrimaryCopied ? t('docs.copied') : t('docs.copyPage')}</span>
+          <span className="inline-grid">
+            {/* Both labels size the same grid cell, keeping toolbar wrapping stable. */}
+            <span
+              aria-hidden="true"
+              className="invisible col-start-1 row-start-1"
+            >
+              {t('docs.copyPage')}
+            </span>
+            <span
+              aria-hidden="true"
+              className="invisible col-start-1 row-start-1"
+            >
+              {t('docs.copied')}
+            </span>
+            <span className="col-start-1 row-start-1">
+              {isPrimaryCopied ? t('docs.copied') : t('docs.copyPage')}
+            </span>
+          </span>
         </Button>
         <DropdownMenuTrigger asChild>
           <Button
