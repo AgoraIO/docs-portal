@@ -12,6 +12,15 @@
 
 服务端旁路推流及 REST API、RTC 服务端 SDK、跨频道转发、直接 CDN 推流、本地合图、共用类型和英文内容保持原范围。本 PR 不修改 SDK 实现，也不推断 SDK 已删除接口。
 
+## 中文独立通知
+
+用户确认 SDK sunset 版本尚未确定，先补独立通知，且本轮暂不调整海外内容。
+
+- 新增中文 `realtime-media/rtc/reference/client-rtmp-sunset`，说明接口家族、已有客户获取兼容资料的方式，以及服务端旁路推流 RESTful API 替代方案。
+- 在中文发版说明的所有平台和版本条目之前增加提示；不把此次文档下架归入 v4.7.1 等任何已发布 SDK 版本。
+- 中文现有五个平台的 API Sunset 页和产品参考导航链接到同一份通知；从旧 HTML 重新导入 API Sunset 页时，导入器会保留这份提示。
+- 本轮英文内容、英文详细 API 的外部托管站及相关上游源保持原样。
+
 ## 内部资料
 
 删除前的 156 个独立源文件已逐份校验 SHA-256，并保存原文副本。另将 Web/React 移除的接口块及相关兼容说明合并为一份内部 Markdown。
@@ -21,7 +30,8 @@
 ## 验证
 
 - 176 项定向测试通过，覆盖详情、公开 Markdown、导航、预渲染、旧 URL、导入与导航再生成，以及共用接口保留。
-- `bun run test:api-quality` 通过：65 个测试文件、970 项测试。中文及英文两区域的 API source QA 均通过：0 new、0 known duplicate headings、0 obsolete allowances。
+- 通知与原有下架测试共 116 项通过；新通知的内部链接审计无缺失页面或锚点。
+- `bun run test:api-quality` 通过：67 个测试文件、1,005 项测试，包含新增的通知与持续下架回归。中文及英文两区域的 API source QA 均通过：0 new、0 known duplicate headings、0 obsolete allowances。
 - 本地 HTTP 的 10 个场景通过：被撤下的当前/历史页及 Markdown 返回 404，共用 Web/React 客户端、直接 CDN、跨频道转发和服务端推流返回 200；Web 公开 Markdown 无被撤下的方法和事件。
 - 实际浏览器确认 Android 概览及侧栏没有旁路推流入口，Web 共用客户端仍有 join/publish，已无客户端推流方法和事件。截图仅保存在忽略的本地目录。
 - 类型检查通过。

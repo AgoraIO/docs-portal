@@ -1,0 +1,31 @@
+---
+title: 客户端 RTMP 推流 API 下架通知
+description: 了解客户端 RTMP 推流 API 的下架范围及服务端旁路推流 RESTful API 替代方案。
+---
+
+声网正在下架客户端 RTMP 推流 API 文档，不再推荐新项目使用这些接口。新接入和迁移请使用服务端[旁路推流 RESTful API](/zh-CN/api-reference/api-ref/media-push/create)。
+
+本通知覆盖 Native SDK、封装 SDK 和 Web SDK 的客户端 RTMP 推流接口。已集成的客户如需原有 API 参考，可以联系声网技术支持获取兼容资料。现有集成中的接口可用情况以所用 SDK 版本为准。
+
+## 涉及的接口
+
+下列名称用于标识接口家族，各平台实际名称和签名可能不同。
+
+| 客户端 SDK | 接口家族 |
+| --- | --- |
+| Native SDK 及封装 SDK | `startRtmpStreamWithoutTranscoding`、`startRtmpStreamWithTranscoding`、`stopRtmpStream`、`updateRtmpTranscoding` 及各平台提供的 `Ex` 方法 |
+| Native 回调 | `onRtmpStreamingEvent`、`onRtmpStreamingStateChanged`、`onTranscodingUpdated` |
+| Web SDK | `setLiveTranscoding`、`startLiveStreaming`、`stopLiveStreaming` |
+| Web 事件 | `live-streaming-error`、`live-streaming-warning` |
+
+配套的客户端转码配置类型及其成员也属于同一下架范围。
+
+## 改用服务端旁路推流 RESTful API
+
+通过你的应用服务端管理旁路推流任务：
+
+1. 参考[旁路推流](/zh-CN/realtime-media/media-push)，准备项目和服务。
+2. 在应用服务端配置 [RESTful API 鉴权](/zh-CN/realtime-media/media-push/build/enable-media-push/http-basic-auth)。
+3. 使用[旁路推流 RESTful API](/zh-CN/api-reference/api-ref/media-push/create)创建、更新、查询和销毁推流任务。
+
+将 RESTful API 凭证保存在应用服务端。RTC 客户端 SDK 继续负责向 RTC 频道发布媒体流，旁路推流任务由应用服务端管理。
