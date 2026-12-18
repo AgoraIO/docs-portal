@@ -3734,9 +3734,9 @@ To start a Voice Calling session, implement the following steps in your app:
 
 ## Prerequisites
 
-- [Flutter](https://docs.flutter.dev/get-started/install) 2.10.5 or higher with Dart 2.14.0 or higher.
+- [Flutter](https://docs.flutter.dev/get-started/install) 3.0.0 or higher with Dart 2.17.0 or higher, as required by the SDK dependency below.
 - [Android Studio](https://developer.android.com/studio), IntelliJ, VS Code, or any other IDE that supports Flutter. See [Set up an editor](https://docs.flutter.dev/get-started/editor).
-- Prepare your development and testing environment according to your [target platform](reference/supported-platforms.md).
+- Prepare your development and testing environment according to your [target platform](/en/realtime-media/rtc/reference/supported-platforms/flutter).
 
     Run the `flutter doctor` command to confirm that your development environment is set up correctly for Flutter development.
 
@@ -3779,27 +3779,29 @@ To add Voice Calling to your existing project:
 
 Install the Agora RTC SDK and other dependencies.
 
-1. Add the [latest version](https://pub.dev/packages/agora_rtc_engine) of Agora RTC SDK to your Flutter project:
+1. Add the [Agora RTC SDK](https://pub.dev/packages/agora_rtc_engine/versions/6.5.0) using the version range shown in this guide:
 
     ```bash
-    flutter pub add agora_rtc_engine
+    flutter pub add "agora_rtc_engine:^6.5.0"
     ```
 
 2. Add the permission processing package:
 
     ```bash
-    flutter pub add permission_handler
+    flutter pub add "permission_handler:^11.3.1"
     ```
 
-    The `dependencies` in your `pubspec.yaml` file should look like the following:
+    Keep any stricter existing `environment` constraints and other dependencies in `pubspec.yaml`. The following shows the configuration required by this example:
 
     ```yaml
+    environment:
+      sdk: ">=2.17.0 <4.0.0"
+      flutter: ">=3.0.0"
     dependencies:
-     flutter:
-      sdk: flutter
-     agora_rtc_engine: ^6.5.0 # Agora Flutter SDK, please use the latest version
-     permission_handler: ^11.3.1 # Package for managing runtime permissions
-     cupertino_icons: ^1.0.8
+      flutter:
+        sdk: flutter
+      agora_rtc_engine: ^6.5.0
+      permission_handler: ^11.3.1
     ```
 
 1. Install the dependencies.
@@ -3809,6 +3811,8 @@ Install the Agora RTC SDK and other dependencies.
     ```bash
     flutter pub get
     ```
+
+After installing dependencies, follow the [permission_handler 11.3.1 platform setup](https://pub.dev/packages/permission_handler/versions/11.3.1): enable AndroidX and use an app `compileSdkVersion` of 33 or higher on Android; enable `PERMISSION_MICROPHONE=1` in the existing iOS Podfile `post_install` configuration, preserve other Flutter build settings, and run `pod install` in the `ios` folder. The permission-handling step below describes the device permission declarations.
 
 ## Implement Voice Calling
 
@@ -4208,7 +4212,7 @@ To start a Voice Calling session, implement the following steps in your app:
 ## Prerequisites
 
 - React Native 0.60 or later. For more information, see [Get Started with React Native](https://reactnative.dev/docs/environment-setup).
-- Node 16 or later
+- Node.js 18 or later, also meeting the requirements of your selected React Native version.
 For your target platform, prepare the following:
 
 <Tabs defaultValue="android" groupId="react-native-host-os" persist>
@@ -4252,7 +4256,7 @@ To create a new application using [React Native Community CLI](https://github.co
 
 ### Install the SDK
 
-Download and add the Agora RTC SDK to your React Native project. Choose either of the following methods:
+This guide uses `react-native-agora 4.6.2`. Download and add it to your React Native project. Choose either of the following methods:
 
 <Tabs>
 <TabsList>
@@ -4265,7 +4269,7 @@ Download and add the Agora RTC SDK to your React Native project. Choose either o
 In your project folder, execute the following command:
 
 ```bash
-npm i --save react-native-agora
+npm install --save-exact react-native-agora@4.6.2
 ```
 
 </TabsContent>
@@ -4279,7 +4283,7 @@ In your project folder, execute the following commands:
 npm install -g yarn
 
 # Use yarn to download Agora React Native SDK
-yarn add react-native-agora
+yarn add --exact react-native-agora@4.6.2
 ```
 
 </TabsContent>
@@ -4884,7 +4888,9 @@ After implementing the quickstart sample, read the following documents to learn 
 
 ### Sample project
 
-Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/example/src/examples) for your reference. Download or view the [JoinChannelAudio](https://github.com/AgoraIO-Extensions/react-native-agora/tree/main/example/src/examples/basic/JoinChannelAudio) project for a more detailed example.
+The reference links below are pinned to the 4.6.2 source revision. To run the reference project, follow its README for the project-specific dependencies and development environment.
+
+Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO-Extensions/react-native-agora/blob/515832945193aea1b0442ac7988b7c7facd566c3/examples/legacy/src/examples) for your reference. Download or view the [JoinChannelAudio](https://github.com/AgoraIO-Extensions/react-native-agora/tree/515832945193aea1b0442ac7988b7c7facd566c3/examples/legacy/src/examples/basic/JoinChannelAudio) project for a more detailed example.
 
 ### API reference
 
