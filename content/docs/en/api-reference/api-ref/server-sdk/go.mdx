@@ -267,6 +267,7 @@ agent := agentkit.NewAgent(c,
 | `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
 | `WithParameters(params)` | `*SessionParams` | Additional session parameters |
 | `WithAudioScenario(audioScenario)` | `ParametersAudioScenario` | Sets `parameters.audio_scenario` (`default`, `chorus`, or `aiserver`) |
+| `WithMllmDirectAudio(enabled)` | `bool` | Sets `parameters.mllm_direct_audio`, which sends the user's audio directly to a speech-to-speech MLLM such as [Rime Prism](/en/ai/models/mllm/rime#reduce-response-latency). Requires SDK v2.21.0 or later |
 | `WithGeofence(gf)` | `*GeofenceConfig` | Regional access restriction |
 | `WithLabels(labels)` | `map[string]string` | Custom key-value labels returned in notification callbacks |
 | `WithRtc(rtc)` | `*RtcConfig` | RTC media encryption |
@@ -304,7 +305,7 @@ func (a *Agent) WithStt(vendor vendors.STT) *Agent
 
 #### `WithMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), or [`NewFishAudioRealtime`](#newfishaudiorealtime). Automatically enables MLLM mode.
+Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), [`NewFishAudioRealtime`](#newfishaudiorealtime), or [`NewRimePrism`](#newrimeprism). Automatically enables MLLM mode.
 
 ```go
 func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
@@ -349,6 +350,7 @@ The following methods follow the same pattern — each returns a new `*Agent` wi
 | `WithGreetingAudioURL(url)` | `string` | Set `llm.greeting_audio_url` |
 | `WithSessionOptOut(optOut)` | `bool` | Set `parameters.opt_out` |
 | `WithAudioScenario(audioScenario)` | `ParametersAudioScenario` | Set `parameters.audio_scenario` |
+| `WithMllmDirectAudio(enabled)` | `bool` | Set `parameters.mllm_direct_audio`, which sends the user's audio directly to a speech-to-speech MLLM such as [Rime Prism](/en/ai/models/mllm/rime#reduce-response-latency). Requires SDK v2.21.0 or later |
 | `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | Set advanced features |
 | `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
 | `WithParameters(params)` | `*SessionParams` | Set session parameters |
@@ -1205,10 +1207,13 @@ Panics if `APIKey` is empty.
 | `APIKey` | `string` | Yes | Gradium API key |
 | `URL` | `string` | No | WebSocket endpoint for streaming TTS output |
 | `ModelName` | `string` | No | Gradium TTS model name |
-| `VoiceID` | `string` | No | Gradium voice identifier |
+| `VoiceID` | `string` | No | Gradium voice identifier. Can't be combined with `Speakers` |
+| `Speakers` | `[]GradiumSpeaker` | No | Speakers for [two-voice output](/en/ai/models/tts/gradium#speak-with-two-voices), sent in order as `params.speakers`. Requires SDK v2.21.0 or later |
 | `SampleRate` | `*SampleRate` | No | Output sample rate |
 | `AdditionalParams` | `map[string]interface{}` | No | Additional Gradium TTS parameters, flattened into `params` |
 | `SkipPatterns` | `[]int` | No | Patterns to skip |
+
+`GradiumSpeaker` has two fields: `Name`, the name the LLM writes in braces before the speaker's words, and `VoiceID`. `NewGradiumTTS` also panics if `Speakers` is a non-nil empty slice, if a `Name` or `VoiceID` is blank, if two names match, if a name contains `{` or `}`, or if `VoiceID` is also set. Sessions that set `Speakers` use the preview endpoint.
 
 #### `NewMistralTTS`
 
@@ -1778,6 +1783,43 @@ mllm := vendors.NewFishAudioRealtime(vendors.FishAudioRealtimeOptions{
 | `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
 
 User transcripts are on by default. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn.
+
+#### `NewRimePrism`
+
+```go
+func NewRimePrism(opts RimePrismOptions) *RimePrism
+```
+
+[Rime Prism](/en/ai/models/mllm/rime) MLLM vendor. The SDK sends `mllm.vendor`: `"rime"`. Panics if `APIKey` is empty or whitespace-only. Requires SDK v2.21.0 or later.
+
+:::caution[Preview]
+Rime Prism is in preview. The SDK automatically routes sessions that use `NewRimePrism` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```go
+mllm := vendors.NewRimePrism(vendors.RimePrismOptions{
+    APIKey:       "your-rime-key",
+    Instructions: "your-system-prompt",
+})
+```
+
+##### RimePrismOptions
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `APIKey` | `string` | Yes | — | Rime API key |
+| `URL` | `string` | No | `"wss://prism.api.rime.ai/v1/realtime"` | WebSocket URL. An empty value uses the default |
+| `Voice` | `string` | No | `"aurora"` | Voice ID, sent as `params.voice`. Takes precedence over `Params["voice"]` |
+| `Instructions` | `string` | No | — | System prompt, sent as the first `system` message in `messages` |
+| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory, sent after `Instructions` |
+| `GreetingMessage` | `string` | No | — | Agent greeting message |
+| `FailureMessage` | `string` | No | — | Message played when the model call fails |
+| `TurnDetection` | `*Agora.MllmTurnDetection` | No | `server_vad` mode | MLLM turn detection configuration |
+| `Params` | `map[string]interface{}` | No | — | Additional Rime Prism session fields, sent in `params`. Typed options take precedence |
+| `McpServers` | `[]*Agora.McpServer` | No | — | MCP servers whose tools the model can call. Requires `WithTools(true)` |
+| `Tools` | `[]*Agora.LlmTool` | No | — | Custom tools the model can call. Requires `WithTools(true)` |
+
+To send the user's audio directly to Prism for lower latency, call `WithMllmDirectAudio(true)` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/models/mllm/rime#reduce-response-latency).
 
 ### Avatar vendors
 
