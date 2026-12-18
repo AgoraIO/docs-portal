@@ -1063,6 +1063,26 @@ describe('DocsShell', () => {
     ).toBeInTheDocument();
   });
 
+  it('distinguishes registration and sign-in in both English footers', async () => {
+    renderDocsShell();
+    const footers = await screen.findAllByTestId('docs-site-footer');
+    expect(footers).toHaveLength(2);
+    for (const footer of footers) {
+      const accounts = within(footer).getByRole('navigation', {
+        name: 'Get Started',
+      });
+      expect(
+        within(accounts).getByRole('heading', { name: 'Get Started' }),
+      ).toBeInTheDocument();
+      expect(
+        within(accounts).getByRole('link', { name: 'Start Building' }),
+      ).toHaveAttribute('href', 'https://sso.agora.io/en/signup');
+      expect(
+        within(accounts).getByRole('link', { name: 'Sign in' }),
+      ).toHaveAttribute('href', 'https://console.agora.io/');
+    }
+  });
+
   it('keeps the shell footer responsive on mobile', async () => {
     renderDocsShell();
 
