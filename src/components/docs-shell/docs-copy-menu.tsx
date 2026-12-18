@@ -147,7 +147,7 @@ function GlobalDocsCopyMenu({
     <DropdownMenu modal={false} onOpenChange={setMenuOpen} open={isMenuOpen}>
       <div
         className={cn(
-          'inline-flex items-stretch rounded-md border border-[color:var(--line-soft)] bg-card',
+          'inline-flex h-11 shrink-0 items-stretch rounded-md border border-[color:var(--line-soft)] bg-card sm:h-9',
           className,
         )}
       >
@@ -155,7 +155,7 @@ function GlobalDocsCopyMenu({
           aria-label={t('docs.copyPage')}
           aria-live="polite"
           className={cn(
-            'h-7 gap-1.5 rounded-r-none border-0 px-2.5 text-xs font-medium text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)]',
+            'h-full gap-1.5 rounded-r-none border-0 px-2.5 text-xs font-medium text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)]',
             isPrimaryCopied &&
               'scale-[1.02] bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/35 hover:bg-emerald-500/12 hover:text-emerald-700 dark:text-emerald-300',
           )}
@@ -174,7 +174,7 @@ function GlobalDocsCopyMenu({
         <DropdownMenuTrigger asChild>
           <Button
             aria-label={`${t('docs.copyPage')} more actions`}
-            className="h-7 rounded-l-none border-0 border-l border-l-[color:var(--line-soft)] px-2 text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)] data-[state=open]:text-[color:var(--ink-1)]"
+            className="h-full min-w-11 rounded-l-none border-0 border-l border-l-[color:var(--line-soft)] px-2 text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)] data-[state=open]:text-[color:var(--ink-1)] sm:min-w-0"
             size="sm"
             variant="ghost"
           >
