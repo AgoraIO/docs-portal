@@ -2377,7 +2377,7 @@ Take the following steps to run and test the sample code:
 1. On a second device, repeat the previous steps to install and launch the app. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or clone the [sample project on Github](https://github.com/AgoraIO/API-Examples-Web) to join the same channel and test the following use-cases:
 
     1. Click **Join** to join the channel.
-    1. Enter the same app ID, channel name, and temporary token.
+    1. Use the same app ID and channel name. Each user must have a unique UID in the channel. If a token is bound to a UID, set the sample's `uid` to that UID and use its matching token on each client.
 
     Once your friend joins the channel, you can hear each other.
     :::note
@@ -5253,7 +5253,7 @@ To subscribe to remote users in a channel and play their audio tracks, use the `
 
 ### Leave the channel [#leave-the-channel-3]
 
-To leave a channel, destroy the component, close the browser window, or refresh the browser tab. The `useJoin` hook automatically handles the destruction of the React component.
+In the complete sample, the leave button calls `setCalling(false)`, and `useJoin` leaves the channel. The `Basics` component stays mounted: leaving the channel does not itself unmount the component or release the microphone. When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks. If your app must release the devices when the call ends, unmount the media-capture component as part of ending the session.
 
 
 <a id="quickstart-react-js-verify"></a>
@@ -5281,7 +5281,7 @@ To run the demo code:
 
 1. Fill in the app ID and the temporary token you obtained from Agora Console. Use the same channel name you used to generate the token.
 1. Click the **Join Channel** button.
-1. Ask a friend to run the same demo in their browser and join the channel using the same app ID, channel name, and temporary token as yours. After successfully joining the channel, you can talk to each other.
+1. Ask a friend to run the same demo in their browser and join using the same app ID and channel name. Each user must have a unique UID in the channel. If a token is bound to a UID, use the matching UID and token for each client and include that `uid` in the `useJoin` options. After successfully joining, you can talk to each other.
 1. Click the microphone button at the bottom to switch the microphone on or off.
 1. Click the hang-up button to end the call.
 
@@ -6777,6 +6777,30 @@ Take the following steps to add the Unreal (Blueprint) RTC SDK to your project:
 1. Download the latest version of Agora Unreal RTC SDK from [Download SDKs](/en/api-reference/sdks?product=video&platform=unreal-engine) and unzip it.
 1. In your project root folder, create a `Plugins` folder.
 1. Copy `AgoraPlugin` from the Unreal SDK folder to `Plugins`.
+
+## Create a user interface [#create-a-user-interface-blueprint]
+
+### Create UMG [#create-umg]
+
+Create the user interface before building the level blueprint. The following steps use **BP_AudioWidget**, which the later **Create Widget** node and widget variable refer to. If your project already has this interface, continue with [Create a level](#create-a-level).
+
+1. Create a Widget Blueprint.
+
+   In the **Content Browser**, right-click in the **Content** folder and choose **User Interface > Widget Blueprint**. Name it **BP_AudioWidget** and double-click it to open the widget editor. Use its **Canvas Panel** as the parent for the controls below.
+
+2. Create the background.
+
+   Drag **Common > Image** from the **Palette** into the **Canvas Panel**, name it **background**, and resize it to fill the canvas. Set its color in **Details**.
+
+3. Create the join and leave buttons.
+
+   - Drag **Common > Button** into the **Canvas Panel** and name it **Btn_JoinChannel**. Set **Position X** to `-400`, **Position Y** to `0`, **Size X** to `300`, and **Size Y** to `50`.
+   - Add a **Text** control inside the button and set its text to **JoinChannel**.
+   - Repeat for **Btn_LeaveChannel**, using **Position X** `100`, **Position Y** `0`, **Size X** `300`, and **Size Y** `50`. Set the button text to **LeaveChannel**.
+
+4. Save the widget. The following figure shows the voice-only interface used by the subsequent blueprint steps.
+
+![Unreal Blueprint voice interface with join and leave buttons](https://web-cdn.agora.io/docs-files/1689850125716)
 
 <a id="quickstart-blueprint-implementation"></a>
 

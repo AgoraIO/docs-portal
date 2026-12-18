@@ -6703,7 +6703,7 @@ To manage and display the list of remote users connected to a channel, use the `
 
 ### Leave the channel [#leave-the-channel-3]
 
-To leave a channel, destroy the component, close the browser window, or refresh the browser tab. The `useJoin` hook automatically handles the destruction of the React component.
+In the complete sample, the leave button calls `setCalling(false)`, and `useJoin` leaves the channel. The `Basics` component stays mounted: leaving the channel does not itself unmount the component or release the microphone and camera. When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks. If your app must release the devices when the call ends, unmount the media-capture component as part of ending the session.
 
 
 <a id="quickstart-react-js-verify"></a>
@@ -6724,7 +6724,7 @@ To run the demo code in `CodeSandbox`:
 
 1. Fill in the app ID and the temporary token you obtained from Agora Console. Use the same channel name you used to generate the token.
 1. Click the **Join Channel** button. You see yourself in the video.
-1. Ask a friend to open the same demo link in their browser and join the channel using the same app ID, channel name, and temporary token as yours. After successfully joining the channel, you can see and hear each other.
+1. Ask a friend to open the same demo link in their browser and join using the same app ID and channel name. Each user must have a unique UID in the channel. If a token is bound to a UID, use the matching UID and token for each client and include that `uid` in the `useJoin` options. After successfully joining, you can see and hear each other.
 1. Click the microphone and camera buttons at the bottom to switch on, or turn off the corresponding devices.
 1. Click the hang-up button to end the call.
 
@@ -8575,6 +8575,32 @@ Take the following steps to add the RTC SDK to your project:
 1. Download the latest version of Agora Unreal RTC SDK from [Download SDKs](/en/api-reference/sdks) and unzip it.
 1. In your project root folder, create a `Plugins` folder.
 1. Copy `AgoraPlugin` from the Unreal SDK folder to `Plugins`.
+
+## Create a user interface [#create-a-user-interface-blueprint]
+
+### Create UMG [#create-umg]
+
+Create the user interface before building the level blueprint. The following steps use **BP_VideoWidget**, which the later **Create Widget** node and widget variable refer to. If your project already has this interface, continue with [Create a level](#create-a-level).
+
+1. Create a Widget Blueprint.
+
+   In the **Content Browser**, right-click in the **Content** folder and choose **User Interface > Widget Blueprint**. Name it **BP_VideoWidget** and double-click it to open the widget editor. Use its **Canvas Panel** as the parent for the controls below.
+
+2. Create the background and video windows.
+
+   - Drag **Common > Image** from the **Palette** into the **Canvas Panel**, name it **background**, and resize it to fill the canvas. Set its color in **Details**.
+   - Add another **Image**, name it **Img_LocalVideoView**, and set **Position X** to `-500`, **Position Y** to `-100`, **Size X** to `640`, and **Size Y** to `360`.
+   - Repeat for **Img_RemoteVideoView**, using **Position X** `500`, **Position Y** `-100`, **Size X** `640`, and **Size Y** `360`.
+
+3. Create the join and leave buttons.
+
+   - Drag **Common > Button** into the **Canvas Panel** and name it **Btn_JoinChannel**. Set **Position X** to `-500`, **Position Y** to `200`, **Size X** to `100`, and **Size Y** to `130`.
+   - Add a **Text** control inside the button and set its text to **JoinChannel**.
+   - Repeat for **Btn_LeaveChannel**, using **Position X** `500`, **Position Y** `200`, **Size X** `100`, and **Size Y** `130`. Set the button text to **LeaveChannel**.
+
+4. Save the widget. The following figure shows the interface used by the subsequent blueprint steps.
+
+![Unreal Blueprint video interface with local and remote windows and join and leave buttons](https://web-cdn.agora.io/docs-files/1689830239247)
 
 <a id="quickstart-blueprint-implementation"></a>
 
