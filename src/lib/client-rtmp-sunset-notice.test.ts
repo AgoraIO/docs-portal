@@ -36,12 +36,10 @@ describe('Chinese client RTMP sunset notice', () => {
     expect(text).toContain(`/zh-CN/${noticePath}`);
     expect(text).toContain('RESTful API');
     expect(text).toContain('| existingApi | v4.0.0 |');
-    expect(text.indexOf(':::caution')).toBeLessThan(
-      text.indexOf('## 已废弃 API'),
-    );
+    expect(text.indexOf(':::info')).toBeLessThan(text.indexOf('## 已废弃 API'));
     expect(stripRetiredCnClientRtmpMarkdown(text, path).body).toBe(text);
   });
-  it('publishes the affected API families and RESTful alternative without assigning an SDK version', async () => {
+  it('publishes the affected APIs and real service guides without assigning an SDK version', async () => {
     const page = source.getPage(noticePath.split('/'), 'zh-CN');
     expect(page).toBeDefined();
     if (!page) throw new Error('Missing sunset notice');
@@ -50,8 +48,17 @@ describe('Chinese client RTMP sunset notice', () => {
     expect(markdown).toContain('startLiveStreaming');
     expect(markdown).toContain('RESTful API');
     expect(markdown).toContain(
-      '/zh-CN/api-reference/api-ref/media-push/create',
+      '/zh-CN/realtime-media/media-push/build/enable-media-push/call-api',
     );
+    for (const name of [
+      'startRtmpStreamWithoutTranscodingEx',
+      'startRtmpStreamWithTranscodingEx',
+      'stopRtmpStreamEx',
+      'updateRtmpTranscodingEx',
+      'LiveStreamAdvancedFeature',
+      'LiveStreamingTranscodingImage',
+    ])
+      expect(markdown).toContain(name);
     const raw = readFileSync(`content/docs/zh-CN/${noticePath}.mdx`, 'utf8');
     expect(raw).not.toMatch(/\bv\d+\.\d+|\b4\.7\.\d+|\b4\.25\.\d+|TBD/);
     expect(raw).not.toMatch(/SDK 已删除|SDK 中删除/);
@@ -76,14 +83,35 @@ describe('Chinese client RTMP sunset notice', () => {
         'utf8',
       );
       const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
-      expect(body).toMatch(/^\s*:::caution\[客户端 RTMP 推流 API 下架通知\]/);
+      expect(body).toMatch(/^\s*:::info\[客户端旁路推流 API 文档下线\]/);
       expect(body).toContain(`/zh-CN/${noticePath}`);
-      expect(body).toContain('/zh-CN/api-reference/api-ref/media-push/create');
     },
   );
 
+  it('upgrades a stale imported notice without duplicating it or changing other SDK warnings', () => {
+    const path =
+      'content/docs/zh-CN/api-reference/rtc/android/(current)/rtc-api-sunset.mdx';
+    const old = `---\ntitle: API 下架说明\n---\n\n:::caution[SDK 兼容性说明]\nPreserve this SDK warning.\n:::\n\n:::caution[客户端 RTMP 推流 API 下架通知]\n旧通知：[详情](/zh-CN/${noticePath})。\n:::\n\n## 已废弃 API\n\nExisting version history.\n`;
+    const result = stripRetiredCnClientRtmpMarkdown(old, path).body;
+    expect(result.match(new RegExp(noticePath, 'g'))).toHaveLength(1);
+    expect(result).not.toContain('旧通知');
+    expect(result).toContain(':::info');
+    expect(result).toContain(':::caution[SDK 兼容性说明]');
+    expect(result).toContain('Existing version history.');
+    expect(result.startsWith('---\ntitle: API 下架说明\n---')).toBe(true);
+    expect(stripRetiredCnClientRtmpMarkdown(result, path).body).toBe(result);
+  });
+
   it.each([
     ['realtime-media', 'media-push'],
+    [
+      'realtime-media',
+      'media-push',
+      'build',
+      'enable-media-push',
+      'enable-service',
+    ],
+    ['realtime-media', 'media-push', 'build', 'enable-media-push', 'call-api'],
     [
       'realtime-media',
       'media-push',

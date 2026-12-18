@@ -1804,12 +1804,15 @@ SDK 的错误码对象 `AgoraRTCError` 继承自浏览器的 [Error 对象](http
 | `ERR_TOO_MANY_SUBSCRIBERS` | 当前用户订阅的主播人数超过上限。 | 按需订阅主播。 |
 
 ## 推流到 CDN
+
 下表列出推流到 CDN 失败时 SDK 抛出的错误码。
+
+原客户端接口参考文档的获取方式见[文档下线说明](/zh-CN/realtime-media/rtc/reference/client-rtmp-sunset)。
 
 | 错误码 | 描述 | 处理方法 |
 | --- | --- | --- |
-| `LIVE_STREAMING_TASK_CONFLICT` | 推流任务已经存在。 | 检查是否已有推流任务；已有集成的接口说明请联系技术支持获取。 |
-| `LIVE_STREAMING_INVALID_ARGUMENT` | 推流参数错误。 | 检查推流操作的参数；已有集成的接口说明请联系技术支持获取。 |
+| `LIVE_STREAMING_TASK_CONFLICT` | 推流任务已经存在。 | 停止已存在的推流任务后，再重新发起推流。 |
+| `LIVE_STREAMING_INVALID_ARGUMENT` | 推流参数错误。 | 核对推流操作的参数是否符合所用接口的要求。 |
 | `LIVE_STREAMING_INTERNAL_SERVER_ERROR` | 推流服务器内部错误。 | 重新进行推流操作，如果仍然失败，刷新页面重试。 |
 | `LIVE_STREAMING_PUBLISH_STREAM_NOT_AUTHORIZED` | 推流 URL 被占用。 | 检查填入的 URL 是否被占用。 |
 | `LIVE_STREAMING_CDN_ERROR` | 推流的目标 CDN 出现错误导致推流失败。 | 确认目标 CDN 的健康状况。 |

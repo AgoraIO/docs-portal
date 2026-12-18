@@ -78,7 +78,7 @@ description: "了解旁路推流的计费方式、计费项、免费额度和费
 | 全高清 (Full HD)| 921600 (1280 × 720) < 输出视频的分辨率 ≤ 2073600 (1920 × 1080)|
 
 :::info[信息]
-声网不支持转码输出视频的分辨率大于 1920 × 1080。
+使用 RESTful API 创建转码推流任务时，在 `transcodeOptions` 的 `videoOptions.canvas` 对象中设置 `width` 和 `height`，指定输出画布尺寸。参数说明见[创建 Converter](/zh-CN/api-reference/api-ref/media-push/create)。声网不支持转码输出视频的分辨率大于 1920 × 1080。
 :::
 
 #### 单人直播场景的推流单价

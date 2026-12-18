@@ -2,9 +2,12 @@
 // material. SDK availability and deprecated status do not control publication.
 export const retiredCnClientRtmpRoot = 'zh-CN/api-reference/rtc';
 
-const clientRtmpSunsetCallout = `:::caution[客户端 RTMP 推流 API 下架通知]
-客户端 RTMP 推流 API 文档正在下架，覆盖 Native SDK、封装 SDK 和 Web SDK。新接入和迁移请使用服务端[旁路推流 RESTful API](/zh-CN/api-reference/api-ref/media-push/create)。接口范围和已有集成的兼容资料获取方式详见[客户端 RTMP 推流 API 下架通知](/zh-CN/realtime-media/rtc/reference/client-rtmp-sunset)。
+const clientRtmpSunsetCallout = `:::info[客户端旁路推流 API 文档下线]
+官网不再公开提供客户端旁路推流 API 的参考文档。新项目推荐使用服务端旁路推流 RESTful API，具体范围和接入文档见[文档下线说明](/zh-CN/realtime-media/rtc/reference/client-rtmp-sunset)。
 :::`;
+
+const clientRtmpSunsetCalloutPattern =
+  /^:::(?:caution|info)\[(?:客户端 RTMP 推流 API 下架通知|客户端旁路推流 API 文档下线)\]\r?\n[\s\S]*?\r?\n:::[ \t]*$/gm;
 
 const nativePages = new Set([
   'media-push',
@@ -252,11 +255,8 @@ export function stripRetiredCnClientRtmpMarkdown(source, sourcePath) {
       })
       .join('\n');
   }
-  if (
-    clientReference &&
-    path.endsWith('/rtc-api-sunset') &&
-    !body.includes(':::caution[客户端 RTMP 推流 API 下架通知]')
-  ) {
+  if (clientReference && path.endsWith('/rtc-api-sunset')) {
+    body = body.replace(clientRtmpSunsetCalloutPattern, '');
     const frontmatter = body.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
     const prefix = frontmatter?.[0] ?? '';
     body = `${prefix}\n${clientRtmpSunsetCallout}\n\n${body.slice(prefix.length).trimStart()}`;
