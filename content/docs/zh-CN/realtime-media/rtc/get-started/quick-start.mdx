@@ -1,19 +1,13 @@
 ---
 title: "实现音视频互动"
-description: "了解如何快速接入实时互动 RTC，完成环境准备、参数配置、示例运行和核心流程验证。"
+description: "使用声网 RTC SDK 实现基本的音视频通话。"
 ---
-
-本文示例统一使用直播场景（Live Broadcasting，Web 和 React 中为 `live` 模式）。语音或视频通话中的所有参与者均设为主播，以便相互发布和订阅；仅收流的观众不发布音视频。
 
 <PlatformStructured platform="android">
 
-## 本页目标与示例约定 [#quickstart-android-goal]
+<a id="quickstart-android-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-android-implementation) · [运行验证](#quickstart-android-verify) · [关键代码](#quickstart-android-walkthrough)。
+本文介绍如何在 Android 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件]
 
@@ -688,8 +682,6 @@ class MainActivity : AppCompatActivity() {
 
 ## 5. 理解关键代码 [#quickstart-android-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-android-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
@@ -1200,13 +1192,9 @@ private fun initializeAndJoinChannel() {
 
 <PlatformStructured platform="ios">
 
-## 本页目标与示例约定 [#quickstart-ios-goal]
+<a id="quickstart-ios-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-ios-implementation) · [运行验证](#quickstart-ios-verify) · [关键代码](#quickstart-ios-walkthrough)。
+本文介绍如何在 iOS 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-1]
 
@@ -1536,8 +1524,6 @@ extension ViewController: AgoraRtcEngineDelegate{
 
 ## 5. 理解关键代码 [#quickstart-ios-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-ios-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -1734,13 +1720,9 @@ override func viewDidLoad() {
 
 <PlatformStructured platform="macos">
 
-## 本页目标与示例约定 [#quickstart-macos-goal]
+<a id="quickstart-macos-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-macos-implementation) · [运行验证](#quickstart-macos-verify) · [关键代码](#quickstart-macos-walkthrough)。
+本文介绍如何在 macOS 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-2]
 
@@ -2085,8 +2067,6 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 ## 5. 理解关键代码 [#quickstart-macos-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-macos-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -2288,13 +2268,9 @@ override func viewDidLoad() {
 
 <PlatformStructured platform="web">
 
-## 本页目标与示例约定 [#quickstart-web-goal]
+<a id="quickstart-web-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-web-implementation) · [运行验证](#quickstart-web-verify) · [关键代码](#quickstart-web-walkthrough)。
+本文介绍如何在 Web 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 <a id="rtc-web-prerequisites"></a>
 
@@ -2408,6 +2384,8 @@ npm install --save-exact agora-rtc-sdk-ng@4.24.10
 <a id="quickstart-web-implementation"></a>
 
 ## 3. 添加最小通话实现 [#实现步骤-3]
+
+示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
 
 ### 完整示例代码 [#4-复制项目示例代码]
 
@@ -2754,8 +2732,6 @@ npm run preview
 
 ## 5. 理解关键代码 [#quickstart-web-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-web-flow]
 
 本文介绍如何集成声网实时互动 Web SDK，通过少量代码从 0 开始实现一个简单的实时互动 App。
@@ -2769,8 +2745,6 @@ npm run preview
 :::caution[注意]
 通信场景（`"rtc"`）存在兼容性问题，不推荐使用。建议使用直播场景（`"live"`），该场景同时适用于一对一通话和多人互动。
 :::
-
-上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
 
 ## 常见问题 [#常见问题-3]
 
@@ -2963,11 +2937,9 @@ yarn dev
 
 <PlatformStructured platform="windows">
 
-## 本页目标与示例约定 [#quickstart-windows-goal]
+<a id="quickstart-windows-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
+本文介绍如何在 Windows 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-4]
 
@@ -3418,8 +3390,6 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
        <DocsImage alt="互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/windows-quickstart-inchannel.png" displayWidth="70%" />
 
 ## 5. 理解关键代码 [#quickstart-windows-windows-walkthrough]
-
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
     ### 初始化引擎
 
@@ -3880,8 +3850,6 @@ namespace WindowsFormsApp2
 
 ## 5. 理解关键代码 [#quickstart-windows-csharp-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
     ### 导入声网相关的类
 
     导入声网 RTC SDK 相关的类。
@@ -4155,13 +4123,9 @@ namespace WindowsFormsApp2
 
 <PlatformStructured platform="harmonyos">
 
-## 本页目标与示例约定 [#quickstart-harmonyos-goal]
+<a id="quickstart-harmonyos-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-harmonyos-implementation) · [运行验证](#quickstart-harmonyos-verify) · [关键代码](#quickstart-harmonyos-walkthrough)。
+本文介绍如何在 HarmonyOS 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-5]
 
@@ -4428,8 +4392,6 @@ struct Index {
    <DocsImage alt="快速开始" src="https://web-cdn.agora.io/docs-portal/img/rtc/harmony-quick-start-inchannel.png" displayWidth="40%" />
 
 ## 5. 理解关键代码 [#quickstart-harmonyos-walkthrough]
-
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
 ### 基础概念与流程 [#quickstart-harmonyos-flow]
 
@@ -4758,13 +4720,9 @@ Button("Join")
 
 <PlatformStructured platform="mini-program">
 
-## 本页目标与示例约定 [#quickstart-mini-program-goal]
+<a id="quickstart-mini-program-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-mini-program-implementation) · [运行验证](#quickstart-mini-program-verify) · [关键代码](#quickstart-mini-program-walkthrough)。
+本文介绍如何在 微信小程序 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-6]
 
@@ -4990,8 +4948,6 @@ joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
 
 ## 5. 理解关键代码 [#实现音视频互动]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-mini-program-flow]
 
 本文介绍如何建立一个简单的项目并使用声网小程序 SDK 实现基础的视频通话。
@@ -5165,13 +5121,9 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 
 <PlatformStructured platform="electron">
 
-## 本页目标与示例约定 [#quickstart-electron-goal]
+<a id="quickstart-electron-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-electron-implementation) · [运行验证](#quickstart-electron-verify) · [关键代码](#quickstart-electron-walkthrough)。
+本文介绍如何在 Electron 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-7]
 
@@ -5592,8 +5544,6 @@ app.on("window-all-closed", function () {
 
 ## 5. 理解关键代码 [#quickstart-electron-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-electron-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -5854,13 +5804,9 @@ rtcEngine.release();
 
 <PlatformStructured platform="unity">
 
-## 本页目标与示例约定 [#quickstart-unity-goal]
+<a id="quickstart-unity-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-unity-implementation) · [运行验证](#quickstart-unity-verify) · [关键代码](#quickstart-unity-walkthrough)。
+本文介绍如何在 Unity 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-8]
 
@@ -6172,8 +6118,6 @@ public class JoinChannelVideo : MonoBehaviour
 6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见、看见对方。
 
 ## 5. 理解关键代码 [#quickstart-unity-walkthrough]
-
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
 ### 基础概念与流程 [#quickstart-unity-flow]
 
@@ -6552,13 +6496,9 @@ void OnApplicationQuit()
 
 <PlatformStructured platform="flutter">
 
-## 本页目标与示例约定 [#quickstart-flutter-goal]
+<a id="quickstart-flutter-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-flutter-implementation) · [运行验证](#quickstart-flutter-verify) · [关键代码](#quickstart-flutter-walkthrough)。
+本文介绍如何在 Flutter 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-9]
 
@@ -6872,8 +6812,6 @@ class _MyAppState extends State<MyApp> {
 
 ## 5. 理解关键代码 [#quickstart-flutter-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-flutter-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -7127,13 +7065,9 @@ Future<void> _dispose() async {
 
 <PlatformStructured platform="react-native">
 
-## 本页目标与示例约定 [#quickstart-react-native-goal]
+<a id="quickstart-react-native-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-react-native-implementation) · [运行验证](#quickstart-react-native-verify) · [关键代码](#quickstart-react-native-walkthrough)。
+本文介绍如何在 React Native 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-10]
 
@@ -7685,8 +7619,6 @@ export default App;
 
 ## 5. 理解关键代码 [#quickstart-react-native-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-react-native-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -7958,13 +7890,9 @@ engine?.release();
 
 <PlatformStructured platform="unreal">
 
-## 本页目标与示例约定 [#quickstart-unreal-goal]
+<a id="quickstart-unreal-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-unreal-implementation) · [运行验证](#quickstart-unreal-verify) · [关键代码](#quickstart-unreal-walkthrough)。
+本文介绍如何在 Unreal Engine 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-11]
 
@@ -8346,8 +8274,6 @@ public class Project : ModuleRules
 3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以主播身份加入，你们可以听见、看见对方；如果作为观众加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
 
 ## 5. 理解关键代码 [#quickstart-unreal-walkthrough]
-
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
 
 ### 基础概念与流程 [#quickstart-unreal-flow]
 
@@ -8832,13 +8758,9 @@ void UAgoraWidget::NativeDestruct()
 
 <PlatformStructured platform="blueprint">
 
-## 本页目标与示例约定 [#quickstart-blueprint-goal]
+<a id="quickstart-blueprint-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-blueprint-implementation) · [运行验证](#quickstart-blueprint-verify) · [关键代码](#quickstart-blueprint-walkthrough)。
+本文介绍如何通过 Unreal Blueprint集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-12]
 
@@ -9160,8 +9082,6 @@ void UAgoraWidget::NativeDestruct()
 
 ## 5. 理解关键代码 [#quickstart-blueprint-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-blueprint-flow]
 
 本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。
@@ -9187,8 +9107,6 @@ void UAgoraWidget::NativeDestruct()
    - 所有用户默认都可以接收频道中的音视频流。
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
-
-上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
 
 ## 常见问题 [#常见问题-11]
 
@@ -9226,13 +9144,9 @@ void UAgoraWidget::NativeDestruct()
 
 <PlatformStructured platform="react">
 
-## 本页目标与示例约定 [#quickstart-react-goal]
+<a id="quickstart-react-goal"></a>
 
-本节通过最小示例实现双端音视频通话，验证双方可以互相看见和听见。
-
-先完成工程准备、最小实现和运行验证，再阅读关键代码讲解。
-
-阅读入口：[最小实现](#quickstart-react-implementation) · [运行验证](#quickstart-react-verify) · [关键代码](#quickstart-react-walkthrough)。
+本文介绍如何在 React 应用中集成声网 RTC SDK，实现基本的音视频通话。
 
 ## 1. 准备环境和接入参数 [#前提条件-13]
 
@@ -9261,6 +9175,8 @@ npm install --save-exact agora-rtc-react@2.5.1
 本节将分步骤介绍如何实现一个简单的视频通话 App。
 
 ### 初始化 SDK
+
+示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
 
 将下方入口代码替换 `src/main.jsx`。首先调用 Web SDK 提供的 [createClient](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc#createclient) 方法创建 `client` 对象，用于 `<AgoraRTCProvider />` 组件。
 
@@ -9590,13 +9506,9 @@ export default Basics;
 
 ## 5. 理解关键代码 [#quickstart-react-walkthrough]
 
-本节用于对照上方实现理解关键流程；已经完成的代码或搭建步骤无需重复添加。
-
 ### 基础概念与流程 [#quickstart-react-flow]
 
 本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
-
-上方最小实现覆盖初始化、事件处理、加入频道、收发媒体和退出清理。下方保留原有流程说明；需要扩展功能时，可继续阅读“下一步”中的相关文档。
 
 ## 常见问题 [#quickstart-react-troubleshooting]
 
