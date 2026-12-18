@@ -53,6 +53,8 @@ Install the SDK preview in your project's virtual environment. You need Python 3
 pip install agora-agents==3.0.0a4
 ```
 
+{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins release/v3-platform commit cb9118d, which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Python examples on this page use this `client`:
 
 ```python
@@ -76,6 +78,8 @@ Install the SDK preview in your project. You need Node.js 18 or later. Specify t
 cd <your_project_folder>
 npm install agora-agents@3.0.0-alpha.4
 ```
+
+{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The TypeScript examples on this page use this `client`:
 
