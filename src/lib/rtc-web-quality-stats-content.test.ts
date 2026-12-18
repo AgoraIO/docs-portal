@@ -31,7 +31,7 @@ describe('Web SDK 4.25.0 statistics reference completeness', () => {
     'documents %s.%s beyond its anchor',
     (page, member, unit) => {
       const source = readFileSync(
-        `content/docs/zh-CN/api-reference/rtc/web/interfaces/${page}.mdx`,
+        `content/docs/zh-CN/api-reference/rtc/web/(current)/interfaces/${page}.mdx`,
         'utf8',
       ).replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, '');
       const nodes = parser.parse(source).children;
