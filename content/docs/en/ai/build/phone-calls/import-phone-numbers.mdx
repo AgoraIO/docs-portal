@@ -23,9 +23,66 @@ After you import a number, you can use it in both directions:
 
 Before you begin, make sure that you have:
 
-- An Agora project, and REST API credentials or an SDK client. For details, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#prerequisites).
+- An Agora project, and its customer ID and customer secret. For details, see [Basic HTTP authentication](/en/api-reference/api-ref/conversational-ai/authentication#basic-http-authentication).
 - A phone number from a carrier that supports SIP trunking, in E.164 format, for example `+14155550100`.
 - Your SIP trunk's hostname, transport protocol, username, and password.
+
+The server SDKs require Basic HTTP authentication for phone numbers, outbound calls, and campaigns. If you use an SDK, create the client with your App ID, customer ID, and customer secret. The SDK examples on the phone call pages use this `client`:
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+import os
+from agora_agent import Agora, Area
+
+client = Agora(
+    area=Area.US,
+    app_id=os.environ["AGORA_APP_ID"],
+    customer_id=os.environ["AGORA_CUSTOMER_ID"],
+    customer_secret=os.environ["AGORA_CUSTOMER_SECRET"],
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+import { AgoraClient, Area } from 'agora-agents';
+
+const client = new AgoraClient({
+  area: Area.US,
+  appId: process.env.AGORA_APP_ID!,
+  customerId: process.env.AGORA_CUSTOMER_ID!,
+  customerSecret: process.env.AGORA_CUSTOMER_SECRET!,
+});
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+ctx := context.Background()
+client := agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
+	Area:           option.AreaUS,
+	AppID:          os.Getenv("AGORA_APP_ID"),
+	CustomerID:     os.Getenv("AGORA_CUSTOMER_ID"),
+	CustomerSecret: os.Getenv("AGORA_CUSTOMER_SECRET"),
+})
+```
+
+</TabsContent>
+</Tabs>
+
+If you call the REST API directly, you can use either authentication method. For details, see [Choose an authentication method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method).
 
 ## Import a phone number
 

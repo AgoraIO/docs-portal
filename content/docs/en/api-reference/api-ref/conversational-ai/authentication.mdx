@@ -23,7 +23,7 @@ You can use either method for any Platform API request. Choose the one recommend
 | **Telephony only**: inbound calls, outbound calls, and campaigns, with no RTC channel | [Basic HTTP authentication](#basic-http-authentication) | You authenticate with your customer ID and customer secret. You don't need to generate tokens. |
 | **RTC**, or **RTC and telephony** | [Token authentication](#token-authentication) | An RTC session needs a token for the agent to join the channel. You can use the same token to authenticate your requests. |
 
-{/* TODO(platform-confirm): Confirm with engineering that Basic HTTP authentication is a supported, long-term method for the Platform API. In pre-release testing, it was refused on every route for part of 2026-10-29 and worked again on 2026-10-30. The SDK alpha.3 changelogs describe Basic authentication support as restored. */}
+The server SDKs require Basic HTTP authentication for phone numbers, outbound calls, and campaigns. If your app uses an SDK for both RTC sessions and phone calls, create one client with token authentication and another with Basic HTTP authentication.
 
 ## Token authentication
 
