@@ -1,32 +1,22 @@
 ---
 title: 'Reduce first-frame rendering time'
-description: 'Use the updated Web SDK connection flow and migrate from channel preloading.'
+description: 'Receive and play remote video, and migrate existing channel-preloading code.'
 excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
-Web SDK v4.25.0 restructures the channel connection flow to reduce the time between joining a channel and displaying the first remote video frame. Applications use the `join`, `subscribe`, and `play` methods without calling `preload` from the channel list or before joining.
+:::note[SDK version]
+Use Web SDK v4.25.0 or later. You do not need to call `preload` to request channel information before joining.
 
-This section describes the integration flow for v4.25.0 and later and the steps to migrate an existing preload implementation.
-
-:::info
-This guide covers the Web SDK. For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
+For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
 :::
 
 ## Prerequisites
 
-- Use Web SDK v4.25.0 or later.
-- Obtain an App ID, channel name, user ID, and valid Token. The Token must authorize the user ID and channel used to join. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
-- Ensure that a host is publishing audio or video in the channel.
+- Complete SDK integration and obtain an App ID, channel name, user ID, and valid Token. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
+- Open the page over HTTPS or localhost.
+- Ensure that a host is publishing video in the channel. To receive audio, the host must also publish audio.
 
-## Understand the connection flow
-
-The SDK runs the updated connection flow when the application calls `join`, reducing the wait before receiving remote media. Applications no longer need to request channel information with `preload` or maintain the channel-list scheduling and refresh logic used for preloading.
-
-| Step | Method or event | Purpose |
-| --- | --- | --- |
-| Join the channel | `join` | Establish the channel connection |
-| Subscribe to media | `user-published`, `subscribe` | Subscribe to remote audio and video |
-| Play media | `play` on a remote track | Play audio or render video in a container |
+<a id="understand-the-connection-flow"></a>
 
 <a id="project-setup"></a>
 
@@ -54,7 +44,7 @@ const client = AgoraRTC.createClient({
 
 ### 2. Register the media publication handler
 
-Register `user-published` before joining the channel. When a remote user publishes media, subscribe to it and play the corresponding track.
+Register `user-published` before calling `join` to receive notifications about existing and newly published media. When an event arrives, call `subscribe`, then play the track after the subscription succeeds.
 
 ```javascript
 client.on("user-published", async (user, mediaType) => {
@@ -75,7 +65,7 @@ To display multiple remote users, create a separate video container for each use
 
 ### 3. Join the channel
 
-Call `join`. This example uses a numeric user ID that matches the Token and is unique within the channel.
+Replace the following parameters with your project values. The user ID must be unique in the channel, and the Token must authorize that user ID and channel.
 
 ```javascript
 const APP_ID = "YOUR_APP_ID";
@@ -90,18 +80,20 @@ try {
 }
 ```
 
-Replace the App ID, channel name, user ID, and Token with your project values. The handler in step 2 subscribes to and plays remote media. No preload call is required.
-
 :::note[Assign a user ID automatically]
 With a Token that permits wildcard user IDs, you can set `UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching user ID.
 :::
 
 ### 4. Leave or switch channels
 
-Call `leave` to leave the current channel. To switch channels, wait for `leave` to complete, then call `join` with the target channel's name and Token.
+Call `leave` to exit the current channel. To switch channels, wait for it to complete before calling `join` with the target channel's name and Token. That Token must authorize the user ID used for this join:
 
 ```javascript
+const NEXT_CHANNEL_NAME = "YOUR_NEXT_CHANNEL_NAME";
+const NEXT_TOKEN = "YOUR_NEXT_CHANNEL_TOKEN";
+
 await client.leave();
+await client.join(APP_ID, NEXT_CHANNEL_NAME, NEXT_TOKEN, UID);
 ```
 
 <a id="recommended-flow-for-v4250-and-later"></a>
@@ -111,32 +103,29 @@ await client.leave();
 
 ## Migrate from channel preloading
 
-`preload` is deprecated as of v4.25.0. Update the preload-related code as follows and retain normal channel authentication, subscription, and playback.
+`preload` is deprecated as of v4.25.0 and remains available for compatibility with existing applications. After upgrading the SDK, remove the following preload-related logic and retain channel authentication, subscription, and playback.
 
-| Earlier implementation | Change for v4.25.0 and later |
+| Earlier implementation | Change after upgrading |
 | --- | --- |
 | Call `preload` when the channel list loads, scrolls, or receives a hover event | Remove these preload calls |
 | Refresh preload results or maintain a queue of channels to preload | Remove timers and scheduling used only for `preload` |
 | Wait for preloading before calling `join` | Call `join` directly |
-| Supply a Token when joining | Continue to supply a valid Token for the target channel to `join` |
-| Subscribe to and play remote media | Retain `subscribe` and `play` calls |
-
-The method remains in the current SDK for compatibility with existing applications. Deprecation does not mean that the method has been removed. New integrations and upgraded applications should use the flow described above.
 
 ## Verify the integration
 
-1. Confirm that the client joins the channel and subscribes to and plays published remote media.
-2. Confirm that the channel-list and channel-entry logic no longer calls `preload`.
-3. Leave or switch channels and verify that subscription and playback work again.
-4. Using the same browser, device, and network conditions, compare the time from calling `join` to displaying the first remote video frame before and after upgrading.
+1. After joining, confirm that the client receives a remote video publication event, subscribes successfully, and displays the video.
+2. If the host publishes audio, confirm that the client plays it.
+3. Switch channels and confirm that the client subscribes to and plays media from the target channel.
+4. For a migrated app, confirm that channel-list and channel-entry code no longer calls or schedules `preload`.
+
+To evaluate first-frame timing, compare the time from calling `join` to displaying the first remote video frame before and after upgrading, using the same browser, device, and network conditions. Completion of `join` means that the client has joined the channel; it does not indicate that a video frame is displayed.
 
 <a id="precautions"></a>
 
 ## Considerations
 
 - Browser autoplay policies still apply to audio. See [`onAutoplayFailed`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#onautoplayfailed).
-- Joining early and receiving media incurs the corresponding charges. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy).
-- Validate first-frame timing in the browsers, devices, and network environments used by your application.
+- Call `join` when the user enters the target channel. Joining early and receiving media incurs the corresponding charges. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy).
 
 ## Related APIs
 
