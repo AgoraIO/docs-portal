@@ -2,6 +2,6 @@
 title: "How can I stop cloud recording?"
 ---
 
-You can call the [`stop`](/en/realtime-media/cloud-recording/reference/restful-api#stop) method to leave the channel and stop recording.
+You can call the [`stop`](/en/api-reference/api-ref/cloud-recording/stop) method to leave the channel and stop recording.
 
-Agora Cloud Recording automatically stops recording and leaves the channel when there is no user in the recording channel after a time period (30 seconds by default). You can set this timeout interval by the `maxIdleTime` parameter when you start the recording.
+For RTC channel recordings, Agora Cloud Recording automatically stops and leaves the channel after it stays idle for the configured timeout (30 seconds by default). A live streaming channel is idle when there are no hosts. A communication channel is idle when there are no users. Set `recordingConfig.maxIdleTime` in the `start` request to change the timeout.

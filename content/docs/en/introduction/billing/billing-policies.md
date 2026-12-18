@@ -3,7 +3,7 @@ title: "Billing policies"
 description: "Agora free-usage allowance and product lifecycle policies."
 ---
 
-This page explains billing, account settlement, end-of-life policies, and any applicable free-of-charge policies for this product.
+This page explains billing, account settlement, end-of-life policies, and applicable free-of-charge policies.
 
 ## Billing and account policies
 
@@ -128,7 +128,9 @@ If your total service minutes do not exceed 10,000 minutes, the service is free-
 
 ### How service minutes are calculated
 
-Service minutes are calculated either by the number of users or by the number of streams. Agora calculates service minutes **by the number of users**.
+For Real-Time Communication (RTC), Agora calculates service minutes **by the number of users**. The examples below compare this calculation with counting each stream separately.
+
+Cloud Recording usage is measured by the duration of each recording instance. The aggregate resolution of the recorded video streams determines the video category. See [Cloud Recording service minutes](/en/realtime-media/cloud-recording/reference/pricing#service-minutes).
 
 #### Approach 1: calculate by the number of users
 
