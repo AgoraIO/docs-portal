@@ -3644,13 +3644,14 @@ components:
         pipeline:
           type: object
           additionalProperties: true
-          description: "Changes to the pipeline. Pass any of the `pipeline` fields of [Create an
-            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects merge
-            field by field. When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only
-            fields `max_wait_ms` and `pause_state_enabled` are cleared for you. The agent keeps a cascaded
-            profile and a realtime profile: pass only `mode` (`cascaded` or `realtime`) to switch back to the
-            saved profile, or pass `llm` or `mllm` without `mode` to edit a profile without switching. The
-            first switch to `realtime` needs a complete `mllm`."
+          description: >-
+            Changes to the active pipeline. Pass any of the `pipeline` fields of [Create an
+            agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects
+            merge field by field. Omit `mode` to edit the active pipeline in place, or set `mode`
+            (`cascaded` or `realtime`) to switch modes (switching requires the target mode's required
+            stages). When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only
+            fields `max_wait_ms` and `pause_state_enabled` are cleared for you; when you change a
+            realtime `turn_detection.type`, the previous variant's fields are cleared.
         filler_words:
           type: object
           additionalProperties: true
@@ -3680,7 +3681,7 @@ components:
         greeting:
           $ref: "#/components/schemas/Greeting"
         pipeline:
-          $ref: "#/components/schemas/SavedPipeline"
+          $ref: "#/components/schemas/Pipeline"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
         create_ts:
@@ -5205,14 +5206,14 @@ components:
         start_of_speech_sensitivity:
           type: string
           enum:
-            - START_SENSITIVITY_HIGH
-            - START_SENSITIVITY_LOW
+            - high
+            - low
           description: Gemini and Vertex AI only.
         end_of_speech_sensitivity:
           type: string
           enum:
-            - END_SENSITIVITY_HIGH
-            - END_SENSITIVITY_LOW
+            - high
+            - low
           description: Gemini and Vertex AI only.
     RealtimeSemanticVad:
       type: object
@@ -5244,13 +5245,18 @@ components:
           description: "`agora_vad`: Agora's voice activity detection."
         threshold:
           type: number
-          minimum: 0
-          maximum: 1
-          description: The speech detection threshold.
+          exclusiveMinimum: 0
+          exclusiveMaximum: 1
+          description: The speech detection threshold, strictly between 0 and 1.
         interrupt_duration_ms:
           type: integer
           minimum: 0
           description: Speech shorter than this, in milliseconds, is ignored.
+        speaking_interrupt_duration_ms:
+          type: integer
+          minimum: 0
+          default: 160
+          description: Speech shorter than this, in milliseconds, while the agent is speaking is ignored.
         prefix_padding_ms:
           type: integer
           minimum: 0
@@ -5263,8 +5269,8 @@ components:
       type: object
       additionalProperties: false
       description: Live-updatable provider settings for a running realtime model. Launch-only fields such as
-        `project_id`, `location`, `translate_to`, and `echo_target_language` can't be changed after a session
-        starts.
+        `project_id`, `location`, `translate_to`, `echo_target_language`, and `http_options` can't be changed
+        after a session starts.
       properties:
         voice:
           type: string
@@ -5416,6 +5422,16 @@ components:
         echo_target_language:
           type: boolean
           description: Gemini Live Translate only. Repeat speech that is already in the target language.
+        http_options:
+          type: object
+          additionalProperties: false
+          required:
+            - api_version
+          description: Conversational Gemini Developer API only. The server sets `v1beta` automatically.
+          properties:
+            api_version:
+              type: string
+              const: v1beta
     Mllm:
       type: object
       required:
@@ -5450,10 +5466,20 @@ components:
           description: A custom `wss://` endpoint on port 443. OpenAI Realtime, GPT-Live, and xAI use the
             provider default when you omit it. Azure requires your resource endpoint. Leave it out for
             Gemini and Vertex AI.
+        headers:
+          type: object
+          writeOnly: true
+          additionalProperties:
+            type: string
+          description: Non-sensitive WebSocket metadata for OpenAI, GPT-Live, Azure, and xAI BYOK. Do not
+            include credentials or secret references. Write-only; never returned.
+        max_history:
+          type: integer
+          minimum: 1
+          maximum: 1024
+          description: Maximum number of conversation turns kept in context.
         params:
           $ref: "#/components/schemas/MllmParams"
-        turn_detection:
-          $ref: "#/components/schemas/RealtimeTurnDetection"
         input_modalities:
           type: array
           items:
@@ -5495,34 +5521,12 @@ components:
           description: "`realtime`: One speech-to-speech model."
         mllm:
           $ref: "#/components/schemas/Mllm"
-        avatar:
-          $ref: "#/components/schemas/AvatarConfig"
-    SavedPipeline:
-      type: object
-      description: The agent's saved pipeline. It can hold both a cascaded profile (`asr`, `llm`, `tts`,
-        `turn_detection`) and a realtime profile (`mllm`). `mode` says which one runs. Credential values
-        are never returned.
-      properties:
-        mode:
-          type: string
-          enum:
-            - cascaded
-            - realtime
-          description: The profile that runs in new sessions.
-        asr:
-          $ref: "#/components/schemas/AsrConfig"
-        llm:
-          $ref: "#/components/schemas/LlmConfig"
-        tts:
-          $ref: "#/components/schemas/TtsConfig"
         turn_detection:
-          $ref: "#/components/schemas/TurnDetection"
+          $ref: "#/components/schemas/RealtimeTurnDetection"
         silence_config:
           $ref: "#/components/schemas/SilenceConfig"
         avatar:
           $ref: "#/components/schemas/AvatarConfig"
-        mllm:
-          $ref: "#/components/schemas/Mllm"
     TransferRule:
       type: object
       required:
