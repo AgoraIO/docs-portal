@@ -39,11 +39,9 @@ agent = (
             secret_key=secret_ref("support_prod", "aws_secret_access_key"),
             region="us-east-1",
             model="us.anthropic.claude-sonnet-4-20250514-v1:0",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -66,11 +64,9 @@ const agent = new Agent({ client })
       secretKey: secretRef('support_prod', 'aws_secret_access_key'),
       region: 'us-east-1',
       model: 'us.anthropic.claude-sonnet-4-20250514-v1:0',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -89,10 +85,8 @@ agent := agentkit.NewAgent(client).
 		SecretKey: agentkit.SecretRef("support_prod", "aws_secret_access_key"),
 		Region:    "us-east-1",
 		Model:     "us.anthropic.claude-sonnet-4-20250514-v1:0",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts( /* configure your TTS vendor */ )
 ```
 

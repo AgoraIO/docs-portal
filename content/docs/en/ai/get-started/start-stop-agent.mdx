@@ -157,16 +157,10 @@ agent = (
     .with_llm(
         OpenAI(
             model="gpt-4.1-mini",
-            system_messages=[
-                {
-                    "role": "system",
-                    "content": "You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.",
-                }
-            ],
-            greeting_message="Hi {{customer_name}}, how can I help you today?",
-            greeting_configs={"on": "each_join"},
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.")
+    .with_greeting("Hi {{customer_name}}, how can I help you today?", on="each_join")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
     .with_variable("customer_name", type="str", required=True)
 )
@@ -187,17 +181,10 @@ const agent = new Agent({ client })
   .withLlm(
     new OpenAI({
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        {
-          role: 'system',
-          content:
-            'You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.',
-        },
-      ],
-      greetingMessage: 'Hi {{customer_name}}, how can I help you today?',
-      greetingConfigs: { on: 'each_join' },
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.')
+  .withGreeting('Hi {{customer_name}}, how can I help you today?', { on: 'each_join' })
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }))
   .withVariable('customer_name', { type: 'str', required: true });
 
@@ -214,15 +201,9 @@ agent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
 		Model: "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{
-				"role":    "system",
-				"content": "You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.",
-			},
-		},
-		GreetingMessage: "Hi {{customer_name}}, how can I help you today?",
-		GreetingConfigs: map[string]interface{}{"on": "each_join"},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Address the user as {{customer_name}}. Keep your answers short.").
+	WithGreeting("Hi {{customer_name}}, how can I help you today?", agentkit.GreetingOptions{On: "each_join"}).
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"})).
 	WithVariable("customer_name", agentkit.VariableDefinition{Type: "str", Required: true})
 
@@ -646,7 +627,7 @@ To try a configuration before you save it, start an ephemeral session. You pass 
 
 <TabsContent value="python">
 
-Call `create_ephemeral_session()` on an `Agent` instead of saving it. It takes the same parameters as `create_session()`.
+Call `create_session()` on the `Agent` itself instead of saving it. It takes the same parameters as `saved_agent.create_session()`.
 
 ```python
 from agora_agent import Agent, DeepgramSTT, OpenAI, OpenAITTS
@@ -657,17 +638,14 @@ test_agent = (
     .with_llm(
         OpenAI(
             model="gpt-4.1-mini",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
-            greeting_message="Hi, how can I help you today?",
-            greeting_configs={"on": "each_join"},
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
+    .with_greeting("Hi, how can I help you today?", on="each_join")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
 )
 
-session = test_agent.create_ephemeral_session(
+session = test_agent.create_session(
     channel="<your_channel_name>",
     token="<your_rtc_token>",
     agent_uid="1002",
@@ -680,7 +658,7 @@ session_id = session.start()
 
 <TabsContent value="typescript">
 
-Call `createEphemeralSession()` on an `Agent` instead of saving it. It takes the same options as `createSession()`.
+Call `createSession()` on the `Agent` itself instead of saving it. It takes the same options as `savedAgent.createSession()`.
 
 ```ts
 import { Agent, DeepgramSTT, OpenAI, OpenAITTS } from 'agora-agents';
@@ -690,16 +668,13 @@ const testAgent = new Agent({ client })
   .withLlm(
     new OpenAI({
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
-      greetingMessage: 'Hi, how can I help you today?',
-      greetingConfigs: { on: 'each_join' },
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
+  .withGreeting('Hi, how can I help you today?', { on: 'each_join' })
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }));
 
-const session = testAgent.createEphemeralSession({
+const session = testAgent.createSession({
   channel: '<your_channel_name>',
   token: '<your_rtc_token>',
   agentUid: '1002',
@@ -712,22 +687,19 @@ const sessionId = await session.start();
 
 <TabsContent value="go">
 
-Call `CreateEphemeralSession()` on an `Agent` instead of saving it. It takes the same options as `CreateSession()`.
+Call `CreateSession()` on the `Agent` itself instead of saving it. It takes the same options as `savedAgent.CreateSession()`.
 
 ```go
 testAgent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
 		Model: "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
-		GreetingMessage: "Hi, how can I help you today?",
-		GreetingConfigs: map[string]interface{}{"on": "each_join"},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
+	WithGreeting("Hi, how can I help you today?", agentkit.GreetingOptions{On: "each_join"}).
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"}))
 
-session := testAgent.CreateEphemeralSession(agentkit.CreateSessionOptions{
+session := testAgent.CreateSession(agentkit.CreateSessionOptions{
 	Channel:    "<your_channel_name>",
 	Token:      "<your_rtc_token>",
 	AgentUID:   "1002",

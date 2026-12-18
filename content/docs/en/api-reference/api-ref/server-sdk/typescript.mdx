@@ -79,6 +79,7 @@ The client exposes the following Platform resources:
 const agent = new Agent({ client })
   .withStt(new DeepgramSTT({ model: 'nova-3', language: 'en-US' }))
   .withLlm(new OpenAI({ model: 'gpt-4.1-mini' }))
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }))
   .withVariable('customer_name', { type: 'str', required: true });
 
@@ -103,6 +104,20 @@ Declares a [variable](/en/ai/build/shape-the-conversation/personalize-conversati
 
 A variable name starts with a lowercase letter and contains up to 64 lowercase letters, digits, and underscores.
 
+### Instructions, messages, and greeting
+
+```ts
+withInstructions(instructions: string): Agent
+withMessages(messages: readonly AgentMessage[]): Agent
+withGreeting(text: string, options?: GreetingOptions): Agent
+```
+
+Each method returns a new `Agent`:
+
+- `withInstructions()` sets the agent's instructions for the LLM.
+- `withMessages()` replaces the messages that each conversation starts with. Each message has `role`, `'user'` or `'assistant'`, and `content`. An empty array clears the messages. For details, see [Seed the conversation with messages](/en/ai/build/shape-the-conversation/short-term-memory#seed-the-conversation-with-messages).
+- `withGreeting()` sets what the agent says when a participant joins. In `options`, `on` is `'each_join'`, the default, or `'first_join'`. `delayMs` delays the greeting by 0 to 5000 milliseconds.
+
 ### Save an agent
 
 ```ts
@@ -119,15 +134,15 @@ Saves the configuration and returns a [`SavedAgent`](#savedagent). Without `agen
 ### Start a session without saving
 
 ```ts
-createEphemeralSession(options: SessionOptions): AgentSession
+createSession(options: SessionOptions): AgentSession
 ```
 
-Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same options as `createSession()`. See [Session options](#session-options).
+Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same options as `savedAgent.createSession()`. See [Session options](#session-options).
 
 ### How the builder maps to the Platform
 
 - **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use a [`secretRef()`](#secret-references) as the key. An ephemeral session also accepts a key value.
-- **Instructions and messages**: The LLM's system messages become the agent's `instructions`. Its other messages become `messages`. `greetingMessage` and `greetingConfigs` become the agent's `greeting`.
+- **Instructions, messages, and greeting**: `withInstructions()`, `withMessages()`, and `withGreeting()` set the agent's `instructions`, `messages`, and `greeting`.
 - **Pipeline**: Only cascaded ASR, LLM, and TTS pipelines are supported. An MLLM configuration can't be saved or used in a Platform session.
 - **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `save()` throw an `UnsupportedFieldError` that lists them.
 
@@ -200,7 +215,7 @@ A handle is a snapshot. If another process changes the agent, load it again with
 
 ## Session options
 
-`savedAgent.createSession()`, `agent.createSession()`, and `agent.createEphemeralSession()` accept the following options for Platform sessions:
+`savedAgent.createSession()` and `agent.createSession()` accept the following options for Platform sessions:
 
 | Option | Type | Description |
 |---|---|---|

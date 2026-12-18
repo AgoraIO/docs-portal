@@ -11,7 +11,9 @@ When the agent is speaking or thinking, a user may want to cut in to start a new
 
 ## Choose how users interrupt the agent
 
-By default, any user speech interrupts the agent. To change this, set the agent's interruption mode when you create or update an agent. For a complete example, see [Create an agent](/en/ai/get-started/start-stop-agent#create-an-agent). The SDK examples on this page start from the `agent` builder in that example.
+By default, any user speech interrupts the agent. To change this, set the agent's interruption mode when you create or update an agent. Interruption is part of the agent's turn detection settings. For a complete example, see [Create an agent](/en/ai/get-started/start-stop-agent#create-an-agent). The SDK examples on this page start from the `agent` builder in that example.
+
+In the SDKs, each call that sets turn detection replaces the agent's earlier turn detection settings. To change both the interruption mode and the start-of-speech settings, set them in the same call.
 
 The interruption mode is one of the following:
 
@@ -36,11 +38,8 @@ Use `keywords` mode when background speech or short acknowledgments, such as "uh
 <TabsContent value="python">
 
 ```python
-keyword_agent = agent.with_interruption(
-    {
-        "mode": "keywords",
-        "keywords_config": {"trigger_keywords": ["stop", "wait", "hold on"]},
-    }
+keyword_agent = agent.with_turn_detection(
+    {"interruption": {"mode": "keywords", "keywords": ["stop", "wait", "hold on"]}}
 )
 ```
 
@@ -49,9 +48,8 @@ keyword_agent = agent.with_interruption(
 <TabsContent value="typescript">
 
 ```ts
-const keywordAgent = agent.withInterruption({
-  mode: 'keywords',
-  keywords_config: { trigger_keywords: ['stop', 'wait', 'hold on'] },
+const keywordAgent = agent.withTurnDetection({
+  interruption: { mode: 'keywords', keywords: ['stop', 'wait', 'hold on'] },
 });
 ```
 
@@ -62,10 +60,10 @@ const keywordAgent = agent.withInterruption({
 The Go examples on this page also import the SDK's root package as `Agora "github.com/AgoraIO/agora-agents-go/v2"`.
 
 ```go
-keywordAgent := agent.WithInterruption(&agentkit.InterruptionConfig{
-	Mode: agentkit.InterruptionModeKeywords.Ptr(),
-	KeywordsConfig: &Agora.StartAgentsRequestPropertiesInterruptionKeywordsConfig{
-		TriggerKeywords: []string{"stop", "wait", "hold on"},
+keywordAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
+	Interruption: &agentkit.TurnInterruption{
+		Mode:     "keywords",
+		Keywords: []string{"stop", "wait", "hold on"},
 	},
 })
 ```
@@ -107,14 +105,9 @@ Use `off` mode when the agent must finish what it's saying, for example when it 
 
 <TabsContent value="python">
 
-To turn interruption off, set `enable` to `False`, and set the strategy for the user's speech in `disabled_config`:
-
 ```python
-quiet_agent = agent.with_interruption(
-    {
-        "enable": False,
-        "disabled_config": {"strategy": "ignore"},
-    }
+quiet_agent = agent.with_turn_detection(
+    {"interruption": {"mode": "off", "when_off": "ignore"}}
 )
 ```
 
@@ -122,12 +115,9 @@ quiet_agent = agent.with_interruption(
 
 <TabsContent value="typescript">
 
-To turn interruption off, set `enable` to `false`, and set the strategy for the user's speech in `disabled_config`:
-
 ```ts
-const quietAgent = agent.withInterruption({
-  enable: false,
-  disabled_config: { strategy: 'ignore' },
+const quietAgent = agent.withTurnDetection({
+  interruption: { mode: 'off', whenOff: 'ignore' },
 });
 ```
 
@@ -135,14 +125,9 @@ const quietAgent = agent.withInterruption({
 
 <TabsContent value="go">
 
-To turn interruption off, set `Enable` to `false`, and set the strategy for the user's speech in `DisabledConfig`:
-
 ```go
-quietAgent := agent.WithInterruption(&agentkit.InterruptionConfig{
-	Enable: Agora.Bool(false),
-	DisabledConfig: &Agora.StartAgentsRequestPropertiesInterruptionDisabledConfig{
-		Strategy: agentkit.InterruptionDisabledStrategyIgnore.Ptr(),
-	},
+quietAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
+	Interruption: &agentkit.TurnInterruption{Mode: "off", WhenOff: "ignore"},
 })
 ```
 
@@ -181,22 +166,18 @@ In `start_of_speech` mode, the start-of-speech settings control how quickly user
 
 <TabsContent value="python">
 
-Set the detection type in `start_of_speech.mode`, and the durations in `vad_config`:
+Set the detection type and the durations in `start_of_speech`:
 
 ```python
 vad_agent = agent.with_turn_detection(
     {
-        "config": {
-            "speech_threshold": 0.5,
-            "start_of_speech": {
-                "mode": "vad",
-                "vad_config": {
-                    "speaking_interrupt_duration_ms": 320,
-                    "interrupt_duration_ms": 160,
-                    "prefix_padding_ms": 800,
-                },
-            },
-        }
+        "speech_threshold": 0.5,
+        "start_of_speech": {
+            "type": "vad",
+            "speaking_interrupt_duration_ms": 320,
+            "interrupt_duration_ms": 160,
+            "prefix_padding_ms": 800,
+        },
     }
 )
 ```
@@ -205,20 +186,16 @@ vad_agent = agent.with_turn_detection(
 
 <TabsContent value="typescript">
 
-Set the detection type in `start_of_speech.mode`, and the durations in `vad_config`:
+Set the detection type and the durations in `startOfSpeech`:
 
 ```ts
 const vadAgent = agent.withTurnDetection({
-  config: {
-    speech_threshold: 0.5,
-    start_of_speech: {
-      mode: 'vad',
-      vad_config: {
-        speaking_interrupt_duration_ms: 320,
-        interrupt_duration_ms: 160,
-        prefix_padding_ms: 800,
-      },
-    },
+  speechThreshold: 0.5,
+  startOfSpeech: {
+    type: 'vad',
+    speakingInterruptDurationMs: 320,
+    interruptDurationMs: 160,
+    prefixPaddingMs: 800,
   },
 });
 ```
@@ -227,20 +204,16 @@ const vadAgent = agent.withTurnDetection({
 
 <TabsContent value="go">
 
-Set the detection type in `StartOfSpeech.Mode`, and the durations in `VadConfig`:
+Set the detection type and the durations in `StartOfSpeech`:
 
 ```go
 vadAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
-	Config: &agentkit.TurnDetectionNestedConfig{
-		SpeechThreshold: Agora.Float64(0.5),
-		StartOfSpeech: &agentkit.StartOfSpeechConfig{
-			Mode: Agora.StartAgentsRequestPropertiesTurnDetectionConfigStartOfSpeechModeVad,
-			VadConfig: &agentkit.StartOfSpeechVadConfig{
-				SpeakingInterruptDurationMs: Agora.Int(320),
-				InterruptDurationMs:         Agora.Int(160),
-				PrefixPaddingMs:             Agora.Int(800),
-			},
-		},
+	SpeechThreshold: Agora.Float64(0.5),
+	StartOfSpeech: &agentkit.StartOfSpeechConfig{
+		Type:                        "vad",
+		SpeakingInterruptDurationMs: Agora.Int(320),
+		InterruptDurationMs:         Agora.Int(160),
+		PrefixPaddingMs:             Agora.Int(800),
 	},
 })
 ```

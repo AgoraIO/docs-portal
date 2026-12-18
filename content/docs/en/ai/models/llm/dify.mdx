@@ -75,11 +75,9 @@ agent = (
             model="default",
             max_history=32,
             failure_message="Hold on a moment.",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -102,11 +100,9 @@ const agent = new Agent({ client })
       model: 'default',
       maxHistory: 32,
       failureMessage: 'Hold on a moment.',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -126,10 +122,8 @@ agent := agentkit.NewAgent(client).
 		Model:          "default",
 		MaxHistory:     &maxHistory,
 		FailureMessage: "Hold on a moment.",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts( /* configure your TTS vendor */ )
 ```
 

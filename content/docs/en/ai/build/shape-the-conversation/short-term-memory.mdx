@@ -92,7 +92,7 @@ A lower value keeps each request smaller and faster, but the agent may forget ea
 
 ## Seed the conversation with messages
 
-To start each conversation with context, such as an earlier exchange or a worked example, add messages to the agent. Each message has a `role` (`system`, `user`, or `assistant`) and `content`. The messages follow the agent's instructions.
+To start each conversation with context, such as an earlier exchange or a worked example, add messages to the agent. Each message has a `role` and `content`. The messages follow the agent's instructions.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -104,16 +104,18 @@ To start each conversation with context, such as an earlier exchange or a worked
 
 <TabsContent value="python">
 
-Add the messages to the LLM's system messages, after the system message. The SDK sends system messages as the agent's instructions, and the other messages as its `messages`.
+Set the messages with `with_messages`. Each message has the `user` or `assistant` role. Set the instructions separately with `with_instructions`.
 
 ```python
-llm = OpenAI(
-    model="gpt-4.1-mini",
-    system_messages=[
-        {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-        {"role": "user", "content": "What are your opening hours?"},
-        {"role": "assistant", "content": "We're open from 9 AM to 6 PM, Monday to Friday."},
-    ],
+seeded_agent = (
+    agent
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
+    .with_messages(
+        [
+            {"role": "user", "content": "What are your opening hours?"},
+            {"role": "assistant", "content": "We're open from 9 AM to 6 PM, Monday to Friday."},
+        ]
+    )
 )
 ```
 
@@ -121,34 +123,30 @@ llm = OpenAI(
 
 <TabsContent value="typescript">
 
-Add the messages to the LLM's system messages, after the system message. The SDK sends system messages as the agent's instructions, and the other messages as its `messages`.
+Set the messages with `withMessages`. Each message has the `user` or `assistant` role. Set the instructions separately with `withInstructions`.
 
 ```ts
-const llm = new OpenAI({
-  model: 'gpt-4.1-mini',
-  systemMessages: [
-    { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
+const seededAgent = agent
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
+  .withMessages([
     { role: 'user', content: 'What are your opening hours?' },
     { role: 'assistant', content: "We're open from 9 AM to 6 PM, Monday to Friday." },
-  ],
-});
+  ]);
 ```
 
 </TabsContent>
 
 <TabsContent value="go">
 
-Add the messages to the LLM's system messages, after the system message. The SDK sends system messages as the agent's instructions, and the other messages as its `messages`.
+Set the messages with `WithMessages`. Each message has the `user` or `assistant` role. Set the instructions separately with `WithInstructions`.
 
 ```go
-llm := vendors.NewOpenAI(vendors.OpenAIOptions{
-	Model: "gpt-4.1-mini",
-	SystemMessages: []map[string]interface{}{
-		{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		{"role": "user", "content": "What are your opening hours?"},
-		{"role": "assistant", "content": "We're open from 9 AM to 6 PM, Monday to Friday."},
-	},
-})
+seededAgent := agent.
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
+	WithMessages([]agentkit.Message{
+		{Role: "user", Content: "What are your opening hours?"},
+		{Role: "assistant", Content: "We're open from 9 AM to 6 PM, Monday to Friday."},
+	})
 ```
 
 </TabsContent>
@@ -205,14 +203,9 @@ context_agent = (
     .with_llm(
         OpenAI(
             model="gpt-4.1-mini",
-            system_messages=[
-                {
-                    "role": "system",
-                    "content": "You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}",
-                }
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
     .with_variable("previous_context", type="str")
 )
@@ -246,14 +239,9 @@ const contextAgent = new Agent({ client })
   .withLlm(
     new OpenAI({
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        {
-          role: 'system',
-          content: "You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}",
-        },
-      ],
     }),
   )
+  .withInstructions("You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}")
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }))
   .withVariable('previous_context', { type: 'str' });
 
@@ -285,13 +273,8 @@ contextAgent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
 		Model: "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{
-				"role":    "system",
-				"content": "You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}",
-			},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Here is what the user discussed in earlier conversations: {{previous_context}}").
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"})).
 	WithVariable("previous_context", agentkit.VariableDefinition{Type: "str"})
 

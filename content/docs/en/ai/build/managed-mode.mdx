@@ -40,11 +40,9 @@ agent = (
     .with_llm(
         OpenAI(
             model="gpt-4.1-mini",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
 )
 
@@ -65,11 +63,9 @@ const agent = new Agent({ client })
   .withLlm(
     new OpenAI({
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }));
 
 const savedAgent = await agent.save({ name: 'Support agent' });
@@ -86,10 +82,8 @@ agent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
 		Model: "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"}))
 
 savedAgent, err := agent.Save(ctx, agentkit.SaveOptions{Name: "Support agent"})

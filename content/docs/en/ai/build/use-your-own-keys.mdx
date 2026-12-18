@@ -151,11 +151,9 @@ agent = (
             api_key=secret_ref("support_prod", "llm"),
             base_url="https://api.openai.com/v1/chat/completions",
             model="gpt-4.1-mini",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
 )
 
@@ -179,11 +177,9 @@ const agent = new Agent({ client })
       apiKey: secretRef('support_prod', 'llm'),
       url: 'https://api.openai.com/v1/chat/completions',
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }));
 
 const savedAgent = await agent.save({ name: 'Support agent' });
@@ -203,10 +199,8 @@ agent := agentkit.NewAgent(client).
 		APIKey:  agentkit.SecretRef("support_prod", "llm"),
 		BaseURL: "https://api.openai.com/v1/chat/completions",
 		Model:   "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"}))
 
 savedAgent, err := agent.Save(ctx, agentkit.SaveOptions{Name: "Support agent"})

@@ -89,6 +89,7 @@ The client exposes the following Platform resources:
 agent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{Model: "gpt-4.1-mini"})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"})).
 	WithVariable("customer_name", agentkit.VariableDefinition{Type: "str", Required: true})
 
@@ -115,6 +116,20 @@ Declares a [variable](/en/ai/build/shape-the-conversation/personalize-conversati
 
 A variable name starts with a lowercase letter and contains up to 64 lowercase letters, digits, and underscores.
 
+### Instructions, messages, and greeting
+
+```go
+func (a *Agent) WithInstructions(instructions string) *Agent
+func (a *Agent) WithMessages(messages []Message) *Agent
+func (a *Agent) WithGreeting(text string, options ...GreetingOptions) *Agent
+```
+
+Each method returns a new `*Agent`:
+
+- `WithInstructions()` sets the agent's instructions for the LLM.
+- `WithMessages()` replaces the messages that each conversation starts with. Each `agentkit.Message` has `Role`, `"user"` or `"assistant"`, and `Content`. An empty slice clears the messages. For details, see [Seed the conversation with messages](/en/ai/build/shape-the-conversation/short-term-memory#seed-the-conversation-with-messages).
+- `WithGreeting()` sets what the agent says when a participant joins. In `agentkit.GreetingOptions`, `On` is `"each_join"`, the default, or `"first_join"`. `DelayMs` delays the greeting by 0 to 5000 milliseconds.
+
 ### Save an agent
 
 ```go
@@ -126,15 +141,15 @@ Saves the configuration and returns a [`*SavedAgent`](#savedagent). `opts` is an
 ### Start a session without saving
 
 ```go
-func (a *Agent) CreateEphemeralSession(opts CreateSessionOptions) *AgentSession
+func (a *Agent) CreateSession(opts CreateSessionOptions) *AgentSession
 ```
 
-Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same options as `CreateSession()`. See [Session options](#session-options).
+Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same options as `savedAgent.CreateSession()`. See [Session options](#session-options).
 
 ### How the builder maps to the Platform
 
 - **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use an [`agentkit.SecretRef()`](#secret-references) as the key. An ephemeral session also accepts a key value.
-- **Instructions and messages**: The LLM's system messages become the agent's `instructions`. Its other messages become `messages`. `GreetingMessage` and `GreetingConfigs` become the agent's `greeting`.
+- **Instructions, messages, and greeting**: `WithInstructions()`, `WithMessages()`, and `WithGreeting()` set the agent's `instructions`, `messages`, and `greeting`.
 - **Pipeline**: Only cascaded ASR, LLM, and TTS pipelines are supported. An MLLM configuration can't be saved or used in a Platform session.
 - **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `Save()` return an error that wraps `agentkit.ErrUnsupportedField` and lists them.
 - **Generated types**: Interruption, turn detection, and filler word settings use generated types from the root package. Where `agentkit` has a shorter alias, such as `agentkit.FillerWordsContent` or `agentkit.InterruptionModeKeywords`, use it.
@@ -209,7 +224,7 @@ A handle is a snapshot. If another process changes the agent, load it again with
 
 ## Session options
 
-`savedAgent.CreateSession()`, `agent.CreateSession()`, and `agent.CreateEphemeralSession()` take an `agentkit.CreateSessionOptions`. The following fields apply to Platform sessions:
+`savedAgent.CreateSession()` and `agent.CreateSession()` take an `agentkit.CreateSessionOptions`. The following fields apply to Platform sessions:
 
 | Field | Type | Description |
 |---|---|---|

@@ -39,11 +39,9 @@ agent = (
             model="grok-4.3",
             max_history=32,
             failure_message="Please hold on a second.",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -66,11 +64,9 @@ const agent = new Agent({ client })
       model: 'grok-4.3',
       maxHistory: 32,
       failureMessage: 'Please hold on a second.',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -89,10 +85,8 @@ agent := agentkit.NewAgent(client).
 		Model:          "grok-4.3",
 		MaxHistory:     &maxHistory,
 		FailureMessage: "Please hold on a second.",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts( /* configure your TTS vendor */ )
 ```
 

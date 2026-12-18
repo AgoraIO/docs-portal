@@ -22,7 +22,7 @@ Google Gemini supports BYOK only. It isn't available in managed mode. The follow
 
 <TabsContent value="python">
 
-Pass your key as `api_key`, and leave it out of `url`. Call `create_ephemeral_session()` on an `Agent`.
+Pass your key as `api_key`, and leave it out of `url`. Call `create_session()` on an unsaved `Agent`.
 
 ```python
 from agora_agent import Agent, DeepgramSTT, Gemini, OpenAITTS
@@ -37,15 +37,13 @@ test_agent = (
             url="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:streamGenerateContent?alt=sse",
             max_history=32,
             failure_message="Hold on a second.",
-            system_messages=[
-                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
-            ],
         )
     )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
 )
 
-session = test_agent.create_ephemeral_session(
+session = test_agent.create_session(
     channel="<your_channel_name>",
     token="<your_rtc_token>",
     agent_uid="1002",
@@ -58,7 +56,7 @@ session_id = session.start()
 
 <TabsContent value="typescript">
 
-Pass your key as `apiKey`, and leave it out of `url`. Call `createEphemeralSession()` on an `Agent`.
+Pass your key as `apiKey`, and leave it out of `url`. Call `createSession()` on an unsaved `Agent`.
 
 ```ts
 import { Agent, DeepgramSTT, Gemini, OpenAITTS } from 'agora-agents';
@@ -72,14 +70,12 @@ const testAgent = new Agent({ client })
       url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:streamGenerateContent?alt=sse',
       maxHistory: 32,
       failureMessage: 'Hold on a second.',
-      systemMessages: [
-        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
-      ],
     }),
   )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }));
 
-const session = testAgent.createEphemeralSession({
+const session = testAgent.createSession({
   channel: '<your_channel_name>',
   token: '<your_rtc_token>',
   agentUid: '1002',
@@ -92,7 +88,7 @@ const sessionId = await session.start();
 
 <TabsContent value="go">
 
-Pass your key as `APIKey`, and leave it out of `URL`. Call `CreateEphemeralSession()` on an `Agent`.
+Pass your key as `APIKey`, and leave it out of `URL`. Call `CreateSession()` on an unsaved `Agent`.
 
 ```go
 maxHistory := 32
@@ -104,13 +100,11 @@ testAgent := agentkit.NewAgent(client).
 		URL:            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:streamGenerateContent?alt=sse",
 		MaxHistory:     &maxHistory,
 		FailureMessage: "Hold on a second.",
-		SystemMessages: []map[string]interface{}{
-			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
-		},
 	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"}))
 
-session := testAgent.CreateEphemeralSession(agentkit.CreateSessionOptions{
+session := testAgent.CreateSession(agentkit.CreateSessionOptions{
 	Channel:    "<your_channel_name>",
 	Token:      "<your_rtc_token>",
 	AgentUID:   "1002",

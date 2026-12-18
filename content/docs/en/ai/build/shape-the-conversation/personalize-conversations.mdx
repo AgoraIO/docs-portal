@@ -48,16 +48,10 @@ agent = (
     .with_llm(
         OpenAI(
             model="gpt-4.1-mini",
-            system_messages=[
-                {
-                    "role": "system",
-                    "content": "You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.",
-                }
-            ],
-            greeting_message="Hi {{customer_name}}, I am calling about your upcoming appointment.",
-            greeting_configs={"on": "each_join"},
         )
     )
+    .with_instructions("You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.")
+    .with_greeting("Hi {{customer_name}}, I am calling about your upcoming appointment.", on="each_join")
     .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
     # [!code highlight:14]
     .with_variable("customer_name", type="str", required=True)
@@ -93,17 +87,10 @@ const agent = new Agent({ client })
   .withLlm(
     new OpenAI({
       model: 'gpt-4.1-mini',
-      systemMessages: [
-        {
-          role: 'system',
-          content:
-            'You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.',
-        },
-      ],
-      greetingMessage: 'Hi {{customer_name}}, I am calling about your upcoming appointment.',
-      greetingConfigs: { on: 'each_join' },
     }),
   )
+  .withInstructions('You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.')
+  .withGreeting('Hi {{customer_name}}, I am calling about your upcoming appointment.', { on: 'each_join' })
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }))
   // [!code highlight:12]
   .withVariable('customer_name', { type: 'str', required: true })
@@ -133,15 +120,9 @@ agent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
 		Model: "gpt-4.1-mini",
-		SystemMessages: []map[string]interface{}{
-			{
-				"role":    "system",
-				"content": "You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.",
-			},
-		},
-		GreetingMessage: "Hi {{customer_name}}, I am calling about your upcoming appointment.",
-		GreetingConfigs: map[string]interface{}{"on": "each_join"},
 	})).
+	WithInstructions("You confirm appointments for Acme customers. The customer is {{customer_name}}, on the {{plan}} plan. Ask whether they can attend their appointment, and if not, when they want to reschedule.").
+	WithGreeting("Hi {{customer_name}}, I am calling about your upcoming appointment.", agentkit.GreetingOptions{On: "each_join"}).
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"})).
 	// [!code highlight:12]
 	WithVariable("customer_name", agentkit.VariableDefinition{Type: "str", Required: true}).
