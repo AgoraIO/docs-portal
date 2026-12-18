@@ -21,6 +21,7 @@ type SolutionCardComponent = ComponentType<{
   description: string;
   href: string;
   icon?: 'ai' | 'classroom' | 'device' | 'meeting' | 'messaging' | 'rtc';
+  openInNewTab?: boolean;
   size?: 'large' | 'small';
   tags?: string[];
   title: string;
@@ -201,16 +202,34 @@ describe('overview MDX components', () => {
       html.innerHTML = renderToString(cards);
       expect(html.querySelector('a')).toHaveAttribute('href', '/en/ai');
       render(cards);
-      expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
-        'href',
-        '/en/ai/platform',
-      );
+      const explore = screen.getByRole('link', { name: 'Explore' });
+      expect(explore).toHaveAttribute('href', '/en/ai/platform');
+      expect(explore).not.toHaveAttribute('target');
+      expect(explore).not.toHaveAttribute('rel');
       expect(
         screen.getByRole('link', { name: 'Main overview' }),
       ).toHaveAttribute('href', '/en/ai');
     } finally {
       localStorage.removeItem(DOC_VERSION_STORAGE_KEY);
     }
+  });
+
+  it('opens the resolved version in a new tab when requested', () => {
+    const Card = getOverviewMDXComponents('en/introduction/index.mdx')
+      .SolutionCard as SolutionCardComponent;
+    render(
+      <Card
+        href="/en/ai/documentation-versions"
+        title="Explore"
+        description=""
+        openInNewTab
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /Explore/ });
+    expect(link).toHaveAttribute('href', '/en/ai');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('renders toolkit groups for the docs home overview', () => {

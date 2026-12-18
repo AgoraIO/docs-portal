@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import type { MDXComponents } from 'mdx/types';
 import {
+  type ComponentProps,
   lazy,
   type ReactNode,
   useDeferredValue,
@@ -3009,40 +3010,27 @@ function GlobalSolutionCard({
     return <section className={cardClasses}>{content}</section>;
   }
 
-  if (DOC_VERSION_SCOPES.some((scope) => scope.entryUrl === href)) {
-    return (
-      <VersionEntryCardLink className={cardClasses} href={href}>
-        {content}
-      </VersionEntryCardLink>
-    );
-  }
+  const CardLink = DOC_VERSION_SCOPES.some((scope) => scope.entryUrl === href)
+    ? VersionEntryCardLink
+    : 'a';
   return (
-    <a
+    <CardLink
       className={cardClasses}
       href={href}
       rel={openInNewTab ? 'noopener noreferrer' : undefined}
       target={openInNewTab ? '_blank' : undefined}
     >
       {content}
-    </a>
+    </CardLink>
   );
 }
 
 function VersionEntryCardLink({
   href,
-  className,
-  children,
-}: {
-  href: string;
-  className: string;
-  children: ReactNode;
-}) {
+  ...props
+}: ComponentProps<'a'> & { href: string }) {
   const selections = useDocVersionSelections();
-  return (
-    <a className={className} href={getDocVersionEntryHref(href, selections)}>
-      {children}
-    </a>
-  );
+  return <a {...props} href={getDocVersionEntryHref(href, selections)} />;
 }
 
 function GlobalRecipeGallerySelect({
