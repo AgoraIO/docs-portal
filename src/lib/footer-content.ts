@@ -78,16 +78,16 @@ const enDocsFooterContent = {
           label: 'Products',
         },
         {
-          href: 'https://www.agora.io/en/solutions',
-          label: 'Solutions',
+          href: 'https://www.agora.io/en/use-cases/',
+          label: 'Use Cases',
         },
         {
           href: 'https://www.agora.io/en/partner-gallery/',
           label: 'Partners',
         },
         {
-          href: 'https://www.agora.io/en/success-stories/',
-          label: 'Success Stories',
+          href: 'https://www.agora.io/en/case-studies/',
+          label: 'Customers',
         },
       ],
       title: 'Why Agora',
