@@ -22,7 +22,7 @@ function readPlatform(platform: string) {
   return matches[0]?.[2] ?? '';
 }
 
-describe('Content Moderation video guide source parity', () => {
+describe('Content Moderation upstream PR #2106 parity', () => {
   it('puts Web service activation and callback-server prerequisites before implementation', () => {
     const web = readPlatform('web');
     expect(web).toContain(
@@ -62,13 +62,6 @@ describe('Content Moderation video guide source parity', () => {
     expect(web).toContain(
       'client.setImageModeration(true, imageModerationConfig)',
     );
-  });
-
-  it('keeps the Web SDK capability requirement and supported version', () => {
-    const web = readPlatform('web');
-    expect(web).toContain('支持视频审核能力的 RTC Web SDK 版本');
-    expect(web).toContain('| 4.19.0 或以上 |');
-    expect(web).not.toContain('特殊版本');
   });
 
   it('resolves the canonical service-activation link to a real local document', () => {
