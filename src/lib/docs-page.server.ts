@@ -14,6 +14,7 @@ import {
   resolveZhCnApiReferenceEntry,
 } from './api-reference-breadcrumb';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
+import { CONVOAI_GUIDE_ROOT } from './convoai-doc-versions';
 import { resolveDocVersion } from './doc-versions';
 import { withDocsHttpMethods } from './docs-http-method';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
@@ -2228,36 +2229,20 @@ async function getDocsSidebarNodes({
     tab,
   );
 
-  if (
-    tab === 'ai' &&
-    (locale === 'zh-CN' || usesAiProductSidebar(activePath ?? pageUrl ?? ''))
-  ) {
+  if (tab === 'ai' && locale === 'zh-CN') {
     const aiNodes = getNavScopeSidebarNodes({
       getNodeMeta: (node) =>
         getDocsMetaData(source.getNodeMeta(node, locale ?? undefined)),
       root: pageTree,
       tab,
     });
-    const apiReferenceNodes =
-      locale === null
-        ? []
-        : getNavScopeSidebarNodes({
-            getNodeMeta: (node) =>
-              getDocsMetaData(source.getNodeMeta(node, locale ?? undefined)),
-            root: pageTree,
-            tab: OPENAPI_TAB,
-          });
+    const apiReferenceNodes = getNavScopeSidebarNodes({
+      getNodeMeta: (node) =>
+        getDocsMetaData(source.getNodeMeta(node, locale ?? undefined)),
+      root: pageTree,
+      tab: OPENAPI_TAB,
+    });
 
-    if (locale !== 'zh-CN') {
-      return buildAiProductSidebar(
-        aiNodes.filter(
-          (node) =>
-            node.type !== 'section' ||
-            node.title !== CONVOAI_PLATFORM_SECTION_TITLE,
-        ),
-        apiReferenceNodes,
-      );
-    }
     return embedZhCnServiceApiSidebars(
       buildAiProductSidebar(aiNodes, apiReferenceNodes),
       productSidebarPath,
@@ -4446,16 +4431,12 @@ function stripSidebarSectionMeta(
   return rest;
 }
 
-// The legacy Voice Agent sidebar omits the Platform section, which has its own
-// sidebar. Keep this in step with the title in content/docs/en/ai/platform/meta.json.
-const CONVOAI_PLATFORM_SECTION_TITLE = 'Conversational AI Platform';
-
-function usesAiProductSidebar(activePath: string) {
-  const context = resolveDocVersion(activePath);
-  return (
-    !context ||
-    (context.scope.id === 'convoai-guides' && context.version.id === 'v1')
-  );
+// English ConvoAI pages outside a documentation release, such as Device Kit,
+// use the sidebar of the default release, which owns the guide root.
+function getConvoAiNavPath(tab: string, activePath: string | undefined) {
+  return tab === 'ai' && activePath && !resolveDocVersion(activePath)
+    ? CONVOAI_GUIDE_ROOT
+    : activePath;
 }
 
 function resolveDocsSidebarHeader({
@@ -4485,11 +4466,7 @@ function resolveDocsSidebarHeader({
       source,
       tab,
     });
-  if (
-    tab === 'ai' &&
-    (usesAiProductSidebar(activePath) ||
-      resolveDocVersion(activePath)?.scope.id === 'convoai-guides')
-  ) {
+  if (tab === 'ai') {
     return undefined;
   }
 
@@ -5166,33 +5143,6 @@ async function getDocsSidebarNodesGlobal({
   source: typeof docsSource;
   tab: string;
 }) {
-  if (tab === 'ai' && usesAiProductSidebar(activePath ?? pageUrl ?? '')) {
-    const aiNodes = getNavScopeSidebarNodes({
-      getNodeMeta: (node) =>
-        getDocsMetaData(source.getNodeMeta(node, locale ?? undefined)),
-      root: pageTree,
-      tab,
-    });
-    const apiReferenceNodes =
-      locale === null
-        ? []
-        : getNavScopeSidebarNodes({
-            getNodeMeta: (node) =>
-              getDocsMetaData(source.getNodeMeta(node, locale ?? undefined)),
-            root: pageTree,
-            tab: OPENAPI_TAB,
-          });
-
-    return buildGlobalAiProductSidebar(
-      aiNodes.filter(
-        (node) =>
-          node.type !== 'section' ||
-          node.title !== CONVOAI_PLATFORM_SECTION_TITLE,
-      ),
-      apiReferenceNodes,
-    );
-  }
-
   if (
     shouldUseSharedPlatformSidebar(
       tab,
@@ -5211,9 +5161,10 @@ async function getDocsSidebarNodesGlobal({
     });
   }
 
-  const navScope = activePath
+  const navPath = getConvoAiNavPath(tab, activePath);
+  const navScope = navPath
     ? getDocsNavScope({
-        activePath,
+        activePath: navPath,
         locale,
         pageTree,
         source,
@@ -5282,11 +5233,7 @@ function resolveDocsSidebarHeaderGlobal({
   source: typeof docsSource;
   tab: string;
 }) {
-  if (
-    tab === 'ai' &&
-    (usesAiProductSidebar(activePath) ||
-      resolveDocVersion(activePath)?.scope.id === 'convoai-guides')
-  ) {
+  if (tab === 'ai') {
     return undefined;
   }
 
@@ -5336,200 +5283,3 @@ function resolveDocsSidebarHeaderGlobal({
   };
 }
 
-function buildGlobalAiProductSidebar(
-  nodes: DocsSidebarNode[],
-  apiReferenceNodes: DocsSidebarNode[] = [],
-): DocsSidebarNode[] {
-  const aiOverview =
-    findSidebarPageByExactUrlInNodes(nodes, '/en/ai') ??
-    findSidebarPageByExactUrlInNodes(nodes, '/zh-CN/ai');
-  const conversationalAiQuickstart =
-    findSidebarPageByExactUrlInNodes(nodes, '/en/ai/get-started/quickstart') ??
-    findSidebarPageByExactUrlInNodes(nodes, '/zh-CN/ai/get-started/quickstart');
-  const conversationalAiReleaseNotes =
-    findSidebarPageByExactUrlInNodes(nodes, '/en/ai/release-notes') ??
-    findSidebarPageByExactUrlInNodes(nodes, '/zh-CN/ai/release-notes') ??
-    findSidebarPageByExactUrlInNodes(nodes, '/en/ai/reference/release-notes') ??
-    findSidebarPageByExactUrlInNodes(
-      nodes,
-      '/zh-CN/ai/reference/release-notes',
-    );
-  const buildSection = findTopLevelSidebarSection(nodes, ['Build', '构建']);
-  const bestPracticesSection = findTopLevelSidebarSection(nodes, [
-    'Best practices',
-    '最佳实践',
-  ]);
-  const modelsSection = findTopLevelSidebarSection(nodes, ['Models', '模型']);
-  const referenceSection = findTopLevelSidebarSection(nodes, [
-    'Reference',
-    '参考',
-  ]);
-  const deviceKitSection = findTopLevelSidebarSection(nodes, [
-    'Convo AI Device Kit',
-  ]);
-  const _deviceKitTopLevelSection = findTopLevelSidebarSection(nodes, [
-    'Convo AI Device Kit',
-  ]);
-  const agentStudioSection = findTopLevelSidebarSection(nodes, [
-    'Agent Studio',
-  ]);
-
-  if (
-    !aiOverview ||
-    !conversationalAiQuickstart ||
-    !buildSection ||
-    !bestPracticesSection ||
-    !modelsSection ||
-    !referenceSection ||
-    !deviceKitSection
-  ) {
-    return filterSidebarNodes(nodes, (node) => {
-      if (node.type !== 'page') {
-        return true;
-      }
-
-      return !node.url.includes('/ai/choose-your-path/');
-    });
-  }
-
-  const conversationalAiApiReferenceSection = findTopLevelSidebarSection(
-    apiReferenceNodes,
-    ['Conversational AI'],
-  );
-  const _conversationalAiRestApiSection = conversationalAiApiReferenceSection
-    ? (findNestedSidebarSectionByExactUrl(
-        conversationalAiApiReferenceSection,
-        '/en/api-reference/conversational-ai/rest-api',
-      ) ??
-      findNestedSidebarSectionByExactUrl(
-        conversationalAiApiReferenceSection,
-        '/zh-CN/api-reference/conversational-ai/rest-api',
-      ))
-    : null;
-
-  const isZhCn = aiOverview.url.startsWith('/zh-CN/');
-  const aiLocalePrefix = isZhCn ? '/zh-CN' : '/en';
-  const restApiUrl = isZhCn
-    ? `${aiLocalePrefix}/api-reference/conversational-ai/rest-api/authentication`
-    : `${aiLocalePrefix}/api-reference/api-ref/conversational-ai`;
-
-  const restApiPage = {
-    id: restApiUrl,
-    linked: true,
-    title: isZhCn ? 'REST API' : 'RESTful API',
-    type: 'page',
-    url: restApiUrl,
-  } satisfies DocsSidebarPageNode;
-  const serverSdkTypescriptUrl = isZhCn
-    ? `${aiLocalePrefix}/api-reference/conversational-ai/server-sdk/typescript`
-    : `${aiLocalePrefix}/api-reference/api-ref/server-sdk/typescript`;
-  const serverSdkTypescriptPage = {
-    id: serverSdkTypescriptUrl,
-    linked: true,
-    title: isZhCn ? 'Agora Agent SDK' : 'Agora Agent SDK',
-    type: 'page',
-    url: serverSdkTypescriptUrl,
-  } satisfies DocsSidebarPageNode;
-
-  const referenceLeadingChildren = referenceSection.children.filter(
-    (child) =>
-      child.type === 'page' &&
-      (child.url === '/en/ai/reference/event-types' ||
-        child.url === '/zh-CN/ai/reference/event-types'),
-  );
-  const referenceTrailingChildren = referenceSection.children.filter(
-    (child) =>
-      !(
-        child.type === 'page' &&
-        (child.url === '/en/ai/reference/event-types' ||
-          child.url === '/zh-CN/ai/reference/event-types' ||
-          child.url === '/en/ai/reference/restful-api' ||
-          child.url === '/en/api-reference/api-ref/conversational-ai' ||
-          child.url === '/zh-CN/ai/reference/restful-api' ||
-          child.url === '/en/ai/reference/server-sdk' ||
-          child.url === '/en/ai/reference/client-toolkit' ||
-          child.url === '/zh-CN/ai/reference/server-sdk' ||
-          child.url === '/zh-CN/ai/reference/client-toolkit' ||
-          child.url === '/en/ai/release-notes' ||
-          child.url === '/zh-CN/ai/release-notes' ||
-          child.url === '/en/ai/reference/release-notes' ||
-          child.url === '/zh-CN/ai/reference/release-notes')
-      ),
-  );
-
-  const mergedReferenceSection: DocsSidebarSectionNode = {
-    ...stripSidebarSectionMeta(referenceSection),
-    children: [
-      restApiPage,
-      serverSdkTypescriptPage,
-      ...referenceLeadingChildren,
-      ...stripSidebarSectionMetaFromNodes(referenceTrailingChildren),
-    ],
-  };
-
-  const mergedBuildSection: DocsSidebarSectionNode = {
-    ...stripSidebarSectionMeta(buildSection),
-    children: stripSidebarSectionMetaFromNodes([
-      ...buildSection.children,
-      {
-        ...stripSidebarSectionMeta(bestPracticesSection),
-        children: stripSidebarSectionMetaFromNodes(
-          bestPracticesSection.children,
-        ),
-        title:
-          buildSection.title === '构建' ? '优化与加固' : 'Harden and optimize',
-      },
-    ]),
-  };
-
-  return [
-    {
-      ...aiOverview,
-      title: isZhCn ? '概览' : aiOverview.title,
-    },
-    {
-      children: stripSidebarSectionMetaFromNodes([
-        ...(conversationalAiReleaseNotes ? [conversationalAiReleaseNotes] : []),
-        {
-          ...conversationalAiQuickstart,
-          title: isZhCn ? 'Quickstart' : 'Quickstart',
-        },
-        mergedBuildSection,
-        modelsSection,
-        mergedReferenceSection,
-      ]),
-      icon: 'Bot',
-      id: 'ai-product-software-clients',
-      title: isZhCn ? 'Voice Agent in apps' : 'Voice agent in apps',
-      type: 'section',
-    },
-    ...(agentStudioSection
-      ? [
-          {
-            ...stripSidebarSectionMeta(agentStudioSection),
-            children: stripSidebarSectionMetaFromNodes(
-              agentStudioSection.children,
-            ),
-            icon: 'LayoutDashboard',
-            id: 'ai-product-agent-studio',
-            title: 'Agent Studio',
-            type: 'section',
-          } satisfies DocsSidebarSectionNode,
-        ]
-      : []),
-    {
-      ...stripSidebarSectionMeta(deviceKitSection),
-      children: [
-        ...stripSidebarSectionMetaFromNodes(
-          flattenDeviceKitSidebarChildren(deviceKitSection.children),
-        ),
-      ],
-      icon: 'Cpu',
-      id: 'ai-product-dedicated-devices',
-      title: isZhCn
-        ? 'Voice Agent on dedicated devices'
-        : 'Voice agent on dedicated devices',
-      type: 'section',
-    },
-  ];
-}

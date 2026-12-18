@@ -1,14 +1,18 @@
 ---
 title: Generic avatar
 description: >
-  Integrate a generic avatar provider into Conversational AI Engine.
+  Use a generic avatar provider to represent your agent on video in a Conversational AI Platform agent.
 ---
 
-The `generic` avatar vendor allows you to integrate a custom avatar provider into the Conversational AI Engine.
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/avatar/generic.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-26, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
-### Sample configuration
+The `generic` avatar vendor lets you integrate a custom avatar provider into the Conversational AI Platform.
 
-The following examples show how to configure a generic avatar provider when starting a conversational AI agent.
+## Sample configuration
+
+The following example shows how to configure a generic avatar provider as the agent's avatar when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Generic avatar providers support BYOK only. They aren't available in managed mode. Store your avatar provider's API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,24 +21,27 @@ The following examples show how to configure a generic avatar provider when star
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent
-from agora_agent.agentkit.vendors import GenericAvatar
+from agora_agent import Agent, GenericAvatar, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
     .with_llm(...)  # configure your LLM vendor
     .with_tts(...)  # configure your TTS vendor
-    .with_avatar(GenericAvatar(
-        api_key='<AVATAR_API_KEY>',
-        api_base_url='<AVATAR_API_BASE_URL>',
-        avatar_id='<AVATAR_ID>',
-        agora_uid='<AGORA_UID>',
-    ))
+    .with_avatar(
+        GenericAvatar(
+            api_key=secret_ref("support_prod", "avatar"),
+            api_base_url="<avatar_api_base_url>",
+            avatar_id="<avatar_id>",
+            agora_uid="<avatar_rtc_uid>",
+            agora_token="<avatar_rtc_token>",
+        )
+    )
 )
 ```
 
@@ -42,20 +49,23 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, GenericAvatar } from 'agora-agents';
+```ts
+import { Agent, GenericAvatar, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
+  .withStt(/* configure your ASR vendor */)
   .withLlm(/* configure your LLM vendor */)
   .withTts(/* configure your TTS vendor */)
-  .withAvatar(new GenericAvatar({
-    apiKey: '<AVATAR_API_KEY>',
-    apiBaseUrl: '<AVATAR_API_BASE_URL>',
-    avatarId: '<AVATAR_ID>',
-    agoraUid: '<AGORA_UID>',
-  }));
+  .withAvatar(
+    new GenericAvatar({
+      apiKey: secretRef('support_prod', 'avatar'),
+      apiBaseUrl: '<avatar_api_base_url>',
+      avatarId: '<avatar_id>',
+      agoraUid: '<avatar_rtc_uid>',
+      agoraToken: '<avatar_rtc_token>',
+    }),
+  );
 ```
 
 </TabsContent>
@@ -63,40 +73,41 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(/* configure your LLM vendor */).
-  WithTts(/* configure your TTS vendor */).
-  WithAvatar(
-    vendors.NewGenericAvatar(vendors.GenericAvatarOptions{
-        APIKey:     "<AVATAR_API_KEY>",
-        APIBaseURL: "<AVATAR_API_BASE_URL>",
-        AvatarID:   "<AVATAR_ID>",
-        AgoraUID:   "<AGORA_UID>",
-    }),
-)
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts( /* configure your TTS vendor */ ).
+	WithAvatar(vendors.NewGenericAvatar(vendors.GenericAvatarOptions{
+		APIKey:     agentkit.SecretRef("support_prod", "avatar"),
+		APIBaseURL: "<avatar_api_base_url>",
+		AvatarID:   "<avatar_id>",
+		AgoraUID:   "<avatar_rtc_uid>",
+		AgoraToken: "<avatar_rtc_token>",
+	}))
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `avatar` configuration in your request:
+Add an `avatar` block to the `pipeline`. Set `credential.mode` to `byok` and `credential.fields.api_key` to the reference. In the following example, the key is stored as `avatar` in the `support_prod` set:
 
 ```json
 "avatar": {
+  "enabled": true,
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.avatar"
+    }
+  },
   "vendor": "generic",
   "params": {
-    "api_key": "<AVATAR_API_KEY>",
-    "api_base_url": "<AVATAR_API_BASE_URL>",
-    "avatar_id": "<AVATAR_ID>",
-    "agora_token": "<AGORA_TOKEN>",
-    "agora_uid": "<AGORA_UID>"
+    "api_base_url": "<avatar_api_base_url>",
+    "avatar_id": "<avatar_id>",
+    "agora_token": "<avatar_rtc_token>",
+    "agora_uid": "<avatar_rtc_uid>"
   }
 }
 ```
@@ -104,24 +115,38 @@ Use the following `avatar` configuration in your request:
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): The avatar block is saved with the agent, but `agora_uid` and `agora_token` identify the avatar in one session's RTC channel, and RTC tokens expire. Confirm how the Platform supplies the avatar's UID and token for each session, and update this example. */}
 
-<ParameterList title="params" required={true}>
-  <Parameter name="api_key" type="string" required={true}>
-    The API key used for authentication with the avatar provider.
+## Key parameters
+
+The `avatar` block takes the following fields. In the SDKs, `GenericAvatar` sets them from its options, and passes any other parameters from its additional parameters option to `params`.
+
+<ParameterList title="avatar" required={true}>
+  <Parameter name="enabled" type="boolean" required={true}>
+    Set to `true` to show the avatar.
   </Parameter>
-  <Parameter name="api_base_url" type="string" required={true}>
-    The base URL of the avatar provider's API endpoint.
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `generic`.
   </Parameter>
-  <Parameter name="avatar_id" type="string" required={true}>
-    The unique identifier for the avatar to use.
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to the API key for your avatar provider.
   </Parameter>
-  <Parameter name="agora_token" type="string" required={false}>
-    The RTC token that authorizes the avatar to join the video channel. Generate this token using your Agora project credentials.
-  </Parameter>
-  <Parameter name="agora_uid" type="string" required={true}>
-    The unique identifier for the avatar's RTC connection. This must be different from other participants in the channel.
+  <Parameter name="params" type="object" required={true}>
+    <Parameter name="api_base_url" type="string" required={true}>
+      The base URL of the avatar provider's API endpoint.
+    </Parameter>
+    <Parameter name="avatar_id" type="string" required={true}>
+      The unique identifier for the avatar to use.
+    </Parameter>
+    <Parameter name="agora_token" type="string" required={false}>
+      The RTC token that authorizes the avatar to join the video channel. Generate this token using your Agora project credentials.
+    </Parameter>
+    <Parameter name="agora_uid" type="string" required={true}>
+      The unique identifier for the avatar's RTC connection. This must be different from other participants in the channel.
+    </Parameter>
   </Parameter>
 </ParameterList>
 
-This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+This integration is fully supported for use with the Conversational AI Platform. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+
+{/* TODO(platform-confirm): The support note is carried over from the Voice Agent page. Confirm that it applies to the Platform. */}

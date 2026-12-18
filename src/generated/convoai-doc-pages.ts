@@ -110,8 +110,6 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/avatar/tavus',
     'reference/pricing',
     'reference/event-types',
-    'reference/ten-agent/create-asr-extension',
-    'reference/ten-agent/create-tts-extension',
   ],
   platform: [
     '',
@@ -253,3 +251,14 @@ export const CONVOAI_API_PAGES = {
     'delete-campaign',
   ],
 } as const;
+export const CONVOAI_DEVICE_KIT_PAGES = [
+  'device-kit',
+  'device-kit/reference/release-notes',
+  'device-kit/build/run-r1-demo',
+  'device-kit/build/device-controls',
+  'device-kit/build/architecture-overview',
+  'device-kit/build/specifications-and-compatibility',
+  'device-kit/reference/pricing',
+  'device-kit/reference/demo-server-apis',
+  'device-kit/reference/enable-services',
+] as const;

@@ -1,12 +1,14 @@
 ---
 title: Dify
 description: >
-  Integrate Conversational AI Engine with Dify's workflow and agent platform as an LLM provider.
+  Use Dify as the LLM in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/llm/dify.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 Dify is an open-source LLM application development platform that provides a unified API for multiple LLM providers with workflow orchestration and advanced features.
 
-### Setup and Configuration
+## Set up Dify
 
 To integrate Dify with Agora Conversational AI, install the plugin, configure your Agora project, and create an endpoint:
 
@@ -40,9 +42,13 @@ To integrate Dify with Agora Conversational AI, install the plugin, configure yo
 
        ![](https://assets-docs.agora.io/images/conversational-ai/dify-endpoint.png)
 
-### Sample configuration
+{/* TODO(platform-confirm): Confirm that the Agora Conversational AI plugin for Dify works with the Conversational AI Platform. Its endpoint setup asks for TTS configuration and Customer ID credentials, which suggests it was built for the Voice Agent API. */}
 
-The following examples show how to configure Dify LLM when starting a conversational AI agent.
+## Sample configuration
+
+The following example shows how to configure Dify as the agent's LLM when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Dify supports BYOK only. It isn't available in managed mode. Store your Dify endpoint API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -51,24 +57,29 @@ The following examples show how to configure Dify LLM when starting a conversati
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, Dify
+from agora_agent import Agent, Dify, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
-    .with_llm(Dify(
-        api_key='your-dify-api-key',
-        url='https://xxxxxx.ai-plugin.io/convoai/dify-completion',
-        model='default',
-        system_messages=[{'role': 'system', 'content': 'You are a helpful voice assistant.'}],
-        greeting_message='Hello, how can I assist you today?',
-        failure_message='Hold on a moment.',
-        max_history=32,
-    ))
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
+    .with_llm(
+        Dify(
+            api_key=secret_ref("support_prod", "dify"),
+            vendor="dify",
+            url="https://xxxxxx.ai-plugin.io/convoai/dify-completion",
+            model="default",
+            max_history=32,
+            failure_message="Hold on a moment.",
+            system_messages=[
+                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
+            ],
+        )
+    )
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -77,21 +88,25 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, Dify } from 'agora-agents';
+```ts
+import { Agent, Dify, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
-  .withLlm(new Dify({
-    apiKey: 'your-dify-api-key',
-    url: 'https://xxxxxx.ai-plugin.io/convoai/dify-completion',
-    model: 'default',
-    systemMessages: [{ role: 'system', content: 'You are a helpful voice assistant.' }],
-    greetingMessage: 'Hello, how can I assist you today?',
-    failureMessage: 'Hold on a moment.',
-    maxHistory: 32,
-  }))
+  .withStt(/* configure your ASR vendor */)
+  .withLlm(
+    new Dify({
+      apiKey: secretRef('support_prod', 'dify'),
+      vendor: 'dify',
+      url: 'https://xxxxxx.ai-plugin.io/convoai/dify-completion',
+      model: 'default',
+      maxHistory: 32,
+      failureMessage: 'Hold on a moment.',
+      systemMessages: [
+        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
+      ],
+    }),
+  )
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -100,75 +115,74 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    Agora "github.com/AgoraIO/agora-agents-go/v2"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(
-    vendors.NewDify(vendors.DifyOptions{
-        APIKey: "your-dify-api-key",
-        URL:    "https://xxxxxx.ai-plugin.io/convoai/dify-completion",
-        Model:  "default",
-        SystemMessages: []map[string]interface{}{
-            {"role": "system", "content": "You are a helpful voice assistant."},
-        },
-        GreetingMessage: "Hello, how can I assist you today?",
-        FailureMessage:  "Hold on a moment.",
-        MaxHistory:      Agora.Int(32),
-    }),
-).WithTts(/* configure your TTS vendor */)
+maxHistory := 32
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm(vendors.NewDify(vendors.DifyOptions{
+		APIKey:         agentkit.SecretRef("support_prod", "dify"),
+		Vendor:         "dify",
+		URL:            "https://xxxxxx.ai-plugin.io/convoai/dify-completion",
+		Model:          "default",
+		MaxHistory:     &maxHistory,
+		FailureMessage: "Hold on a moment.",
+		SystemMessages: []map[string]interface{}{
+			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
+		},
+	})).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `llm` configuration in your request:
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to the key. In the following example, the key is stored as `dify` in the `support_prod` set:
 
 ```json
 "llm": {
-   "url": "https://xxxxxx.ai-plugin.io/convoai/dify-completion",
-   "api_key": "<same_api_key_as_in_endpoint_setup>",
-   "system_messages": [
-       {
-           "role": "system",
-           "content": "You are a helpful voice assistant."
-       }
-   ],
-   "max_history": 32,
-   "greeting_message": "Hello, how can I assist you today?",
-   "failure_message": "Hold on a moment.",
-   "params": {
-       "model": "default"
-   },
-   "style": "dify"
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.dify"
+    }
+  },
+  "vendor": "dify",
+  "style": "dify",
+  "model": "default",
+  "url": "https://xxxxxx.ai-plugin.io/convoai/dify-completion",
+  "max_history": 32,
+  "failure_message": "Hold on a moment."
 }
 ```
+
+Set the system prompt and the greeting with the agent's `instructions` and `greeting`, not in the `llm` block.
 
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): Confirm the `vendor` value for Dify (`dify` is assumed), and whether `url` is required. */}
 
-<ParameterList title="llm" required={true}>
-  <Parameter name="api_key" type="string" required={true}>
-  Use the same API key configured in your Dify endpoint setup.
+## Key parameters
+
+The `llm` block takes the following fields. In the SDKs, the LLM class sets them from its options. Use the `Dify` class. The SDK sets the style to `dify`.
+
+<ParameterList title="llm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `dify`.
   </Parameter>
-  <Parameter name="url" type="string" required={true}>
-  Use the custom endpoint URL from your Dify marketplace integration.
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to the same API key configured in your Dify endpoint setup.
   </Parameter>
   <Parameter name="style" type="string" required={true}>
-  Set to `dify` to use Dify's message format and workflow processing.
+    Set to `dify` to use Dify's message format and workflow processing.
   </Parameter>
-  <Parameter name="params" type="object" required={true}>
-    <Parameter name="model" type="string" required={true}>
+  <Parameter name="model" type="string" required={true}>
     Set to `default` to use the model configured in your Dify application.
-    </Parameter>
+  </Parameter>
+  <Parameter name="url" type="string" required={true}>
+    Use the custom endpoint URL from your Dify marketplace integration.
   </Parameter>
 </ParameterList>
 
-For advanced configuration options, workflow setup, and detailed parameter descriptions, see the [Agora Conversational AI - Dify Marketplace](https://marketplace.dify.ai/plugins/plutoless/convoai) documentation.
+For complete `llm` block options, see [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent). For advanced configuration options, workflow setup, and detailed parameter descriptions, see the [Agora Conversational AI - Dify Marketplace](https://marketplace.dify.ai/plugins/plutoless/convoai) documentation.

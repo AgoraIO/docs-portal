@@ -4,13 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-// Agent Studio is enrolled in both editions, and its pages pair by matching
-// slugs: ai/studio in Main and ai/platform/studio in Preview.
-const voiceExcludedGuideRoots = new Set([
-  'platform',
-  'device-kit',
-  'ten-agent',
-]);
+// The Platform owns content/docs/en/ai; the legacy Voice Agent API (v2 Engine)
+// lives in its v2 folder. Pages pair by matching slugs, for example ai/studio
+// and ai/v2/studio. Device Kit and TEN Agent are independent products.
+const platformExcludedGuideRoots = new Set(['v2', 'device-kit', 'ten-agent']);
 
 function readMeta(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -66,8 +63,9 @@ const apiRoot = join(
 const content = [
   '// Generated from the ConvoAI sidebars. Run: node scripts/generate-convoai-doc-pages.mjs',
   '// Do not enroll deferred files merely because they exist on disk.',
-  `export const CONVOAI_GUIDE_PAGES = ${JSON.stringify({ voice: guidePages(guideRoot, voiceExcludedGuideRoots), platform: guidePages(join(guideRoot, 'platform'), new Set()) }, null, 2)} as const;`,
-  `export const CONVOAI_API_PAGES = ${JSON.stringify({ voice: apiPages(apiRoot), platform: apiPages(join(apiRoot, 'platform')) }, null, 2)} as const;`,
+  `export const CONVOAI_GUIDE_PAGES = ${JSON.stringify({ voice: guidePages(join(guideRoot, 'v2'), new Set()), platform: guidePages(guideRoot, platformExcludedGuideRoots) }, null, 2)} as const;`,
+  `export const CONVOAI_API_PAGES = ${JSON.stringify({ voice: apiPages(join(apiRoot, 'v2')), platform: apiPages(apiRoot) }, null, 2)} as const;`,
+  `export const CONVOAI_DEVICE_KIT_PAGES = ${JSON.stringify(guidePages(guideRoot, new Set(), 'device-kit'), null, 2)} as const;`,
   '',
 ].join('\n');
 const output = join(repoRoot, 'src/generated/convoai-doc-pages.ts');

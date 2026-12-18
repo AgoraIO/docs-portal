@@ -1,14 +1,18 @@
 ---
 title: OpenAI
 description: >
-  Integrate an OpenAI LLM into Conversational AI Engine.
+  Use OpenAI as the LLM in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/llm/openai.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 OpenAI provides frontier models ranging from lightweight to high-capability.
 
-### Sample configuration
+## Sample configuration
 
-The following examples show how to configure OpenAI LLM when starting a conversational AI agent.
+The following example shows how to configure OpenAI as the agent's LLM when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+OpenAI supports managed mode and BYOK. In managed mode, Agora provides access to OpenAI, and you don't need an OpenAI account. For BYOK, store your OpenAI API key in a secret set, and refer to it from the agent. For details, see [Use managed mode](/en/ai/build/managed-mode) and [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,24 +21,28 @@ The following examples show how to configure OpenAI LLM when starting a conversa
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, OpenAI
+from agora_agent import Agent, OpenAI, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
-    .with_llm(OpenAI(
-        api_key='your-openai-key',  # omit api_key and base_url to use Agora-managed mode
-        base_url='https://api.openai.com/v1/chat/completions',
-        model='gpt-4o-mini',
-        system_messages=[{'role': 'system', 'content': 'You are a helpful chatbot.'}],
-        greeting_message='Hello, how can I assist you?',
-        failure_message='Please hold on a second.',
-        max_history=32,
-    ))
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
+    .with_llm(
+        OpenAI(
+            api_key=secret_ref("support_prod", "openai"),  # omit to use managed mode
+            base_url="https://api.openai.com/v1/chat/completions",  # omit to use managed mode
+            model="gpt-4.1-mini",
+            max_history=32,
+            failure_message="Please hold on a second.",
+            system_messages=[
+                {"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."}
+            ],
+        )
+    )
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -43,21 +51,24 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, OpenAI } from 'agora-agents';
+```ts
+import { Agent, OpenAI, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
-  .withLlm(new OpenAI({
-    apiKey: 'your-openai-key',  // omit apiKey and url to use Agora-managed mode
-    url: 'https://api.openai.com/v1/chat/completions',
-    model: 'gpt-4o-mini',
-    systemMessages: [{ role: 'system', content: 'You are a helpful chatbot.' }],
-    greetingMessage: 'Hello, how can I assist you?',
-    failureMessage: 'Please hold on a second.',
-    maxHistory: 32,
-  }))
+  .withStt(/* configure your ASR vendor */)
+  .withLlm(
+    new OpenAI({
+      apiKey: secretRef('support_prod', 'openai'), // omit to use managed mode
+      url: 'https://api.openai.com/v1/chat/completions', // omit to use managed mode
+      model: 'gpt-4.1-mini',
+      maxHistory: 32,
+      failureMessage: 'Please hold on a second.',
+      systemMessages: [
+        { role: 'system', content: 'You are a friendly support agent for Acme. Keep your answers short.' },
+      ],
+    }),
+  )
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -66,27 +77,21 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    Agora "github.com/AgoraIO/agora-agents-go/v2"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(
-    vendors.NewOpenAI(vendors.OpenAIOptions{
-        APIKey:  "your-openai-key",  // omit APIKey and BaseURL to use Agora-managed mode
-        BaseURL: "https://api.openai.com/v1/chat/completions",
-        Model:   "gpt-4o-mini",
-        SystemMessages: []map[string]interface{}{
-            {"role": "system", "content": "You are a helpful chatbot."},
-        },
-        GreetingMessage: "Hello, how can I assist you?",
-        FailureMessage:  "Please hold on a second.",
-        MaxHistory:      Agora.Int(32),
-    }),
-).WithTts(/* configure your TTS vendor */)
+maxHistory := 32
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{
+		APIKey:         agentkit.SecretRef("support_prod", "openai"), // omit to use managed mode
+		BaseURL:        "https://api.openai.com/v1/chat/completions", // omit to use managed mode
+		Model:          "gpt-4.1-mini",
+		MaxHistory:     &maxHistory,
+		FailureMessage: "Please hold on a second.",
+		SystemMessages: []map[string]interface{}{
+			{"role": "system", "content": "You are a friendly support agent for Acme. Keep your answers short."},
+		},
+	})).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
@@ -95,69 +100,67 @@ agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
 
 - **Managed mode**
 
-  To use an OpenAI LLM with Agora-managed credentials, set `credential_mode` to `"managed"` in the `llm` block. When using managed mode, `api_key` is not required. You can still use the `llm` field to configure additional settings such as `system_messages` and `greeting_message`. For more information, see [Use managed mode](/en/ai/build/managed-mode).
+    Set `credential.mode` to `managed` in the `llm` block. Agora provides access to OpenAI, and you don't need an OpenAI account.
 
-  ```json
-  "llm": {
-    "credential_mode": "managed",
-    "vendor": "openai",
-    "style": "openai",
-    "url": "https://api.openai.com/v1/chat/completions",
-    "params": {
-      "model": "gpt-4.1-mini"
-    },
-    "system_messages": [
-      {
-        "role": "system",
-        "content": "You are a helpful chatbot."
-      }
-    ],
-    "max_history": 32,
-    "greeting_message": "Hello, how can I assist you?",
-    "failure_message": "Please hold on a second."
-  }
-  ```
+    ```json
+    "llm": {
+      "credential": { "mode": "managed" },
+      "vendor": "openai",
+      "style": "openai",
+      "model": "gpt-4.1-mini",
+      "max_history": 32,
+      "failure_message": "Please hold on a second."
+    }
+    ```
 
 - **BYOK**
 
-  ```json
-  "llm": {
-      "url": "https://api.openai.com/v1/chat/completions",
-      "api_key": "<your_llm_key>",
-      "system_messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful chatbot."
+    Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your OpenAI API key in a secret set. In the following example, the key is stored as `openai` in the `support_prod` set:
+
+    ```json
+    "llm": {
+      "credential": {
+        "mode": "byok",
+        "fields": {
+          "api_key": "$secrets.support_prod.openai"
         }
-      ],
+      },
+      "vendor": "openai",
+      "style": "openai",
+      "model": "gpt-4o-mini",
+      "url": "https://api.openai.com/v1/chat/completions",
       "max_history": 32,
-      "greeting_message": "Hello, how can I assist you?",
-      "failure_message": "Please hold on a second.",
-      "params": {
-        "model": "gpt-4o-mini"
-      }
+      "failure_message": "Please hold on a second."
     }
-  ```
+    ```
+
+Set the system prompt and the greeting with the agent's `instructions` and `greeting`, not in the `llm` block.
 
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): Confirm whether a BYOK OpenAI block needs `url`, or whether Agora uses OpenAI's endpoint by default. */}
 
-The following parameters are required when using your own API key (BYOK). When using managed mode, `api_key` is not required. For more information, see [Use managed mode](/en/ai/build/managed-mode).
+## Key parameters
+
+The `llm` block takes the following fields. In the SDKs, the LLM class sets them from its options. In managed mode, omit the API key, the endpoint URL, and the vendor. Managed mode supports the models listed for `model` in [Key parameters](#key-parameters).
 
 <ParameterList title="llm">
-  <Parameter name="api_key" type="string">
-    Create or manage your API key from [OpenAI organization settings](https://platform.openai.com/settings/organization/api-keys). Required when using your own API key (BYOK).
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `openai`.
   </Parameter>
-  <Parameter name="url" type="string">
-    Use the completions endpoint.
+  <Parameter name="credential" type="object" required={true}>
+    How the agent authenticates with OpenAI. Set `mode` to `managed`, or to `byok` with `fields.api_key` set to a `$secrets.<set>.<key>` reference to your OpenAI API key. Create or manage your API key from [OpenAI organization settings](https://platform.openai.com/settings/organization/api-keys).
   </Parameter>
-  <Parameter name="params" type="object">
-    <Parameter name="model" type="string">
-      Refer to [OpenAI models](https://platform.openai.com/docs/models) for available models. For managed mode, use `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano`, or `gpt-5-mini`.
-    </Parameter>
+  <Parameter name="style" type="string" required={false}>
+    Set to `openai`.
+  </Parameter>
+  <Parameter name="model" type="string" required={true}>
+    Refer to [OpenAI models](https://platform.openai.com/docs/models) for available models. For managed mode, use `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano`, `gpt-5-mini`, or `gpt-5.6-luna`.
+  </Parameter>
+  <Parameter name="url" type="string" required={false}>
+    The chat completions endpoint. Not needed in managed mode.
   </Parameter>
 </ParameterList>
 
-For complete `llm` configuration options, see [LLM parameters](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-llm). For OpenAI-specific options and model capabilities, see the [OpenAI API documentation](https://platform.openai.com/docs/api-reference/chat).
+For complete `llm` block options, see [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent). For OpenAI-specific options and model capabilities, see the [OpenAI API documentation](https://platform.openai.com/docs/api-reference/chat).
