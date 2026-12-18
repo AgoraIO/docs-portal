@@ -76,35 +76,7 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
     ```
 
-3. 防止代码混淆。
-
-   如果你的 App 未开启 R8/ProGuard 缩减和混淆，无需额外配置混淆规则。如果你的 App 开启了 R8/ProGuard 缩减和混淆，请根据集成方式选择以下任一配置：
-
-   - 快速配置：打开 `/app/proguard-rules.pro` 文件，添加如下规则，保留所有声网 SDK 相关类：
-
-     ```text
-     -keep class io.agora.**{*;}
-     -dontwarn io.agora.**
-     ```
-
-   - 精细化配置：如果你对 App 包体积、代码缩减或混淆效果有更高要求，可以使用 SDK 提供的 `consumer-proguard-rules.pro` 文件。该文件仅保留 Native 层通过 JNI 访问所需的 Java 类、成员和方法，使其他 SDK Java 代码可继续参与 R8/ProGuard 的缩减、优化和混淆。
-
-     通过 AAR 集成时，`consumer-proguard-rules.pro` 已包含在 AAR 中，打包时会自动生效，无需手动拷贝。通过 JAR 集成时，你需要将 `consumer-proguard-rules.pro` 手动拷贝到工程中，并在 `build.gradle` 中添加该文件，例如：
-
-     ```text
-     android {
-         buildTypes {
-             release {
-                 minifyEnabled true
-                 proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
-                         'proguard-rules.pro',
-                         'consumer-proguard-rules.pro'
-             }
-         }
-     }
-     ```
-
-### 集成 SDK [#集成-sdk]
+## 集成 SDK [#集成-sdk]
 
 你可以选用以下任一方式集成声网实时互动 SDK。
 
@@ -224,7 +196,36 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
 </TabsContent>
 </Tabs>
 
-### 创建用户界面 [#创建用户界面]
+
+### 防止代码混淆（可选） [#prevent-code-obfuscation]
+
+如果你的 App 未开启 R8/ProGuard 缩减和混淆，无需额外配置混淆规则。如果你的 App 开启了 R8/ProGuard 缩减和混淆，请根据集成方式选择以下任一配置：
+
+- 快速配置：打开 `/app/proguard-rules.pro` 文件，添加如下规则，保留所有声网 SDK 相关类：
+
+  ```text
+  -keep class io.agora.**{*;}
+  -dontwarn io.agora.**
+  ```
+
+- 精细化配置：如果你对 App 包体积、代码缩减或混淆效果有更高要求，可以使用 SDK 提供的 `consumer-proguard-rules.pro` 文件。该文件仅保留 Native 层通过 JNI 访问所需的 Java 类、成员和方法，使其他 SDK Java 代码可继续参与 R8/ProGuard 的缩减、优化和混淆。
+
+  通过 AAR 集成时，`consumer-proguard-rules.pro` 已包含在 AAR 中，打包时会自动生效，无需手动拷贝。通过 JAR 集成时，你需要将 `consumer-proguard-rules.pro` 手动拷贝到工程中，并在 `build.gradle` 中添加该文件，例如：
+
+  ```text
+  android {
+      buildTypes {
+          release {
+              minifyEnabled true
+              proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                      'proguard-rules.pro',
+                      'consumer-proguard-rules.pro'
+          }
+      }
+  }
+  ```
+
+## 创建用户界面 [#创建用户界面]
 
 复制以下代码到 `/app/src/main/res/layout/activity_main.xml` 文件中替换原有内容，即可快速创建实时音频互动场景所需的用户界面。
 
@@ -261,9 +262,11 @@ description: "使用声网 RTC SDK 实现基本的语音通话。"
 </Accordion>
 </Accordions>
 
+## 实现步骤 [#quickstart-android-walkthrough]
+
 <a id="quickstart-android-implementation"></a>
 
-## 完整示例代码 [#实现步骤]
+### 完整示例代码 [#实现步骤]
 
 Activity 的 Java/Kotlin 语言与 Gradle DSL 相互独立，请按实际 `.gradle` 或 `.gradle.kts` 文件选择配置。Java 与 Kotlin 使用同一份 `activity_main.xml` 布局。选择对应语言的完整代码及分步代码；示例包名请替换为你项目的 namespace。分步中的字段、回调和方法都添加到 `MainActivity` 类内。
 
@@ -570,25 +573,46 @@ class MainActivity : AppCompatActivity() {
 </Accordion>
 </Accordions>
 
-<a id="quickstart-android-verify"></a>
+### 导入声网相关的类 [#导入声网相关的类]
 
-## 测试项目 [#调试-app]
+导入声网 RTC SDK 相关的类和接口：
 
-按照以下步骤测试纯语音互动 App：
+```java tab="Java" tabGroup="android-language"
+import io.agora.rtc2.ChannelMediaOptions;
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IRtcEngineEventHandler;
+import io.agora.rtc2.RtcEngine;
+import io.agora.rtc2.RtcEngineConfig;
+```
 
-1. 开启 Android 设备的开发者选项，打开 USB 调试，通过 USB 连接线将 Android 设备接入电脑，并在 Android 设备选项中勾选你的 Android 设备。
+```kotlin tab="Kotlin" tabGroup="android-language"
+import io.agora.rtc2.ChannelMediaOptions
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IRtcEngineEventHandler
+import io.agora.rtc2.RtcEngine
+import io.agora.rtc2.RtcEngineConfig
+```
 
-2. 在 Android Studio 中，点击 <InlineImage alt="同步 Gradle 项目" src="https://web-cdn.agora.io/docs-files/1689672727614" width={25} /> (**Sync Project with Gradle Files**) 进行 Gradle 同步。
+### 定义 App ID 和 Token [#定义-app-id-和-token]
 
-3. 待同步成功后，点击 <InlineImage alt="运行" src="https://web-cdn.agora.io/docs-files/1687670569781" width={25} /> (**Run 'app'**) 开始编译。片刻后，App 便会安装到你的 Android 设备上。
+传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
 
-4. 启动 App，授予录音权限。
+```java tab="Java" tabGroup="android-language"
+// 填写声网控制台中获取的 App ID
+private String appId = "<#Your App ID#>";
+// 填写频道名
+private String channelName = "<#Your channel name#>";
+// 填写声网控制台中生成的临时 Token
+private String token = "<#Your Token#>";
+```
 
-5. 使用第二台 Android 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果，双方可以听到彼此的声音。
+```kotlin tab="Kotlin" tabGroup="android-language"
+private val appId = "<#Your App ID#>"
+private val channelName = "<#Your channel name#>"
+private val token = "<#Your Token#>"
+```
 
-## 实现步骤 [#quickstart-android-walkthrough]
-
-### 处理权限请求
+### 处理权限请求 [#处理权限请求]
 
 本小节介绍如何导入 Android 相关的类并获取实时音频互动所需的权限。
 
@@ -687,123 +711,7 @@ class MainActivity : AppCompatActivity() {
     }
     ```
 
-### 导入声网相关的类
-
-导入声网 RTC SDK 相关的类和接口：
-
-```java tab="Java" tabGroup="android-language"
-import io.agora.rtc2.ChannelMediaOptions;
-import io.agora.rtc2.Constants;
-import io.agora.rtc2.IRtcEngineEventHandler;
-import io.agora.rtc2.RtcEngine;
-import io.agora.rtc2.RtcEngineConfig;
-```
-
-```kotlin tab="Kotlin" tabGroup="android-language"
-import io.agora.rtc2.ChannelMediaOptions
-import io.agora.rtc2.Constants
-import io.agora.rtc2.IRtcEngineEventHandler
-import io.agora.rtc2.RtcEngine
-import io.agora.rtc2.RtcEngineConfig
-```
-
-### 定义 App ID 和 Token
-
-传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
-
-```java tab="Java" tabGroup="android-language"
-// 填写声网控制台中获取的 App ID
-private String appId = "<#Your App ID#>";
-// 填写频道名
-private String channelName = "<#Your channel name#>";
-// 填写声网控制台中生成的临时 Token
-private String token = "<#Your Token#>";
-```
-
-```kotlin tab="Kotlin" tabGroup="android-language"
-private val appId = "<#Your App ID#>"
-private val channelName = "<#Your channel name#>"
-private val token = "<#Your Token#>"
-```
-
-### 初始化引擎
-
-调用 `create` [2/2] 方法初始化 `RtcEngine`。
-
-:::warning[注意]
-在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
-:::
-
-```java tab="Java" tabGroup="android-language"
-private RtcEngine mRtcEngine;
-
-private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
-    ...
-};
-
-// 创建 RtcEngineConfig 对象，并进行配置
-RtcEngineConfig config = new RtcEngineConfig();
-config.mContext = getBaseContext();
-config.mAppId = appId;
-config.mEventHandler = mRtcEventHandler;
-// 创建并初始化 RtcEngine
-mRtcEngine = RtcEngine.create(config);
-```
-
-```kotlin tab="Kotlin" tabGroup="android-language"
-private var mRtcEngine: RtcEngine? = null
-
-private fun initializeAgoraVoiceSDK() {
-  try {
-    val config = RtcEngineConfig().apply {
-      mContext = baseContext
-      mAppId = appId
-      mEventHandler = mRtcEventHandler
-    }
-    mRtcEngine = RtcEngine.create(config)
-  } catch (e: Exception) {
-    throw RuntimeException("Error initializing RTC engine: ${e.message}")
-  }
-}
-```
-
-### 加入频道并发布音频流
-
-调用 `joinChannel` [2/2] 加入频道。在 `ChannelMediaOptions` 中进行如下配置：
-
-- 设置频道场景为 `BROADCASTING` (直播场景) 并设置用户角色设置为 `BROADCASTER` (主播) 或 `AUDIENCE` (观众)。
-- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频。
-- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
-
-```java tab="Java" tabGroup="android-language"
-// 创建 ChannelMediaOptions 对象，并进行配置
-ChannelMediaOptions options = new ChannelMediaOptions();
-// 设置用户角色为 BROADCASTER (主播) 或 AUDIENCE (观众)
-options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-// 设置频道场景为 BROADCASTING (直播场景)
-options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
-// 发布麦克风采集的音频
-options.publishMicrophoneTrack = true;
-// 自动订阅所有音频流
-options.autoSubscribeAudio = true;
-// 使用临时 Token 和频道名加入频道，uid 为 0 表示引擎内部随机生成用户名
-// 成功后会触发 onJoinChannelSuccess 回调
-mRtcEngine.joinChannel(token, channelName, 0, options);
-```
-
-```kotlin tab="Kotlin" tabGroup="android-language"
-private fun joinChannel() {
-  val options = ChannelMediaOptions().apply {
-    clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
-    channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
-    publishMicrophoneTrack = true
-    autoSubscribeAudio = true
-  }
-  mRtcEngine?.joinChannel(token, channelName, 0, options)
-}
-```
-
-### 实现常用回调
+### 实现常用回调 [#实现常用回调]
 
 根据使用场景，定义必要的回调。以下示例代码展示如何实现 `onJoinChannelSuccess`、 `onUserJoined` 和 `onUserOffline` 回调。
 
@@ -864,7 +772,84 @@ private fun showToast(message: String) {
 }
 ```
 
-### 开始音频互动
+### 初始化引擎 [#初始化引擎]
+
+调用 `create` [2/2] 方法初始化 `RtcEngine`。
+
+:::warning[注意]
+在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
+:::
+
+```java tab="Java" tabGroup="android-language"
+private RtcEngine mRtcEngine;
+
+private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
+    ...
+};
+
+// 创建 RtcEngineConfig 对象，并进行配置
+RtcEngineConfig config = new RtcEngineConfig();
+config.mContext = getBaseContext();
+config.mAppId = appId;
+config.mEventHandler = mRtcEventHandler;
+// 创建并初始化 RtcEngine
+mRtcEngine = RtcEngine.create(config);
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private var mRtcEngine: RtcEngine? = null
+
+private fun initializeAgoraVoiceSDK() {
+  try {
+    val config = RtcEngineConfig().apply {
+      mContext = baseContext
+      mAppId = appId
+      mEventHandler = mRtcEventHandler
+    }
+    mRtcEngine = RtcEngine.create(config)
+  } catch (e: Exception) {
+    throw RuntimeException("Error initializing RTC engine: ${e.message}")
+  }
+}
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流]
+
+调用 `joinChannel` [2/2] 加入频道。在 `ChannelMediaOptions` 中进行如下配置：
+
+- 设置频道场景为 `BROADCASTING` (直播场景) 并设置用户角色设置为 `BROADCASTER` (主播) 或 `AUDIENCE` (观众)。
+- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频。
+- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
+
+```java tab="Java" tabGroup="android-language"
+// 创建 ChannelMediaOptions 对象，并进行配置
+ChannelMediaOptions options = new ChannelMediaOptions();
+// 设置用户角色为 BROADCASTER (主播) 或 AUDIENCE (观众)
+options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
+// 设置频道场景为 BROADCASTING (直播场景)
+options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
+// 发布麦克风采集的音频
+options.publishMicrophoneTrack = true;
+// 自动订阅所有音频流
+options.autoSubscribeAudio = true;
+// 使用临时 Token 和频道名加入频道，uid 为 0 表示引擎内部随机生成用户名
+// 成功后会触发 onJoinChannelSuccess 回调
+mRtcEngine.joinChannel(token, channelName, 0, options);
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun joinChannel() {
+  val options = ChannelMediaOptions().apply {
+    clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
+    channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
+    publishMicrophoneTrack = true
+    autoSubscribeAudio = true
+  }
+  mRtcEngine?.joinChannel(token, channelName, 0, options)
+}
+```
+
+### 开始音频互动 [#开始音频互动]
 
 在 `onCreate` 中调用一系列方法加载界面布局、检查 App 是否获取实时互动所需权限，并加入频道开始音频互动。
 
@@ -899,7 +884,7 @@ private fun initializeAndJoinChannel() {
 }
 ```
 
-### 结束音频互动
+### 结束音频互动 [#结束音频互动]
 
 按照以下步骤结束音频互动：
 
@@ -939,13 +924,31 @@ private fun initializeAndJoinChannel() {
     }
     ```
 
-## 下一步 [#后续步骤]
+
+<a id="quickstart-android-verify"></a>
+
+## 测试项目 [#调试-app]
+
+按照以下步骤测试纯语音互动 App：
+
+1. 开启 Android 设备的开发者选项，打开 USB 调试，通过 USB 连接线将 Android 设备接入电脑，并在 Android 设备选项中勾选你的 Android 设备。
+
+2. 在 Android Studio 中，点击 <InlineImage alt="同步 Gradle 项目" src="https://web-cdn.agora.io/docs-files/1689672727614" width={25} /> (**Sync Project with Gradle Files**) 进行 Gradle 同步。
+
+3. 待同步成功后，点击 <InlineImage alt="运行" src="https://web-cdn.agora.io/docs-files/1687670569781" width={25} /> (**Run 'app'**) 开始编译。片刻后，App 便会安装到你的 Android 设备上。
+
+4. 启动 App，授予录音权限。
+
+5. 使用第二台 Android 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果，双方可以听到彼此的声音。
+
+
+## 后续步骤 [#后续步骤]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息]
 
-### 示例项目
+### 示例项目 [#示例项目]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -961,7 +964,7 @@ private fun initializeAndJoinChannel() {
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 
-### 相关文档
+### 相关文档 [#相关文档]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -1038,7 +1041,7 @@ private fun initializeAndJoinChannel() {
     | -------------------------------------- | ------ | ------------------------------------------------------------ |
     | Privacy - Microphone Usage Description | String | 使用麦克风的目的，例如：for a call or live interactive streaming。 |
 
-### 集成 SDK [#集成-sdk-1]
+## 集成 SDK [#集成-sdk-1]
 
 为了减小集成 SDK 后的 App 体积，声网推荐你集成音频 SDK 来实现纯语音互动。
 
@@ -1116,7 +1119,7 @@ private fun initializeAndJoinChannel() {
 自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `aosl.xcframework` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `aosl.xcframework` 库。4.6.0 RTC SDK `aosl.xcframework` 库版本为 1.3.0。你可以通过查看 `aosl.xcframework` 文件的属性来得知库的版本信息。
 :::
 
-### 创建用户界面 [#创建用户界面-1]
+## 创建用户界面 [#创建用户界面-1]
 
 根据使用场景，为你的项目创建一个用户界面。用以下代码替换 `ViewController.swift` 文件中的内容：
 
@@ -1136,9 +1139,11 @@ class ViewController: UIViewController {
 </Accordion>
 </Accordions>
 
+## 实现步骤 [#quickstart-ios-walkthrough]
+
 <a id="quickstart-ios-implementation"></a>
 
-## 完整示例代码 [#实现步骤-1]
+### 完整示例代码 [#实现步骤-1]
 
 下图展示了使用声网 RTC SDK 实现纯语音互动的基本流程。
 
@@ -1211,21 +1216,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 </Accordion>
 </Accordions>
 
-<a id="quickstart-ios-verify"></a>
-
-## 测试项目 [#调试-app-1]
-
-参考以下步骤来测试你的 App：
-
-1. 将 iOS 设备连接至计算机。
-2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
-3. 允许 App 访问设备的麦克风权限。
-4. （可选）如果设备上弹出**不受信任的开发者**提示，则首先点击**取消**关闭该提示，然后在 iOS 设备上打开**设置 > 通用 > VPN 与设备管理**，在**开发者 APP** 中选择信任该开发者。
-5. 使用第二台 iOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
-
-## 实现步骤 [#quickstart-ios-walkthrough]
-
-### 导入声网组件
+### 导入声网组件 [#导入声网组件]
 
 在 `ViewController.swift` 文件中引入 `AgoraRtcKit`。
 
@@ -1233,7 +1224,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 import AgoraRtcKit
 ```
 
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-1]
 
 将以下属性和方法添加到 `ViewController` 类中，通过 `sharedEngine(withAppId:delegate:)` 创建并初始化引擎。
 
@@ -1249,7 +1240,21 @@ func initializeAgoraEngine() {
 }
 ```
 
-### 加入频道并发布音频流
+### 实现常用回调 [#实现常用回调-1]
+
+根据使用场景，定义必要的回调。以下示例代码展示了如何实现 `didJoinChannel` 和 `didOfflineOfUid` 回调。
+
+```swift
+// 成功加入频道回调
+func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinChannel channel: String, withUid uid: UInt, elapsed: Int) {
+    print("didJoinChannel: \(channel), uid: \(uid)")
+}
+// 远端用户或主播离开当前频道回调
+func rtcEngine(_ engine: AgoraRtcEngineKit, didOfflineOfUid uid: UInt, reason: AgoraUserOfflineReason) {
+}
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-1]
 
 调用 `joinChannelByToken`[2/4] 方法、填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
 
@@ -1270,21 +1275,7 @@ func joinChannel() {
 }
 ```
 
-### 实现常用回调
-
-根据使用场景，定义必要的回调。以下示例代码展示了如何实现 `didJoinChannel` 和 `didOfflineOfUid` 回调。
-
-```swift
-// 成功加入频道回调
-func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinChannel channel: String, withUid uid: UInt, elapsed: Int) {
-    print("didJoinChannel: \(channel), uid: \(uid)")
-}
-// 远端用户或主播离开当前频道回调
-func rtcEngine(_ engine: AgoraRtcEngineKit, didOfflineOfUid uid: UInt, reason: AgoraUserOfflineReason) {
-}
-```
-
-### 开始音频互动
+### 开始音频互动 [#开始音频互动-1]
 
 当视图加载完成后，在 `viewDidLoad` 中调用一系列方法加入频道，开始音频互动。
 
@@ -1298,7 +1289,7 @@ override func viewDidLoad() {
 }
 ```
 
-### 结束音频互动
+### 结束音频互动 [#结束音频互动-1]
 
 1. 调用 `leaveChannel` 方法离开频道，与会话相关的资源也会被释放。
 
@@ -1317,13 +1308,27 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 下一步 [#后续步骤-1]
+
+<a id="quickstart-ios-verify"></a>
+
+## 测试项目 [#调试-app-1]
+
+参考以下步骤来测试你的 App：
+
+1. 将 iOS 设备连接至计算机。
+2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
+3. 允许 App 访问设备的麦克风权限。
+4. （可选）如果设备上弹出**不受信任的开发者**提示，则首先点击**取消**关闭该提示，然后在 iOS 设备上打开**设置 > 通用 > VPN 与设备管理**，在**开发者 APP** 中选择信任该开发者。
+5. 使用第二台 iOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
+
+
+## 后续步骤 [#后续步骤-1]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-1]
 
-### 示例项目
+### 示例项目 [#示例项目-1]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 <Cards>
@@ -1341,7 +1346,7 @@ override func viewDidLoad() {
 - [如何处理无声问题？](/zh-CN/reference/faq/quality/audio_noaudio)
 - [为什么部分 iOS 版本 App 锁屏或切后台后音视频采集无效？](/zh-CN/reference/faq/quality/ios_background)
 
-### 相关文档
+### 相关文档 [#相关文档-1]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -1452,7 +1457,7 @@ override func viewDidLoad() {
 
 </Slot>
 
-### 集成 SDK [#集成-sdk-2]
+## 集成 SDK [#集成-sdk-2]
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
@@ -1528,9 +1533,11 @@ override func viewDidLoad() {
 自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `aosl.xcframework` 库。如果你手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `aosl.xcframework` 库。4.6.0 RTC SDK `aosl.xcframework` 库版本为 1.3.0。你可以通过查看 `aosl.xcframework` 文件的属性来得知库的版本信息。
 :::
 
+## 实现步骤 [#quickstart-macos-walkthrough]
+
 <a id="quickstart-macos-implementation"></a>
 
-## 完整示例代码 [#实现步骤-2]
+### 完整示例代码 [#实现步骤-2]
 
 下图展示了使用声网 RTC SDK 实现纯语音互动的基本流程。
 
@@ -1617,20 +1624,7 @@ extension ViewController: AgoraRtcEngineDelegate{
 </Accordion>
 </Accordions>
 
-<a id="quickstart-macos-verify"></a>
-
-## 测试项目 [#调试-app-2]
-
-参考以下步骤来测试你的 App：
-
-1. 将 macOS 设备连接至计算机。
-2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
-3. 允许 App 访问设备的麦克风权限。
-4. 使用第二台 macOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
-
-## 实现步骤 [#quickstart-macos-walkthrough]
-
-### 导入声网组件
+### 导入声网组件 [#导入声网组件-1]
 
 在 `ViewController.swift` 文件中引入 `AgoraRtcKit`。
 
@@ -1638,7 +1632,7 @@ extension ViewController: AgoraRtcEngineDelegate{
 import AgoraRtcKit
 ```
 
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-2]
 
 将以下属性和方法添加到 `ViewController` 类中，通过 `sharedEngine(withAppId:delegate:)` 创建并初始化引擎。
 :::warning[注意]
@@ -1653,7 +1647,25 @@ func initializeAgoraEngine() {
 }
 ```
 
-### 加入频道并发布音频流
+### 实现常用回调 [#实现常用回调-2]
+
+根据使用场景，定义你所需的回调。以下示例代码展示了如何实现 `didJoinChannel` 和 `didOfflineOfUid` 回调。
+
+```swift
+// 成功加入频道回调
+func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinChannel channel: String, withUid uid: UInt, elapsed: Int) {
+    print("didJoinChannel: \(channel), uid: \(uid)")
+}
+
+// 远端用户离开当前频道回调
+func rtcEngine(_ engine: AgoraRtcEngineKit, didOfflineOfUid uid: UInt, reason: AgoraUserOfflineReason) {
+
+    // 打印调试信息
+    print("User \(uid) went offline due to \(reason)")
+}
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-2]
 
 调用 `joinChannelByToken`[2/4] 方法、填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
 
@@ -1675,25 +1687,7 @@ func joinChannel() {
 }
 ```
 
-### 实现常用回调
-
-根据使用场景，定义你所需的回调。以下示例代码展示了如何实现 `didJoinChannel` 和 `didOfflineOfUid` 回调。
-
-```swift
-// 成功加入频道回调
-func rtcEngine(_ engine: AgoraRtcEngineKit, didJoinChannel channel: String, withUid uid: UInt, elapsed: Int) {
-    print("didJoinChannel: \(channel), uid: \(uid)")
-}
-
-// 远端用户离开当前频道回调
-func rtcEngine(_ engine: AgoraRtcEngineKit, didOfflineOfUid uid: UInt, reason: AgoraUserOfflineReason) {
-
-    // 打印调试信息
-    print("User \(uid) went offline due to \(reason)")
-}
-```
-
-### 开始纯语音互动
+### 开始纯语音互动 [#开始纯语音互动]
 
 当视图加载完成后，在 `viewDidLoad` 中调用一系列方法加入频道，开始音视频互动。
 
@@ -1707,7 +1701,7 @@ override func viewDidLoad() {
 }
 ```
 
-### 结束纯语音互动
+### 结束纯语音互动 [#结束纯语音互动]
 
 1. 调用 `leaveChannel` 方法离开频道，与会话相关的资源也会被释放。
 
@@ -1726,13 +1720,26 @@ override func viewDidLoad() {
         - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
     :::
 
-## 下一步 [#后续步骤-2]
+
+<a id="quickstart-macos-verify"></a>
+
+## 测试项目 [#调试-app-2]
+
+参考以下步骤来测试你的 App：
+
+1. 将 macOS 设备连接至计算机。
+2. 点击 **Build** 来运行你的项目，需等待几秒至 App 安装完成。
+3. 允许 App 访问设备的麦克风权限。
+4. 使用第二台 macOS 设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
+
+
+## 后续步骤 [#后续步骤-2]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-2]
 
-### 示例项目
+### 示例项目 [#示例项目-2]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 <Cards>
@@ -1749,7 +1756,7 @@ override func viewDidLoad() {
 - [如何判断一个通话是语音通话还是视频通话？](/zh-CN/reference/faq/integration/judge_voice_video_call)
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 
-### 相关文档
+### 相关文档 [#相关文档-2]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -1781,7 +1788,7 @@ override func viewDidLoad() {
   有些框架模板可能需要更高版本的 Node.js 才能工作，如果你的包管理器发出警告，请升级你的 Node.js 版本。
   :::
 
-## 创建 Web 项目 [#创建-web-项目]
+## 创建项目 [#创建-web-项目]
 
 使用 Vite 的原生 JavaScript 模板创建项目：
 
@@ -1793,7 +1800,7 @@ npm install
 
 项目入口为根目录 `index.html` 和 `src/main.js`；`package.json` 已包含 `dev`、`build`、`preview` 脚本。
 
-### 1. 集成 SDK
+## 集成 SDK [#1-集成-sdk]
 
 安装与本节示例和 CDN 版本对应的 Web SDK：
 
@@ -1801,9 +1808,32 @@ npm install
 npm install --save-exact agora-rtc-sdk-ng@4.24.10
 ```
 
-后续完整代码已包含 `AgoraRTC` 导入。请按第 3 步替换 `src/main.js` 全部内容。
+后续完整代码已包含 `AgoraRTC` 导入。请在实现步骤中替换 `src/main.js` 全部内容。
 
-### 2. 实现用户界面
+
+### 其它集成方式 [#其它集成方式]
+
+使用 npm 集成 Web SDK 还支持开启 Tree shaking 来减小集成 SDK 后的 App 体积，详见[使用 Tree shaking](/zh-CN/realtime-media/rtc/build/optimize-and-operate/tree-shaking)。
+
+除使用 npm 获取 Web SDK 之外，你还可以使用以下方法获取 SDK：
+
+- 在项目 HTML 文件中，添加如下代码，使用 CDN 方法获取 SDK：
+
+  ```html
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.24.10.js"></script>
+  ```
+
+- 下载[声网 Web SDK 4.x 版本 SDK 包](/zh-CN/realtime-media/rtc/reference/downloads)至本地，将 SDK 包中的 `.js` 文件保存到项目文件所在的目录下，然后在项目 HTML 文件中添加如下代码：
+
+  ```html
+  <script src="./AgoraRTC_N-4.24.10.js"></script>
+  ```
+
+:::info[信息]
+在以上方法中，SDK 都会在全局导出一个 `AgoraRTC` 对象，直接访问这个对象即可操作 SDK。
+:::
+
+## 创建用户界面 [#2-实现用户界面]
 
 将以下代码复制到 `index.html` 实现客户端用户界面：
 
@@ -1835,21 +1865,7 @@ npm install --save-exact agora-rtc-sdk-ng@4.24.10
 
 示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
 
-### 3. 实现纯语音互动逻辑
-
-参考以下步骤实现纯语音互动的逻辑：
-
-1. 调用 [`createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) 方法创建 `AgoraRTCClient` 对象。
-2. 调用 [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 方法加入一个 RTC 频道，你需要在该方法中传入 App ID、用户 ID、Token 和频道名。
-3. 先调用 [`createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) 通过麦克风采集的音频创建本地音频轨道对象，然后调用 [`publish`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) 方法，将这些本地音频轨道对象当作参数即可将音频发布到频道中。
-4. 当一个远端用户加入频道并发布音频轨道时：
-   1. 监听 [client.on("user-published")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 事件。当 SDK 触发该事件时，在这个事件回调函数的参数中你可以获取远端用户 `AgoraRTCRemoteUser` 对象 。
-   2. 调用 [`subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 方法订阅远端用户 `AgoraRTCRemoteUser` 对象，获取远端用户的远端音频轨道 `RemoteAudioTrack` 对象。
-   3. 调用 `play` 方法播放远端音频轨道。
-
-下图展示了实现音频互动的 API 调用流程。注意图中的方法是对不同的对象调用的。
-
-![实现流程](https://web-cdn.agora.io/docs-portal/img/rtc/js-audio-quick-start.svg)
+### 完整示例代码 [#complete-sample-code-web]
 
 将以下完整代码替换 `src/main.js` 的全部内容，注意将 `appId` 和 `token` 参数替换为[你自己的 App ID 和临时 Token](#前提条件-3)。将 `channel` 设为生成临时 Token 时填写的频道名。同一频道内每个用户的 `uid` 必须唯一。如果生成 Token 时指定了用户 ID，请使用对应的 `uid`。
 
@@ -1919,6 +1935,22 @@ async function startBasicCall() {
 
 startBasicCall();
 ```
+### 实现纯语音互动逻辑 [#3-实现纯语音互动逻辑]
+
+参考以下步骤实现纯语音互动的逻辑：
+
+1. 调用 [`createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) 方法创建 `AgoraRTCClient` 对象。
+2. 调用 [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 方法加入一个 RTC 频道，你需要在该方法中传入 App ID、用户 ID、Token 和频道名。
+3. 先调用 [`createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) 通过麦克风采集的音频创建本地音频轨道对象，然后调用 [`publish`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#publish) 方法，将这些本地音频轨道对象当作参数即可将音频发布到频道中。
+4. 当一个远端用户加入频道并发布音频轨道时：
+   1. 监听 [client.on("user-published")](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#event_user_published) 事件。当 SDK 触发该事件时，在这个事件回调函数的参数中你可以获取远端用户 `AgoraRTCRemoteUser` 对象 。
+   2. 调用 [`subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 方法订阅远端用户 `AgoraRTCRemoteUser` 对象，获取远端用户的远端音频轨道 `RemoteAudioTrack` 对象。
+   3. 调用 `play` 方法播放远端音频轨道。
+
+下图展示了实现音频互动的 API 调用流程。注意图中的方法是对不同的对象调用的。
+
+![实现流程](https://web-cdn.agora.io/docs-portal/img/rtc/js-audio-quick-start.svg)
+
 
 <a id="quickstart-web-verify"></a>
 
@@ -1943,41 +1975,19 @@ startBasicCall();
 - 由于浏览器的安全策略对除 127.0.0.1 以外的 HTTP 地址作了限制，声网 Web SDK 仅支持 HTTPS 协议、 `http://localhost`（`http://127.0.0.1`） 。请勿使用 HTTP 协议在 `http://localhost`（`http://127.0.0.1`） 之外访问你的项目。
 :::
 
-## 下一步 [#后续步骤-3]
+## 后续步骤 [#后续步骤-3]
 
 为保障通信安全，在正式生产环境中，你需要在自己的 App 服务端生成 Token。详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-3]
 
-### 示例项目
+### 示例项目 [#示例项目-3]
 
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 <Cards>
   <Card title={<RepositoryCardTitle provider="gitee">示例项目</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/API-Examples-Web/tree/main/src/example" />
   <Card title={<RepositoryCardTitle provider="github">示例项目</RepositoryCardTitle>} href="https://github.com/Shengwang-Lab/API-Examples-Web/tree/main/src/example" />
 </Cards>
-
-### 其它集成方式
-
-使用 npm 集成 Web SDK 还支持开启 Tree shaking 来减小集成 SDK 后的 App 体积，详见[使用 Tree shaking](/zh-CN/realtime-media/rtc/build/optimize-and-operate/tree-shaking)。
-
-除使用 npm 获取 Web SDK 之外，你还可以使用以下方法获取 SDK：
-
-- 在项目 HTML 文件中，添加如下代码，使用 CDN 方法获取 SDK：
-
-  ```html
-  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.24.10.js"></script>
-  ```
-
-- 下载[声网 Web SDK 4.x 版本 SDK 包](/zh-CN/realtime-media/rtc/reference/downloads)至本地，将 SDK 包中的 `.js` 文件保存到项目文件所在的目录下，然后在项目 HTML 文件中添加如下代码：
-
-  ```html
-  <script src="./AgoraRTC_N-4.24.10.js"></script>
-  ```
-
-:::info[信息]
-在以上方法中，SDK 都会在全局导出一个 `AgoraRTC` 对象，直接访问这个对象即可操作 SDK。
-:::
 
 ### 常见问题 [#常见问题-3]
 
@@ -2045,7 +2055,7 @@ startBasicCall();
 
     2. 在弹出的 MFC 应用程序窗口中，将**应用程序类型**设为**基于对话框**，将**使用 MFC** 设为**在共享 DLL 中使用 MFC**。进入**生成的类**，将**生成的类**设为 **Dlg**，将**基类**设为 **CDialog**，最后点击**完成**。
 
-### 集成 SDK [#集成-sdk-3]
+## 集成 SDK [#集成-sdk-3]
 
     1. 从[下载](/zh-CN/realtime-media/rtc/reference/downloads)获取最新的 Windows SDK，解压并打开。
     2. 打开已下载的 SDK 文件，并将其中的 `sdk` 文件夹复制到你的项目路径下。保证 `sdk` 文件夹和你的 `sln` 文件处于同一目录。
@@ -2076,7 +2086,7 @@ startBasicCall();
 
     6. 完成上述配置后点击**应用**。
 
-### 创建用户界面 [#创建用户界面-2]
+## 创建用户界面 [#创建用户界面-2]
 
     根据纯语音互动的场景需要，你需要在你的应用中添加如下 UI：
 
@@ -2103,7 +2113,10 @@ startBasicCall();
 </Accordion>
 </Accordions>
 
-## 完整示例代码 [#实现步骤-4]
+
+## 实现步骤 [#quickstart-windows-windows-walkthrough]
+
+### 完整示例代码 [#实现步骤-4]
 
     本小节介绍如何实现一个实时音频互动应用。你可以先复制完整的示例代码到你的项目中，快速体验基础的纯语音互动功能，再按照实现步骤了解核心 API 调用。
 
@@ -2473,17 +2486,8 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
     参考下列步骤来在你的应用中实现实时互动：
 
-## 测试项目 [#调试应用]
 
-    按照以下步骤来测试你的应用：
-
-    1. 在 Visual Studio 中，选择**本地 Windows 调试器**开始编译应用。
-    2. 在输入框中输入你要加入的频道名，并点击**加入**按钮加入频道。
-    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见对方。
-
-## 实现步骤 [#quickstart-windows-windows-walkthrough]
-
-    ### 创建并初始化 IRtcEngine
+### 创建并初始化 IRtcEngine [#创建并初始化-irtcengine]
 
     在调用其他声网 API 前，你需要调用 `createAgoraRtcEngine` 创建一个`IRtcEngine` 对象，然后调用 `initialize` 并传入 App ID，初始化 `IRtcEngine`。
 
@@ -2510,7 +2514,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     }
     ```
 
-    ### 加入频道并发布音频流
+### 加入频道并发布音频流 [#加入频道并发布音频流-3]
 
     调用 `joinChannel`[2/2] 方法、填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。
 
@@ -2541,7 +2545,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     }
     ```
 
-    ### 实现常用回调
+### 实现常用回调 [#实现常用回调-3]
 
     你可以根据需求，在初始化时实现其他功能，如注册用户加入、离开频道等回调。
 
@@ -2577,7 +2581,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     };
     ```
 
-    ### 离开频道
+### 离开频道 [#离开频道]
 
     根据场景需要，如关闭应用或应用切换至后台时，调用 `leaveChannel` 离开当前频道。
 
@@ -2608,6 +2612,16 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     }
     ```
 
+
+## 测试项目 [#调试应用]
+
+    按照以下步骤来测试你的应用：
+
+    1. 在 Visual Studio 中，选择**本地 Windows 调试器**开始编译应用。
+    2. 在输入框中输入你要加入的频道名，并点击**加入**按钮加入频道。
+    3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见对方。
+
+
 </TabsContent>
 
 <TabsContent value="csharp">
@@ -2619,7 +2633,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     1. 在 Visual Studio 上创建一个 Windows Forms 应用项目，详见 [Create a Windows Forms app in Visual Studio with C#](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2017/ide/create-csharp-winform-visual-studio?view=vs-2017)。
     2. 打开 **Configuration Manager** 窗口，在 **Active solution platform** 下拉菜单中选择 **New**，在弹出的窗口中选择 **x64** 或 **x86** 作为目标平台。
 
-### 集成 SDK [#集成-sdk-4]
+## 集成 SDK [#集成-sdk-4]
 
     使用 Visual Studio 中的 NuGet 包管理器，将 SDK 集成到项目中。详见[快速入门：在 Visual Studio 中安装和使用包](https://learn.microsoft.com/zh-cn/nuget/quickstart/install-and-use-a-package-in-visual-studio)。
 
@@ -2627,7 +2641,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     你可以在 [agora_rtc_sdk](https://www.nuget.org/packages/agora_rtc_sdk/#versions-body-tab) 中获取最新发布的 SDK 的版本信息。
     :::
 
-### 创建用户界面 [#创建用户界面-3]
+## 创建用户界面 [#创建用户界面-3]
 
     为直观地体验音频互动，你需要根据应用场景创建用户界面（UI）。若你的项目中已有用户界面，可略过此步骤。
 
@@ -2653,7 +2667,10 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
     4. 分别双击 **Join** 和 **Leave** 按钮，IDE 会自动关联点击事件处理函数。
 
-## 完整示例代码 [#实现步骤-5]
+
+## 实现步骤 [#quickstart-windows-csharp-walkthrough]
+
+### 完整示例代码 [#实现步骤-5]
 
     本小节介绍如何实现一个纯语音互动 App。你可以先复制完整的示例代码到你的项目中，快速体验纯语音互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -2802,18 +2819,8 @@ namespace WindowsFormsApp2
 </Accordion>
 </Accordions>
 
-## 测试项目 [#测试你的项目]
 
-    按照以下步骤来测试你的项目：
-
-    1. 将你从声网控制台获取的 App ID 和临时 Token 分别填入到 `Form1.cs` 文件的 `APP_ID` 和 `APP_TOKEN` 中。
-    2. 在 Visual Studio 中点击 **Start** 按钮运行你的项目，然后等待片刻。
-    3. 在应用的输入框中输入你在声网控制台获取的频道名，并点击 **Join** 按钮加入频道。
-    4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见对方。
-
-## 实现步骤 [#quickstart-windows-csharp-walkthrough]
-
-    ### 导入声网相关的类
+### 导入声网相关的类 [#导入声网相关的类-1]
 
     导入声网 RTC SDK 相关的类。
 
@@ -2822,7 +2829,7 @@ namespace WindowsFormsApp2
     ```
 
     <a id="cs-initialize"></a>
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-3]
 
     调用 `CreateAgoraRtcEngine` 方法创建一个 `RtcEngine` 对象，然后调用 `initialize` 初始化 `RtcEngine`。
 
@@ -2847,7 +2854,7 @@ namespace WindowsFormsApp2
     }
     ```
 
-    ### 加入频道并发布音频流
+### 加入频道并发布音频流 [#加入频道并发布音频流-4]
 
     调用 `JoinChannel`[2/2] 加入频道,填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并设置用户角色。以下配置需放在后续 `btnJoin_Click` 函数内部，完整按钮实现见“开始纯语音互动”步骤。
 
@@ -2866,7 +2873,7 @@ namespace WindowsFormsApp2
     var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
     ```
 
-    ### 实现常用回调
+### 实现常用回调 [#实现常用回调-4]
 
     根据使用场景，定义必要的回调。以下示例代码展示如何实现 `OnJoinChannelSuccess`、`OnUserJoined` 和 `OnUserOffline` 回调。
 
@@ -2891,7 +2898,7 @@ namespace WindowsFormsApp2
     }
     ```
 
-    ### 开始纯语音互动
+### 开始纯语音互动 [#开始纯语音互动-1]
 
     在 `btnJoin_Click` 函数中调用 `JoinChannel`[2/2] 方法，当用户点击 **Join** 按钮时开始纯语音互动。
 
@@ -2917,7 +2924,7 @@ namespace WindowsFormsApp2
 
     ```
 
-    ### 结束纯语音互动
+### 结束纯语音互动 [#结束纯语音互动-1]
 
     1. 在 **btnLeave_Click** 函数中调用 `LeaveChannel` 方法，当用户点击 **Leave** 按钮时结束纯语音互动。
 
@@ -2943,16 +2950,27 @@ namespace WindowsFormsApp2
                 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
         :::
 
+
+## 测试项目 [#测试你的项目]
+
+    按照以下步骤来测试你的项目：
+
+    1. 将你从声网控制台获取的 App ID 和临时 Token 分别填入到 `Form1.cs` 文件的 `APP_ID` 和 `APP_TOKEN` 中。
+    2. 在 Visual Studio 中点击 **Start** 按钮运行你的项目，然后等待片刻。
+    3. 在应用的输入框中输入你在声网控制台获取的频道名，并点击 **Join** 按钮加入频道。
+    4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见对方。
+
+
 </TabsContent>
 </Tabs>
 
-## 下一步 [#后续步骤-4]
+## 后续步骤 [#后续步骤-4]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-4]
 
-### 示例项目
+### 示例项目 [#示例项目-4]
 
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -2987,7 +3005,7 @@ namespace WindowsFormsApp2
 - [如何设置日志文件](/zh-CN/reference/faq/integration/set_log_file)
 - [如何判断一个通话是语音通话还是视频通话？](/zh-CN/reference/faq/integration/judge_voice_video_call)
 
-### 相关文档
+### 相关文档 [#相关文档-3]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -3083,7 +3101,7 @@ namespace WindowsFormsApp2
     }
     ```
 
-### 集成 SDK [#集成-sdk-5]
+## 集成 SDK [#集成-sdk-5]
 
 1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载最新版本的鸿蒙音频 SDK，并在本地解压。
 2. 打开解压文件，将 `AgoraRtcSdk.har` 文件复制到项目 **entry -> libs** 目录下（libs 文件夹需要手动创建）。
@@ -3095,9 +3113,11 @@ namespace WindowsFormsApp2
     }
     ```
 
+## 实现步骤 [#quickstart-harmonyos-walkthrough]
+
 <a id="quickstart-harmonyos-implementation"></a>
 
-## 完整示例代码 [#实现方法]
+### 完整示例代码 [#实现方法]
 
 下图展示了使用声网 RTC SDK 实现纯语音互动的基本流程。
 
@@ -3203,25 +3223,21 @@ struct Index {
 </Accordion>
 </Accordions>
 
-<a id="quickstart-harmonyos-verify"></a>
+### 导入声网组件 [#导入声网组件-2]
 
-## 测试项目 [#测试-app]
+打开 `pages/Index.ets` 文件，导入声网 SDK 组件。
 
-按照以下步骤测试直播 App：
+```arkts
+import {
+    ChannelMediaOptions,
+    Constants,
+    RtcEngine,
+    RtcEngineConfig,
+    RtcStats,
+} from "@shengwang/rtc-voice"
+```
 
-1. 开启鸿蒙 NEXT 设备的开发者选项，打开 USB 调试，通过 USB 连接线将鸿蒙 NEXT 设备接入电脑。
-
-2. 在 DevEcho Studio 中，点击 **Sync and Refresh Project**进行同步。
-
-3. 待同步成功后，点击 **Run 'app'** 开始编译。片刻后，App 便会安装到你的鸿蒙 NEXT 设备上。
-
-4. 启动 App，授予录音权限。
-
-5. 使用第二台鸿蒙 NEXT 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：双方可以听到彼此的声音。
-
-## 实现方法 [#quickstart-harmonyos-walkthrough]
-
-### 处理权限请求
+### 处理权限请求 [#处理权限请求-1]
 
 本小节介绍如何获取设备的录音权限。
 
@@ -3295,21 +3311,7 @@ struct Index {
     }
     ```
 
-### 导入声网组件
-
-打开 `pages/Index.ets` 文件，导入声网 SDK 组件。
-
-```arkts
-import {
-    ChannelMediaOptions,
-    Constants,
-    RtcEngine,
-    RtcEngineConfig,
-    RtcStats,
-} from "@shengwang/rtc-voice"
-```
-
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-4]
 
 调用 `create` 方法初始化 `RtcEngine`。
 
@@ -3329,7 +3331,25 @@ config.mEventHandler = {};
 this.rtcEngine = RtcEngine.create(config);
 ```
 
-### 加入频道并发布音频流
+### 实现常用回调 [#实现常用回调-5]
+
+根据使用场景，定义必要的回调。以下示例代码展示如何实现 `onJoinChannelSuccess` 和 `onUserOffline` 回调。
+
+```arkts
+config.mEventHandler.onUserJoined = (uid: number, collapse: number) => {
+    console.info("mEventHandler.onUserJoined: " + uid + " , " + collapse);
+};
+
+config.mEventHandler.onJoinChannelSuccess = (cid: string, uid: number, elapsed: number) => {
+  console.info("mEventHandler.onJoinChannelSuccess: " + cid + " , " + uid);
+};
+
+config.mEventHandler.onUserOffline = (uid: number, reason: number) => {
+  console.info("mEventHandler.onUserOffline: " + uid + " , " + reason);
+};
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-5]
 
 调用 `joinChannelWithOptions` 加入频道。在 `options` 中进行如下配置：
 
@@ -3352,25 +3372,7 @@ option.clientRoleType = Constants.ClientRole.BROADCASTER;
 this.rtcEngine.joinChannelWithOptions(<#Your Token#>, <#Your Channel Name#>, 0,option);
 ```
 
-### 实现常用回调
-
-根据使用场景，定义必要的回调。以下示例代码展示如何实现 `onJoinChannelSuccess` 和 `onUserOffline` 回调。
-
-```arkts
-config.mEventHandler.onUserJoined = (uid: number, collapse: number) => {
-    console.info("mEventHandler.onUserJoined: " + uid + " , " + collapse);
-};
-
-config.mEventHandler.onJoinChannelSuccess = (cid: string, uid: number, elapsed: number) => {
-  console.info("mEventHandler.onJoinChannelSuccess: " + cid + " , " + uid);
-};
-
-config.mEventHandler.onUserOffline = (uid: number, reason: number) => {
-  console.info("mEventHandler.onUserOffline: " + uid + " , " + reason);
-};
-```
-
-### 开始音频互动
+### 开始音频互动 [#开始音频互动-2]
 
 在 `onClick` 中调用一系列方法加载界面布局、检查 App 是否获取实时互动所需权限，并加入频道开始音频互动。
 
@@ -3386,7 +3388,7 @@ Button("Join")
 })
 ```
 
-### 结束音频互动
+### 结束音频互动 [#结束音频互动-2]
 
 按照以下步骤结束音频互动：
 
@@ -3403,7 +3405,25 @@ Button("Join")
     this.rtcEngine = null;
     ```
 
-## 下一步 [#后续步骤-5]
+
+<a id="quickstart-harmonyos-verify"></a>
+
+## 测试项目 [#测试-app]
+
+按照以下步骤测试直播 App：
+
+1. 开启鸿蒙 NEXT 设备的开发者选项，打开 USB 调试，通过 USB 连接线将鸿蒙 NEXT 设备接入电脑。
+
+2. 在 DevEcho Studio 中，点击 **Sync and Refresh Project**进行同步。
+
+3. 待同步成功后，点击 **Run 'app'** 开始编译。片刻后，App 便会安装到你的鸿蒙 NEXT 设备上。
+
+4. 启动 App，授予录音权限。
+
+5. 使用第二台鸿蒙 NEXT 设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果：双方可以听到彼此的声音。
+
+
+## 后续步骤 [#后续步骤-5]
 
 在完成音频互动后，你可以阅读以下文档进一步了解：
 
@@ -3413,7 +3433,7 @@ Button("Join")
 
 本节提供了额外的信息供参考。
 
-### 示例项目
+### 示例项目 [#示例项目-5]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -3429,7 +3449,7 @@ Button("Join")
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么部分鸿蒙版本 App 锁屏或切后台音视频采集无效？](/zh-CN/reference/faq/quality/harmonyos_background)
 
-### 相关文档
+### 相关文档 [#相关文档-4]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -3479,7 +3499,7 @@ Button("Join")
 - `main.js`：主进程文件。
 - `renderer.js`：渲染进程文件，用于实现与声网 Electron SDK 的交互。
 
-### 集成 SDK [#集成-sdk-6]
+## 集成 SDK [#集成-sdk-6]
 
 根据实际情况，在以下集成方式中任选一种，在你的项目中集成 SDK。
 
@@ -3573,7 +3593,7 @@ Button("Join")
 </TabsContent>
 </Tabs>
 
-### 创建用户界面 [#创建用户界面-4]
+## 创建用户界面 [#创建用户界面-4]
 
 在 `index.html` 文件中添加以下代码，创建一个只包含简单文字的用户界面：
 
@@ -3593,9 +3613,11 @@ Button("Join")
 </html>
 ```
 
+## 实现步骤 [#quickstart-electron-walkthrough]
+
 <a id="quickstart-electron-implementation"></a>
 
-## 完整示例代码 [#实现步骤-6]
+### 完整示例代码 [#实现步骤-6]
 
 本节介绍如何实现一个纯语音互动 App。
 
@@ -3697,7 +3719,7 @@ const EventHandles = {
     onUserJoined: ({ channelId, localUid }, remoteUid, elapsed) => {
         console.log('远端用户 ' + remoteUid + ' 已加入');
     },
-    
+
         // 监听用户离开频道事件
     onUserOffline: ( { channelId, localUid }, remoteUid, reason ) => {
         console.log('远端用户 ' + remoteUid + ' 已离开频道');
@@ -3747,7 +3769,19 @@ window.onload = () => {
 - 如果你的目标平台为 macOS v10.14 及以上，还需参考[获取设备权限](#获取设备权限-macos)在 `main.js` 中补充设备权限相关代码。
 :::
 
-### 设计主进程
+### 导入依赖项 [#导入依赖项]
+
+在 `renderer.js` 中导入声网 SDK 中构建 App 所需的模块和函数。
+
+```javascript
+const {
+    createAgoraRtcEngine,
+    ChannelProfileType,
+    ClientRoleType,
+} = require("agora-electron-sdk");
+```
+
+### 设计主进程 [#设计主进程]
 
 使用 Electron 框架创建一个应用程序，实现基本的 Electron 项目主进程。主进程中的行为包括：
 
@@ -3804,31 +3838,22 @@ app.on("window-all-closed", function () {
 });
 ```
 
-<a id="quickstart-electron-verify"></a>
+### 定义基本信息 [#定义基本信息]
 
-## 测试项目 [#测试项目]
+传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
 
-参考以下步骤测试你的 Electron 项目：
+```javascript
+// 填入你的 App ID
+const APPID = "<-- Insert App Id -->";
+// 填入你的临时 Token
+let token = "<-- Insert Token -->";
+// 填入生成 Token 时使用的频道名
+const channel = "<-- Insert Channel Name -->";
+// 用户 ID，并确保其在频道内的唯一性
+let uid = 123;
+```
 
-1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
-
-2. 在终端中进入项目根目录，运行以下命令：
-
-    ```shell
-    npm start
-    ```
-
-    项目成功运行后，你会看到一个自动弹出的窗口：
-
-   ![](https://web-cdn.agora.io/docs-files/1626950109383)
-
-3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
-
-4. 你的朋友成功加入后，你们可以听见对方。
-
-## 实现步骤 [#quickstart-electron-walkthrough]
-
-### 获取设备权限 (macOS)
+### 获取设备权限 (macOS) [#获取设备权限-macos]
 
 如果目标平台是 macOS，请执行此步骤。macOS 自 v10.14 起，使用麦克风前需要检查并获取设备的使用权限，你需要在主进程中调用 Electron 原生的 [`askForMediaAccess`](https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos) 方法，来向用户请求麦克风权限。
 
@@ -3846,34 +3871,7 @@ async function checkAndApplyDeviceAccessPrivilege() {
 }
 ```
 
-### 导入依赖项
-
-在 `renderer.js` 中导入声网 SDK 中构建 App 所需的模块和函数。
-
-```javascript
-const {
-    createAgoraRtcEngine,
-    ChannelProfileType,
-    ClientRoleType,
-} = require("agora-electron-sdk");
-```
-
-### 定义基本信息
-
-传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
-
-```javascript
-// 填入你的 App ID
-const APPID = "<-- Insert App Id -->";
-// 填入你的临时 Token
-let token = "<-- Insert Token -->";
-// 填入生成 Token 时使用的频道名
-const channel = "<-- Insert Channel Name -->";
-// 用户 ID，并确保其在频道内的唯一性
-let uid = 123;
-```
-
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-5]
 
 在 `renderer.js` 中调用 `createAgoraRtcEngine` 方法创建一个 `RtcEngine` 实例，然后调用 `initialize` 初始化引擎。
 
@@ -3897,25 +3895,7 @@ rtcEngine.initialize({
 });
 ```
 
-### 加入频道并发布音频流
-
-调用 `joinChannel` 方法，填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并在 `options` 参数中设置频道场景、用户角色等信息。
-
-```javascript
-// 使用临时 Token 加入频道
-rtcEngine.joinChannel(token, channel, uid, {
-    // 设置频道场景为直播场景
-    channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
-    // 设置用户角色为主播；如果要将用户角色设置为观众，保持默认值即可
-    clientRoleType: ClientRoleType.ClientRoleBroadcaster,
-    // 发布麦克风采集的音频
-    publishMicrophoneTrack: true,
-    // 自动订阅所有音频流
-    autoSubscribeAudio: true,
-});
-```
-
-### 实现常用回调
+### 实现常用回调 [#实现常用回调-6]
 
 调用 `registerEventHandler` 方法注册以下回调事件，触发事件时使用 `console.log` 方法提示结果：
 
@@ -3934,7 +3914,7 @@ const EventHandles = {
     onUserJoined: ({ channelId, localUid }, remoteUid, elapsed) => {
         console.log('远端用户 ' + remoteUid + ' 已加入');
     },
-    
+
         // 监听用户离开频道事件
     onUserOffline: ( { channelId, localUid }, remoteUid, reason ) => {
         console.log('远端用户 ' + remoteUid + ' 已离开频道');
@@ -3945,7 +3925,25 @@ const EventHandles = {
 rtcEngine.registerEventHandler(EventHandles);
 ```
 
-### 离开频道
+### 加入频道并发布音频流 [#加入频道并发布音频流-6]
+
+调用 `joinChannel` 方法，填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并在 `options` 参数中设置频道场景、用户角色等信息。
+
+```javascript
+// 使用临时 Token 加入频道
+rtcEngine.joinChannel(token, channel, uid, {
+    // 设置频道场景为直播场景
+    channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
+    // 设置用户角色为主播；如果要将用户角色设置为观众，保持默认值即可
+    clientRoleType: ClientRoleType.ClientRoleBroadcaster,
+    // 发布麦克风采集的音频
+    publishMicrophoneTrack: true,
+    // 自动订阅所有音频流
+    autoSubscribeAudio: true,
+});
+```
+
+### 离开频道 [#离开频道-1]
 
 根据场景需要，如关闭应用或应用切换至后台时，调用 `leaveChannel` 离开当前频道。
 
@@ -3968,13 +3966,37 @@ rtcEngine.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-## 下一步 [#后续步骤-6]
+
+<a id="quickstart-electron-verify"></a>
+
+## 测试项目 [#测试项目]
+
+参考以下步骤测试你的 Electron 项目：
+
+1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+
+2. 在终端中进入项目根目录，运行以下命令：
+
+    ```shell
+    npm start
+    ```
+
+    项目成功运行后，你会看到一个自动弹出的窗口：
+
+   ![](https://web-cdn.agora.io/docs-files/1626950109383)
+
+3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
+
+4. 你的朋友成功加入后，你们可以听见对方。
+
+
+## 后续步骤 [#后续步骤-6]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-5]
 
-### 示例项目
+### 示例项目 [#示例项目-6]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 <Cards>
@@ -3990,7 +4012,7 @@ rtcEngine.release();
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 
-### 相关文档
+### 相关文档 [#相关文档-5]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -4057,16 +4079,20 @@ rtcEngine.release();
    - **Project name**：项目名称。
     - **Location**：项目存储路径。
     - **Template**：项目类型。选择 **3D**。
+**iOS / macOS**
+
+如果你开发的目标平台是 iOS 或 macOS，声网 RTC Unity SDK 在 `Editor` 文件夹下提供一个构建后处理脚本 `BL_BuildPostProcess.cs`。在你将项目从 Unity Editor 中构建并导出为 iOS 项目后，该脚本会自动向 `Info.plist` 文件添加摄像头和麦克风权限，无需你手动处理。
+
 
 <a id="integrate"></a>
-### 集成 SDK [#集成-sdk-7]
+## 集成 SDK [#集成-sdk-7]
 
 参考下列步骤来集成声网实时互动 SDK：
 
 1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版的 Unity 音频 SDK。
 2. 下载完成后在你的 Unity 编辑器中打开下载好的 SDK 包并取消勾选不需要的插件（默认会勾选 SDK 包含的所有插件），然后点击 **Import** 来导入 SDK。
 
-### 创建用户界面 [#创建用户界面-5]
+## 创建用户界面 [#创建用户界面-5]
 
 为直观地体验语音互动，需根据应用场景创建用户界面（UI）。
 
@@ -4102,9 +4128,11 @@ rtcEngine.release();
 </Accordion>
 </Accordions>
 
+## 实现步骤 [#quickstart-unity-walkthrough]
+
 <a id="quickstart-unity-implementation"></a>
 
-## 完整示例代码 [#实现步骤-7]
+### 完整示例代码 [#实现步骤-7]
 
 本节介绍如何使用声网实时互动 SDK 在你的项目中实现纯语音互动功能。
 
@@ -4267,20 +4295,7 @@ public class JoinChannelAudio : MonoBehaviour
 </Accordion>
 </Accordions>
 
-<a id="quickstart-unity-verify"></a>
-
-## 测试项目 [#测试你的项目-1]
-
-按照以下步骤来测试你的语音互动项目：
-
-1. 在声网控制台获取一个临时 Token。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取。
-3. 在 `Assets/Agora-Unity-RTC-SDK/Code/Rtc/JoinChannelAudio.cs` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
-4. 在 Unity 编辑器中，点击播放按钮来运行你的项目，然后点击 **Join** 按钮加入语音互动。
-6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见对方。
-
-## 实现步骤 [#quickstart-unity-walkthrough]
-
-### 导入类
+### 导入类 [#导入类]
 
 新建脚本并导入 Unity 相关的类和声网 RTC Unity SDK 相关的类和接口。
 
@@ -4301,7 +4316,20 @@ public class JoinChannelAudio : MonoBehaviour
    using Agora.Rtc;
    ```
 
-### 处理权限请求
+### 定义 App ID 和 Token [#定义-app-id-和-token-1]
+
+传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
+
+```csharp
+// 填入你的 App ID
+private string _appID= "";
+// 填入你的频道名
+private string _channelName = "";
+// 填入 Token
+private string _token = "";
+```
+
+### 处理权限请求 [#处理权限请求-2]
 
 本小节介绍如何获取设备的摄像头、麦克风等权限。在 Unity 2018.3 或以上版本中，Unity 不会主动向用户获取麦克风和相机权限，因此你需要请求获取权限。
 
@@ -4309,13 +4337,8 @@ public class JoinChannelAudio : MonoBehaviour
 Windows 系统会在应用程序首次尝试使用摄像头或麦克风等功能时，自动向用户弹出权限请求提示，因此你无需额外处理权限请求。
 :::
 
-<Tabs defaultValue="android" groupId="permission" persist>
-<TabsList>
-  <TabsTrigger value="android">Android</TabsTrigger>
-  <TabsTrigger value="apple">iOS 和 macOS</TabsTrigger>
-</TabsList>
+**Android**
 
-<TabsContent value="android">
 
 如果你开发的目标平台是 Android，Unity 提供了权限请求的 API `CheckPermission`。你可以调用该方法来获取相关权限。参考下列步骤来获取安卓权限：
 
@@ -4349,30 +4372,8 @@ Windows 系统会在应用程序首次尝试使用摄像头或麦克风等功能
    }
    ```
 
-</TabsContent>
-
-<TabsContent value="apple">
-
-如果你开发的目标平台是 iOS 或 macOS，声网 RTC Unity SDK 在 `Editor` 文件夹下提供一个构建后处理脚本 `BL_BuildPostProcess.cs`。在你将项目从 Unity Editor 中构建并导出为 iOS 项目后，该脚本会自动向 `Info.plist` 文件添加摄像头和麦克风权限，无需你手动处理。
-
-</TabsContent>
-</Tabs>
-
-### 定义 App ID 和 Token
-
-传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
-
-```csharp
-// 填入你的 App ID
-private string _appID= "";
-// 填入你的频道名
-private string _channelName = "";
-// 填入 Token
-private string _token = "";
-```
-
 <a id="init"></a>
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-6]
 
 在调用其他声网 API 前，需要创建并初始化 `IRtcEngine` 实例。调用 `CreateAgoraRtcEngine` 来创建 `IRtcEngine` 实例，调用 `Initialize` 进行初始化。
 
@@ -4394,49 +4395,7 @@ private void SetupAudioSDKEngine()
 }
 ```
 
-### 设置 UI 元素
-
-将 UI 组件与代码进行绑定，包括加入频道、离开频道按钮的点击事件等。
-
-```csharp
-private void SetupUI()
-{
-    GameObject go = GameObject.Find("Leave");
-    go.GetComponent<Button>().onClick.AddListener(Leave);
-    go = GameObject.Find("Join");
-    go.GetComponent<Button>().onClick.AddListener(Join);
-}
-```
-
-### 加入频道并发布音频流
-
-调用 `JoinChannel`[2/2] 方法加入频道。在 `ChannelMediaOptions` 中进行如下配置：
-
-- 设置频道场景为 `CHANNEL_PROFILE_LIVE_BROADCASTING` (直播场景) 并设置用户角色设置为 `BROADCASTER` (主播)。
-- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频流。
-- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
-
-```csharp
-public void Join() {
-    Debug.Log("Joining _channelName");
-    // 启用音频模块
-    RtcEngine.EnableAudio();
-    // 设置频道媒体选项
-    ChannelMediaOptions options = new ChannelMediaOptions();
-    // 发布麦克风采集的音频流
-    options.publishMicrophoneTrack.SetValue(true);
-    // 自动订阅所有音频流
-    options.autoSubscribeAudio.SetValue(true);
-    // 将频道场景设为直播
-    options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
-    // 将用户角色设为主播
-    options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
-    // 加入频道
-    RtcEngine.JoinChannel(_token, _channelName, 0, options);
-}
-```
-
-### 实现常用回调
+### 实现常用回调 [#实现常用回调-7]
 
 根据使用场景，定义必要的回调。下列示例代码展示本地用户加入频道、远端用户加入、离开频道的回调。
 
@@ -4466,7 +4425,49 @@ internal class UserEventHandler : IRtcEngineEventHandler {
 }
 ```
 
-### 开始音频互动
+### 设置 UI 元素 [#设置-ui-元素]
+
+将 UI 组件与代码进行绑定，包括加入频道、离开频道按钮的点击事件等。
+
+```csharp
+private void SetupUI()
+{
+    GameObject go = GameObject.Find("Leave");
+    go.GetComponent<Button>().onClick.AddListener(Leave);
+    go = GameObject.Find("Join");
+    go.GetComponent<Button>().onClick.AddListener(Join);
+}
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-7]
+
+调用 `JoinChannel`[2/2] 方法加入频道。在 `ChannelMediaOptions` 中进行如下配置：
+
+- 设置频道场景为 `CHANNEL_PROFILE_LIVE_BROADCASTING` (直播场景) 并设置用户角色设置为 `BROADCASTER` (主播)。
+- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频流。
+- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
+
+```csharp
+public void Join() {
+    Debug.Log("Joining _channelName");
+    // 启用音频模块
+    RtcEngine.EnableAudio();
+    // 设置频道媒体选项
+    ChannelMediaOptions options = new ChannelMediaOptions();
+    // 发布麦克风采集的音频流
+    options.publishMicrophoneTrack.SetValue(true);
+    // 自动订阅所有音频流
+    options.autoSubscribeAudio.SetValue(true);
+    // 将频道场景设为直播
+    options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+    // 将用户角色设为主播
+    options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+    // 加入频道
+    RtcEngine.JoinChannel(_token, _channelName, 0, options);
+}
+```
+
+### 开始音频互动 [#开始音频互动-3]
 
 在开始音频互动前，先检查是否已获取设备权限，然后在 `Start` 中调用一系列方法来初始化引擎、注册事件回调、加入频道，开始音频互动。
 
@@ -4489,7 +4490,7 @@ internal class UserEventHandler : IRtcEngineEventHandler {
    }
    ```
 
-### 结束音频互动
+### 结束音频互动 [#结束音频互动-3]
 
 如果你需要退出频道，调用 `LeaveChannel` 离开当前频道，调用 `DisableAudio` 关闭音频模块。
 
@@ -4523,9 +4524,22 @@ void OnApplicationQuit()
     }
 ```
 
+
+<a id="quickstart-unity-verify"></a>
+
+## 测试项目 [#测试你的项目-1]
+
+按照以下步骤来测试你的语音互动项目：
+
+1. 在声网控制台获取一个临时 Token。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取。
+3. 在 `Assets/Agora-Unity-RTC-SDK/Code/Rtc/JoinChannelAudio.cs` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
+4. 在 Unity 编辑器中，点击播放按钮来运行你的项目，然后点击 **Join** 按钮加入语音互动。
+6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见对方。
+
+
 ## 参考信息 [#参考信息-6]
 
-### 示例项目
+### 示例项目 [#示例项目-7]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -4538,7 +4552,7 @@ void OnApplicationQuit()
 
 如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
 
-### 相关文档
+### 相关文档 [#相关文档-6]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -4596,7 +4610,12 @@ void OnApplicationQuit()
   flutter create <Project Name>
   ```
 
-### 集成 SDK [#集成-sdk-8]
+
+:::info[信息]
+如果你的目标平台是 iOS 或 macOS，需要在 [`Info.plist`](https://help.apple.com/xcode/mac/current/#/dev3f399a2a6) 中添加实时互动所需的麦克风权限声明，`key` 为 `Privacy - Microphone Usage Description`，`value` 填写使用目的，如：for a voice call。
+:::
+
+## 集成 SDK [#集成-sdk-8]
 
 1. 打开 `pubspec.yaml` 文件，添加以下依赖。本示例使用以下版本范围：`agora_rtc_engine: ^6.5.0` 和 `permission_handler: ^11.3.1`。保留项目中更严格的 `environment` 约束及其他依赖，以下仅列出本示例所需的配置：
 
@@ -4625,7 +4644,7 @@ void OnApplicationQuit()
 
 完成依赖安装后，按 [permission_handler 11.3.1 的平台配置说明](https://pub.dev/packages/permission_handler/versions/11.3.1)配置权限插件：Android 需启用 AndroidX，并将应用的 `compileSdkVersion` 设为 33 或更高版本；iOS 需在已有 `Podfile` 的 `post_install` 配置中启用 `PERMISSION_MICROPHONE=1`，保留其他 Flutter 构建设置，再在 `ios` 目录运行 `pod install`。设备权限声明见下方“处理权限请求”。
 
-### 创建用户界面 [#创建用户界面-6]
+## 创建用户界面 [#创建用户界面-6]
 
 复制以下代码即可快速创建实时音频互动场景所需的用户界面。
 
@@ -4653,9 +4672,11 @@ Widget build(BuildContext context) {
 </Accordion>
 </Accordions>
 
+## 实现步骤 [#quickstart-flutter-walkthrough]
+
 <a id="quickstart-flutter-implementation"></a>
 
-## 完整示例代码 [#实现步骤-8]
+### 完整示例代码 [#实现步骤-8]
 
 本小节介绍如何实现一个实时音频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -4797,27 +4818,7 @@ class _MyAppState extends State<MyApp> {
 </Accordion>
 </Accordions>
 
-<a id="quickstart-flutter-verify"></a>
-
-## 测试项目 [#调试-app-4]
-
-按照以下步骤测试语音 App：
-
-  1. 将目标设备连接到电脑。
-
-  2. 打开终端，在项目路径下执行以下命令在目标设备上运行示例项目：
-
-      ```shell
-      flutter run
-      ```
-
-  3. 启动 App，授予麦克风权限。
-
-  4. 使用第二台设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果，双方可以听到彼此的声音。
-
-## 实现步骤 [#quickstart-flutter-walkthrough]
-
-### 导入 package
+### 导入 package [#导入-package]
 
 导入构建 App 所需的 package。
 
@@ -4829,7 +4830,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 ```
 
-### 定义 App ID 和 Token
+### 定义 App ID 和 Token [#定义-app-id-和-token-2]
 
 传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
 
@@ -4842,7 +4843,7 @@ const token = "<-- Insert Token -->";
 const channel = "<-- Insert Channel Name -->";
 ```
 
-### 处理权限请求
+### 处理权限请求 [#处理权限请求-3]
 
 获取体验实时音频所需的麦克风权限。
 
@@ -4850,11 +4851,7 @@ const channel = "<-- Insert Channel Name -->";
 await [Permission.microphone].request();
 ```
 
-:::info[信息]
-如果你的目标平台是 iOS 或 macOS，需要在 [`Info.plist`](https://help.apple.com/xcode/mac/current/#/dev3f399a2a6) 中添加实时互动所需的麦克风权限声明，`key` 为 `Privacy - Microphone Usage Description`，`value` 填写使用目的，如：for a voice call。
-:::
-
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-7]
 
 调用 `createAgoraRtcEngine` 方法创建一个 `RtcEngine` 对象，然后调用 `initialize` 初始化引擎并设置频道场景为 `channelProfileLiveBroadcasting`（直播场景）。
 
@@ -4873,32 +4870,7 @@ await _engine.initialize(const RtcEngineContext(
 ));
 ```
 
-### 加入频道并发布音频流
-
-调用 `joinChannel` 加入频道。在 `ChannelMediaOptions` 中进行如下配置：
-
-- 设置用户角色为 `clientRoleBroadcaster`（主播）或 `clientRoleAudience`（观众）。
-- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频。
-- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
-
-```dart
-await _engine.joinChannel(
-  // 使用临时 Token 和频道名加入频道
-  token: token,
-  channelId: channel,
-  options: const ChannelMediaOptions(
-    // 自动订阅所有音频流
-    autoSubscribeAudio: true,
-    // 发布麦克风采集的音频
-    publishMicrophoneTrack: true,
-    // 设置用户角色为 clientRoleBroadcaster（主播）或 clientRoleAudience（观众）
-    clientRoleType: ClientRoleType.clientRoleBroadcaster),
-  // uid 为 0 表示引擎内部随机生成用户名
-  uid: 0,
-);
-```
-
-### 实现常用回调
+### 实现常用回调 [#实现常用回调-8]
 
 根据使用场景，定义必要的回调。以下示例代码展示如何调用 `registerEventHandler` 添加并实现 `onJoinChannelSuccess`、 `onUserJoined` 和 `onUserOffline` 回调。
 
@@ -4932,7 +4904,32 @@ _engine.registerEventHandler(
 );
 ```
 
-### 开始音频互动
+### 加入频道并发布音频流 [#加入频道并发布音频流-8]
+
+调用 `joinChannel` 加入频道。在 `ChannelMediaOptions` 中进行如下配置：
+
+- 设置用户角色为 `clientRoleBroadcaster`（主播）或 `clientRoleAudience`（观众）。
+- 将 `publishMicrophoneTrack` 设置为 `true`，发布麦克风采集的音频。
+- 将 `autoSubscribeAudio` 设置为 `true`，自动订阅所有音频流。
+
+```dart
+await _engine.joinChannel(
+  // 使用临时 Token 和频道名加入频道
+  token: token,
+  channelId: channel,
+  options: const ChannelMediaOptions(
+    // 自动订阅所有音频流
+    autoSubscribeAudio: true,
+    // 发布麦克风采集的音频
+    publishMicrophoneTrack: true,
+    // 设置用户角色为 clientRoleBroadcaster（主播）或 clientRoleAudience（观众）
+    clientRoleType: ClientRoleType.clientRoleBroadcaster),
+  // uid 为 0 表示引擎内部随机生成用户名
+  uid: 0,
+);
+```
+
+### 开始音频互动 [#开始音频互动-4]
 
 在 `initState()` 方法中初始化声网音频功能并开始实时音频互动。
 
@@ -4944,7 +4941,7 @@ void initState() {
 }
 ```
 
-### 结束音频互动
+### 结束音频互动 [#结束音频互动-4]
 
 按照以下步骤结束音频互动：
 
@@ -4962,14 +4959,34 @@ Future<void> _dispose() async {
 }
 ```
 
-## 下一步 [#后续步骤-7]
+
+<a id="quickstart-flutter-verify"></a>
+
+## 测试项目 [#调试-app-4]
+
+按照以下步骤测试语音 App：
+
+  1. 将目标设备连接到电脑。
+
+  2. 打开终端，在项目路径下执行以下命令在目标设备上运行示例项目：
+
+      ```shell
+      flutter run
+      ```
+
+  3. 启动 App，授予麦克风权限。
+
+  4. 使用第二台设备，重复以上步骤，在该设备上安装 App、打开 App 加入频道，观察测试结果，双方可以听到彼此的声音。
+
+
+## 后续步骤 [#后续步骤-7]
 
 - 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 - 如果你想要实现极速直播场景，可以在互动直播的基础上，通过修改观众端的延时级别为低延时 (`audienceLatencyLevelLowLatency`)实现。详见[实现极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)。
 
 ## 参考信息 [#参考信息-7]
 
-### 示例项目
+### 示例项目 [#示例项目-8]
 
 声网提供了开源的纯语音互动示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -4987,7 +5004,7 @@ Future<void> _dispose() async {
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 
-### 相关文档
+### 相关文档 [#相关文档-7]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -5081,7 +5098,16 @@ Future<void> _dispose() async {
 
 现在你已经成功运行了项目，可以开始尝试集成声网 SDK 并修改项目。
 
-### 集成 SDK [#集成-sdk-9]
+
+**iOS**
+
+在 Xcode 中，打开 `info.plist` 文件。在右侧列表中添加如下内容，获取相应的设备权限：
+
+| Key | Type | Value |
+| :------------------------------------- | :----- | :----------------------------------------------------------- |
+| Privacy - Microphone Usage Description | String | 使用麦克风的目的，例如：for a call or live interactive streaming。 |
+
+## 集成 SDK [#集成-sdk-9]
 
 本节介绍如何在 React Native 0.60 或以上版本集成声网 React Native SDK。
 
@@ -5151,7 +5177,7 @@ React Native 0.60.0 或以上版本支持自动链接原生模块，请勿手动
 </TabsContent>
 </Tabs>
 
-### 创建用户界面 [#创建用户界面-7]
+## 创建用户界面 [#创建用户界面-7]
 
 根据纯语音互动的场景需要，为你的项目创建加入频道和离开频道按钮。复制以下代码即可快速创建场景所需的用户界面。
 
@@ -5175,7 +5201,7 @@ const App = () => {
     const [isJoined, setIsJoined] = useState(false); // 本地用户是否已加入频道
     const [remoteUid, setRemoteUid] = useState(0); // 远端用户的 Uid
     const [message, setMessage] = useState(''); // 用户提示信息
-    
+
     // 渲染用户界面
     return (
         <SafeAreaView style={styles.main}>
@@ -5237,9 +5263,11 @@ export default App;
 </Accordion>
 </Accordions>
 
+## 实现步骤 [#quickstart-react-native-walkthrough]
+
 <a id="quickstart-react-native-implementation"></a>
 
-## 完整示例代码 [#实现步骤-9]
+### 完整示例代码 [#实现步骤-9]
 
 本节介绍如何实现一个纯语音互动 App。
 
@@ -5344,7 +5372,7 @@ const App = () => {
         }
     };
 
-    // 定义点击加入频道按钮后调用的 join 方法 
+    // 定义点击加入频道按钮后调用的 join 方法
     const join = async () => {
         if (isJoined) {
             return;
@@ -5379,7 +5407,7 @@ const App = () => {
             console.log(e);
         }
     };
-    // 定义点击离开频道按钮后调用的 leave 方法 
+    // 定义点击离开频道按钮后调用的 leave 方法
     const leave = () => {
         try {
             // 调用 leaveChannel 方法离开频道
@@ -5462,42 +5490,7 @@ export default App;
 </Accordion>
 </Accordions>
 
-<a id="quickstart-react-native-verify"></a>
-
-## 测试项目 [#调试项目]
-
-1. 确保已经在快速开始代码中传入了有效的 `appId`，`channelName` 和 `token`。
-2. 运行 App。部分模拟机可能无法支持本项目的全部功能，建议你在真机中运行该项目。
-
-   - 在 Android 设备上运行：
-
-		a. 开启 Android 设备的开发者选项，通过 USB 连接线将 Android 设备接入电脑。
-
-		b. 在项目根目录下执行 `npx react-native run-android`。
-
-   - 在 iOS 设备上运行：
-
-		a. 使用 Xcode 打开 `ProjectName/ios/ProjectName.xcworkspace` 文件夹。
-
-		b. 通过 USB 线将 iOS 设备接入你的电脑。
-
-		c. 在 Xcode 中，点击 **Build and run** 按钮。
-
-    :::info[信息]
-    在 Android 或 iOS 真机上运行 App 的详细步骤，请参考 [Running On Device](https://reactnative.dev/docs/running-on-device)。
-    :::
-
-3. 启动 App，点击按钮加入频道。
-
-4. 使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
-
-## 实现步骤 [#quickstart-react-native-walkthrough]
-
-### 在客户端实现语音通话 [#在客户端实现语音通话]
-
-本节展示如何使用声网 React Native SDK 为你的 App 添加语音通话功能。
-
-### 导入声网组件
+### 导入声网组件 [#导入声网组件-3]
 
 导入构建 App 所需的声网组件。
 
@@ -5513,7 +5506,7 @@ import {
 } from 'react-native-agora';
 ```
 
-### 定义基本信息
+### 定义基本信息 [#定义基本信息-1]
 
 传入从声网控制台获取的 App ID、临时 Token，以及生成临时 Token 时填入的频道名，用于后续初始化引擎和加入频道。
 
@@ -5524,17 +5517,12 @@ const channelName = '<-- Insert Channel Name -->';
 const uid = 0; // 本地用户 ID，无需修改
 ```
 
-### 获取设备权限
+### 获取设备权限 [#获取设备权限]
 
 根据你的目标平台获取麦克风权限。拒绝授权时不创建引擎；权限等待期间卸载组件后，也不得继续初始化。
 
-<Tabs defaultValue="android" groupId="permission" persist>
-<TabsList>
-  <TabsTrigger value="android">Android</TabsTrigger>
-  <TabsTrigger value="ios">iOS</TabsTrigger>
-</TabsList>
+**Android**
 
-<TabsContent value="android">
 
 在 Android 设备上，请求麦克风权限，并检查返回值是否为 `GRANTED`。
 
@@ -5553,20 +5541,7 @@ const getPermission = async (): Promise<boolean> => {
 };
 ```
 
-</TabsContent>
-
-<TabsContent value="ios">
-
-在 Xcode 中，打开 `info.plist` 文件。在右侧列表中添加如下内容，获取相应的设备权限：
-
-| Key | Type | Value |
-| :------------------------------------- | :----- | :----------------------------------------------------------- |
-| Privacy - Microphone Usage Description | String | 使用麦克风的目的，例如：for a call or live interactive streaming。 |
-
-</TabsContent>
-</Tabs>
-
-### 初始化引擎
+### 初始化引擎 [#初始化引擎-8]
 
 将以下 effect 放在 `App` 组件内。授权成功且组件仍挂载时才创建引擎；关闭组件时先清空引用，再注销事件并释放实例。`setupEventHandler` 在后面的回调步骤中定义。
 
@@ -5600,7 +5575,37 @@ useEffect(() => {
 }, []);
 ```
 
-### 加入频道并发布音频流
+### 实现常用回调 [#实现常用回调-9]
+
+注册以下必要的回调事件可以在触发相应的事件时调用 `showMessage` 方法提示操作结果，并更新组件状态。
+
+- `onJoinChannelSuccess`：成功加入频道回调。
+- `onUserJoined`：远端用户加入当前频道回调。
+- `onUserOffline`：远端用户离开当前频道回调。
+
+```typescript
+const eventHandles = useRef<IRtcEngineEventHandler>();
+
+const setupEventHandler = () => {
+    eventHandles.current = {
+        onJoinChannelSuccess: () => {
+            showMessage('成功加入频道：' + channelName);
+            setIsJoined(true);
+        },
+        onUserJoined: (_connection: RtcConnection, uid: number) => {
+            showMessage('远端用户 ' + uid + ' 已加入');
+            setRemoteUid(uid);
+        },
+        onUserOffline: (_connection: RtcConnection, uid: number) => {
+            showMessage('远端用户 ' + uid + '已离开频道');
+            setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
+        },
+    };
+    agoraEngineRef.current?.registerEventHandler(eventHandles.current);
+};
+```
+
+### 加入频道并发布音频流 [#加入频道并发布音频流-9]
 
 调用 `joinChannel` 方法，填入你在控制台获取的临时 Token，以及获取 Token 时填入的频道名加入频道，并在 `options` 参数中设置频道场景、用户角色等信息。
 
@@ -5632,37 +5637,11 @@ if (isHost) {
 }
 ```
 
-### 实现常用回调
+### 在客户端实现语音通话 [#在客户端实现语音通话]
 
-注册以下必要的回调事件可以在触发相应的事件时调用 `showMessage` 方法提示操作结果，并更新组件状态。
+本节展示如何使用声网 React Native SDK 为你的 App 添加语音通话功能。
 
-- `onJoinChannelSuccess`：成功加入频道回调。
-- `onUserJoined`：远端用户加入当前频道回调。
-- `onUserOffline`：远端用户离开当前频道回调。
-
-```typescript
-const eventHandles = useRef<IRtcEngineEventHandler>();
-
-const setupEventHandler = () => {
-    eventHandles.current = {
-        onJoinChannelSuccess: () => {
-            showMessage('成功加入频道：' + channelName);
-            setIsJoined(true);
-        },
-        onUserJoined: (_connection: RtcConnection, uid: number) => {
-            showMessage('远端用户 ' + uid + ' 已加入');
-            setRemoteUid(uid);
-        },
-        onUserOffline: (_connection: RtcConnection, uid: number) => {
-            showMessage('远端用户 ' + uid + '已离开频道');
-            setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
-        },
-    };
-    agoraEngineRef.current?.registerEventHandler(eventHandles.current);
-};
-```
-
-### 离开频道
+### 离开频道 [#离开频道-2]
 
 调用 `leaveChannel` 方法离开频道、释放资源并显示文字提示。
 
@@ -5688,13 +5667,44 @@ agoraEngineRef.current?.release();
 - 该方法为同步调用。需要等待引擎资源释放后才能执行其他操作，因此建议在子线程中调用该方法，避免主线程阻塞。
 :::
 
-## 下一步 [#后续步骤-8]
+
+<a id="quickstart-react-native-verify"></a>
+
+## 测试项目 [#调试项目]
+
+1. 确保已经在快速开始代码中传入了有效的 `appId`，`channelName` 和 `token`。
+2. 运行 App。部分模拟机可能无法支持本项目的全部功能，建议你在真机中运行该项目。
+
+   - 在 Android 设备上运行：
+
+		a. 开启 Android 设备的开发者选项，通过 USB 连接线将 Android 设备接入电脑。
+
+		b. 在项目根目录下执行 `npx react-native run-android`。
+
+   - 在 iOS 设备上运行：
+
+		a. 使用 Xcode 打开 `ProjectName/ios/ProjectName.xcworkspace` 文件夹。
+
+		b. 通过 USB 线将 iOS 设备接入你的电脑。
+
+		c. 在 Xcode 中，点击 **Build and run** 按钮。
+
+    :::info[信息]
+    在 Android 或 iOS 真机上运行 App 的详细步骤，请参考 [Running On Device](https://reactnative.dev/docs/running-on-device)。
+    :::
+
+3. 启动 App，点击按钮加入频道。
+
+4. 使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
+
+
+## 后续步骤 [#后续步骤-8]
 
 本文的示例使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-8]
 
-### 示例项目
+### 示例项目 [#示例项目-9]
 
 本节安装 `react-native-agora 4.6.2`，GitHub 参考链接固定到已核对的 4.6.2 源码。Gitee 镜像链接固定到 4.5.3 参考工程；运行镜像工程时，请按其 README 使用对应的依赖和开发环境。
 
@@ -5711,7 +5721,7 @@ agoraEngineRef.current?.release();
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 
-### 相关文档
+### 相关文档 [#相关文档-8]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -5773,9 +5783,45 @@ agoraEngineRef.current?.release();
     - **Project Name**：项目名称。
 
    ![](https://web-cdn.agora.io/docs-files/1672739315112)
+1. 新建 C++ 类，生成头文件和库文件
+
+    在 **Unreal Editor** 中，选择 **Tools** > **New C++ Class**，然后选择 **All Classes**，找到 **UserWidget** 并命名为 **AgoraWidget**，点击 **Create Class** 创建类。此时一个新的 C++ 类将添加到你的项目中，你可以看到一个 `AgoraWidget.h` 文件和一个 `AgoraWidget.cpp` 文件。
+
+3. 初始化自定义的 Widget
+
+    在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下代码：
+
+   ```cpp
+   protected:
+       // 初始化自定义的 Widget
+       void NativeConstruct() override;
+   ```
+
+
+1. 如果目标平台为 iOS/macOS，请参考[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
+
+2. 在 `Project/Source/Project.Target.cs` 中，添加如下代码：
+
+   ```csharp
+   public class ProjectTarget : TargetRules
+   {
+       public ProjectTarget( TargetInfo Target) : base(Target)
+       {
+           Type = TargetType.Game;
+           DefaultBuildSettings = BuildSettingsVersion.V2;
+           if (Target.Platform == UnrealTargetPlatform.IOS)
+           {
+               bOverrideBuildEnvironment = true;
+               GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
+           }
+           ExtraModuleNames.AddRange( new string[] { "Project" } );
+       }
+   }
+   ```
+
 
 <a id="integration"></a>
-### 集成 SDK [#集成-sdk-10]
+## 集成 SDK [#集成-sdk-10]
 
 1. 下载 [Unreal 音频 SDK v4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip)，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
@@ -5783,7 +5829,17 @@ agoraEngineRef.current?.release();
 
 本文 C++ 示例使用 Unreal SDK v4.5.1，通过 `AgoraUERtcEngine::Get()` 获取引擎单例，通过 `AgoraUERtcEngine::Release()` 释放。若使用其他版本，请核对该版本的公开接口和对应示例；本文所用版本的示例见[官方 v4.5.1 示例](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/tree/v4.5.1/Agora-Unreal-SDK-CPP-Example)。
 
-### 创建用户界面 [#创建用户界面-8]
+
+### 添加声网依赖库 [#configure-module-dependencies]
+
+在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加 `AgoraPlugin` 和 `UMG`。自定义 Widget 直接使用 UMG 类，因此项目模块也必须声明该依赖。
+
+   ```cpp
+   // 添加 AgoraPlugin 依赖库
+   PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
+   ```
+
+## 创建用户界面 [#创建用户界面-8]
 
 为直观地体验语音通话，需根据应用场景创建用户界面（UI）。
 
@@ -5828,9 +5884,18 @@ agoraEngineRef.current?.release();
 
     4. 保存上述步骤的更改，并运行项目。
 
+
+5. 关联 C++ 类和 Widget
+
+    在 **Unreal Editor** 中，点击 **Content Drawer**，选择 **Class Settings** > **Graph**，将 **Class Options** 下的 **Parent Class** 设置为 **AgoraWidget**。
+
+   ![](https://web-cdn.agora.io/docs-files/1672129397404)
+
+## 实现步骤 [#quickstart-unreal-walkthrough]
+
 <a id="quickstart-unreal-implementation"></a>
 
-## 完整示例代码 [#实现步骤-10]
+### 完整示例代码 [#实现步骤-10]
 
 示例中的项目和主模块都叫 `Project`。请按实际项目名调整 `Project.Target.cs` 和 `ProjectTarget`，按实际模块名调整 `Project.Build.cs`、模块类及其构造函数、`ExtraModuleNames` 和导出宏 `PROJECT_API`。
 
@@ -6039,142 +6104,7 @@ public class Project : ModuleRules
 </Accordion>
 </Accordions>
 
-<a id="quickstart-unreal-verify"></a>
-
-## 测试项目 [#测试你的项目-2]
-
-按照以下步骤来测试你的音频互动项目：
-
-1. 在 `AgoraWidget.h` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
-2. 在 **Unreal Editor** 中，点击播放按钮来运行你的项目，然后点击 **Join** 来加入语音通话。
-3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友以主播身份加入，你们可以听见对方。
-
-## 实现步骤 [#quickstart-unreal-walkthrough]
-
-### 处理系统逻辑
-
-本节介绍如何导入实现语音通话所需的 C++ 库，并获取摄像头及麦克风设备权限。
-
-1. 新建 C++ 类，生成头文件和库文件
-
-    在 **Unreal Editor** 中，选择 **Tools** > **New C++ Class**，然后选择 **All Classes**，找到 **UserWidget** 并命名为 **AgoraWidget**，点击 **Create Class** 创建类。此时一个新的 C++ 类将添加到你的项目中，你可以看到一个 `AgoraWidget.h` 文件和一个 `AgoraWidget.cpp` 文件。
-
-2. 添加声网依赖库
-
-    在 `Project/Source/Project/Project.Build.cs` 文件中，向 `PublicDependencyModuleNames.AddRange()` 添加 `AgoraPlugin` 和 `UMG`。自定义 Widget 直接使用 UMG 类，因此项目模块也必须声明该依赖。
-
-   ```cpp
-   // 添加 AgoraPlugin 依赖库
-   PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore","UMG", "AgoraPlugin" });
-   ```
-
-3. 初始化自定义的 Widget
-
-    在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下代码：
-
-   ```cpp
-   protected:
-       // 初始化自定义的 Widget
-       void NativeConstruct() override;
-   ```
-
-4. 添加系统所需权限
-
-<Accordions type="multiple">
-<Accordion title="Android">
-
-如果目标平台为 Android，则添加 AndroidPermission 库并获取设备及网络权限：
-
-1. 在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下 include 代码：
-
-   ```cpp
-   #if PLATFORM_ANDROID
-   #include "AndroidPermission/Classes/AndroidPermissionFunctionLibrary.h"
-   #endif
-   ```
-
-2. 在 `Project/Source/Project/Project.Build.cs` 文件中添加 AndroidPermission 库：
-
-   ```cpp
-   if (Target.Platform == UnrealTargetPlatform.Android)
-   {
-       PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
-   }
-   ```
-
-3. 检查是否已获取安卓权限。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `NativeConstruct` 和 `CheckAndroidPermission` 方法和实现，并在 `NativeConstruct` 中调用 `CheckAndroidPermission` 方法来检查是否已获取安卓系统所需权限。示例代码如下：
-
-   ```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
-   private:
-       // 获取安卓权限
-       void CheckAndroidPermission();
-   ```
-
-   ```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
-   // 在 #include "AgoraWidget.h" 后添加如下代码
-   void UAgoraWidget::CheckAndroidPermission()
-   {
-   #if PLATFORM_ANDROID
-       FString pathfromName = UGameplayStatics::GetPlatformName();
-       if (pathfromName == "Android")
-       {
-           TArray<FString> AndroidPermission;
-           AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
-           AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
-           AndroidPermission.Add(FString("android.permission.WRITE_EXTERNAL_STORAGE"));
-           AndroidPermission.Add(FString("android.permission.ACCESS_WIFI_STATE"));
-           AndroidPermission.Add(FString("android.permission.ACCESS_NETWORK_STATE"));
-           UAndroidPermissionFunctionLibrary::AcquirePermissions(AndroidPermission);
-       }
-   #endif
-   }
-
-   void UAgoraWidget::NativeConstruct()
-   {
-       Super::NativeConstruct();
-   #if PLATFORM_ANDROID
-       CheckAndroidPermission();
-   #endif
-       SetupUI();
-       SetupSDKEngine();
-   }
-   ```
-
-</Accordion>
-
-<Accordion title="iOS & macOS">
-
-1. 如果目标平台为 iOS/macOS，请参考[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
-
-2. 在 `Project/Source/Project.Target.cs` 中，添加如下代码：
-
-   ```csharp
-   public class ProjectTarget : TargetRules
-   {
-       public ProjectTarget( TargetInfo Target) : base(Target)
-       {
-           Type = TargetType.Game;
-           DefaultBuildSettings = BuildSettingsVersion.V2;
-           if (Target.Platform == UnrealTargetPlatform.IOS)
-           {
-               bOverrideBuildEnvironment = true;
-               GlobalDefinitions.Add("FORCE_ANSI_ALLOCATOR=1");
-           }
-           ExtraModuleNames.AddRange( new string[] { "Project" } );
-       }
-   }
-   ```
-
-</Accordion>
-</Accordions>
-
-5. 关联 C++ 类和 Widget
-
-    在 **Unreal Editor** 中，点击 **Content Drawer**，选择 **Class Settings** > **Graph**，将 **Class Options** 下的 **Parent Class** 设置为 **AgoraWidget**。
-
-   ![](https://web-cdn.agora.io/docs-files/1672129397404)
-
-### 导入声网库
+### 导入声网库 [#导入声网库]
 
 在 `AgoraWidget.h` 中添加如下 include 代码：
 
@@ -6182,7 +6112,7 @@ public class Project : ModuleRules
    #include "AgoraPluginInterface.h"
    ```
 
-### 定义 App ID 和 Token
+### 定义 App ID 和 Token [#定义-app-id-和-token-3]
 
 1. 导入变量相关库
 
@@ -6216,7 +6146,78 @@ public class Project : ModuleRules
         agora::rtc::IRtcEngine* RtcEngineProxy = nullptr;
         ```
 
-### 初始化引擎
+### 处理系统逻辑 [#处理系统逻辑]
+
+本节介绍如何导入实现语音通话所需的 C++ 库，并获取摄像头及麦克风设备权限。
+
+4. 添加系统所需权限
+
+<Accordions type="multiple">
+<Accordion title="Android">
+
+如果目标平台为 Android，则添加 AndroidPermission 库并获取设备及网络权限：
+
+1. 在 `Project/Source/Project/AgoraWidget.h` 文件中添加以下 include 代码：
+
+   ```cpp
+   #if PLATFORM_ANDROID
+   #include "AndroidPermission/Classes/AndroidPermissionFunctionLibrary.h"
+   #endif
+   ```
+
+2. 在 `Project/Source/Project/Project.Build.cs` 文件中添加 AndroidPermission 库：
+
+   ```cpp
+   if (Target.Platform == UnrealTargetPlatform.Android)
+   {
+       PrivateDependencyModuleNames.AddRange(new string[] { "AndroidPermission" });
+   }
+   ```
+
+3. 检查是否已获取安卓权限。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `NativeConstruct` 和 `CheckAndroidPermission` 方法和实现，并在 `NativeConstruct` 中调用 `CheckAndroidPermission` 方法来检查是否已获取安卓系统所需权限。示例代码如下：
+
+   ```cpp
+   private:
+       // 获取安卓权限
+       void CheckAndroidPermission();
+   ```
+
+   ```cpp
+   // 在 #include "AgoraWidget.h" 后添加如下代码
+   void UAgoraWidget::CheckAndroidPermission()
+   {
+   #if PLATFORM_ANDROID
+       FString pathfromName = UGameplayStatics::GetPlatformName();
+       if (pathfromName == "Android")
+       {
+           TArray<FString> AndroidPermission;
+           AndroidPermission.Add(FString("android.permission.RECORD_AUDIO"));
+           AndroidPermission.Add(FString("android.permission.READ_PHONE_STATE"));
+           AndroidPermission.Add(FString("android.permission.WRITE_EXTERNAL_STORAGE"));
+           AndroidPermission.Add(FString("android.permission.ACCESS_WIFI_STATE"));
+           AndroidPermission.Add(FString("android.permission.ACCESS_NETWORK_STATE"));
+           UAndroidPermissionFunctionLibrary::AcquirePermissions(AndroidPermission);
+       }
+   #endif
+   }
+
+   void UAgoraWidget::NativeConstruct()
+   {
+       Super::NativeConstruct();
+   #if PLATFORM_ANDROID
+       CheckAndroidPermission();
+   #endif
+       SetupUI();
+       SetupSDKEngine();
+   }
+   ```
+
+</Accordion>
+
+
+</Accordions>
+
+### 初始化引擎 [#初始化引擎-9]
 
 在调用其他声网 API 前，需要调用 `AgoraUERtcEngine::Get()` 获取引擎单例，再调用 `initialize` 初始化。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加 `SetupSDKEngine` 的方法和实现。
 
@@ -6224,7 +6225,7 @@ public class Project : ModuleRules
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+```cpp
 // 在 private: 后添加代码
 private:
 // 获取安卓权限（仅安卓平台需要）
@@ -6233,7 +6234,7 @@ void CheckAndroidPermission();
 void SetupSDKEngine();
 ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+```cpp
 // 在 include 后添加代码
 void UAgoraWidget::SetupSDKEngine()
 {
@@ -6250,11 +6251,11 @@ void UAgoraWidget::SetupSDKEngine()
 }
 ```
 
-### 引用 UI 元素
+### 引用 UI 元素 [#引用-ui-元素]
 
 在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中的 `SetupSDKEngine()` 后添加设置 UI 元素的方法和实现。示例代码如下：
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+```cpp
 private:
     // 获取安卓权限
     void CheckAndroidPermission();
@@ -6264,7 +6265,7 @@ private:
     void SetupUI();
 ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+```cpp
 void UAgoraWidget::SetupUI()
 {
     JoinBtn->OnClicked.AddDynamic(this, &UAgoraWidget::Join);
@@ -6272,13 +6273,13 @@ void UAgoraWidget::SetupUI()
 }
 ```
 
-### 加入和离开频道
+### 加入和离开频道 [#加入和离开频道]
 
 Android 端需先同意设备权限请求。如果点击加入时仍缺少权限，示例会再次请求权限并返回；授权后请再次点击加入。分步实现中也需保留 `NativeConstruct()` 内的 UI 绑定与引擎初始化调用。
 
 在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加本地用户加入和离开频道的方法和实现。示例代码如下：
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+```cpp
 // 在 UPROPERTY 后添加如下代码：
 UFUNCTION(BlueprintCallable)
 void Join();
@@ -6286,7 +6287,7 @@ UFUNCTION(BlueprintCallable)
 void Leave();
 ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+```cpp
 // 在 SetupUI() 后添加如下代码：
 void UAgoraWidget::Join()
 {
@@ -6320,11 +6321,11 @@ void UAgoraWidget::Leave()
 }
 ```
 
-### 实现回调
+### 实现回调 [#实现回调]
 
 在项目中实现以下常用回调。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中添加回调的方法和实现。示例代码如下：
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+```cpp
 // 在 agora::rtc::IRtcEngine* RtcEngineProxy = nullptr; 后添加如下代码：
 // 本地主播离开频道时，会触发该回调
 void onLeaveChannel(const agora::rtc::RtcStats& stats) override;
@@ -6339,7 +6340,7 @@ void onUserOffline(agora::rtc::uid_t uid, agora::rtc::USER_OFFLINE_REASON_TYPE r
 void onJoinChannelSuccess(const char* channel, agora::rtc::uid_t uid, int elapsed) override;
 ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+```cpp
 // 在 SetupSDKEngine() 后添加如下代码：
 // 设置远端主播加入频道后触发的回调
 void UAgoraWidget::onUserJoined(agora::rtc::uid_t uid, int elapsed)
@@ -6368,7 +6369,7 @@ void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 }
 ```
 
-### 清理所有会话相关的资源
+### 清理所有会话相关的资源 [#清理所有会话相关的资源]
 
 退出应用或不再使用 RTC 功能时，先注销事件处理器并离开频道，再调用 `AgoraUERtcEngine::Release()` 释放引擎单例。在 `AgoraWidget.h` 和 `AgoraWidget.cpp` 文件中的 `NativeConstruct()` 后添加 `NativeDestruct()` 的方法和实现。
 
@@ -6378,11 +6379,11 @@ void UAgoraWidget::onLeaveChannel(const agora::rtc::RtcStats& stats)
 - 调用 `AgoraUERtcEngine::Release()` 后，不得继续使用已缓存的引擎指针，需将其置为 `nullptr`。如需再次使用实时音视频互动功能，你必须重新创建一个新的引擎。详见[初始化引擎](#初始化引擎-9)。
 :::
 
-```cpp tab="AgoraWidget.h" tabGroup="ue-quickstart"
+```cpp
 void NativeDestruct() override;
 ```
 
-```cpp tab="AgoraWidget.cpp" tabGroup="ue-quickstart"
+```cpp
 void UAgoraWidget::NativeDestruct()
 {
     Super::NativeDestruct();
@@ -6397,14 +6398,26 @@ void UAgoraWidget::NativeDestruct()
 }
 ```
 
-## 下一步 [#后续步骤-9]
+
+<a id="quickstart-unreal-verify"></a>
+
+## 测试项目 [#测试你的项目-2]
+
+按照以下步骤来测试你的音频互动项目：
+
+1. 在 `AgoraWidget.h` 中，将你的项目的 App ID、频道名以及临时 Token 分别填入到 `_appID`、`_channelName`、`_token` 之后。
+2. 在 **Unreal Editor** 中，点击播放按钮来运行你的项目，然后点击 **Join** 来加入语音通话。
+3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友以主播身份加入，你们可以听见对方。
+
+
+## 后续步骤 [#后续步骤-9]
 
 - 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
 - 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-9]
 
-### 示例项目
+### 示例项目 [#示例项目-10]
 
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -6421,7 +6434,7 @@ void UAgoraWidget::NativeDestruct()
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 
-### 相关文档
+### 相关文档 [#相关文档-9]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -6483,23 +6496,16 @@ void UAgoraWidget::NativeDestruct()
 
        ![](https://web-cdn.agora.io/docs-files/1689850102339)
 
-### 集成 SDK [#集成-sdk-11]
+## 集成 SDK [#集成-sdk-11]
 
 1. 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版本的 Unreal 音频 SDK，并解压缩。
 2. 在你的项目根目录文件夹下，创建名为 `Plugins` 的文件夹。
 3. 将 Unreal SDK 文件夹中的 `AgoraPlugin` 拷贝到 `Plugins` 中。
 
    ![](https://web-cdn.agora.io/docs-files/1689830211462)
+## 创建用户界面 [#create-a-user-interface-blueprint]
 
-<a id="quickstart-blueprint-implementation"></a>
-
-<a id="quickstart-blueprint-walkthrough"></a>
-
-## 实现步骤 [#实现步骤-11]
-
-本节介绍如何使用声网音频 SDK 在你的项目中实现语音通话功能。
-
-### 创建 UMG
+### 创建 UMG [#创建-umg]
 
 为直观地体验语音通话，需根据应用场景创建以下控件：
 
@@ -6530,14 +6536,23 @@ void UAgoraWidget::NativeDestruct()
 
 3. 保存上述更改。
 
-### 创建关卡
+
+<a id="quickstart-blueprint-implementation"></a>
+
+<a id="quickstart-blueprint-walkthrough"></a>
+
+## 实现步骤 [#实现步骤-11]
+
+本节介绍如何使用声网音频 SDK 在你的项目中实现语音通话功能。
+
+### 创建关卡 [#创建关卡]
 
 1. 在 **Content Browser** 的 **Content** 文件夹中，右击选择 **Level** 创建 **Level Blueprint**，并将其命名为 **BasicAudioCallScene**。
 2. 双击 **BasicAudioCallScene**，点击编辑器上方的 **Blueprints** > **Open Level Blueprint** 打开关卡蓝图。
 
    ![](https://web-cdn.agora.io/docs-files/1689850139388)
 
-### 实现基础流程
+### 实现基础流程 [#实现基础流程]
 
 在 **My Blueprint** 面板中，双击 **Graphs** > **EventGraph** 打开事件图表，其中已有 **Event BeginPlay** (游戏开始) 和 **Event End Play** (游戏结束) 两个事件节点。接下来，创建语音通话相关的事件节点以及对应的函数和变量，并将它们连接起来以实现语音通话的逻辑和交互，如下图所示：
 
@@ -6597,14 +6612,14 @@ void UAgoraWidget::NativeDestruct()
 
 **自定义节点非蓝图内置，需要在创建自定义函数后才能添加对应节点。
 
-### 加入频道相关变量
+### 加入频道相关变量 [#加入频道相关变量]
 
 1. 创建 **Token**、**ChannelId** 和 **AppId** 三个变量，选择 **Variable Type** 为 **String**。
 2. 在 **Load Agora Config** 函数中，添加 **Sequence** 节点，然后分别连接 **Set Token**、**Set Channel Id** 和 **Set App Id**，在其中填入从声网控制台获取的 Token、频道名和 App ID，用于后续创建和加入频道时验证用户身份。
 
    ![](https://web-cdn.agora.io/docs-files/1689863340147)
 
-### 初始化 RTC 引擎
+### 初始化 RTC 引擎 [#初始化-rtc-引擎]
 
 :::warning[注意]
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
@@ -6672,7 +6687,7 @@ void UAgoraWidget::NativeDestruct()
    1. 调用 **Initialize** 初始化 RTC 引擎。
    2. 连接 **RtcEngineContext** 配置 `IRtcEngine` 实例，注意将 **Channel Profile** 选为 **CHANNEL_PROFILE_LIVE_BROADCASTING** (直播场景)。
 
-### 绑定 UI 事件
+### 绑定 UI 事件 [#绑定-ui-事件]
 
 :::info[信息]
 你也可以在 UMG 中绑定 UI 事件，本文仅展示使用 **Bind UIEvent** 函数进行绑定。
@@ -6700,7 +6715,7 @@ void UAgoraWidget::NativeDestruct()
 
    ![](https://web-cdn.agora.io/docs-files/1689861304018)
 
-### 实现回调函数
+### 实现回调函数 [#实现回调函数]
 
 将之前创建的 **onJoinChannelSuccess**、**onLeaveChannel**、**onUserJoined** 和 **onUserOffline** 回调函数按照以下实现步骤进行配置：
 
@@ -6720,7 +6735,7 @@ void UAgoraWidget::NativeDestruct()
 
    ![](https://web-cdn.agora.io/docs-files/1689860714410)
 
-### 离开频道并释放资源
+### 离开频道并释放资源 [#离开频道并释放资源]
 
 参考下图实现 **UnInitRtcEngine** 函数。
 
@@ -6742,7 +6757,7 @@ void UAgoraWidget::NativeDestruct()
 2. 在 **Unreal Editor** 中，点击 <InlineImage alt="编译按钮" src="https://web-cdn.agora.io/docs-files/1690867946685" width={25} /> 来运行你的项目，然后点击 **JoinChannel** 加入语音通话。
 3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你们可以听见对方。
 
-## 下一步 [#后续步骤-10]
+## 后续步骤 [#后续步骤-10]
 
 - 如果你的目标平台是 macOS 或 iOS，则需要在打包时添加实时互动所需的摄像头和麦克风等权限，详见[如何为 Unreal Engine 项目添加实时互动所需的权限？](/zh-CN/reference/faq/integration/unreal_permissions)
 - 在本文示例中，使用了临时 Token 加入频道。在测试或生产环境中，为确保通信安全，声网推荐使用 Token 服务器来生成 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
@@ -6750,7 +6765,7 @@ void UAgoraWidget::NativeDestruct()
 
 ## 参考信息 [#参考信息-10]
 
-### 示例项目
+### 示例项目 [#示例项目-11]
 
 声网提供了开源的示例项目供你参考，你可以前往下载或查看其中的源代码。
 
@@ -6766,7 +6781,7 @@ void UAgoraWidget::NativeDestruct()
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [编译 Xcode 项目时遇到无法打开 framework 的弹窗警告怎么办？](/zh-CN/reference/faq/integration/framework_cannot_be_opened)
 
-### 相关文档
+### 相关文档 [#相关文档-10]
 
 - [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)
 - [频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)
@@ -6795,6 +6810,11 @@ void UAgoraWidget::NativeDestruct()
 npm create vite@9.4.1 agora_voice_react -- --template react-ts --no-interactive --no-immediate
 cd agora_voice_react
 npm install
+```
+
+## 集成 SDK [#install-the-sdk-react]
+
+```shell
 npm install --save-exact agora-rtc-react@2.5.1
 ```
 
@@ -6803,6 +6823,8 @@ npm install --save-exact agora-rtc-react@2.5.1
 <a id="quickstart-react-walkthrough"></a>
 
 ## 实现步骤 [#实现纯语音通话]
+
+### 完整示例代码 [#complete-sample-code-react]
 
 示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
 
@@ -6938,12 +6960,16 @@ export default AgoraVoiceCalling;
 
 ## 参考信息 [#参考信息-11]
 
-- [React SDK 示例与 Hooks](https://github.com/AgoraIO-Extensions/agora-rtc-react)
-- [使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)
-- 视频界面和摄像头轨道见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/react)。
+### 示例项目 [#sample-project-react]
 
+- [React SDK 示例与 Hooks](https://github.com/AgoraIO-Extensions/agora-rtc-react)
 ### 常见问题 [#quickstart-react-troubleshooting]
 
 如无法加入频道或收发媒体，请先核对 App ID、频道名、Token 及所需权限，再参考下方相关文档。
+
+### 相关文档 [#see-also-react]
+
+- [使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)
+- 视频界面和摄像头轨道见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/react)。
 
 </PlatformStructured>
