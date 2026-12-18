@@ -62,7 +62,7 @@ describe('machine-readable docs indexes', () => {
     expect(rootTargets).toEqual(
       sectionFiles.map((file) => `https://docs.example.com${file.path}`),
     );
-    expect(files[0]?.content).toContain('[Conversational AI — Main](');
+    expect(files[0]?.content).toContain('[Conversational AI — Legacy](');
 
     const allSectionTargets = sectionFiles.flatMap((file) =>
       getMarkdownTargets(file.content),

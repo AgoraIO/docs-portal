@@ -1713,7 +1713,7 @@ describe('loadDocsPagePayload', () => {
               item(`${voice}/device-kit`),
               {
                 type: 'folder',
-                name: 'Conversational AI Platform (Preview)',
+                name: 'Conversational AI Platform',
                 index: item(platform),
                 children: [item(`${platform}/build/managed-mode`)],
               },

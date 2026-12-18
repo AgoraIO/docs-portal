@@ -208,8 +208,8 @@ describe('DocsSidebar', () => {
   });
 
   it.each([
-    ['/en/ai', 'Main'],
-    ['/en/ai/platform', 'Preview'],
+    ['/en/ai', 'Legacy'],
+    ['/en/ai/platform', 'Platform'],
   ])(
     'renders the version selector before the page tree on %s',
     (activePath, label) => {

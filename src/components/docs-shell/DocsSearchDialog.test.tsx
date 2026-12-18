@@ -174,8 +174,8 @@ describe('DocsSearchDialog', () => {
       screen.getByPlaceholderText('Search docs, APIs, guides...'),
       { target: { value: 'widget' } },
     );
-    expect(await screen.findByText('Main')).toBeVisible();
-    expect(await screen.findByText('Preview')).toBeVisible();
+    expect(await screen.findByText('Legacy')).toBeVisible();
+    expect(await screen.findByText('Platform')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /documentation versions/i }),
     ).not.toBeInTheDocument();
@@ -218,14 +218,14 @@ describe('DocsSearchDialog', () => {
       { target: { value: 'managed' } },
     );
     const dialog = within(await screen.findByRole('dialog'));
-    await dialog.findByText('Preview');
+    await dialog.findByText('Platform');
     const dialogRows = dialog.getAllByRole('option');
     const dialogUrls = dialogRows.map((row) => row.getAttribute('data-value'));
     const badges = (row: HTMLElement) =>
-      within(row).queryByText(/^(Preview|Main)$/)?.textContent;
+      within(row).queryByText(/^(Platform|Legacy)$/)?.textContent;
     const dialogBadges = dialogRows.map(badges);
     expect(dialogUrls).toEqual([hits[0].url, hits[2].url, hits[1].url]);
-    expect(dialogBadges).toEqual(['Main', 'Preview', undefined]);
+    expect(dialogBadges).toEqual(['Legacy', 'Platform', undefined]);
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'Escape',
     });

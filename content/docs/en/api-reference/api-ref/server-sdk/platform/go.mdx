@@ -1,17 +1,19 @@
 ---
 title: Go SDK
-description: API reference for the Conversational AI Platform (Preview) features of the Agora agents Go SDK, including saved agents, sessions, secrets, numbers, and campaigns.
+description: API reference for the Conversational AI Platform features of the Agora agents Go SDK, including saved agents, sessions, secrets, numbers, and campaigns.
 ---
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-go preview branch (feat/v3-api-preview, commit 72032cd) and its docs/guides/v3-preview.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
 {/* TODO(platform-confirm): Pinned to the pseudo-version of commit 2d48a39 on the Go preview branch (feat/v3-api-preview), which the SDK changelog names v2.14.0-alpha.4. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
-The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform (Preview) alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.V3` client.
+The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.V3` client.
 
 The vendor constructors, such as `vendors.NewOpenAI()` and `vendors.NewDeepgramSTT()`, and the builder methods, such as `WithLlm()`, are shared with the Voice Agent API. For those, see the [Go SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/go).
 
 ## Install
+
+{/* TODO(platform-ga): Update to the GA SDK release that supports the Platform API, and confirm that its default base URL is the GA host (https://agents.api.agora.io). On 2026-12-18 the newest Platform builds were still prereleases (TypeScript 3.0.0-alpha.4, Python 3.0.0a4, Go pseudo-version on feat/v3-api-preview); the stable line is 2.21.0. */}
 
 Platform support is in the SDK preview, version v2.14.0-alpha.4. You need Go 1.21 or later. The preview isn't tagged. Add it to your Go module as follows:
 

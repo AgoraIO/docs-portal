@@ -33,7 +33,7 @@ describe('documentation release preference', () => {
     expect(parseDocVersionPreferences('{broken')).toEqual({});
     expect(parseDocVersionPreferences('null')).toEqual({});
     localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"removed"}');
-    expect(getStoredDocVersionSelections('')['convoai-api']).toBe('v1');
+    expect(getStoredDocVersionSelections('')['convoai-api']).toBe('v2');
     setDocVersionPreference('convoai-api', 'unpublished');
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"removed"}',

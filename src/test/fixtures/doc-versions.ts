@@ -12,7 +12,7 @@ export const TEST_DOC_VERSION_SCOPES: readonly DocVersionScope[] = [
     entryUrl: DEMO_ROOT,
     preferenceKey: 'convoai-v3',
     defaultVersion: 'v2',
-    previousVersion: 'v1',
+    noticeVersion: 'v1',
     versions: [
       {
         id: 'v1',
@@ -45,7 +45,7 @@ export const TEST_DOC_VERSION_SCOPES: readonly DocVersionScope[] = [
     entryUrl: GUIDE_DEMO_ROOT,
     preferenceKey: 'convoai-v3',
     defaultVersion: 'v2',
-    previousVersion: 'v1',
+    noticeVersion: 'v1',
     versions: [
       {
         id: 'v2',

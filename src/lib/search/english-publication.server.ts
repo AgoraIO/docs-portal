@@ -26,10 +26,10 @@ export function canonicalEnglishPages(
   baseUrl = getSitemapBaseUrl('global'),
 ) {
   const origin = new URL(baseUrl).origin;
-  const mappedPreviews = scopes.flatMap((scope) =>
+  const mappedOnly = scopes.flatMap((scope) =>
     scope.versions.filter(
       (version) =>
-        version.status === 'preview' && version.restrictToMappedPages,
+        version.excludeUnmappedFromSearch && version.restrictToMappedPages,
     ),
   );
   const inRoot = (url: string, root: string) =>
@@ -49,10 +49,10 @@ export function canonicalEnglishPages(
       !publicAnswers.has(url)
     )
       return 'unlisted FAQ';
-    if (mappedPreviews.some((version) => inRoot(url, version.rootUrl))) {
+    if (mappedOnly.some((version) => inRoot(url, version.rootUrl))) {
       const version = resolveDocVersion(url, scopes)?.version;
-      if (!version || !mappedPreviews.includes(version))
-        return 'unlisted preview';
+      if (!version || !mappedOnly.includes(version))
+        return 'unlisted release page';
     }
     return undefined;
   }

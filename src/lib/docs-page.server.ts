@@ -2253,7 +2253,7 @@ async function getDocsSidebarNodes({
         aiNodes.filter(
           (node) =>
             node.type !== 'section' ||
-            node.title !== 'Conversational AI Platform (Preview)',
+            node.title !== CONVOAI_PLATFORM_SECTION_TITLE,
         ),
         apiReferenceNodes,
       );
@@ -4446,6 +4446,10 @@ function stripSidebarSectionMeta(
   return rest;
 }
 
+// The legacy Voice Agent sidebar omits the Platform section, which has its own
+// sidebar. Keep this in step with the title in content/docs/en/ai/platform/meta.json.
+const CONVOAI_PLATFORM_SECTION_TITLE = 'Conversational AI Platform';
+
 function usesAiProductSidebar(activePath: string) {
   const context = resolveDocVersion(activePath);
   return (
@@ -5183,7 +5187,7 @@ async function getDocsSidebarNodesGlobal({
       aiNodes.filter(
         (node) =>
           node.type !== 'section' ||
-          node.title !== 'Conversational AI Platform (Preview)',
+          node.title !== CONVOAI_PLATFORM_SECTION_TITLE,
       ),
       apiReferenceNodes,
     );

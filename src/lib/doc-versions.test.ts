@@ -64,12 +64,12 @@ describe('documentation releases', () => {
     expect(
       getDocVersionSelections(root, { 'convoai-v3': 'v1' })['test-api'],
     ).toBe('v1');
-    expect(DOC_VERSION_SCOPES[0].previousVersion).toBe('v1');
+    expect(DOC_VERSION_SCOPES[0].noticeVersion).toBe('v1');
     expect(() =>
       validateDocVersionScopes([
-        { ...DOC_VERSION_SCOPES[0], previousVersion: 'removed' },
+        { ...DOC_VERSION_SCOPES[0], noticeVersion: 'removed' },
       ]),
-    ).toThrow('Missing previous documentation release: test-api/removed');
+    ).toThrow('Missing notice documentation release: test-api/removed');
   });
   it('rejects an unpublished default before the site can publish invalid entry links', () => {
     expect(() =>
@@ -270,7 +270,7 @@ describe('documentation releases', () => {
       '# List widgets\n\nMock payload.',
       url,
     );
-    expect(markdown).toContain('Documentation version: Preview');
+    expect(markdown).toContain('Documentation version: Platform');
     expect(markdown).toContain('/llms/doc-versions-convoai-guides-v2.txt');
     expect(withDocVersionMetadata('# Ordinary docs', '/en/introduction')).toBe(
       '# Ordinary docs',

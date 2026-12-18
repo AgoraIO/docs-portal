@@ -1,15 +1,17 @@
 ---
 title: Python SDK
-description: API reference for the Conversational AI Platform (Preview) features of the Agora agents Python SDK, including saved agents, sessions, secrets, numbers, and campaigns.
+description: API reference for the Conversational AI Platform features of the Agora agents Python SDK, including saved agents, sessions, secrets, numbers, and campaigns.
 ---
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-python preview branch (feat/v3-api-preview, commit 8edae82) and its docs/reference/v3.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-The `agora-agents` Python SDK supports the Conversational AI Platform (Preview) alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.v3` namespace.
+The `agora-agents` Python SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.v3` namespace.
 
 The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods, such as `with_llm()`, are shared with the Voice Agent API. For those, see the [Python SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/python).
 
 ## Install
+
+{/* TODO(platform-ga): Update to the GA SDK release that supports the Platform API, and confirm that its default base URL is the GA host (https://agents.api.agora.io). On 2026-12-18 the newest Platform builds were still prereleases (TypeScript 3.0.0-alpha.4, Python 3.0.0a4, Go pseudo-version on feat/v3-api-preview); the stable line is 2.21.0. */}
 
 Platform support is in the SDK preview, version 3.0.0a4. You need Python 3.8 or later. Install the SDK in your project's virtual environment, and specify the version, because the default `agora-agents` release doesn't support the Platform API:
 

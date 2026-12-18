@@ -13,7 +13,9 @@ const sdkRoot = '/en/api-reference/api-ref/server-sdk';
 describe('documentation version navigation', () => {
   it('links navigation entries directly to the preferred overview', () => {
     const preview = getDocVersionSelections('', { convoai: 'v2' });
-    expect(getDocVersionEntryHref('/en/ai', {})).toBe('/en/ai');
+    const legacy = getDocVersionSelections('', { convoai: 'v1' });
+    expect(getDocVersionEntryHref('/en/ai', {})).toBe('/en/ai/platform');
+    expect(getDocVersionEntryHref('/en/ai', legacy)).toBe('/en/ai');
     expect(getDocVersionEntryHref('/en/ai', preview)).toBe('/en/ai/platform');
     expect(
       getDocVersionEntryHref('/en/ai/documentation-versions', preview),

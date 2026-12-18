@@ -3,7 +3,9 @@ import {
   CONVOAI_GUIDE_PAGES,
 } from '../generated/convoai-doc-pages';
 
-const DEFAULT_CONVOAI_VERSION = 'v1'; // v1: Main, v2: Preview
+// v1: legacy Voice Agent API (v2 Engine); v2: Conversational AI Platform.
+// IDs stay stable because readers' saved selections use them.
+const DEFAULT_CONVOAI_VERSION = 'v2';
 const GUIDE_ROOT = '/en/ai';
 const API_ROOT = '/en/api-reference/api-ref/conversational-ai';
 const SDK_ROOT = '/en/api-reference/api-ref/server-sdk';
@@ -55,23 +57,15 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
     entryUrl: `${GUIDE_ROOT}/documentation-versions`,
     entryLinks: [GUIDE_ROOT],
     defaultVersion: DEFAULT_CONVOAI_VERSION,
-    previousVersion: 'v1',
-    previewMessage:
-      "You're reading the Conversational AI Platform (Preview) docs.",
+    noticeVersion: 'v2',
+    statusMessage:
+      "You're reading the legacy Voice Agent API (v2 Engine) docs.",
     versions: [
       {
-        id: 'v1',
-        label: 'Main',
-        description: 'Voice Agent API',
-        rootUrl: GUIDE_ROOT,
-        restrictToMappedPages: true,
-        pages: guideTopics(CONVOAI_GUIDE_PAGES.voice),
-      },
-      {
         id: 'v2',
-        label: 'Preview',
+        label: 'Platform',
         description: 'Conversational AI Platform',
-        status: 'preview',
+        excludeUnmappedFromSearch: true,
         rootUrl: `${GUIDE_ROOT}/platform`,
         restrictToMappedPages: true,
         navigationUrls: ['python', 'typescript', 'go'].map(
@@ -79,6 +73,15 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
             `/en/api-reference/api-ref/server-sdk/platform/${language}`,
         ),
         pages: guideTopics(CONVOAI_GUIDE_PAGES.platform),
+      },
+      {
+        id: 'v1',
+        label: 'Legacy',
+        description: 'Voice Agent API (v2 Engine)',
+        status: 'legacy',
+        rootUrl: GUIDE_ROOT,
+        restrictToMappedPages: true,
+        pages: guideTopics(CONVOAI_GUIDE_PAGES.voice),
       },
     ],
   },
@@ -93,26 +96,27 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
       sectionId: 'separator-Voice Agents',
     },
     defaultVersion: DEFAULT_CONVOAI_VERSION,
-    previousVersion: 'v1',
-    previewMessage:
-      "You're reading the Conversational AI Platform (Preview) docs.",
+    noticeVersion: 'v2',
+    statusMessage:
+      "You're reading the legacy Voice Agent API (v2 Engine) docs.",
     versions: [
       {
-        id: 'v1',
-        label: 'Main',
-        description: 'Voice Agent API',
-        rootUrl: API_ROOT,
-        restrictToMappedPages: true,
-        pages: apiTopics(CONVOAI_API_PAGES.voice, 'voice'),
-      },
-      {
         id: 'v2',
-        label: 'Preview',
+        label: 'Platform',
         description: 'Conversational AI Platform',
-        status: 'preview',
+        excludeUnmappedFromSearch: true,
         rootUrl: `${API_ROOT}/platform`,
         restrictToMappedPages: true,
         pages: apiTopics(CONVOAI_API_PAGES.platform, 'platform'),
+      },
+      {
+        id: 'v1',
+        label: 'Legacy',
+        description: 'Voice Agent API (v2 Engine)',
+        status: 'legacy',
+        rootUrl: API_ROOT,
+        restrictToMappedPages: true,
+        pages: apiTopics(CONVOAI_API_PAGES.voice, 'voice'),
       },
     ],
   },
@@ -122,15 +126,16 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
     preferenceKey: 'convoai',
     entryUrl: `${SDK_ROOT}/documentation-versions`,
     defaultVersion: DEFAULT_CONVOAI_VERSION,
-    previousVersion: 'v1',
-    previewMessage:
-      "You're reading the Conversational AI Platform (Preview) SDK docs.",
+    noticeVersion: 'v2',
+    statusMessage:
+      "You're reading the legacy Voice Agent API (v2 Engine) SDK docs.",
     versions: [
       {
-        id: 'v1',
-        label: 'Main',
-        description: 'Voice Agent API',
-        rootUrl: SDK_ROOT,
+        id: 'v2',
+        label: 'Platform',
+        description: 'Conversational AI Platform',
+        excludeUnmappedFromSearch: true,
+        rootUrl: `${SDK_ROOT}/platform`,
         restrictToMappedPages: true,
         pages: {
           overview: 'python',
@@ -140,11 +145,11 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
         },
       },
       {
-        id: 'v2',
-        label: 'Preview',
-        description: 'Conversational AI Platform',
-        status: 'preview',
-        rootUrl: `${SDK_ROOT}/platform`,
+        id: 'v1',
+        label: 'Legacy',
+        description: 'Voice Agent API (v2 Engine)',
+        status: 'legacy',
+        rootUrl: SDK_ROOT,
         restrictToMappedPages: true,
         pages: {
           overview: 'python',

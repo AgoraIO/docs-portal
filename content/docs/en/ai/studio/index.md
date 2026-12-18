@@ -3,6 +3,10 @@ title: Agent Studio overview
 description: Build, deploy, and monitor conversational AI voice agents in Agora Console without managing infrastructure.
 ---
 
+:::info
+This page describes the previous Agent Studio, which uses the Voice Agent API on the v2 Engine. Agent Studio now opens on the Conversational AI Platform by default. Agents that you built in the previous Agent Studio stay there, and you can still reach them through a link in Agent Studio. To build on the new platform, see the [Agent Studio overview](/en/ai/platform/studio).
+:::
+
 Agent Studio is a visual workspace in Agora Console for building and operating conversational AI voice agents. You configure agent behavior, connect telephony, and monitor production calls from a single interface, without writing integration code.
 
 Agent Studio abstracts the underlying AI stack. You configure your ASR, LLM, and TTS providers, or a single realtime MLLM; Agent Studio handles the orchestration between them. Instead of managing API integrations across multiple services, you focus on what your agent should say and do.

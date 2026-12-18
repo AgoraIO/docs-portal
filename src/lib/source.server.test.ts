@@ -10,13 +10,13 @@ import {
 } from './source.server';
 
 describe('fumadocs source loader', () => {
-  it('uses the same summary in Markdown and the Main version index', async () => {
+  it('uses the same summary in Markdown and the legacy version index', async () => {
     const page = source.getPage(['ai', 'models', 'asr', 'deepgram'], 'en');
     if (!page?.data.description) throw new Error('Missing ASR guide summary');
     const summary = page.data.description.trim();
     const markdown = await getLLMText(page);
     expect(markdown).toContain(`\n\n> ${summary}\n\n`);
-    expect(markdown).toContain('Documentation version: Main.');
+    expect(markdown).toContain('Documentation version: Legacy.');
     const url = page.url;
     const files = createMachineReadableDocsIndexes({
       baseUrl: 'https://docs.example.com',
@@ -127,7 +127,7 @@ Web instructions only.
       expect(markdown).not.toMatch(/<\/?(?:Tabs|Tab|_Platform)/);
       expect(markdown).not.toContain('Web instructions only.');
       expect(markdown).toContain('Documentation: Conversational AI.');
-      expect(markdown).toContain('Documentation version: Preview.');
+      expect(markdown).toContain('Documentation version: Platform.');
       expect(markdown).toContain('> Preview model guide.');
       expect(markdown).toContain('/llms/doc-versions-convoai-guides-v2.txt');
       expect(markdown?.match(/Documentation version:/g)).toHaveLength(1);

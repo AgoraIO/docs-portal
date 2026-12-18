@@ -9,28 +9,31 @@ import {
 import { resolveDocsNavScope } from './docs-nav-scope';
 
 describe('ConvoAI documentation integration', () => {
-  it('defaults to Main, restores a saved Preview choice and keeps explicit links pinned', () => {
+  it('defaults to the Platform, restores a saved legacy choice and keeps explicit links pinned', () => {
     expect(
       getDocVersionSelections('/en/ai/documentation-versions')[
         'convoai-guides'
       ],
-    ).toBe('v1');
+    ).toBe('v2');
     expect(resolveDocVersion('/en/ai/build/managed-mode')?.version.label).toBe(
-      'Main',
+      'Legacy',
+    );
+    expect(resolveDocVersion('/en/ai/build/managed-mode')?.version.status).toBe(
+      'legacy',
     );
     expect(
       resolveDocVersion('/en/ai/platform/build/managed-mode')?.version.status,
-    ).toBe('preview');
+    ).toBeUndefined();
     expect(
       getDocVersionSelections('/en/ai/documentation-versions', {
-        convoai: 'v2',
+        convoai: 'v1',
       })['convoai-guides'],
-    ).toBe('v2');
+    ).toBe('v1');
     expect(
       getDocVersionSelections(
         '/en/api-reference/api-ref/conversational-ai/documentation-versions',
       )['convoai-api'],
-    ).toBe('v1');
+    ).toBe('v2');
     expect(
       getDocVersionSelections('/en/ai/platform/build/managed-mode', {
         convoai: 'v1',
@@ -106,7 +109,7 @@ describe('ConvoAI documentation integration', () => {
     ).toBe('/en/ai/platform/reference/event-types');
   });
 
-  it('switches between the Main and Preview pricing pages', () => {
+  it('switches between the legacy and Platform pricing pages', () => {
     expect(getDocVersionTarget('/en/ai/reference/pricing', 'v2')?.href).toBe(
       '/en/ai/platform/reference/pricing',
     );
@@ -257,7 +260,7 @@ describe('ConvoAI documentation integration', () => {
         '# Managed mode\n\nBody',
         '/en/ai/build/managed-mode',
       ),
-    ).toContain('Documentation version: Main');
+    ).toContain('Documentation version: Legacy');
     expect(
       withDocVersionMetadata(
         '# Managed mode\n\nBody',

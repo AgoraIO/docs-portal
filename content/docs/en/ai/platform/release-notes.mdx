@@ -1,13 +1,65 @@
 ---
 title: Platform release notes
-description: Changes to Conversational AI Platform (Preview).
+description: Changes to the Conversational AI Platform.
 ---
 
-## Conversational AI Platform (Preview)
+## Conversational AI Platform
 
-The Conversational AI Platform is a new API for building and running voice agents in apps and over the phone, from agent configurations that you save once and reuse. For details, see the [Conversational AI Platform overview](/en/ai/platform) and the API reference for the [Python SDK](/en/api-reference/api-ref/server-sdk/platform/python), [TypeScript SDK](/en/api-reference/api-ref/server-sdk/platform/typescript), [Go SDK](/en/api-reference/api-ref/server-sdk/platform/go), and [REST API](/en/api-reference/api-ref/conversational-ai/platform).
+The Conversational AI Platform is an API for building and running voice agents in apps and over the phone, from agent configurations that you save once and reuse. For changes to the Voice Agent API on the v2 Engine, see the [legacy release notes](/en/ai/release-notes). For details, see the [Conversational AI Platform overview](/en/ai/platform) and the API reference for the [Python SDK](/en/api-reference/api-ref/server-sdk/platform/python), [TypeScript SDK](/en/api-reference/api-ref/server-sdk/platform/typescript), [Go SDK](/en/api-reference/api-ref/server-sdk/platform/go), and [REST API](/en/api-reference/api-ref/conversational-ai/platform).
 
 <Accordions type="multiple" openFirst>
+
+<Accordion title="20261221" id="platform-20261221" headingLevel={3} value="platform-20261221">
+
+Released on December 21, 2026.
+
+{/* TODO(platform-ga): Before publishing, confirm the release date, and remove any item below that doesn't ship. Each item without a guide link is waiting for its guide in this release. */}
+
+The Conversational AI Platform is now generally available, and it's the default in Agent Studio. This release also adds speech-to-speech (realtime) agents, a unified Sessions view in Agent Studio, and a Session history API.
+
+#### New features
+
+Included in this release:
+
+- **General availability**
+
+  The Conversational AI Platform API is out of Preview and generally available. Production traffic uses the new global endpoint `agents.api.agora.io`, and projects that run in Japan use `jp.agents.api.agora.io`. See the [REST API overview](/en/api-reference/api-ref/conversational-ai/platform).
+
+- **The Conversational AI Platform is the default in Agent Studio**
+
+  Agora Console now opens Agent Studio on the Conversational AI Platform. Agents that you built in the previous Agent Studio stay there, and you can still reach them through a link. The previous Agent Studio prompts you to move to the new platform. See [Open Agent Studio](/en/ai/platform/studio#open-agent-studio).
+
+- **Speech-to-speech (realtime) agents**
+
+  Build agents that use a realtime multimodal model in place of separate ASR, LLM, and TTS models, in Agent Studio and the API. Supported vendors are OpenAI Realtime, Gemini Live, Gemini Live on Google Vertex AI, and xAI Grok Realtime, each with your own API key stored as a project secret. Realtime agents work in Test Agent in the browser and in outbound phone calls from your project's numbers. With OpenAI Realtime, you can set the transcription model and language for user speech separately from the language that the agent replies in.
+
+  {/* TODO(platform-ga): Link the realtime guide and vendor pages when they exist. Draft defaults: OpenAI gpt-realtime (voice coral), Gemini Live gemini-3.1-flash-live-preview (voice Charon), Vertex AI gemini-live-2.5-flash-native-audio (voice Aoede), xAI (voice eve). */}
+
+- **Unified Sessions view**
+
+  In Agent Studio, call history and session history are now one **Sessions** tab that lists phone and RTC sessions together. Filter sessions by agent, campaign, channel, call direction, and duration. The **Failed** filter shows how many sessions failed under your current filters, and **Reset** clears every filter, including dates and searches. From Agent Overview, you can open an agent's session history in one click, and your filters stay in place as you move between session details. Links to the previous call history open the **Sessions** tab with phone sessions selected. See [Agent Analytics](/en/ai/platform/studio/observe/agent-analytics).
+
+- **Session history API**
+
+  Get the history of RTC and phone sessions through the API, including metadata, transcripts, and structured output, which is the result of post-call extraction. The session-end webhook now includes structured output as well. These additions are backward compatible.
+
+  {/* TODO(platform-ga): Link the session history guide and API reference when the endpoints and fields are confirmed. Also confirm what "session actions are available through the API" covers. */}
+
+#### Improvements
+
+- **New default voice**
+
+  New agents in Agent Studio, agents created from demo templates, and API agents that use the managed default voice now use Cartesia Sonic 3.6 with the voice "Katie – Friendly Fixer". Existing agents, and voices that you chose yourself, are unchanged.
+
+#### Fixes
+
+This release fixes the following issues:
+
+- Telephony session details could be empty. They now show the duration, billed minutes, transcript, and data collection.
+- Some expected events were missing from session details for RTC, inbound, and outbound phone sessions.
+- Custom voices are now verified end to end with the remaining supported TTS vendors.
+
+</Accordion>
 
 <Accordion title="20261127 (Preview)" id="platform-20261127" headingLevel={3} value="platform-20261127">
 

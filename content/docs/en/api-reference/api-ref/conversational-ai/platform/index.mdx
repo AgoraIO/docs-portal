@@ -3,15 +3,11 @@ title: Conversational AI Platform REST API overview
 description: Save agents, secrets, and phone numbers, and use them to run agent sessions and outbound call campaigns.
 ---
 
-The Conversational AI Platform REST API (Preview) lets you save agents, secrets, and phone numbers in your project, and use them to run agent sessions and outbound call campaigns from your server.
-
-:::info
-During the Preview, agent sessions run in North America (US). Geofencing isn't supported.
-:::
+The Conversational AI Platform REST API lets you save agents, secrets, and phone numbers in your project, and use them to run agent sessions and outbound call campaigns from your server.
 
 ## API basics
 
-- **Base URL**: `https://preview.ai.agora.io/conversational-ai/v1/projects/<appid>`, where `<appid>` is the App ID of your Agora project. Every resource belongs to one project.
+- **Base URL**: `https://agents.api.agora.io/v1/projects/<appid>` (Global) or `https://jp.agents.api.agora.io/v1/projects/<appid>` (Japan), where `<appid>` is the App ID of your Agora project. Every resource belongs to one project.
 - **Authentication**: Use [token authentication](authentication#token-authentication) or [Basic HTTP authentication](authentication#basic-http-authentication) for every request.
 - **Request**: Request and response bodies use JSON. Request URLs and request bodies are case-sensitive.
 - **IDs**: Each resource returns its ID in a `<resource>_id` field, such as `agent_id`, `number_id`, and `campaign_id`. Agent, number, and campaign IDs are UUIDs, such as `3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10`. Session IDs are 32 lowercase letters and digits.

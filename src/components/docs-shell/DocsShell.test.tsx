@@ -565,7 +565,7 @@ describe('DocsShell', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps documentation preview controls out of the global navigation', async () => {
+  it('keeps documentation version controls out of the global navigation', async () => {
     renderDocsShell({
       activePath: '/en/api-reference/api-ref/conversational-ai/authentication',
       activeTab: 'api-reference',
@@ -576,7 +576,7 @@ describe('DocsShell', () => {
     ).not.toBeInTheDocument();
     expect(
       within(screen.getByTestId('docs-sidebar')).getByRole('button', {
-        name: 'Documentation: Main',
+        name: 'Documentation: Legacy',
       }),
     ).toBeInTheDocument();
   });
@@ -592,14 +592,14 @@ describe('DocsShell', () => {
     );
     const dialog = await screen.findByRole('dialog');
     const selector = within(dialog).getByRole('button', {
-      name: 'Documentation: Preview',
+      name: 'Documentation: Platform',
     });
     expect(
       within(dialog).getByText('Documentation version'),
     ).toBeInTheDocument();
     fireEvent.keyDown(selector, { key: 'ArrowDown' });
     const previous = await screen.findByRole('menuitem', {
-      name: 'Main',
+      name: 'Legacy',
     });
     expect(previous).toHaveAttribute('href', '/en/ai/build/start-stop-agent');
     fireEvent.click(previous);
@@ -698,7 +698,7 @@ describe('DocsShell', () => {
       'dark:hover:bg-[color:var(--docs-soft-fill)]',
     );
     expect(tabsIntroductionLink).toHaveAttribute('href', '/en/introduction');
-    expect(tabsAiLink).toHaveAttribute('href', '/en/ai');
+    expect(tabsAiLink).toHaveAttribute('href', '/en/ai/platform');
     expect(tabsIntroductionLink.className).toContain('after:!bottom-[-3px]');
     expect(tabsIntroductionLink.className).toContain('after:h-0.5');
 

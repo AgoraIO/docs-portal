@@ -1,21 +1,25 @@
-# Conversational AI Platform REST API (Preview)
+# Conversational AI Platform REST API
 #
 # Source: the launch contract (OpenAPI download with availability=current, and the reference pages)
 # from the internal reference site, reviewed 18 Oct 2026. Deferred APIs and fields are omitted.
-# MLLM and realtime pipelines are out of scope for the Preview and are omitted on purpose.
+# MLLM and realtime pipelines were out of scope for the Preview. TODO(platform-ga): add the realtime
+# pipeline (pipeline.mode: realtime with an mllm block) for release 20261221 once engineering confirms
+# the schema. Preprod accepted it on 18 Dec 2026; production preview didn't.
 #
 # Authentication: Basic HTTP authentication and the ConvoAI token (confirmed by the PM, 20 Oct
 # 2026). See the RESTful authentication page in the Platform reference.
 openapi: 3.1.0
 info:
   version: ""
-  title: Conversational AI Platform REST API (Preview)
+  title: Conversational AI Platform REST API
   description: >-
     The Conversational AI Platform REST API lets you save agents, secrets, and phone numbers in
     your project, and use them to run agent sessions and outbound call campaigns from your server.
 servers:
-  - url: https://preview.ai.agora.io/conversational-ai
-    description: Base endpoint for the Conversational AI Platform REST API (Preview).
+  - url: https://agents.api.agora.io
+    description: Global endpoint for the Conversational AI Platform REST API.
+  - url: https://jp.agents.api.agora.io
+    description: Japan endpoint. Use it for projects that run in Japan.
 x-docs-auth-links:
   tokenAuth: /en/api-reference/api-ref/conversational-ai/platform/authentication#token-authentication
   basicAuth: /en/api-reference/api-ref/conversational-ai/platform/authentication#basic-http-authentication
@@ -2488,6 +2492,8 @@ components:
             The allowed values, 1 to 100 unique items of the declared `type`. Values you supply
             must be one of them, and extraction chooses one of them.
         extract:
+          # TODO(platform-ga): the 20261221 Session API returns structured output. Rewrite the
+          # "doesn't return the extracted values" sentence when the session fields are confirmed.
           type: boolean
           default: false
           description: >-
@@ -4133,12 +4139,13 @@ components:
           type: string
           writeOnly: true
           description: The SIP username.
+        # TODO(platform-ga): confirm that secret references for the SIP password are still unsupported at GA.
         password:
           type: string
           writeOnly: true
           description: >-
             The SIP password. Referring to a secret set, such as
-            `$secrets.support_prod.sip_password`, isn't supported in the Preview.
+            `$secrets.support_prod.sip_password`, isn't supported.
     SipTrunk:
       type: object
       required:

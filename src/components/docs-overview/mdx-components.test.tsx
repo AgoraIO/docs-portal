@@ -182,7 +182,7 @@ describe('overview MDX components', () => {
     expect(screen.getByText('Voice')).toBeVisible();
   });
 
-  it('renders the default entry on the server and restores Preview only for the neutral card', () => {
+  it('renders the default entry on the server and restores a saved legacy choice only for the neutral card', () => {
     const Card = getOverviewMDXComponents('en/introduction/index.mdx')
       .SolutionCard as SolutionCardComponent;
     const cards = (
@@ -192,21 +192,24 @@ describe('overview MDX components', () => {
           title="Explore"
           description=""
         />
-        <Card href="/en/ai" title="Main overview" description="" />
+        <Card href="/en/ai" title="Legacy overview" description="" />
       </>
     );
-    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v2"}');
+    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
     try {
       const html = document.createElement('div');
       html.innerHTML = renderToString(cards);
-      expect(html.querySelector('a')).toHaveAttribute('href', '/en/ai');
-      render(cards);
-      expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      expect(html.querySelector('a')).toHaveAttribute(
         'href',
         '/en/ai/platform',
       );
+      render(cards);
+      expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
+        'href',
+        '/en/ai',
+      );
       expect(
-        screen.getByRole('link', { name: 'Main overview' }),
+        screen.getByRole('link', { name: 'Legacy overview' }),
       ).toHaveAttribute('href', '/en/ai');
     } finally {
       localStorage.removeItem(DOC_VERSION_STORAGE_KEY);

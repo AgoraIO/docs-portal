@@ -35,6 +35,8 @@ You also need:
 - An [RTC token](/en/realtime-media/rtc/build/authenticate-users/integrate-token-generation) for the agent's UID in the channel.
 - A client app that can join an Agora RTC channel, such as the [Voice Calling](/en/realtime-media/rtc/voice-quickstart) or [Video Calling](/en/realtime-media/rtc/get-started-sdk) quickstart.
 
+{/* TODO(platform-ga): Update the SDK install steps to the GA SDK release that supports the Platform API. On 2026-12-18 the newest Platform builds were still prereleases. */}
+
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
   <TabsTrigger value="python">Python SDK</TabsTrigger>
@@ -239,7 +241,7 @@ Send a request to [Create an agent](/en/api-reference/api-ref/conversational-ai/
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/agents \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/agents \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --data '
@@ -424,7 +426,7 @@ In the `Idempotency-Key` header, pass a unique value for each session you start.
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --header 'Idempotency-Key: <your_unique_key>' \
@@ -514,7 +516,7 @@ Send a request to [Retrieve a session](/en/api-reference/api-ref/conversational-
 
 ```bash
 curl --request GET \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/<agent_session_id> \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id> \
   --header 'Authorization: Basic <your_base64_encoded_credentials>'
 ```
 
@@ -596,7 +598,7 @@ Send a request to [Stop a session](/en/api-reference/api-ref/conversational-ai/p
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/<agent_session_id>/stop \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id>/stop \
   --header 'Authorization: Basic <your_base64_encoded_credentials>'
 ```
 
@@ -727,7 +729,7 @@ Send a request to [Start an ephemeral session](/en/api-reference/api-ref/convers
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/sessions/ephemeral \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/ephemeral \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --data '

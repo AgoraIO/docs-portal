@@ -120,7 +120,7 @@ Send a request to [Create a phone number](/en/api-reference/api-ref/conversation
 
 ```bash
 curl --request POST \
-  --url https://preview.ai.agora.io/conversational-ai/v1/projects/<your_app_id>/numbers \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/numbers \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
   --data '
@@ -174,12 +174,14 @@ If the request is successful, the response contains the number's ID and its conf
 
 In `sip_trunk`, set the following fields:
 
+{/* TODO(platform-ga): Confirm that a secret reference for the SIP password is still unsupported at GA. The same statement is in studio/deploy/import. */}
+
 | Field | Description |
 |---|---|
 | `hostname` | Required. Your carrier's SIP hostname, without a scheme or port, for example `acme.pstn.example.com`. |
 | `transport` | The transport protocol: `tls`, `tcp`, or `udp`. The default is `tls`. |
 | `port` | The SIP signaling port. The default is `5061` for `tls`, and `5060` for `udp` and `tcp`. |
-| `auth` | Your SIP username and password. The API never returns them. Referring to a secret set for the password isn't supported in the Preview. |
+| `auth` | Your SIP username and password. The API never returns them. Referring to a secret set for the password isn't supported. |
 | `allowed_ips` | The addresses allowed to send inbound SIP traffic, as IPv4 addresses such as `54.172.60.1` or IPv4 CIDR ranges such as `54.172.60.0/23`. If you omit it, inbound SIP traffic is accepted from any address, so set it to your carrier's signaling addresses. |
 | `name` | A name that helps you identify the carrier connection. |
 
