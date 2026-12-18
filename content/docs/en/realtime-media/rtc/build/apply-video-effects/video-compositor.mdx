@@ -264,9 +264,16 @@ async function leave() {
 
 ### Complete sample code
 
-This section presents the minimum code to integrate the Video Compositor extension into your project. Copy the following into your script file:
+This section shows the integration flow for the Video Compositor extension. Connect the following code to your app's controls and resources:
 
 **Complete sample code to integrate the Video Compositor extension**
+
+Before using this sample, import the SDK, Video Compositor, and Virtual Background extensions as described above. Your app must also provide:
+
+- `videoSelect`: A camera selector whose `value` is a device ID returned by `AgoraRTC.getCameras()`.
+- `createVideoElement(width, height, url)`: An asynchronous helper that returns a playing `HTMLVideoElement` for the requested video, ready for `captureStream()`.
+- The video and image files under `./assets/`, and the Virtual Background Wasm files at the path passed to the processor's `init()` method (`./assets/wasms` in this sample).
+- A DOM container with ID `local-player`, a share button that calls `join(...)`, and a leave button that calls `leave()`.
 
 Call `join(appId, channel, token, uid)` with your App ID, channel name, Token, and user ID. The UID must match the UID used to generate the Token. Call this function from the share button click handler: it requests screen sharing before joining the channel, then publishes only after joining succeeds. Cancelling the screen picker leaves the client outside the channel, so the user can retry. Other initialization failures leave the channel, stop the compositor, remove the image layers, and close any tracks already created. The virtual background processor is saved only after initialization and enabling succeed; a failed instance is released so a retry initializes a new processor. `leave()` also works before tracks exist and clears their references after closing them.
 
@@ -468,7 +475,7 @@ This section provides the API reference for the Video Compositor extension.
 
 #### `IVideoCompositingExtension`
 
-##### `createInputEndpoint`
+##### `createProcessor`
 
 Creates a compositor.
 
@@ -479,6 +486,8 @@ Creates a compositor.
 - **Return value**: `VideoTrackCompositor`: The `VideoTrackCompositor` object corresponding to the compositor.
 
 #### `IVideoTrackCompositor`
+
+<a id="createinputendpoint-1"></a>
 
 ##### `createInputEndpoint`
 
