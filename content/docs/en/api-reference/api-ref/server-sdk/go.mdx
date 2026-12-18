@@ -7,7 +7,7 @@ description: API reference for the Conversational AI Platform features of the Ag
 
 {/* TODO(platform-confirm): Pinned to the pseudo-version of commit 64b54ca on the Go Platform release branch (release/v3-platform), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
-The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.V3` client.
+The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform clients.
 
 The vendor constructors, such as `vendors.NewOpenAI()` and `vendors.NewDeepgramSTT()`, and the builder methods, such as `WithLlm()`, are shared with the Voice Agent API. For those, see the [Go SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/go).
 
@@ -76,10 +76,7 @@ The client exposes the following Platform resources:
 
 | Field | Description |
 |---|---|
-| `client.V3` | The low-level Platform client: `Agents`, `Secrets`, `Numbers`, `Sessions`, and `Campaigns`. See [Low-level API](#low-level-api). |
-| `client.Secrets` | The same client as `client.V3.Secrets`. |
-| `client.Numbers` | The same client as `client.V3.Numbers`. |
-| `client.Campaigns` | The same client as `client.V3.Campaigns`. |
+| `client.Agents`, `client.Sessions`, `client.Secrets`, `client.Numbers`, `client.Campaigns` | The low-level Platform clients. See [Low-level API](#low-level-api). |
 
 ## Agent
 
@@ -210,7 +207,7 @@ A handle to an agent saved on the Platform.
 | `ID` | The agent ID. |
 | `Name` | The agent name. |
 | `ETag` | The agent's ETag when the handle was loaded or saved. |
-| `Raw` | The `client.V3.Agents` client. |
+| `Raw` | The `client.Agents` client. |
 | `agentkit.GetSavedAgent(ctx, client, id)` | Loads a saved agent. Returns `(*SavedAgent, error)`. |
 | `CreateSession(opts)` | Creates a session that runs this agent. Returns an [`*AgentSession`](#agentsession). See [Session options](#session-options). |
 | `Call(opts)` | Creates a phone session that runs this agent. `opts` is an `agentkit.CallOptions`: `From` is the ID of your number to call from, `To` is the number to call, in E.164 format, and `CallPolicy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). Set session options such as `Values` in its embedded `CreateSessionOptions`, but not the RTC ones. Returns an [`*AgentSession`](#agentsession). Call `Start(ctx)` to place the call. |
@@ -256,16 +253,16 @@ A session handle. On the Platform, the following methods are available:
 
 `Say()`, `Interrupt()`, and the history and turns methods return `agentkit.ErrUnsupportedSessionOperation` on Platform sessions.
 
-To read or stop a session by ID without a handle, use `client.V3.Sessions.Get(ctx, id)` and `client.V3.Sessions.Stop(ctx, id)`.
+To read or stop a session by ID without a handle, use `client.Sessions.Get(ctx, id)` and `client.Sessions.Stop(ctx, id)`.
 
 ## Low-level API
 
-`client.V3` has one client for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). Every method takes `ctx` first and returns `(*v3.Response[T], error)`. A `v3.Response` has `Body` (the parsed response), `Header`, `ETag`, `RequestID`, and `StatusCode`.
+The client has one low-level client for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). Every method takes `ctx` first and returns `(*v3.Response[T], error)`. A `v3.Response` has `Body` (the parsed response), `Header`, `ETag`, `RequestID`, and `StatusCode`.
 
 Pass `""` for an optional string argument, such as an `ifMatch` or an idempotency key, to leave it out.
 
 ```go
-current, err := client.V3.Agents.Get(ctx, agentID)
+current, err := client.Agents.Get(ctx, agentID)
 if err != nil {
 	log.Fatal(err)
 }
@@ -339,7 +336,7 @@ Each `List` method returns one page. The page body has `Data.Count`, `Data.List`
 ```go
 cursor := ""
 for {
-	page, err := client.V3.Agents.List(ctx, v3.ListOptions{Limit: 100, Cursor: cursor})
+	page, err := client.Agents.List(ctx, v3.ListOptions{Limit: 100, Cursor: cursor})
 	if err != nil {
 		log.Fatal(err)
 	}

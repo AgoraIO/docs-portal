@@ -5,7 +5,7 @@ description: API reference for the Conversational AI Platform features of the Ag
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-ts preview branch (feat/v3-api-preview, commit 739feba) and its docs/reference/v3.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-The `agora-agents` TypeScript SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level `client.v3` namespace.
+The `agora-agents` TypeScript SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform resources.
 
 The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods, such as `withLlm()`, are shared with the Voice Agent API. For those, see the [TypeScript SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/typescript).
 
@@ -68,10 +68,7 @@ The client exposes the following Platform resources:
 
 | Property | Description |
 |---|---|
-| `client.v3` | The low-level Platform namespace: `agents`, `secrets`, `numbers`, `sessions`, and `campaigns`. See [Low-level API](#low-level-api). |
-| `client.secrets` | The same object as `client.v3.secrets`. |
-| `client.numbers` | The same object as `client.v3.numbers`. |
-| `client.campaigns` | The same object as `client.v3.campaigns`. |
+| `client.agents`, `client.sessions`, `client.secrets`, `client.numbers`, `client.campaigns` | The low-level Platform resources. See [Low-level API](#low-level-api). |
 
 ## Agent
 
@@ -203,7 +200,7 @@ A handle to an agent saved on the Platform.
 | `id` | The agent ID. |
 | `name` | The agent name. |
 | `etag` | The agent's ETag when the handle was loaded or saved. |
-| `raw` | The `client.v3.agents` resource. |
+| `raw` | The `client.agents` resource. |
 | `SavedAgent.get(client, agentId)` | Static. Loads a saved agent. Returns `Promise<SavedAgent>`. |
 | `createSession(options)` | Creates a session that runs this agent. Returns an [`AgentSession`](#agentsession). See [Session options](#session-options). |
 | `call(options)` | Creates a phone session that runs this agent. `from` is the ID of your number to call from, `to` is the number to call, in E.164 format, and `callPolicy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). It also takes session options such as `values` and `labels`, but not the RTC ones. Returns an [`AgentSession`](#agentsession). Call `start()` to place the call. |
@@ -249,16 +246,16 @@ A session handle. On the Platform, the following methods are available:
 
 `say()`, `interrupt()`, `think()`, and the history and turns methods throw on Platform sessions.
 
-To read or stop a session by ID without a handle, use `client.v3.sessions.get({ agentSessionId })` and `client.v3.sessions.stop({ agentSessionId })`.
+To read or stop a session by ID without a handle, use `client.sessions.get({ agentSessionId })` and `client.sessions.stop({ agentSessionId })`.
 
 ## Low-level API
 
-`client.v3` has one resource for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). Each method takes a request object and returns a promise of the parsed response. Request body fields use the REST API names, such as `agent_name`. Path and header fields use camelCase, such as `agentSessionId` and `ifMatch`.
+The client has one resource for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). Each method takes a request object and returns a promise of the parsed response. Request body fields use the REST API names, such as `agent_name`. Path and header fields use camelCase, such as `agentSessionId` and `ifMatch`.
 
 To read response headers, such as `ETag`, call `.withRawResponse()` on the returned promise. It resolves to `{ data, rawResponse }`.
 
 ```ts
-const { data, rawResponse } = await client.v3.agents.get({ id: agentId }).withRawResponse();
+const { data, rawResponse } = await client.agents.get({ id: agentId }).withRawResponse();
 const etag = rawResponse.headers.get('etag');
 ```
 
@@ -325,7 +322,7 @@ const etag = rawResponse.headers.get('etag');
 Each `list()` method returns one page: `{ data: { count, list }, has_more, next_cursor }`. To continue, pass `next_cursor` as `cursor`. Each resource also has `listAll(request?)`, an async generator that follows the cursors for you.
 
 ```ts
-for await (const session of client.v3.sessions.listAll({ status: 'STOPPED', limit: 100 })) {
+for await (const session of client.sessions.listAll({ status: 'STOPPED', limit: 100 })) {
   console.log(session.agent_session_id);
 }
 ```
@@ -340,7 +337,7 @@ The SDK retries `GET` requests up to `maxRetries` times. It never retries writes
 
 ## Errors
 
-Every error from `client.v3` and from the saved agent, session, and number methods extends `AgoraV3Error`, in one of the following categories. Its `category` property names the category. Import the errors from `agora-agents`.
+Every error from the low-level resources and from the saved agent, session, and number methods extends `AgoraV3Error`, in one of the following categories. Its `category` property names the category. Import the errors from `agora-agents`.
 
 | Error | Thrown when |
 |---|---|

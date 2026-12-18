@@ -467,7 +467,7 @@ A session starts asynchronously. Starting a session successfully confirms that t
 <TabsContent value="python">
 
 ```python
-info = client.v3.sessions.get(agent_session_id="<agent_session_id>")
+info = client.sessions.get(agent_session_id="<agent_session_id>")
 print(info["status"])
 ```
 
@@ -478,7 +478,7 @@ If you still have the `session` object from Start a session, you can call `sessi
 <TabsContent value="typescript">
 
 ```ts
-const info = await client.v3.sessions.get({ agentSessionId: '<agent_session_id>' });
+const info = await client.sessions.get({ agentSessionId: '<agent_session_id>' });
 console.log(info.status);
 ```
 
@@ -489,7 +489,7 @@ If you still have the `session` object from Start a session, you can call `await
 <TabsContent value="go">
 
 ```go
-info, err := client.V3.Sessions.Get(ctx, "<agent_session_id>")
+info, err := client.Sessions.Get(ctx, "<agent_session_id>")
 if err != nil {
 	log.Fatal(err)
 }
@@ -557,7 +557,7 @@ When the conversation ends, stop the session with its session ID. The agent leav
 <TabsContent value="python">
 
 ```python
-client.v3.sessions.stop(agent_session_id="<agent_session_id>")
+client.sessions.stop(agent_session_id="<agent_session_id>")
 ```
 
 If you still have the `session` object from Start a session, you can call `session.stop()` instead.
@@ -567,7 +567,7 @@ If you still have the `session` object from Start a session, you can call `sessi
 <TabsContent value="typescript">
 
 ```ts
-await client.v3.sessions.stop({ agentSessionId: '<agent_session_id>' });
+await client.sessions.stop({ agentSessionId: '<agent_session_id>' });
 ```
 
 If you still have the `session` object from Start a session, you can call `await session.stop()` instead.
@@ -577,7 +577,7 @@ If you still have the `session` object from Start a session, you can call `await
 <TabsContent value="go">
 
 ```go
-if _, err := client.V3.Sessions.Stop(ctx, "<agent_session_id>"); err != nil {
+if _, err := client.Sessions.Stop(ctx, "<agent_session_id>"); err != nil {
 	log.Fatal(err)
 }
 ```
