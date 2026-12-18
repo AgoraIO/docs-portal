@@ -2403,13 +2403,30 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 ### API reference [#api-reference-3]
 
-- [`AgoraRTC.createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient)
-- [`IAgoraRTCRemoteUser`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcremoteuser.html)
-- [`play`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iremoteaudiotrack.html#play)
-- [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join)
-- [`createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack)
-- [`publish`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#publish)
-- [AgoraRTCClient events](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_channel_media_relay_event)
+| Operation or information | API |
+| --- | --- |
+| Create a client | [`AgoraRTC.createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) |
+| Create a microphone track | [`AgoraRTC.createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack) |
+| Join a channel | [`client.join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join) |
+| Publish local tracks | [`client.publish`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#publish) |
+| Subscribe to remote tracks | [`client.subscribe`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#subscribe) |
+| Play remote audio | [`RemoteAudioTrack.play`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iremoteaudiotrack.html#play) |
+| Close a local track | [`LocalTrack.close`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ilocaltrack.html#close) |
+| Leave the channel | [`client.leave`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#leave) |
+| Remote user information | [`IAgoraRTCRemoteUser`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcremoteuser.html) |
+| Client events | [`AgoraRTCClient events`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_channel_media_relay_event) |
+
+### Local audio tracks [#local-audio-tracks]
+
+Local tracks represent media captured or created by the local client. `LocalTrack` is the base type. `LocalAudioTrack` represents local audio, and `MicrophoneAudioTrack` is the specific type created from microphone capture.
+
+Each track type provides its own controls, such as volume control for audio tracks. Microphone tracks also provide capture-device and audio-quality controls.
+
+- **Create**: `createMicrophoneAudioTrack` creates a microphone track. Creating a track does not publish it to the channel.
+- **Publish**: After joining a channel, pass local tracks to `client.publish`. Publishing accepts the local track objects independently of how they were created; other users in the channel can subscribe to the published media.
+- **Subscribe and play**: Call `client.subscribe` in the `user-published` event handler, then play the corresponding remote track. Local and remote tracks are different objects.
+- **Clean up**: Close local tracks to release the devices, then call `client.leave`, as shown in the sample. Leaving the channel alone does not close local capture tracks.
+
 
 ### Channel modes [#channel-modes]
 
@@ -2425,16 +2442,6 @@ It is suitable for use-cases where all users in the channel need to communicate 
 #### Live broadcast use-case [#live-broadcast-use-case]
 
 It is suitable for use-cases where there are few publishers but many subscribers. In this use-case, the SDK defines two user roles: audience (default) and host. Hosts can send and receive audio, but audience cannot send and may only receive audio. You can specify user roles by setting the parameters `createClient` of role, or you can call `setClientRole` to dynamically modify user roles.
-
-### Local audio tracks [#local-audio-tracks]
-
-The SDK uses a hierarchy where all local track objects derive from the `LocalTrack` base class. This class defines the common behavior for all local tracks. Specific track types, such as `LocalAudioTrack` inherit from `LocalTrack` and extend its functionality.
-
-To publish a local track, you call the `publish` method of the client with the `LocalTrack` object as an input parameter. This approach makes publishing a track independent of how you create your local track.
-
-Each type of `LocalTrack` comes with its own set of tools. For example, `LocalAudioTrack` lets you control the volume.
-
-The SDK includes more specific classes based on `LocalAudioTrack`. For example, the `MicrophoneAudioTrack`, is a type of `LocalAudioTrack` that you can use to publish audio from your microphone. It comes with extra features for controlling the microphone and adjusting audio quality.
 
 ### Frequently asked questions [#frequently-asked-questions-2]
 
@@ -4959,8 +4966,9 @@ To start a Voice Calling session, implement the following steps in your app:
 ![Video calling workflow](https://assets-docs.agora.io/images/voice-sdk/get-started-sdk-voice.svg)
 
 :::note[React SDK and Web SDK relationship]
-The React SDK is built on Web SDK 4.x and includes its APIs. For example, `useLocalMicrophoneTrack` calls the Web SDK `createMicrophoneAudioTrack` method.
-Use the React SDK for basic real-time audio and video features. For advanced or complex scenarios, use the Web SDK. When a feature requires the Web SDK, the React SDK documentation links to the relevant Web SDK API pages.
+- **Foundation**: The React SDK is built on Web SDK 4.x and provides React components and hooks.
+- **Calls**: For example, `useLocalMicrophoneTrack` wraps the Web SDK `createMicrophoneAudioTrack` method.
+- **API documentation**: Use React components and hooks for basic real-time audio and video. For advanced or more complex features, consult the [Web SDK API reference](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html) for the underlying APIs. The React documentation also links to the relevant Web SDK APIs.
 :::
 
 This section guides you through the implementation of basic real-time audio interaction in your app.
@@ -5174,11 +5182,7 @@ import AgoraRTC, { AgoraRTCProvider } from "agora-rtc-react";
 
 ### Initialize the client [#initialize-the-client]
 
-The sample uses `live` mode; both callers join with the `host` role so that each can publish and subscribe.
-
-Use the `createClient` method provided by the SDK to create a client object for the `<AgoraRTCProvider />` component. Wrap the `<Basics />` component with `<AgoraRTCProvider />` to enable state management and access operation-related hooks.
-
-For this voice calling example, set the `mode` property of `ClientConfig` to `"live"` and `role` to `"host"` for every participant so that each can publish and subscribe to audio.
+Create the client outside the component and pass it to `Basics` and its hooks through `AgoraRTCProvider`. The client is not recreated on each render. The sample uses `live` mode, and both callers join with the `host` role.
 
 ```tsx
 
@@ -5218,7 +5222,7 @@ useJoin({appid: appId, channel: channel, token: token ? token : null}, calling);
 
 ### Create and publish the local audio track [#create-and-publish-the-local-audio-track]
 
-Add the microphone state and track hooks to `Basics`. Hooks must stay at the top level of the component. The complete sample below includes these calls.
+Call `useLocalMicrophoneTrack` at the top level of `Basics` to create the microphone track, then publish it with `usePublish`. The `micOn` state is controlled by the sample's microphone button. Keep hooks at the component's top level, outside conditions and button handlers.
 
 ```tsx
 const [micOn, setMic] = useState(true);
@@ -5226,9 +5230,11 @@ const { localMicrophoneTrack } = useLocalMicrophoneTrack(micOn);
 usePublish([localMicrophoneTrack]);
 ```
 
+`LocalUser` represents the local user. The sample sets `playAudio={false}` to avoid playing the local microphone back on the same device and causing feedback.
+
 ### Play remote audio [#play-remote-audio]
 
-To subscribe to remote users in a channel and play their audio tracks, use the `useRemoteUsers` hook along with the `RemoteUser` component. Follow these steps to implement the logic:
+Use `useRemoteUsers` and `RemoteUser` to manage remote users and subscribe to and play their audio. This voice-only sample does not create a camera track.
 
 1. **Retrieve the list of remote users**
 
@@ -5253,37 +5259,48 @@ To subscribe to remote users in a channel and play their audio tracks, use the `
 
 ### Leave the channel [#leave-the-channel-3]
 
-In the complete sample, the leave button calls `setCalling(false)`, and `useJoin` leaves the channel. The `Basics` component stays mounted: leaving the channel does not itself unmount the component or release the microphone. When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks. If your app must release the devices when the call ends, unmount the media-capture component as part of ending the session.
-
+- **Leave the channel**: The sample's leave button calls `setCalling(false)`, and `useJoin` leaves the channel. `Basics` stays mounted; this does not automatically unmount the component or release the microphone.
+- **Unmount the component**: When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks.
+- **Release devices when needed**: If the app must release devices as soon as the call ends, unmount the media-capture component as part of ending the session.
 
 <a id="quickstart-react-js-verify"></a>
 
 ## Test your project [#test-the-sample-code-8]
 
-To run the demo code:
+1. Start the local sample.
 
-1. Navigate to the project directory and install the dependencies:
+   Navigate to the project directory and install the declared dependencies:
 
-    ```bash
-    cd agora-sdk-quickstart
-    npm install
-    ```
+   ```bash
+   cd agora-sdk-quickstart
+   npm install
+   ```
 
-1. Start the development server by executing the following command:
+   Start the development server:
 
-    ```bash
-    npm run dev
-    ```
+   ```bash
+   npm run dev
+   ```
 
-1. Open the project in your browser
+2. Open the page and grant permissions.
 
-    Launch your browser and navigate to the `localhost` address shown in your terminal.
+   Open the address shown in the terminal, such as `http://localhost:5173`, and allow access to the microphone.
 
-1. Fill in the app ID and the temporary token you obtained from Agora Console. Use the same channel name you used to generate the token.
-1. Click the **Join Channel** button.
-1. Ask a friend to run the same demo in their browser and join using the same app ID and channel name. Each user must have a unique UID in the channel. If a token is bound to a UID, use the matching UID and token for each client and include that `uid` in the `useJoin` options. After successfully joining, you can talk to each other.
-1. Click the microphone button at the bottom to switch the microphone on or off.
-1. Click the hang-up button to end the call.
+3. Set the connection parameters and join.
+
+   Enter the app ID, channel name and matching temporary token, then click the join button. If the token is UID-bound, include the matching `uid` in the `useJoin` options.
+
+4. Join the same channel from a second client.
+
+   Use the same app ID and channel name. Each user must have a unique UID in the channel and a token matching that UID and channel.
+
+5. Verify the call and leave.
+
+   Confirm that both users can hear each other, test the microphone control, then use the leave button to end the call.
+
+Use HTTPS for deployment. Run `npm run build` to build the local project and `npm run preview` to preview the build.
+
+
 
 ## Next steps [#next-steps-8]
 
@@ -6782,25 +6799,28 @@ Take the following steps to add the Unreal (Blueprint) RTC SDK to your project:
 
 ### Create UMG [#create-umg]
 
-Create the user interface before building the level blueprint. The following steps use **BP_AudioWidget**, which the later **Create Widget** node and widget variable refer to. If your project already has this interface, continue with [Create a level](#create-a-level).
+Create **BP_AudioWidget** to contain the join and leave buttons. Use the control names referenced by the subsequent blueprint nodes. If this interface already exists, continue with [Create a level](#create-a-level).
 
 1. Create a Widget Blueprint.
 
-   In the **Content Browser**, right-click in the **Content** folder and choose **User Interface > Widget Blueprint**. Name it **BP_AudioWidget** and double-click it to open the widget editor. Use its **Canvas Panel** as the parent for the controls below.
+   In the **Content Browser**, right-click in the **Content** folder and select **User Interface > Widget Blueprint**. Name it **BP_AudioWidget**, double-click it, and use its **Canvas Panel** to contain the controls below.
 
 2. Create the background.
 
-   Drag **Common > Image** from the **Palette** into the **Canvas Panel**, name it **background**, and resize it to fill the canvas. Set its color in **Details**.
+   Add an **Image** from **Palette > Common**, name it **background**, resize it to fill the canvas, and set its color in **Details**.
 
-3. Create the join and leave buttons.
+3. Add the join and leave buttons.
 
-   - Drag **Common > Button** into the **Canvas Panel** and name it **Btn_JoinChannel**. Set **Position X** to `-400`, **Position Y** to `0`, **Size X** to `300`, and **Size Y** to `50`.
-   - Add a **Text** control inside the button and set its text to **JoinChannel**.
-   - Repeat for **Btn_LeaveChannel**, using **Position X** `100`, **Position Y** `0`, **Size X** `300`, and **Size Y** `50`. Set the button text to **LeaveChannel**.
+   Drag the following controls into the **Canvas Panel** and set their names, positions and sizes in **Details**. Set each button's label using a **Text** control inside the button.
 
-4. Save the widget. The following figure shows the voice-only interface used by the subsequent blueprint steps.
+   | Control type | Name | Position X / Y | Size X / Y | Button text |
+   | --- | --- | --- | --- | --- |
+   | Button | `Btn_JoinChannel` | `(-400, 0)` | `(300, 50)` | JoinChannel |
+   | Button | `Btn_LeaveChannel` | `(100, 0)` | `(300, 50)` | LeaveChannel |
 
-![Unreal Blueprint voice interface with join and leave buttons](https://web-cdn.agora.io/docs-files/1689850125716)
+4. Save your changes. The following figure shows the interface used by the subsequent blueprint steps.
+
+   ![Unreal Blueprint voice interface with join and leave buttons](https://web-cdn.agora.io/docs-files/1689850125716)
 
 <a id="quickstart-blueprint-implementation"></a>
 

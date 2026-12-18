@@ -3077,14 +3077,33 @@ This section contains content that completes the information on this page, or po
 
 ### API reference [#api-reference-3]
 
-- [`AgoraRTC.createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient)
-- [`IAgoraRTCRemoteUser`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcremoteuser.html)
-- [`play`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iremoteaudiotrack.html#play)
-- [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join)
-- [`createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack)
-- [`createCameraVideoTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createcameravideotrack)
-- [`publish`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#publish)
-- [AgoraRTCClient events](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_channel_media_relay_event)
+| Operation or information | API |
+| --- | --- |
+| Create a client | [`AgoraRTC.createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) |
+| Create a microphone track | [`AgoraRTC.createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack) |
+| Create a camera track | [`AgoraRTC.createCameraVideoTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createcameravideotrack) |
+| Join a channel | [`client.join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join) |
+| Publish local tracks | [`client.publish`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#publish) |
+| Subscribe to remote tracks | [`client.subscribe`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#subscribe) |
+| Play remote audio | [`RemoteAudioTrack.play`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iremoteaudiotrack.html#play) |
+| Close a local track | [`LocalTrack.close`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ilocaltrack.html#close) |
+| Leave the channel | [`client.leave`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#leave) |
+| Remote user information | [`IAgoraRTCRemoteUser`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcremoteuser.html) |
+| Client events | [`AgoraRTCClient events`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_channel_media_relay_event) |
+
+### Local audio and video tracks [#local-audio-and-video-tracks]
+
+Local tracks represent media captured or created by the local client. `LocalTrack` is the base type. `LocalAudioTrack` and `LocalVideoTrack` represent audio and video tracks; `MicrophoneAudioTrack` and `CameraVideoTrack` are the corresponding device-capture types.
+
+Each track type provides its own controls, such as volume control for audio tracks and video controls for video tracks. Device-specific tracks also provide microphone or camera controls and quality settings.
+
+![ILocalTrack](https://assets-docs.agora.io/images/video-sdk/ILocalTrack-web.png)
+
+- **Create**: `createMicrophoneAudioTrack` and `createCameraVideoTrack` create microphone and camera tracks respectively. Creating a track does not publish it to the channel.
+- **Publish**: After joining a channel, pass local tracks to `client.publish`. Publishing accepts the local track objects independently of how they were created; other users in the channel can subscribe to the published media.
+- **Subscribe and play**: Call `client.subscribe` in the `user-published` event handler, then play the corresponding remote track. Local and remote tracks are different objects.
+- **Clean up**: Close local tracks to release the devices, then call `client.leave`, as shown in the sample. Leaving the channel alone does not close local capture tracks.
+
 
 ### Channel modes [#channel-modes]
 
@@ -3125,20 +3144,6 @@ Support for these formats may vary across browsers and devices. The following ta
 - H.264 support on Firefox depends on the `OpenH264` video codec plug-in from Cisco Systems, Inc.
 - For Chrome, support for H.264 on Android devices varies based on device hardware compatibility with hardware codecs mandated by Chrome.
 :::
-
-### Local audio and video tracks [#local-audio-and-video-tracks]
-
-The SDK uses a hierarchy where all local track objects derive from the `LocalTrack` base class. This class defines the common behavior for all local tracks. Specific track types, such as `LocalAudioTrack` and `LocalVideoTrack` inherit from `LocalTrack` and extend its functionality.
-
-To publish a local track, you call the `publish` method of the client with the `LocalTrack` object as an input parameter. This approach makes publishing a track independent of how you create your local track.
-
-There are two main types of local tracks: `LocalAudioTrack` and `LocalVideoTrack` for publishing audio and video, respectively. Each type of `LocalTrack` comes with its own set of tools. For example, `LocalAudioTrack` lets you control the volume, while `LocalVideoTrack` has functions for customizing video.
-
-The SDK includes more specific classes based on `LocalAudioTrack` and `LocalVideoTrack`. For example, the `CameraVideoTrack`, is a type of `LocalVideoTrack` that you can use to publish video from your camera. It comes with extra features for controlling the camera and adjusting video quality.
-
-The following diagram shows the relationship between the `LocalTrack` classes:
-
-![ILocalTrack](https://assets-docs.agora.io/images/video-sdk/ILocalTrack-web.png)
 
 ### Frequently asked questions [#frequently-asked-questions-3]
 
@@ -6354,9 +6359,9 @@ To start a real-time session, implement the following steps in your app:
 ![Realtime communication workflow](https://assets-docs.agora.io/images/video-sdk/video-call.svg)
 
 :::info[React SDK and Web SDK relationship]
-The React SDK is built on Web SDK 4.x and includes its APIs. For example, `useLocalMicrophoneTrack` calls the Web SDK `createMicrophoneAudioTrack` method.
-
-Use the React SDK for basic real-time audio and video features. For advanced or complex scenarios, use the Web SDK. When a feature requires the Web SDK, the React SDK documentation links to the relevant Web SDK API pages.
+- **Foundation**: The React SDK is built on Web SDK 4.x and provides React components and hooks.
+- **Calls**: For example, `useLocalMicrophoneTrack` wraps the Web SDK `createMicrophoneAudioTrack` method.
+- **API documentation**: Use React components and hooks for basic real-time audio and video. For advanced or more complex features, consult the [Web SDK API reference](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html) for the underlying APIs. The React documentation also links to the relevant Web SDK APIs.
 :::
 
 This section guides you through the implementation of basic real-time audio and video interaction in your app.
@@ -6703,30 +6708,59 @@ To manage and display the list of remote users connected to a channel, use the `
 
 ### Leave the channel [#leave-the-channel-3]
 
-In the complete sample, the leave button calls `setCalling(false)`, and `useJoin` leaves the channel. The `Basics` component stays mounted: leaving the channel does not itself unmount the component or release the microphone and camera. When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks. If your app must release the devices when the call ends, unmount the media-capture component as part of ending the session.
-
+- **Leave the channel**: The sample's leave button calls `setCalling(false)`, and `useJoin` leaves the channel. `Basics` stays mounted; this does not automatically unmount the component or release the microphone and camera.
+- **Unmount the component**: When the component unmounts, `useJoin` also leaves the channel and the local track hooks clean up their tracks.
+- **Release devices when needed**: If the app must release devices as soon as the call ends, unmount the media-capture component as part of ending the session.
 
 <a id="quickstart-react-js-verify"></a>
 
 ## Test your project [#test-the-sample-code-8]
 
-Use [CodeSandbox](https://codesandbox.io/), to swiftly run the complete demo code and experience the RTC SDK functionality in just a few simple steps.
+For the online example, perform the same permission, join and call checks in its preview pane.
 
- <iframe src="https://codesandbox.io/embed/github/AgoraIO/quickstart-examples/tree/EN-docs/rtc/react-quickstart?codemirror=1&fontsize=14&hidenavigation=1&theme=dark&hidedevtools=1&module=/src/index.js"
+1. Start the local sample.
+
+   Navigate to the project directory and install the declared dependencies:
+
+   ```bash
+   cd agora-sdk-quickstart
+   npm install
+   ```
+
+   Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+2. Open the page and grant permissions.
+
+   Open the address shown in the terminal, such as `http://localhost:5173`, and allow access to the microphone and camera.
+
+3. Set the connection parameters and join.
+
+   Enter the app ID, channel name and matching temporary token, then click the join button. If the token is UID-bound, include the matching `uid` in the `useJoin` options. After joining successfully, you can see yourself in the local video window.
+
+4. Join the same channel from a second client.
+
+   Use the same app ID and channel name. Each user must have a unique UID in the channel and a token matching that UID and channel.
+
+5. Verify the call and leave.
+
+   Confirm that both users can see and hear each other, test the microphone and camera controls, then use the leave button (the hang-up control in the online example) to end the call.
+
+Use HTTPS for deployment. Run `npm run build` to build the local project and `npm run preview` to preview the build.
+
+### Online example (optional) [#online-example-react]
+
+Use [CodeSandbox](https://codesandbox.io/) to run the online example.
+
+<iframe src="https://codesandbox.io/embed/github/AgoraIO/quickstart-examples/tree/EN-docs/rtc/react-quickstart?codemirror=1&fontsize=14&hidenavigation=1&theme=dark&hidedevtools=1&module=/src/index.js"
   style={{ width: '100%', height: '500px', border: '0', borderRadius: '4px', overflow: 'hidden' }}
   title="agora-rtc-react-quickstart"
   allow="accelerometer; ambient-light-sensor; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; payment; usb; vr; xr-spatial-tracking"
   sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
 ></iframe>
-
-<p/>
-To run the demo code in `CodeSandbox`:
-
-1. Fill in the app ID and the temporary token you obtained from Agora Console. Use the same channel name you used to generate the token.
-1. Click the **Join Channel** button. You see yourself in the video.
-1. Ask a friend to open the same demo link in their browser and join using the same app ID and channel name. Each user must have a unique UID in the channel. If a token is bound to a UID, use the matching UID and token for each client and include that `uid` in the `useJoin` options. After successfully joining, you can see and hear each other.
-1. Click the microphone and camera buttons at the bottom to switch on, or turn off the corresponding devices.
-1. Click the hang-up button to end the call.
 
 To experiment and learn more, modify the code directly in the editor on the left, and preview the runtime effect on the right.
 
@@ -8580,27 +8614,30 @@ Take the following steps to add the RTC SDK to your project:
 
 ### Create UMG [#create-umg]
 
-Create the user interface before building the level blueprint. The following steps use **BP_VideoWidget**, which the later **Create Widget** node and widget variable refer to. If your project already has this interface, continue with [Create a level](#create-a-level).
+Create **BP_VideoWidget** to contain the join and leave buttons and the local and remote video windows. Use the control names referenced by the subsequent blueprint nodes. If this interface already exists, continue with [Create a level](#create-a-level).
 
 1. Create a Widget Blueprint.
 
-   In the **Content Browser**, right-click in the **Content** folder and choose **User Interface > Widget Blueprint**. Name it **BP_VideoWidget** and double-click it to open the widget editor. Use its **Canvas Panel** as the parent for the controls below.
+   In the **Content Browser**, right-click in the **Content** folder and select **User Interface > Widget Blueprint**. Name it **BP_VideoWidget**, double-click it, and use its **Canvas Panel** to contain the controls below.
 
-2. Create the background and video windows.
+2. Create the background.
 
-   - Drag **Common > Image** from the **Palette** into the **Canvas Panel**, name it **background**, and resize it to fill the canvas. Set its color in **Details**.
-   - Add another **Image**, name it **Img_LocalVideoView**, and set **Position X** to `-500`, **Position Y** to `-100`, **Size X** to `640`, and **Size Y** to `360`.
-   - Repeat for **Img_RemoteVideoView**, using **Position X** `500`, **Position Y** `-100`, **Size X** `640`, and **Size Y** `360`.
+   Add an **Image** from **Palette > Common**, name it **background**, resize it to fill the canvas, and set its color in **Details**.
 
-3. Create the join and leave buttons.
+3. Add the video windows and buttons.
 
-   - Drag **Common > Button** into the **Canvas Panel** and name it **Btn_JoinChannel**. Set **Position X** to `-500`, **Position Y** to `200`, **Size X** to `100`, and **Size Y** to `130`.
-   - Add a **Text** control inside the button and set its text to **JoinChannel**.
-   - Repeat for **Btn_LeaveChannel**, using **Position X** `500`, **Position Y** `200`, **Size X** `100`, and **Size Y** `130`. Set the button text to **LeaveChannel**.
+   Drag the following controls into the **Canvas Panel** and set their names, positions and sizes in **Details**. Set each button's label using a **Text** control inside the button.
 
-4. Save the widget. The following figure shows the interface used by the subsequent blueprint steps.
+   | Control type | Name | Position X / Y | Size X / Y | Button text |
+   | --- | --- | --- | --- | --- |
+   | Image | `Img_LocalVideoView` | `(-500, -100)` | `(640, 360)` | — |
+   | Image | `Img_RemoteVideoView` | `(500, -100)` | `(640, 360)` | — |
+   | Button | `Btn_JoinChannel` | `(-500, 200)` | `(100, 130)` | JoinChannel |
+   | Button | `Btn_LeaveChannel` | `(500, 200)` | `(100, 130)` | LeaveChannel |
 
-![Unreal Blueprint video interface with local and remote windows and join and leave buttons](https://web-cdn.agora.io/docs-files/1689830239247)
+4. Save your changes. The following figure shows the interface used by the subsequent blueprint steps.
+
+   ![Unreal Blueprint video interface with local and remote windows and join and leave buttons](https://web-cdn.agora.io/docs-files/1689830239247)
 
 <a id="quickstart-blueprint-implementation"></a>
 
