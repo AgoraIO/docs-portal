@@ -1555,10 +1555,10 @@ describe('docs content regressions', () => {
     );
 
     expect(source).toMatch(
-      /- Groovy `build.gradle`\n\n[ \t]+```groovy\n[ \t]+implementation/,
+      /```groovy tab="Groovy" tabGroup="android-gradle-dsl"\n[ \t]+dependencies \{\n[ \t]+implementation/,
     );
     expect(source).toMatch(
-      /- Kotlin `build.gradle.kts`\n\n[ \t]+```kotlin\n[ \t]+implementation/,
+      /```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"\n[ \t]+dependencies \{\n[ \t]+implementation/,
     );
     expect(source).not.toContain(
       "```json\nimplementation 'io.agora.rtc:full-sdk:x.y.z'",
@@ -1617,14 +1617,15 @@ describe('docs content regressions', () => {
     const webSectionStart = source.indexOf(
       '<PlatformStructured platform="web">',
     );
-    const unrealSectionStart = source.indexOf(
-      '<PlatformStructured platform="unreal">',
-    );
+    const webSectionEnd = source.indexOf('</PlatformStructured>', webSectionStart);
+    const introductionEnd = source.indexOf('## Understand the tech', webSectionStart);
 
     expect(webSectionStart).toBeGreaterThanOrEqual(0);
-    expect(unrealSectionStart).toBeGreaterThan(webSectionStart);
+    expect(webSectionEnd).toBeGreaterThan(webSectionStart);
+    expect(introductionEnd).toBeGreaterThan(webSectionStart);
+    expect(introductionEnd).toBeLessThan(webSectionEnd);
 
-    const webSection = source.slice(webSectionStart, unrealSectionStart);
+    const webSection = source.slice(webSectionStart, introductionEnd);
 
     expect(webSection).toContain('<Cards>');
     expect(webSection).toContain('<Card');
