@@ -3585,9 +3585,7 @@ components:
         greeting:
           $ref: "#/components/schemas/Greeting"
         pipeline:
-          oneOf:
-            - $ref: "#/components/schemas/Pipeline"
-            - type: "null"
+          $ref: "#/components/schemas/Pipeline"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
     EphemeralAgent:
@@ -3606,9 +3604,7 @@ components:
         greeting:
           $ref: "#/components/schemas/Greeting"
         pipeline:
-          oneOf:
-            - $ref: "#/components/schemas/Pipeline"
-            - type: "null"
+          $ref: "#/components/schemas/Pipeline"
         filler_words:
           $ref: "#/components/schemas/FillerWords"
     AgentUpdate:
@@ -3647,11 +3643,12 @@ components:
           description: >-
             Changes to the active pipeline. Pass any of the `pipeline` fields of [Create an
             agent](/en/api-reference/api-ref/conversational-ai/platform/create-agent). Nested objects
-            merge field by field. Omit `mode` to edit the active pipeline in place, or set `mode`
-            (`cascaded` or `realtime`) to switch modes (switching requires the target mode's required
-            stages). When you change `turn_detection.end_of_speech.type` to `vad`, the semantic-only
-            fields `max_wait_ms` and `pause_state_enabled` are cleared for you; when you change a
-            realtime `turn_detection.type`, the previous variant's fields are cleared.
+            merge field by field. Omit `pipeline` to keep it unchanged; `null` is not allowed. Omit
+            `mode` to edit the active pipeline in place, or set `mode` (`cascaded` or `realtime`) to
+            switch modes (switching requires the target mode's required stages). When you change
+            `turn_detection.end_of_speech.type` to `vad`, the semantic-only fields `max_wait_ms` and
+            `pause_state_enabled` are cleared for you; when you change a realtime
+            `turn_detection.type`, the previous variant's fields are cleared.
         filler_words:
           type: object
           additionalProperties: true
@@ -5574,10 +5571,10 @@ components:
         - llm
         - tts
       description: "The models that power the agent: separate ASR, LLM, and TTS stages. If you omit
-        `pipeline`, or pass `null` or `{}`, the agent uses the managed default pipeline: ARES ASR,
-        OpenAI `gpt-4.1-mini` LLM, and Cartesia `sonic-3.6` TTS. When you pass a pipeline, `llm` and
-        `tts` are required. If you omit `asr`, `turn_detection`, `silence_config`, or `avatar`, the
-        agent uses the defaults of the managed pipeline for them."
+        `pipeline`, the agent uses the managed default pipeline: ARES ASR, OpenAI `gpt-4.1-mini` LLM,
+        and Cartesia `sonic-3.6` TTS. When you pass a pipeline, `llm` and `tts` are required. If you
+        omit `asr`, `turn_detection`, `silence_config`, or `avatar`, the agent uses the defaults of
+        the managed pipeline for them."
       properties:
         mode:
           type: string
