@@ -34,7 +34,7 @@ description: "使用声网 RTC SDK 实现基本的音视频通话。"
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件]
+## 前提条件 [#前提条件]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -48,7 +48,7 @@ description: "使用声网 RTC SDK 实现基本的音视频通话。"
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 2. 创建工程并集成 SDK [#创建项目]
+## 创建项目 [#创建项目]
 
 本小节介绍如何创建项目并为项目添加体验实时互动所需的权限。
 
@@ -305,7 +305,7 @@ description: "使用声网 RTC SDK 实现基本的音视频通话。"
 
 <a id="quickstart-android-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤]
+## 完整示例代码 [#实现步骤]
 
 Activity 的 Java/Kotlin 语言与 Gradle DSL 相互独立，请按实际 `.gradle` 或 `.gradle.kts` 文件选择配置。Java 与 Kotlin 使用同一份 `activity_main.xml` 布局。选择对应语言的完整代码及分步代码；示例包名请替换为你项目的 namespace。分步中的字段、回调和方法都添加到 `MainActivity` 类内。
 
@@ -705,7 +705,7 @@ class MainActivity : AppCompatActivity() {
 
    <DocsImage alt="Android 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/android-quick-start-inchannel.png" displayWidth="30%" />
 
-## 理解关键代码 [#quickstart-android-walkthrough]
+## 实现步骤 [#quickstart-android-walkthrough]
 
 ### 处理权限请求
 
@@ -1222,7 +1222,7 @@ private fun initializeAndJoinChannel() {
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-1]
+## 前提条件 [#前提条件-1]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -1237,7 +1237,7 @@ private fun initializeAndJoinChannel() {
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 2. 创建工程并集成 SDK [#创建项目-1]
+## 创建项目 [#创建项目-1]
 
 按照以下步骤，在 Xcode 中创建一个项目：
 
@@ -1405,7 +1405,7 @@ class ViewController: UIViewController {
 
 <a id="quickstart-ios-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-1]
+## 完整示例代码 [#实现步骤-1]
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程。
 
@@ -1548,7 +1548,7 @@ extension ViewController: AgoraRtcEngineDelegate{
 
    <DocsImage alt="iOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/ios-quick-start-inchannel.png" displayWidth="30%" />
 
-## 理解关键代码 [#quickstart-ios-walkthrough]
+## 实现步骤 [#quickstart-ios-walkthrough]
 
 ### 导入声网组件
 
@@ -1750,7 +1750,7 @@ override func viewDidLoad() {
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-2]
+## 前提条件 [#前提条件-2]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -1765,7 +1765,7 @@ override func viewDidLoad() {
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 2. 创建工程并集成 SDK [#创建项目-2]
+## 创建项目 [#创建项目-2]
 
 按照以下步骤，在 Xcode 中创建一个项目：
 
@@ -1942,7 +1942,7 @@ class ViewController: NSViewController {
 
 <a id="quickstart-macos-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-2]
+## 完整示例代码 [#实现步骤-2]
 
 下图展示了使用声网 RTC SDK 实现音视频互动的基本流程。
 
@@ -2091,7 +2091,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 
    <DocsImage alt="macOS 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/mac-quick-start-inchannel.png" displayWidth="60%" />
 
-## 理解关键代码 [#quickstart-macos-walkthrough]
+## 实现步骤 [#quickstart-macos-walkthrough]
 
 ### 导入声网组件
 
@@ -2288,7 +2288,7 @@ override func viewDidLoad() {
 
 <a id="rtc-web-prerequisites"></a>
 
-## 1. 准备环境和接入参数 [#前提条件-3]
+## 前提条件 [#前提条件-3]
 
 在集成声网实时互动 Web SDK 快速实现音视频互动前，请确保开发环境满足以下要求：
 
@@ -2305,7 +2305,7 @@ override func viewDidLoad() {
   有些框架模板可能需要更高版本的 Node.js 才能工作，如果你的包管理器发出警告，请升级你的 Node.js 版本。
   :::
 
-## 2. 创建工程并集成 SDK [#quickstart-web-setup]
+## 创建 Web 项目 [#quickstart-web-setup]
 
 下面以 Vite 手动集成为主线，脚手架方式保留在文末的可选方案中。
 
@@ -2399,7 +2399,7 @@ npm install --save-exact agora-rtc-sdk-ng@4.24.10
 
 <a id="quickstart-web-walkthrough"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-3]
+## 实现步骤 [#实现步骤-3]
 
 示例使用 `live` 模式，通话双方均以 `host` 角色加入频道。
 
@@ -2967,7 +2967,7 @@ yarn dev
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-4]
+## 前提条件 [#前提条件-4]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -2990,7 +2990,7 @@ yarn dev
 
 <TabsContent value="windows">
 
-## 2. 创建工程并集成 SDK [#创建项目-3]
+## 创建项目 [#创建项目-3]
 
     以 Windows 11 为例，参考以下操作或[官方文档](https://learn.microsoft.com/en-us/visualstudio/ide/create-new-project?view=vs-2022)在 Visual Studio 2022 中创建一个项目来实现实时音视频互动功能，如果你已有自己的项目，可跳过这一步骤。
 
@@ -3060,7 +3060,7 @@ yarn dev
 </Accordion>
 </Accordions>
 
-## 3. 添加最小通话实现 [#实现步骤-4]
+## 完整示例代码 [#实现步骤-4]
 
     本小节介绍如何实现一个实时音视频互动应用。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -3415,7 +3415,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
        <DocsImage alt="互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/windows-quickstart-inchannel.png" displayWidth="70%" />
 
-## 理解关键代码 [#quickstart-windows-windows-walkthrough]
+## 实现步骤 [#quickstart-windows-windows-walkthrough]
 
     ### 初始化引擎
 
@@ -3604,7 +3604,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
 <TabsContent value="csharp">
 
-## 2. 创建工程并集成 SDK [#创建项目-4]
+## 创建项目 [#创建项目-4]
 
     参考以下操作，在 Visual Studio 中创建一个 Windows 项目：
 
@@ -3657,7 +3657,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
 ![Windows Forms 用户界面示意图](https://web-cdn.agora.io/docs-files/1684404223720)
 
-## 3. 添加最小通话实现 [#实现步骤-5]
+## 完整示例代码 [#实现步骤-5]
 
     本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -3874,7 +3874,7 @@ namespace WindowsFormsApp2
     2. 在输入框中输入你在声网控制台生成临时 Token 时填写的频道名，并点击 **Join** 按钮加入频道。
     4. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。你的朋友加入频道后，你们可以听见、看见对方。
 
-## 理解关键代码 [#quickstart-windows-csharp-walkthrough]
+## 实现步骤 [#quickstart-windows-csharp-walkthrough]
 
     ### 导入声网相关的类
 
@@ -4153,7 +4153,7 @@ namespace WindowsFormsApp2
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-5]
+## 前提条件 [#前提条件-5]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -4168,7 +4168,7 @@ namespace WindowsFormsApp2
       临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
       :::
 
-## 2. 创建工程并集成 SDK [#创建项目-5]
+## 创建项目 [#创建项目-5]
 
 本小节介绍如何创建项目并为项目添加体验实时互动所需的权限。
 
@@ -4245,7 +4245,7 @@ namespace WindowsFormsApp2
 
 <a id="quickstart-harmonyos-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-6]
+## 完整示例代码 [#实现步骤-6]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -4417,7 +4417,7 @@ struct Index {
 
    <DocsImage alt="快速开始" src="https://web-cdn.agora.io/docs-portal/img/rtc/harmony-quick-start-inchannel.png" displayWidth="40%" />
 
-## 理解关键代码 [#quickstart-harmonyos-walkthrough]
+## 实现步骤 [#quickstart-harmonyos-walkthrough]
 
 ### 处理权限请求
 
@@ -4736,7 +4736,7 @@ Button("Join")
 -2301 和 -1307 是微信小程序 `live-player` 和 `live-pusher` 组件的状态码，表示网络断连，需要自行重启。详见微信小程序 [live-player](https://developers.weixin.qq.com/miniprogram/dev/component/live-player.html) 和 [live-pusher](https://developers.weixin.qq.com/miniprogram/dev/component/live-pusher.html) 组件文档。
 :::
 
-## 1. 准备环境和接入参数 [#前提条件-6]
+## 前提条件 [#前提条件-6]
 
 开始前，请确保你的开发环境满足如下条件：
 
@@ -4754,7 +4754,7 @@ Button("Join")
 在集成微信小程序组件之前，声网建议你先阅读[微信小程序官方文档](https://developers.weixin.qq.com/miniprogram/dev/framework/)。
 :::
 
-## 2. 创建工程并集成 SDK [#准备开发环境]
+## 准备开发环境 [#准备开发环境]
 
 ### 1. 获取小程序组件权限
 
@@ -4900,9 +4900,9 @@ https://miniapp-4.agoraio.cn
 </TabsContent>
 </Tabs>
 
-## 3. 添加最小通话实现 [#quickstart-mini-program-implementation]
+<a id="quickstart-mini-program-implementation"></a>
 
-### 完整示例代码
+## 完整示例代码 [#完整示例代码]
 
 以下两种写法任选其一。填入 App ID、临时 Token、频道名和该频道内唯一的 UID。示例显式设为主播，发布成功后返回推流地址 `url`；将它赋给页面 `live-pusher` 的 `url` 属性，再通过微信推流组件开始推流。
 
@@ -4958,7 +4958,7 @@ joinAndPublish("<Your App ID>", "<Your Token>", "<Your Channel>", 123)
 
 <a id="quickstart-mini-program-walkthrough"></a>
 
-## 理解关键代码 [#实现音视频互动]
+## 实现音视频互动 [#实现音视频互动]
 
 ### 1. 初始化客户端对象
 
@@ -5151,7 +5151,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-7]
+## 前提条件 [#前提条件-7]
 
 - [Node.js](https://nodejs.org/en/download/) 14 或更高版本。
 - 可以访问互联网的 Windows 或 macOS 电脑。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
@@ -5160,7 +5160,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
 
 <a id="project"></a>
-## 2. 创建工程并集成 SDK [#创建项目-6]
+## 创建项目 [#创建项目-6]
 
 在本地文件夹中为 Electron 项目新建一个目录，并在项目根目录下创建以下文件：
 
@@ -5293,7 +5293,7 @@ client = AgoraRtc.createClient({mode: "live", codec: "h264"});
 
 <a id="quickstart-electron-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-7]
+## 完整示例代码 [#实现步骤-7]
 
 本节介绍如何实现一个实时音视频互动 App。
 
@@ -5568,7 +5568,7 @@ app.on("window-all-closed", function () {
 
 4. 你的朋友成功加入后，你们可以听见、看见对方。
 
-## 理解关键代码 [#quickstart-electron-walkthrough]
+## 实现步骤 [#quickstart-electron-walkthrough]
 
 ### 获取设备权限 (macOS)
 
@@ -5834,7 +5834,7 @@ rtcEngine.release();
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-8]
+## 前提条件 [#前提条件-8]
 
 在实现功能以前，请按照以下要求准备开发环境：
 
@@ -5859,7 +5859,7 @@ rtcEngine.release();
   临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
   :::
 
-## 2. 创建工程并集成 SDK [#创建项目-7]
+## 创建项目 [#创建项目-7]
 
 参考以下步骤或 [Unity 官方文档](https://docs.unity.com/en-us/hub/project-create)创建一个 **Unity** 项目。若已有 **Unity** 项目，可略过此步骤至下一步[集成 SDK](#integrate)。
 
@@ -5933,7 +5933,7 @@ rtcEngine.release();
 
 <a id="quickstart-unity-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-8]
+## 完整示例代码 [#实现步骤-8]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解核心 API 调用。
 
@@ -6143,7 +6143,7 @@ public class JoinChannelVideo : MonoBehaviour
 4. 在 Unity Editor 中，点击 **Play** 按钮来运行你的项目，然后点击 **Join** 按钮加入频道。
 6. 邀请一位朋友通过另一台设备来使用相同的 App ID、Token、频道名加入频道。你的朋友加入频道后，你们可以听见、看见对方。
 
-## 理解关键代码 [#quickstart-unity-walkthrough]
+## 实现步骤 [#quickstart-unity-walkthrough]
 
 ### 导入类
 
@@ -6526,7 +6526,7 @@ void OnApplicationQuit()
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-9]
+## 前提条件 [#前提条件-9]
 
 - Flutter 3.0.0 或更高版本。
 - Dart 2.17.0 或更高版本。
@@ -6538,7 +6538,7 @@ void OnApplicationQuit()
     - App ID：声网随机生成的字符串，用于识别你的项目。
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
 
-## 2. 创建工程并集成 SDK [#创建项目-8]
+## 创建项目 [#创建项目-8]
 
 根据你选用的 IDE 不同，创建 Flutter 项目有多种方式，详见 [Create the app](https://docs.flutter.dev/get-started/test-drive?tab=vscode#create-app)。在本文中，以在终端中运行 `flutter create` 命令创建 Flutter 项目为例。
 
@@ -6626,7 +6626,7 @@ Widget build(BuildContext context) {
 
 <a id="quickstart-flutter-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-9]
+## 完整示例代码 [#实现步骤-9]
 
 本小节介绍如何实现一个实时音视频互动 App。你可以先复制完整的示例代码到你的项目中，快速体验实时音视频互动的基础功能，再按照实现步骤了解其中的核心 API 调用。
 
@@ -6836,7 +6836,7 @@ class _MyAppState extends State<MyApp> {
 
 <DocsImage alt="Flutter 加入频道后的音视频互动界面" src="https://web-cdn.agora.io/docs-portal/img/rtc/flutter-quick-start-inchannel.png" displayWidth="30%" />
 
-## 理解关键代码 [#quickstart-flutter-walkthrough]
+## 实现步骤 [#quickstart-flutter-walkthrough]
 
 ### 导入 package
 
@@ -7095,7 +7095,7 @@ Future<void> _dispose() async {
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-10]
+## 前提条件 [#前提条件-10]
 
 - React Native 0.60 或以上版本。
 - Node.js 18 或以上版本，并满足所选 React Native 版本的环境要求。
@@ -7134,7 +7134,7 @@ Future<void> _dispose() async {
 </TabsContent>
 </Tabs>
 
-## 2. 创建工程并集成 SDK [#创建项目-9]
+## 创建项目 [#创建项目-9]
 
 参考以下步骤，创建一个 React Native 项目。
 
@@ -7339,7 +7339,7 @@ const styles = StyleSheet.create({
 
 <a id="quickstart-react-native-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-10]
+## 完整示例代码 [#实现步骤-10]
 
 本节介绍如何实现一个实时音视频互动 App。
 
@@ -7643,7 +7643,7 @@ export default App;
 
 4. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道。你的朋友加入频道后，你们可以看到彼此，并听到彼此的声音。
 
-## 理解关键代码 [#quickstart-react-native-walkthrough]
+## 实现步骤 [#quickstart-react-native-walkthrough]
 
 ### 导入声网组件
 
@@ -7920,7 +7920,7 @@ engine?.release();
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-11]
+## 前提条件 [#前提条件-11]
 
 - [Unreal Engine](https://www.unrealengine.com/zh-CN/download) 4.27 及以上版本
 - 两台设备，不可使用虚拟机。参考下方列出的 Unreal Engine 官方文档，根据你的目标平台和引擎版本准备开发环境：
@@ -7936,7 +7936,7 @@ engine?.release();
     - 临时 Token：Token 也称为动态密钥，在客户端加入频道时对用户鉴权。临时 Token 的有效期为 24 小时。
     - 频道名：用于标识频道的字符串。
 
-## 2. 创建工程并集成 SDK [#创建项目-10]
+## 创建项目 [#创建项目-10]
 
 参考以下步骤或 [Unreal 官方操作指南](https://dev.epicgames.com/documentation/en-us/unreal-engine/onboarding-guide-for-unreal-engine-games-licensees?application_version=5.1)创建一个 **Unreal** 项目。若已有 **Unreal** 项目，可以直接查看[集成 SDK](#integration)。
 
@@ -8033,7 +8033,7 @@ engine?.release();
 
 <a id="quickstart-unreal-implementation"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-11]
+## 完整示例代码 [#实现步骤-11]
 
 示例中的项目和主模块都叫 `Project`。请按实际项目名调整 `Project.Target.cs` 和 `ProjectTarget`，按实际模块名调整 `Project.Build.cs`、模块类及其构造函数、`ExtraModuleNames` 和导出宏 `PROJECT_API`。
 
@@ -8299,7 +8299,7 @@ public class Project : ModuleRules
 2. 在 **Unreal Editor** 中，点击播放按钮来运行你的项目，然后点击 **Join** 来加入直播。
 3. 邀请一位朋友通过另一台设备来使用相同的 App ID、频道名、Token 加入频道。如果你的朋友以主播身份加入，你们可以听见、看见对方；如果作为观众加入，你只能看到自己，你的朋友可以看到你并听到你的声音。
 
-## 理解关键代码 [#quickstart-unreal-walkthrough]
+## 实现步骤 [#quickstart-unreal-walkthrough]
 
 ### 处理系统逻辑
 
@@ -8788,7 +8788,7 @@ void UAgoraWidget::NativeDestruct()
    - 主播可以在频道内发布音视频流。
    - 观众如果需要发流，可在频道内调用 `setClientRole` 方法修改用户角色，使其具备发流权限。
 
-## 1. 准备环境和接入参数 [#前提条件-12]
+## 前提条件 [#前提条件-12]
 
 - [Unreal Engine](https://www.unrealengine.com/zh-CN/download) 4.27 及以上版本
 - 两台设备，不可使用虚拟机。参考下方列出的 Unreal Engine 官方文档，根据你的目标平台和引擎版本准备开发环境：
@@ -8805,7 +8805,7 @@ void UAgoraWidget::NativeDestruct()
     - 频道名：用于标识频道的字符串。
 
 <a id="project"></a>
-## 2. 创建工程并集成 SDK [#创建项目-11]
+## 创建项目 [#创建项目-11]
 
 参考以下步骤或 [Unreal 官方操作指南](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/create-a-new-project?application_version=4.27)创建一个 **Unreal** 项目。如果已有 **Unreal** 项目，可进行下一步[集成 SDK](#集成-sdk-11)。
 
@@ -8871,7 +8871,7 @@ void UAgoraWidget::NativeDestruct()
 
 <a id="quickstart-blueprint-walkthrough"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-12]
+## 实现步骤 [#实现步骤-12]
 
 本节介绍如何使用声网 RTC SDK 在你的项目中实现实时音视频互动功能。
 
@@ -9152,14 +9152,14 @@ void UAgoraWidget::NativeDestruct()
 
 本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
 
-## 1. 准备环境和接入参数 [#前提条件-13]
+## 前提条件 [#前提条件-13]
 
 开始之前你需要满足以下前提条件：
 
 - 创建一个声网项目，并获取 App ID、频道名和临时 Token，详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
 - 了解 [React 基础知识](https://react.dev/learn)。
 
-## 2. 创建工程并集成 SDK [#安装依赖]
+## 创建项目 [#安装依赖]
 
 本地路径使用 Vite 的 React JavaScript 模板。请先安装 Node.js 22.12 或更高的受支持 LTS 版本及 npm：
 
@@ -9176,7 +9176,7 @@ npm install --save-exact agora-rtc-react@2.5.1
 
 <a id="quickstart-react-walkthrough"></a>
 
-## 3. 添加最小通话实现 [#实现步骤-13]
+## 实现步骤 [#实现步骤-13]
 
 本节将分步骤介绍如何实现一个简单的视频通话 App。
 
