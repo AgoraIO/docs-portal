@@ -1991,7 +1991,7 @@ startBasicCall();
 
 ### API 参考 [#web-api-reference]
 
-| 操作 | API |
+| 操作或信息 | API |
 | --- | --- |
 | 创建客户端 | [`AgoraRTC.createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) |
 | 创建麦克风轨道 | [`AgoraRTC.createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) |
@@ -2001,15 +2001,19 @@ startBasicCall();
 | 播放远端音频 | [`RemoteAudioTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) |
 | 关闭本地轨道 | [`LocalTrack.close`](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack#close) |
 | 离开频道 | [`client.leave`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) |
+| 远端用户信息 | [`IAgoraRTCRemoteUser`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) |
+| 客户端事件 | [`AgoraRTCClient events`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#events) |
 
 ### 本地音频轨道 [#web-local-tracks]
 
-本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是本地轨道的基础类型，`LocalAudioTrack` 表示本地音频轨道，`MicrophoneAudioTrack` 是由麦克风采集得到的具体类型。
+本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是基础类型，`LocalAudioTrack` 表示本地音频轨道，`MicrophoneAudioTrack` 是由麦克风采集得到的具体类型。
+
+不同类型的轨道提供对应的控制能力，例如音频轨道的音量控制；麦克风轨道还提供采集设备和音质相关的控制。
 
 - **创建**：`createMicrophoneAudioTrack` 创建麦克风轨道。创建轨道不等于向频道发布。
-- **发布**：加入频道后，将本地轨道传给 `client.publish`，频道内其他用户才能订阅对应媒体。
-- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe` 订阅远端媒体，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
-- **清理**：结束采集时调用本地轨道的 `close` 释放设备资源，再按示例调用 `client.leave` 离开频道；只离开频道不等于关闭本地采集轨道。
+- **发布**：加入频道后，将本地轨道传给 `client.publish`。发布操作接收本地轨道对象，与轨道的具体创建方式分离；频道内其他用户可以订阅已发布的媒体。
+- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe`，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
+- **清理**：按示例关闭本地轨道以释放设备资源，再调用 `client.leave` 离开频道。只离开频道不等于关闭本地采集轨道。
 
 ### 常见问题 [#常见问题-3]
 
@@ -6529,35 +6533,28 @@ void UAgoraWidget::NativeDestruct()
 
 ### 创建 UMG [#创建-umg]
 
-为直观地体验语音通话，需根据应用场景创建以下控件：
+创建 **BP_AudioWidget**，用于容纳加入和离开频道按钮。控件名称需与后续蓝图节点引用的名称一致。如果已有对应界面，可继续[创建关卡](#创建关卡)。
 
-   - 加入频道按钮
-   - 离开频道按钮
+1. 创建 Widget Blueprint。
 
-![](https://web-cdn.agora.io/docs-files/1689850125716)
+   在 **Content Browser** 的 **Content** 文件夹中，右击选择 **User Interface > Widget Blueprint**，命名为 **BP_AudioWidget**，双击打开，并使用 **Canvas Panel** 容纳以下控件。
 
-参考以下步骤创建上图所示 UI 界面。如果你的项目中已有用户界面，可进行下一步[创建关卡](#创建关卡)。
+2. 创建背景。
 
-1. 创建 **Widget Blueprint**。
-    1. 在 **Content Browser** 的 **Content** 文件夹中，右击选择 **User Interface** > **Widget Blueprint** 创建 **Widget Blueprint**，并将其命名为 **BP_AudioWidget**。
-    2. 双击打开 **BP_AudioWidget**。此时可以在 **Hierarchy** 面板中看到 **BP_AudioWidget** > **Canvas Panel**。
-    3. 创建视图背景。在 **Palette** 面板中，选择 **Common** > **Image**，将其拖至 **Canvas Panel** 中，命名为 **background**。通过拖拽调整至画布大小，在 **Details** 面板中调整背景颜色。
+   从 **Palette > Common > Image** 添加图片控件，命名为 **background**，调整至画布大小，并在 **Details** 中设置背景颜色。
 
-2. 在 **Widget Blueprint** 中创建加入和离开频道的按钮。
-    1. 创建加入频道按钮。在 **Palette** 面板中，选择 **Common** > **Button**，将其拖至 **Canvas Panel** 中，重命名为 **Btn_JoinChannel**，并调整其在画布中的位置和大小：
-        - **Position X**：-400
-        - **Position Y**：0
-        - **Size X**：300
-        - **Size Y**：50
-    2. 选择 **Common** > **Text**，将其拖至 **Btn_JoinChannel** 中，并在 **Details** 面板中将 **Text** 文本内容修改为 **JoinChannel**。
-    3. 重复上述步骤创建离开频道按钮，将其命名为 **Btn_LeaveChannel**，并将 **Text** 文本内容修改为 **LeaveChannel**。调整按钮在画布中的位置和大小：
-        - **Position X**：100
-        - **Position Y**：0
-        - **Size X**：300
-        - **Size Y**：50
+3. 添加加入和离开频道按钮。
 
-3. 保存上述更改。
+   将下表中的控件拖到 **Canvas Panel** 中，在 **Details** 中设置名称、位置和大小。按钮文字使用按钮内部的 **Text** 控件设置。
 
+   | 控件类型 | 名称 | Position X / Y | Size X / Y | 按钮文字 |
+   | --- | --- | --- | --- | --- |
+   | Button | `Btn_JoinChannel` | `(-400, 0)` | `(300, 50)` | JoinChannel |
+   | Button | `Btn_LeaveChannel` | `(100, 0)` | `(300, 50)` | LeaveChannel |
+
+4. 保存更改。下图展示后续蓝图步骤使用的界面。
+
+   ![Unreal Blueprint 纯语音通话界面](https://web-cdn.agora.io/docs-files/1689850125716)
 
 <a id="quickstart-blueprint-implementation"></a>
 
@@ -6821,7 +6818,9 @@ void UAgoraWidget::NativeDestruct()
 本节使用 React 与 `agora-rtc-react` 实现仅采集麦克风的纯语音通话，包含入会、发布、订阅、麦克风开关及离房。
 
 :::note[React SDK 与 Web SDK 的关系]
-React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。使用 React SDK 实现基本音视频互动时，可以通过组件和 Hooks 管理客户端、频道及媒体轨道；需要了解底层接口或实现更复杂的功能时，可继续查阅 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)。
+- **基础关系**：React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。
+- **调用关系**：例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。
+- **查阅接口**：基本音视频互动可使用 React 组件和 Hooks；进阶或更复杂的功能可结合 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)，了解底层接口。React 文档也会链接到相关 Web SDK API。
 :::
 
 ## 前提条件 [#前提条件-12]
@@ -7007,7 +7006,14 @@ export const AgoraVoiceCalling = () => {
 
 ### 加入频道 [#react-voice-join-channel]
 
-在 `Basics` 顶层调用 `useJoin`，传入 App ID、频道名和临时 Token。完整示例通过输入框更新这些参数，再将 `calling` 设为 `true` 发起入会。
+在 `Basics` 顶层调用 `useJoin`。入会参数包括：
+
+- **App ID**：`appid` 标识在声网控制台创建的项目，获取方式见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+- **频道名**：`channel` 标识频道。传入相同频道名的客户端加入同一频道；频道不存在时，在首位用户加入时创建。
+- **Token**：`token` 用于入会鉴权。正式接入的 Token 获取方式见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- **用户 ID**：`uid` 在频道内唯一。省略时由 SDK 自动分配数值 UID；使用绑定 UID 的 Token 时，必须传入匹配的 `uid`。
+
+完整示例通过输入框更新参数，再将 `calling` 设为 `true` 发起入会。
 
 ```tsx
 const [appId, setAppId] = useState("");
@@ -7017,8 +7023,6 @@ const [calling, setCalling] = useState(false);
 
 useJoin({appid: appId, channel: channel, token: token ? token : null}, calling);
 ```
-
-频道中的各用户使用相同的 App ID 和频道名，并保证 UID 唯一。省略 `uid` 时，SDK 自动分配数值 UID；如果 Token 绑定了特定 UID，需在 `useJoin` 的入会参数中填写匹配的 `uid`。
 
 ### 创建并发布本地音频轨道 [#react-voice-publish-audio]
 
@@ -7034,39 +7038,80 @@ usePublish([localMicrophoneTrack]);
 
 ### 播放远端音频 [#react-voice-play-remote-audio]
 
-使用 `useRemoteUsers` 获取当前频道内的远端用户，再为每位用户渲染 `RemoteUser`，由组件处理对应的远端媒体订阅与播放。纯语音场景不创建摄像头轨道。
+使用 `useRemoteUsers` 和 `RemoteUser` 管理远端用户并订阅、播放其音频。纯语音场景不创建摄像头轨道。
 
-```tsx
-const remoteUsers = useRemoteUsers();
-```
+1. **获取远端用户列表**
 
-在 `Basics` 返回的 JSX 中使用这个列表：
+   在 `Basics` 顶层获取频道内的远端用户：
 
-```tsx
-{remoteUsers.map((user) => (
- <div key={user.uid}>
-  <RemoteUser user={user}>
-   <samp>{user.uid}</samp>
-  </RemoteUser>
- </div>
-))}
-```
+   ```tsx
+   const remoteUsers = useRemoteUsers();
+   ```
+
+2. **播放远端音频**
+
+   在 `Basics` 返回的 JSX 中，为每位远端用户渲染 `RemoteUser`：
+
+   ```tsx
+   {remoteUsers.map((user) => (
+    <div key={user.uid}>
+     <RemoteUser user={user}>
+      <samp>{user.uid}</samp>
+     </RemoteUser>
+    </div>
+   ))}
+   ```
 
 ### 离开频道 [#react-voice-leave-channel]
 
-完整示例的离房按钮调用 `setCalling(false)`，由 `useJoin` 执行离房。此时 `Basics` 仍挂载，离房不等于卸载组件或释放麦克风。组件卸载时，`useJoin` 也会离房，本地轨道 Hook 执行清理；如果需要离房时同时释放设备，应让通话采集组件随会话结束而卸载。
+- **离房**：示例中的离房按钮调用 `setCalling(false)`，由 `useJoin` 离开频道。`Basics` 仍挂载，此操作不会自动卸载组件或释放麦克风。
+- **卸载组件**：组件卸载时，`useJoin` 也会离房，本地轨道 Hooks 执行清理。
+- **按需释放设备**：如果应用要求通话结束时立即释放设备，应让通话采集组件随会话结束而卸载。
 
 <a id="quickstart-react-verify"></a>
 
 ## 测试项目 [#运行与验证]
 
-1. 在项目根目录运行 `npm run dev`，打开终端给出的本地地址，例如 `http://localhost:5173`。
-2. 允许浏览器使用麦克风，填写 App ID、频道名及对应临时 Token，点击**加入频道**。
-3. 在第二台设备重复上述步骤，使用同一 App ID/频道和各自匹配的 Token。Token 若绑定 UID，需同时在 `useJoin` 参数中填写对应 UID，并保证频道内唯一。
-4. 验证双方可以听见对方，点击麦克风按钮测试静音，再点击**离开频道**。该按钮将 `calling` 设为 false，由 `useJoin` 执行离房。
+1. 启动本地示例。
 
+   进入项目目录，安装已声明的依赖：
+
+   ```bash
+   cd agora_voice_react
+   npm install
+   ```
+
+   启动开发服务器：
+
+   ```bash
+   npm run dev
+   ```
+
+2. 打开页面并授权。
+
+   在浏览器中打开终端给出的地址，例如 `http://localhost:5173`，允许使用麦克风。
+
+3. 配置参数并加入频道。
+
+   填写 App ID、频道名及对应临时 Token，点击加入频道。Token 若绑定 UID，需同时在 `useJoin` 参数中填写匹配的 `uid`。
+
+4. 在第二个客户端加入同一频道。
+
+   使用相同的 App ID 和频道名，保证频道内各用户的 UID 唯一，并使用与各自 UID、频道匹配的 Token。
+
+5. 验证通话和离房。
+
+   确认双方可以听见对方，测试麦克风的开关，再点击离房按钮结束通话。
 
 部署时使用 HTTPS。构建与本地预览分别运行 `npm run build` 和 `npm run preview`。
+
+
+
+## 后续步骤 [#react-voice-next-steps]
+
+完成基础通话后，可继续完善应用的鉴权流程：
+
+- 在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 ## 参考信息 [#参考信息-11]
 
@@ -7080,7 +7125,6 @@ const remoteUsers = useRemoteUsers();
 
 ### 相关文档 [#see-also-react]
 
-- [使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)
 - 视频界面和摄像头轨道见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/react)。
 
 </PlatformStructured>

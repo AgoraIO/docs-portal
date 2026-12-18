@@ -2937,7 +2937,7 @@ yarn dev
 
 ### API 参考 [#web-api-reference]
 
-| 操作 | API |
+| 操作或信息 | API |
 | --- | --- |
 | 创建客户端 | [`AgoraRTC.createClient`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createclient) |
 | 创建麦克风轨道 | [`AgoraRTC.createMicrophoneAudioTrack`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#createmicrophoneaudiotrack) |
@@ -2948,15 +2948,21 @@ yarn dev
 | 播放远端音频 | [`RemoteAudioTrack.play`](/zh-CN/api-reference/rtc/web/interfaces/iremoteaudiotrack#play) |
 | 关闭本地轨道 | [`LocalTrack.close`](/zh-CN/api-reference/rtc/web/interfaces/ilocaltrack#close) |
 | 离开频道 | [`client.leave`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#leave) |
+| 远端用户信息 | [`IAgoraRTCRemoteUser`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcremoteuser) |
+| 客户端事件 | [`AgoraRTCClient events`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#events) |
 
 ### 本地音视频轨道 [#web-local-tracks]
 
-本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是本地轨道的基础类型，`LocalAudioTrack` 和 `LocalVideoTrack` 分别表示音频和视频轨道。麦克风与摄像头轨道是对应的具体类型。
+本地轨道表示本端采集或创建的媒体数据。`LocalTrack` 是基础类型，`LocalAudioTrack` 和 `LocalVideoTrack` 分别表示音频和视频轨道；`MicrophoneAudioTrack` 和 `CameraVideoTrack` 是对应的设备采集类型。
+
+不同类型的轨道提供对应的控制能力，例如音频轨道的音量控制和视频轨道的视频控制；具体设备轨道还提供麦克风或摄像头相关的控制与质量设置。
+
+![LocalTrack 类型关系](https://assets-docs.agora.io/images/video-sdk/ILocalTrack-web.png)
 
 - **创建**：`createMicrophoneAudioTrack` 和 `createCameraVideoTrack` 分别创建麦克风与摄像头轨道。创建轨道不等于向频道发布。
-- **发布**：加入频道后，将本地轨道传给 `client.publish`，频道内其他用户才能订阅对应媒体。
-- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe` 订阅远端媒体，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
-- **清理**：结束采集时调用本地轨道的 `close` 释放设备资源，再按示例调用 `client.leave` 离开频道；只离开频道不等于关闭本地采集轨道。
+- **发布**：加入频道后，将本地轨道传给 `client.publish`。发布操作接收本地轨道对象，与轨道的具体创建方式分离；频道内其他用户可以订阅已发布的媒体。
+- **订阅与播放**：在 `user-published` 事件中调用 `client.subscribe`，再播放对应的远端轨道。本地轨道与远端轨道是不同的对象。
+- **清理**：按示例关闭本地轨道以释放设备资源，再调用 `client.leave` 离开频道。只离开频道不等于关闭本地采集轨道。
 
 ### 常见问题 [#常见问题-3]
 
@@ -8870,44 +8876,30 @@ void UAgoraWidget::NativeDestruct()
 
 ### 创建 UMG [#创建-umg]
 
-为直观地体验实时音视频互动，需根据应用场景创建以下控件：
+创建 **BP_VideoWidget**，用于容纳加入和离开频道按钮以及本地、远端视频窗口。控件名称需与后续蓝图节点引用的名称一致。如果已有对应界面，可继续[创建关卡](#创建关卡)。
 
-   - 本地和远端的视频窗口
-   - 加入和离开频道的按钮
+1. 创建 Widget Blueprint。
 
-![](https://web-cdn.agora.io/docs-files/1689830239247)
+   在 **Content Browser** 的 **Content** 文件夹中，右击选择 **User Interface > Widget Blueprint**，命名为 **BP_VideoWidget**，双击打开，并使用 **Canvas Panel** 容纳以下控件。
 
-参考以下步骤创建上图所示 UI 界面。如果你的项目中已有用户界面，可进行下一步[创建关卡](#创建关卡)。
+2. 创建背景。
 
-1. 创建 **Widget Blueprint**。
-    1. 在 **Content Browser** 的 **Content** 文件夹中，右击选择 **User Interface** > **Widget Blueprint** 创建 **Widget Blueprint**，并将其命名为 **BP_VideoWidget**。
-    2. 双击打开 **BP_VideoWidget**。此时可以在 **Hierarchy** 面板中看到 **BP_VideoWidget** > **Canvas Panel**。
-2. 在 **Widget Blueprint** 中创建本地和远端的视频窗口。
-    1. 创建视图背景。在 **Palette** 面板中，选择 **Common** > **Image**，将其拖至 **Canvas Panel** 中，命名为 **background**。通过拖拽调整至画布大小，在 **Details** 面板中调整背景颜色。
-    2. 创建本地视图窗口。在 **Palette** 面板中，选择 **Common** > **Image**，将其拖至 **Canvas Panel** 中。将其命名为 **Img_LocalVideoView**，并在 **Details** 面板中调整其在画布中的位置和大小：
-        - **Position X**：-500
-        - **Position Y**：-100
-        - **Size X**：640
-        - **Size Y**：360
-    3. 重复上述步骤创建远端视图窗口，将其命名为 **Img_RemoteVideoView**，并调整其在画布中的位置和大小：
-        - **Position X**：500
-        - **Position Y**：-100
-        - **Size X**：640
-        - **Size Y**：360
-3. 在 **Widget Blueprint** 中创建加入和离开频道的按钮。
-    1. 创建加入频道按钮。选择 **Common** > **Button**，将其拖至 **Canvas Panel** 中，重命名为 **Btn_JoinChannel**，并调整其在画布中的位置和大小：
-        - **Position X**：-500
-        - **Position Y**：200
-        - **Size X**：100
-        - **Size Y**：130
-    2. 选择 **Common** > **Text**，将其拖至 **Btn_JoinChannel** 中，并在 **Details** 面板中将 **Text** 文本内容修改为 **JoinChannel**。
-    3. 重复上述步骤创建离开频道按钮，将其命名为 **Btn_LeaveChannel**，并将 **Text** 文本内容修改为 **LeaveChannel**。调整按钮在画布中的位置和大小：
-        - **Position X**：500
-        - **Position Y**：200
-        - **Size X**：130
-        - **Size Y**：130
-4. 保存上述更改。
+   从 **Palette > Common > Image** 添加图片控件，命名为 **background**，调整至画布大小，并在 **Details** 中设置背景颜色。
 
+3. 添加视频窗口和按钮。
+
+   将下表中的控件拖到 **Canvas Panel** 中，在 **Details** 中设置名称、位置和大小。按钮文字使用按钮内部的 **Text** 控件设置。
+
+   | 控件类型 | 名称 | Position X / Y | Size X / Y | 按钮文字 |
+   | --- | --- | --- | --- | --- |
+   | Image | `Img_LocalVideoView` | `(-500, -100)` | `(640, 360)` | — |
+   | Image | `Img_RemoteVideoView` | `(500, -100)` | `(640, 360)` | — |
+   | Button | `Btn_JoinChannel` | `(-500, 200)` | `(100, 130)` | JoinChannel |
+   | Button | `Btn_LeaveChannel` | `(500, 200)` | `(100, 130)` | LeaveChannel |
+
+4. 保存更改。下图展示后续蓝图步骤使用的界面。
+
+   ![Unreal Blueprint 音视频通话界面](https://web-cdn.agora.io/docs-files/1689830239247)
 
 <a id="quickstart-blueprint-implementation"></a>
 
@@ -9195,7 +9187,9 @@ void UAgoraWidget::NativeDestruct()
 本文介绍如何使用声网 RTC React SDK 提供的组件和 Hooks，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于视频通话场景。
 
 :::note[React SDK 与 Web SDK 的关系]
-React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。使用 React SDK 实现基本音视频互动时，可以通过组件和 Hooks 管理客户端、频道及媒体轨道；需要了解底层接口或实现更复杂的功能时，可继续查阅 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)。
+- **基础关系**：React SDK 基于 Web SDK 4.x，提供适用于 React 的组件和 Hooks。
+- **调用关系**：例如，`useLocalMicrophoneTrack` 封装了 Web SDK 的 `createMicrophoneAudioTrack`。
+- **查阅接口**：基本音视频互动可使用 React 组件和 Hooks；进阶或更复杂的功能可结合 [Web SDK API 参考](/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/iagorartc)，了解底层接口。React 文档也会链接到相关 Web SDK API。
 :::
 
 ## 前提条件 [#前提条件-13]
@@ -9566,27 +9560,46 @@ export default Basics;
 
 ### 离开频道 [#离开频道-3]
 
-点击**离开频道**将 `calling` 设为 false，由 `useJoin` 执行离房，`Basics` 组件仍挂载。卸载组件时，`useJoin` 也会离房，本地轨道 Hook 执行清理。若应用要求离房时同时释放设备，应让通话采集组件随会话结束而卸载。
-
-本地运行使用 `npm run dev`；构建与预览分别使用 `npm run build` 和 `npm run preview`。
+- **离房**：示例中的离房按钮调用 `setCalling(false)`，由 `useJoin` 离开频道。`Basics` 仍挂载，此操作不会自动卸载组件或释放麦克风和摄像头。
+- **卸载组件**：组件卸载时，`useJoin` 也会离房，本地轨道 Hooks 执行清理。
+- **按需释放设备**：如果应用要求通话结束时立即释放设备，应让通话采集组件随会话结束而卸载。
 
 ## 测试项目 [#quickstart-react-verify]
 
-在项目目录运行 `npm run dev`，打开终端显示的本地地址。填写 App ID、频道名和对应临时 Token 后加入频道，并在第二个客户端加入同一频道，验证双方可以看到和听到对方。麦克风、摄像头和离房操作可按下方在线示例中的说明验证。
+使用在线示例时，在其预览页面完成相同的授权、入会和通话验证操作。
 
-## 后续步骤 [#后续步骤-11]
+1. 启动本地示例。
 
-在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+   进入项目目录，安装已声明的依赖：
 
-## 参考信息 [#参考信息-13]
+   ```bash
+   cd agora_react_quickstart
+   npm install
+   ```
 
-### 示例项目 [#示例项目-13]
+   启动开发服务器：
 
-声网在 GitHub 上提供一个开源的示例项目供你参考，包括 React SDK 提供的每个组件和 Hook 以及部分进阶功能的效果展示。
+   ```bash
+   npm run dev
+   ```
 
-<Cards>
-  <Card title="agora-rtc-react" href="https://github.com/AgoraIO-Extensions/agora-rtc-react" />
-</Cards>
+2. 打开页面并授权。
+
+   在浏览器中打开终端给出的地址，例如 `http://localhost:5173`，允许使用麦克风和摄像头。
+
+3. 配置参数并加入频道。
+
+   填写 App ID、频道名及对应临时 Token，点击加入频道。Token 若绑定 UID，需同时在 `useJoin` 参数中填写匹配的 `uid`。 成功加入后，可在本地视频窗口看到自己。
+
+4. 在第二个客户端加入同一频道。
+
+   使用相同的 App ID 和频道名，保证频道内各用户的 UID 唯一，并使用与各自 UID、频道匹配的 Token。
+
+5. 验证通话和离房。
+
+   确认双方可以看到和听到对方，测试麦克风和摄像头的开关，再点击离房按钮（在线示例中为挂断按钮）结束通话。
+
+部署时使用 HTTPS。构建与本地预览分别运行 `npm run build` 和 `npm run preview`。
 
 ### 在线体验（可选） [#立即体验]
 
@@ -9599,18 +9612,27 @@ export default Basics;
   sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
 ></iframe>
 
-具体步骤：
-
-1. 填入你获取的 App ID、频道名、临时 Token。
-2. 点击 **Join Channel** 按钮。你可以在视频画面中看到自己。
-3. 请一位朋友在浏览器中打开相同的页面链接，重复步骤 1 和 2 并确保填入和你相同的 App ID、频道名和临时 Token。成功加入频道后，你们可以看到和听到对方。
-4. 点击左下角的麦克风和摄像头按钮即可关闭或打开对应设备，点击右下角的挂断按钮即可结束通话。
-
 你还可以直接修改左侧编辑器的代码，在右侧实时预览运行效果。
 
 :::info[信息]
 如果 CodeSandbox 访问速度较慢，请尝试更改你的网络配置。
 :::
+
+## 后续步骤 [#后续步骤-11]
+
+完成基础通话后，可继续完善应用的鉴权流程：
+
+- 在测试或生产环境中，为保证通信安全，声网推荐从服务器中获取 Token，详情请参考[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+
+## 参考信息 [#参考信息-13]
+
+### 示例项目 [#示例项目-13]
+
+声网在 GitHub 上提供一个开源的示例项目供你参考，包括 React SDK 提供的每个组件和 Hook 以及部分进阶功能的效果展示。
+
+<Cards>
+  <Card title="agora-rtc-react" href="https://github.com/AgoraIO-Extensions/agora-rtc-react" />
+</Cards>
 
 ### 常见问题 [#quickstart-react-troubleshooting]
 
