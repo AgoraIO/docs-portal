@@ -107,6 +107,12 @@ This section shows you how to set up your Android project and install the Agora 
 
 ## Install the SDK [#install-the-sdk]
 
+<a id="sdk-version-baseline-android"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Native RTC SDK 4.7.1](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_VOICE.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 Use either of the following methods to add RTC SDK to your project.
 
 <Tabs>
@@ -171,27 +177,27 @@ Use either of the following methods to add RTC SDK to your project.
 
    ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
    dependencies {
-       implementation 'io.agora.rtc:voice-sdk:x.y.z'
+       implementation 'io.agora.rtc:voice-sdk:4.7.1'
    }
    ```
 
    ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
    dependencies {
-       implementation("io.agora.rtc:voice-sdk:x.y.z")
+       implementation("io.agora.rtc:voice-sdk:4.7.1")
    }
    ```
 
-   Replace `x.y.z` with the specific SDK version number, such as `4.5.0`.
+   The SDK dependency is pinned to `4.7.1` for this sample.
 
    :::note
-   To get the latest version number, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
+   For upgrades, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
    :::
 
 </TabsContent>
 
 <TabsContent value="manual-integration">
 
-1. Download the latest version of RTC SDK from the [SDKs](/en/api-reference/sdks?product=voice&platform=android) page and unzip it.
+1. Download the sample baseline version of RTC SDK from the [SDKs](/en/api-reference/sdks?product=voice&platform=android) page and unzip it.
 
 1. Open the unzipped file and copy the following files or subfolders to your project path.
 
@@ -1074,6 +1080,12 @@ To publish audio, add the following microphone usage description to your app's `
 
 ## Install the SDK [#install-the-sdk-1]
 
+<a id="sdk-version-baseline-ios"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Native RTC SDK 4.7.1](https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_VOICE.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 Use one of the following methods to install RTC SDK.
 
 <Tabs>
@@ -1092,7 +1104,7 @@ Use one of the following methods to install RTC SDK.
     https://github.com/AgoraIO/AgoraAudio_iOS.git
     ```
 
-1. Under **Dependency Rule**, select **Exact Version**, enter the required SDK version, and click **Add Package**.
+1. Under **Dependency Rule**, select **Exact Version**, enter `4.7.1`, and click **Add Package**.
 1. For basic Voice Calling, select **RtcBasic**.
 
     If needed, also select:
@@ -1109,7 +1121,7 @@ Use one of the following methods to install RTC SDK.
 
 1. Open `Podfile` and add the Agora CocoaPods CDN source at the top. Keep your existing sources, including the public source if your project uses other public Pods. The example places the public source before the Agora source. For an existing project, keep your SDK Pod name, version, and component selection.
 
-   Replace `Your App` with your target name and `x.y.z` with the required SDK version. Match the platform version to your project's **iOS Deployment Target**, at or above the SDK's minimum supported version.
+   Replace `Your App` with your target name. Match the platform version to your project's **iOS Deployment Target**, at or above the SDK's minimum supported version.
 
    ```ruby
    source 'https://cdn.cocoapods.org/'
@@ -1117,12 +1129,12 @@ Use one of the following methods to install RTC SDK.
 
    platform :ios, '14.0'
    target 'Your App' do
-     # Replace x.y.z with the required SDK version.
-     pod 'AgoraAudio_iOS', 'x.y.z'
+     # Sample baseline: 4.7.1
+     pod 'AgoraAudio_iOS', '4.7.1'
    end
    ```
 
-   Obtain the latest version number from the [release notes](reference/release-notes.mdx).
+   For upgrades, check the [release notes](reference/release-notes.mdx).
 
 1. In the directory containing `Podfile`, run `pod install --repo-update` to install the SDK. After successful installation, Terminal shows **Pod installation complete!**. If installation fails, see [CocoaPods troubleshooting](/en/api-reference/faq/integration/cocoapods_problems#unable-to-install-the-required-rtc-sdk-version).
 
@@ -1132,7 +1144,7 @@ Use one of the following methods to install RTC SDK.
 
 <TabsContent value="manual-integration">
 
-1. Download the latest version of the SDK from [SDKs download](/en/api-reference/sdks?product=voice&platform=ios) and extract the contents.
+1. Download the sample baseline version of the SDK from [SDKs download](/en/api-reference/sdks?product=voice&platform=ios) and extract the contents.
 
 1. Copy the files in the `libs` folder of the SDK package to your project directory.
 
@@ -1595,6 +1607,12 @@ Configure your macOS project settings by navigating to **TARGETS > Project Name 
 
 ## Install the SDK [#install-the-sdk-2]
 
+<a id="sdk-version-baseline-macos"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Native RTC SDK 4.7.0](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Mac_v4.7.0_FULL.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs. The voice-only example on this platform uses the Full SDK and only calls audio functionality.
+:::
+
 Use one of the following methods to install RTC SDK.
 
 <Tabs>
@@ -1613,7 +1631,7 @@ Use one of the following methods to install RTC SDK.
     https://github.com/AgoraIO/AgoraRtcEngine_macOS.git
     ```
 
-1. Under **Dependency Rule**, select **Exact Version**, enter the required SDK version, and click **Add Package**.
+1. Under **Dependency Rule**, select **Exact Version**, enter `4.7.0`, and click **Add Package**.
 1. For basic Voice Calling, select **RtcBasic**.
 
     If needed, also select:
@@ -1631,7 +1649,7 @@ Use one of the following methods to install RTC SDK.
 
 1. Open `Podfile` and add the Agora CocoaPods CDN source at the top. Keep your existing sources, including the public source if your project uses other public Pods. The example places the public source before the Agora source. For an existing project, keep your SDK Pod name, version, and component selection.
 
-   Replace `Your App` with your target name and `x.y.z` with the required SDK version. Match the platform version to your project's **macOS Deployment Target**, at or above the SDK's minimum supported version.
+   Replace `Your App` with your target name. Match the platform version to your project's **macOS Deployment Target**, at or above the SDK's minimum supported version.
 
    ```ruby
    source 'https://cdn.cocoapods.org/'
@@ -1639,12 +1657,12 @@ Use one of the following methods to install RTC SDK.
 
    platform :macos, '10.11'
    target 'Your App' do
-     # Replace x.y.z with the required SDK version.
-     pod 'AgoraRtcEngine_macOS', 'x.y.z'
+     # Sample baseline: 4.7.0
+     pod 'AgoraRtcEngine_macOS', '4.7.0'
    end
    ```
 
-   Obtain the latest version number from the [release notes](reference/release-notes.mdx).
+   For upgrades, check the [release notes](reference/release-notes.mdx).
 
 1. In the directory containing `Podfile`, run `pod install --repo-update` to install the SDK. After successful installation, Terminal shows **Pod installation complete!**. If installation fails, see [CocoaPods troubleshooting](/en/api-reference/faq/integration/cocoapods_problems#unable-to-install-the-required-rtc-sdk-version).
 
@@ -1654,7 +1672,7 @@ Use one of the following methods to install RTC SDK.
 
 <TabsContent value="manual-integration">
 
-1. Download the latest version of the SDK from [SDKs download](/en/api-reference/sdks?product=video&platform=macos) and extract the contents.
+1. Download the sample baseline version of the SDK from [SDKs download](/en/api-reference/sdks?product=video&platform=macos) and extract the contents.
 
 1. Copy the files in the `libs` folder of the SDK package to your project directory.
 
@@ -2080,6 +2098,12 @@ To add Voice Calling to your existing project, take the following steps:
 
 ## Install the SDK [#install-the-sdk-3]
 
+<a id="sdk-version-baseline-web"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins `Web RTC SDK 4.24.10`. This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 Add the RTC SDK to your project:
 
 ```bash
@@ -2491,15 +2515,23 @@ This guide includes [complete sample code](#complete-sample-code-4) that demonst
 
 - A device running Windows 7 or higher.
 - Microsoft Visual Studio 2017 or higher with [C++ desktop development](https://devblogs.microsoft.com/cppblog/windows-desktop-development-with-c-in-visual-studio/) support. C++ 11 or above.
-- For the C# reference project, see the [C# starter route](#windows-c-starter-route) for its project-specific .NET and x64 requirements.
+- For the inline C# sample, install .NET desktop development and the .NET Framework 4.8 Targeting Pack. The optional [C# reference project](#windows-c-starter-route) retains its own .NET and x64 settings.
 
 - A microphone
 
 - A valid Agora account and project. Please refer to [Agora account management](/en/introduction/account) for details.
 
+<Tabs defaultValue="windows" groupId="rtc-windows-language" persist>
+<TabsList>
+  <TabsTrigger value="windows">C++</TabsTrigger>
+  <TabsTrigger value="csharp">C#</TabsTrigger>
+</TabsList>
+
+<TabsContent value="windows">
+
 ## Set up your project [#set-up-your-project-4]
 
-The step-by-step setup below uses C++. For Windows Forms C#, follow the [C# starter route](#windows-c-starter-route), including its token configuration and versioned reference project.
+The C++ sample uses Native SDK 4.7.0; the inline C# route uses `agora_rtc_sdk 4.2.0.1`. An additional [C# reference project](#windows-c-starter-route) is available below.
 
 This section shows you how to set up your Windows project and install the Agora RTC SDK.
 
@@ -2542,6 +2574,12 @@ To integrate real-time audio interaction into your project:
 
 
 ## Install the SDK [#install-the-sdk-4]
+
+<a id="sdk-version-baseline-windows"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Native RTC (C++) SDK 4.7.0](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Windows_v4.7.0_FULL.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs. The voice-only example on this platform uses the Full SDK and only calls audio functionality.
+:::
 
 Install the Agora RTC SDK:
 
@@ -3075,6 +3113,368 @@ To test your app, follow these steps:
     * If users on both devices join the channel as hosts, they can hear each other.
     * If one user joins as host and the other as audience, the audience can hear the host.
 
+
+</TabsContent>
+
+<TabsContent value="csharp">
+
+## Set up your project [#windows-csharp-setup]
+
+1. In Visual Studio, create a **Windows Forms App (.NET Framework)** project named `WindowsFormsApp2`, targeting **.NET Framework 4.8**. Install the .NET desktop development workload and the matching 4.8 Targeting Pack. See [Create a Windows Forms app](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2017/ide/create-csharp-winform-visual-studio?view=vs-2017).
+2. Open **Configuration Manager** and select **x64** as the **Active solution platform**. For x86, match the project target to the Native libraries copied by NuGet; avoid mixing both Native architectures through Any CPU.
+
+.NET Framework 4.8 is this WinForms sample's project target, not the C# SDK's minimum framework requirement. The code uses the `WindowsFormsApp2` namespace; for another project namespace, update both the code and designer files consistently.
+
+## Install the SDK [#windows-csharp-install]
+
+<a id="sdk-version-baseline-windows-csharp"></a>
+
+:::note[Sample version baseline]
+This example pins [`agora_rtc_sdk 4.2.0.1`](https://www.nuget.org/packages/agora_rtc_sdk/4.2.0.1), matching the NuGet version declared by the official 4.x reference project below. It is the sample baseline; see the [NuGet version list](https://www.nuget.org/packages/agora_rtc_sdk/#versions-body-tab) for other releases.
+:::
+
+Run the following in Visual Studio's **Package Manager Console**, or select the same version in the [NuGet package manager](https://learn.microsoft.com/en-us/nuget/quickstart/install-and-use-a-package-in-visual-studio). The package build targets copy the matching Native libraries to the output directory.
+
+```text
+Install-Package agora_rtc_sdk -Version 4.2.0.1
+```
+
+## Create a user interface [#windows-csharp-ui]
+
+Use the WinForms designer to create the following controls with the exact names used by the code. The voice-only route does not require video controls.
+
+| Control | Name | Text / properties |
+| --- | --- | --- |
+| Button | `btnJoin` | `Join` |
+| Button | `btnLeave` | `Leave` |
+| TextBox | `txChannelName` | Enter the channel name |
+
+1. Open `Form1.cs` in the **Solution Explorer** designer. Drag buttons and the text box from **Toolbox**, then set the names and properties above through **Properties**.
+2. Double-click **Join** and **Leave** to generate the `btnJoin_Click` and `btnLeave_Click` event bindings. Save the UI.
+3. Keep the generated `Form1.Designer.cs` and template `Program.cs`, and replace `Form1.cs` with the complete code below. The designer supplies `InitializeComponent()` and the control fields; do not append the code after existing handlers with the same names.
+
+## Implement Voice Calling [#windows-csharp-implementation]
+
+### Complete sample code [#windows-csharp-complete-code]
+
+Fill `APP_ID` and `APP_TOKEN` with your app ID and temporary token; `txChannelName` supplies the channel name. The sample joins as a broadcaster in the live broadcasting profile and keeps the existing publishing/subscription settings. For a UID-bound token, replace the `0` in `JoinChannel` with the matching UID.
+
+<DocsImage alt="Calling workflow" src="https://web-cdn.agora.io/docs-portal/img/rtc/audio-quick-start-sequence.svg" displayWidth="70%" />
+
+<Accordions>
+<Accordion title="Form1.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Agora.Rtc;
+
+
+namespace WindowsFormsApp2
+{
+    public partial class Form1 : Form
+    {
+        private readonly string APP_ID = "<APP_ID>";
+        private readonly String APP_TOKEN = "<Token>";
+        private IRtcEngine engine_ = null;
+        private RtcEventHandler handler_ = null;
+
+        public Form1()
+        {
+            InitializeComponent();
+
+            // Create the engine
+            engine_ = RtcEngine.CreateAgoraRtcEngine();
+
+            // Configure the engine
+            RtcEngineContext ctx = new RtcEngineContext()
+            {
+                appId = APP_ID,
+                areaCode = AREA_CODE.AREA_CODE_GLOB,
+                logConfig = new LogConfig { filePath = "rtc.log" }
+            };
+
+            // Initialize the engine
+            var ret = engine_.Initialize(ctx);
+            if (ret != 0)
+            {
+                Console.WriteLine("=====>Initialize failed {0}", ret);
+                return;
+            }
+            // Register the event handler
+            handler_ = new RtcEventHandler();
+            engine_.InitEventHandler(handler_);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            var engine = engine_;
+            engine_ = null;
+            if (engine != null)
+            {
+                engine.LeaveChannel();
+                engine.Dispose();
+            }
+            base.OnFormClosed(e);
+        }
+
+        private void btnJoin_Click(object sender, EventArgs e)
+        {
+            if (null != engine_)
+            {
+                ChannelMediaOptions options = new ChannelMediaOptions();
+                // Use the live broadcasting profile
+                options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+                // Use the broadcaster role
+                options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+
+                // Publish microphone audio
+                options.publishMicrophoneTrack.SetValue(true);
+                // Automatically subscribe to audio
+                options.autoSubscribeAudio.SetValue(true);
+
+                var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
+
+                Console.WriteLine("=====>JoinChannel result {0}", ret);
+            }
+        }
+
+        private void btnLeave_Click(object sender, EventArgs e)
+        {
+            if (null != engine_)
+            {
+                var ret = engine_.LeaveChannel();
+                Console.WriteLine("=====>LeaveChannel result {0}", ret);
+            }
+        }
+    }
+
+    internal class RtcEventHandler : IRtcEngineEventHandler
+    {
+        public delegate void OnUserJoinedHandler(
+            RtcConnection connection,
+            uint remoteUid,
+            int elapsed
+        );
+
+        // Declare the OnUserJoined callback
+        public event OnUserJoinedHandler EventOnUserJoined;
+
+        public RtcEventHandler() { }
+
+        public override void OnError(int error, string msg)
+        {
+            Console.WriteLine("=====>OnError {0} {1}", error, msg);
+        }
+
+        public override void OnJoinChannelSuccess(RtcConnection connection, int elapsed)
+        {
+            Console.WriteLine("----->OnJoinChannelSuccess channel={0} uid={1}", connection.channelId,connection.localUid);
+        }
+
+        public override void OnLeaveChannel(RtcConnection connection, RtcStats stats)
+        {
+            Console.WriteLine("----->OnLeaveChannel duration={0}", stats.duration);
+        }
+
+        public override void OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)
+        {
+            Console.WriteLine("----->OnUserJoined uid={0}", remoteUid);
+
+            if (EventOnUserJoined != null)
+                EventOnUserJoined.Invoke(connection, remoteUid, elapsed);
+        }
+
+        public override void OnUserOffline(
+            RtcConnection connection,
+            uint remoteUid,
+            USER_OFFLINE_REASON_TYPE reason
+        )
+        {
+            Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
+        }
+
+    }
+}
+```
+
+</Accordion>
+</Accordions>
+
+### Import Agora classes [#windows-csharp-imports]
+
+Import the RTC types in `Form1.cs`.
+
+```csharp
+using Agora.Rtc;
+```
+
+### Initialize the engine [#windows-csharp-initialize]
+
+Create and initialize `IRtcEngine` after `InitializeComponent()` in the constructor. Check the result before using other RTC APIs.
+
+```csharp
+// Create the engine
+engine_ = RtcEngine.CreateAgoraRtcEngine();
+
+// Configure the engine
+RtcEngineContext ctx = new RtcEngineContext()
+{
+    appId = APP_ID,
+    areaCode = AREA_CODE.AREA_CODE_GLOB,
+    logConfig = new LogConfig { filePath = "rtc.log" }
+};
+
+// Initialize the engine
+var ret = engine_.Initialize(ctx);
+if (ret != 0)
+{
+    Console.WriteLine("=====>Initialize failed {0}", ret);
+    return;
+}
+```
+
+### Handle SDK events [#windows-csharp-events]
+
+Implement the callbacks in `RtcEventHandler` and register the handler through `InitEventHandler` after initialization. These callbacks correspond to the handler in the complete sample.
+
+First register the event handler used by the complete sample:
+
+```csharp
+handler_ = new RtcEventHandler();
+engine_.InitEventHandler(handler_);
+```
+
+Example callbacks in the handler:
+
+```csharp
+public override void OnJoinChannelSuccess(RtcConnection connection, int elapsed)
+{
+    Console.WriteLine("----->OnJoinChannelSuccess channel={0} uid={1}", connection.channelId,connection.localUid);
+}
+public override void OnUserJoined(RtcConnection connection, uint remoteUid, int elapsed)
+{
+    Console.WriteLine("----->OnUserJoined uid={0}", remoteUid);
+    if (EventOnUserJoined != null)
+        EventOnUserJoined.Invoke(connection, remoteUid, elapsed);
+}
+public override void OnUserOffline(
+    RtcConnection connection,
+    uint remoteUid,
+    USER_OFFLINE_REASON_TYPE reason
+)
+{
+    Console.WriteLine("----->OnUserOffline, channel={0}, remoteUid={1}, reason={2}", connection.channelId, remoteUid, reason);
+}
+```
+
+### Join and publish audio [#windows-csharp-join]
+
+In `btnJoin_Click`, set the channel media options and call `JoinChannel` with the token, entered channel name and UID. This package uses `SetValue(...)` for optional settings; the code keeps the sample's existing publishing and subscription choices.
+
+```csharp
+ChannelMediaOptions options = new ChannelMediaOptions();
+// Use the live broadcasting profile
+options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+// Use the broadcaster role
+options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+
+// Publish microphone audio
+options.publishMicrophoneTrack.SetValue(true);
+// Automatically subscribe to audio
+options.autoSubscribeAudio.SetValue(true);
+
+var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
+```
+
+### Start the call [#windows-csharp-start]
+
+The designer binds **Join** to `btnJoin_Click`. The button executes the following join logic.
+
+```csharp
+private void btnJoin_Click(object sender, EventArgs e)
+{
+    if (null != engine_)
+    {
+        ChannelMediaOptions options = new ChannelMediaOptions();
+        // Use the live broadcasting profile
+        options.channelProfile.SetValue(CHANNEL_PROFILE_TYPE.CHANNEL_PROFILE_LIVE_BROADCASTING);
+        // Use the broadcaster role
+        options.clientRoleType.SetValue(CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER);
+
+        // Publish microphone audio
+        options.publishMicrophoneTrack.SetValue(true);
+        // Automatically subscribe to audio
+        options.autoSubscribeAudio.SetValue(true);
+
+        var ret = engine_.JoinChannel(APP_TOKEN, txChannelName.Text, 0, options);
+
+        Console.WriteLine("=====>JoinChannel result {0}", ret);
+    }
+}
+```
+
+### Leave the call [#windows-csharp-leave]
+
+**Leave** calls `LeaveChannel`.
+
+```csharp
+private void btnLeave_Click(object sender, EventArgs e)
+{
+    if (null != engine_)
+    {
+        var ret = engine_.LeaveChannel();
+        Console.WriteLine("=====>LeaveChannel result {0}", ret);
+    }
+}
+```
+
+### Clean up resources [#windows-csharp-cleanup]
+
+When the engine is no longer needed, use its release method:
+
+```csharp
+engine_.Dispose();
+```
+
+The complete sample centralizes cleanup when the form closes. Clear the form's engine reference first so late UI callbacks skip further work, then leave and release the SDK. This sample has one form owning the engine.
+
+```csharp
+protected override void OnFormClosed(FormClosedEventArgs e)
+{
+    var engine = engine_;
+    engine_ = null;
+    if (engine != null)
+    {
+        engine.LeaveChannel();
+        engine.Dispose();
+    }
+    base.OnFormClosed(e);
+}
+```
+
+:::warning[Warning]
+After release, do not keep calling the engine or its callbacks. Create and initialize a new engine before using RTC again. Do not destroy the engine inside an SDK callback; follow the version-specific release and threading requirements. See [Initialize the engine](#windows-csharp-initialize).
+:::
+
+## Test your project [#windows-csharp-test]
+
+1. Fill `APP_ID` and `APP_TOKEN` in `Form1.cs`. For a UID-bound token, also update the UID passed to `JoinChannel`.
+2. Select **x64** in Visual Studio and click **Start**. Allow microphone access.
+3. Enter the channel name used to generate the token and click **Join**.
+4. Join from a second client using the same app ID/channel. Use unique UIDs and tokens matching each client's UID/channel. Confirm that the clients can hear each other.
+5. Click **Leave**, then close the window to run the `OnFormClosed` cleanup.
+
+</TabsContent>
+</Tabs>
+
 ## Next steps [#next-steps-4]
 
 After implementing the quickstart sample, read the following documents to learn more:
@@ -3097,7 +3497,7 @@ Agora provides open source sample projects on [GitHub](https://github.com/AgoraI
 
 #### Windows C# starter route [#windows-c-starter-route]
 
-The instructions above use C++. For a Windows Forms C# route, use the official [4.x reference project](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelAudio). This pinned project declares `agora_rtc_sdk 4.2.0.1` and targets `netcoreapp3.1`; these are the reference project's build settings, not a statement of the minimum requirements of every C# SDK version. Check the [project file](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.csproj) and [README](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/README.md) for its dependencies.
+For another Windows Forms C# example, use the official [4.x reference project](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/tree/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/src/Basic/JoinChannelAudio). This pinned project declares `agora_rtc_sdk 4.2.0.1` and targets `netcoreapp3.1`; these are the reference project's build settings, not a statement of the minimum requirements of every C# SDK version. Check the [project file](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/Agora-C_Sharp-RTC-SDK-API_Example/C_Sharp-API_Example.csproj) and [README](https://github.com/AgoraIO-Extensions/Agora-C_Sharp-SDK/blob/924e073cf7fb5216b97eeaea81088ddd5f769b5c/README.md) for its dependencies.
 
 1. Clone the repository and select the reference revision:
 
@@ -3195,6 +3595,12 @@ This section shows you how to set up your Electron project and install the Agora
 
 ## Install the SDK [#install-the-sdk-5]
 
+<a id="sdk-version-baseline-electron"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins `Electron RTC SDK 4.6.2`. This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 <Tabs>
 <TabsList>
   <TabsTrigger value="npm-integration">npm integration</TabsTrigger>
@@ -3223,7 +3629,7 @@ Add the RTC SDK to your project using `npm`:
           "prebuilt": true
          },
          "dependencies": {
-          "agora-electron-sdk": "latest"
+          "agora-electron-sdk": "4.6.2"
          },
          "devDependencies": {
           "electron": "latest"
@@ -3248,14 +3654,14 @@ Add the RTC SDK to your project using `npm`:
           "prebuilt": true,
           "arch": "ia32"
          },
-         "dependencies": { "agora-electron-sdk": "latest" },
+         "dependencies": { "agora-electron-sdk": "4.6.2" },
          "devDependencies": {"electron": "latest" }
         }
         ```
 
     **Configuration parameters**
 
-    - `agora-electron-sdk`: Version number of the Agora Electron SDK. Set to latest for the most recent version, or specify a version number. See [`agora-electron-sdk`](https://www.npmjs.com/package/agora-electron-sdk) on npm for available versions.
+    - `agora-electron-sdk`: Version number of the Agora Electron SDK. This example pins `4.6.2`. See [`agora-electron-sdk`](https://www.npmjs.com/package/agora-electron-sdk) on npm for available versions.
     - `electron`: Electron version number. Versions 5.0.0 and above are supported. For macOS devices with M1 chips, use version 11.0.0 or higher.
     - `platform` (Optional): Target platform. Set to `darwin` for macOS or `win32` for Windows.
     - `prebuilt` (Optional): Set to `true` by default to prevent compatibility issues between Electron, Node.js, and the SDK.
@@ -3287,7 +3693,7 @@ Add the RTC SDK to your project using `npm`:
 - If a `node_modules` folder exists in the project root directory, delete it before running `npm install` to avoid potential errors.
 :::
 **Manual Integration**
-Compile the latest SDK from the [Electron SDK repository](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/main/) and integrate it into your application.
+Compile the [4.6.2 package revision](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/5fcf9a51642ec3ce6e4e5d32059b2ab90bea3356) and follow the build instructions in the [Electron SDK repository](https://github.com/AgoraIO-Extensions/Electron-SDK/tree/main/). Integrate that build into your application.
 
 ## Create a user interface [#create-a-user-interface-5]
 
@@ -3803,18 +4209,24 @@ If your target platform is iOS or macOS, add the microphone permission declarati
 
 ## Install the SDK [#install-the-sdk-6]
 
+<a id="sdk-version-baseline-flutter"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins `Flutter RTC SDK 6.5.0`. This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs. The permission plugin is also pinned to `permission_handler 11.3.1`.
+:::
+
 Install the Agora RTC SDK and other dependencies.
 
-1. Add the [Agora RTC SDK](https://pub.dev/packages/agora_rtc_engine/versions/6.5.0) using the version range shown in this guide:
+1. Add the [Agora RTC SDK](https://pub.dev/packages/agora_rtc_engine/versions/6.5.0) using the version pinned in this guide:
 
     ```bash
-    flutter pub add "agora_rtc_engine:^6.5.0"
+    flutter pub add "agora_rtc_engine:6.5.0"
     ```
 
 2. Add the permission processing package:
 
     ```bash
-    flutter pub add "permission_handler:^11.3.1"
+    flutter pub add "permission_handler:11.3.1"
     ```
 
     Keep any stricter existing `environment` constraints and other dependencies in `pubspec.yaml`. The following shows the configuration required by this example:
@@ -3826,8 +4238,8 @@ Install the Agora RTC SDK and other dependencies.
     dependencies:
       flutter:
         sdk: flutter
-      agora_rtc_engine: ^6.5.0
-      permission_handler: ^11.3.1
+      agora_rtc_engine: 6.5.0
+      permission_handler: 11.3.1
     ```
 
 1. Install the dependencies.
@@ -4302,6 +4714,12 @@ In Xcode, open the `info.plist` file and add the following content to the list o
 | Privacy - Microphone Usage Description | String | The purpose of using the microphone, for example, for a call or live interactive streaming. |
 
 ## Install the SDK [#install-the-sdk-7]
+
+<a id="sdk-version-baseline-react-native"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins `React Native RTC SDK 4.6.2`. This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
 
 This guide uses `react-native-agora 4.6.2`. Download and add it to your React Native project. Choose either of the following methods:
 
@@ -5004,6 +5422,12 @@ To create a new ReactJS project with the necessary dependencies:
 
 ## Install the SDK [#install-the-sdk-8]
 
+<a id="sdk-version-baseline-react-js"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins `React RTC SDK 2.5.1`. This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 The Vite sample below uses npm module imports. Use the npm tab for that route. The CDN tab is a separate integration option for projects using global exports; do not combine it with the module-import sample.
 
 <Tabs>
@@ -5446,7 +5870,13 @@ For iOS and macOS platforms, the RTC SDK includes a post-build script named `BL_
 
 ## Install the SDK [#install-the-sdk-9]
 
-1. Go to the [Download SDKs](/en/api-reference/sdks?product=video&platform=unity) page and download the latest version of the Unity SDK.
+<a id="sdk-version-baseline-unity"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Unity RTC SDK 4.6.2](https://download.agora.io/sdk/release/Agora_Unity_RTC_SDK_FULL_20260212_633_4.6.2-build.1.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs. The download used here is `4.6.2-build.1`.
+:::
+
+1. Go to the [Download SDKs](/en/api-reference/sdks?product=video&platform=unity) page and download the sample baseline version of the Unity SDK.
 1. In Unity Editor, navigate to **Assets** > **Import Package** > **Custom Package**, and select the unzipped SDK.
 
     All plugins are selected by default. Deselect any plugins you don't need, then click **Import**.
@@ -6041,6 +6471,12 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
     ```
 
 ## Install the SDK [#install-the-sdk-10]
+
+<a id="sdk-version-baseline-unreal"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Unreal RTC SDK 4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
 
 Take the following steps to add the Unreal Engine RTC SDK to your project:
 
@@ -6789,9 +7225,15 @@ Refer to the following steps or the [Unreal official guide](https://docs.unreale
 
 ## Install the SDK [#install-the-sdk-11]
 
+<a id="sdk-version-baseline-blueprint"></a>
+
+:::note[Sample version baseline]
+The new-project sample pins [Unreal RTC SDK 4.5.1](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/releases/download/v4.5.1/Agora_RTC_VOICE_SDK_4.5.1_Unreal.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
+:::
+
 Take the following steps to add the Unreal (Blueprint) RTC SDK to your project:
 
-1. Download the latest version of Agora Unreal RTC SDK from [Download SDKs](/en/api-reference/sdks?product=video&platform=unreal-engine) and unzip it.
+1. Download the sample baseline version of Agora Unreal RTC SDK from [Download SDKs](/en/api-reference/sdks?product=video&platform=unreal-engine) and unzip it.
 1. In your project root folder, create a `Plugins` folder.
 1. Copy `AgoraPlugin` from the Unreal SDK folder to `Plugins`.
 
