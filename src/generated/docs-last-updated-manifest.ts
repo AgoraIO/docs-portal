@@ -422,6 +422,7 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
   'content/docs/en/ai/models/asr/assembly-ai.mdx': '2026-10-09T04:05:18.000Z',
   'content/docs/en/ai/models/asr/deepgram.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/asr/deepgram.mdx': '2026-11-19T10:28:19.000Z',
+  'content/docs/en/ai/models/asr/gemini.mdx': '2026-12-17T14:06:15.000Z',
   'content/docs/en/ai/models/asr/google.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/asr/google.mdx': '2026-10-09T04:05:18.000Z',
   'content/docs/en/ai/models/asr/index.md': '2026-06-25T08:42:31.000Z',
@@ -471,18 +472,24 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
   'content/docs/en/ai/models/llm/xai.mdx': '2026-06-29T15:19:33.000Z',
   'content/docs/en/ai/models/meta.json': '2026-06-24T10:50:33.000Z',
   'content/docs/en/ai/models/mllm/azure.mdx': '2026-10-09T04:05:18.000Z',
+  'content/docs/en/ai/models/mllm/fish-audio.mdx': '2026-12-17T14:06:15.000Z',
+  'content/docs/en/ai/models/mllm/gemini-live-duplex.mdx':
+    '2026-12-17T14:02:00.000Z',
   'content/docs/en/ai/models/mllm/gemini-live-translate.mdx':
     '2026-12-04T06:57:15.000Z',
   'content/docs/en/ai/models/mllm/gemini.md': '2026-05-19T10:33:06.000Z',
+  'content/docs/en/ai/models/mllm/gemini.mdx': '2026-12-17T14:02:00.000Z',
   'content/docs/en/ai/models/mllm/google-vertex-ai.md':
     '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/mllm/google-vertex-ai.mdx':
     '2026-11-25T04:39:30.000Z',
   'content/docs/en/ai/models/mllm/index.md': '2026-06-25T08:42:31.000Z',
+  'content/docs/en/ai/models/mllm/meta.json': '2026-12-18T16:36:37.000Z',
   'content/docs/en/ai/models/mllm/openai-gpt-live.mdx':
     '2026-09-25T12:51:42.000Z',
   'content/docs/en/ai/models/mllm/openai.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/mllm/openai.mdx': '2026-10-09T04:05:18.000Z',
+  'content/docs/en/ai/models/mllm/rime.mdx': '2026-12-18T16:36:37.000Z',
   'content/docs/en/ai/models/mllm/xai.mdx': '2026-10-09T04:05:18.000Z',
   'content/docs/en/ai/models/tts/amazon.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/tts/amazon.mdx': '2026-10-09T04:05:18.000Z',
@@ -494,9 +501,11 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
   'content/docs/en/ai/models/tts/elevenlabs.mdx': '2026-10-09T04:05:18.000Z',
   'content/docs/en/ai/models/tts/fish-audio.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/tts/fish-audio.mdx': '2026-11-06T10:14:44.000Z',
+  'content/docs/en/ai/models/tts/gemini.mdx': '2026-12-17T14:06:15.000Z',
   'content/docs/en/ai/models/tts/generic-http.mdx': '2026-09-14T09:50:45.000Z',
   'content/docs/en/ai/models/tts/google.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/tts/google.mdx': '2026-10-09T04:05:18.000Z',
+  'content/docs/en/ai/models/tts/gradium.mdx': '2026-12-18T16:36:37.000Z',
   'content/docs/en/ai/models/tts/humeai.md': '2026-05-19T10:33:06.000Z',
   'content/docs/en/ai/models/tts/humeai.mdx': '2026-11-19T06:46:44.000Z',
   'content/docs/en/ai/models/tts/index.md': '2026-06-25T08:42:31.000Z',
@@ -1217,6 +1226,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-11-19T07:39:50.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/documentation-versions.mdx':
     '2026-10-30T11:35:13.000Z',
+  'content/docs/en/api-reference/api-ref/server-sdk/go.mdx':
+    '2026-12-18T16:36:37.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/meta.json':
     '2026-06-28T07:39:07.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/platform/go.mdx':
@@ -1227,6 +1238,10 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-04T11:07:21.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/platform/typescript.mdx':
     '2026-12-04T11:07:21.000Z',
+  'content/docs/en/api-reference/api-ref/server-sdk/python.mdx':
+    '2026-12-18T16:36:37.000Z',
+  'content/docs/en/api-reference/api-ref/server-sdk/typescript.mdx':
+    '2026-12-18T16:36:37.000Z',
   'content/docs/en/api-reference/api-ref/signaling/android.mdx':
     '2026-11-19T07:02:30.000Z',
   'content/docs/en/api-reference/api-ref/signaling/authentication.md':
@@ -22707,16 +22722,24 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-11-19T14:14:39.000Z',
   'content/docs/zh-CN/realtime-media/cloud-recording/reference/response-code.mdx':
     '2026-11-18T09:16:18.000Z',
+  'content/docs/zh-CN/realtime-media/content-moderation/build/audio-moderation-api.mdx':
+    '2026-12-18T03:37:25.000Z',
+  'content/docs/zh-CN/realtime-media/content-moderation/build/best-practices.mdx':
+    '2026-12-18T03:37:25.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/build/configuration.mdx':
     '2026-11-18T09:16:18.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/build/meta.json':
     '2026-11-18T09:16:18.000Z',
+  'content/docs/zh-CN/realtime-media/content-moderation/build/netease-yidun-video-moderation.mdx':
+    '2026-12-18T03:37:25.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/enable-service.mdx':
     '2026-12-02T02:54:43.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/index.mdx':
     '2026-11-18T09:16:18.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/meta.json':
     '2026-11-18T09:16:18.000Z',
+  'content/docs/zh-CN/realtime-media/content-moderation/reference/billing.mdx':
+    '2026-12-18T03:37:25.000Z',
   'content/docs/zh-CN/realtime-media/content-moderation/reference/meta.json':
     '2026-11-18T09:16:18.000Z',
   'content/docs/zh-CN/realtime-media/danmaku/build/meta.json':
@@ -26728,6 +26751,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-05-22T09:51:26.000Z',
   'content/openapi/conversational-ai/rest-api-platform.en.yaml':
     '2026-12-19T05:24:11.000Z',
+  'content/openapi/conversational-ai/rest-api.en.yaml':
+    '2026-12-18T16:36:37.000Z',
   'content/openapi/conversational-ai/rest-api.zh-CN.yaml':
     '2026-12-03T08:31:05.000Z',
   'content/openapi/danmaku/danmaku.zh-CN.yaml': '2026-11-18T09:16:18.000Z',
