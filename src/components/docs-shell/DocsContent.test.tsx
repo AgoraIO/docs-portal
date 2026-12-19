@@ -1510,9 +1510,13 @@ describe('DocsContent', () => {
     const copyButton = await screen.findByRole('button', { name: 'Copy Page' });
 
     await waitFor(() => {
-      expect(copyButton).toHaveTextContent('Copied');
+      expect(copyButton).toHaveAttribute('data-copied', 'true');
     });
-    expect(copyButton).toHaveAttribute('data-copied', 'true');
+    expect(
+      within(copyButton).getByText('Copied', {
+        selector: 'span:not([aria-hidden])',
+      }),
+    ).toBeVisible();
     expect(copyButton).toHaveAttribute('aria-live', 'polite');
     expect(copyButton).toHaveClass('bg-emerald-500/12');
     expect(copyButton).toHaveClass('ring-emerald-500/35');

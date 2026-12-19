@@ -1,4 +1,5 @@
 type FooterLink = {
+  accountAction?: boolean;
   href: string;
   label: string;
 };
@@ -40,7 +41,7 @@ const enDocsFooterContent = {
       label: 'Privacy Policy',
     },
     {
-      href: 'https://www.agora.io/en/terms-of-service/',
+      href: 'https://www.agora.io/en/cookie-policy/',
       label: 'Cookie Policy',
     },
     {
@@ -77,16 +78,16 @@ const enDocsFooterContent = {
           label: 'Products',
         },
         {
-          href: 'https://www.agora.io/en/solutions',
-          label: 'Solutions',
+          href: 'https://www.agora.io/en/use-cases/',
+          label: 'Use Cases',
         },
         {
           href: 'https://www.agora.io/en/partner-gallery/',
           label: 'Partners',
         },
         {
-          href: 'https://www.agora.io/en/success-stories/',
-          label: 'Success Stories',
+          href: 'https://www.agora.io/en/case-studies/',
+          label: 'Customers',
         },
       ],
       title: 'Why Agora',
@@ -131,8 +132,9 @@ const enDocsFooterContent = {
     {
       links: [
         {
+          accountAction: true,
           href: 'https://console.agora.io/',
-          label: 'Login',
+          label: 'Sign in',
         },
         {
           href: 'https://www.agora.io/en/pricing/',
@@ -143,12 +145,17 @@ const enDocsFooterContent = {
           label: 'Support Plans',
         },
         {
+          accountAction: true,
           href: 'https://sso.agora.io/en/signup',
-          label: 'Get Started',
+          label: 'Start Building',
         },
         {
           href: '/en/',
           label: 'Documentation',
+        },
+        {
+          href: 'https://docs-legacy.agora.io/en/',
+          label: 'Legacy Docs',
         },
         {
           href: 'https://www.agora.io/en/talk-to-us/',

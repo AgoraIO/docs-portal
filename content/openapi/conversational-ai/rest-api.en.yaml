@@ -2573,17 +2573,23 @@ paths:
                             - openai
                             - azure
                             - gemini
+                            - gemini_duplex
                             - vertexai
                             - xai
                             - openai_gpt_live
+                            - rime
                           description: >-
                             MLLM provider. Currently supports:
 
-                            - `openai`: [OpenAI Realtime API](/en/ai/models/mllm/openai)
+                            - `openai`: [OpenAI Realtime API](/en/ai/models/mllm/openai) and
+                            [Fish Audio Realtime](/en/ai/models/mllm/fish-audio)
 
                             - `azure`: [Azure OpenAI Realtime API](/en/ai/models/mllm/azure)
 
                             - `gemini`: [Google Gemini Live](/en/ai/models/mllm/gemini)
+
+                            - `gemini_duplex`: [Google Gemini Live
+                            Duplex](/en/ai/models/mllm/gemini-live-duplex)
 
                             - `vertexai`: [Google Gemini Live (Vertex
                             AI)](/en/ai/models/mllm/google-vertex-ai)
@@ -2592,6 +2598,8 @@ paths:
 
                             - `openai_gpt_live`: [OpenAI
                             GPT-Live](/en/ai/models/mllm/openai-gpt-live)
+
+                            - `rime`: [Rime Prism](/en/ai/models/mllm/rime)
                         mcp_servers:
                           type: array
                           items:
@@ -4028,6 +4036,25 @@ paths:
                             `true`. See [Listen to agent
                             events](/en/ai/build/handle-runtime-events/webhooks) to learn how to use client
                             components to receive agent error events.
+                        mllm_direct_audio:
+                          type: boolean
+                          description: >-
+                            Whether to send the user's audio directly to the MLLM to reduce response
+                            latency. Set to `true` to enable direct audio. For a sample
+                            configuration, see [Rime
+                            Prism](/en/ai/models/mllm/rime#reduce-response-latency).
+
+
+                            Direct audio has the following requirements:
+
+                            - `mllm.turn_detection.mode` is `server_vad`.
+
+                            - The audio is mono.
+
+                            - The agent isn't used in a SIP call.
+
+
+                            You can't change this setting after the agent starts.
                         audio_scenario:
                           type: string
                           default: default
