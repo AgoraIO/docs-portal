@@ -241,7 +241,7 @@ with_stt(vendor: BaseSTT) -> Agent
 
 #### `with_mllm(vendor)`
 
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive) and [`FishAudioRealtime`](#fishaudiorealtime). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
+Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), [`RimePrism`](#rimeprism), and [`SonioxOmnio`](#sonioxomnio). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
 
 ```python
 with_mllm(vendor: BaseMLLM) -> Agent
@@ -1111,7 +1111,7 @@ from agora_agent.agentkit.vendors import TypecastTTS
 #### GradiumTTS
 
 ```python
-from agora_agent.agentkit.vendors import GradiumTTS
+from agora_agent.agentkit.vendors import GradiumSpeaker, GradiumTTS
 ```
 
 | Parameter | Type | Required | Default | Description |
@@ -1119,10 +1119,13 @@ from agora_agent.agentkit.vendors import GradiumTTS
 | `api_key` | `str` | Yes | — | Gradium API key |
 | `url` | `str` | No | `None` | WebSocket endpoint for streaming TTS output |
 | `model_name` | `str` | No | `None` | Gradium TTS model name |
-| `voice_id` | `str` | No | `None` | Gradium voice identifier |
+| `voice_id` | `str` | No | `None` | Gradium voice identifier. Can't be combined with `speakers` |
+| `speakers` | `List[GradiumSpeaker]` | No | `None` | Speakers for [two-voice output](/en/ai/v2/models/tts/gradium#speak-with-two-voices), sent in order as `params.speakers`. Requires SDK v2.21.0 or later |
 | `sample_rate` | `int` | No | `None` | Audio sample rate in Hz |
 | `additional_params` | `Dict[str, Any]` | No | `None` | Additional Gradium TTS parameters |
 | `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
+
+`GradiumSpeaker` has two required fields: `name`, the name the LLM writes in braces before the speaker's words, and `voice_id`. Raises a validation error if `speakers` is empty, if a `name` or `voice_id` is blank, if two names match, if a name contains `{` or `}`, or if `voice_id` is also set. Sessions that set `speakers` use the preview endpoint.
 
 #### MistralTTS
 
@@ -1632,6 +1635,76 @@ mllm = FishAudioRealtime(
 | `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
 
 User transcripts are always on. Fish Audio uses its own transcription model, and each transcript arrives once per completed turn. Setting `input_audio_transcription` raises a validation error.
+
+#### RimePrism
+
+[Rime Prism](/en/ai/v2/models/mllm/rime) MLLM vendor. The SDK sends `mllm.vendor`: `"rime"`. Raises a validation error if `api_key` is missing, empty, or whitespace-only. Requires SDK v2.21.0 or later.
+
+:::caution[Preview]
+Rime Prism is in preview. The SDK automatically routes sessions that use `RimePrism` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```python
+from agora_agent import RimePrism
+
+mllm = RimePrism(
+    api_key='your-rime-key',
+    instructions='your-system-prompt',
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Rime API key |
+| `url` | `str` | No | `'wss://prism.api.rime.ai/v1/realtime'` | WebSocket URL. An empty value uses the default |
+| `voice` | `str` | No | `'aurora'` | Voice ID, sent as `params.voice`. Takes precedence over `params['voice']` |
+| `instructions` | `str` | No | `None` | System prompt, sent as the first `system` message in `messages` |
+| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation messages for short-term memory, sent after `instructions` |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `turn_detection` | `MllmTurnDetectionConfig` | No | `{'mode': 'server_vad'}` | MLLM turn detection configuration |
+| `params` | `Dict[str, Any]` | No | `None` | Additional Rime Prism session fields, merged into `params`. Explicit options take precedence |
+| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools the model can call. Requires `with_tools(True)` |
+| `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
+
+To send the user's audio directly to Prism for lower latency, call `with_parameters({'mllm_direct_audio': True})` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/v2/models/mllm/rime#reduce-response-latency).
+
+#### SonioxOmnio
+
+[Soniox Omnio](/en/ai/v2/models/mllm/soniox) MLLM vendor. The SDK sends `mllm.vendor`: `"soniox"`. Raises a validation error if `api_key` is missing, empty, or whitespace-only, or if `params` contains `turn_detection` or `input_audio_transcription`. Requires SDK v2.18.0 or later.
+
+:::caution[Preview]
+Soniox Omnio is in preview. The SDK automatically routes sessions that use `SonioxOmnio` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```python
+from agora_agent import SonioxOmnio
+
+mllm = SonioxOmnio(
+    api_key='your-soniox-key',
+    instructions='your-system-prompt',
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Soniox API key |
+| `voice` | `str` | No | `'Emma'` | Voice ID. An empty value uses the default |
+| `model` | `str` | No | `'omnio-v1'` | Model ID. An empty value uses the default |
+| `url` | `str` | No | `'wss://interactions-rt.soniox.com/v1/interactions-websocket'` | WebSocket URL. An empty value uses the default |
+| `instructions` | `str` | No | `None` | System prompt, sent as the first `system` message in `messages` |
+| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation messages for short-term memory, sent after `instructions` |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `single_language` | `bool` | No | `None` | Whether Omnio speaks only the initial language for the whole conversation |
+| `initial_language` | `str` | No | `None` | Language code Omnio starts in, for example `'es'` |
+| `language_hints` | `List[str]` | No | `None` | Language codes the user is likely to speak |
+| `speed` | `float` | No | `None` | Speech speed, from `0.7` to `1.3` |
+| `params` | `Dict[str, Any]` | No | `None` | Additional Soniox Omnio session fields, sent in `params`. Explicit options take precedence |
+| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools the model can call. Requires `with_tools(True)` |
+| `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
+
+Omnio decides when the user has finished speaking and transcribes the user's speech with its own model. For the language options, see [Response language](/en/ai/v2/models/mllm/soniox#response-language).
 
 ### Avatar vendors
 

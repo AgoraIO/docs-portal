@@ -261,8 +261,14 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
       ];
     },
   );
+  const englishRootRedirect = {
+    source: '/en{/}?',
+    destination: '/en/introduction',
+    statusCode: 301,
+  };
   const redirects = [
     ...guideRedirects,
+    ...(region === 'global' ? [englishRootRedirect] : []),
     ...(region === 'cn' ? [legacyOneToOneDocsRedirect] : []),
     ...baseRedirects.filter(
       (rule) => !Object.hasOwn(shengwangGuideRedirects, rule.source),

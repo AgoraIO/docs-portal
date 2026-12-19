@@ -2577,6 +2577,8 @@ paths:
                             - vertexai
                             - xai
                             - openai_gpt_live
+                            - rime
+                            - soniox
                           description: >-
                             MLLM provider. Currently supports:
 
@@ -2597,6 +2599,10 @@ paths:
 
                             - `openai_gpt_live`: [OpenAI
                             GPT-Live](/en/ai/v2/models/mllm/openai-gpt-live)
+
+                            - `rime`: [Rime Prism](/en/ai/v2/models/mllm/rime)
+
+                            - `soniox`: [Soniox Omnio](/en/ai/v2/models/mllm/soniox)
                         mcp_servers:
                           type: array
                           items:
@@ -4033,6 +4039,25 @@ paths:
                             `true`. See [Listen to agent
                             events](/en/ai/v2/build/handle-runtime-events/webhooks) to learn how to use client
                             components to receive agent error events.
+                        mllm_direct_audio:
+                          type: boolean
+                          description: >-
+                            Whether to send the user's audio directly to the MLLM to reduce response
+                            latency. Set to `true` to enable direct audio. For a sample
+                            configuration, see [Rime
+                            Prism](/en/ai/v2/models/mllm/rime#reduce-response-latency).
+
+
+                            Direct audio has the following requirements:
+
+                            - `mllm.turn_detection.mode` is `server_vad`.
+
+                            - The audio is mono.
+
+                            - The agent isn't used in a SIP call.
+
+
+                            You can't change this setting after the agent starts.
                         audio_scenario:
                           type: string
                           default: default

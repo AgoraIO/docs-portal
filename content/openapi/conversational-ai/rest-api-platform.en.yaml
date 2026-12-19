@@ -3258,9 +3258,14 @@ components:
       # TODO(platform-confirm): Ticket: avatar runtime support needs Samyak's confirmation before the
       # Models pages publish it.
     StartOfSpeech:
-      description: "How the agent detects that the user starts speaking: `semantic`, `vad`, or `manual`.
-        Pass the fields of one detection type only. If you omit it, the agent uses `semantic` detection
-        with its defaults."
+      description: |-
+        How the agent detects that the user starts speaking. Set `type` to one of the following values, and pass the fields of that type only:
+
+        - `semantic`: Detects a meaningful start of speech.
+        - `vad`: Uses voice activity detection (VAD) on the audio signal.
+        - `manual`: Your client signals when the user starts speaking.
+
+        If you omit `start_of_speech`, the agent uses `semantic` detection with its defaults.
       oneOf:
         - $ref: "#/components/schemas/SemanticStartOfSpeech"
         - $ref: "#/components/schemas/VadStartOfSpeech"
@@ -3344,13 +3349,16 @@ components:
         type:
           type: string
           const: manual
-          description: "`manual`: Your client signals when the user starts speaking. Send the signal over RTM,
-            the same way as with the Conversational AI Engine v2 API, for example with the client toolkit. The
-            platform turns on RTM for every session, so no other field is needed."
+          description: "`manual`: Your client signals when the user starts speaking, using Signaling. The platform turns on Signaling for every session. No other field is needed."
     EndOfSpeech:
-      description: "How the agent detects that the user has finished speaking: `semantic`, `vad`, or
-        `manual`. Pass the fields of one detection type only. If you omit it, the agent uses `semantic`
-        detection with its defaults."
+      description: |-
+        How the agent detects that the user has finished speaking. Set `type` to one of the following values, and pass the fields of that type only:
+
+        - `semantic`: Considers whether the utterance sounds complete.
+        - `vad`: Uses the length of the silence after the speech.
+        - `manual`: Your client signals when the user stops speaking.
+
+        If you omit `end_of_speech`, the agent uses `semantic` detection with its defaults.
       oneOf:
         - $ref: "#/components/schemas/SemanticEndOfSpeech"
         - $ref: "#/components/schemas/VadEndOfSpeech"
@@ -3424,13 +3432,16 @@ components:
         type:
           type: string
           const: manual
-          description: "`manual`: Your client signals when the user stops speaking. Send the signal over RTM,
-            the same way as with the Conversational AI Engine v2 API, for example with the client toolkit. The
-            platform turns on RTM for every session, so no other field is needed."
+          description: "`manual`: Your client signals when the user stops speaking, using Signaling. The platform turns on Signaling for every session. No other field is needed."
     Interruption:
-      description: >-
-        How the user can interrupt the agent while it speaks or thinks. Pass the fields of one
-        interruption mode only. If you omit it, any user speech interrupts the agent.
+      description: |-
+        How the user can interrupt the agent while it speaks or thinks. Set `mode` to one of the following values, and pass the fields of that mode only:
+
+        - `start_of_speech`: Any user speech interrupts the agent.
+        - `keywords`: Only the phrases in `keywords` interrupt the agent.
+        - `off`: The user can't interrupt the agent.
+
+        If you omit `interruption`, any user speech interrupts the agent.
       oneOf:
         - $ref: "#/components/schemas/StartOfSpeechInterruption"
         - $ref: "#/components/schemas/KeywordsInterruption"

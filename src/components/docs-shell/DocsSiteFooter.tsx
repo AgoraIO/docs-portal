@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn';
 import { getDocsFooterContent } from '@/lib/footer-content';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
 import { SiteLogoMark } from './SiteLogoMark';
+import { useFooterAccountLinks } from './useFooterAccountLinks';
 
 export function DocsSiteFooter({
   className,
@@ -17,6 +18,7 @@ export function DocsSiteFooter({
 }) {
   const docsFooterContent = getDocsFooterContent(locale);
   const isChinese = locale === 'zh-CN';
+  const navLinkProps = useFooterAccountLinks(locale === 'en');
   const headingClassName = cn(
     'text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-1)]',
     isChinese && 'mb-3 text-base tracking-[0.04em]',
@@ -124,8 +126,7 @@ export function DocsSiteFooter({
                           'text-sm text-[color:var(--ink-3)] transition-colors hover:text-[color:var(--ink-1)]',
                           textLinkClassName,
                         )}
-                        href={link.href}
-                        rel="noopener noreferrer"
+                        {...navLinkProps(link)}
                         target="_blank"
                       >
                         {link.label}
