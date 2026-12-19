@@ -1555,10 +1555,10 @@ describe('docs content regressions', () => {
     );
 
     expect(source).toMatch(
-      /- Groovy `build.gradle`\n\n[ \t]+```groovy\n[ \t]+implementation/,
+      /```groovy tab="Groovy" tabGroup="android-gradle-dsl"\n[ \t]+dependencies \{\n[ \t]+implementation/,
     );
     expect(source).toMatch(
-      /- Kotlin `build.gradle.kts`\n\n[ \t]+```kotlin\n[ \t]+implementation/,
+      /```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"\n[ \t]+dependencies \{\n[ \t]+implementation/,
     );
     expect(source).not.toContain(
       "```json\nimplementation 'io.agora.rtc:full-sdk:x.y.z'",
@@ -1576,8 +1576,9 @@ describe('docs content regressions', () => {
     );
 
     expect(androidSection).toContain(
-      '2. Add a layout file for your activity.\n\n    Set up a basic layout for your activity. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.\n\n### Install the SDK',
+      '2. Add a layout file for your activity.\n\n    Set up a basic layout for your activity. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.',
     );
+    expect(androidSection).toContain('## Install the SDK [#install-the-sdk]');
     expect(androidSection).toContain(
       '1. Open the unzipped file and copy the following files or subfolders to your project path.\n\n    | File or folder        | Project path    |',
     );
@@ -1598,7 +1599,10 @@ describe('docs content regressions', () => {
       'Create a new project</TabsTrigger>\n  <TabsTrigger value="existing">Add to an existing project</TabsTrigger>',
     );
     expect(source).toContain(
-      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare-bones UI.',
+      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-1) to create a bare-bones UI.',
+    );
+    expect(source).toContain(
+      '4. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-2) to create a bare-bones UI.',
     );
     expect(source).toContain(
       '1. In the Unreal Project Browser, click on **Browse** and locate the `.uproject` file.',
@@ -1614,14 +1618,15 @@ describe('docs content regressions', () => {
     const webSectionStart = source.indexOf(
       '<PlatformStructured platform="web">',
     );
-    const unrealSectionStart = source.indexOf(
-      '<PlatformStructured platform="unreal">',
-    );
+    const webSectionEnd = source.indexOf('</PlatformStructured>', webSectionStart);
+    const introductionEnd = source.indexOf('## Understand the tech', webSectionStart);
 
     expect(webSectionStart).toBeGreaterThanOrEqual(0);
-    expect(unrealSectionStart).toBeGreaterThan(webSectionStart);
+    expect(webSectionEnd).toBeGreaterThan(webSectionStart);
+    expect(introductionEnd).toBeGreaterThan(webSectionStart);
+    expect(introductionEnd).toBeLessThan(webSectionEnd);
 
-    const webSection = source.slice(webSectionStart, unrealSectionStart);
+    const webSection = source.slice(webSectionStart, introductionEnd);
 
     expect(webSection).toContain('<Cards>');
     expect(webSection).toContain('<Card');
@@ -1687,13 +1692,13 @@ describe('docs content regressions', () => {
     expect(unrealSection).toContain(
       '1. In the Unreal Project Browser, click on **Browse** and locate the `.uproject` file.',
     );
-    expect(unrealSection).toContain('3. Add the Agora dependency library');
+    expect(unrealSection).toContain('### Add the Agora dependency library');
     expect(unrealSection).toContain(
       '1. Create a new C++ class and generate header and library files',
     );
     expect(unrealSection).toContain('1. Associate C++ classes and Widgets');
     expect(unrealSection).toContain(
-      '1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface) to create a bare bones UI.',
+      '1. Create a user interface for your app. Refer to [Create a user interface](#create-a-user-interface-9) to create a bare bones UI.',
     );
   });
 
