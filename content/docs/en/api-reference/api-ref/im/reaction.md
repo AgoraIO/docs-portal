@@ -1,6 +1,11 @@
 ---
 title: "Reaction"
 description: "Introduces the reaction functionalities provided by Agora Chat RESTful APIs."
+httpMethods:
+  createadd-a-reaction: POST
+  retrieve-reactions-with-message-ids: GET
+  delete-a-reaction: DELETE
+  retrieve-the-detailed-information-of-the-reaction: GET
 ---
 
 During one-to-one chats and group chats, users can reply to a message with emojis, which adds fun and diversity to real-time chatting. In Agora Chat, this feature is known as reaction. For a message, one emoji is counted as one reaction even if it is added repeatedly. A maximum of 20 reactions can be added for one message. To increase the upper limit, contact [support@agora.io](mailto:support@agora.io).
@@ -16,7 +21,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description  | Required |
 | :--------- | :----- |:-------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).      | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).      | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -59,7 +64,7 @@ This method creates or adds a reaction to a specified message in one-to-one chat
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/reaction/user/{userId}
 ```
 
@@ -143,7 +148,7 @@ For each method call, you can retrieve reactions in either one-to-one chats or g
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/reaction/user/{userId}?msgIdList={N,M}&msgType={msgType}&groupId={groupId}
 ```
 
@@ -243,7 +248,7 @@ This method deletes a reaction.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/reaction/user/{userId}
 ```
 

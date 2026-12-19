@@ -8,17 +8,18 @@ subscribe to the plan that provides access to that feature or API.
 
 ## Pricing plan features
 
-Agora Analytics offers the Starter, Standard, Premium, and Enterprise pricing plans. The features available in each
-pricing plan are listed in the following sections.
+Agora Analytics offers the Starter, Standard, Premium, and Enterprise pricing plans. Starter is the free default plan
+and needs no subscription.
 
 ### Call Inspector
 
-[Call Inspector](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search) is available on all plans. Data retention, RESTful API access, and embedding vary by plan:
+[Call Inspector](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search) is available on all plans. Data retention, Call Overview, RESTful API access, and embedding vary by plan:
 
 | Feature                              | Starter | Standard       | Premium       | Enterprise       |
 |--------------------------------------|:-------:|:--------------:|:-------------:|:----------------:|
 | Access through Agora Console         | ✔       | ✔              | ✔             | ✔                |
 | Data retention                       | 3 days  | 7 days         | 14 days       | 30 days          |
+| [Call Overview](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search#get-call-overview) | ✘ | ✘ | ✔ | ✔ |
 | Call Inspector RESTful API           | ✘       | Standard-level | Premium-level | Enterprise-level |
 | Support for embedding in web portals | ✘       | ✔              | ✔             | ✔                |
 
@@ -91,9 +92,9 @@ This section shows you how to subscribe to, unsubscribe from, or switch Agora An
 
 ### Subscribe to a plan
 
-To subscribe to an Agora Analytics pricing plan, do the following:
+Starter is the default plan and needs no subscription. To subscribe to the Standard, Premium, or Enterprise plan, do the following:
 
-1. In [Agora Console](https://console.agora.io/), select **Agora Analytics** in the sidebar to open Agora Analytics in a new tab, then select **Pricing Plan**.
+1. Go to the [Agora Analytics Pricing](https://analytics-lab.agora.io/pricing) page and sign in.
 
 2. Choose the plan you want to use, and click **Subscribe**.
 
@@ -103,7 +104,7 @@ To subscribe to an Agora Analytics pricing plan, do the following:
 
 3. Follow the on-screen instructions to complete your payment.
 
-Subscription takes effect immediately. After subscribing to a plan, you can click **My Package Subscription** in the upper-right corner to view your subscription details.
+Subscription takes effect immediately. After subscribing to a plan, you can click **My Packages** in the upper-right corner to view your subscription details.
 
 By default, subscription to Agora Analytics pricing plans is automatically renewed. You can cancel it at any time. See [Unsubscribe from a plan](#unsubscribe-from-a-plan-or-switch-to-another-plan) for details.
 
@@ -113,15 +114,15 @@ Agora Analytics charges are billed to your account on the first of every month u
 
 To unsubscribe from an Agora Analytics pricing plan, do the following:
 
-1. In [Agora Console](https://console.agora.io/), select **Agora Analytics** in the sidebar to open Agora Analytics in a new tab, then select **Pricing Plan**.
+1. Go to the [Agora Analytics Pricing](https://analytics-lab.agora.io/pricing) page and sign in.
 
-2. In the upper-right corner, click **My Package Subscription**.
+2. In the upper-right corner, click **My Packages**.
 
 3. Find the plan you want to unsubscribe from, and click **Cancel** in the **Action** column.
 
 To switch to another plan, do the following:
 
-1. In [Agora Console](https://console.agora.io/), select **Agora Analytics** in the sidebar to open Agora Analytics in a new tab, then select **Pricing Plan**.
+1. Go to the [Agora Analytics Pricing](https://analytics-lab.agora.io/pricing) page and sign in.
 
 2. Choose the plan you want to switch to, and click **Subscribe**.
 

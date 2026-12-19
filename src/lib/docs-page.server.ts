@@ -15,6 +15,7 @@ import {
 } from './api-reference-breadcrumb';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { resolveDocVersion } from './doc-versions';
+import { withDocsHttpMethods } from './docs-http-method';
 import { resolveDocsLastUpdatedMetadata } from './docs-last-updated.server';
 import type { DocsLayoutMode } from './docs-layout';
 import type { DocsMeta } from './docs-meta-schema';
@@ -33,7 +34,10 @@ import {
 } from './docs-nav-scope';
 import { getSourceSlugs, isSamePathOrDescendant } from './docs-routing';
 import { getSearchEntryMetadata, type SearchEntry } from './docs-search';
-import { parseProductSidebarContext } from './docs-sidebar-context';
+import {
+  getProductTitleVersionSwitcher,
+  parseProductSidebarContext,
+} from './docs-sidebar-context';
 import { filterDocsToc, resolveDocsTocMaxDepth } from './docs-toc';
 import {
   type DocsSidebarNode,
@@ -90,6 +94,11 @@ import {
   type PlatformKey,
 } from './platforms/registry';
 import { resolvePlatformRoutePage } from './platforms/route';
+import {
+  articleSidebarItems,
+  getRestArticleOutline,
+} from './product-rest-article';
+import { getProductSidebarSource } from './product-rest-sidebar';
 import { getRealtimeMediaApiReferenceLinks } from './realtime-media-api-reference-links';
 import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 import { resolveCnSdkPublication } from './search/cn-sdk-publication.server';
@@ -314,10 +323,6 @@ const ZH_CN_API_REFERENCE_PLACEHOLDER_REDIRECTS: Record<string, string> = {
   'api-ref/meeting/ios/client-api': '/zh-CN/api-reference/meeting/ios',
   'api-ref/meeting/electron/client-api':
     '/zh-CN/api-reference/meeting/electron',
-  'private-room/call-api': '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/android/call-api':
-    '/zh-CN/api-reference/private-room/android',
-  'api-ref/private-room/ios/call-api': '/zh-CN/api-reference/private-room/ios',
   rtm: '/zh-CN/api-reference/rtm/android/configuration',
   'rtm/components-hooks':
     '/zh-CN/api-reference/rtm/react-native/components-hooks',
@@ -811,7 +816,7 @@ export async function loadDocsPagePayload(
     isOpenApiPage || (locale === 'zh-CN' && openApiLaneRoute !== null)
       ? 'openapi'
       : 'docs';
-  const sidebar = await getDocsSidebarNodes({
+  const baseSidebar = await getDocsSidebarNodes({
     activePath: page.url,
     locale: supportedLocale,
     pageTree,
@@ -819,6 +824,20 @@ export async function loadDocsPagePayload(
     source,
     tab,
   });
+  const existingSidebar = getProductSidebarSource(page.url)
+    ? await embedProductRestSidebar(baseSidebar, page.url, pageTree, source)
+    : baseSidebar;
+  const sidebar =
+    locale === 'en'
+      ? withDocsHttpMethods(
+          existingSidebar,
+          localePages.flatMap((article) =>
+            article.type === 'docs'
+              ? [{ url: article.url, data: article.data }]
+              : [],
+          ),
+        )
+      : existingSidebar;
   const title = page.data.title ?? page.slugs.at(-1) ?? page.url;
   const navScope = getDocsNavScope({
     activePath: page.url,
@@ -921,6 +940,7 @@ export async function loadDocsPagePayload(
       ]),
     ),
   );
+  const searchAliases = getSearchAliases(page, locale);
   const titlePlatforms = getTitlePlatforms({
     defaultPlatform: defaultStructuredPlatform,
     locale,
@@ -1022,6 +1042,7 @@ export async function loadDocsPagePayload(
     tabs: getTabSummaries(pageTree),
     title: page.data.title,
     ...(titlePlatforms.length > 0 ? { titlePlatforms } : {}),
+    ...(searchAliases.length > 0 ? { searchAliases } : {}),
     toc,
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };
@@ -1039,14 +1060,19 @@ export async function loadDocsPagePayload(
       })
     : null;
 
-  return productSidebarPayload
-    ? {
-        ...apiPayload,
-        activeTab: productSidebarPayload.activeTab,
-        sidebar: productSidebarPayload.sidebar,
-        sidebarHeader: productSidebarPayload.sidebarHeader,
-      }
-    : apiPayload;
+  const titleVersionSwitcher =
+    productSidebarPayload && productSidebarContext
+      ? getProductTitleVersionSwitcher(
+          page.url,
+          productSidebarContext,
+          resolvedSidebarHeader?.versionSwitcher,
+        )
+      : undefined;
+  return {
+    ...apiPayload,
+    ...productSidebarPayload,
+    ...(titleVersionSwitcher ? { titleVersionSwitcher } : {}),
+  };
 }
 
 function getTitlePlatforms({
@@ -1074,6 +1100,22 @@ function getTitlePlatforms({
     pathPlatforms: getPathTitlePlatforms(page),
     requestedPlatform,
   }).titlePlatforms;
+}
+
+// Authored alternate titles for Chinese search. Other locales do not publish them.
+function getSearchAliases(page: PageWithSource, locale: string): string[] {
+  if (
+    locale !== 'zh-CN' ||
+    !('searchAliases' in page.data) ||
+    !Array.isArray(page.data.searchAliases)
+  ) {
+    return [];
+  }
+
+  return page.data.searchAliases
+    .filter((alias): alias is string => typeof alias === 'string')
+    .map((alias) => alias.trim())
+    .filter(Boolean);
 }
 
 function getExplicitTitlePlatforms(page: PageWithSource): PlatformKey[] {
@@ -2358,6 +2400,98 @@ async function getDocsSidebarNodes({
   return markZhCnProductApiReferenceLinks(restoredOpenApiSidebar, locale);
 }
 
+// Product menus reuse the scoped API tree, including its OpenAPI operation labels.
+async function embedProductRestSidebar(
+  nodes: DocsSidebarNode[],
+  fromProduct: string,
+  pageTree: ReturnType<typeof docsSource.getPageTree>,
+  source: typeof docsSource,
+): Promise<DocsSidebarNode[]> {
+  const media = getRealtimeMediaApiReferenceLinks(fromProduct);
+  const ai = fromProduct === '/en/ai' || fromProduct.startsWith('/en/ai/');
+  const aiRoot = '/en/api-reference/api-ref/conversational-ai';
+
+  async function visit(node: DocsSidebarNode): Promise<DocsSidebarNode> {
+    if (node.type === 'section')
+      return { ...node, children: await Promise.all(node.children.map(visit)) };
+    if (
+      !(media?.restUrl && node.url === media.restUrl) &&
+      !(
+        ai &&
+        (node.title === 'RESTful API' || node.title === 'REST API') &&
+        node.url.startsWith(aiRoot)
+      )
+    )
+      return node;
+
+    const entry = node.url;
+    const root = media?.restScopeUrl ?? entry;
+    const scopePath = entry.startsWith(root + '/') ? entry : root;
+    const scope = {
+      activePath: scopePath,
+      locale: 'en' as const,
+      pageTree,
+      source,
+      tab: OPENAPI_TAB,
+    };
+    const apiNodes = getDocsNavScope(scope)
+      ? filterSidebarNodes(
+          await getDocsSidebarNodes(scope),
+          (n) => n.url === root || !!n.url?.startsWith(root + '/'),
+        )
+      : [];
+    // Some REST references are standalone articles, not API navigation scopes.
+    if (!apiNodes.length || (entry !== root && !entry.startsWith(root + '/'))) {
+      const page = source.getPage(entry.split('/').slice(2), 'en');
+      if (page?.url === entry)
+        apiNodes.unshift({
+          id: entry,
+          type: 'page',
+          title: page.data.title ?? node.title,
+          url: entry,
+        });
+    }
+    if (!apiNodes.length) return node;
+
+    function contextualize(child: DocsSidebarNode): DocsSidebarNode {
+      if (child.type === 'page')
+        return { ...child, search: { ...child.search, from: fromProduct } };
+      return {
+        id: child.id,
+        title: child.title,
+        type: 'section',
+        collapsible: true,
+        children: child.children.map(contextualize),
+      };
+    }
+    const expanded = await Promise.all(
+      apiNodes.map(async (child): Promise<DocsSidebarNode[]> => {
+        if (child.type !== 'page') return [child];
+        const outline = getRestArticleOutline(child.url);
+        if (!outline) return [child];
+        const article = source.getPage(child.url.split('/').slice(2), 'en');
+        if (!article) return [child];
+        const toc = normalizeToc(getPageToc(article));
+        return articleSidebarItems(
+          child,
+          outline,
+          toc.length
+            ? toc
+            : await resolvePageToc(article, await readProcessedText(article)),
+        );
+      }),
+    );
+    return {
+      id: node.id,
+      title: node.title,
+      type: 'section',
+      collapsible: true,
+      children: expanded.flat().map(contextualize),
+    };
+  }
+  return Promise.all(nodes.map(visit));
+}
+
 function addRealtimeMediaApiReferenceSidebarItems(
   nodes: DocsSidebarNode[],
   activePath?: string,
@@ -2598,9 +2732,9 @@ export function revealActiveSidebarPath(
       );
 
     return containsActivePath
-      ? { ...node, children, defaultOpen: true }
+      ? { ...node, children, activePathOpen: true }
       : containsUnscopedActivePath
-        ? { ...node, children, defaultOpen: false }
+        ? { ...node, children, activePathOpen: false }
         : { ...node, children };
   });
 }
@@ -3008,9 +3142,10 @@ export function normalizeZhCnEmbeddedApiSidebar(
   nodes: DocsSidebarNode[],
   apiEntryUrl: string,
 ): DocsSidebarNode[] {
+  const serviceApiNodes = flattenSidebarSectionByTitle(nodes, '服务端 API');
   const flattened = apiEntryUrl.startsWith(ZH_CN_RTM_EMBEDDED_API_PREFIX)
-    ? flattenSidebarSectionByTitle(nodes, 'RESTful API')
-    : nodes;
+    ? flattenSidebarSectionByTitle(serviceApiNodes, 'RESTful API')
+    : serviceApiNodes;
   const withGuideLinks =
     apiEntryUrl === ZH_CN_RTC_REST_API_ENTRY_URL
       ? groupZhCnRtcRestSidebarNodes(flattened)
@@ -3448,11 +3583,6 @@ const PRODUCT_CLIENT_API_REFERENCE_LINKS = [
   {
     productId: 'online-music-teaching',
     productSlug: 'online-music-class',
-    tab: 'solutions',
-  },
-  {
-    productId: 'private-room',
-    productSlug: 'one-to-one-live',
     tab: 'solutions',
   },
   {
@@ -4808,7 +4938,9 @@ async function getFocusedOpenApiLaneSidebarNodes({
     lane.parentUrl[locale] === ZH_CN_RTC_REST_API_ENTRY_URL
       ? operationNodes
       : [parentNode, ...manualNodes, ...operationNodes];
-  const laneFolder = findFolderByIndexUrl(pageTree, parentUrl);
+  const laneFolder =
+    findFolderBySourcePath(pageTree, lane.routePrefix) ??
+    findFolderByIndexUrl(pageTree, parentUrl);
   const laneMeta = laneFolder
     ? getDocsMetaData(source.getNodeMeta(laneFolder, locale))
     : undefined;
@@ -4837,6 +4969,20 @@ async function getFocusedOpenApiLaneSidebarNodes({
       (node) => node.type !== 'page' || !metaNodeUrls.has(node.url),
     ),
   ];
+}
+
+// Match the owning directory, not another product's link to the lane root.
+function findFolderBySourcePath(
+  node: Folder | Root,
+  folderPath: string,
+): Folder | null {
+  for (const child of node.children) {
+    if (child.type !== 'folder') continue;
+    if (child.$ref?.folder === folderPath) return child;
+    const match = findFolderBySourcePath(child, folderPath);
+    if (match) return match;
+  }
+  return null;
 }
 
 function findFolderByIndexUrl(node: Folder | Root, url: string): Folder | null {
@@ -5261,7 +5407,7 @@ function buildGlobalAiProductSidebar(
   const aiLocalePrefix = isZhCn ? '/zh-CN' : '/en';
   const restApiUrl = isZhCn
     ? `${aiLocalePrefix}/api-reference/conversational-ai/rest-api/authentication`
-    : `${aiLocalePrefix}/api-reference/api-ref/conversational-ai/authentication`;
+    : `${aiLocalePrefix}/api-reference/api-ref/conversational-ai`;
 
   const restApiPage = {
     id: restApiUrl,
@@ -5294,6 +5440,7 @@ function buildGlobalAiProductSidebar(
         (child.url === '/en/ai/reference/event-types' ||
           child.url === '/zh-CN/ai/reference/event-types' ||
           child.url === '/en/ai/reference/restful-api' ||
+          child.url === '/en/api-reference/api-ref/conversational-ai' ||
           child.url === '/zh-CN/ai/reference/restful-api' ||
           child.url === '/en/ai/reference/server-sdk' ||
           child.url === '/en/ai/reference/client-toolkit' ||

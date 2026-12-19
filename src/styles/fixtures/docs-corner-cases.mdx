@@ -1,0 +1,199 @@
+<section className="docs-body" data-corner-case="platform-prose">
+
+<_PlatformTabsGroup platforms='["android"]' groupMode="structured" showTabs="false">
+<_PlatformPanel platform="android">
+
+<a id="platform-leading-alias"> 
+</a>
+
+平台正文第一段。
+
+平台正文第二段。
+
+## 平台小节
+
+平台列表说明：
+
+- 第一个项目。
+- 第二个项目。
+
+</_PlatformPanel>
+</_PlatformTabsGroup>
+
+</section>
+
+<section className="docs-body" data-corner-case="platform-components">
+
+<_PlatformTabsGroup platforms='["android"]' groupMode="structured" showTabs="false">
+<_PlatformPanel platform="android">
+
+- 配置第一个字段。
+- 配置第二个字段。
+
+| 字段 | 说明 |
+| --- | --- |
+| enabled | 是否启用 |
+
+```ts
+const enabled = true;
+```
+
+![平台插图](/corner-sample.svg)
+
+</_PlatformPanel>
+</_PlatformTabsGroup>
+
+</section>
+
+<section className="docs-body" data-corner-case="mixed-image-prose">
+
+图片前的**说明文字**与[参考链接](https://example.com/guide)仍是普通正文，需要保持阅读宽度，而插图可以使用宽画布。这里增加足够长的说明，用来检查宽屏下文字是否超出原有的阅读范围。
+![混合段落图片](/corner-sample.svg)
+图片之后继续说明，并保留 `inlineCode` 和<a id="inline-image-alias" />历史锚点。
+
+</section>
+
+<section className="docs-body" data-corner-case="mixed-linked-image">
+
+[链接内的说明 ![链接图片](/corner-sample.svg) 链接尾部文字](https://example.com/guide)
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 当前状态 |
+
+</section>
+
+<section className="docs-body" data-corner-case="plain-image-prose">
+
+只有纯文字的图片说明。
+![纯文字说明图片](/corner-sample.svg)
+同一段落的图片后说明。
+
+</section>
+
+<section className="docs-body" data-corner-case="pure-linked-image">
+
+[![独立链接图片](/corner-sample.svg)](https://example.com/guide)
+
+行内图标 <InlineImage src="/corner-sample.svg" alt="状态图标" width={16} height={16} /> 保持行内布局。
+
+</section>
+
+<section className="docs-body" data-corner-case="reference-image-prose">
+
+引用式图片之前的正文。
+![引用式图片][corner-diagram]
+引用式图片之后的正文。
+
+[corner-diagram]: /corner-sample.svg
+
+</section>
+
+<section className="docs-body" data-corner-case="formatted-image-prose">
+
+**强调文本包含图片 ![强调中的图片](/corner-sample.svg) 以及图片后的强调文本。**
+
+| 字段 | 说明 |
+| --- | --- |
+| state | 当前状态 |
+
+</section>
+
+<section className="docs-body" data-corner-case="prose-aliases">
+
+第一段。
+
+<a id="paragraph-alias" />
+<span id="paragraph-span" />
+
+第二段。
+
+<a id="list-alias" />
+
+- 列表项目一。
+- 列表项目二。
+
+<a id="after-list-alias" />
+
+列表之后的正文。
+
+## 二级标题
+
+<a id="heading-two-alias" />
+
+二级标题之后的正文。
+
+### 三级标题
+
+<a id="heading-three-alias" />
+
+三级标题之后的正文。
+
+#### 四级标题
+
+<a id="heading-four-alias" />
+
+四级标题之后的正文。
+
+</section>
+
+<section data-corner-case="not-prose-control">
+<div className="not-prose">
+<div className="docs-body">
+<p>自定义界面标签。</p>
+<p>自定义界面取值。</p>
+</div>
+</div>
+<div className="docs-body">
+<p className="not-prose">显式排除的界面标签。</p>
+<p className="not-prose">显式排除的界面取值。</p>
+</div>
+</section>
+
+<section data-corner-case="home-control">
+<article data-docs-home="true">
+<div className="prose" data-static-docs-body>
+<div className="docs-body">
+
+首页说明第一段。
+
+首页说明第二段。
+
+</div>
+</div>
+</article>
+</section>
+
+<section className="docs-body" data-corner-case="long-prose-run">
+
+长行内标识符 `VeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpaces` 和[长链接名称VeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpacesVeryLongSDKIdentifierWithoutSpaces](https://example.com/guide)。
+![长说明图片](/corner-sample.svg)
+
+</section>
+
+<section className="docs-body" data-corner-case="width-inheritance">
+
+正文和列表都应使用当前正文画布的可用宽度，而不是停留在固定的旧阅读宽度。
+
+<Tabs defaultValue="nested-width">
+<TabsList><TabsTrigger value="nested-width">嵌套组件宽度</TabsTrigger></TabsList>
+<TabsContent value="nested-width">
+
+1. 配置项目。
+2. 添加引用。
+   1. 配置支持的架构。
+
+      ```groovy
+      android {
+          ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+      }
+      ```
+
+      :::note
+      提示框随列表项的可用空间展开，只扣除列表缩进和容器内边距。
+      :::
+
+</TabsContent>
+</Tabs>
+
+</section>

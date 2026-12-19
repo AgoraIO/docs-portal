@@ -190,24 +190,27 @@ await release();
 
 The following example demonstrates complete usage of the Watermark extension:
 
+Initialization failures call `cleanup(true)` to release the processor and close the camera track created by this example. To remove the watermark while keeping the camera preview, call `await cleanup()`; it restores the original video pipeline.
+
 **Sample code**
 
 ```typescript
-import AgoraRTC from "agora-rtc-sdk-ng";
+import AgoraRTC, { type ICameraVideoTrack } from "agora-rtc-sdk-ng";
 import { VideoWatermarkExtension, AgoraWatermarkImage } from "agora-extension-video-watermark";
-import type { IVWProcessor } from "agora-extension-video-watermark";
 
 // Create and register Watermark extension
 const extension = new VideoWatermarkExtension();
 AgoraRTC.registerExtensions([extension]);
 
 // Create processor
-const processor = extension.createProcessor();
+let processor: ReturnType<VideoWatermarkExtension["createProcessor"]> | undefined;
+let videoTrack: ICameraVideoTrack | undefined;
 
 async function setupWatermark() {
  try {
+  processor = extension.createProcessor();
   // Create video track
-  const videoTrack = await AgoraRTC.createCameraVideoTrack();
+  videoTrack = await AgoraRTC.createCameraVideoTrack();
 
   // Inject extension into video processing pipeline
   videoTrack.pipe(processor).pipe(videoTrack.processorDestination);
@@ -237,22 +240,40 @@ async function setupWatermark() {
   videoTrack.play("video-container");
 
  } catch (error) {
+  try {
+    await cleanup(true);
+  } catch (cleanupError) {
+    console.error("Watermark cleanup failed:", cleanupError);
+  }
   console.error("Error setting up watermark:", error);
  }
 }
 
 // Cleanup function
-async function cleanup() {
- try {
-  await processor.disable();
-  processor.unpipe();
-  videoTrack.unpipe();
-  videoTrack.pipe(videoTrack.processorDestination);
-  await processor.release();
-  console.log("Resources cleaned up");
- } catch (error) {
-  console.error("Error cleaning up resources:", error);
- }
+async function cleanup(closeTrack = false) {
+  const track = videoTrack;
+  const currentProcessor = processor;
+  processor = undefined;
+  try {
+    try {
+      await currentProcessor?.disable();
+    } finally {
+      currentProcessor?.unpipe();
+      track?.unpipe();
+    }
+  } finally {
+    try {
+      await currentProcessor?.release();
+    } finally {
+      if (closeTrack) {
+        track?.stop();
+        track?.close();
+        videoTrack = undefined;
+      } else if (track) {
+        track.pipe(track.processorDestination);
+      }
+    }
+  }
 }
 
 // Call setup function

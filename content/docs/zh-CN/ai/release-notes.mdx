@@ -5,6 +5,62 @@ description: "查看对话式 AI 引擎的版本更新、问题修复、行为�
 
 <Accordions type="multiple" openFirst>
 
+<Accordion title="v2.17" id="v217" headingLevel={2} value="v217">
+
+该版本于 2026 年 12 月 7 日发布。
+
+### 新增特性
+
+#### 保障 REST 服务高可用
+
+新增[保障 REST 服务高可用](/zh-CN/ai/build/harden-and-optimize/agent-availability)指南，介绍创建请求超时后如何判断是否重试、网络故障时如何切换域名，以及未收到智能体加入频道的通知时如何查询运行状态。你也可以参考指南，根据用户重连所需的时间设置空闲超时。
+
+### 改进
+
+- 修复了若干已知问题。
+
+</Accordion>
+
+<Accordion title="v2.16" id="v216" headingLevel={2} value="v216">
+
+该版本于 2026 年 11 月 19 日发布。
+
+### 新增特性
+
+#### 支持 Qwen ASR
+
+该版本为 Agora Agents SDK 新增 `QwenSTT` vendor。你可以通过 Go、Python 或 TypeScript SDK 配置 DashScope API Key，将阿里云百炼 Qwen ASR 接入为对话式智能体的语音识别模块。
+
+你也可以直接调用 RESTful API 创建智能体，将 [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)的 `properties.asr.vendor` 设置为 `qwen`，并通过 `properties.asr.params.api_key` 配置 DashScope API Key。
+
+#### 通过系统变量注入当前时间
+
+该版本支持通过系统变量 `{{now(...)}}` 在系统消息、开场白、失败话术和静默话术中注入当前日期或时间，并按需指定时间格式和时区。详见[使用动态变量](/zh-CN/ai/build/shape-the-conversation/dynamic-variables#使用系统变量)。
+
+#### 支持云端录制 AI 对话
+
+该版本支持在纯音频单流录制模式下，分别保存用户和智能体的音频。详见[云端录制 AI 对话](/zh-CN/ai/build/harden-and-optimize/cloud-recording)。
+
+### 改进
+
+#### CosyVoice 支持逐字字幕对齐
+
+该版本为支持字级时间戳的 CosyVoice 流式模型和音色适配逐字字幕对齐，使字幕能够随语音播报进度同步显示。
+
+### API 变更
+
+#### 新增
+
+- Agora Agents SDK：
+  - Go SDK 新增 [`NewQwenSTT`](/zh-CN/api-reference/conversational-ai/agent-go#newqwenstt)。
+  - Python SDK 新增 [`QwenSTT`](/zh-CN/api-reference/conversational-ai/agent-python#qwenstt)。
+  - TypeScript SDK 新增 [`QwenSTT`](/zh-CN/api-reference/conversational-ai/agent-typescript#qwenstt)。
+- [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)
+  - <a href="/zh-CN/api-reference/api-ref/conversational-ai/join#properties.asr.vendor" target="_self"><code>properties.asr.vendor</code></a> 新增 `qwen`。
+  - <a href="/zh-CN/api-reference/api-ref/conversational-ai/join#properties.asr.params" target="_self"><code>properties.asr.params</code></a> 新增 Qwen ASR 配置。
+
+</Accordion>
+
 <Accordion title="v2.15" id="v215" headingLevel={2} value="v215">
 
 该版本于 2026 年 11 月 11 日发布。
@@ -794,10 +850,6 @@ v2.13 起，显式指定第三方 ASR vendor 但未配置 `properties.asr.params
 
 该版本为 [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)接口新增 `parameters.farewell_config` 字段，用于设置智能体优雅退出功能。开启后，调用 [POST 停止对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/leave)接口让智能体退出频道时，会确保智能体处于静默状态后再离开频道。
 
-#### 有感声纹识别 (Beta)
-
-该版本为选择性注意力锁定功能新增有感声纹识别模式，你可以在开始与智能体互动前，注册并上传最多 1 个声纹，后续互动期间，智能体将通过声纹识别用户身份，并抑制其他背景人声和环境噪音，确保对话专注度。如需体验有感声纹识别功能，请[联系技术支持](https://ticket.shengwang.cn)。
-
 #### 关键词打断模式
 
 该版本为 [POST 创建对话式智能体](/zh-CN/api-reference/api-ref/conversational-ai/join)接口的 `turn_detection.interrupt_mode` 字段新增 `"keyword"` 选项，用于将智能体打断模式为关键词打断模式，你可以在 `turn_detection.interrupt_keywords` 字段中设置打断关键词。启用后，智能体听到列表中的关键词后会打断智能体当前行为。
@@ -858,10 +910,6 @@ v2.13 起，显式指定第三方 ASR vendor 但未配置 `properties.asr.params
 :::warning[注意]
 开启数字人功能将产生 RTC 视频通话费用，详见 [RTC 计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy)。
 :::
-
-#### 无感声纹识别
-
-选择性注意力锁定新增无感声纹识别功能，该功能赋予 AI 精准识别用户声纹特征的能力，有效区分不同说话者。用户只需在对话初期大声、清晰地说话，即可提升 AI 对声音的锁定效果。无感声纹识别不仅可以智能屏蔽 95% 的环境人声、噪声，对 AI 对话更准确、高效，同时也适用于多人与 AI 对话的场景，实现更加多元化的对话式 AI 响应与服务。如需体验选择性注意力锁定功能，请[联系技术支持](https://ticket.shengwang.cn)。
 
 #### 发送图片消息（Beta）
 

@@ -32,6 +32,36 @@ describe('deriveInstallCommand', () => {
     });
   });
 
+  it('derives a Gradle command from an Agora Maven repository file URL', () => {
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.1/full-sdk-4.7.1.pom',
+        ),
+      ),
+    ).toEqual({
+      tool: 'Gradle',
+      command: "implementation 'io.agora.rtc:full-sdk:4.7.1'",
+    });
+  });
+
+  it('returns null for an Agora Maven URL that is not a versioned artifact file', () => {
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/maven/io/agora/rtc/full-sdk/maven-metadata.xml',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      deriveInstallCommand(
+        v(
+          'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
+        ),
+      ),
+    ).toBeNull();
+  });
+
   it('derives a pinned Flutter command from a pub.dev versions URL', () => {
     expect(
       deriveInstallCommand(

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import { SearchBrowseFilters } from '@/components/search/SearchBrowseFilters';
 import { SearchInput } from '@/components/search/SearchInput';
 import { SearchResultList } from '@/components/search/SearchResultList';
 import { SearchTypeTabs } from '@/components/search/SearchTypeTabs';
+import { SignedNumberSearchHint } from '@/components/search/SignedNumberSearchHint';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -78,6 +80,10 @@ import {
   getCnSearchResponseFamilyOrder,
   getCnSearchResultEntries,
 } from '@/lib/search/cn-search-presentation';
+import {
+  type SearchFailure,
+  searchFailureDetails,
+} from '@/lib/search/search-failure';
 import {
   parseSearchPageState,
   SEARCH_MAX_LOADED_PAGES,
@@ -151,8 +157,55 @@ function DocsSearchPageContent({
     new WeakMap<CnSearchPageResponse, ResultsSnapshot>(),
   );
   const resultsContainer = useRef<HTMLElement>(null);
+  const appendStart = useRef<{
+    ids: Set<string>;
+    criteria: string;
+    page: number;
+  } | null>(null);
+  const appendCriteria = JSON.stringify([
+    state.q,
+    state.product,
+    state.platform,
+    state.type,
+    state.page,
+  ]);
+  useLayoutEffect(() => {
+    const pending = appendStart.current;
+    if (!pending) {
+      // Full-document result links can return before the asynchronous list has
+      // regained its height. Restore this entry after its final page is present.
+      const saved = window.history.state?.cnSearchScroll;
+      if (
+        saved?.url === window.location.href &&
+        Number.isFinite(saved.y) &&
+        status === 'loaded' &&
+        data?.page === saved.page
+      ) {
+        const { cnSearchScroll: _saved, ...rest } = window.history.state;
+        window.history.replaceState(rest, '');
+        window.scrollTo({ top: saved.y, behavior: 'instant' });
+      }
+      return;
+    }
+    if (pending.criteria !== appendCriteria) {
+      appendStart.current = null;
+      return;
+    }
+    if (!data || status !== 'loaded' || data.page !== pending.page) return;
+    appendStart.current = null;
+    const next = Array.from(
+      resultsContainer.current?.querySelectorAll<HTMLElement>(
+        '[data-search-result-id]',
+      ) ?? [],
+    ).find((element) => !pending.ids.has(element.dataset.searchResultId ?? ''));
+    if (next) {
+      next.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      next.scrollIntoView?.({ block: 'start' });
+    }
+  }, [appendCriteria, data, status]);
   const failure = useRef<
-    { search: SearchSnapshot; requestId?: string } | undefined
+    | { search: SearchSnapshot; requestId?: string; details?: SearchFailure }
+    | undefined
   >(undefined);
   useEffect(() => {
     getDocsMeasurement()?.leaveContent();
@@ -167,6 +220,7 @@ function DocsSearchPageContent({
         getDocsMeasurement()?.fail(
           failure.current.search,
           failure.current.requestId,
+          failure.current.details,
         );
     });
   }, [data, status]);
@@ -292,6 +346,8 @@ function DocsSearchPageContent({
               unit: 'result',
               page: request.state.page,
               totalHits: result.totalHits,
+              serverGroupCount: result.serverGroupCount,
+              indexRevision: result.indexRevision,
               requestId,
               started: request.state.page > 1 ? restoreStarted : undefined,
             }),
@@ -299,14 +355,38 @@ function DocsSearchPageContent({
         setData(accepted);
         setStatus('loaded');
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setStatus('error');
-          if (snapshot) failure.current = { search: snapshot, requestId };
+          if (snapshot)
+            failure.current = {
+              search: snapshot,
+              requestId,
+              details: searchFailureDetails(error),
+            };
         }
       });
     return () => controller.abort();
   }, [request]);
+
+  const recordRecovery = (action: 'clear_filters' | 'retry') => {
+    const snapshot = logicalSearch.current?.snapshot;
+    if (snapshot) getDocsMeasurement()?.recoverSearch(snapshot, action);
+  };
+  const retrySearch = () => {
+    recordRecovery('retry');
+    setRetry((value) => value + 1);
+  };
+  const clearFilters = () => {
+    recordRecovery('clear_filters');
+    onChange({
+      product: undefined,
+      platform: undefined,
+      version: undefined,
+      type: 'all',
+      page: 1,
+    });
+  };
 
   const productLabel = (product?: string) =>
     getCnProductLabel(product, productScopes);
@@ -384,7 +464,7 @@ function DocsSearchPageContent({
   );
 
   function submitQuery(query: string) {
-    if (query.trim() === state.q) setRetry((value) => value + 1);
+    if (query.trim() === state.q) retrySearch();
     onChange({ q: query.trim(), page: 1 });
   }
 
@@ -404,6 +484,19 @@ function DocsSearchPageContent({
             event.ctrlKey ||
             event.metaKey ||
             event.shiftKey;
+          if (!newTab && !event.altKey) {
+            window.history.replaceState(
+              {
+                ...window.history.state,
+                cnSearchScroll: {
+                  url: window.location.href,
+                  y: window.scrollY,
+                  page: data.page,
+                },
+              },
+              '',
+            );
+          }
           const href = selectDocsResult(
             resultSnapshots.current.get(data),
             {
@@ -450,18 +543,7 @@ function DocsSearchPageContent({
             onChange={onChange}
           />
           {hasFilters && (
-            <Button
-              onClick={() =>
-                onChange({
-                  product: undefined,
-                  platform: undefined,
-                  version: undefined,
-                  type: 'all',
-                })
-              }
-              size="sm"
-              variant="ghost"
-            >
+            <Button onClick={clearFilters} size="sm" variant="ghost">
               清除筛选
             </Button>
           )}
@@ -564,18 +646,7 @@ function DocsSearchPageContent({
                   </Button>
                 ),
             )}
-            <Button
-              onClick={() =>
-                onChange({
-                  product: undefined,
-                  platform: undefined,
-                  version: undefined,
-                  type: 'all',
-                })
-              }
-              size="sm"
-              variant="ghost"
-            >
+            <Button onClick={clearFilters} size="sm" variant="ghost">
               清除筛选
             </Button>
           </fieldset>
@@ -588,6 +659,7 @@ function DocsSearchPageContent({
           aria-busy={status === 'loading'}
           className="search-page-results-section"
         >
+          <SignedNumberSearchHint query={state.q} />
           {status === 'loading' && !data && (
             <div
               aria-label="正在加载搜索结果"
@@ -605,7 +677,7 @@ function DocsSearchPageContent({
             </div>
           )}
           {status === 'error' && !data && (
-            <SearchEmpty error onRetry={() => setRetry((value) => value + 1)} />
+            <SearchEmpty error onRetry={retrySearch} />
           )}
           {data &&
             (data.groups.length ? (
@@ -660,10 +732,7 @@ function DocsSearchPageContent({
                     条结果
                   </span>
                   {status === 'error' ? (
-                    <Button
-                      onClick={() => setRetry((value) => value + 1)}
-                      variant="outline"
-                    >
+                    <Button onClick={retrySearch} variant="outline">
                       加载失败，重试
                     </Button>
                   ) : (
@@ -680,6 +749,19 @@ function DocsSearchPageContent({
                               loaded: undefined,
                             });
                           } else {
+                            appendStart.current = {
+                              ids: new Set(
+                                Array.from(
+                                  resultsContainer.current?.querySelectorAll<HTMLElement>(
+                                    '[data-search-result-id]',
+                                  ) ?? [],
+                                  (element) =>
+                                    element.dataset.searchResultId ?? '',
+                                ),
+                              ),
+                              criteria: appendCriteria,
+                              page: currentPage + 1,
+                            };
                             setProgress({
                               key: stateKey,
                               page: currentPage + 1,
@@ -704,19 +786,7 @@ function DocsSearchPageContent({
                 </div>
               </>
             ) : (
-              <SearchEmpty
-                onClear={
-                  hasFilters
-                    ? () =>
-                        onChange({
-                          product: undefined,
-                          platform: undefined,
-                          version: undefined,
-                          type: 'all',
-                        })
-                    : undefined
-                }
-              />
+              <SearchEmpty onClear={hasFilters ? clearFilters : undefined} />
             ))}
           {status !== 'loading' ? (
             <DocsTaskFeedback surface="search_page" />
@@ -744,11 +814,7 @@ function DocsSearchPageContent({
           {status === 'error' && (
             <div className="search-page-service-error" role="status">
               搜索暂时不可用，请稍后重试。
-              <Button
-                onClick={() => setRetry((value) => value + 1)}
-                size="sm"
-                variant="link"
-              >
+              <Button onClick={retrySearch} size="sm" variant="link">
                 重试
               </Button>
             </div>

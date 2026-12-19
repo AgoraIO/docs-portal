@@ -1,3 +1,5 @@
+import { load } from 'cheerio';
+import { isPublishedDocsPath } from './site-region';
 import { injectStaticSeoHead, type StaticSeoManifestPage } from './static-seo';
 
 export function createStaticRouteHtml({
@@ -11,7 +13,7 @@ export function createStaticRouteHtml({
   routeHtml?: string;
   spaHtml: string;
 }) {
-  const hasPrerenderedBody = hasPrerenderedDocsBody(routeHtml);
+  const hasPrerenderedBody = hasPrerenderedDocsBody(routeHtml, page);
 
   if (!hasPrerenderedBody && !allowSpaFallback) {
     throw new Error(
@@ -73,39 +75,48 @@ function setHtmlAttribute(tag: string, name: string, value: string) {
   return `${tag.slice(0, -closing.length).trimEnd()} ${name}="${value}"${closing}`;
 }
 
-function hasPrerenderedDocsBody(routeHtml?: string) {
-  if (!routeHtml) {
-    return false;
+export function hasPrerenderedDocsBody(
+  routeHtml: string | undefined,
+  page: Pick<StaticSeoManifestPage, 'url' | 'allowEmptyBody' | 'cnSourceBody'>,
+) {
+  if (!routeHtml) return false;
+  const $ = load(routeHtml);
+  const isCnPage = isPublishedDocsPath(page.url, 'cn');
+  const source = isCnPage ? page.cnSourceBody : undefined;
+  // Older manifests can declare a complete empty page without a source contract.
+  const checkCnBody =
+    isCnPage && (source !== undefined || !page.allowEmptyBody);
+  const containers = $(
+    checkCnBody
+      ? 'article [data-static-docs-body]'
+      : 'article[data-static-docs-body], article [data-static-docs-body]',
+  );
+  const body = containers.first();
+  if (!body.length || (checkCnBody && containers.length !== 1)) return false;
+  if (body.find('[data-testid="docs-content-skeleton"]').length) return false;
+  body.find(checkCnBody ? 'script, style, template' : 'script, style').remove();
+  if (source) {
+    const mdx = body.children('.docs-body');
+    if (
+      mdx.length !== 1 ||
+      mdx.text().trim() ||
+      mdx.find('*').not('p, a[id], a[name], span[id]').length ||
+      body.closest('article').find('header h1').first().text().trim() !==
+        source.title.trim()
+    )
+      return false;
+    const targets = new Set(
+      mdx
+        .find('[id], a[name]')
+        .toArray()
+        .flatMap((a) => [$(a).attr('id'), $(a).attr('name')]),
+    );
+    return source.anchors.every((anchor) => targets.has(anchor));
   }
 
-  const bodyMarkerIndex = routeHtml.indexOf('data-static-docs-body');
-  const bodyStartIndex = routeHtml.indexOf('>', bodyMarkerIndex);
-  const articleEndIndex = routeHtml.indexOf('</article>', bodyMarkerIndex);
-
-  if (
-    bodyMarkerIndex < 0 ||
-    bodyStartIndex < 0 ||
-    articleEndIndex < bodyStartIndex
-  ) {
-    return false;
-  }
-
-  const bodyHtml = routeHtml.slice(bodyStartIndex + 1, articleEndIndex);
-
-  if (bodyHtml.includes('data-testid="docs-content-skeleton"')) {
-    return false;
-  }
-
-  const textContent = bodyHtml
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  return (
-    textContent.length > 0 ||
-    /<(?:audio|code|img|pre|table|video)\b/i.test(bodyHtml)
+  return Boolean(
+    page.allowEmptyBody ||
+      body.text().trim() ||
+      body.find('audio, code, img, pre, table, video').length,
   );
 }

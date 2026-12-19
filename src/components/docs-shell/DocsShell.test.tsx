@@ -660,18 +660,18 @@ describe('DocsShell', () => {
     expect(mainHeaderRow).not.toContainElement(docsTabsStrip);
     expect(docsTabsStrip).toHaveClass('hidden', 'md:block');
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass('grid');
     expect(docsBodyShell).toHaveClass('lg:grid-cols-[256px_minmax(0,1fr)]');
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsSidebar).toHaveStyle({
       '--sidebar-width': '16rem',
@@ -698,7 +698,7 @@ describe('DocsShell', () => {
       'dark:hover:bg-[color:var(--docs-soft-fill)]',
     );
     expect(tabsIntroductionLink).toHaveAttribute('href', '/en/introduction');
-    expect(tabsAiLink).toHaveAttribute('href', '/en/ai/documentation-versions');
+    expect(tabsAiLink).toHaveAttribute('href', '/en/ai');
     expect(tabsIntroductionLink.className).toContain('after:!bottom-[-3px]');
     expect(tabsIntroductionLink.className).toContain('after:h-0.5');
 
@@ -708,52 +708,44 @@ describe('DocsShell', () => {
     expect(screen.getByText('On this page')).toBeInTheDocument();
   });
 
-  it('renders a configurable legacy docs banner in the sticky docs header', async () => {
-    renderDocsShell();
+  it.each([null, 'true'])(
+    'keeps Legacy Docs in both English footers with dismissal %s and no header row',
+    async (dismissal) => {
+      if (dismissal) {
+        window.localStorage.setItem(
+          LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY,
+          dismissal,
+        );
+      }
+      renderDocsShell();
 
-    const banner = await screen.findByTestId('legacy-docs-banner');
-
-    expect(banner).toHaveTextContent(
-      'Looking for the previous docs site? Visit the legacy docs homepage.',
-    );
-    expect(legacyDocsBannerConfig.hrefs.en).toBe(
-      'https://docs-legacy.agora.io/en',
-    );
-    expect(banner).toHaveAttribute('href', legacyDocsBannerConfig.hrefs.en);
-    expect(banner).toHaveAttribute('target', '_blank');
-    expect(banner).toHaveAttribute('rel', 'noreferrer');
-    expect(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).toBeVisible();
-    expect(screen.getByRole('banner')).toContainElement(banner);
-  });
-
-  it('dismisses the legacy docs banner immediately and persists the dismissal', async () => {
-    const { unmount } = renderDocsShell();
-
-    await screen.findByTestId('legacy-docs-banner');
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    );
-
-    expect(screen.queryByTestId('legacy-docs-banner')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).not.toBeInTheDocument();
-    expect(
-      window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
-    ).toBe('true');
-
-    unmount();
-    renderDocsShell();
-
-    await waitFor(() => {
+      const header = await screen.findByTestId('docs-shell-header');
+      expect(header.querySelector(':scope > div')).toBe(
+        screen.getByTestId('docs-main-header-row'),
+      );
       expect(
         screen.queryByTestId('legacy-docs-banner'),
       ).not.toBeInTheDocument();
-    });
-  });
+      expect(
+        screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
+      ).not.toBeInTheDocument();
+      const footers = screen.getAllByTestId('docs-site-footer');
+      expect(footers).toHaveLength(2);
+      for (const footer of footers) {
+        const link = within(footer).getByRole('link', { name: 'Legacy Docs' });
+        expect(link).toHaveAttribute(
+          'href',
+          'https://docs-legacy.agora.io/en/',
+        );
+        expect(link.closest('ul')).toContainElement(
+          within(footer).getByRole('link', { name: 'Documentation' }),
+        );
+      }
+      expect(
+        window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
+      ).toBe(dismissal);
+    },
+  );
 
   it('localizes the legacy docs banner copy for Chinese docs chrome', async () => {
     renderDocsShell(
@@ -773,6 +765,9 @@ describe('DocsShell', () => {
 
     const banner = await screen.findByTestId('legacy-docs-banner');
 
+    expect(
+      screen.queryByRole('link', { name: 'Legacy Docs' }),
+    ).not.toBeInTheDocument();
     expect(banner).toHaveTextContent(
       '需要访问旧版文档站？前往旧版文档官网首页。',
     );
@@ -929,10 +924,10 @@ describe('DocsShell', () => {
 
     expect(docsBodyShell).toBeInTheDocument();
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.getByTestId('docs-sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('docs-main-column')).toBeInTheDocument();
@@ -989,11 +984,11 @@ describe('DocsShell', () => {
     expect(siteFooter).toHaveClass(
       'w-full',
       'border-t',
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
       'lg:block',
     );
     expect(siteFooter).not.toHaveClass('w-screen', '-ml-8');
-    expect(footerContent).toHaveClass('mx-auto', 'lg:px-10');
+    expect(footerContent).toHaveClass('mx-auto', 'lg:px-6');
 
     expect(
       within(siteFooter).getByRole('link', { name: 'LinkedIn' }),
@@ -1044,6 +1039,12 @@ describe('DocsShell', () => {
       within(siteFooter).getByRole('link', { name: 'Privacy Policy' }),
     ).toHaveAttribute('href', 'https://www.agora.io/en/privacy-policy/');
     expect(
+      within(siteFooter).getByRole('link', { name: 'Cookie Policy' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/cookie-policy/');
+    expect(
+      within(siteFooter).getByRole('link', { name: 'Terms of Service' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/terms-of-service/');
+    expect(
       within(siteFooter).getByRole('link', { name: 'Manage My Cookies' }),
     ).toHaveAttribute('href', '#');
     expect(
@@ -1055,6 +1056,26 @@ describe('DocsShell', () => {
     expect(
       within(siteFooter).getByText('All rights reserved'),
     ).toBeInTheDocument();
+  });
+
+  it('distinguishes registration and sign-in in both English footers', async () => {
+    renderDocsShell();
+    const footers = await screen.findAllByTestId('docs-site-footer');
+    expect(footers).toHaveLength(2);
+    for (const footer of footers) {
+      const accounts = within(footer).getByRole('navigation', {
+        name: 'Get Started',
+      });
+      expect(
+        within(accounts).getByRole('heading', { name: 'Get Started' }),
+      ).toBeInTheDocument();
+      expect(
+        within(accounts).getByRole('link', { name: 'Start Building' }),
+      ).toHaveAttribute('href', 'https://sso.agora.io/en/signup');
+      expect(
+        within(accounts).getByRole('link', { name: 'Sign in' }),
+      ).toHaveAttribute('href', 'https://console.agora.io/');
+    }
   });
 
   it('keeps the shell footer responsive on mobile', async () => {
@@ -1091,17 +1112,19 @@ describe('DocsShell', () => {
     const docsTabsStrip = screen.getByTestId('docs-tabs-strip');
 
     expect(mainHeaderRow).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsTabsStrip.firstElementChild).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
     expect(screen.queryByTestId('docs-page-actions')).not.toBeInTheDocument();
@@ -1153,10 +1176,10 @@ describe('DocsShell', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
     expect(screen.getByTestId('docs-toc-rail-scroll')).toHaveClass(
@@ -1449,7 +1472,7 @@ describe('DocsShell', () => {
     ).toHaveAttribute('data-active', 'true');
   });
 
-  it('does not expose China site or alternate zh-CN navigation in desktop chrome', async () => {
+  it('offers cross-site switching without local alternate zh-CN routes in desktop chrome', async () => {
     renderDocsShell({
       activePath: '/en/ai/get-started/quickstart',
       activeTab: 'ai',
@@ -1473,8 +1496,8 @@ describe('DocsShell', () => {
     );
 
     expect(
-      within(desktopHeaderActions).queryByRole('button', { name: 'Site' }),
-    ).toBeNull();
+      within(desktopHeaderActions).getByRole('button', { name: 'Switch site' }),
+    ).toBeInTheDocument();
     expect(
       within(desktopHeaderActions).queryByText('China site'),
     ).not.toBeInTheDocument();
@@ -1896,12 +1919,14 @@ describe('DocsShell', () => {
     const pageFooter = within(mainColumn).getByTestId('docs-page-footer');
 
     expect(screen.queryByTestId('docs-toc-rail')).not.toBeInTheDocument();
-    expect(docsBodyShell).toHaveClass('xl:grid-cols-[256px_minmax(0,1fr)]');
+    expect(docsBodyShell).toHaveClass(
+      'min-[87.5rem]:grid-cols-[256px_minmax(0,1fr)]',
+    );
     expect(docsBodyShell).not.toHaveClass(
-      'xl:grid-cols-[256px_fit-content(calc(var(--content-max)+5rem))_220px]',
+      'min-[87.5rem]:grid-cols-[256px_fit-content(calc(var(--docs-content-max)+3rem))_220px]',
     );
     expect(docsBodyShell).toHaveClass(
-      'max-w-[calc(256px+var(--content-max)+5rem+220px+2rem)]',
+      'max-w-[calc(256px+var(--docs-content-max)+3rem+220px+2rem)]',
     );
     expect(docsBodyShell).not.toHaveClass('max-w-[min(100%,1600px)]');
     expect(pageFooter).toHaveClass('max-w-none');
@@ -1940,7 +1965,7 @@ describe('DocsShell', () => {
       within(mainColumn).getByRole('link', { name: /Next Advanced Setup/i }),
     ).toBeInTheDocument();
     expect(tocRail).toBeInTheDocument();
-    expect(tocRail).toHaveClass('hidden', 'xl:block');
+    expect(tocRail).toHaveClass('hidden', 'min-[87.5rem]:block');
     expect(within(tocRail).getByText('On this page')).toBeInTheDocument();
   });
 });

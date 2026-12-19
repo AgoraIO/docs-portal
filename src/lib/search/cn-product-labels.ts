@@ -1,17 +1,31 @@
 import type { ProductScope } from '../docs-tree';
 import { isExcludedCnProduct, normalizeCnProduct } from './cn-products';
 
+type ProductOption = { value: string; label: string; aliases?: string[] };
+
 // Preserve the legacy site's product/solution catalog while using this site's
 // canonical IDs. Guides and API references belong to the same product option.
-const productGroups = [
+// `aliases` are other names customers type for the product.
+// - Acronym: the published product title in content/docs/zh-CN/**/meta.json is
+//   this label followed by the acronym ("实时消息 RTM"). The test derives the
+//   acronyms from every published title and fails when this list differs.
+//   This module also runs in the browser and in Bun scripts, so it cannot
+//   read the titles itself.
+// - 对话式 AI: the leading words of the published title "对话式 AI 引擎". It
+//   is a choice, not a derivation: "对话式 AI 开发套件" starts the same way.
+const productGroups: { label: string; options: ProductOption[] }[] = [
   {
     label: '产品',
     options: [
-      { value: 'conversational-ai', label: '对话式 AI 引擎' },
-      { value: 'rtc', label: '实时互动' },
-      { value: 'rtm', label: '实时消息' },
+      {
+        value: 'conversational-ai',
+        label: '对话式 AI 引擎',
+        aliases: ['对话式 AI'],
+      },
+      { value: 'rtc', label: '实时互动', aliases: ['RTC'] },
+      { value: 'rtm', label: '实时消息', aliases: ['RTM'] },
       { value: 'fusion-cdn', label: '融合 CDN' },
-      { value: 'rtsa', label: '媒体流加速' },
+      { value: 'rtsa', label: '媒体流加速', aliases: ['RTSA'] },
       { value: 'flexible-classroom', label: '灵动课堂' },
       { value: 'local-server-recording', label: '本地服务端录制' },
       { value: 'rtc-server-sdk', label: 'RTC 服务端 SDK' },
@@ -66,7 +80,9 @@ export function getCnSearchProductGroups(
 ) {
   const groups = productGroups.map((group) => ({
     ...group,
-    options: group.options.filter(({ value }) => !isExcludedCnProduct(value)),
+    options: group.options
+      .filter(({ value }) => !isExcludedCnProduct(value))
+      .map(({ value, label }) => ({ value, label })),
   }));
   if (
     selected &&
@@ -81,6 +97,46 @@ export function getCnSearchProductGroups(
     });
   }
   return groups;
+}
+
+function searchableProductOptions() {
+  return productGroups.flatMap(({ options }) =>
+    options.filter(({ value }) => !isExcludedCnProduct(value)),
+  );
+}
+
+/** Every name that identifies a product in a query: its label and aliases. */
+export function getCnSearchProductNames() {
+  return searchableProductOptions().flatMap(({ value, label, aliases = [] }) =>
+    [label, ...aliases].map((name) => ({ product: value, name })),
+  );
+}
+
+/**
+ * The engine also matches words that begin with the last query word. A query
+ * that is one product's complete name therefore needs an exact match when the
+ * same letters begin a word of another product: RTM begins RTMP (RTMP 网关).
+ * A name that begins no other product's word keeps prefix discovery, so RTC
+ * still finds RtcConnection.
+ */
+export function isCnProductNamePrefixOfAnotherProduct(query: string) {
+  const name = query.trim().toLowerCase();
+  const options = searchableProductOptions();
+  const owners = options.filter(({ label, aliases = [] }) =>
+    [label, ...aliases].some((owned) => owned.toLowerCase() === name),
+  );
+  return (
+    owners.length > 0 &&
+    options.some(
+      (option) =>
+        !owners.includes(option) &&
+        [option.value, option.label, ...(option.aliases ?? [])].some((text) =>
+          (text.toLowerCase().match(/[a-z][a-z\d]*/g) ?? []).some(
+            (word) => word !== name && word.startsWith(name),
+          ),
+        ),
+    )
+  );
 }
 
 export function resolveCnSearchProduct(

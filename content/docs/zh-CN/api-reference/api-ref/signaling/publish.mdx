@@ -4,7 +4,7 @@ title: "发送消息"
 
 ## 接口描述
 
-`Publish` 接口用于向指定的频道中发送消息。
+`Publish` 接口用于向指定的消息频道发送消息，或向指定用户发送消息。
 
 :::warning[注意]
 - 消息负载限制在 32 KB 以内，否则发送会失败。
@@ -49,14 +49,17 @@ POST https://api.sd-rtn.com/rtm/v2/publish/{:appId}/userId/{:userId}/channelType
 
 频道类型：
 
-- `message`：消息频道
-- `user`：用户频道
+- `message`：消息频道，向指定频道发送消息。
+- `user`：用户频道，向指定用户发送消息。此时 `channelName` 填写接收方的 RTM 用户 ID。
 
 </Slot>
 
 <Slot for="publish-restful-html-0-4-3">
 
-频道名。
+频道名或接收方的 RTM 用户 ID，具体取值取决于 `channelType`：
+
+- `message`：填写目标频道名。
+- `user`：填写接收方的 RTM 用户 ID。
 
 以下为支持的字符集范围（共 89 个字符）:
 

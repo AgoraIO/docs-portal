@@ -19,6 +19,7 @@ const REPO_ROOT = path.resolve(
 const FIXTURE_PATHS = [
   'scripts/generate-legacy-redirect-artifacts.mjs',
   'src/lib/retired-cn-docs.mjs',
+  'src/lib/legacy-one-to-one-docs.mjs',
   'src/lib/shengwang-guide-redirects.json',
   'src/lib/legacy-sitemap/redirects.json',
   'src/lib/legacy-sitemap/gsc-observed-redirects.json',
@@ -29,6 +30,7 @@ const FIXTURE_PATHS = [
   'vercel-legacy-redirects.json',
   'vercel.base.json',
   'vercel.json',
+  'vercel.cn.json',
 ] as const;
 const tempDirs: string[] = [];
 
@@ -85,6 +87,54 @@ function checkArtifactsFailure(root: string) {
 }
 
 describe('generate-legacy-redirect-artifacts', () => {
+  it('enforces the combined redirect and route budget', async () => {
+    const root = await createFixture();
+    const basePath = path.join(root, 'vercel.base.json');
+    const base = JSON.parse(await readFile(basePath, 'utf8'));
+    base.routes.push(
+      ...Array.from({ length: 120 }, (_, index) => ({
+        src: `^/budget-${index}$`,
+        dest: '/index.html',
+      })),
+    );
+    await writeFile(basePath, JSON.stringify(base));
+    expect(() => generateArtifacts(root)).toThrow(/2048/);
+  });
+
+  it('keeps 1v1 rules out of Global and publishes matching HTML aliases in CN', async () => {
+    const root = await createFixture();
+    generateArtifacts(root);
+    const globalConfig = JSON.parse(
+      await readFile(path.join(root, 'vercel.json'), 'utf8'),
+    );
+    expect(
+      globalConfig.redirects.some((rule: { source: string }) =>
+        rule.source.startsWith('/doc/one-to-one-live'),
+      ),
+    ).toBe(false);
+    const cnConfig = JSON.parse(
+      await readFile(path.join(root, 'vercel.cn.json'), 'utf8'),
+    );
+    const source =
+      '/doc/one-to-one-live/android/rtm/get-started/integrate-callapi{.html}?{/}?';
+    expect(
+      cnConfig.redirects.find(
+        (rule: { source: string }) => rule.source === source,
+      ),
+    ).toEqual({
+      source,
+      destination: '/solutions/one-to-one-live/build/integrate-callkit/android',
+      statusCode: 301,
+    });
+    for (const config of [globalConfig, cnConfig]) {
+      const total = ['redirects', 'routes', 'headers', 'rewrites'].reduce(
+        (count, key) => count + (config[key]?.length ?? 0),
+        0,
+      );
+      expect(total).toBeLessThanOrEqual(2048);
+    }
+  });
+
   afterEach(async () => {
     await Promise.all(
       tempDirs

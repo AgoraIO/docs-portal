@@ -13,6 +13,20 @@ describe('Chinese search query intent', () => {
   ])('understands a bounded Chinese expression: %s', (q, query) => {
     expect(resolveCnSearchQuery(q).query).toBe(query);
   });
+  it('prioritizes an FAQ that names the complete reported failure', () => {
+    const matches = [
+      {
+        family: 'faq' as const,
+        title: '为什么成功开启录制后调用 query 方法返回 404？',
+      },
+    ];
+    expect(getCnSearchFamilyOrder('query 方法返回 404', matches)[0]).toBe(
+      'faq',
+    );
+    expect(getCnSearchFamilyOrder('start 方法返回 404', matches)[0]).toBe(
+      'docs',
+    );
+  });
   it('keeps unknown question qualifiers instead of silently dropping them', () => {
     expect(resolveCnSearchQuery('外星通话无声未知故障怎么办').query).toBe(
       '外星通话无声未知故障怎么办',
@@ -86,16 +100,24 @@ describe('Chinese search query intent', () => {
       });
     },
   );
-  it.each(['听不到声音', '黑屏', '视频卡顿', 'ERR_INVALID_TOKEN'])(
-    'surfaces an available troubleshooting FAQ for %s',
-    (q) => {
-      expect(
-        getCnSearchFamilyOrder(q, [
-          { family: 'faq', title: '如何排查问题？' },
-        ])[0],
-      ).toBe('faq');
-    },
-  );
+  it.each([
+    ['听不到声音', '如何处理无声问题？'],
+    ['黑屏', '如何处理黑屏问题？'],
+    ['视频卡顿', '如何排查视频卡顿问题？'],
+    ['ERR_INVALID_TOKEN', '出现 ERR_INVALID_TOKEN 怎么办？'],
+    ['ERR_NEW_STATUS', '处理 ERR_NEW_STATUS'],
+    ['错误码 109', '109：Token 已过期'],
+    ['query 返回 404', '为什么调用 query 会返回 404？'],
+  ])('promotes the FAQ that identifies %s', (q, title) => {
+    expect(getCnSearchFamilyOrder(q, [{ family: 'faq', title }])[0]).toBe(
+      'faq',
+    );
+    expect(
+      getCnSearchFamilyOrder(q, [
+        { family: 'faq', title: '如何排查问题？' },
+      ])[0],
+    ).toBe('docs');
+  });
   it.each([
     ['混淆', '代码混淆', undefined],
     [' 混淆 ', '代码混淆', undefined],
@@ -210,6 +232,42 @@ describe('Chinese search query intent', () => {
     expect(getCnSearchFamilyOrder(q, matches)).toEqual(['api', 'docs', 'faq']);
   });
 
+  it('prefers a literal multiword guide heading to an inferred API spelling', () => {
+    const collision = [
+      { family: 'docs' as const, title: '<mark>Stream</mark> Key' },
+      { family: 'api' as const, title: 'List active stream keys' },
+      { family: 'api' as const, title: 'streamKey' },
+    ];
+    expect(getCnSearchFamilyOrder('STREAM   key', collision)[0]).toBe('docs');
+    expect(getCnSearchFamilyOrder('streamKey', collision)[0]).toBe('api');
+    expect(
+      getCnSearchFamilyOrder('stream key', [
+        { family: 'docs', title: 'Configure Stream Key rotation' },
+        collision[2],
+      ])[0],
+    ).toBe('api');
+  });
+
+  it('requires a visible leading symbol before promoting an inferred spelling', () => {
+    const direct = { family: 'api' as const, title: 'resetDevice [2/2]' };
+    const mention = { family: 'api' as const, title: 'resetVideo' };
+    expect(getCnSearchFamilyOrder('reset device', [mention, direct])[0]).toBe(
+      'docs',
+    );
+    expect(getCnSearchFamilyOrder('reset device', [direct, mention])[0]).toBe(
+      'api',
+    );
+  });
+
+  it('keeps a platform word when it belongs to the leading API symbol', () => {
+    expect(
+      getCnSearchFamilyOrder('open web socket', [
+        { family: 'api', title: 'openWebSocket' },
+        { family: 'docs', title: 'Connect to a socket' },
+      ])[0],
+    ).toBe('api');
+  });
+
   it('recognizes rendered highlight markup without depending on the transport layer', () => {
     expect(
       getCnSearchFamilyOrder('joinChannel', [
@@ -239,6 +297,36 @@ describe('Chinese search query intent', () => {
       ).toEqual(['api', 'docs', 'faq']);
     },
   );
+  it.each([
+    ['setClientRole:options:', 'setClientRole:options:'],
+    ['setclientrole:OPTIONS:', 'setClientRole:options:'],
+    ['initWithUUID:roomToken:uid:', '– initWithUUID:roomToken:uid:'],
+  ])(
+    'shows an exact Objective-C selector %s before guide mentions',
+    (q, title) => {
+      expect(
+        getCnSearchFamilyOrder(q, [
+          { family: 'docs', title: '设置用户角色' },
+          { family: 'api', title: `<mark>${title}</mark>` },
+        ]),
+      ).toEqual(['api', 'docs', 'faq']);
+    },
+  );
+  it('does not match a selector to a different selector of the same method', () => {
+    for (const [q, title] of [
+      ['setClientRole:options:', 'setClientRole:'],
+      [
+        'playEffect:filePath:loopCount:pitch:pan:gain:publish:',
+        'playEffect:filePath:loopCount:pitch:pan:gain:publish:startPos:',
+      ],
+    ])
+      expect(getCnSearchFamilyOrder(q, [{ family: 'api', title }])).toEqual([
+        'docs',
+        'api',
+        'faq',
+      ]);
+  });
+
   it('does not infer an API from English, a prefix or a product name', () => {
     for (const q of [
       'channel',
@@ -300,8 +388,9 @@ describe('product-qualified tasks', () => {
     ['实时消息如何发送消息？', undefined, 'rtm', '发送消息'],
     ['怎么登录 RTM', undefined, 'rtm', '登录'],
     ['RTC 为什么视频卡顿', undefined, 'rtc', '视频卡顿'],
-    ['怎么设置视频分辨率', undefined, undefined, '设置视频编码属性'],
-    ['如何调整视频帧率', 'rtc', 'rtc', '设置视频编码属性'],
+    // The page that answers these owns its alternate titles (searchAliases).
+    ['怎么设置视频分辨率', undefined, undefined, '设置视频分辨率'],
+    ['如何调整视频帧率', 'rtc', 'rtc', '调整视频帧率'],
     [
       '怎么设置视频分辨率',
       'cloud-recording',

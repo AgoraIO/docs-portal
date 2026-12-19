@@ -1815,7 +1815,11 @@ override func viewDidLoad() {
 实时音视频互动主要包含互动直播和视频通话两大场景，你可以按需搭建想要的场景：
 
 - **互动直播**：频道内的用户分为主播和观众，只有主播可以自由发言并且被其他用户看见。
-- **视频通话**：频道内的用户不区分主播和观众，所有用户都可以发言并看见彼此。
+- **视频通话**：将所有参与通话的用户设置为主播，使其都能发送和接收音视频。
+
+:::caution[注意]
+通信场景（`"rtc"`）存在兼容性问题，不推荐使用。建议使用直播场景（`"live"`），该场景同时适用于一对一通话和多人互动。
+:::
 
 <a id="rtc-web-prerequisites"></a>
 
@@ -1849,7 +1853,7 @@ override func viewDidLoad() {
 <TabsContent value="create-agora">
 
 :::info[信息]
-使用包管理工具只能快速搭建开箱即用的视频通话场景。如果你希望体验互动直播场景，请选用获取 SDK 后手动集成的方式，并在创建客户端时将 `mode` 设置为 `live`。
+使用包管理工具可以快速搭建视频通话场景。创建项目后，请检查客户端配置，将 `mode` 设置为 `"live"`，并将需要发布音视频的用户角色 `role` 设置为 `"host"`。如果你希望体验区分主播和观众的互动直播场景，请选用获取 SDK 后手动集成的方式。
 :::
 
 ### 1. 获取快速开始安装包
@@ -2098,14 +2102,15 @@ import AgoraRTC from "agora-rtc-sdk-ng"
 
 ### 4. 复制项目示例代码
 
-声网实时互动 Web SDK 提供两种模式的音视频互动，分别是视频通话和互动直播。两者创建客户端时设置的 `mode` 参数不同：
+视频通话和互动直播均推荐使用直播场景（`mode: "live"`）。视频通话中，所有参与通话的用户都应设为主播（`role: "host"`）；互动直播中，需要发布音视频的用户设为主播，仅接收音视频的用户设为观众。
 
 ```javascript
-// 视频通话场景下 mode 设为 rtc
-rtc.client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-
-// 视频直播场景下 mode 设为 live
-rtc.client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+// 创建需要发布音视频的客户端
+rtc.client = AgoraRTC.createClient({
+  mode: "live",
+  codec: "vp8",
+  role: "host",
+});
 ```
 
 你可以直接将以下代码复制到 `basicEngagement.js` 文件中来快速体验互动直播，注意将 `appID`、`token` 和频道名替换为[你自己的 App ID 和临时 Token](#rtc-web-prerequisites)以及频道名。
@@ -2214,8 +2219,14 @@ async function startBasicLiveStreaming() {
 
         document.getElementById("leave").onclick = async function () {
             // Close all the local tracks.
-            rtc.localAudioTrack.close();
-            rtc.localVideoTrack.close();
+            if (rtc.localAudioTrack) {
+                rtc.localAudioTrack.close();
+                rtc.localAudioTrack = null;
+            }
+            if (rtc.localVideoTrack) {
+                rtc.localVideoTrack.close();
+                rtc.localVideoTrack = null;
+            }
             // Traverse all remote users.
             rtc.client.remoteUsers.forEach(user => {
                 // Destroy the dynamically created DIV containers.
@@ -2268,7 +2279,7 @@ let options = {
 
 async function startBasicCall() {
     // Create an AgoraRTCClient object.
-    rtc.client = AgoraRTC.createClient({mode: "rtc", codec: "vp8"});
+    rtc.client = AgoraRTC.createClient({mode: "live", codec: "vp8", role: "host"});
 
     // Listen for the "user-published" event, from which you can get an AgoraRTCRemoteUser object.
     rtc.client.on("user-published", async (user, mediaType) => {
@@ -2360,9 +2371,13 @@ startBasicCall();
 </Accordion>
 </Accordions>
 
-      下图展示了实现音视频互动的 API 调用流程。注意图中的方法是对不同的对象调用的。
+视频通话的 API 调用流程如下：
 
-![视频通话实现流程](https://web-cdn.agora.io/docs-portal/img/rtc/js-quick-start-rtc.svg)
+1. 调用 `AgoraRTC.createClient` 创建客户端，将 `mode` 设置为 `"live"`，将 `role` 设置为 `"host"`。
+2. 注册 `user-published` 事件监听器，收到远端用户发布事件后，调用 `client.subscribe` 订阅远端音视频轨道，再调用轨道的 `play` 方法播放。
+3. 调用 `client.join` 加入频道。
+4. 调用 `AgoraRTC.createMicrophoneAudioTrack` 和 `AgoraRTC.createCameraVideoTrack` 创建本地音视频轨道，再调用 `client.publish` 发布轨道。
+5. 结束通话时，调用本地轨道的 `close` 方法释放采集资源，再调用 `client.leave` 离开频道。
 
 </TabsContent>
 </Tabs>
@@ -2680,7 +2695,7 @@ using namespace agora::media::base;
 #define WM_MSGID(code) (WM_USER+0x200+code)
 #define EID_JOIN_CHANNEL_SUCCESS	0x00000002
 #define EID_USER_JOINED	0x00000004
-#define EID_USER_OFFLINE	0x00000004
+#define EID_USER_OFFLINE	0x00000005
 
 // 定义 CAgoraQuickStartRtcEngineEventHandler 类，用于处理用户加入、离开频道等回调事件
 class CAgoraQuickStartRtcEngineEventHandler : public IRtcEngineEventHandler {
@@ -2802,7 +2817,6 @@ CAgoraQuickStartDlg::CAgoraQuickStartDlg(CWnd* pParent
     m_hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 }
 CAgoraQuickStartDlg::~CAgoraQuickStartDlg() {
-    CDialog::~CDialog();
     // 在删除 CAgoraQuickStartDlg 对象时，释放引擎和相关资源
     if(m_rtcEngine) {
         m_rtcEngine->release(true);
@@ -2923,17 +2937,17 @@ void CAgoraQuickStartDlg::OnBnClickedBtnJoin() {
     }
     ChannelMediaOptions option;
     // 设置频道场景为直播
-    options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
+    option.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
     // 设置用户角色为主播
-    options.clientRoleType = CLIENT_ROLE_BROADCASTER;
+    option.clientRoleType = CLIENT_ROLE_BROADCASTER;
     // 发布麦克风采集的音频流
-    options.publishMicrophoneTrack = true;
+    option.publishMicrophoneTrack = true;
     // 发布摄像头采集的视频流
-    options.publishCameraTrack = true;
+    option.publishCameraTrack = true;
     // 自动订阅频道内的音频流
-    options.autoSubscribeAudio = true;
+    option.autoSubscribeAudio = true;
     // 自动订阅频道内的视频流
-    options.autoSubscribeVideo = true;
+    option.autoSubscribeVideo = true;
     // 填入你在控制台获取的临时 Token 加入频道
     int ret = m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0,option);
     // 渲染本地视图
@@ -3066,17 +3080,17 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
 
         ChannelMediaOptions option;
         // 设置频道场景为直播场景
-        options.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
+        option.channelProfile = CHANNEL_PROFILE_LIVE_BROADCASTING;
         // 设置用户角色为主播；如果要将用户角色设置为观众，保持默认值即可
-        options.clientRoleType = CLIENT_ROLE_BROADCASTER;
+        option.clientRoleType = CLIENT_ROLE_BROADCASTER;
         // 发布麦克风采集的音频流
-        options.publishMicrophoneTrack = true;
+        option.publishMicrophoneTrack = true;
         // 发布摄像头采集的视频流
-        options.publishCameraTrack = true;
+        option.publishCameraTrack = true;
         // 自动订阅所有音频流
-        options.autoSubscribeAudio = true;
+        option.autoSubscribeAudio = true;
         // 自动订阅所有视频流
-        options.autoSubscribeVideo = true;
+        option.autoSubscribeVideo = true;
         // 填入你在控制台获取的临时 Token 加入频道
         m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, option);
     }
@@ -3169,7 +3183,7 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     :::
 
     ```cpp
-    CDialog::~CDialog() {
+    CAgoraQuickStartDlg::~CAgoraQuickStartDlg() {
         // 在对象被销毁时释放资源
         if(m_rtcEngine){
            m_rtcEngine->release(true);
@@ -6910,22 +6924,34 @@ const App = () => {
     const eventHandles = useRef<IRtcEngineEventHandler>(); // 实现回调函数
 
     useEffect(() => {
-        // 启动 App 时初始化引擎
-        setupVideoSDKEngine();
+        let disposed = false;
+        // 启动 App 时初始化引擎；权限等待期间卸载时取消后续创建。
+        setupVideoSDKEngine(() => disposed);
         // 关闭 App 时释放内存
         return () => {
-            agoraEngineRef.current?.unregisterEventHandler(eventHandles.current!);
-            agoraEngineRef.current?.release();
+            if (disposed) {
+                return;
+            }
+            disposed = true;
+            const engine = agoraEngineRef.current;
+            const handler = eventHandles.current;
+            agoraEngineRef.current = undefined;
+            eventHandles.current = undefined;
+            if (engine && handler) {
+                engine.unregisterEventHandler(handler);
+            }
+            engine?.release();
         };
     }, []);
 
     // 定义启动 App 时调用的 setupVideoSDKEngine 方法 
-    const setupVideoSDKEngine = async () => {
+    const setupVideoSDKEngine = async (isDisposed: () => boolean) => {
         try {
             // 获取设备权限后创建 RtcEngine
-            if (Platform.OS === 'android') {
-                await getPermission()
-            };
+            const hasPermission = await getPermission();
+            if (!hasPermission || isDisposed()) {
+                return;
+            }
             agoraEngineRef.current = createAgoraRtcEngine();
             const agoraEngine = agoraEngineRef.current;
             eventHandles.current = {
@@ -6939,7 +6965,7 @@ const App = () => {
                 },
                 onUserOffline: (_connection: RtcConnection, uid: number) => {
                     showMessage('远端用户 ' + uid + '已离开频道');
-                    setRemoteUid(0);
+                    setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
                 },
             }
 
@@ -7093,13 +7119,17 @@ const styles = StyleSheet.create({
     info: { backgroundColor: '#ffffe0', paddingHorizontal: 8, color: '#0000ff' }
 });
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    // 非 Android 平台不执行 PermissionsAndroid 请求。
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 
 export default App;
@@ -7155,13 +7185,17 @@ const uid = 0; // 本地用户 Uid，无需修改
 // 导入获取 Android 设备权限相关组件
 import {PermissionsAndroid, Platform} from 'react-native';
 
-const getPermission = async () => {
-    if (Platform.OS === 'android') {
-        await PermissionsAndroid.requestMultiple([
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
-            PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+const getPermission = async (): Promise<boolean> => {
+    // 非 Android 平台不执行 PermissionsAndroid 请求。
+    if (Platform.OS !== 'android') {
+        return true;
     }
+    const permissions = await PermissionsAndroid.requestMultiple([
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+    ]);
+    return permissions[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED
+        && permissions[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
 };
 ```
 
@@ -7170,6 +7204,8 @@ const getPermission = async () => {
 <TabsContent value="ios">
 
 在 Xcode 中，打开 `info.plist` 文件。在右侧列表中添加如下内容，获取相应的设备权限：
+
+`getPermission()` 不检查 iOS 的授权状态；iOS 仍需下述用途声明，并处理系统的相机和麦克风授权提示。不要将非 Android 分支返回的 `true` 视为 iOS 用户已授权。
 
 | Key | Type | Value |
 | :------------------------------------- | :----- | :----------------------------------------------------------- |
@@ -7187,7 +7223,13 @@ const getPermission = async () => {
 在初始化 SDK 前，需确保终端用户已经充分了解并同意相关的隐私政策。
 :::
 
+以下片段放在完整示例的异步 `setupVideoSDKEngine(isDisposed)` 方法内。`getPermission()` 在 Android 相机和麦克风权限均获准时返回 `true`，非 Android 平台跳过该 Android 专用请求；创建引擎前同时检查权限结果和当前 effect 的取消标记。检查失败时立即返回，后续视频启用和入会逻辑也不应继续执行。
+
 ```typescript
+const hasPermission = await getPermission();
+if (!hasPermission || isDisposed()) {
+    return;
+}
 agoraEngineRef.current = createAgoraRtcEngine();
 const agoraEngine = agoraEngineRef.current;
 agoraEngine.initialize({
@@ -7268,7 +7310,7 @@ eventHandles.current = {
             },
             onUserOffline: (_connection: RtcConnection, uid: number) => {
                 showMessage('远端用户 ' + uid + '已离开频道');
-                setRemoteUid(0);
+                setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
             },
         }
 
@@ -7288,13 +7330,19 @@ setIsJoined(false);
 showMessage('已离开频道');
 ```
 
-如果你不再需要互动，调用 `release` 方法释放引擎资源。
+如果你不再需要互动，先将注册时保存的 `eventHandles.current` 传入 `unregisterEventHandler`，取消注册回调，再调用 `release` 释放引擎资源。注销时使用与注册时相同的回调对象，并检查引擎和回调对象均已存在。清理时先清空两个 Ref，避免重复释放；完整示例还通过当前 effect 的取消标记，防止权限请求在组件卸载后完成时继续创建引擎。
 
 ```typescript
-// 取消注册回调事件
-agoraEngineRef.current?.unregisterEventHandler(eventHandles);
-// 销毁引擎
-agoraEngineRef.current?.release();
+const engine = agoraEngineRef.current;
+const handler = eventHandles.current;
+// 先清空 Ref，防止重复清理再次释放同一引擎。
+agoraEngineRef.current = undefined;
+eventHandles.current = undefined;
+if (engine && handler) {
+    // 注销注册时保存的同一个回调对象。
+    engine.unregisterEventHandler(handler);
+}
+engine?.release();
 ```
 
 :::error[警告]
@@ -8555,6 +8603,8 @@ npm install agora-rtc-react
 
 然后使用 `<AgoraRTCProvider />` 组件包裹 `<App />` 组件，方便后续使用状态和操作相关的 Hooks。
 
+本示例使用直播场景（`mode: "live"`），并将用户角色设为主播（`role: "host"`），以便所有参与通话的用户都能发布和订阅音视频。
+
 ```jsx showLineNumbers title="/src/index.js"
 import React, { StrictMode }  from 'react';
 import { createRoot } from "react-dom/client";
@@ -8565,8 +8615,8 @@ const rootElement = document.getElementById("root");
 const root = createRoot(rootElement);
 
 // highlight-next-line
-// 视频通话场景下，将 mode 设为 "rtc"
-const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+// 使用直播场景，并设置主播角色以发布音视频
+const client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
 
 root.render(
   <StrictMode>

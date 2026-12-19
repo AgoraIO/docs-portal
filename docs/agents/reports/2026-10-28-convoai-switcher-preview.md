@@ -41,10 +41,6 @@ The existing global catalog/header entry placement is preserved for review. The 
 - Repository lint is not green: existing errors in untouched provider, sitemap/static-manifest and formatting files. Changed implementation files pass focused Biome checks; existing optional-chain warnings remain in the large payload test file.
 - Desktop browser: neutral default, direct legacy entry, renamed guide switch, hidden-page fallback, edition sidebars and shared guide/API preference checked. Mobile navigation and switching passed at 390px without horizontal overflow. Local production build passed (2142 route HTML files); generated Markdown/llms/OpenAPI/search artifacts were checked. Remote verification is recorded with the PR delivery.
 
-![Platform guide with its own version selector and sidebar](convoai-switcher-preview/desktop.png)
-
-![Mobile version selector](convoai-switcher-preview/mobile.png)
-
 ## Decisions still needed before release
 
 1. Saud: confirm SDK scope and individual API operation mapping. This preview does not infer operation equivalence; switching an operation falls back to the target API overview. Overview/authentication/status pages map where present.

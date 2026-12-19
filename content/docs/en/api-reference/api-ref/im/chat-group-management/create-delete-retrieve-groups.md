@@ -1,6 +1,16 @@
 ---
 title: "Create, delete, and retrieve chat groups"
 description: "Shows how to create, retrieve, modify, and delete a group by calling Agora Chat RESTful APIs."
+httpMethods:
+  creating-a-group: POST
+  banning-a-group: POST
+  unbanning-a-group: POST
+  checking-whether-a-user-has-joined-a-group: GET
+  retrieving-group-details: GET
+  modifying-group-information: PUT
+  deleting-a-group: DELETE
+  retrieving-all-groups: GET
+  retrieving-all-the-groups-a-user-joins: GET
 ---
 
 Upon login to Chat, you can create, modify, or delete a group.
@@ -15,7 +25,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Required |
 | :--------- | :----- |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                                            | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                                            | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -64,7 +74,7 @@ Creates a new group and sets the group information. The group information includ
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups
 ```
 
@@ -152,7 +162,7 @@ Once a group is banned, the group members in the group can no longer send or rec
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/disable
 ```
 
@@ -216,7 +226,7 @@ After unbanning a group, all group members regain permission to send and receive
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatgroups/{group_id}/enable
 ```
 
@@ -277,7 +287,7 @@ Checks whether a user has joined a group.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_id}/user/{username}/is_joined
 ```
 
@@ -336,7 +346,7 @@ If you specify multiple groups, details of the existing groups are returned. If 
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatgroups/{group_ids}
 ```
 
@@ -439,7 +449,7 @@ Modifies the group information. You can modify the `groupname`, `avatar`, `descr
 
 ### HTTP request
 
-```bash
+```http endpoint
 PUT https://{host}/app-id/{app_id}/chatgroups/{group_id}
 ```
 
@@ -541,7 +551,7 @@ Deletes the specified group. Once a group is deleted, all the threads in this gr
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatgroups/{group_id}
 ```
 
@@ -711,7 +721,7 @@ Retrieves all the groups that a user joins.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/joined_chatgroups?pagesize={}&pagenum={}
 ```
 

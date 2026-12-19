@@ -1,0 +1,29 @@
+---
+title: 下载
+description: 获取 1v1 私密房所需的 CallKit 组件、IM 和 RTC SDK，以及示例源码。
+---
+
+本页提供 CallKit 组件、IM 和 RTC SDK 的获取方式及示例源码入口，并标注本方案示例使用的版本。请根据所选接入方式选择资源，开发环境要求详见[接入准备](/zh-CN/solutions/one-to-one-live/build/setup-and-access)。
+
+## 获取 CallKit
+
+CallKit 提供通话界面、呼叫信令和状态管理。你可以通过 Maven、Swift Package Manager 或 npm 获取组件，并参考对应平台的示例源码。
+
+| 平台 | 组件与获取方式 | 示例源码 |
+| --- | --- | --- |
+| Android | [Maven](https://central.sonatype.com/artifact/io.hyphenate/chat-call-kit/4.26.0)：`io.hyphenate:chat-call-kit:4.26.0` | [Android 示例](https://github.com/easemob/easemob-callkit-android) |
+| iOS | [Swift Package Manager](https://github.com/easemob/easemob-callkit-iOS)：EaseCallUIKit `4.26.1` | [iOS 示例](https://github.com/easemob/easemob-callkit-iOS/tree/4.26.1) |
+| Web | [npm](https://www.npmjs.com/package/easemob-chat-uikit/v/3.0.3)：`easemob-chat-uikit@3.0.3` | [React UIKit 示例](https://github.com/easemob/easemob-uikit-react) |
+
+## 获取 IM 和 RTC SDK
+
+使用自定义 IM 信令时，需要分别集成 IM 和 RTC SDK。
+
+| 平台 | IM SDK | RTC SDK |
+| --- | --- | --- |
+| Android | [Maven：IM SDK 4.26.0](https://central.sonatype.com/artifact/io.hyphenate/hyphenate-chat/4.26.0) | [Maven：RTC lite SDK 4.6.0](https://central.sonatype.com/artifact/cn.shengwang.rtc/lite-sdk/4.6.0) |
+| iOS | [Swift Package Manager：IM SDK 4.26.0](https://github.com/easemob/HyphenateChat_iOS/tree/4.26.0) | [Swift Package Manager：RTC SDK 4.6.2](https://github.com/Shengwang-Lab/ShengwangRtcEngine_iOS/tree/4.6.2) |
+| Web | [npm：`easemob-websdk@4.16.0`](https://www.npmjs.com/package/easemob-websdk/v/4.16.0) | [npm：`agora-rtc-sdk-ng@4.24.10`](https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10) |
+| HarmonyOS | [OHPM：`@easemob/chatsdk@1.16.0`](https://ohpm.openharmony.cn/#/cn/detail/@easemob%2Fchatsdk) | [RTC SDK 4.6.3](https://download.shengwang.cn/sdk/release/Shengwang_Native_SDK_for_HarmonyOS_v4.6.3_FULL.zip) |
+
+获取所需资源后，使用 CallKit 可按[快速开始](/zh-CN/solutions/one-to-one-live/get-started/quick-start)完成首次通话；使用自定义 IM 信令则按[自定义 IM 信令接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)完成客户端集成。

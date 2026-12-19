@@ -1,5 +1,6 @@
 import { zhCnFaqItems } from '../../components/faq/faq-data.zh-cn';
 import { normalizeCnProduct } from './cn-products';
+import { cnClientCppPlatform } from './cn-search-platforms';
 
 // FAQ 的中文展示标签转换为当前站点筛选 ID；“全部”是 UI 默认选项，不是通配标签。
 const products: Record<string, string> = {
@@ -38,6 +39,7 @@ const platforms: Record<string, string> = {
   'Unreal (Blueprint)': 'blueprint',
   RESTful: 'restful',
 };
+const rtmPlatforms = { ...platforms, 'C++': cnClientCppPlatform };
 const byUrl = new Map(zhCnFaqItems.map((item) => [item.href, item]));
 
 function normalize(
@@ -62,13 +64,18 @@ function normalize(
 export function getCnFaqMetadata(url: string) {
   const item = byUrl.get(url);
   if (!item) return undefined;
+  const itemProducts = [
+    ...new Set(
+      normalize(item.products, products, '全部产品').map(normalizeCnProduct),
+    ),
+  ];
   return {
-    products: [
-      ...new Set(
-        normalize(item.products, products, '全部产品').map(normalizeCnProduct),
-      ),
-    ],
+    products: itemProducts,
     unscoped: item.products.every((product) => product === '全部产品'),
-    platform: normalize(item.platforms, platforms, '全部平台'),
+    platform: normalize(
+      item.platforms,
+      itemProducts.includes('rtm') ? rtmPlatforms : platforms,
+      '全部平台',
+    ),
   };
 }

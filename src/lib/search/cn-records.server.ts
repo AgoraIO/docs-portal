@@ -10,11 +10,28 @@ import { isKnownPlatform, platformRegistry } from '../platforms/registry';
 import type { PublishedDocsRoute } from '../published-docs-routes';
 import { getCnFaqMetadata } from './cn-faq-metadata';
 import {
+  applyCnSearchGuidePlatforms,
+  getCnSearchGuidePlatforms,
+} from './cn-guide-platforms.mjs';
+import {
+  assertRenderedCnOpenApiOperations,
+  type CnOpenApiPageSource,
+  extractCnOpenApiFields,
+  getCnOpenApiOperations,
+} from './cn-openapi-record';
+import {
   getCnSearchPathProduct,
   normalizeCnProduct,
   normalizeCnProductList,
 } from './cn-products';
+import {
+  getCnSearchRoutePlatform,
+  getCnSearchSdkPlatforms,
+} from './cn-route-platform.mjs';
+import { applyCnRtcCppWindowsApplicability } from './cn-rtc-cpp-applicability';
+import { getCnSearchFamily } from './cn-search-family';
 import { isPublicCnSearchUrl } from './cn-search-page';
+import { cnClientCppPlatform, cnRtcCppPlatform } from './cn-search-platforms';
 import {
   toCnContentSearchUrl,
   toCnPublicSearchUrl,
@@ -26,7 +43,10 @@ import {
   stripSearchProseMarkers,
 } from './search-prose';
 
-function getRouteMetadata(route: PublishedDocsRoute) {
+/** A search page plus the structured source of an OpenAPI endpoint page. */
+export type CnSearchPage = SearchEntry & { openApi?: CnOpenApiPageSource };
+
+function getRouteMetadata(route: PublishedDocsRoute, markdown: string) {
   const card = zhCNApiReferenceCards.all.find(
     (entry) => entry.href === route.canonicalPath,
   );
@@ -52,8 +72,8 @@ function getRouteMetadata(route: PublishedDocsRoute) {
   return {
     product: normalizeCnProduct(product),
     platforms: route.platform
-      ? [route.platform]
-      : [
+      ? getCnSearchGuidePlatforms(route.canonicalPath, route.platform, markdown)
+      : (getCnSearchSdkPlatforms(route.canonicalPath) ?? [
           ...new Set(
             [
               platform,
@@ -62,7 +82,7 @@ function getRouteMetadata(route: PublishedDocsRoute) {
               Boolean(value),
             ),
           ),
-        ],
+        ]),
     version: route.version,
   };
 }
@@ -260,13 +280,13 @@ function proseText(node: Root | RootContent, keepInlineCode = false): string {
   if ('children' in node)
     return node.children
       .map((child) => proseText(child, keepInlineCode))
-      .join('');
+      .join(node.type === 'list' || node.type === 'listItem' ? '\n' : '');
   return 'value' in node ? node.value : '';
 }
 
 export function extractPublishedCnSections(
   route: PublishedDocsRoute,
-  page: SearchEntry,
+  page: CnSearchPage,
   markdown: string,
   renderedHeadingIds?: ReadonlySet<string>,
   renderedHtml?: ReturnType<typeof load>,
@@ -376,7 +396,7 @@ export function extractPublishedCnSections(
   );
   const slugger = new GithubSlugger();
   const [, tab] = route.canonicalPath.split('/').filter(Boolean);
-  const routeMetadata = getRouteMetadata(route);
+  const routeMetadata = getRouteMetadata(route, markdown);
   const faq = getCnFaqMetadata(route.canonicalPath);
   const version = route.canonicalPath
     .split('/')
@@ -409,7 +429,11 @@ export function extractPublishedCnSections(
         ? routeMetadata.platforms
         : page.objectType === 'openapi'
           ? ['restful']
-          : page.titlePlatforms?.filter(isKnownPlatform),
+          : page.titlePlatforms
+              ?.filter(isKnownPlatform)
+              .map((platform) =>
+                getCnSearchRoutePlatform(route.canonicalPath, platform),
+              ),
     docType:
       page.objectType === 'openapi' ? ('openapi' as const) : ('docs' as const),
     audience: ['developer', 'customer-support'],
@@ -433,11 +457,13 @@ export function extractPublishedCnSections(
       sectionTitle: page.title,
       content,
       headingPath: [page.title],
+      ...getOpenApiRecordMetadata(route.url, page.openApi, renderedHtml),
     };
     assertValidSearchSection(record);
     return [record];
   }
   const records: SearchSection[] = [];
+  const parameterOwners = new Map<string, readonly string[]>();
   const componentSourceById = new Map<string, string>();
   const firstProse = proseNodes
     .map((node) => node.introduction)
@@ -458,11 +484,22 @@ export function extractPublishedCnSections(
   }
   // API reference chapters keep their symbol entries; guide pages also need a
   // title entry when their maintained body begins directly with a section.
+  const visibleSdkDescription =
+    route.searchableSdkPage &&
+    page.description &&
+    renderedHtml &&
+    renderedHtml('article p')
+      .toArray()
+      .some(
+        (element) =>
+          renderedHtml(element).text().trim() === page.description?.trim(),
+      );
   const pageIntroduction =
-    firstProse || hasComponentContent
+    firstProse || hasComponentContent || visibleSdkDescription
       ? page.description?.trim() ||
         (firstProse &&
-        !toCnPublicSearchUrl(route.url).startsWith('/api-reference/')
+        (route.searchableSdkPage ||
+          !toCnPublicSearchUrl(route.url).startsWith('/api-reference/'))
           ? firstProse.slice(0, 700)
           : '')
       : '';
@@ -576,6 +613,63 @@ export function extractPublishedCnSections(
   flush();
   if (renderedHtml)
     resolveRenderedSearchAnchors(records, renderedHtml, componentSourceById);
+  if (renderedHtml && tab === 'api-reference') {
+    const $ = renderedHtml;
+    const ids = new Map<string, number>();
+    $('[id]').each((_, el) => {
+      const id = $(el).attr('id');
+      if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
+    });
+    const owners = new Map(
+      records.map((record) => [record.url.split('#')[1] ?? '', record]),
+    );
+    let owner = owners.get('');
+    for (const item of $('[data-static-docs-body]')
+      .find('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id],[data-parameter-item]')
+      .toArray()) {
+      if ($(item).closest('[hidden][data-platform-panel]').length) continue;
+      if (!$(item).is('[data-parameter-item]')) {
+        owner = owners.get($(item).attr('id') ?? '') ?? owner;
+        continue;
+      }
+      const row = $(item).clone();
+      row.find('[data-parameter-item]').remove();
+      const identity = row
+        .find('th[scope="row"], [data-parameter-main]')
+        .first();
+      const label = identity.length ? identity : row;
+      const anchor = label
+        .children('a[id]')
+        .map((_, el) => $(el).attr('id'))
+        .get()
+        .find((id) => ids.get(id) === 1);
+      const name = label.find('code').first().text().trim().replace(/\?$/, '');
+      if (!name) continue;
+      if (!anchor) {
+        // Multiple elements can share a legacy ID. Keep the name on its owning section.
+        if (owner && !owner.content.includes(name))
+          owner.content += `\n${name}`;
+        continue;
+      }
+      const summary = row
+        .find('[data-parameter-description]')
+        .first()
+        .text()
+        .trim();
+      const id = `${route.url}::heading:${anchor}`;
+      if (owner) parameterOwners.set(id, owner.headingPath);
+      records.push({
+        ...metadata,
+        audience: [...metadata.audience],
+        id,
+        url: `${route.url}#${anchor}`,
+        sectionTitle: name,
+        content: [name, summary].filter(Boolean).join('\n'),
+        summary,
+        headingPath: [page.title, name],
+      });
+    }
+  }
   const unique = new Map<string, SearchSection>();
   for (const record of records) {
     const existing = unique.get(record.id);
@@ -596,11 +690,55 @@ export function extractPublishedCnSections(
   const sections = [...unique.values()];
   if (renderedHtml)
     recoverRenderedComponentText(sections, componentSourceById, renderedHtml);
-  return sections.filter((section) => {
+  const published = applyCnRtcCppWindowsApplicability(
+    applyCnSearchGuidePlatforms(sections, renderedHtml),
+    parameterOwners,
+  ).filter((section) => {
     if (!section.content.trim()) return false;
     assertValidSearchSection(section);
     return true;
   });
+  if (
+    published.length &&
+    page.searchAliases?.length &&
+    getCnSearchFamily({ pageUrl: route.url, docType: metadata.docType }) ===
+      'docs'
+  ) {
+    let entry = published.find((section) => section.url === route.url);
+    if (!entry) {
+      // A code-only guide can have searchable sections and no introduction.
+      entry = {
+        ...metadata,
+        audience: [...metadata.audience],
+        id: `${route.url}::page`,
+        url: route.url,
+        sectionTitle: page.title,
+        headingPath: [page.title],
+        content: page.title,
+      };
+      published.unshift(entry);
+    }
+    entry.searchAliases = page.searchAliases;
+  }
+  return published;
+}
+
+// Identity comes from the page payload and bundled document. Field anchors are
+// accepted only when this build's rendered HTML proves they are reachable.
+function getOpenApiRecordMetadata(
+  url: string,
+  source: CnOpenApiPageSource | undefined,
+  renderedHtml: ReturnType<typeof load> | undefined,
+): Pick<SearchSection, 'openApiOperations' | 'openApiFields'> {
+  if (!source) return {};
+  const operations = getCnOpenApiOperations(source);
+  if (renderedHtml)
+    assertRenderedCnOpenApiOperations(url, operations, renderedHtml);
+  const fields = renderedHtml ? extractCnOpenApiFields(renderedHtml) : [];
+  return {
+    ...(operations.length ? { openApiOperations: operations } : {}),
+    ...(fields.length ? { openApiFields: fields } : {}),
+  };
 }
 
 function resolveRenderedSearchAnchors(
@@ -736,7 +874,7 @@ export async function exportPublishedCnRecords({
   readRenderedHtml,
 }: {
   routes: PublishedDocsRoute[];
-  pages: SearchEntry[];
+  pages: CnSearchPage[];
   readMarkdown: (markdownPath: string) => Promise<string>;
   readRenderedHtml?: (url: string) => Promise<string>;
 }): Promise<SearchSection[]> {
@@ -815,7 +953,12 @@ export async function exportPublishedCnRecords({
     const platforms =
       availablePlatformsByCanonicalUrl.get(record.canonicalUrl) ?? new Set();
     for (const platform of record.platform) {
-      if (isKnownPlatform(platform)) platforms.add(platform);
+      if (
+        isKnownPlatform(platform) ||
+        platform === cnRtcCppPlatform ||
+        platform === cnClientCppPlatform
+      )
+        platforms.add(platform);
     }
     availablePlatformsByCanonicalUrl.set(record.canonicalUrl, platforms);
   }
@@ -825,7 +968,9 @@ export async function exportPublishedCnRecords({
       record.canonicalUrl &&
       !availablePlatformsByCanonicalUrl
         .get(record.canonicalUrl)
-        ?.has(record.defaultPlatform)
+        ?.has(
+          getCnSearchRoutePlatform(record.canonicalUrl, record.defaultPlatform),
+        )
     )
       throw new Error(
         `Default platform ${record.defaultPlatform} has no indexed content: ${record.canonicalUrl}`,
@@ -839,11 +984,14 @@ export async function exportPublishedCnRecords({
         ? availablePlatformsByCanonicalUrl.get(record.canonicalUrl)
         : undefined;
       const availablePlatforms = platforms
-        ? [...platforms].sort(
-            (a, b) =>
-              platformRegistry[a as keyof typeof platformRegistry].order -
-              platformRegistry[b as keyof typeof platformRegistry].order,
-          )
+        ? [...platforms].sort((a, b) => {
+            const order = (platform: string) =>
+              platform === cnRtcCppPlatform || platform === cnClientCppPlatform
+                ? platformRegistry.cpp.order
+                : platformRegistry[platform as keyof typeof platformRegistry]
+                    .order;
+            return order(a) - order(b);
+          })
         : record.availablePlatforms;
       const section = availablePlatforms?.length
         ? { ...record, availablePlatforms }

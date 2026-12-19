@@ -1,6 +1,12 @@
 ---
 title: "User attributes management"
 description: "Agora Chat RESTful APIs for managing user attributes."
+httpMethods:
+  setting-user-attributes: PUT
+  retrieving-user-attributes: GET
+  retrieving-the-user-attributes-of-multiple-users: POST
+  retrieving-the-total-size-of-user-attributes-in-the-app: GET
+  deleting-user-attributes: DELETE
 ---
 
 User attributes refers to the label information added for the user, including key-value pairs.
@@ -17,7 +23,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Required |
 | :--------- | :----- |:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                                                                                                                                                      | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                                                                                                                                                      | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -68,7 +74,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -151,7 +157,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 
@@ -211,7 +217,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/user/get
 ```
 
@@ -303,7 +309,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/metadata/user/capacity
 ```
 
@@ -357,7 +363,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/user/{username}
 ```
 

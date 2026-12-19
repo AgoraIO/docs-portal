@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -42,8 +43,10 @@ vi.mock('@/lib/analytics/posthog', () => ({
   captureDocsCodeCopied: vi.fn(),
   captureDocsFeedbackIssueClicked: vi.fn(),
   captureDocsFeedbackOpened: vi.fn(),
+  captureDocsFeedbackPrompted: vi.fn(),
   captureDocsLinkClicked: captureDocsLinkClickedMock,
   captureDocsPageFeedback: captureDocsPageFeedbackMock,
+  captureDocsFeedbackSubmission: vi.fn().mockResolvedValue(true),
   captureDocsTocClicked: vi.fn(),
   initializePostHog: vi.fn(),
   queueDocsPageView: vi.fn(),
@@ -434,20 +437,50 @@ describe('DocsContent', () => {
     );
   });
 
-  it('renders a neutral fallback when payload metadata is missing', async () => {
+  it.each(['en', 'zh-CN'] as const)(
+    'hides unavailable update metadata in %s',
+    async (locale) => {
+      renderWithRouter(
+        <DocsContent
+          contentPath={`${locale}/introduction/about-agora.md`}
+          locale={locale}
+          slug="about-agora"
+          title="About Agora"
+          toc={[]}
+        />,
+        `/${locale}/introduction/about-agora`,
+      );
+
+      await screen.findByRole('heading', { name: 'About Agora' });
+      expect(screen.queryByTestId('docs-last-updated')).toBeNull();
+      expect(screen.queryByTestId('docs-last-updated-icon')).toBeNull();
+      expect(
+        screen.queryByText(/Last update unavailable|更新时间不可用/),
+      ).toBeNull();
+    },
+  );
+
+  it.each([
+    {
+      formatted: '1970/01/01 00:00:00',
+      iso: '1970-01-01T00:00:00.000Z',
+      source: 'fallback' as const,
+    },
+    { formatted: 'Invalid date', iso: 'not-a-date', source: 'git' as const },
+  ])('hides fallback or invalid dates: $iso', async (lastUpdated) => {
     renderWithRouter(
       <DocsContent
         contentPath="en/introduction/about-agora.md"
+        lastUpdated={lastUpdated}
         slug="about-agora"
         title="About Agora"
         toc={[]}
       />,
     );
 
-    const lastUpdated = await screen.findByTestId('docs-last-updated');
-
-    expect(lastUpdated).toHaveTextContent('Last update unavailable');
-    expect(within(lastUpdated).queryByText('1970/01/01 00:00:00')).toBeNull();
+    await screen.findByRole('heading', { name: 'About Agora' });
+    expect(screen.queryByTestId('docs-last-updated')).toBeNull();
+    expect(screen.queryByText('1970/01/01 00:00:00')).toBeNull();
   });
 
   it('does not render the copy page action when the locale has no public markdown content', async () => {
@@ -621,6 +654,24 @@ describe('DocsContent', () => {
     expect(header).not.toHaveClass('pb-7');
   });
 
+  it('keeps the compact table of contents in the page header, before a long body', async () => {
+    renderWithRouter(
+      <DocsContent
+        contentPath="en/introduction/about-agora.md"
+        locale="en"
+        title="About Agora"
+        toc={[{ depth: 2, title: 'Setup', url: '#setup' }]}
+      />,
+    );
+    const article = await screen.findByRole('article');
+    const toggle = await screen.findByRole('button', { name: 'On this page' });
+    expect(article.querySelector('header')).toContainElement(toggle);
+    expect(
+      toggle.compareDocumentPosition(screen.getByTestId('docs-content-body')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('renders split-file platform group pages with tabbed panels', async () => {
     renderWithRouter(
       <DocsContent
@@ -675,7 +726,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -694,7 +745,7 @@ describe('DocsContent', () => {
     const article = await screen.findByRole('article');
 
     expect(article).toHaveClass('max-w-none');
-    expect(article).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(article).not.toHaveClass('max-w-[var(--docs-content-max)]');
     expect(screen.queryByText('On this page')).not.toBeInTheDocument();
   });
 
@@ -956,6 +1007,27 @@ describe('DocsContent', () => {
         screen.queryByRole('link', { name: 'Issues fixed' }),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it('places the client API version dropdown after the platform badge in the title row', async () => {
+    renderWithRouter(
+      <DocsContent
+        locale="zh-CN"
+        title="API 概览"
+        titlePlatforms={['android']}
+        titleVersionSwitcher={{
+          currentId: 'current',
+          versions: [{ id: 'current', label: 'v2.11.0', href: '/overview' }],
+        }}
+        toc={[]}
+      />,
+    );
+    const title = await screen.findByRole('heading', { name: 'API 概览' });
+    const platforms = screen.getByRole('list', { name: '适用平台' });
+    const button = screen.getByRole('button', { name: '选择文档版本' });
+    expect(title.nextElementSibling).toBe(platforms);
+    expect(platforms.nextElementSibling).toBe(button);
+    expect(button).toHaveTextContent('v2.11.0');
   });
 
   it('renders scope tabs in the content header when the sidebar header requests tabs presentation', async () => {
@@ -1438,9 +1510,13 @@ describe('DocsContent', () => {
     const copyButton = await screen.findByRole('button', { name: 'Copy Page' });
 
     await waitFor(() => {
-      expect(copyButton).toHaveTextContent('Copied');
+      expect(copyButton).toHaveAttribute('data-copied', 'true');
     });
-    expect(copyButton).toHaveAttribute('data-copied', 'true');
+    expect(
+      within(copyButton).getByText('Copied', {
+        selector: 'span:not([aria-hidden])',
+      }),
+    ).toBeVisible();
     expect(copyButton).toHaveAttribute('aria-live', 'polite');
     expect(copyButton).toHaveClass('bg-emerald-500/12');
     expect(copyButton).toHaveClass('ring-emerald-500/35');
@@ -1729,69 +1805,125 @@ describe('DocsTableOfContents', () => {
     );
   });
 
-  it('keeps mobile heading links interactive and collapses after a selection', async () => {
-    render(
-      <AppProviders>
-        <div
-          data-testid="docs-main-desktop-scroll"
-          style={{ height: 200, overflow: 'auto' }}
-        >
-          <h2 id="target-heading">Target heading</h2>
-        </div>
-        <DocsTableOfContents
-          toc={[{ depth: 2, title: 'Target heading', url: '#target-heading' }]}
-          variant="mobile"
-        />
-      </AppProviders>,
-    );
+  it.each(['mobile', 'menu'] as const)(
+    'keeps %s heading links interactive and collapses after a selection',
+    async (variant) => {
+      render(
+        <AppProviders>
+          <div
+            data-testid="docs-main-desktop-scroll"
+            style={{ height: 200, overflow: 'auto' }}
+          >
+            <h2 id="target-heading">Target heading</h2>
+          </div>
+          <DocsTableOfContents
+            toc={[
+              { depth: 2, title: 'Target heading', url: '#target-heading' },
+            ]}
+            variant={variant}
+          />
+        </AppProviders>,
+      );
 
-    const scrollContainer = screen.getByTestId('docs-main-desktop-scroll');
-    const heading = document.getElementById('target-heading');
-    const scrollTo = vi.fn();
+      const scrollContainer = screen.getByTestId('docs-main-desktop-scroll');
+      const heading = document.getElementById('target-heading');
+      const scrollTo = vi.fn();
 
-    expect(heading).toBeInstanceOf(HTMLElement);
-    Object.defineProperty(scrollContainer, 'scrollTop', {
-      configurable: true,
-      value: 10,
-      writable: true,
-    });
-    Object.defineProperty(scrollContainer, 'scrollTo', {
-      configurable: true,
-      value: scrollTo,
-    });
-    vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
-      bottom: 300,
-      height: 200,
-      left: 0,
-      right: 800,
-      top: 100,
-      width: 800,
-      x: 0,
-      y: 100,
-      toJSON: () => ({}),
-    });
-    vi.spyOn(heading as HTMLElement, 'getBoundingClientRect').mockReturnValue({
-      bottom: 260,
-      height: 28,
-      left: 0,
-      right: 800,
-      top: 240,
-      width: 800,
-      x: 0,
-      y: 240,
-      toJSON: () => ({}),
-    });
+      expect(heading).toBeInstanceOf(HTMLElement);
+      Object.defineProperty(scrollContainer, 'scrollTop', {
+        configurable: true,
+        value: 10,
+        writable: true,
+      });
+      Object.defineProperty(scrollContainer, 'scrollTo', {
+        configurable: true,
+        value: scrollTo,
+      });
+      vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
+        bottom: 300,
+        height: 200,
+        left: 0,
+        right: 800,
+        top: 100,
+        width: 800,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      });
+      vi.spyOn(heading as HTMLElement, 'getBoundingClientRect').mockReturnValue(
+        {
+          bottom: 260,
+          height: 28,
+          left: 0,
+          right: 800,
+          top: 240,
+          width: 800,
+          x: 0,
+          y: 240,
+          toJSON: () => ({}),
+        },
+      );
 
-    const toggle = await screen.findByRole('button', {
-      name: 'On this page',
-    });
+      const toggle = await screen.findByRole('button', {
+        name: 'On this page',
+      });
 
-    fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole('link', { name: 'Target heading' }));
+      fireEvent.click(toggle);
+      fireEvent.click(
+        await screen.findByRole('link', { name: 'Target heading' }),
+      );
 
-    expect(scrollTo).toHaveBeenCalledWith({ behavior: 'auto', top: 126 });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: 'Target heading' })).toBeNull();
+      expect(scrollTo).toHaveBeenCalledWith({ behavior: 'auto', top: 126 });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('link', { name: 'Target heading' }),
+        ).toBeNull(),
+      );
+    },
+  );
+
+  it('closes a compact menu when its fixed desktop rail becomes available', async () => {
+    let desktop = false;
+    const query = new EventTarget() as MediaQueryList;
+    Object.defineProperty(query, 'matches', { get: () => desktop });
+    const original = window.matchMedia.bind(window);
+    const spy = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation((value) =>
+        value === '(min-width: 87.5rem)' ? query : original(value),
+      );
+    try {
+      render(
+        <AppProviders>
+          <DocsTableOfContents
+            variant="menu"
+            toc={[
+              { depth: 2, title: 'Target heading', url: '#target-heading' },
+            ]}
+          />
+        </AppProviders>,
+      );
+      const toggle = await screen.findByRole('button', {
+        name: 'On this page',
+      });
+      fireEvent.click(toggle);
+      expect(
+        await screen.findByRole('link', { name: 'Target heading' }),
+      ).toBeInTheDocument();
+      act(() => {
+        desktop = true;
+        query.dispatchEvent(new Event('change'));
+      });
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('link', { name: 'Target heading' }),
+        ).toBeNull(),
+      );
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('updates the active item from the desktop container scroll position', async () => {
@@ -2209,6 +2341,37 @@ describe('DocsTableOfContents', () => {
 });
 
 describe('DocsMainColumn', () => {
+  it.each(['en', 'zh-CN'] as const)(
+    'keeps the %s page footer on the same responsive canvas as its article',
+    async (locale) => {
+      renderWithRouter(
+        <DocsMainColumn
+          locale={locale}
+          next={{
+            title: 'Next Page',
+            url: `/${locale}/introduction/next-page`,
+          }}
+        >
+          <DocsContent locale={locale} title="Overview" toc={[]} />
+        </DocsMainColumn>,
+        `/${locale}/introduction/overview`,
+      );
+
+      const mainColumn = await screen.findByTestId('docs-main-column');
+      const article = within(mainColumn).getByRole('article');
+      const footer = within(mainColumn).getByTestId('docs-page-footer');
+      const canvasWidth =
+        Array.from(article.classList).find((name) =>
+          name.startsWith('max-w-'),
+        ) ?? '';
+
+      expect(canvasWidth).toBe('max-w-[var(--docs-content-max)]');
+      expect(footer).toHaveClass(canvasWidth);
+      expect(within(footer).getByTestId('docs-feedback')).toBeInTheDocument();
+      expect(within(footer).getByTestId('docs-pager')).toBeInTheDocument();
+    },
+  );
+
   it('keeps desktop content in normal page flow instead of a nested scroll viewport', async () => {
     renderWithRouter(
       <DocsMainColumn>
@@ -2323,7 +2486,7 @@ describe('DocsMainColumn', () => {
     const pager = within(footer).getByTestId('docs-pager');
     const feedback = within(footer).getByTestId('docs-feedback');
 
-    expect(feedback).toHaveClass('flex-col', 'sm:flex-row');
+    expect(feedback.firstElementChild).toHaveClass('flex-col', 'sm:flex-row');
     expect(pager).toHaveClass('grid-cols-1', 'sm:grid-cols-2');
   });
 
@@ -2410,10 +2573,10 @@ describe('DocsTocRail', () => {
 
     const tocRail = screen.getByTestId('docs-toc-rail');
     expect(tocRail).toHaveClass(
-      'xl:sticky',
-      'xl:top-[var(--docs-shell-header-offset)]',
-      'xl:h-[var(--docs-shell-body-height)]',
-      'xl:min-h-0',
+      'min-[87.5rem]:sticky',
+      'min-[87.5rem]:top-[var(--docs-shell-header-offset)]',
+      'min-[87.5rem]:h-[var(--docs-shell-body-height)]',
+      'min-[87.5rem]:min-h-0',
     );
     expect(tocRail).not.toHaveClass('docs-scrollbar', 'overflow-y-auto');
 
@@ -2462,7 +2625,7 @@ describe('DocsPageFeedback placement', () => {
     });
   });
 
-  it('opens a feedback dialog with a prefilled issue link', async () => {
+  it('submits inline feedback before offering a prefilled issue link', async () => {
     window.history.replaceState(
       {},
       '',
@@ -2478,13 +2641,11 @@ describe('DocsPageFeedback placement', () => {
     const mobileFlow = await screen.findByTestId('docs-main-mobile-flow');
     const feedback = within(mobileFlow).getByTestId('docs-feedback');
 
-    fireEvent.click(
-      within(feedback).getByRole('button', { name: 'Send feedback' }),
-    );
-    fireEvent.click(await screen.findByLabelText('Suggestion'));
+    fireEvent.click(within(feedback).getByRole('button', { name: 'No' }));
+    fireEvent.click(await screen.findByLabelText("Steps or code didn't work"));
     fireEvent.change(
       screen.getByPlaceholderText(
-        'Describe what is wrong, missing, confusing, or hard to use.',
+        "For example, which step was unclear or which code example didn't work.",
       ),
       {
         target: {
@@ -2493,16 +2654,20 @@ describe('DocsPageFeedback placement', () => {
       },
     );
 
-    const issueLink = screen.getByRole('link', { name: 'Open issue' });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    const issueLink = await screen.findByRole('link', {
+      name: 'Create a GitHub issue',
+    });
     const href = issueLink.getAttribute('href') ?? '';
     const issueBody = new URL(href).searchParams.get('body') ?? '';
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(href).toContain('https://github.com/AgoraIO/docs-portal/issues/new');
     expect(issueBody).toContain(
-      'Page: http://localhost:3000/en/introduction/about-agora?platform=web#what-is',
+      'Page: http://localhost:3000/en/introduction/about-agora',
     );
-    expect(issueBody).toContain('Feedback type: Suggestion');
+    expect(issueBody).not.toContain('?platform=web');
+    expect(issueBody).toContain("Reasons: Steps or code didn't work");
     expect(issueBody).toContain(
       'The setup step is missing a required parameter.',
     );

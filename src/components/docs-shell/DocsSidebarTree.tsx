@@ -1,6 +1,6 @@
 'use client';
 
-import { Link } from '@tanstack/react-router';
+import { Link, useHydrated, useLocation } from '@tanstack/react-router';
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -27,6 +27,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/cn';
 import {
@@ -34,7 +35,12 @@ import {
   getDocVersionCatalogScope,
 } from '@/lib/doc-version-navigation';
 import type { DocVersionScope } from '@/lib/doc-versions';
+import {
+  isSidebarPageActive,
+  resolveSidebarActiveSearch,
+} from '@/lib/docs-sidebar-context';
 import type { DocsSidebarNode } from '@/lib/docs-tree';
+import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import { DocsSidebarEndpointLabel } from './DocsSidebarEndpointLabel';
 import { DocVersionSelector } from './DocVersionControls';
 import { useDocVersionSelections } from './useDocVersionSelections';
@@ -74,6 +80,7 @@ const sidebarTitleOverrides: Array<[suffix: string, shortTitle: string]> = [
 ];
 
 const ChineseSidebarContext = createContext(false);
+const SidebarSearchContext = createContext<Record<string, unknown>>({});
 
 export function DocsSidebarTree({
   activePath,
@@ -84,6 +91,17 @@ export function DocsSidebarTree({
   nodes: DocsSidebarNode[];
   onSelectPath: () => void;
 }) {
+  const hash = useLocation({ select: (location) => location.hash });
+  const search = useLocation({ select: (location) => location.search }) ?? {};
+  // The server cannot see fragments. Hydrate its selection before applying the browser hash.
+  const hydrated = useHydrated();
+  const fragmentPath = hydrated && hash ? `${activePath}#${hash}` : undefined;
+  const selected =
+    fragmentPath &&
+    nodes.some((node) => isNodeActive(node, fragmentPath, search))
+      ? fragmentPath
+      : activePath;
+  const activeSearch = resolveSidebarActiveSearch(nodes, selected, search);
   const renderableNodes = normalizeRootSections(
     mergeBestPracticesIntoBuild(
       mergeBuildIntoGettingStarted(mergeSdkQuickstartSection(nodes)),
@@ -92,20 +110,22 @@ export function DocsSidebarTree({
 
   return (
     <ChineseSidebarContext value={activePath.startsWith('/zh-CN/')}>
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {renderableNodes.map((node) => (
-              <SidebarNodeRenderer
-                activePath={activePath}
-                key={node.id}
-                node={node}
-                onSelectPath={onSelectPath}
-              />
-            ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+      <SidebarSearchContext value={activeSearch}>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {renderableNodes.map((node) => (
+                <SidebarNodeRenderer
+                  activePath={selected}
+                  key={node.id}
+                  node={node}
+                  onSelectPath={onSelectPath}
+                />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarSearchContext>
     </ChineseSidebarContext>
   );
 }
@@ -146,6 +166,7 @@ function SidebarNodeRenderer({
       href={node.href}
       linked={node.linked}
       method={node.method}
+      methodSource={node.methodSource}
       onSelectPath={onSelectPath}
       search={node.search}
       showNavigationArrow={node.showNavigationArrow}
@@ -196,13 +217,15 @@ function SidebarSection({
   onSelectPath: () => void;
   versionScopeId?: string;
 }) {
+  const search = useContext(SidebarSearchContext);
   const hasActiveChild = node.children.some((child) =>
-    isNodeActive(child, activePath),
+    isNodeActive(child, activePath, search),
   );
   const shouldDefaultOpen = shouldDefaultOpenSection(node.title, activePath);
-  const canAutoOpen = node.defaultOpen !== false;
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
+  const canAutoOpen = disclosureDefault !== false;
   const defaultOpen =
-    node.defaultOpen === true ||
+    disclosureDefault === true ||
     !node.collapsible ||
     (canAutoOpen && (hasActiveChild || shouldDefaultOpen));
   const shouldRevealActivePath =
@@ -227,6 +250,7 @@ function SidebarSection({
   if (node.url) {
     return (
       <SidebarLinkedSection
+        activePathOpen={node.activePathOpen}
         activePath={activePath}
         collapsible={node.collapsible}
         defaultOpen={node.defaultOpen}
@@ -334,13 +358,13 @@ function SidebarSection({
                     sidebarEndpointButtonClassName(child.method),
                     child.showNavigationArrow && 'group',
                   )}
-                  isActive={child.url === activePath}
+                  isActive={isSidebarPageActive(child, activePath, search)}
                   size="md"
                 >
                   <SidebarPageAnchor
                     external={child.external}
                     href={child.href}
-                    isActive={child.url === activePath}
+                    isActive={isSidebarPageActive(child, activePath, search)}
                     linked={child.linked}
                     onSelectPath={onSelectPath}
                     search={child.search}
@@ -350,6 +374,7 @@ function SidebarSection({
                       external={child.external}
                       linked={child.linked}
                       method={child.method}
+                      methodSource={child.methodSource}
                       showNavigationArrow={child.showNavigationArrow}
                       title={getSidebarDisplayTitle(child.title, child.url)}
                     />
@@ -366,6 +391,7 @@ function SidebarSection({
 
 function SidebarLinkedSection({
   activePath,
+  activePathOpen,
   collapsible,
   defaultOpen: defaultOpenProp,
   items,
@@ -374,6 +400,7 @@ function SidebarLinkedSection({
   url,
 }: {
   activePath: string;
+  activePathOpen?: boolean;
   collapsible?: boolean;
   defaultOpen?: boolean;
   items: DocsSidebarNode[];
@@ -381,12 +408,16 @@ function SidebarLinkedSection({
   title: string;
   url: string;
 }) {
-  const hasActiveChild = items.some((child) => isNodeActive(child, activePath));
-  const canAutoOpen = defaultOpenProp !== false;
+  const search = useContext(SidebarSearchContext);
+  const hasActiveChild = items.some((child) =>
+    isNodeActive(child, activePath, search),
+  );
+  const disclosureDefault = activePathOpen ?? defaultOpenProp;
+  const canAutoOpen = disclosureDefault !== false;
   const shouldRevealActivePath =
     canAutoOpen && (hasActiveChild || url === activePath);
   const defaultOpen =
-    defaultOpenProp === true || !collapsible || shouldRevealActivePath;
+    disclosureDefault === true || !collapsible || shouldRevealActivePath;
   const [isOpen, setIsOpen] = useActivePathDisclosure(
     defaultOpen,
     shouldRevealActivePath,
@@ -492,13 +523,13 @@ function SidebarLinkedSection({
                     sidebarEndpointButtonClassName(child.method),
                     child.showNavigationArrow && 'group',
                   )}
-                  isActive={child.url === activePath}
+                  isActive={isSidebarPageActive(child, activePath, search)}
                   size="md"
                 >
                   <SidebarPageAnchor
                     external={child.external}
                     href={child.href}
-                    isActive={child.url === activePath}
+                    isActive={isSidebarPageActive(child, activePath, search)}
                     onSelectPath={onSelectPath}
                     search={child.search}
                     url={child.url}
@@ -507,6 +538,7 @@ function SidebarLinkedSection({
                       external={child.external}
                       linked={child.linked}
                       method={child.method}
+                      methodSource={child.methodSource}
                       showNavigationArrow={child.showNavigationArrow}
                       title={getSidebarDisplayTitle(child.title, child.url)}
                     />
@@ -539,8 +571,9 @@ function SidebarQuickstartGroup({
   pages: SidebarPageNode[];
   title: string;
 }) {
-  const shouldRevealActivePath = pages.some(
-    (child) => child.url === activePath,
+  const search = useContext(SidebarSearchContext);
+  const shouldRevealActivePath = pages.some((child) =>
+    isSidebarPageActive(child, activePath, search),
   );
   const [isOpen, setIsOpen] = useActivePathDisclosure(
     shouldRevealActivePath,
@@ -576,19 +609,20 @@ function SidebarQuickstartGroup({
                   sidebarEndpointButtonClassName(child.method),
                   child.showNavigationArrow && 'group',
                 )}
-                isActive={child.url === activePath}
+                isActive={isSidebarPageActive(child, activePath, search)}
                 size="md"
               >
                 <Link
                   onClick={onSelectPath}
                   params={{}}
-                  search={{}}
+                  search={child.search ?? {}}
                   to={child.url}
                 >
                   <SidebarPageLabel
                     external={child.external}
                     linked={child.linked}
                     method={child.method}
+                    methodSource={child.methodSource}
                     showNavigationArrow={child.showNavigationArrow}
                     title={getSidebarDisplayTitle(child.title, child.url)}
                   />
@@ -611,13 +645,15 @@ function SidebarNestedSection({
   node: SidebarSectionNode;
   onSelectPath: () => void;
 }) {
+  const search = useContext(SidebarSearchContext);
   const hasActiveChild = node.children.some((child) =>
-    isNodeActive(child, activePath),
+    isNodeActive(child, activePath, search),
   );
   const shouldDefaultOpen = shouldDefaultOpenSection(node.title, activePath);
-  const canAutoOpen = node.defaultOpen !== false;
+  const disclosureDefault = node.activePathOpen ?? node.defaultOpen;
+  const canAutoOpen = disclosureDefault !== false;
   const defaultOpen =
-    node.defaultOpen === true ||
+    disclosureDefault === true ||
     !node.collapsible ||
     (canAutoOpen && (hasActiveChild || shouldDefaultOpen));
   const shouldRevealActivePath =
@@ -665,14 +701,14 @@ function SidebarNestedSection({
                   sidebarEndpointButtonClassName(child.method),
                   child.showNavigationArrow && 'group',
                 )}
-                isActive={child.url === activePath}
+                isActive={isSidebarPageActive(child, activePath, search)}
                 key={child.id}
                 size="md"
               >
                 <SidebarPageAnchor
                   external={child.external}
                   href={child.href}
-                  isActive={child.url === activePath}
+                  isActive={isSidebarPageActive(child, activePath, search)}
                   onSelectPath={onSelectPath}
                   search={child.search}
                   url={child.url}
@@ -680,6 +716,7 @@ function SidebarNestedSection({
                   <SidebarPageLabel
                     linked={child.linked}
                     method={child.method}
+                    methodSource={child.methodSource}
                     showNavigationArrow={child.showNavigationArrow}
                     title={getSidebarDisplayTitle(child.title, child.url)}
                   />
@@ -693,12 +730,16 @@ function SidebarNestedSection({
   );
 }
 
-function isNodeActive(node: DocsSidebarNode, activePath: string): boolean {
+function isNodeActive(
+  node: DocsSidebarNode,
+  activePath: string,
+  search: Record<string, unknown>,
+): boolean {
   if (node.type === 'page') {
-    return node.url === activePath;
+    return isSidebarPageActive(node, activePath, search);
   }
 
-  return node.children.some((child) => isNodeActive(child, activePath));
+  return node.children.some((child) => isNodeActive(child, activePath, search));
 }
 
 function useActivePathDisclosure(
@@ -886,6 +927,7 @@ function SidebarPageLink({
   href,
   linked,
   method,
+  methodSource,
   onSelectPath,
   search,
   showNavigationArrow,
@@ -897,12 +939,19 @@ function SidebarPageLink({
   href?: string;
   linked?: boolean;
   method?: string;
+  methodSource?: 'authored';
   onSelectPath: () => void;
   search?: Record<string, string>;
   showNavigationArrow?: boolean;
   title: string;
   url: string;
 }) {
+  const activeSearch = useContext(SidebarSearchContext);
+  const isActive = isSidebarPageActive(
+    { url, search },
+    activePath,
+    activeSearch,
+  );
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -912,12 +961,12 @@ function SidebarPageLink({
           method && openApiSidebarButtonClassName,
           showNavigationArrow && 'group',
         )}
-        isActive={url === activePath}
+        isActive={isActive}
       >
         <SidebarPageAnchor
           external={external}
           href={href}
-          isActive={url === activePath}
+          isActive={isActive}
           linked={linked}
           onSelectPath={onSelectPath}
           search={search}
@@ -927,6 +976,7 @@ function SidebarPageLink({
             external={external}
             linked={linked}
             method={method}
+            methodSource={methodSource}
             showNavigationArrow={showNavigationArrow}
             title={getSidebarDisplayTitle(title, url)}
           />
@@ -990,9 +1040,15 @@ const SidebarPageAnchor = forwardRef<HTMLAnchorElement, SidebarPageAnchorProps>(
       );
     }
 
+    const [path, hash] = url.split('#', 2);
     return (
       <Link
         {...props}
+        activeOptions={
+          !isChineseSidebar && search?.from
+            ? { exact: true, includeHash: true }
+            : undefined
+        }
         aria-current={isActive ? 'page' : undefined}
         onClick={handleClick}
         params={{}}
@@ -1000,7 +1056,8 @@ const SidebarPageAnchor = forwardRef<HTMLAnchorElement, SidebarPageAnchorProps>(
         rel={isChineseSidebar && linked ? 'noreferrer noopener' : rel}
         search={search ?? {}}
         target={isChineseSidebar && linked ? '_blank' : target}
-        to={url}
+        hash={hash}
+        to={path}
       >
         {children}
       </Link>
@@ -1018,17 +1075,23 @@ function SidebarPageLabel({
   external,
   linked,
   method,
+  methodSource,
   showNavigationArrow,
   title,
 }: {
   external?: boolean;
   linked?: boolean;
   method?: string;
+  methodSource?: 'authored';
   showNavigationArrow?: boolean;
   title: string;
 }) {
   const isChineseSidebar = useContext(ChineseSidebarContext);
-  if (isChineseSidebar && method) {
+  const { isMobile } = useSidebar();
+  if (
+    method &&
+    (isChineseSidebar || (methodSource === 'authored' && !isMobile))
+  ) {
     return <DocsSidebarEndpointLabel method={method} title={title} />;
   }
 
@@ -1043,7 +1106,12 @@ function SidebarPageLabel({
         {title}
       </span>
       {method ? (
-        <span className="ml-auto shrink-0 rounded border border-current/20 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[color:var(--ink-4)]">
+        <span
+          className={cn(
+            'ml-auto shrink-0 rounded border border-current/20 px-1.5 py-0.5 font-mono text-[10px] leading-none',
+            getOpenApiMethodBadgeClassName(method),
+          )}
+        >
           {method}
         </span>
       ) : showNavigationArrow ? (

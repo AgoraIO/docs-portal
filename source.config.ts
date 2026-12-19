@@ -3,6 +3,7 @@ import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
 import { z } from 'zod';
 import { DOCS_PAGE_TYPES } from './src/lib/analytics/docs-page-type';
 import { createScopedDocsFiles } from './src/lib/docs-dev-scope';
+import { parseHttpMethod, parseHttpMethods } from './src/lib/docs-http-method';
 import { docsMetaSchema } from './src/lib/docs-meta-schema';
 import { createDocsMdxOptions } from './src/lib/mdx/docs-preset';
 import {
@@ -44,6 +45,8 @@ function publishedCollectionFiles(
 
 const rawDocSchema = z.object({
   analyticsPageType: z.enum(DOCS_PAGE_TYPES).optional(),
+  httpMethod: z.unknown().transform(parseHttpMethod).optional(),
+  httpMethods: z.unknown().transform(parseHttpMethods).optional(),
   title: z.string().optional(),
   description: z.string().optional(),
   icon: z.string().optional(),
@@ -53,9 +56,16 @@ const rawDocSchema = z.object({
   tocMaxDepth: z.number().int().min(1).max(6).optional(),
   platforms: z.array(z.string()).optional(),
   titlePlatforms: z.array(z.string()).optional(),
+  // Other titles customers search for this page. Read by Chinese search only.
+  searchAliases: z.array(z.string()).optional(),
   defaultPlatform: z.string().optional(),
   _openapi: z.looseObject({}).optional(),
-  _migration: z.object({ generator: z.string().optional() }).optional(),
+  _migration: z
+    .object({
+      generator: z.string().optional(),
+      warnings: z.array(z.object({ code: z.string() })).optional(),
+    })
+    .optional(),
 });
 
 export const docs = defineDocs({

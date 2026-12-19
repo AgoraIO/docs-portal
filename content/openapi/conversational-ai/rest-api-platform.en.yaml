@@ -2983,9 +2983,14 @@ components:
       # TODO(platform-confirm): Ticket: avatar runtime support needs Samyak's confirmation before the
       # Models pages publish it.
     StartOfSpeech:
-      description: >-
-        How the agent detects that the user starts speaking. Pass the fields of one detection type
-        only. If you omit it, the agent uses `semantic` detection with its defaults.
+      description: |-
+        How the agent detects that the user starts speaking. Set `type` to one of the following values, and pass the fields of that type only:
+
+        - `semantic`: Detects a meaningful start of speech.
+        - `vad`: Uses voice activity detection (VAD) on the audio signal.
+        - `manual`: Your client signals when the user starts speaking.
+
+        If you omit `start_of_speech`, the agent uses `semantic` detection with its defaults.
       oneOf:
         - $ref: "#/components/schemas/SemanticStartOfSpeech"
         - $ref: "#/components/schemas/VadStartOfSpeech"
@@ -3007,12 +3012,26 @@ components:
           const: semantic
           default: semantic
           description: "`semantic`: Detects a meaningful start of speech. If you omit `type`, the agent uses `semantic`."
+        interrupt_duration_ms:
+          type: integer
+          minimum: 120
+          maximum: 1200
+          default: 160
+          description: Speech shorter than this, in milliseconds, is ignored.
         speaking_interrupt_duration_ms:
           type: integer
           default: 160
           description: >-
             How long in milliseconds the user must speak to interrupt the agent while it's
             speaking.
+        prefix_padding_ms:
+          type: integer
+          minimum: 0
+          maximum: 5000
+          default: 800
+          description: >-
+            How many milliseconds of audio before the detected start of speech to keep, so the
+            beginning of the speech isn't clipped.
     VadStartOfSpeech:
       type: object
       title: VAD
@@ -3054,14 +3073,16 @@ components:
         type:
           type: string
           const: manual
-          description: >-
-            `manual`: Your client signals when the user starts speaking. This needs client
-            signaling, which isn't available yet.
+          description: "`manual`: Your client signals when the user starts speaking, using Signaling."
     EndOfSpeech:
-      description: >-
-        How the agent detects that the user has finished speaking. Pass the fields of one
-        detection type only. If you omit it, the agent uses `semantic` detection with its
-        defaults.
+      description: |-
+        How the agent detects that the user has finished speaking. Set `type` to one of the following values, and pass the fields of that type only:
+
+        - `semantic`: Considers whether the utterance sounds complete.
+        - `vad`: Uses the length of the silence after the speech.
+        - `manual`: Your client signals when the user stops speaking.
+
+        If you omit `end_of_speech`, the agent uses `semantic` detection with its defaults.
       oneOf:
         - $ref: "#/components/schemas/SemanticEndOfSpeech"
         - $ref: "#/components/schemas/VadEndOfSpeech"
@@ -3131,13 +3152,16 @@ components:
         type:
           type: string
           const: manual
-          description: >-
-            `manual`: Your client signals when the user stops speaking. This needs client
-            signaling, which isn't available yet.
+          description: "`manual`: Your client signals when the user stops speaking, using Signaling."
     Interruption:
-      description: >-
-        How the user can interrupt the agent while it speaks or thinks. Pass the fields of one
-        interruption mode only. If you omit it, any user speech interrupts the agent.
+      description: |-
+        How the user can interrupt the agent while it speaks or thinks. Set `mode` to one of the following values, and pass the fields of that mode only:
+
+        - `start_of_speech`: Any user speech interrupts the agent.
+        - `keywords`: Only the phrases in `keywords` interrupt the agent.
+        - `off`: The user can't interrupt the agent.
+
+        If you omit `interruption`, any user speech interrupts the agent.
       oneOf:
         - $ref: "#/components/schemas/StartOfSpeechInterruption"
         - $ref: "#/components/schemas/KeywordsInterruption"

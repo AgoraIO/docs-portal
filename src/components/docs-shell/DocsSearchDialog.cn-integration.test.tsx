@@ -57,6 +57,17 @@ describe('DocsSearchDialog', () => {
     window.sessionStorage.clear();
   });
 
+  it('explains an exact signed number and hides the hint for an ordinary query', async () => {
+    const router = renderCnSearch(vi.fn().mockResolvedValue([]));
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole('button', { name: '搜索文档' }));
+    const input = await screen.findByPlaceholderText('搜索文档、API、指南...');
+    fireEvent.input(input, { target: { value: '"-2301"' } });
+    expect(screen.getByText(/英文双引号可省略/)).toHaveTextContent('再查正文');
+    fireEvent.input(input, { target: { value: 'Token' } });
+    expect(screen.queryByText(/英文双引号可省略/)).toBeNull();
+  });
+
   it('keeps Chinese recent-page details hidden before a query', async () => {
     window.localStorage.setItem(
       RECENTLY_VIEWED_STORAGE_KEY,

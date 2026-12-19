@@ -1,0 +1,47 @@
+---
+title: 使用全球推流码
+description: 创建和撤销可跨区域使用的推流码，并处理各区域的操作结果。
+---
+
+区域推流码仅在创建时指定的区域使用。需要从不同区域推流时，可使用全球推流码。全球推流码携带频道、用户 ID 和有效期信息，各区域可直接验证该推流码。
+
+## 前提条件
+
+- 已[开通 RTMP 网关服务](./enable-service)。
+- 已完成 [HTTP 鉴权](./http-auth)，并在业务服务器上调用 RESTful API。
+
+## 创建全球推流码
+
+调用不带 `region` 的创建地址：
+
+```http
+POST https://api.sd-rtn.com/v1/projects/{appId}/rtls/ingress/streamkeys
+```
+
+将 `{appId}` 替换为声网项目的 App ID。创建后，将推流码配置到所用协议的客户端：RTMP 和 SRT 使用推流码字段，WHIP 使用 Bearer Token。服务器域名仍按源流所在地和[推流协议](./rtmp-domain-switch)选择。
+
+:::note
+区域推流码和全球推流码使用不同的创建、撤销地址。全球推流码不会出现在区域推流码列表中，也不能通过区域接口撤销。
+:::
+
+## 撤销全球推流码
+
+调用不带 `region` 的撤销地址：
+
+```http
+DELETE https://api.sd-rtn.com/v1/projects/{appId}/rtls/ingress/streamkeys/{streamKey}
+```
+
+跨区域撤销不是原子操作，需要根据 HTTP 状态和响应 Body 判断各区域结果：
+
+| HTTP 状态 | 含义 | 处理方式 |
+| --- | --- | --- |
+| `200` | 所有区域均撤销成功。 | 记录操作结果。 |
+| `207` | 部分区域成功、部分区域失败。 | 检查逐区域结果，记录未成功区域并重试或排查。 |
+| `502` 或其他错误状态 | 所有区域均失败。 | 根据响应信息排查，采用退避策略重试。 |
+
+`207` 表示部分成功，不能将其作为所有区域均完成的依据。具体字段说明见[响应状态码](../reference/response-code)。
+
+## 后续步骤
+
+按[快速开始](../get-started/use-gateway)配置 RTMP 推流，或参考 [SRT](./srt-streaming)、[WHIP](./whip-streaming) 的客户端设置。只需单区域接入时，可继续使用[区域推流码 API](/zh-CN/api-reference/api-ref/rtmp-gateway/create-streaming-key)。

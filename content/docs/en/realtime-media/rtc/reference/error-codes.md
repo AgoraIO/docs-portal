@@ -1,5 +1,6 @@
 ---
 title: 'SDK error codes'
+searchErrorCodeSign: magnitude
 description: 'List common Video Calling SDK error codes, their causes, and suggested resolutions.'
 ---
 

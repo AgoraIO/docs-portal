@@ -1,6 +1,10 @@
 ---
 title: "设置视频编码属性"
 description: "了解实时互动 RTC 在不同平台上的设置视频编码属性方式，包括接入流程、关键配置和平台差异。"
+searchAliases:
+  - "设置视频分辨率、帧率、码率"
+  - "配置视频分辨率、帧率、码率"
+  - "调整视频分辨率、帧率、码率"
 ---
 <PlatformStructured platform="android">
 
@@ -784,7 +788,7 @@ videoConfig.dimensions.height = 720;
  // 设置帧率为15 fps
 videoConfig.frameRate = FRAME_RATE_FPS_15;
 // 设置码率为800 Kbps
-videoConfig.bitrate = 800 * 1000;
+videoConfig.bitrate = 800;
 // 设置旋转方向模式为 ADAPTIVE
 videoConfig.orientationMode = ORIENTATION_MODE_ADAPTIVE;
  // 设置降级偏好为 MAINTAIN_QUALITY
@@ -1165,7 +1169,7 @@ Status Bar 与屏幕的相对方向保持一致，与手机重力感应无关（
     frameRate: 15,
     // 设置码率模式为 StandardBitrate
     bitrate: 0,
-    // 设置最低编码码率为 1 Kbps
+    // 使用默认最低编码码率，由 SDK 自适应
     minBitrate: -1,
     // 设置旋转方向模式为 Adaptive
     orientationMode: OrientationMode.OrientationModeAdaptive,
@@ -1672,7 +1676,7 @@ await _engine.setVideoEncoderConfiguration(
     frameRate: 15,
     // 设置码率模式为 StandardBitrate
     bitrate: 0,
-    // 设置最低编码码率为 1 Kbps
+    // 使用默认最低编码码率，由 SDK 自适应
     minBitrate: -1,
     // 设置旋转方向模式为 Adaptive
     orientationMode: OrientationMode.OrientationModeAdaptive,
@@ -1835,7 +1839,7 @@ videoConfig.dimensions.height = 720;
  // 设置帧率为15 fps
 videoConfig.frameRate = FRAME_RATE_FPS_15;
 // 设置码率为800 Kbps
-videoConfig.bitrate = 800 * 1000;
+videoConfig.bitrate = 800;
 // 设置旋转方向模式为 ADAPTIVE
 videoConfig.orientationMode = ORIENTATION_MODE_ADAPTIVE;
  // 设置降级偏好为 MAINTAIN_QUALITY

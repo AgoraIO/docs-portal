@@ -6,6 +6,65 @@ import { parseSearchPageState } from './search-page-state';
 
 afterEach(() => vi.restoreAllMocks());
 const empty = { groups: [], totalHits: 0, totalPages: 0, page: 1, facets: {} };
+it.each([
+  [
+    'network',
+    () => Promise.reject(new TypeError('private upstream URL')),
+    'network',
+    'network_error',
+    null,
+  ],
+  [
+    'HTTP',
+    () => Promise.resolve(new Response('', { status: 503 })),
+    'http',
+    'http_error',
+    503,
+  ],
+  [
+    'JSON',
+    () => Promise.resolve(new Response('invalid')),
+    'parse',
+    'invalid_response',
+    null,
+  ],
+  [
+    'shape',
+    () => Promise.resolve(Response.json({ hits: [] })),
+    'parse',
+    'invalid_response',
+    null,
+  ],
+  [
+    'nested groups',
+    () =>
+      Promise.resolve(
+        Response.json({
+          groups: [{ pageUrl: '/realtime-media/rtc/token' }],
+          totalHits: 1,
+          totalPages: 1,
+          page: 1,
+          facets: {},
+        }),
+      ),
+    'parse',
+    'invalid_response',
+    null,
+  ],
+] as const)(
+  'classifies %s failures without exposing the original error',
+  async (_name, fetcher, stage, code, status) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fetcher);
+    await expect(
+      searchCnDocsPage(parseSearchPageState({ q: 'Token' })),
+    ).rejects.toMatchObject({
+      stage,
+      code,
+      status,
+    });
+  },
+);
+
 describe('browser search API transport', () => {
   it.each(['method', 'apiMethod'])(
     'preserves API member slots and document groups for %s',
@@ -135,12 +194,12 @@ describe('browser search API transport', () => {
       ]);
       expect(result[0]).toMatchObject({
         url: selected[0].url,
-        platform: platform ? ['web'] : ['android', 'web'],
+        platform: selected[0].platform,
       });
     },
   );
   it.each([undefined, 'web'])(
-    'opens the document default unless a platform was selected (%s)',
+    'keeps the only matched destination with or without a platform filter (%s)',
     async (platform) => {
       const canonicalUrl = '/realtime-media/rtc/guide';
       const hit = normalizeMeilisearchHit({
@@ -176,11 +235,9 @@ describe('browser search API transport', () => {
       const result = await createCnDocsSearchClient({ platform }).search(
         '配置',
       );
-      expect(result[0].url).toBe(
-        platform ? hit.url : `${canonicalUrl}/android`,
-      );
+      expect(result[0].url).toBe(hit.url);
       expect(result[0]).toMatchObject({
-        title: platform ? 'Web 专属配置' : '指南',
+        title: 'Web 专属配置',
       });
     },
   );

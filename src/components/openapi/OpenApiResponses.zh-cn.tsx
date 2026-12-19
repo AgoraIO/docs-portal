@@ -5,13 +5,13 @@ import {
   type SetStateAction,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
 import {
-  buildOpenApiResponseSchemaAnchorId,
+  getCnOpenApiResponseSchemaTargets,
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
 import {
@@ -21,6 +21,7 @@ import {
   type OpenApiResponseHeaderView,
   type OpenApiResponseView,
 } from '@/lib/openapi/response-view';
+import { syncCnOpenApiHashTarget } from './cn-openapi-hash';
 import { OpenApiSectionHeading } from './OpenApiSectionHeading';
 
 export type OpenApiResponseLabels = {
@@ -30,6 +31,17 @@ export type OpenApiResponseLabels = {
   schemaHasNoFields: string;
   schemaNotProvided: string;
 };
+
+type RenderResponseSchema = (input: {
+  anchorId: string;
+  mediaType: string;
+  schema: unknown;
+  status: string;
+}) => { hasFields: boolean; node: ReactNode };
+
+type ResponseSchemaTarget = ReturnType<
+  typeof getCnOpenApiResponseSchemaTargets
+>[number];
 
 export function OpenApiResponses({
   labels,
@@ -47,19 +59,15 @@ export function OpenApiResponses({
     headers: OpenApiResponseHeaderView[],
     status: string,
   ) => ReactNode;
-  renderSchema: ({
-    mediaType,
-    schema,
-    status,
-  }: {
-    mediaType: string;
-    schema: unknown;
-    status: string;
-  }) => { hasFields: boolean; node: ReactNode };
+  renderSchema: RenderResponseSchema;
   responses: OpenApiResponseView[];
   sectionId: string;
 }) {
   const defaultStatus = getDefaultOpenApiResponseStatus(responses);
+  const targets = useMemo(
+    () => getCnOpenApiResponseSchemaTargets(responses),
+    [responses],
+  );
   const statusCodes = responses.map((response) => response.statusCode);
   const [selectedStatus, setSelectedStatus] = useState(defaultStatus);
   const [hashRevision, setHashRevision] = useState(0);
@@ -83,6 +91,7 @@ export function OpenApiResponses({
   useResponseHashSelection(
     pendingHashRef,
     responses,
+    targets,
     setSelectedStatus,
     setSelectedMediaTypes,
     setHashRevision,
@@ -98,7 +107,7 @@ export function OpenApiResponses({
     }
     hashScrollFrameRef.current = window.requestAnimationFrame(() => {
       hashScrollFrameRef.current = undefined;
-      syncDocsHashTargetFromLocation('auto');
+      syncCnOpenApiHashTarget();
     });
   }, [hashRevision]);
 
@@ -133,6 +142,7 @@ export function OpenApiResponses({
               {responses.map((response) => (
                 <TabsTrigger
                   className="min-h-11 px-3"
+                  data-openapi-response-status={response.statusCode}
                   key={response.statusCode}
                   value={encodeURIComponent(response.statusCode)}
                 >
@@ -149,8 +159,10 @@ export function OpenApiResponses({
             const selectedMediaType =
               selectedMediaTypes.get(response.statusCode) ??
               getDefaultOpenApiMediaType(response);
-            const selectedMedia = response.mediaTypes.find(
-              (media) => media.mediaType === selectedMediaType,
+            const selectedTarget = targets.find(
+              (target) =>
+                target.response === response &&
+                target.media.mediaType === selectedMediaType,
             );
             const isSelected = selectedStatus === response.statusCode;
             const statusId = slugOpenApiAnchorSegment(response.statusCode);
@@ -218,7 +230,7 @@ export function OpenApiResponses({
                         <ResponseSchemaState
                           labels={labels}
                           response={response}
-                          selectedMedia={selectedMedia}
+                          target={selectedTarget}
                           renderSchema={renderSchema}
                         />
                       </section>
@@ -237,31 +249,23 @@ export function OpenApiResponses({
 function ResponseSchemaState({
   labels,
   response,
-  selectedMedia,
+  target,
   renderSchema,
 }: {
   labels: OpenApiResponseLabels;
   response: OpenApiResponseView;
-  selectedMedia?: OpenApiResponseView['mediaTypes'][number];
-  renderSchema: ({
-    mediaType,
-    schema,
-    status,
-  }: {
-    mediaType: string;
-    schema: unknown;
-    status: string;
-  }) => { hasFields: boolean; node: ReactNode };
+  target?: ResponseSchemaTarget;
+  renderSchema: RenderResponseSchema;
 }) {
-  if (response.mediaTypes.length === 0 || !selectedMedia) {
-    return <p>{labels.schemaNotProvided}</p>;
-  }
+  if (!target) return <p>{labels.schemaNotProvided}</p>;
+  const selectedMedia = target.media;
   // biome-ignore lint/suspicious/noPrototypeBuiltins: This must distinguish schema: false from an absent key.
   if (!Object.prototype.hasOwnProperty.call(selectedMedia.source, 'schema')) {
     return <p>{labels.schemaNotProvided}</p>;
   }
 
   const result = renderSchema({
+    anchorId: target.id,
     mediaType: selectedMedia.mediaType,
     schema: selectedMedia.schema,
     status: response.statusCode,
@@ -282,6 +286,7 @@ function getDefaultMediaTypes(responses: OpenApiResponseView[]) {
 function useResponseHashSelection(
   pendingHashRef: MutableRefObject<boolean>,
   responses: OpenApiResponseView[],
+  targets: ResponseSchemaTarget[],
   setSelectedStatus: Dispatch<SetStateAction<string>>,
   setSelectedMediaTypes: Dispatch<SetStateAction<Map<string, string>>>,
   setHashRevision: Dispatch<SetStateAction<number>>,
@@ -289,20 +294,7 @@ function useResponseHashSelection(
   useEffect(() => {
     const expandHashTarget = () => {
       const hash = window.location.hash.slice(1);
-      const copiedSchemaTarget = responses
-        .flatMap((response) =>
-          response.mediaTypes.map((media) => ({ media, response })),
-        )
-        .find(({ media, response }) => {
-          return (
-            hash ===
-            buildOpenApiResponseSchemaAnchorId(
-              response.statusCode,
-              media.mediaType,
-              response.mediaTypes.map((item) => item.mediaType),
-            )
-          );
-        });
+      const copiedSchemaTarget = targets.find((target) => target.id === hash);
       const response =
         copiedSchemaTarget?.response ??
         responses.find((candidate) => {
@@ -333,6 +325,7 @@ function useResponseHashSelection(
   }, [
     pendingHashRef,
     responses,
+    targets,
     setSelectedStatus,
     setSelectedMediaTypes,
     setHashRevision,

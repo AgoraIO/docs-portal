@@ -53,6 +53,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useDocVersionSelections } from '@/components/docs-shell/useDocVersionSelections';
 import {
   ReferenceFilterSelect,
   ReferenceFilterToggleGroup,
@@ -65,12 +66,16 @@ import {
   TabsList as UiTabsList,
   TabsTrigger as UiTabsTrigger,
 } from '@/components/ui/tabs';
+import { getDocsMeasurement } from '@/lib/analytics/measurement';
 import { cn } from '@/lib/cn';
+import { getDocVersionEntryHref } from '@/lib/doc-version-navigation';
+import { DOC_VERSION_SCOPES } from '@/lib/doc-versions';
 import {
   DOCS_HASH_TARGET_EVENT,
   findDocsHeadingForHash,
 } from '@/lib/docs-hash';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
+import { useDemoLaunchTime } from './use-demo-launch-time';
 
 const SdksCatalog = lazy(() =>
   import('./SdksCatalog').then((module) => ({
@@ -987,6 +992,8 @@ function SolutionCardGrid({
   columns?: 2;
   size?: SolutionCardSize;
 }) {
+  // Balance four-card groups into two columns without limiting other counts.
+  // Matching DOM children also ignores MDX comments and empty React children.
   return (
     <section
       className={cn(
@@ -1000,8 +1007,8 @@ function SolutionCardGrid({
                 columns === 2
                   ? 'grid-cols-1 sm:grid-cols-2'
                   : size === 'small'
-                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+                    ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-0.75rem)/2))),1fr))]'
+                    : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-0.75rem)/2))),1fr))]',
               ),
       )}
     >
@@ -1269,6 +1276,21 @@ function SolutionCard({
   );
 }
 
+function trackDemoCardClick(href: string, rank: number) {
+  const measurement = getDocsMeasurement();
+  if (!measurement) return;
+  const url = new URL(href, window.location.origin);
+  const external = url.origin !== window.location.origin;
+  const path = url.pathname.replace(/\/$/, '');
+  measurement.demoCardClicked({
+    resourceId: external
+      ? url.host + path
+      : path.replace(/^\/(?:zh-CN\/)?reference\/demo\//, ''),
+    rank,
+    external,
+  });
+}
+
 export function DemoGallery({
   allPlatformsLabel,
   allProductsLabel,
@@ -1276,6 +1298,7 @@ export function DemoGallery({
   clearFiltersLabel,
   emptyMessage,
   items,
+  firstWeekSpotlight,
   newTabLabel = 'Open in a new tab',
   platformFilterLabel,
   platformLabel,
@@ -1293,6 +1316,10 @@ export function DemoGallery({
   clearFiltersLabel: string;
   emptyMessage: string;
   items: DemoCatalogItem[];
+  firstWeekSpotlight?: { href: string; label: string } & (
+    | { startsAt: string; launchId?: never }
+    | { startsAt?: never; launchId: string }
+  );
   newTabLabel?: string;
   platformFilterLabel: string;
   platformLabel: string;
@@ -1310,6 +1337,27 @@ export function DemoGallery({
   const [activePlatform, setActivePlatform] = useState(allPlatformsLabel);
   const deferredQuery = useDeferredValue(query);
 
+  const deployedAt = useDemoLaunchTime(firstWeekSpotlight?.launchId);
+  const startsAt = Date.parse(firstWeekSpotlight?.startsAt ?? deployedAt ?? '');
+  const [inFirstWeek, setInFirstWeek] = useState(false);
+  useEffect(() => {
+    if (!Number.isFinite(startsAt)) {
+      setInFirstWeek(false);
+      return;
+    }
+    const expiresAt = startsAt + 7 * 24 * 60 * 60 * 1000;
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const now = Date.now();
+      setInFirstWeek(now >= startsAt && now < expiresAt);
+      if (now < expiresAt) {
+        const next = now < startsAt ? startsAt : expiresAt;
+        timer = setTimeout(refresh, Math.min(next - now, 2_147_483_647));
+      }
+    }
+    refresh();
+    return () => clearTimeout(timer);
+  }, [startsAt]);
   const tags = useMemo(
     () => [
       allTagsLabel,
@@ -1378,6 +1426,13 @@ export function DemoGallery({
     items,
   ]);
 
+  const spotlight = inFirstWeek
+    ? filteredItems.find((item) => item.href === firstWeekSpotlight?.href)
+    : undefined;
+  const displayedItems = spotlight
+    ? [spotlight, ...filteredItems.filter((item) => item !== spotlight)]
+    : filteredItems;
+
   const hasActiveFilters =
     query.length > 0 ||
     activeTag !== allTagsLabel ||
@@ -1442,12 +1497,17 @@ export function DemoGallery({
           {emptyMessage}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {filteredItems.map((item) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {displayedItems.map((item, index) => (
             <a
               className="group relative overflow-hidden docs-card-surface docs-card-interactive"
               href={item.href}
               key={item.href}
+              onClick={() => trackDemoCardClick(item.href, index + 1)}
+              onAuxClick={(event) => {
+                if (event.button === 1)
+                  trackDemoCardClick(item.href, index + 1);
+              }}
               rel={
                 isExternalHref(item.href) ? 'noopener noreferrer' : undefined
               }
@@ -1480,9 +1540,16 @@ export function DemoGallery({
                 )}
               </span>
               <div className="p-5">
-                <h2 className="m-0 text-base font-semibold text-foreground">
-                  {item.title}
-                </h2>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h2 className="m-0 text-base font-semibold text-foreground">
+                    {item.title}
+                  </h2>
+                  {item === spotlight && (
+                    <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">
+                      {firstWeekSpotlight?.label}
+                    </span>
+                  )}
+                </div>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   {item.description}
                 </p>
@@ -2826,13 +2893,14 @@ function GlobalSolutionCardGrid({
   children: ReactNode;
   size?: 'large' | 'small';
 }) {
+  // Apply the four-card limit with the Global grid's own gap.
   return (
     <section
       className={cn(
         'not-prose my-8 grid gap-4',
         size === 'small'
-          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]'
-          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]',
+          ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(19rem,calc((100%-1rem)/2))),1fr))]'
+          : 'grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] has-[>:nth-child(4):last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc((100%-1rem)/2))),1fr))]',
       )}
     >
       {children}
@@ -2845,6 +2913,7 @@ function GlobalSolutionCard({
   description,
   href,
   icon,
+  openInNewTab = false,
   size = 'large',
   showDescription = true,
   tags = [],
@@ -2855,6 +2924,7 @@ function GlobalSolutionCard({
   description: string;
   href?: string;
   icon?: SolutionCardIconKind;
+  openInNewTab?: boolean;
   size?: 'large' | 'small';
   showDescription?: boolean;
   tags?: string[];
@@ -2882,7 +2952,13 @@ function GlobalSolutionCard({
         ) : (
           <span />
         )}
-        {href ? (
+        {openInNewTab ? (
+          <ExternalLinkIcon
+            aria-label="Opens in a new tab"
+            className="size-4 text-muted-foreground group-hover:text-foreground"
+            role="img"
+          />
+        ) : href ? (
           <ArrowRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
         ) : null}
       </div>
@@ -2933,9 +3009,38 @@ function GlobalSolutionCard({
     return <section className={cardClasses}>{content}</section>;
   }
 
+  if (DOC_VERSION_SCOPES.some((scope) => scope.entryUrl === href)) {
+    return (
+      <VersionEntryCardLink className={cardClasses} href={href}>
+        {content}
+      </VersionEntryCardLink>
+    );
+  }
   return (
-    <a className={cardClasses} href={href}>
+    <a
+      className={cardClasses}
+      href={href}
+      rel={openInNewTab ? 'noopener noreferrer' : undefined}
+      target={openInNewTab ? '_blank' : undefined}
+    >
       {content}
+    </a>
+  );
+}
+
+function VersionEntryCardLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const selections = useDocVersionSelections();
+  return (
+    <a className={className} href={getDocVersionEntryHref(href, selections)}>
+      {children}
     </a>
   );
 }
@@ -2961,14 +3066,14 @@ function GlobalRecipeGallerySelect({
         {label}
       </label>
       <select
-        className="h-9 appearance-none rounded-md border border-border bg-background pr-9 pl-3 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="h-9 max-w-full field-sizing-content appearance-none rounded-md border border-border bg-background pr-8 pl-3 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
         id={id}
         onChange={(event) => onChange(event.target.value)}
         value={value}
       >
         {options.map((option) => (
           <option key={option} value={option}>
-            {option === allLabel ? `${label}: All` : option}
+            {option === allLabel ? label : option}
           </option>
         ))}
       </select>
@@ -2977,12 +3082,50 @@ function GlobalRecipeGallerySelect({
   );
 }
 
+type GlobalRecipeItem = RecipeCatalogItem & { additionalProducts?: string[] };
+
+function recipeProducts(item: GlobalRecipeItem) {
+  return [item.product, ...(item.additionalProducts ?? [])];
+}
+
+// A stack such as "iOS, Swift" lists several technologies. The Tech stack
+// filter offers each one separately and matches a card on any of them.
+function recipeStacks(item: GlobalRecipeItem) {
+  return (item.stack ?? '')
+    .split(',')
+    .map((stack) => stack.trim())
+    .filter(Boolean);
+}
+
+function GlobalRecipeCard({
+  item,
+  showProduct,
+}: {
+  item: GlobalRecipeItem;
+  showProduct: boolean;
+}) {
+  return (
+    <GlobalSolutionCard
+      description={item.description}
+      href={item.href}
+      openInNewTab={!!item.href && isExternalHref(item.href)}
+      size="small"
+      tags={
+        showProduct
+          ? [...recipeProducts(item), ...recipeTags(item)]
+          : recipeTags(item)
+      }
+      title={item.title}
+    />
+  );
+}
+
 function GlobalRecipesGallery({
   allCategoriesLabel,
   allProductsLabel,
   allStacksLabel,
   categoryFilterLabel,
-  clearFiltersLabel,
+  clearFiltersLabel = 'Clear filters',
   emptyMessage,
   items,
   productFilterLabel,
@@ -2994,9 +3137,9 @@ function GlobalRecipesGallery({
   allProductsLabel: string;
   allStacksLabel: string;
   categoryFilterLabel: string;
-  clearFiltersLabel: string;
+  clearFiltersLabel?: string;
   emptyMessage: string;
-  items: RecipeCatalogItem[];
+  items: GlobalRecipeItem[];
   productFilterLabel: string;
   searchPlaceholder: string;
   stackFilterLabel: string;
@@ -3007,7 +3150,13 @@ function GlobalRecipesGallery({
   const [activeCategory, setActiveCategory] = useState(allCategoriesLabel);
   const [activeProduct, setActiveProduct] = useState(allProductsLabel);
   const [activeStack, setActiveStack] = useState(() =>
-    getInitialRecipeStack(items, allStacksLabel, stackQueryParam),
+    getInitialRecipeStack(
+      items.flatMap((item) =>
+        recipeStacks(item).map((stack) => ({ ...item, stack })),
+      ),
+      allStacksLabel,
+      stackQueryParam,
+    ),
   );
   const [activeLevel, setActiveLevel] = useState(allLevelsLabel);
   const deferredQuery = useDeferredValue(query);
@@ -3020,16 +3169,15 @@ function GlobalRecipesGallery({
     [allCategoriesLabel, items],
   );
   const products = useMemo(
-    () => [
-      allProductsLabel,
-      ...getUniqueValues(items.map((item) => item.product)),
-    ],
+    () => [allProductsLabel, ...getUniqueValues(items.flatMap(recipeProducts))],
     [allProductsLabel, items],
   );
   const stacks = useMemo(
     () => [
       allStacksLabel,
-      ...getUniqueValues(items.map((item) => item.stack).filter(Boolean)),
+      ...getUniqueValues(items.flatMap(recipeStacks)).sort((a, b) =>
+        a.localeCompare(b, 'en', { sensitivity: 'base' }),
+      ),
     ],
     [allStacksLabel, items],
   );
@@ -3050,13 +3198,13 @@ function GlobalRecipesGallery({
       }
       if (
         activeProduct !== allProductsLabel &&
-        item.product !== activeProduct
+        !recipeProducts(item).includes(activeProduct)
       ) {
         return false;
       }
       if (
         activeStack !== allStacksLabel &&
-        (item.stack ?? '') !== activeStack
+        !recipeStacks(item).includes(activeStack)
       ) {
         return false;
       }
@@ -3074,7 +3222,7 @@ function GlobalRecipesGallery({
         [
           item.title,
           item.description,
-          item.product,
+          ...recipeProducts(item),
           item.category,
           item.stack,
           ...(item.tags ?? []),
@@ -3138,6 +3286,57 @@ function GlobalRecipesGallery({
       </label>
 
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <fieldset
+            aria-label={productFilterLabel}
+            className="inline-flex w-fit items-center rounded-lg bg-muted p-1"
+          >
+            {products.map((product) => (
+              <Button
+                aria-pressed={activeProduct === product}
+                className={cn(
+                  'rounded-md text-muted-foreground',
+                  activeProduct === product &&
+                    'bg-background text-foreground shadow-sm hover:bg-background',
+                )}
+                key={product}
+                onClick={() => setActiveProduct(product)}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                {product}
+              </Button>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
+            <GlobalRecipeGallerySelect
+              allLabel={allStacksLabel}
+              label={stackFilterLabel}
+              onChange={setActiveStack}
+              options={stacks}
+              value={activeStack}
+            />
+            {levels.length > 1 ? (
+              <GlobalRecipeGallerySelect
+                allLabel={allLevelsLabel}
+                label="Level"
+                onChange={setActiveLevel}
+                options={levels}
+                value={activeLevel}
+              />
+            ) : null}
+            {hasActiveFilters ? (
+              <button
+                className="h-9 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                onClick={resetFilters}
+                type="button"
+              >
+                {clearFiltersLabel}
+              </button>
+            ) : null}
+          </div>
+        </div>
         <div
           aria-label={categoryFilterLabel}
           className="flex flex-wrap gap-1 border-border border-b"
@@ -3164,45 +3363,9 @@ function GlobalRecipesGallery({
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {products.length > 2 ? (
-            <GlobalRecipeGallerySelect
-              allLabel={allProductsLabel}
-              label={productFilterLabel}
-              onChange={setActiveProduct}
-              options={products}
-              value={activeProduct}
-            />
-          ) : null}
-          <GlobalRecipeGallerySelect
-            allLabel={allStacksLabel}
-            label={stackFilterLabel}
-            onChange={setActiveStack}
-            options={stacks}
-            value={activeStack}
-          />
-          {levels.length > 1 ? (
-            <GlobalRecipeGallerySelect
-              allLabel={allLevelsLabel}
-              label="Level"
-              onChange={setActiveLevel}
-              options={levels}
-              value={activeLevel}
-            />
-          ) : null}
-          {hasActiveFilters ? (
-            <button
-              className="h-9 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              onClick={resetFilters}
-              type="button"
-            >
-              {clearFiltersLabel}
-            </button>
-          ) : null}
-          <span className="ml-auto text-sm text-muted-foreground">
-            {filteredItems.length} recipes
-          </span>
-        </div>
+        <span className="self-end text-sm text-muted-foreground">
+          {filteredItems.length} recipes
+        </span>
       </div>
 
       {filteredItems.length === 0 ? (
@@ -3223,13 +3386,10 @@ function GlobalRecipesGallery({
               </div>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {group.items.map((item) => (
-                  <GlobalSolutionCard
-                    description={item.description}
-                    href={item.href}
+                  <GlobalRecipeCard
+                    item={item}
                     key={recipeKey(item)}
-                    size="small"
-                    tags={recipeTags(item)}
-                    title={item.title}
+                    showProduct={activeProduct === allProductsLabel}
                   />
                 ))}
               </div>
@@ -3239,13 +3399,10 @@ function GlobalRecipesGallery({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filteredItems.map((item) => (
-            <GlobalSolutionCard
-              description={item.description}
-              href={item.href}
+            <GlobalRecipeCard
+              item={item}
               key={recipeKey(item)}
-              size="small"
-              tags={recipeTags(item)}
-              title={item.title}
+              showProduct={activeProduct === allProductsLabel}
             />
           ))}
         </div>

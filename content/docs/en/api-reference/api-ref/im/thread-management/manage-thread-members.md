@@ -1,6 +1,10 @@
 ---
 title: "Manage thread members"
 description: "Shows how to manage thread members by calling the Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-thread-members: GET
+  adding-multiple-users-to-a-thread: POST
+  removing-multiple-thread-members: DELETE
 ---
 
 This page shows how to manage thread members by calling the Chat RESTful APIs. Before calling the following methods, ensure that you understand the call frequency limit described in [Limitations](../limitations#call-limit-of-server-sides).
@@ -13,7 +17,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 
 ### Response parameters 
@@ -50,7 +54,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/thread/{thread_id}/users?limit={N}&cursor={cursor}
 ```
 
@@ -123,7 +127,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/thread/{thread_id}/users
 ```
 
@@ -190,7 +194,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/thread/{thread_id}/users
 ```
 

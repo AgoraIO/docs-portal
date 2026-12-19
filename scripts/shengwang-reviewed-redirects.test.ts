@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { isLegacyOneToOneDocsPath } from '../src/lib/legacy-one-to-one-docs.mjs';
+import { isRetiredCnLegacyDocsPath } from '../src/lib/retired-cn-docs.mjs';
 import regressions from './fixtures/shengwang-jenkins-158-redirects.json';
 
 const inputRoot = 'docs/migration/redirect-inputs';
@@ -14,7 +16,7 @@ const nginx = readFileSync(
   `${inputRoot}/legacy-url-redirects.nginx.conf`,
   'utf8',
 );
-const appConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const appConfig = JSON.parse(readFileSync('vercel.cn.json', 'utf8'));
 
 describe('Jenkins #158 reviewed legacy redirects', () => {
   it('covers every broken destination and preserves the historical evidence', () => {
@@ -29,7 +31,9 @@ describe('Jenkins #158 reviewed legacy redirects', () => {
     }
   });
 
-  it.each(regressions)(
+  it.each(
+    regressions.filter(({ source }) => !isRetiredCnLegacyDocsPath(source)),
+  )(
     'publishes $source directly to its current product, platform and chapter',
     ({ source, target }) => {
       expect(
@@ -46,8 +50,11 @@ describe('Jenkins #158 reviewed legacy redirects', () => {
       expect(nginx).toContain(
         `location = ${source} {\n  return 301 ${target.includes('#') ? JSON.stringify(target) : target};\n}`,
       );
+      const appSource = isLegacyOneToOneDocsPath(source)
+        ? `${source}{.html}?{/}?`
+        : source;
       const appIndex = appConfig.redirects.findIndex(
-        (rule: { source: string }) => rule.source === source,
+        (rule: { source: string }) => rule.source === appSource,
       );
       const fallbackIndex = appConfig.redirects.findIndex(
         (rule: { source: string }) =>
@@ -56,11 +63,28 @@ describe('Jenkins #158 reviewed legacy redirects', () => {
           ),
       );
       expect(appConfig.redirects[appIndex]).toMatchObject({
-        source,
+        source: appSource,
         destination: target,
         statusCode: 301,
       });
       expect(appIndex).toBeLessThan(fallbackIndex);
+    },
+  );
+
+  it.each(
+    regressions.filter(({ source }) => isRetiredCnLegacyDocsPath(source)),
+  )(
+    'withdraws the former 1v1 recommendation at $source while retaining its evidence',
+    ({ source }) => {
+      expect(
+        finalMap.records.find(
+          (record: { legacyPath: string }) => record.legacyPath === source,
+        ),
+      ).toMatchObject({ status: 'retired', target: '' });
+      expect(
+        vercel.some((rule: { source: string }) => rule.source === source),
+      ).toBe(false);
+      expect(nginx).toContain(`location = ${source} {\n  return 404;\n}`);
     },
   );
 });

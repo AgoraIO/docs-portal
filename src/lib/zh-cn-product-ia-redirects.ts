@@ -1451,10 +1451,6 @@ const ZH_CN_PRODUCT_IA_REDIRECTS: Record<string, string> = {
     '/zh-CN/solutions/one-to-one-live/custom-signaling/build/customize-and-extend/audio-scenario',
   'solutions/one-to-one-live/custom-signaling/advanced-features/integration-guideline':
     '/zh-CN/solutions/one-to-one-live/custom-signaling/build/customize-and-extend/integration-guideline',
-  'solutions/one-to-one-live/custom-signaling/api/call-api':
-    '/zh-CN/api-reference/private-room',
-  'solutions/one-to-one-live/custom-signaling/api/rtc-api':
-    '/zh-CN/api-reference/private-room',
   'solutions/one-to-one-live/custom-signaling/basic-features/implement-custom-signaling':
     '/zh-CN/solutions/one-to-one-live/custom-signaling/build/customize-and-extend/implement-custom-signaling',
   'solutions/one-to-one-live/custom-signaling/basic-features/showroom-to-one-to-one':
@@ -1477,10 +1473,6 @@ const ZH_CN_PRODUCT_IA_REDIRECTS: Record<string, string> = {
     '/zh-CN/solutions/one-to-one-live/rtm/build/customize-and-extend/audio-scenario',
   'solutions/one-to-one-live/rtm/advanced-features/integration-guideline':
     '/zh-CN/solutions/one-to-one-live/rtm/build/customize-and-extend/integration-guideline',
-  'solutions/one-to-one-live/rtm/api/call-api':
-    '/zh-CN/api-reference/private-room',
-  'solutions/one-to-one-live/rtm/api/rtc-api':
-    '/zh-CN/api-reference/private-room',
   'solutions/one-to-one-live/rtm/basic-features/showroom-to-one-to-one':
     '/zh-CN/solutions/one-to-one-live/rtm/build/implement-core-features/showroom-to-one-to-one',
   'solutions/one-to-one-live/rtm/basic-features/start-one-to-one':

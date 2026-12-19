@@ -10,6 +10,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { DOCS_HASH_TARGET_EVENT } from '@/lib/docs-hash';
 import { getOverviewMDXComponents } from './mdx-components';
 
+const demoCardClicked = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/measurement', () => ({
+  getDocsMeasurement: () => ({ demoCardClicked }),
+}));
+
 type SolutionCardGridComponent = ComponentType<{
   children: ReactNode;
   size?: 'compact' | 'large' | 'small' | 'resource';
@@ -656,6 +661,20 @@ describe('overview MDX components', () => {
     const onlineLink = screen.getByRole('link', {
       name: /实时消息 RTM Web Demo/,
     });
+    demoCardClicked.mockClear();
+    fireEvent.click(within(internalLink).getByRole('heading'));
+    fireEvent(
+      onlineLink,
+      new MouseEvent('auxclick', { button: 1, bubbles: true }),
+    );
+    fireEvent(
+      onlineLink,
+      new MouseEvent('auxclick', { button: 2, bubbles: true }),
+    );
+    expect(demoCardClicked.mock.calls).toEqual([
+      [{ resourceId: 'shengdong-entertainment', rank: 1, external: false }],
+      [{ resourceId: 'rtm-demo.shengwang.cn', rank: 2, external: true }],
+    ]);
     expect(onlineLink).toHaveAttribute('target', '_blank');
     expect(onlineLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect(
@@ -672,6 +691,12 @@ describe('overview MDX components', () => {
       target: { value: '1V1 呼叫邀请' },
     });
     expect(onlineLink).toBeVisible();
+    fireEvent.click(onlineLink);
+    expect(demoCardClicked).toHaveBeenLastCalledWith({
+      resourceId: 'rtm-demo.shengwang.cn',
+      rank: 1,
+      external: true,
+    });
     expect(
       screen.queryByRole('link', { name: /声动互娱/ }),
     ).not.toBeInTheDocument();

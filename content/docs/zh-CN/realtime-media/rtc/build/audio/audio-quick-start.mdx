@@ -1829,7 +1829,7 @@ using namespace agora::media::base;
 #define WM_MSGID(code) (WM_USER+0x200+code)
 #define EID_JOIN_CHANNEL_SUCCESS        0x00000002
 #define EID_USER_JOINED        0x00000004
-#define EID_USER_OFFLINE        0x00000004
+#define EID_USER_OFFLINE        0x00000005
 
 // 定义 CAgoraQuickStartRtcEngineEventHandler 类，用于处理用户加入、离开频道等回调事件
 class CAgoraQuickStartRtcEngineEventHandler
@@ -1974,7 +1974,6 @@ CAgoraQuickStartDlg::CAgoraQuickStartDlg(CWnd* pParent /*=nullptr*/)
 
 CAgoraQuickStartDlg::~CAgoraQuickStartDlg()
 {
-    CDialog::~CDialog();
     // 在删除 CAgoraQuickStartDlg 对象时，释放引擎和相关资源
     if (m_rtcEngine) {
         m_rtcEngine->release(true);
@@ -2285,12 +2284,12 @@ LRESULT CAgoraQuickStartDlg::OnEIDUserOffline(WPARAM wParam, LPARAM lParam) {
     :::
 
     ```cpp
-    CDialog::~CDialog();
-
-    // 在对象被销毁时释放资源
-    if(m_rtcEngine) {
-        m_rtcEngine->release(true);
-        m_rtcEngine = NULL;
+    CAgoraQuickStartDlg::~CAgoraQuickStartDlg() {
+        // 在对象被销毁时释放资源
+        if(m_rtcEngine) {
+            m_rtcEngine->release(true);
+            m_rtcEngine = NULL;
+        }
     }
     ```
 
@@ -4919,7 +4918,7 @@ const App = () => {
                 },
                 onUserOffline: (_connection: RtcConnection, uid: number) => {
                     showMessage('远端用户 ' + uid + '已离开频道');
-                    setRemoteUid(0);
+                    setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
                 },
             }
 
@@ -5187,7 +5186,7 @@ eventHandles.current = {
     },
     onUserOffline: (_connection: RtcConnection, uid: number) => {
         showMessage('远端用户 ' + uid + '已离开频道');
-        setRemoteUid(0);
+        setRemoteUid((currentUid) => currentUid === uid ? 0 : currentUid);
     },
 }
 

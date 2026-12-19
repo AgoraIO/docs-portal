@@ -1,16 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { DocsShell } from '@/components/docs-shell/DocsShell';
 import { DocsSearchPage } from '@/components/search/DocsSearchPage';
-import { getDocsPagePayload } from '@/lib/docs-page';
-import type {
-  DocsPagePayload,
-  DocsRedirectPayload,
-} from '@/lib/docs-page.server';
 import { isPublishedDocLocale } from '@/lib/docs-routing';
-import {
-  readStaticDocsPayload,
-  shouldUseStaticDocsPayload,
-} from '@/lib/docs-static-manifest';
+import { loadSearchPageShell } from '@/lib/search/search-page-shell';
 import { parseSearchPageState } from '@/lib/search/search-page-state';
 
 export const Route = createFileRoute('/$locale/search')({
@@ -18,22 +10,7 @@ export const Route = createFileRoute('/$locale/search')({
   loader: async ({ params }) => {
     if (params.locale !== 'zh-CN' || !isPublishedDocLocale(params.locale))
       throw notFound();
-    const input = {
-      locale: params.locale,
-      slugSegments: [],
-      tab: 'introduction',
-    };
-    const payload = shouldUseStaticDocsPayload()
-      ? await readStaticDocsPayload<DocsPagePayload | DocsRedirectPayload>(
-          input,
-        )
-      : await getDocsPagePayload({ data: input });
-    if (!payload || 'redirectUrl' in payload) throw notFound();
-    return {
-      tabs: payload.tabs,
-      productScopes: payload.productScopes,
-      localeLinks: payload.localeLinks,
-    };
+    return loadSearchPageShell(params.locale);
   },
   head: () => ({
     meta: [

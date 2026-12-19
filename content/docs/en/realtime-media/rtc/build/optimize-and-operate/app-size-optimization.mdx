@@ -324,55 +324,6 @@ The name of the extension for each platform and the increase in the size of your
 
 </Accordion>
 
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-</Accordion>
-
 <Accordion title="Face Detection">
 
 
@@ -748,8 +699,6 @@ When you install the Android SDK with Gradle, you can modify the `dependencies` 
 | `libagora_spatial_audio_extension.so` | Optional | `io.agora.rtc:spatial-audio` |
 | `libagora_pvc_extension.so` | Optional | `io.agora.rtc:pvc` (< v4.1.0) |
 | `libagora_super_resolution_extension.so` | Optional | `io.agora.rtc:full-super-resolution` (< v4.1.1) |
-| `libagora_drm_loader_extension.so` | Optional | `io.agora.rtc:drm-loader` (v4.1.0 to v4.2.6) |
-| `libagora_udrm3_extension.so` | Optional | `io.agora.rtc:drm` (v4.1.0 to v4.2.6) |
 | `libagora_ai_echo_cancellation_extension.so` | Optional | `io.agora.rtc:aiaec` (≥ v4.1.0) |
 | `libagora_ai_echo_cancellation_ll_extension.so` | Optional | `io.agora.rtc:aiaec-ll` (≥ v4.4.0) |
 | `libagora_video_quality_analyzer_extension.so` | Optional | `io.agora.rtc:full-vqa` (≥ v4.1.0) |
@@ -797,8 +746,6 @@ When you install the Android SDK with Gradle, you can modify the `dependencies` 
 | `libagora_ai_noise_suppression_ll_extension.so` | Optional | `io.agora.rtc:ains-ll` (≥ v4.4.0) |
 | `libagora_audio_beauty_extension.so` | Optional | `io.agora.rtc:audio-beauty` |
 | `libagora_spatial_audio_extension.so` | Optional | `io.agora.rtc:spatial-audio` |
-| `libagora_drm_loader_extension.so` | Optional | `io.agora.rtc:drm-loader` (≥ v4.1.0) |
-| `libagora_udrm3_extension.so` | Optional | `io.agora.rtc:drm` (v4.1.0 to v4.2.6) |
 | `libagora_ai_echo_cancellation_extension.so` | Optional | `io.agora.rtc:aiaec` (≥ v4.1.0) |
 | `libagora_ai_echo_cancellation_ll_extension.so` | Optional | `io.agora.rtc:aiaec-ll` (≥ v4.4.0) |
 
@@ -857,6 +804,8 @@ RTC SDK provides optional extension dynamic libraries. The name of the extension
 
 #### Delete extensions when integrating using CocoaPods
 
+Make sure that your `Podfile` includes the Agora CocoaPods source, as described in [Install the SDK](/en/realtime-media/rtc/get-started-sdk/ios#install-the-sdk-1).
+
 When integrating the iOS or macOS SDK through CocoaPods, use the `subspecs` field in the Podfile to specify the dynamic libraries you need to integrate. This excludes extensions you do not need. For details about the corresponding relationship between dynamic libraries and `subspecs` field, see [subspecs field](#integrating-extensions-into-your-project-1).
 
 Refer to the following samples to use all, none, or some extensions:
@@ -904,7 +853,7 @@ end
 </CodeBlockTabs>
 
 :::info
-When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.0', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
+When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.1', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
 :::
 ## Reference
 
@@ -1135,55 +1084,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 
@@ -1557,7 +1457,6 @@ When integrating the iOS/macOS SDK through CocoaPods, you can use the `subspecs`
 | `AgoraVideoSegmentationExtension.xcframework` | Optional | `VirtualBackground` |
 | `AgoraAiEchoCancellationExtension.xcframework` | Optional | `AIAEC` (≥ v4.1.0) |
 | `AgoraAiEchoCancellationLLExtension.xcframework` | Optional | `AIAECLL` (≥ v4.4.0) |
-| `AgoraDrmLoaderExtension.xcframework` | Optional | `DRM` (≥ v4.1.0) |
 | `AgoraFaceDetectionExtension.xcframework` | Optional | `FaceDetection` (≥ v4.1.1) |
 | `AgoraFaceCaptureExtension.xcframework` | Optional | `FaceCapture` (≥ v4.3.0) |
 | `AgoraVideoQualityAnalyzerExtension.xcframework` | Optional | `VQA` (≥ v4.1.0) |
@@ -1604,7 +1503,6 @@ When integrating the iOS/macOS SDK through CocoaPods, you can use the `subspecs`
 | `AgoraSpatialAudioExtension.xcframework` | Optional | `SpatialAudio` |
 | `AgoraAiEchoCancellationExtension.xcframework` | Optional | `AIAEC` (≥ v4.1.0) |
 | `AgoraAiEchoCancellationLLExtension.xcframework` | Optional | `AIAECLL` (≥ v4.4.0) |
-| `AgoraDrmLoaderExtension.xcframework` | Optional | `DRM` (≥ v4.1.0) |
 
 <Slot for="required">
 
@@ -1639,6 +1537,8 @@ This page shows you how to optimize the size of apps with integrated RTC SDK.
 RTC SDK provides optional extension dynamic libraries. The name of the extension is suffixed with `extension`. See the [extension list](#extension-list) for details on the function and size of the extensions. Refer to the following ways to exclude these extensions to reduce the size of the app.
 
 #### Delete extensions when integrating using CocoaPods
+
+Make sure that your `Podfile` includes the Agora CocoaPods source, as described in [Install the SDK](/en/realtime-media/rtc/get-started-sdk/macos#install-the-sdk-2).
 
 When integrating the iOS or macOS SDK through CocoaPods, use the `subspecs` field in the Podfile to specify the dynamic libraries you need to integrate. This excludes extensions you do not need. For details about the corresponding relationship between dynamic libraries and `subspecs` field, see [subspecs field](#integrating-extensions-into-your-project-2).
 
@@ -1687,7 +1587,7 @@ end
 </CodeBlockTabs>
 
 :::info
-When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.0', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
+When using the above pod command, make sure that the SDK version you specify includes the extension you have selected, and that the `subspecs` field is correct, otherwise a pod installation error is reported. For example, if you use `pod 'AgoraRtcEngine_iOS', '4.0.1', :subspecs => ['RtcBasic', 'AgoraRtcAINS']`, an error is reported.
 :::
 ## Reference
 
@@ -1918,55 +1818,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 
@@ -2339,7 +2190,6 @@ When integrating the iOS/macOS SDK through CocoaPods, you can use the `subspecs`
 | `AgoraVideoSegmentationExtension.xcframework` | Optional | `VirtualBackground` |
 | `AgoraAiEchoCancellationExtension.xcframework` | Optional | `AIAEC` (≥ v4.1.0) |
 | `AgoraAiEchoCancellationLLExtension.xcframework` | Optional | `AIAECLL` (≥ v4.4.0) |
-| `AgoraDrmLoaderExtension.xcframework` | Optional | `DRM` (≥ v4.1.0) |
 | `AgoraFaceDetectionExtension.xcframework` | Optional | `FaceDetection` (≥ v4.1.1) |
 | `AgoraFaceCaptureExtension.xcframework` | Optional | `FaceCapture` (≥ v4.3.0) |
 | `AgoraVideoQualityAnalyzerExtension.xcframework` | Optional | `VQA` (≥ v4.1.0) |
@@ -2750,55 +2600,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 
@@ -3413,55 +3214,6 @@ The name of the extension for each platform and the increase in the size of your
 
 </Accordion>
 
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-</Accordion>
-
 <Accordion title="Face Detection">
 
 
@@ -3878,7 +3630,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
 
       targets_to_weaklink=['Pods-Runner', "agora_rtc_engine"]
       # Add more -weak_framework flags for other unnecessary extensions if needed
-      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
 
       next unless targets_to_weaklink.include?(target.name)
 
@@ -3906,7 +3658,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
         ```shell
         $stderr.puts "Removing Unnecessary Frameworks"
         # The extensions listed in frameworks_to_weaklink here should match those in Step 1.
-        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
         for framework in frameworks_to_weaklink
           framework_path = "#{ENV['BUILT_PRODUCTS_DIR']}/#{ENV['FRAMEWORKS_FOLDER_PATH']}/#{framework}.framework"
           `rm -Rf "#{framework_path}"`
@@ -4149,55 +3901,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 
@@ -4617,7 +4320,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
 
       targets_to_weaklink=['Pods-Runner', "agora_rtc_engine"]
       # Add more -weak_framework flags for other unnecessary extensions if needed
-      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+      frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
 
       next unless targets_to_weaklink.include?(target.name)
 
@@ -4645,7 +4348,7 @@ If your target platform is iOS or macOS, follow these steps to reduce the size o
         ```shell
         $stderr.puts "Removing Unnecessary Frameworks"
         # The extensions listed in frameworks_to_weaklink here should match those in Step 1.
-        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraDrmLoaderExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
+        frameworks_to_weaklink=["AgoraAiEchoCancellationExtension", "AgoraAiNoiseSuppressionExtension", "AgoraAudioBeautyExtension", "AgoraClearVisionExtension", "AgoraContentInspectExtension", "AgoraReplayKitExtension", "AgoraSpatialAudioExtension ", "AgoraSuperResolutionExtension", "AgoraVideoQualityAnalyzerExtension", "AgoraVideoSegmentationExtension"]
         for framework in frameworks_to_weaklink
           framework_path = "#{ENV['BUILT_PRODUCTS_DIR']}/#{ENV['FRAMEWORKS_FOLDER_PATH']}/#{framework}.framework"
           `rm -Rf "#{framework_path}"`
@@ -4888,55 +4591,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 
@@ -5570,55 +5224,6 @@ The name of the extension for each platform and the increase in the size of your
 | macOS | x86_64 | `AgoraVideoSegmentationExtension.xcframework` | 2768 |
 | Windows | x86 | `libagora_segmentation_extension.dll` | 2159 |
 | Windows | x86_64 | `libagora_segmentation_extension.dll` | 2488 |
-
-</Accordion>
-
-<Accordion title="Copyright Music">
-
-
-Since version 4.1.0, the SDK provides a copyrighted music extension (DRM, Data Rights Management) to implement functions related to playing copyrighted music in real-time interactive use-cases, such as retrieving music resources, obtaining music charts and chart details, preloading and playing music resources, downloading lyrics and posters, etc. For details, see [v4.1.0 release notes](../../reference/release-notes).
-:::warning
-
-- For Android SDK prior to 4.3.0, `libagora_drm_loader_extension.so` and `libagora_udrm3_extension.so` must be integrated to use the copyrighted music extension.
-- Since version 4.3.0, the SDK has removed the copyrighted music dynamic library. When the app uses the copyrighted music function, it is no longer necessary to introduce the copyrighted music dynamic library.
-:::
-The name of the extension for each platform and the increase in the size of your app after integration are as follows:
-
-| Platform | Architecture | Library name | App size increase (KB) |
-|:------ |:--------------|:-------------------------------------------- |:-----------------------|
-| Android | arm64-v8a | <Slot name="android" /> | 1413 |
-| Android | armeabi-v7a | <Slot name="android-2" /> | 1014 |
-| Android | x86 | <Slot name="android-3" /> | 1403 |
-| Android | x86_64 | <Slot name="android-4" /> | 1444 |
-| iOS | arm64 & armv7 | `AgoraDrmLoaderExtension.xcframework` | 1772 |
-
-<Slot for="android">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-2">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-3">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
-
-<Slot for="android-4">
-
-- `libagora_drm_loader_extension.so`
-- `libagora_udrm3_extension.so`
-
-</Slot>
 
 </Accordion>
 

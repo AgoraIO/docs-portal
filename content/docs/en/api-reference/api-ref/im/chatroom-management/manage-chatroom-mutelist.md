@@ -1,6 +1,12 @@
 ---
 title: "Manage chat room mute list"
 description: "Shows how to perform chat room member mute management by calling the Agora Chat RESTful APIs."
+httpMethods:
+  muting-a-chat-room-member: POST
+  unmuting-members: DELETE
+  retrieving-muted-members: GET
+  muting-all-chat-room-members: POST
+  unmuting-all-chat-room-members: DELETE
 ---
 
 This page shows how to perform chat room member mute management by calling the Chat RESTful APIs, including muting and unmuting members in a chat room, and retrieving the list of muted members.
@@ -15,7 +21,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Required |
 | :--------- | :----- |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                                            | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                                            | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 | `chatroom_id` | String | The chat room ID. The unique chat room identifier assigned to each chat room by the Chat. You can get the chat room ID from the response body in [Retrieve the basic information of all chat rooms](manage-chatrooms#retrieving-basic-information-of-all-chat-rooms).                                                                                                                                    | Yes |
@@ -56,7 +62,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute
 ```
 
@@ -148,7 +154,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute/{member}
 ```
 
@@ -218,7 +224,7 @@ Retrieves the list of all the muted members in the specified chat room.
 
 For each App Key, the call frequency limit of this method is 100 per second.
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/mute
 ```
 
@@ -294,7 +300,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/ban
 ```
 
@@ -358,7 +364,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/ban
 ```
 

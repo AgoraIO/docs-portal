@@ -152,7 +152,6 @@ Agent(
     instructions: Optional[str] = None,
     turn_detection: Optional[TurnDetectionConfig] = None,
     interruption: Optional[InterruptionConfig] = None,
-    sal: Optional[SalConfig] = None,
     advanced_features: Optional[Dict[str, Any]] = None,
     parameters: Optional[SessionParams] = None,
     greeting: Optional[str] = None,
@@ -173,7 +172,6 @@ Agent(
 | `instructions` | `Optional[str]` | `None` | LLM 系统提示词 |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | `None` | 语音活动检测配置 |
 | `interruption` | `Optional[InterruptionConfig]` | `None` | 统一打断控制配置 |
-| `sal` | `Optional[SalConfig]` | `None` | 选择性注意力锁定配置 |
 | `advanced_features` | `Optional[Dict[str, Any]]` | `None` | 高级特性，例如 `{'enable_rtm': True}` |
 | `parameters` | `Optional[SessionParams]` | `None` | 额外的会话参数 |
 | `greeting` | `Optional[str]` | `None` | 智能体入会后自动播报的问候语 |
@@ -268,7 +266,6 @@ with_greeting(greeting: str) -> Agent
 
 | 方法 | 参数类型 | 说明 |
 |---|---|---|
-| `with_sal(config)` | `SalConfig` | 设置选择性注意力锁定配置 |
 | `with_advanced_features(features)` | `Dict[str, Any]` | 设置高级特性 |
 | `with_tools(enabled)` | `bool` | 启用或禁用 MCP 和自定义工具调用 |
 | `with_parameters(parameters)` | `SessionParams` | 设置会话参数。`parameters.audio_scenario` 可设为 `default`、`chorus` 或 `aiserver`；未设置时，SDK 会自动补成 `chorus` |
@@ -360,7 +357,6 @@ to_properties(
 | `avatar` | `Optional[Dict[str, Any]]` | 数字人配置字典 |
 | `turn_detection` | `Optional[TurnDetectionConfig]` | 轮次检测配置 |
 | `interruption` | `Optional[InterruptionConfig]` | 统一打断控制配置 |
-| `sal` | `Optional[SalConfig]` | SAL 配置 |
 | `advanced_features` | `Optional[Dict[str, Any]]` | 高级特性 |
 | `parameters` | `Optional[SessionParams]` | 会话参数 |
 | `geofence` | `Optional[GeofenceConfig]` | 区域访问限制配置 |
@@ -651,7 +647,7 @@ from agora_agent.cn import (
     AliyunLLM, BytedanceLLM, DeepSeekLLM, TencentLLM,
     MiniMaxTTS, MiniMaxDuplexTTS, TencentTTS, BytedanceTTS, MicrosoftTTS,
     CosyVoiceTTS, BytedanceDuplexTTS, StepFunTTS,
-    FengmingSTT, StepFunSTT, TencentSTT, MicrosoftSTT,
+    QwenSTT, FengmingSTT, StepFunSTT, TencentSTT, MicrosoftSTT,
     SenseTimeAvatar, SpatiusAvatar,
 )
 ```
@@ -928,6 +924,36 @@ from agora_agent.cn import StepFunTTS
 ### 语音识别服务商 [#stt-vendors]
 
 与 [`with_stt()`](#withsttvendor) 配合使用。
+
+#### QwenSTT
+
+阿里云百炼 Qwen ASR 服务，输出 `asr.vendor = "qwen"`。`QwenSTTOptions` 定义构造字段，`QwenSTT` 继承这些字段并提供 `to_config()`。
+
+```python
+from agora_agent.cn import QwenSTT
+from agora_agent.agentkit.vendors.cn import QwenSTTOptions
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | 非空的 DashScope API key；显式值会覆盖 `additional_params["api_key"]` |
+| `additional_params` | `Dict[str, Any]` | No | `None` | 附加 Qwen ASR 参数，写入 `asr.params`；显式传入的 `False` 和空列表会保留 |
+
+省略 `api_key`、传入空字符串，或在构造函数中传入未声明的字段时，会抛出 Pydantic `ValidationError`。其他 provider 参数应放入 `additional_params`。
+
+识别语言由智能体的 `turn_detection.language` 写入 REST `asr.language`，默认值为 `en-US`。中文识别示例（`client` 为已创建的 client）：
+
+```python
+from agora_agent import Agent
+from agora_agent.cn import QwenSTT
+
+agent = Agent(
+    client=client,
+    turn_detection={"language": "zh-CN"},
+).with_stt(QwenSTT(api_key="your-dashscope-key"))
+```
+
+`QwenSTT` 属于 `CNSTT` 类型联合，并可通过 `CNSTTVendors.qwen` 或 `CN_VENDOR_NAMESPACE.asr["qwen"]` 访问。
 
 #### FengmingSTT
 

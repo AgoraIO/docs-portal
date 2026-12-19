@@ -1,6 +1,62 @@
 ---
 title: "Offline push configuration"
 description: "Chat RESTful APIs for offline push display and notification settings."
+tocMaxDepth: 2
+httpMethods:
+  set-the-display-name-in-push-notifications: PUT
+  set-the-display-style-in-push-notifications: PUT
+  set-up-push-notifications: PUT
+  retrieve-the-settings-of-push-notifications: GET
+  set-the-preferred-language-of-push-notifications: PUT
+  retrieve-the-preferred-language-of-push-notifications: GET
+  create-a-push-template: POST
+  retrieve-a-push-template: GET
+  delete-a-push-template: DELETE
+  set-the-display-name-in-push-notifications-1: PUT
+  set-the-display-style-in-push-notifications-1: PUT
+  set-up-push-notifications-1: PUT
+  retrieve-the-settings-of-push-notifications-1: GET
+  set-the-preferred-language-of-push-notifications-1: PUT
+  retrieve-the-preferred-language-of-push-notifications-1: GET
+  create-a-push-template-1: POST
+  retrieve-a-push-template-1: GET
+  delete-a-push-template-1: DELETE
+  set-the-display-name-in-push-notifications-2: PUT
+  set-the-display-style-in-push-notifications-2: PUT
+  set-up-push-notifications-2: PUT
+  retrieve-the-settings-of-push-notifications-2: GET
+  set-the-preferred-language-of-push-notifications-2: PUT
+  retrieve-the-preferred-language-of-push-notifications-2: GET
+  create-a-push-template-2: POST
+  retrieve-a-push-template-2: GET
+  delete-a-push-template-2: DELETE
+  set-the-display-name-in-push-notifications-3: PUT
+  set-the-display-style-in-push-notifications-3: PUT
+  set-up-push-notifications-3: PUT
+  retrieve-the-settings-of-push-notifications-3: GET
+  set-the-preferred-language-of-push-notifications-3: PUT
+  retrieve-the-preferred-language-of-push-notifications-3: GET
+  create-a-push-template-3: POST
+  retrieve-a-push-template-3: GET
+  delete-a-push-template-3: DELETE
+  set-the-display-name-in-push-notifications-4: PUT
+  set-the-display-style-in-push-notifications-4: PUT
+  set-up-push-notifications-4: PUT
+  retrieve-the-settings-of-push-notifications-4: GET
+  set-the-preferred-language-of-push-notifications-4: PUT
+  retrieve-the-preferred-language-of-push-notifications-4: GET
+  create-a-push-template-4: POST
+  retrieve-a-push-template-4: GET
+  delete-a-push-template-4: DELETE
+  set-the-display-name-in-push-notifications-5: PUT
+  set-the-display-style-in-push-notifications-5: PUT
+  set-up-push-notifications-5: PUT
+  retrieve-the-settings-of-push-notifications-5: GET
+  set-the-preferred-language-of-push-notifications-5: PUT
+  retrieve-the-preferred-language-of-push-notifications-5: GET
+  create-a-push-template-5: POST
+  retrieve-a-push-template-5: GET
+  delete-a-push-template-5: DELETE
 ---
 
 <PlatformStructured platform="web">
@@ -30,7 +86,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -67,7 +123,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -168,7 +224,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -254,7 +310,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -348,7 +404,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -420,7 +476,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -494,7 +550,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -559,7 +615,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -646,7 +702,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -720,7 +776,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -813,7 +869,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -850,7 +906,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -951,7 +1007,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -1037,7 +1093,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -1131,7 +1187,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -1203,7 +1259,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -1277,7 +1333,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -1342,7 +1398,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -1429,7 +1485,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -1503,7 +1559,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -1596,7 +1652,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -1633,7 +1689,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -1734,7 +1790,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -1820,7 +1876,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -1914,7 +1970,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -1986,7 +2042,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -2060,7 +2116,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -2125,7 +2181,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -2212,7 +2268,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -2286,7 +2342,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -2379,7 +2435,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -2416,7 +2472,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -2517,7 +2573,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -2603,7 +2659,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -2697,7 +2753,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -2769,7 +2825,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -2843,7 +2899,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -2908,7 +2964,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -2995,7 +3051,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -3069,7 +3125,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -3162,7 +3218,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -3199,7 +3255,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -3300,7 +3356,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -3386,7 +3442,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -3480,7 +3536,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -3552,7 +3608,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -3626,7 +3682,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -3691,7 +3747,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -3778,7 +3834,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -3852,7 +3908,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -3945,7 +4001,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | The unique login account of the user.  | Yes |
 
@@ -3982,7 +4038,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{userId}
 ```
 
@@ -4083,7 +4139,7 @@ For each App Key, the total call frequency limit of this method and the method t
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}
 ```
 
@@ -4169,7 +4225,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -4263,7 +4319,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/{chattype}/{key}
 ```
 
@@ -4335,7 +4391,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -4409,7 +4465,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{username}/notification/language
 ```
 
@@ -4474,7 +4530,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/notification/template`
 ```
 
@@ -4561,7 +4617,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```
+```http endpoint
 GET https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 
@@ -4635,7 +4691,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/notification/template/{name}
 ```
 

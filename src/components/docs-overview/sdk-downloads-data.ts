@@ -138,12 +138,20 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'Voice only SDK for Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-voice-sdk-android',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_VOICE.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.1/voice-sdk-4.7.1.pom',
+          },
+          {
             id: '4.7.0-voice-sdk-android',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_VOICE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/voice-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/voice-sdk/4.7.0/voice-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-voice-sdk-android',
@@ -337,20 +345,36 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-video-sdk-android',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.1/full-sdk-4.7.1.pom',
+          },
+          {
+            id: '4.7.1-video-sdk-android-lite',
+            label: 'Version 4.7.1 Lite (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_LITE.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.1/lite-sdk-4.7.1.pom',
+          },
+          {
             id: '4.7.0-video-sdk-android',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_FULL.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/full-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/full-sdk/4.7.0/full-sdk-4.7.0.pom',
           },
           {
             id: '4.7.0-video-sdk-android-lite',
-            label: 'Version 4.7.0 Lite (Latest)',
+            label: 'Version 4.7.0 Lite',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.0_LITE.zip',
             packageManager:
-              'https://central.sonatype.com/artifact/io.agora.rtc/lite-sdk/4.7.0/aar',
+              'https://download.agora.io/maven/io/agora/rtc/lite-sdk/4.7.0/lite-sdk-4.7.0.pom',
           },
           {
             id: '4.6.4-video-sdk-android',
@@ -909,8 +933,16 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Voice Calling, Interactive Live Streaming (voice only), and Broadcast Streaming (voice only)',
         versions: [
           {
+            id: '4.7.1-voice-sdk-ios',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_VOICE.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraAudio_iOS',
+          },
+          {
             id: '4.7.0-voice-sdk-ios',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_VOICE.zip',
             packageManager:
@@ -1084,8 +1116,24 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.7.1-video-sdk-ios',
+            label: 'Version 4.7.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_FULL.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraRtcEngine_iOS',
+          },
+          {
+            id: '4.7.1-video-sdk-ios-lite',
+            label: 'Version 4.7.1 Lite (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.1_LITE.zip',
+            packageManager:
+              'https://swiftpackageindex.com/AgoraIO/AgoraLite_iOS',
+          },
+          {
             id: '4.7.0-video-sdk-ios',
-            label: 'Version 4.7.0 (Latest)',
+            label: 'Version 4.7.0',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_FULL.zip',
             packageManager:
@@ -1093,7 +1141,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
           },
           {
             id: '4.7.0-video-sdk-ios-lite',
-            label: 'Version 4.7.0 Lite (Latest)',
+            label: 'Version 4.7.0 Lite',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Native_SDK_for_iOS_v4.7.0_LITE.zip',
             packageManager:
@@ -1564,6 +1612,14 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
               'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
             packageManager:
               'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10',
+          },
+          {
+            id: '4.24.9-video-sdk-web',
+            label: 'Version 4.24.9',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_9_FULL.zip',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.9',
           },
           {
             id: '4.24.8-video-sdk-web',
@@ -2472,10 +2528,22 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
-            id: '2.2.4-signaling-sdk-react-native',
-            label: 'Version 2.2.4 (Latest)',
+            id: '2.3.1-signaling-sdk-react-native',
+            label: 'Version 2.3.1 (Latest)',
             packageManager:
-              'https://www.npmjs.com/package/agora-react-native-rtm',
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.3.1',
+          },
+          {
+            id: '2.2.6-signaling-sdk-react-native',
+            label: 'Version 2.2.6',
+            packageManager:
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.2.6',
+          },
+          {
+            id: '2.2.4-signaling-sdk-react-native',
+            label: 'Version 2.2.4',
+            packageManager:
+              'https://www.npmjs.com/package/agora-react-native-rtm/v/2.2.4',
           },
         ],
       },
@@ -3410,8 +3478,24 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Real-Time Messaging',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-linux-java-x86_64',
+            label: 'Version 2.3.1 for x86_64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_v2.3.1.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtm-java/2.3.1/rtm-java-2.3.1.pom',
+          },
+          {
+            id: '2.3.1-rtm-sdk-linux-java-aarch64',
+            label: 'Version 2.3.1 for aarch64 (Latest)',
+            downloadLink:
+              'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_aarch64_v2.3.1.zip',
+            packageManager:
+              'https://download.agora.io/maven/io/agora/rtm-java-aarch64/2.3.1/rtm-java-aarch64-2.3.1.pom',
+          },
+          {
             id: '2.3.0-rtm-sdk-linux-java-aarch64',
-            label: 'Version 2.3.0 for aarch64 (Latest)',
+            label: 'Version 2.3.0 for aarch64',
             downloadLink:
               'https://download.agora.io/rtm2/release/Agora_RTM_JAVA_SDK_for_Linux_aarch64_v2.3.0.zip',
             packageManager:

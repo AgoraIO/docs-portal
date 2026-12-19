@@ -1,0 +1,200 @@
+---
+title: 参考呼叫协议
+description: 定义自定义 IM 信令的参考业务状态、接口数据、幂等处理和多设备接听规则。
+---
+
+本文给出自定义 IM 信令的参考呼叫协议，包括业务接口、呼叫状态、消息扩展字段和多设备接听规则。你需要在应用及业务服务端实现这些约定，并可根据已有服务调整。使用 CallKit 时，呼叫信令和频道由组件维护，无需实现这套协议。
+
+创建、接听和结束接口应支持幂等处理，即同一操作重复提交时，不重复创建呼叫、更改接听设备或写入结束结果。客户端也应避免重复加入频道或释放资源。
+
+## 标识与授权
+
+| 标识 | 生成方 | 用途 |
+| --- | --- | --- |
+| `callId` | 业务服务端 | 关联一次呼叫的状态、频道和结果。 |
+| `channel` | 业务服务端 | 示例为每次呼叫分配独立 RTC 频道。 |
+| `uid` | 业务服务端 | 当前参与者的 RTC UID，需与生成 RTC Token 时使用的 UID 一致。 |
+| `deviceId` | 已认证的设备会话 | 区分同账号的多个设备；服务端将其与当前登录会话绑定。 |
+| `requestId` | 发起请求的客户端 | 标识一次业务操作，网络重试时复用。 |
+| `eventId` | 发出信令的客户端 | 标识一条业务信令，重发时保持不变，ACK 精确关联该事件。 |
+
+服务端从登录会话判断用户及设备身份，校验其是否有权操作当前呼叫。客户端提交的 `deviceId`、`uid` 或 `callId` 不能单独作为授权依据。
+
+## 状态与流转规则
+
+下表定义本示例使用的业务状态，你需要在业务代码中实现相应的状态转换。
+
+| 状态 | 含义 | 进入与退出 |
+| --- | --- | --- |
+| `ringing` | 呼叫已创建，等待接听。 | create 成功后进入；accept 成功转为 `connecting`，拒接、取消或超时转为 `ended`。 |
+| `connecting` | 接听设备已确定，双方正在加入频道和准备媒体。 | 双方达到音视频就绪条件后转为 `connected`；挂断、加入频道失败或超时转为 `ended`。 |
+| `connected` | 双方已达到本次通话的音视频就绪条件。 | 挂断或不可恢复的异常转为 `ended`。 |
+| `ended` | 呼叫已结束。 | 保存 `endReason`，不再接受延迟到达的邀请或接听操作。 |
+
+音频和视频通话的就绪条件见[通话记录与时长](/zh-CN/solutions/one-to-one-live/build/call-records)。每次服务端状态变更递增 `revision`；客户端收到旧信令时，以服务端返回的最新状态为准。
+
+## 创建呼叫
+
+`POST /call/create` 的请求示例：
+
+```json
+{
+  "requestId": "req-create-001",
+  "peerId": "bob",
+  "media": "video"
+}
+```
+
+服务端校验用户关系、业务额度和双方忙碌状态，为当前登录设备创建呼叫。同一用户、设备会话和 `requestId` 的重试返回同一个 `callId`，避免重复创建呼叫或更新忙碌状态。
+
+```json
+{
+  "callId": "call-001",
+  "status": "ringing",
+  "revision": 1,
+  "callerId": "alice",
+  "calleeId": "bob",
+  "media": "video",
+  "inviteExpiresAt": 1800000030,
+  "appId": "YOUR_RTC_APP_ID",
+  "channel": "private-call-001",
+  "uid": 101,
+  "rtcToken": "CALLER_RTC_TOKEN",
+  "tokenExpiresAt": 1800003600
+}
+```
+
+时间字段使用 Unix 秒时间戳，请根据实际呼叫时间和 Token 有效期设置过期时间。RTC Token 只返回给对应参与者，不放入 IM 邀请。
+
+## 查询与接听
+
+`GET /call/{callId}` 返回当前参与者有权查看的呼叫状态，例如：
+
+```json
+{
+  "callId": "call-001",
+  "status": "connecting",
+  "revision": 2,
+  "callerId": "alice",
+  "calleeId": "bob",
+  "media": "video",
+  "acceptedDeviceId": "bob-device-1",
+  "inviteExpiresAt": 1800000030,
+  "endReason": null
+}
+```
+
+`POST /call/{callId}/accept` 的请求携带 `requestId`。服务端根据当前登录的被叫设备确定接听设备。检查呼叫状态、设置接听设备和更新状态应作为一个不可拆分的原子操作执行，以避免多台设备同时接听：
+
+1. 状态为 `ringing` 且邀请有效时，原子设置 `acceptedDeviceId` 并转为 `connecting`，返回该设备的加入频道所需参数。
+2. 同一成功接听的设备在响应丢失后重试，返回同一呼叫与 UID 的有效凭证，不重复转移状态。
+3. 其他设备请求接听时，返回 `HANDLED_ELSEWHERE`，不返回 RTC Token。
+4. 已取消、过期或结束时，返回相应业务错误和最新状态。
+
+accept 响应与 create 响应采用相同的字段结构：`callId`、`status`、`revision`、`appId`、`channel`、本端 `uid`、`rtcToken`、`tokenExpiresAt`。示例中的 `params` 就是当前设备持有的这份响应。双方 App ID 与频道一致，UID 和 Token 各自独立。
+
+## 心跳与音视频就绪
+
+`POST /call/{callId}/heartbeat` 可携带当前设备的观测阶段：
+
+```json
+{
+  "requestId": "req-heartbeat-001",
+  "phase": "media-ready",
+  "audioReady": true,
+  "videoReady": true
+}
+```
+
+服务端只接受当前呼叫授权设备的上报，更新呼叫的超时时间，并汇总双方音视频状态。客户端的业务心跳不替代 RTC 连接状态，也不能单独作为收费依据。振铃、加入频道与已接通阶段分别设置超时，客户端异常退出后，由服务端结束呼叫并清除用户的忙碌状态。
+
+## 结束与竞争处理
+
+`POST /call/{callId}/end` 的请求示例：
+
+```json
+{
+  "requestId": "req-end-001",
+  "reason": "hangup"
+}
+```
+
+| 操作 | 允许的状态 | 处理 |
+| --- | --- | --- |
+| 主叫取消 `cancel` | `ringing` | 转为 `ended`，保存取消原因。 |
+| 被叫拒绝 `reject` | `ringing` | 转为 `ended`，保存拒接原因。 |
+| 挂断 `hangup` | `connecting`、`connected` | 结束并清除双方的忙碌状态。 |
+| 加入频道失败 `join-failed` | `connecting` | 结束并记录失败阶段。 |
+| 超时 | 由服务端校验相应截止时间 | 结束并清除用户的忙碌状态，通知仍在线的设备。 |
+
+accept 与 cancel 并发时，以服务端首次成功的合法状态转移为准。accept 已成功后，延迟到达的 `cancel` 返回 `INVALID_STATE`，不能撤销已经成功的接听；主叫取得最新状态后，如仍需结束，则发送 `hangup`。已结束后的重复 end 返回已保存的结束状态，不改写第一次确定的结束结果。
+
+## IM 事件、ACK 与恢复
+
+邀请以及 CMD 消息的扩展字段采用相同的结构：
+
+```json
+{
+  "protocol": "one-to-one-im/v1",
+  "callId": "call-001",
+  "eventId": "event-accept-001",
+  "revision": 2
+}
+```
+
+ACK 除了 `callId`，还携带 `ackFor` 指向原 `eventId`，`stage` 表示原动作。重发沿用原 `eventId`；接收方重复收到时再次发送 ACK，但不重复加入频道或结束呼叫。ACK 本身不再请求 ACK。
+
+例如，确认一条接听事件时发送以下业务数据，使用各端 CMD API 设置 action 和 ext：
+
+```json
+{
+  "action": "call_ack",
+  "ext": {
+    "protocol": "one-to-one-im/v1",
+    "callId": "call-001",
+    "eventId": "event-ack-001",
+    "revision": 2,
+    "ackFor": "event-accept-001",
+    "stage": "accept"
+  }
+}
+```
+
+客户端收到邀请、接听或结束事件后，验证发送者、业务协议和呼叫参与者。发现消息缺失、达到重试次数上限或重新登录时，通过 GET 接口查询最新呼叫状态：
+
+- `ringing`：只在邀请有效且本设备可以接听时展示来电。
+- `connecting`：成功接听的设备恢复接听流程，其他设备关闭来电界面；成功接听的设备缺少加入频道所需的凭证时重试 accept 获取。
+- `connected`：确认授权设备与媒体状态，按 SDK 的恢复策略处理连接，避免重复加入频道。
+- `ended`：执行本地资源清理，避免重复释放资源，展示最终结果，不重新打开来电。
+
+## 业务错误
+
+示例错误响应包含 `error.code`，已授权且可以查询该呼叫时，还可附带最新的 `call` 呼叫状态：
+
+```json
+{
+  "error": { "code": "HANDLED_ELSEWHERE" },
+  "call": {
+    "callId": "call-001",
+    "status": "connecting",
+    "revision": 2,
+    "acceptedDeviceId": "bob-device-1"
+  }
+}
+```
+
+| 错误示例 | 示例 HTTP 状态码 | 客户端动作 |
+| --- | --- | --- |
+| `BUSY` | 409 | 提示忙线，不创建第二个正在进行的呼叫。 |
+| `FORBIDDEN` | 403 | 提示无权限，不继续发邀请或获取凭证。 |
+| `EXPIRED`、`ENDED` | 410 | 关闭来电和计时任务，清理本地媒体。 |
+| `HANDLED_ELSEWHERE` | 409 | 只结束本设备的来电展示，不结束其他设备上的通话。 |
+| `INVALID_STATE` | 409 | 读取服务端返回的最新状态，再按该状态允许的操作处理。 |
+
+未登录返回 401，网络超时与服务端临时故障保留原 `requestId` 重试。成功的重复 end 返回 200 和原结束状态。
+
+RTC Token 续期接口仅向当前授权设备返回同一频道、同一 UID 的新凭证。响应包含 `appId`、`channel`、`uid`、`rtcToken` 和 `tokenExpiresAt`；客户端确认当前呼叫仍有效后调用 SDK 的 `renewToken`。
+
+## 下一步
+
+按本协议实现业务服务端接口和呼叫状态管理后，继续阅读[自定义 IM 信令接入](/zh-CN/solutions/one-to-one-live/build/implement-im-signaling)，完成客户端的 SDK 安装、消息交互和音视频接入。

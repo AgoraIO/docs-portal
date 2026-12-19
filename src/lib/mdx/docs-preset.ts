@@ -8,6 +8,9 @@ import { getCodeLanguageLabel } from '../code/label';
 import { codeHighlightOptions, codeLanguageAliases } from '../code/options';
 import { remarkPlatformContent } from '../platforms/remark-platform-content';
 import { directiveCalloutTypes } from './directive-callouts';
+import { remarkComponentBoundaries } from './remark-component-boundaries';
+import { remarkHttpRequests } from './remark-http-requests';
+import { remarkImageProse } from './remark-image-prose';
 import { remarkLiteralDirectives } from './remark-literal-directives';
 import { remarkMergedTables } from './remark-merged-tables';
 import { remarkNormalizeLegacyHeadingAnchors } from './remark-normalize-legacy-heading-anchors';
@@ -66,7 +69,7 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
         ...(chinese ? ['dotenv' as const] : []),
         'go',
         'html',
-        ...(chinese ? ['http' as const] : []),
+        'http',
         'java',
         'javascript',
         'json',
@@ -108,6 +111,7 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
       parseMdx: true,
     },
     remarkPlugins: (plugins) => [
+      remarkHttpRequests,
       [remarkOmitMdxComments, { chineseFilesOnly: !chinese }],
       remarkDirective,
       ...(chinese ? [remarkLiteralDirectives] : []),
@@ -122,6 +126,8 @@ export function createDocsMdxOptions(region: 'cn' | 'global') {
       [remarkTableSlots, { exportSlotAnchors: chinese }],
       ...plugins,
       ...(chinese ? [remarkNormalizeLegacyHeadingAnchors] : []),
+      remarkImageProse,
+      remarkComponentBoundaries,
     ],
   });
 }

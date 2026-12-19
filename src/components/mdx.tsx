@@ -63,7 +63,10 @@ import {
   Callout as FumadocsCallout,
   CalloutContainer as FumadocsCalloutContainer,
 } from '@/components/Callout';
-import { DocsCodeBlock as Pre } from '@/components/DocsCodeBlock';
+import {
+  DocsCodeCopyButton,
+  DocsCodeBlock as Pre,
+} from '@/components/DocsCodeBlock';
 import {
   CodeBlockTabContext,
   DocsCodeBlockTab as FumadocsCodeBlockTab,
@@ -104,6 +107,7 @@ import {
 } from './mdx/ApiReference';
 import { DocsHeading } from './mdx/DocsHeading';
 import { DocsTable } from './mdx/DocsTable';
+import { HttpRequest } from './mdx/HttpRequest';
 import { PlanCards, PricingCards } from './mdx/PlanCards';
 import {
   PlatformInline,
@@ -1841,11 +1845,21 @@ function ZoomableImage({
   );
 }
 
-function GlobalPre({ className, ...props }: CodeBlockProps) {
+function GlobalPre({ className, Actions, ...props }: CodeBlockProps) {
   return (
     <FumadocsCodeBlock
       {...props}
       data-line-numbers
+      Actions={({ children, ...actionProps }) => {
+        const copyButton = children && <DocsCodeCopyButton locale="en" />;
+        return Actions ? (
+          Actions({ ...actionProps, children: copyButton })
+        ) : (
+          <div className={cn('empty:hidden', actionProps.className)}>
+            {copyButton}
+          </div>
+        );
+      }}
       className={cn('bg-fd-card shadow-none', className)}
       viewportProps={{
         ...props.viewportProps,
@@ -1948,6 +1962,7 @@ function buildMDXComponents(context?: MDXContext) {
     Card: createDocsCard(context?.contentPath),
     Cards: isChinese ? Cards : defaultMdxComponents.Cards,
     RepositoryCardTitle,
+    HttpRequest,
     CommandBlock: codeComponents.CommandBlock,
     Tabs,
     Tab: FumadocsTab,

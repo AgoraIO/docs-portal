@@ -1,6 +1,13 @@
 ---
 title: "Create, delete, and retrieve threads"
 description: "Agora Chat RESTful APIs for creating, deleting, and retrieving threads."
+httpMethods:
+  creating-a-thread: POST
+  modifying-a-thread: PUT
+  deleting-a-thread: DELETE
+  retrieving-all-the-threads-under-the-app: GET
+  retrieving-all-the-threads-a-user-joins-under-the-app: GET
+  retrieving-all-the-threads-a-user-joins-under-a-group: GET
 ---
 
 This page shows how to create, modify, delete, and retrieve a thread by calling Chat RESTful APIs. Before calling the following methods, ensure that you understand the call frequency limit described in [Limitations](../limitations#call-limit-of-server-sides).
@@ -13,7 +20,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description | Required |
 | :--------- | :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information). | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details). | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 
 ### Response parameters 
@@ -50,7 +57,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/thread
 ```
 
@@ -123,7 +130,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/thread/{thread_id}
 ```
 
@@ -189,7 +196,7 @@ Deletes the specified thread.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/thread/{thread_id}
 ```
 
@@ -251,7 +258,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/thread?limit={limit}&cursor={cursor}&sort={sort}
 ```
 
@@ -321,7 +328,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/threads/user/{username}?limit={limit}&cursor={cursor}&sort={sort}
 ```
 
@@ -404,7 +411,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/threads/chatgroups/{group_id}/user/{username}?limit={limit}&cursor={cursor}&sort={sort}
 ```
 

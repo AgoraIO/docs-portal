@@ -95,6 +95,7 @@ describe('retired Chinese products in legacy redirect delivery', () => {
     '/api-ref/flexible-classroom/ios/unknown.html#member',
     '/basics/security/flexible-classroom-sdk.html',
     '/faq/integration-issues/class-courseware.md',
+    '/api-ref/private-room/android/call-api.html#member',
   ])('covers old deep links and alternate forms: %s', (path) => {
     expect(isRetiredCnLegacyDocsPath(path)).toBe(true);
   });

@@ -91,7 +91,7 @@ This group of methods enables you to send text, image, voice, video, CMD, extens
 | Downloading files | POST | `/app-id/{app_id}/chatfiles/{file_uuid}` | Downloads voice and image files. | 100/second |
 | Retrieving historical messages | GET | `/app-id/{app_id}/chatmessages/${time}` | Retrieves chat historical messages | 10/minute |
 | Modify a text or custom message | PUT | `/app-id/{app_id}/messages/rewrite/{msg_id}` | Modifies a text message or custom message. | 100/second |
-| Recalling a message | POST | `app-id/{app_id}/messages/recall` | Recalls a message within two minutes after it is sent. | 100/second |
+| Recalling a message | POST | `app-id/{app_id}/messages/recall` | Recalls a message within 7 days after it is sent, by default. | 100/second |
 | Deleting conversations from the server | DELETE | `/app-id/{app_id}/users/{userName}/user_channel` | Deletes the conversation from the server. | 100/second |
 
 ### User attributes
@@ -253,7 +253,7 @@ In order to improve the security of the project, Agora uses a token (dynamic key
 
 ### Server address
 
-Under the same project, all requests are sent to the same domain name. For how to get the domain name, see [Get the information of the Chat project](/en/realtime-media/im/get-started/enable#get-chat-project-information).
+Under the same project, all requests are sent to the same domain name. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).
 
 ### Protocol
 

@@ -34,6 +34,7 @@ import * as JsxRuntime from 'react/jsx-runtime';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import { Callout as OpenApiCallout } from '@/components/Callout';
+import { DocsCodeCopyButton } from '@/components/DocsCodeBlock';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { syncDocsHashTargetFromLocation } from '@/lib/docs-hash';
@@ -46,6 +47,7 @@ import {
   slugOpenApiAnchorSegment,
 } from '@/lib/openapi/anchors';
 import { highlightOpenApiCode } from '@/lib/openapi/code-highlight';
+import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
 import {
   getOpenApiQuoteCallout,
   remarkOpenApiCallouts,
@@ -89,13 +91,6 @@ const OpenApiSourceOperationContext = createContext<
 const OpenApiLocaleContext = createContext<string | undefined>(undefined);
 const OpenApiCodeSourceContext = createContext<string | undefined>(undefined);
 const OPENAPI_MAJOR_SECTION_HEADING_CLASS = 'font-semibold text-2xl';
-const OPENAPI_METHOD_BADGE_CLASSES = {
-  GET: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100',
-  POST: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100',
-  PUT: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100',
-  PATCH: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100',
-  DELETE: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100',
-} as const;
 const ZH_CN_OPENAPI_LABELS: Record<string, string> = {
   Authorization: '鉴权',
   'Collapse all': '折叠全部',
@@ -746,9 +741,7 @@ function OpenApiEndpointBar({ operation }: { operation: OpenApiOperation }) {
         <Badge
           className={cn(
             'openapi-method-badge shrink-0 normal-case tracking-normal',
-            OPENAPI_METHOD_BADGE_CLASSES[
-              method as keyof typeof OPENAPI_METHOD_BADGE_CLASSES
-            ] ?? 'bg-muted text-muted-foreground',
+            getOpenApiMethodBadgeClassName(method),
           )}
           data-method={method}
           data-openapi-method={method}
@@ -1775,15 +1768,18 @@ function OpenApiMarkdownCodeBlock({
   return (
     <CodeBlock
       {...props}
-      Actions={
-        source === undefined
-          ? undefined
-          : ({ className }) => (
-              <div className={cn('empty:hidden', className)}>
-                <OpenApiCodeCopyButton source={source} />
-              </div>
-            )
-      }
+      Actions={({ className, children }) => (
+        <div className={cn('empty:hidden', className)}>
+          {children && (
+            <DocsCodeCopyButton
+              source={source}
+              language={language}
+              locale="en"
+              className="inline-flex items-center justify-center rounded-md p-1 text-sm font-medium text-fd-muted-foreground transition-colors duration-100 hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:pointer-events-none disabled:opacity-50 data-checked:text-fd-accent-foreground [&_svg]:size-4"
+            />
+          )}
+        </div>
+      )}
     >
       <Pre>
         {source === undefined || language === undefined
@@ -1798,24 +1794,6 @@ function getCodeBlockLanguage(className: string | undefined) {
   const match = className?.match(/(?:^|\s)language-([^\s]+)/);
 
   return match?.[1];
-}
-
-function OpenApiCodeCopyButton({ source }: { source: string }) {
-  const [checked, onClick] = useOpenApiCopyButton(() =>
-    navigator.clipboard.writeText(source),
-  );
-
-  return (
-    <button
-      aria-label={checked ? 'Copied Text' : 'Copy Text'}
-      className="inline-flex items-center justify-center rounded-md p-1 text-sm font-medium text-fd-muted-foreground transition-colors duration-100 hover:text-fd-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:pointer-events-none disabled:opacity-50 data-checked:text-fd-accent-foreground [&_svg]:size-4"
-      data-checked={checked || undefined}
-      onClick={onClick}
-      type="button"
-    >
-      {checked ? <Check /> : <Clipboard />}
-    </button>
-  );
 }
 
 function useOpenApiCopyButton(onCopy: () => void | Promise<void>) {

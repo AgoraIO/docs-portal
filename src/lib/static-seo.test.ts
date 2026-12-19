@@ -7,6 +7,36 @@ import {
 } from './static-seo';
 
 describe('static SEO metadata', () => {
+  it('allows empty bodies only for the exact empty-source-body migration warning', () => {
+    const pages = createStaticSeoManifest({
+      pages: [
+        {
+          url: '/zh-CN/api-reference/empty',
+          migrationWarnings: [{ code: 'empty-source-body' }],
+        },
+        {
+          url: '/en/api-reference/empty',
+          migrationWarnings: [{ code: 'empty-source-body' }],
+        },
+        { url: '/zh-CN/api-reference/ordinary' },
+        {
+          url: '/zh-CN/api-reference/other-warning',
+          migrationWarnings: [{ code: 'source-empty' }],
+        },
+      ],
+    });
+
+    expect(
+      pages.filter((page) => page.allowEmptyBody).map((page) => page.url),
+    ).toEqual(['/en/api-reference/empty', '/zh-CN/api-reference/empty']);
+    expect(
+      pages.find((page) => page.url.endsWith('/ordinary')),
+    ).not.toHaveProperty('allowEmptyBody');
+    expect(
+      pages.find((page) => page.url.endsWith('/other-warning')),
+    ).not.toHaveProperty('allowEmptyBody');
+  });
+
   it('creates page-specific crawler metadata from docs pages', () => {
     expect(
       createStaticSeoManifest({

@@ -3,7 +3,7 @@ title: Custom Tools
 description: Create reusable HTTP tools, test them, and attach them to agents.
 ---
 
-Custom Tools let your agent call your own HTTP endpoints during a conversation. Create the tool once in **Integrations**, then attach it to any agent in the same project.
+Custom Tools let your agent call your own HTTP endpoints during a conversation. Create the tool once in [Integrations](integrations), then attach it to any agent in the same project.
 
 Use Custom Tools when you already have an HTTP API and want your agent to call it directly.
 
@@ -18,67 +18,66 @@ Use Custom Tools when you already have an HTTP API and want your agent to call i
 
 ## Create a custom tool
 
-1. In the navigation sidebar, select **Integrations**.
-2. Switch to the **Custom Tools** tab.
-3. Select **Add Custom Tool**.
-4. Fill in the tool settings in the **New Custom HTTP Tool** panel.
+To configure a new custom tool:
 
-![New custom tool UI](https://assets-docs.agora.io/images/console/new-custom-tool.png)
+1. In [Integrations](integrations#open-integrations), select the **Custom Tools** tab, then select **Add Custom Tool**.
+2. Under **General**, enter a **Name** and an optional **Description**.
+### Configure the request
 
-## Configure the request
+Under **HTTP Request**, set the following:
 
-- **Name** (required): Display name for the tool.
-- **Description**: Optional notes describing what the tool does.
-- **Method**: `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`. Defaults to `GET`.
-- **Timeout (ms)**: Maximum wait time for the request. Defaults to `30000`.
+- **Method**: The HTTP method that your endpoint expects: `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`.
+- **Timeout (ms)**: Maximum wait time for the request.
 - **Request URL** (required): Target endpoint. Supports placeholders such as `https://api.example.com/items/{{id}}`.
+- **Headers**: Static headers for authentication and configuration. Select **+** to add a header.
 
-### HTTP headers
+    - Sensitive header names such as `Authorization`, `api-key`, `token`, `secret`, and `cookie` are treated as secrets.
+    - Sensitive values are encrypted, and saved values display as `***` in the UI.
+    - Put static secrets in headers, not in URL query parameters.
 
-Static headers for authentication and configuration.
+- **Query parameters**: Query string values appended to the URL. Select **+** to add a parameter. You can use placeholders, for example:
 
-- Sensitive header names such as `Authorization`, `api-key`, `token`, `secret`, and `cookie` are treated as secrets.
-- Sensitive values are encrypted, and saved values display as `***` in the UI.
-- Put static secrets in headers, not in URL query parameters.
+    ```
+    status={{ticket_status}}
+    limit={{page_size}}
+    ```
 
-### Query parameters
+- **Body template (JSON)**: An optional JSON payload sent in the request body. For example:
 
-Query string values appended to the URL. You can use placeholders, for example:
+    ```json
+    {
+      "order_id": "{{order_id}}",
+      "include_history": "{{include_history}}"
+    }
+    ```
 
-```
-status={{ticket_status}}
-limit={{page_size}}
-```
+### Configure function calling
 
-## Configure function calling
-
-This section tells the LLM when and how to call your tool.
+Under **Agent Function**, tell the LLM when and how to call your tool:
 
 - **Function name** (required): Runtime tool name. Use letters, numbers, and `_`. Must start with a letter or `_`.
-- **Function description** (required): Explains when the agent should call the tool.
-- **Parameters (JSON Schema)** (required): A JSON Schema object that defines the allowed input fields. For example:
+- **Parameters JSON** (required): A JSON Schema object that defines the allowed input fields. For example:
 
-  ```json
-  {
-    "type": "object",
-    "properties": {
-      "order_id": { "type": "string" },
-      "include_history": { "type": "boolean" }
-    },
-    "required": ["order_id"]
-  }
-  ```
+    ```json
+    {
+      "type": "object",
+      "properties": {
+        "order_id": { "type": "string" },
+        "include_history": { "type": "boolean" }
+      },
+      "required": ["order_id"]
+    }
+    ```
 
-- **Body template (JSON)**: An optional JSON payload sent in the request body. Defaults to `{}`. For example:
+    This schema defines two parameters: `order_id`, a required string, and `include_history`, an optional Boolean. When the LLM calls the tool, it provides these values, which replace the `{{order_id}}` and `{{include_history}}` placeholders in the request.
 
-  ```json
-  {
-    "order_id": "{{order_id}}",
-    "include_history": "{{include_history}}"
-  }
-  ```
+- **Function description** (required): Describes what the tool does and when the LLM should call it. For example:
 
-## Placeholder rules
+    ```
+    Looks up the status of a customer's order. Call this tool when the user asks where their order is or when it will arrive. Set include_history to true only if the user asks about past updates.
+    ```
+
+### Placeholder rules
 
 Custom Tools support placeholders in:
 
@@ -89,16 +88,26 @@ Custom Tools support placeholders in:
 
 Rules:
 
-- Placeholder names must match parameter names from **Parameters (JSON Schema)**.
+- Placeholder names must match parameter names from **Parameters JSON**.
 - Host names cannot contain placeholders.
 - Unknown placeholders are rejected when you save the tool.
 - Malformed placeholders such as `{{ bad-name }}` are rejected.
 
+### Save the tool
+
+After you configure the request and the agent function, select **Create**.
+
 ## Test the tool
 
-After saving, use the tool test action in **Integrations** to run a request with sample inputs.
+After you create a tool, run it with sample input to check the request:
 
-Check that:
+1. In [Integrations](integrations#open-integrations), select the **Custom Tools** tab.
+2. For the tool you want to test, select the test icon.
+3. In **Function input (JSON)**, enter sample values for the parameters you defined in **Parameters JSON**. For example, `{ "order_id": "12345" }`.
+4. Optional: To send extra headers with this test request only, select **+** next to **Test headers**.
+5. Select **Run test**.
+
+The dialog shows whether the request succeeded, the HTTP status code, and the response body. Check that:
 
 - The request reaches the correct endpoint.
 - Auth headers work as expected.
@@ -109,19 +118,18 @@ Check that:
 
 Creating a Custom Tool does not make it available to an agent automatically.
 
-1. In the navigation sidebar, select **Agents**.
-2. Select your agent from the list.
-3. From the **Action** menu, select **Edit Agent**.
-4. Go to the **Actions** tab.
-5. Under **Custom Tools**, select **Add Custom Tools**.
-6. Select one or more tools.
-7. Save the agent.
+To attach a custom tool:
+
+1. In the navigation sidebar, select **Agents**, then select your agent.
+2. Select the **Actions** tab.
+3. Under **Custom Tools**, select **+ Add Custom Tools**.
+4. From the **Custom tool** dropdown, select the tool, then select **Attach custom tool**.
 
 After you attach the custom tool, the LLM can call the tool during test sessions and production conversations.
 
 ## Prompting tips
 
-Put usage guidance in your system prompt. For example:
+The function description applies to every agent that uses the tool. To guide how a specific agent uses the tool, add instructions to the **System prompt** on that agent's **Prompt** tab. For example:
 
 ```
 Use `lookup_order` when the user asks about order status. Always confirm the order ID before calling the tool.

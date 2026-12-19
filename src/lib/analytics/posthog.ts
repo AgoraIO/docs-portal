@@ -14,7 +14,7 @@ import {
 } from '@/lib/docs-feedback';
 import type { MeasurementEvent } from './docs-measurement';
 import { measurementPath } from './measurement-path';
-import { filterCnMeasurementEvent } from './measurement-privacy';
+import { analyticsPath, filterCnMeasurementEvent } from './measurement-privacy';
 
 type PostHogClient = typeof import('posthog-js').default;
 
@@ -78,7 +78,10 @@ const filterAccountFlowEvent: BeforeSendFn = (event) => {
 const filterOutboundEvent: BeforeSendFn = (event) => {
   const filtered = filterAccountFlowEvent(event);
   if (!filtered) return filtered;
-  if (import.meta.env.VITE_DOCS_REGION === 'cn')
+  if (
+    import.meta.env.VITE_DOCS_REGION === 'cn' ||
+    filtered.event === 'docs_feedback_form_submitted'
+  )
     return filterCnMeasurementEvent(filtered);
   if (!filtered.properties) return filtered;
   return {
@@ -243,7 +246,12 @@ export function captureDocsPageFeedback({
     return;
   }
 
-  captureStructuredDocsEvent('docs_page_feedback', locale, legacyProperties);
+  captureStructuredDocsEvent('docs_page_feedback', locale, {
+    ...legacyProperties,
+    ...inlineFeedbackProperties(locale),
+    question_id: 'page_helpfulness',
+    evidence_source: 'self_report',
+  });
 }
 
 export function captureDocsPageViewed({
@@ -313,6 +321,10 @@ export function captureDocsSearchOpened({
 
 export function captureDocsSearchCompleted({
   apiAvailable,
+  publishedSdkFirst,
+  publishedSdkMatches,
+  apiRetrievedCount,
+  apiExactHitRetained,
   apiResultCount,
   docsResultCount,
   latencyMs,
@@ -329,6 +341,10 @@ export function captureDocsSearchCompleted({
   status,
 }: {
   apiAvailable?: boolean;
+  publishedSdkFirst?: boolean;
+  publishedSdkMatches?: number;
+  apiRetrievedCount?: number;
+  apiExactHitRetained?: boolean;
   apiResultCount?: number;
   docsResultCount?: number;
   latencyMs?: number;
@@ -346,6 +362,10 @@ export function captureDocsSearchCompleted({
 }) {
   captureStructuredDocsEvent('docs_search_completed', locale, {
     api_available: apiAvailable,
+    published_sdk_first: publishedSdkFirst,
+    published_sdk_matches: publishedSdkMatches,
+    api_retrieved_count: apiRetrievedCount,
+    api_exact_hit_retained: apiExactHitRetained,
     api_result_count: apiResultCount,
     docs_result_count: docsResultCount,
     latency_ms: latencyMs,
@@ -502,19 +522,39 @@ export function captureDocsSearchLandingEngaged({
   });
 }
 
-export function captureDocsCodeCopied({
-  language,
-  locale,
-  source,
-}: {
+export function captureDocsCodeCopied(properties: {
   language?: string;
   locale: string;
   source: 'code-block' | 'command-block';
 }) {
-  captureStructuredDocsEvent('docs_code_copied', locale, {
-    code_language: toSafePropertyValue(language),
-    code_source: source,
-  });
+  createDocsCodeCopyCapture(properties)();
+}
+
+export function createDocsCodeCopyCapture({
+  language,
+  locale,
+  source,
+}: Parameters<typeof captureDocsCodeCopied>[0]) {
+  const context =
+    typeof window === 'undefined' ? null : getDocsPageContext(locale);
+  const currentUrl = context
+    ? new URL(context.docs_pathname, window.location.origin).href
+    : undefined;
+
+  return () => {
+    if (!context) return;
+    captureStructuredDocsEvent(
+      'docs_code_copied',
+      locale,
+      {
+        $current_url: currentUrl,
+        $pathname: context.docs_pathname,
+        code_language: toSafePropertyValue(language),
+        code_source: source,
+      },
+      context,
+    );
+  };
 }
 
 export function captureDocsCodeTabChanged({
@@ -577,19 +617,72 @@ export function captureDocsLinkClicked({
   });
 }
 
-export function captureDocsFeedbackOpened({ locale }: { locale: string }) {
-  captureStructuredDocsEvent('docs_feedback_opened', locale, {});
+function feedbackDeploymentProperties(isCn: boolean) {
+  return {
+    environment:
+      import.meta.env.VITE_DOCS_ENVIRONMENT ||
+      (isCn ? 'local' : import.meta.env.VITE_DEPLOY_ENVIRONMENT || 'local'),
+    app_release:
+      import.meta.env.VITE_DOCS_APP_RELEASE ||
+      (isCn ? 'unknown' : import.meta.env.VITE_DEPLOY_VERSION || 'unknown'),
+  };
+}
+
+function inlineFeedbackProperties(locale: string) {
+  return {
+    ...feedbackDeploymentProperties(false),
+    locale,
+    deployment_region: 'global',
+    canonical_path:
+      typeof window === 'undefined'
+        ? '/'
+        : analyticsPath(window.location.pathname),
+    feedback_scope: 'page',
+    feedback_source: 'manual',
+    surface: 'content',
+    prompt_version: 'inline-reasons-v2',
+  };
+}
+
+export function captureDocsFeedbackPrompted({ locale }: { locale: string }) {
+  captureStructuredDocsEvent('docs_feedback_prompted', locale, {
+    ...inlineFeedbackProperties(locale),
+    question_id: 'page_helpfulness',
+  });
+}
+
+export function captureDocsFeedbackOpened({
+  locale,
+  value,
+}: {
+  locale: string;
+  value?: DocsFeedbackValue;
+}) {
+  captureStructuredDocsEvent('docs_feedback_opened', locale, {
+    ...inlineFeedbackProperties(locale),
+    question_id: 'reasons',
+    value,
+  });
 }
 
 export function captureDocsFeedbackIssueClicked({
   kind,
   locale,
+  feedbackId,
+  value,
 }: {
-  kind: 'issue' | 'suggestion' | 'usability';
+  kind?: 'issue' | 'suggestion' | 'usability';
   locale: string;
+  feedbackId?: string;
+  value?: DocsFeedbackValue;
 }) {
   captureStructuredDocsEvent('docs_feedback_issue_clicked', locale, {
+    ...inlineFeedbackProperties(locale),
+    question_id: 'reasons',
     feedback_kind: kind,
+    feedback_id: feedbackId,
+    value,
+    feedback_destination: 'github',
   });
 }
 
@@ -597,15 +690,18 @@ function captureStructuredDocsEvent(
   event: string,
   locale: string | undefined,
   properties: StructuredEventProperties,
+  originatingContext?: ReturnType<typeof getDocsPageContext>,
 ) {
   if (typeof window === 'undefined') {
     return;
   }
 
-  const context = getDocsPageContext(
-    locale,
-    typeof properties.pathname === 'string' ? properties.pathname : undefined,
-  );
+  const context =
+    originatingContext ??
+    getDocsPageContext(
+      locale,
+      typeof properties.pathname === 'string' ? properties.pathname : undefined,
+    );
   const eventLocale = locale ?? context.docs_locale;
 
   if (eventLocale !== 'en' || context.docs_locale !== 'en') {
@@ -1047,11 +1143,12 @@ export async function captureDocsFeedbackSubmission(input: {
   reasons: readonly string[];
   details: string;
   pagePath: string;
+  locale?: 'en' | 'zh-CN';
 }): Promise<boolean> {
+  const isCn = import.meta.env.VITE_DOCS_REGION === 'cn';
   if (
     typeof window === 'undefined' ||
-    import.meta.env.VITE_DOCS_REGION !== 'cn' ||
-    import.meta.env.VITE_DOCS_MEASUREMENT_ENABLED !== 'true'
+    (isCn && import.meta.env.VITE_DOCS_MEASUREMENT_ENABLED !== 'true')
   )
     return false;
   const labels =
@@ -1072,11 +1169,12 @@ export async function captureDocsFeedbackSubmission(input: {
     schema_version: '1',
     event_source: 'browser',
     site_id: 'docs_portal',
-    deployment_region: 'cn',
-    locale: 'zh-CN',
-    environment: import.meta.env.VITE_DOCS_ENVIRONMENT || 'local',
-    app_release: import.meta.env.VITE_DOCS_APP_RELEASE || 'unknown',
-    canonical_path: measurementPath(input.pagePath),
+    deployment_region: isCn ? 'cn' : 'global',
+    locale: input.locale ?? (isCn ? 'zh-CN' : 'en'),
+    ...feedbackDeploymentProperties(isCn),
+    canonical_path: isCn
+      ? measurementPath(input.pagePath)
+      : stripUrlQueryAndHash(input.pagePath),
     value: input.helpfulness,
     response,
     comment,
@@ -1091,7 +1189,7 @@ export async function captureDocsFeedbackSubmission(input: {
     traffic_type: 'visitor',
   };
   try {
-    if (import.meta.env.VITE_DOCS_ENVIRONMENT !== 'production') {
+    if (properties.environment !== 'production') {
       const testId = sessionStorage.getItem('docs-measurement-test');
       if (testId && /^[a-zA-Z0-9_-]{1,80}$/.test(testId)) {
         properties.test_run_id = testId;

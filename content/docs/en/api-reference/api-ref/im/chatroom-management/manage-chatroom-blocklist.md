@@ -1,6 +1,12 @@
 ---
 title: "Manage chat room block list"
 description: "Shows how to manage a chat room block list by calling the Agora Chat RESTful APIs."
+httpMethods:
+  retrieving-the-chat-room-blocklist: GET
+  adding-a-user-to-the-chat-room-blocklist: POST
+  adding-multiple-users-to-the-chat-room-blocklist: POST
+  removing-a-user-from-the-chat-room-blocklist: DELETE
+  removing-multiple-users-from-the-chat-room-blocklist: DELETE
 ---
 
 A chat room blocklist refers to a list of users that can neither see nor receive chat room messages. Chat provides a complete set of blocklist management methods, including adding users to the blocklist and removing them from it, as well as retrieving the members on the blocklist.
@@ -15,7 +21,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Required |
 | :--------- | :----- |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                                                      | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                                                      | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 | `chatroom_id` | String | The chat room ID. The unique chat room identifier assigned to each chat room by the Chat. You can get the chat room ID from the response body in [Retrieve the basic information of all chat rooms](manage-chatrooms#retrieving-basic-information-of-all-chat-rooms).                                                                                                                                                                                                                              | Yes |
@@ -67,7 +73,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 GET https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/blocks/users
 ```
 
@@ -135,7 +141,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/blocks/users/{username}
 ```
 
@@ -204,7 +210,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/blocks/users
 ```
 
@@ -291,7 +297,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/blocks/users/{username}
 ```
 
@@ -358,7 +364,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/chatrooms/{chatroom_id}/blocks/users/{usernames}
 ```
 

@@ -300,6 +300,8 @@ rtc.client.setClientRole(options.role, clientRoleOptions);
 
 <TabsContent value="windows">
 
+<a id="rtc-ls-implementation-cpp"></a>
+
 将直播场景下观众端的延时级别修改为低延时，即可将一个互动直播修改为极速直播，有以下两种实现方式：
 
 - 在调用 `joinChannel` [2/2] 加入频道时，在 `options` 参数中将 `clientRoleType` 参数设置为 `CLIENT_ROLE_AUDIENCE`（观众）；将 `audienceLatencyLevel` 参数设置为 `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`（低延时）。
@@ -324,6 +326,8 @@ int ret = m_rtcEngine->joinChannel(token, cs2utf8(strChannelName).c_str(), 0, op
 </TabsContent>
 
 <TabsContent value="csharp">
+
+<a id="rtc-ls-implementation-csharp"></a>
 
 将直播场景下观众端的延时级别修改为低延时，即可将一个互动直播修改为极速直播，有以下两种实现方式：
 

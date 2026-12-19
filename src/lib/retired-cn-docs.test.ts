@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { isNotFound } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
 import { zhCNSdkDownloadPlatforms } from '../components/docs-overview/sdk-downloads-data.zh-cn';
 import {
@@ -21,6 +20,16 @@ import { isPublicCnSearchUrl } from './search/cn-search-urls.mjs';
 import { getLLMText, source } from './source.server';
 
 const retiredPaths = [
+  '/zh-CN/solutions/one-to-one-live/rtm',
+  '/zh-CN/solutions/one-to-one-live/rtm/get-started/run-example',
+  '/zh-CN/solutions/one-to-one-live/rtm/build/implement-core-features/showroom-to-one-to-one',
+  '/zh-CN/solutions/one-to-one-live/custom-signaling',
+  '/zh-CN/solutions/one-to-one-live/custom-signaling/build/customize-and-extend/implement-custom-signaling',
+  '/zh-CN/api-reference/private-room',
+  '/zh-CN/api-reference/private-room/android',
+  '/zh-CN/api-reference/private-room/ios/custom-signaling/api/call-api',
+  '/zh-CN/api-reference/private-room/android/rtm/api/rtc-api',
+  '/zh-CN/api-reference/api-ref/private-room/android/call-api',
   '/zh-CN/realtime-media/rtsa/reference/sunset',
   '/zh-CN/realtime-media/fusion-cdn',
   '/zh-CN/realtime-media/fusion-cdn/build/enable-service',
@@ -46,6 +55,19 @@ const retiredPaths = [
 ];
 
 describe('retired Chinese product documentation', () => {
+  it('keeps the speech-to-text third-party list accessible only by link', async () => {
+    const url = '/realtime-media/speech-to-text/reference/third-party-services';
+    const page = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+      'speech-to-text',
+      'reference',
+      'third-party-services',
+    ]);
+    expect(page).toMatchObject({ activePath: `/zh-CN${url}` });
+    expect(JSON.stringify(source.getPageTree('zh-CN'))).not.toContain(url);
+    expect(isPublicCnSearchUrl(url)).toBe(false);
+    expect(isPublicCnSearchUrl(`/zh-CN${url}`)).toBe(false);
+  });
+
   it('retires RTSA Java namespaces while keeping C namespaces active', () => {
     for (const url of [
       '/zh-CN/api-reference/rtsa/java/overview',
@@ -189,13 +211,12 @@ describe('retired Chinese product documentation', () => {
     expect(await loadDocsPagePayload(locale, tab, slugSegments)).toBeNull();
     const markdownSegments = [...slugSegments];
     markdownSegments[markdownSegments.length - 1] += '.md';
-    await expect(
-      getPublicDocsMarkdownResponse({
-        locale,
-        tab,
-        slugSegments: markdownSegments,
-      }),
-    ).rejects.toSatisfy(isNotFound);
+    const markdown = await getPublicDocsMarkdownResponse({
+      locale,
+      tab,
+      slugSegments: markdownSegments,
+    });
+    expect(markdown?.status).toBe(404);
   });
 
   it('excludes retired content from source, navigation, API catalog and prerendering', () => {

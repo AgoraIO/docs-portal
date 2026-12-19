@@ -135,7 +135,6 @@ new Agent<TTSSampleRate extends number = number>(options?: AgentOptions)
 | `maxHistory` | `number` | `undefined` | 已废弃。请改用 LLM 服务商的 `maxHistory` |
 | `turnDetection` | `TurnDetectionConfig` | `undefined` | 语音活动检测设置 |
 | `interruption` | `InterruptionConfig` | `undefined` | 统一的打断控制设置 |
-| `sal` | `SalConfig` | `undefined` | 选择性注意力锁定配置 |
 | `avatar` | `AvatarConfig` | `undefined` | 数字人配置（推荐使用 `withAvatar()` 以获得类型安全） |
 | `advancedFeatures` | `AdvancedFeatures` | `undefined` | 启用 AI-VAD 等高级特性 |
 | `parameters` | `SessionParams` | `undefined` | 会话参数，包括静默与结束语配置 |
@@ -230,7 +229,6 @@ withGreeting(greeting: string): Agent<TTSSampleRate>
 
 | 方法 | 参数类型 | 说明 |
 |---|---|---|
-| `withSal(config)` | `SalConfig` | 设置选择性注意力锁定配置 |
 | `withAdvancedFeatures(features)` | `AdvancedFeatures` | 设置高级特性 |
 | `withTools(enabled)` | `boolean` | 启用或关闭 MCP 和自定义工具调用 |
 | `withParameters(parameters)` | `SessionParams` | 设置会话参数 |
@@ -300,7 +298,6 @@ const session = agent.createSession({
 | `avatar` | `AvatarConfig \| undefined` | 数字人配置 |
 | `turnDetection` | `TurnDetectionConfig \| undefined` | 轮次检测配置 |
 | `interruption` | `InterruptionConfig \| undefined` | 打断配置 |
-| `sal` | `SalConfig \| undefined` | SAL 配置 |
 | `advancedFeatures` | `AdvancedFeatures \| undefined` | 高级特性配置 |
 | `parameters` | `SessionParams \| undefined` | 会话参数 |
 | `geofence` | `GeofenceConfig \| undefined` | Geofence 配置 |
@@ -531,7 +528,7 @@ import {
   AliyunLLM, BytedanceLLM, DeepSeekLLM, TencentLLM, CustomLLM,
   MiniMaxCNTTS, MiniMaxDuplexTTS, TencentTTS, BytedanceTTS, MicrosoftCNTTS,
   CosyVoiceTTS, BytedanceDuplexTTS, StepFunTTS, GenericTTS,
-  FengmingSTT, StepFunSTT, TencentSTT, MicrosoftCNSTT,
+  QwenSTT, FengmingSTT, StepFunSTT, TencentSTT, MicrosoftCNSTT,
   SensetimeAvatar, SpatiusAvatar,
 } from 'agora-agents';
 ```
@@ -775,6 +772,33 @@ new StepFunTTS(options: StepFunTTSOptions)
 ### 语音识别服务商 [#stt-vendors]
 
 与 [`withStt()`](#withsttvendor) 配合使用。
+
+#### QwenSTT
+
+阿里云百炼 Qwen ASR 服务。`QwenSTT` 继承 `BaseCNSTT`，可赋值给 `CNSttVendor`。`toConfig()` 返回 `SttConfig`，输出 `asr.vendor = "qwen"`。构造函数要求 `apiKey` 为非空字符串，否则抛出错误。
+
+```typescript
+new QwenSTT(options: QwenSTTOptions)
+```
+
+| Option | Type | Required | Description |
+|---|---|---|---|
+| `apiKey` | `string` | Yes | DashScope API key，写入 `asr.params.api_key` |
+| `additionalParams` | `Record<string, unknown>` | No | 附加 Qwen ASR 参数，合并进 `asr.params`，保留显式 `false` 和空数组；其中的 `api_key` 会被显式传入的 `apiKey` 覆盖 |
+
+`QwenSTT` 和 `QwenSTTOptions` 均从 `agora-agents` 导出。识别语言通过 Agent 的 `turnDetection.language` 设置，并写入 REST 请求的 `asr.language`；未设置时默认为 `en-US`。中文识别请显式设置为 `zh-CN`。
+
+```typescript
+import { AgoraClient, Area, QwenSTT } from 'agora-agents';
+
+const client = new AgoraClient({
+  area: Area.CN,
+  appId: 'your-app-id',
+  appCertificate: 'your-app-certificate',
+});
+const agent = client.agent({ turnDetection: { language: 'zh-CN' } })
+  .withStt(new QwenSTT({ apiKey: 'your-dashscope-key' }));
+```
 
 #### FengmingSTT
 

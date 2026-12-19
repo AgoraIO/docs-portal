@@ -1,6 +1,14 @@
 ---
 title: "Contact management"
 description: "Agora Chat RESTful APIs for creating and managing contacts."
+httpMethods:
+  adding-a-contact: POST
+  removing-a-contact: DELETE
+  retrieving-the-contact-list: GET
+  retrieving-the-contact-list-with-pagination: GET
+  add-user-to-blacklist: POST
+  retrieving-the-blocklist: GET
+  removing-a-user-from-the-blocklist: DELETE
 ---
 
 Contact management refers to operations such as adding and removing contacts, and adding and removing users from the blocklist.
@@ -17,7 +25,7 @@ The following table lists common request and response parameters of the Chat RES
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Required |
 | :--------- | :----- |:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your Chat project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                                                                                                                                       | Yes |
+| `host` | String | The domain name assigned by the Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                                                                                                                                       | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -73,7 +81,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users/{friend_username}
 ```
 
@@ -143,7 +151,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users/{friend_username}
 ```
 
@@ -212,7 +220,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/contacts/users
 ```
 
@@ -278,7 +286,7 @@ For each App Key, the call frequency limit of this method is 100 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/user/{username}/contacts?limit={N}&cursor={cursor}&needReturnRemark={true/false}
 ```
 
@@ -365,7 +373,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 POST https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users
 ```
 
@@ -437,7 +445,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 GET https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users?pageSize={N}&cursor={cursor}
 ```
 
@@ -517,7 +525,7 @@ For each App Key, the call frequency limit of this method is 50 per second.
 
 ### HTTP request
 
-```bash
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/users/{owner_username}/blocks/users/{blocked_username}
 ```
 

@@ -45,6 +45,7 @@ export type DocsSidebarPageNode = {
   id: string;
   linked?: boolean;
   method?: string;
+  methodSource?: 'authored';
   showNavigationArrow?: boolean;
   search?: Record<string, string>;
   title: string;
@@ -53,6 +54,8 @@ export type DocsSidebarPageNode = {
 };
 
 export type DocsSidebarSectionNode = {
+  // Route-specific reveal state; never changes the folder's disclosure policy.
+  activePathOpen?: boolean;
   children: DocsSidebarNode[];
   collapsible?: boolean;
   // When explicitly `false`, the section starts collapsed even when it (or one of

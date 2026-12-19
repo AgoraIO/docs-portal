@@ -8,6 +8,8 @@ import {
 export type PublishedDocsRoute = {
   canonicalPath: string;
   markdownPath: string;
+  /** Eligible for discovery through published links inside this CN SDK. */
+  searchableSdkPage?: true;
   platform?: PlatformKey;
   defaultPlatform?: PlatformKey;
   defaultVersionTarget?: string;

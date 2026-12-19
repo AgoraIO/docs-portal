@@ -22,6 +22,7 @@ async function fixture(sourceFile?: string) {
     'scripts/finalize-shengwang-redirect-artifacts.mjs',
     'scripts/shengwang-redirect-targets.mjs',
     'src/lib/retired-cn-docs.mjs',
+    'src/lib/legacy-one-to-one-docs.mjs',
     'src/lib/platforms/registry.ts',
     ...[
       'legacy-url-map-candidate-32883e92e9-2026-10-15.json',

@@ -423,6 +423,26 @@ Rules:
 </DocsTable>
 ```
 
+## Search Aliases (zh-CN)
+
+A Chinese guide page can list other titles that customers search for. Chinese
+search ranks them like the page title. Other locales ignore the field.
+
+```yaml
+---
+title: "设置视频编码属性"
+searchAliases:
+  - "设置视频分辨率、帧率、码率"
+---
+```
+
+- Use it only when customers name the page differently from its title.
+- Write each alias as a title, not as a list of keywords.
+- The alias belongs to the page entry. It does not apply to sections, API
+  references, or FAQ pages.
+- Several pages can have the same alias. Normal ranking and the product filter
+  decide the order.
+
 ## Agent Checklist
 
 Before finishing a docs content change, scan for these issues:
@@ -438,3 +458,21 @@ Before finishing a docs content change, scan for these issues:
   blocks.
 
 For substantial `content/docs` edits, run `bun run types:check` before handoff.
+
+## HTTP method presentation
+
+English REST articles may declare `httpMethod` for one operation, or an
+`httpMethods` map keyed by existing heading fragments for multiple operations.
+These optional fields add colors and labels to existing navigation entries;
+they do not add entries, folders, routes, redirects, or platform destinations.
+Existing article headings, anchors, links, TOC, return links, and layout remain
+unchanged. A complete HTTP message or curl example remains ordinary code.
+
+A single existing method/URL declaration can use an explicit `http endpoint`
+fence to display the method label and literal URL. Preserve its values and
+copy output. Broadcast Streaming retains its original source presentation and
+catalog visibility; this migration does not opt that retained content in.
+
+Do not repeat the same method and URL in an endpoint heading and its request
+frame. Keep the operation title and retain the original explicit heading ID
+when replacing a redundant method/URL heading with a short caption.

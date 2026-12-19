@@ -1,6 +1,7 @@
 ---
 title: "Receive notifications about channel events"
 description: "Receive notification of channel events in real time."
+tocMaxDepth: 4
 ---
 
 A webhook is a user-defined callback over HTTPS that allows your app or back-end system to receive notifications when certain events occur. Agora calls your webhook endpoint from its servers to send notifications about Video Calling events. With Notifications, you can subscribe to Video Calling events and receive notifications in real time.
@@ -364,6 +365,8 @@ When your server receives a notification callback of event `104` with reason as 
 
 This section provides sample Go code to show how to use channel event callbacks to maintain online user status at your app server.
 
+Schedule delayed cleanup for every accepted offline notification, including one received while the user is already offline. Each task checks the notification's `clientSeq` and the user's current online status before deleting the record. A newer offline notification starts a new one-minute wait; a newer online notification prevents older tasks from deleting the user. Log a quit only when the user changes from online to offline.
+
 To maintain a user registry, take the following steps:
 
 1. Replace the content of the `main.go` file with the following code:
@@ -457,12 +460,15 @@ To maintain a user registry, take the following steps:
          delayedRemoveUserFromChannel(channelName, uid, clientSeq)
        }
      } else if clientSeq > user.LastClientSeq {
+       wasOnline := user.IsOnline
        user.Role = roleInNotice
        user.IsOnline = isOnlineInNotice
        user.LastClientSeq = clientSeq
 
-       if !isOnlineInNotice && user.IsOnline {
-         fmt.Println("User", uid, "quit channel", channelName)
+       if !isOnlineInNotice {
+         if wasOnline {
+           fmt.Println("User", uid, "quit channel", channelName)
+         }
          delayedRemoveUserFromChannel(channelName, uid, clientSeq)
        }
      }

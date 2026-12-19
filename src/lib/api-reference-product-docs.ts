@@ -26,7 +26,6 @@ const ZH_CN_API_REFERENCE_PRODUCT_DOCS = {
   console: '/zh-CN/introduction/quickstart',
   meeting: '/zh-CN/realtime-media/meeting',
   'online-ktv': '/zh-CN/solutions/online-ktv',
-  'private-room': '/zh-CN/solutions/one-to-one-live',
   'online-art-teaching': '/zh-CN/solutions/art-class',
   'online-music-teaching': '/zh-CN/solutions/online-music-class',
   teleoperation: '/zh-CN/solutions/teleoperation',

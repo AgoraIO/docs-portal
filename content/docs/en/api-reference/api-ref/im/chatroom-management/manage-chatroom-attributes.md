@@ -1,6 +1,12 @@
 ---
 title: "Manage chat room attributes"
 description: "Explains how to manage chat room attributes via the Agora Chat RESTful APIs."
+httpMethods:
+  set-custom-attributes: PUT
+  retrieve-custom-attributes: POST
+  remove-custom-attributes: DELETE
+  forcibly-set-custom-attributes: PUT
+  forcibly-remove-custom-attributes: DELETE
 ---
 
 This page shows how to manage custom attributes by calling Agora Chat RESTful APIs, including adding, removing, modifying, and retrieving attributes that are stored as key-value maps.
@@ -15,7 +21,7 @@ The following table lists common request and response parameters of the Agora Ch
 
 | Parameter | Type | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Required |
 | :--------- | :----- |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| :------- |
-| `host` | String | The domain name assigned by the Agora Chat service to access RESTful APIs. For how to get the domain name, see [Get the information of your project](/en/realtime-media/im/get-started/enable#get-chat-project-information).                                                                                                                                                                                                                                 | Yes |
+| `host` | String | The domain name assigned by the Agora Chat service to access RESTful APIs. For how to get the domain name, see [Get your Chat connection details](/en/realtime-media/im/get-started/enable#get-your-chat-connection-details).                                                                                                                                                                                                                                 | Yes |
 | `app_id` | String | The unique identifier automatically assigned to each project by Agora | Yes |
 | `username` | String | <Slot name="username" /> | Yes |
 
@@ -67,7 +73,7 @@ This method is only used to modify the existing key-value pairs set by the curre
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}
 ```
 
@@ -137,7 +143,7 @@ Retrieves the specified custom attributes of a chat room.
 
 ### HTTP request
 
-```html
+```http endpoint
 POST https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}
 ```
 
@@ -207,7 +213,7 @@ You can remove a maximum of 10 custom attributes at each call of this API.
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}
 ```
 
@@ -273,7 +279,7 @@ In addition to adding new custom attributes or modifying the existing ones set b
 
 ### HTTP request
 
-```html
+```http endpoint
 PUT https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}/forced
 ```
 
@@ -340,7 +346,7 @@ In addition to removing the custom attributes set by the current user, this meth
 
 ### HTTP request
 
-```html
+```http endpoint
 DELETE https://{host}/app-id/{app_id}/metadata/chatroom/{chatroom_id}/user/{username}/forced
 ```
 

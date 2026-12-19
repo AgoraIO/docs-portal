@@ -1,5 +1,8 @@
 import { MACHINE_READABLE_LOCALE } from './machine-readable-docs';
-import { toCnPublicSearchUrl } from './search/cn-search-urls.mjs';
+import {
+  isUnlistedCnDocPath,
+  toCnPublicSearchUrl,
+} from './search/cn-search-urls.mjs';
 import { DOCS_REGION, type DocsRegion } from './site-region';
 
 type SitemapPage = {
@@ -45,6 +48,7 @@ export function getSitemapUrls({
       [...pages, ...openApiPages]
         .map((page) => page.url)
         .filter((url) => url.startsWith(`/${MACHINE_READABLE_LOCALE}/`))
+        .filter((url) => !isUnlistedCnDocPath(url))
         .filter((url) => !url.endsWith('.md'))
         .filter((url) => !url.includes('/llms.mdx/'))
         .map(

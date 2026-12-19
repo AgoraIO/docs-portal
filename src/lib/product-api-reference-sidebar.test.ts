@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDocsPagePayload } from './docs-page.server';
 
 type SidebarNode = {
+  activePathOpen?: boolean;
   children?: SidebarNode[];
   defaultOpen?: boolean;
   external?: boolean;
@@ -251,7 +252,6 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     ['solutions', ['art-class'], 'online-art-teaching'],
     ['solutions', ['online-ktv', 'online-ktv-sdk'], 'online-ktv'],
     ['solutions', ['online-music-class'], 'online-music-teaching'],
-    ['solutions', ['one-to-one-live', 'rtm'], 'private-room'],
     ['solutions', ['teleoperation'], 'teleoperation'],
   ])('adds the %s/%s client API link for %s', async (tab, slugs, productId) => {
     const sidebar = await loadSidebar('zh-CN', tab, slugs);
@@ -284,24 +284,30 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     });
   });
 
-  it('replaces both one-to-one live legacy API links with the filtered client API link', async () => {
+  it('keeps the IM one-to-one guide free of legacy CallAPI recommendations', async () => {
     const sidebar = await loadSidebar('zh-CN', 'solutions', [
       'one-to-one-live',
-      'rtm',
     ]);
     const references = findSections(sidebar, ['参考', '参考信息']);
 
-    expect(references).toHaveLength(2);
+    expect(references).toHaveLength(1);
     for (const reference of references) {
       expect(
         reference.children?.filter((child) => child.title === '客户端 API'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
       expect(
         reference.children?.some(
           (child) => child.title === '1v1 私密房 API 参考',
         ),
       ).toBe(false);
     }
+    expect(JSON.stringify(sidebar)).not.toContain('one-to-one-live/rtm');
+    expect(JSON.stringify(sidebar)).not.toContain(
+      'one-to-one-live/custom-signaling',
+    );
+    expect(JSON.stringify(sidebar)).toContain(
+      'one-to-one-live/build/integrate-callkit',
+    );
   });
 
   it('adds the RTC client API link before its metadata service API link', async () => {
@@ -351,6 +357,45 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       type: 'page',
     });
     expect(clientApi?.url).toMatch(/^\/zh-CN\/api-reference\/api(?:\?|$)/);
+  });
+
+  it('shows RTC server guides only under Reference > Server API', async () => {
+    const sidebar = await loadSidebar('zh-CN', 'realtime-media', ['rtc']);
+    const reference = findSection(sidebar, ['参考']);
+    const serviceApi = findSection(reference?.children ?? [], ['服务端 API']);
+    const allUrls = collectUrls(sidebar);
+    const serviceUrls = collectUrls(serviceApi?.children ?? []);
+
+    for (const slug of [
+      'setup-and-access/call-api',
+      'setup-and-access/http-basic-auth',
+      'security-and-auth/channel-management',
+      'security-and-auth/user-privilege',
+      'optimize-and-operate/receive_webhook',
+      'optimize-and-operate/online-user-status',
+      'optimize-and-operate/rest-availability',
+    ]) {
+      const url = `/zh-CN/realtime-media/rtc/build/${slug}`;
+      expect(serviceUrls.filter((entry) => entry === url)).toHaveLength(1);
+      expect(allUrls.filter((entry) => entry === url)).toHaveLength(1);
+      const payload = await loadDocsPagePayload('zh-CN', 'realtime-media', [
+        'rtc',
+        'build',
+        ...slug.split('/'),
+      ]);
+      expect(payload).toMatchObject({ activePath: url });
+      if (!payload || 'redirectUrl' in payload) {
+        throw new Error(`expected a server guide payload for ${url}`);
+      }
+      const directReference = findSection(payload.sidebar, ['参考']);
+      const directServiceApi = findSection(directReference?.children ?? [], [
+        '服务端 API',
+      ]);
+      expect(collectUrls(directServiceApi?.children ?? [])).toContain(url);
+      expect(
+        collectUrls(payload.sidebar).filter((entry) => entry === url),
+      ).toHaveLength(1);
+    }
   });
 
   it.each(zhCnServiceApiEntries)(
@@ -412,6 +457,34 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     expect(urls).toContain(
       '/zh-CN/api-reference/api-ref/rtmp-gateway/create-reset-template',
     );
+  });
+
+  it('keeps one service API group with unique cloud transcoding entries', async () => {
+    const sidebar = await loadSidebar('zh-CN', 'realtime-media', [
+      'transcoding',
+    ]);
+    const serviceApis = findSections(sidebar, ['服务端 API']);
+    expect(serviceApis).toHaveLength(1);
+
+    const urls = collectUrls(serviceApis[0].children ?? []);
+    for (const leaf of [
+      'acquire',
+      'create',
+      'query',
+      'update',
+      'destroy',
+      'template-create',
+      'template-query',
+      'ncs-query-ip',
+      'ncs-events',
+    ]) {
+      expect(
+        urls.filter(
+          (url) =>
+            url === `/zh-CN/api-reference/api-ref/cloud-transcoding/${leaf}`,
+        ),
+      ).toHaveLength(1);
+    }
   });
 
   it('hides the Whiteboard RESTful API landing page from the embedded sidebar', async () => {
@@ -640,14 +713,21 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     ).toBeNull();
   });
 
-  it('keeps the existing English realtime-media RESTful API injection', async () => {
+  it('embeds the English RTC REST endpoints under Reference', async () => {
     const sidebar = await loadSidebar('en', 'realtime-media', ['rtc']);
     const reference = findSection(sidebar, ['Reference']);
 
     expect(reference?.children?.[0]).toMatchObject({
       title: 'RESTful API',
-      type: 'page',
-      url: '/en/api-reference/api-ref/rtc',
+      type: 'section',
+      collapsible: true,
+      children: expect.arrayContaining([
+        expect.objectContaining({
+          url: '/en/api-reference/api-ref/rtc/query-channel-list',
+          method: 'GET',
+          search: { from: '/en/realtime-media/rtc' },
+        }),
+      ]),
     });
   });
 
@@ -671,7 +751,8 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
     expect(
       findSectionWithChild(payload.sidebar, '服务端 API', payload.activePath),
     ).toMatchObject({
-      defaultOpen: true,
+      activePathOpen: true,
+      defaultOpen: false,
       type: 'section',
     });
     const serviceApi = findSectionWithChild(
@@ -846,6 +927,11 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       title: '服务端 API',
       type: 'section',
     });
+    expect(reference?.children?.[1]?.children).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: '服务端 API', type: 'section' }),
+      ]),
+    );
     const joinApi = findNode(
       reference?.children?.[1]?.children ?? [],
       '创建对话式智能体',
@@ -857,6 +943,31 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       url: '/zh-CN/api-reference/api-ref/conversational-ai/join',
     });
     expect(joinApi?.search?.fromScope).toBeUndefined();
+    const responseCodes = findNode(
+      reference?.children?.[1]?.children ?? [],
+      '响应状态码',
+    );
+    expect(responseCodes).toMatchObject({
+      search: { from: '/zh-CN/ai' },
+      type: 'page',
+      url: '/zh-CN/api-reference/conversational-ai/rest-api/api/response-code',
+    });
+    const responseCodesPage = await loadDocsPagePayload(
+      'zh-CN',
+      'api-reference',
+      ['conversational-ai', 'rest-api', 'api', 'response-code'],
+      new URLSearchParams(responseCodes?.search).toString(),
+    );
+    expect(responseCodesPage).toMatchObject({
+      activeTab: 'ai',
+      title: '响应状态码',
+    });
+    if (!responseCodesPage || 'redirectUrl' in responseCodesPage) {
+      throw new Error('Missing response-code page');
+    }
+    expect(collectUrls(responseCodesPage.sidebar)).toEqual(
+      collectUrls(sidebar),
+    );
     expect(collectUrls(reference?.children?.[1]?.children ?? [])).toEqual(
       expect.arrayContaining([
         '/zh-CN/api-reference/api-ref/conversational-ai/join',
@@ -879,6 +990,47 @@ describe('product API reference sidebar links', { timeout: 30_000 }, () => {
       ) ?? false,
     ).toBe(false);
   });
+
+  it.each(['android', 'ios', 'web'])(
+    'keeps the %s client API version menu when opened from the AI product',
+    async (platform) => {
+      const payload = await loadDocsPagePayload(
+        'zh-CN',
+        'api-reference',
+        ['conversational-ai', platform, 'overview'],
+        '?from=%2Fzh-CN%2Fai',
+      );
+      if (!payload || 'redirectUrl' in payload)
+        throw new Error('Missing API page');
+      expect(payload.activeTab).toBe('ai');
+      expect(findSection(payload.sidebar, ['客户端组件 API'])).toBeDefined();
+      expect(payload.sidebarHeader?.versionSwitcher).toBeUndefined();
+      const versions = payload.titleVersionSwitcher;
+      expect(versions?.currentId).toBe('current');
+      expect(versions?.versions.map(({ label }) => label)).toEqual([
+        'v2.11.0',
+        'v2.10.0',
+        'v2.9.0',
+        'v1.7.0',
+        'v1.6.0',
+      ]);
+      expect(versions?.search).toEqual({ from: '/zh-CN/ai' });
+      const older = versions?.versions.find(({ id }) => id === '2.10.0');
+      if (!older) throw new Error('Missing v2.10.0 destination');
+      const switched = await loadDocsPagePayload(
+        'zh-CN',
+        'api-reference',
+        older.href.split('/').slice(3),
+        new URLSearchParams(versions?.search).toString(),
+      );
+      if (!switched || 'redirectUrl' in switched)
+        throw new Error('Missing historical page');
+      expect(switched.activeTab).toBe('ai');
+      expect(switched.sidebar).toEqual(payload.sidebar);
+      expect(switched.sidebarHeader).toEqual(payload.sidebarHeader);
+      expect(switched.titleVersionSwitcher?.currentId).toBe('2.10.0');
+    },
+  );
 
   it('keeps the AI product root as context from a nested product page', async () => {
     const sidebar = await loadSidebar('zh-CN', 'ai', ['reference', 'pricing']);
