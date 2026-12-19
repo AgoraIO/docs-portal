@@ -42,7 +42,12 @@ export function createEnglishSearchClient({
     async search(query) {
       if (!query.trim()) return [];
       local ??= Promise.resolve(loadPages()).then((pages) =>
-        createOramaDocsClient({ pages, scope, platform }),
+        createOramaDocsClient({
+          pages,
+          scope,
+          platform,
+          english: locale === 'en',
+        }),
       );
       return (await local).search(query);
     },

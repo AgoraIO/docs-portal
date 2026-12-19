@@ -63,9 +63,14 @@ const apiHits = [
   },
 ];
 
-function client(rankingV2: boolean, locale = 'en', product?: string) {
+function client(
+  rankingV2: boolean,
+  locale = 'en',
+  product?: string,
+  hits = docsHits,
+) {
   const searchForHits = vi.fn().mockResolvedValue({
-    results: [{ hits: docsHits }, { hits: apiHits }],
+    results: [{ hits }, { hits: apiHits }],
   });
   vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
   return createAlgoliaDocsClient({
@@ -109,6 +114,30 @@ describe.each([false, true])('OpenAPI exact lookup (rankingV2=%s)', (v2) => {
         .map((result) => result.url.split('#')[0])
         .filter((url) => url !== widgets.url && url !== gadgets.url);
     expect(rest(results)).toEqual(rest(plain));
+  });
+
+  it('opens an operation page for a partial query without treating its ID as a heading', async () => {
+    const urls = async (id: string, locale = 'en') => {
+      const hits = [{ ...docsHits[1], section_id: id }];
+      const results = await client(v2, locale, undefined, hits).search(
+        'archive',
+      );
+      return results.map((item) => item.url);
+    };
+    expect(await urls(widgets.operationId)).toContain(widgets.url);
+    expect(await urls('parameters-path')).toContain(
+      `${widgets.url}#parameters-path`,
+    );
+    expect(await urls(gadgets.operationId)).toContain(
+      `${widgets.url}#${gadgets.operationId}`,
+    );
+    expect(await urls(widgets.operationId, 'zh-CN')).toContain(
+      `${widgets.url}#${widgets.operationId}`,
+    );
+    vi.mocked(loadEnglishOpenApiLookup).mockResolvedValue(undefined);
+    expect(await urls(widgets.operationId)).toContain(
+      `${widgets.url}#${widgets.operationId}`,
+    );
   });
 
   it('applies the selected product to shared identities', async () => {
