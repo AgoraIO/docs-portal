@@ -101,6 +101,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/mllm/openai',
     'models/mllm/openai-gpt-live',
     'models/mllm/rime',
+    'models/mllm/soniox',
     'models/mllm/xai',
     'models/avatar/akool',
     'models/avatar/anam',
