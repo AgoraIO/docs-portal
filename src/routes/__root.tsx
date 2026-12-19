@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-router';
 import type { PropsWithChildren } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
+import entryRecovery from '@/lib/global-entry-recovery.js?raw';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
 import { appDescription, appName } from '@/lib/shared';
 import globalCss from '@/styles/app.css?url';
@@ -86,10 +87,22 @@ function RootComponent() {
 export function RootDocument({ children }: PropsWithChildren) {
   const googleTagManagerId =
     DEFAULT_LOCALE === 'en' ? import.meta.env.VITE_GTM_ID : undefined;
+  const revision = import.meta.env.VITE_DEPLOY_VERSION;
 
   return (
     <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
       <head>
+        {import.meta.env.SSR &&
+        DEFAULT_LOCALE === 'en' &&
+        import.meta.env.VITE_TSS_SPA_STATIC_EXPERIMENT === 'true' &&
+        import.meta.env.VITE_DEPLOY_ENVIRONMENT === 'production' &&
+        /^[a-f0-9]{40}$/.test(revision) ? (
+          <script
+            data-docs-build={`${Date.now()}-${revision}`}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: fixed local code must run before the entry it protects.
+            dangerouslySetInnerHTML={{ __html: entryRecovery }}
+          />
+        ) : null}
         {googleTagManagerId ? (
           <script
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Google Tag Manager requires its bootstrap snippet to run inline.
