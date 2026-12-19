@@ -1,9 +1,12 @@
 ---
 analyticsPageType: task-guide
 title: Voice agent quickstart
-description: Build a working voice agent in under five minutes with an official starter project. Integrate Agora Conversational AI into your app without writing server code.
+description: Run an Agora voice agent locally with Python, TypeScript, or Go. Then use Claude Code, Cursor, or Codex to add voice to an existing Next.js app.
 ---
-Set up a working voice agent in under five minutes. This page walks you through installing Agora Skills to give your AI coding assistant the official quickstarts and Agora CLI workflows. You then use the CLI to sign in, clone the official starter, and run it locally. You can follow the CLI steps yourself or paste the sample prompt and let your assistant handle setup for you.
+
+Run a voice agent locally in under five minutes. Ask your coding assistant to set up the starter with [Agora Skills](#install-agora-skills), or [use the Agora CLI](#install-the-agora-cli) yourself.
+
+To [add voice to an existing Next.js app](#add-voice-to-an-existing-nextjs-app), choose the TypeScript starter and use it as a working reference.
 
 If you are new to Agora, read [Core concepts](/en/introduction/core-concepts) first to understand how RTC, Signaling, channels, UIDs, and tokens fit together.
 
@@ -146,6 +149,66 @@ The configured models handle the speech pipeline:
 1. ASR converts user speech to text.
 2. The LLM reasons over the conversation and generates a response.
 3. TTS converts the response back to speech.
+
+## Add voice to an existing Next.js app
+
+This optional example uses Claude Code, Cursor, or Codex to add a **Practice speaking** button to an existing Next.js App Router project with TypeScript.
+
+First, [run the TypeScript starter](#sign-in-scaffold-and-run) if you haven't already. Allow microphone access, ask “What can you help me with?” and check that you hear a reply and see both sides of the conversation in the transcript. End the call and stop the dev server.
+
+### Connect your app
+
+Open **your existing app** in your coding assistant. If [Agora Skills](/en/introduction/agora-skills) isn't available in this project, run the command for your assistant from the app root.
+
+```bash tab="Claude Code" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent claude-code --project
+```
+
+```bash tab="Cursor" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent cursor --project
+```
+
+```bash tab="Codex" tabGroup="coding-assistant"
+npx skills add AgoraIO/skills --skill agora --agent codex --project
+```
+
+Paste this prompt into Claude Code, Cursor Agent, or Codex. Replace “home page” with the page you want to use.
+
+```text
+Use the Agora skill to add a Practice speaking button to my home page.
+Inspect my Next.js app and follow the official Next.js recipe:
+https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/main/docs/ai/RECIPE.md
+Keep the existing page and use the reference app's managed models.
+Skip .env files. I'll configure credentials myself.
+
+Adapt the token, invite, and stop routes under app/api.
+Follow the audio and transcript flow in the reference app's
+components/LandingPage.tsx and components/ConversationComponent.tsx.
+Keep my app's authentication checks on the new routes.
+Start only on click. Show live transcripts and an End conversation button.
+On end, stop the agent, leave the channel, and release the microphone.
+Run the app's checks and summarize the files you changed.
+```
+
+Check the [client and server flow](/en/ai/build/build-server-client) against the starter. The client should pass the UID and channel from `/api/generate-agora-token` to `/api/invite-agent`, then send the returned `agent_id` to `/api/stop-conversation` when the call ends.
+
+Copy `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE` from the starter's `.env.local` into your app's Git-ignored `.env.local`. Keep the certificate on the server and out of prompts.
+
+Restart your app, select **Practice speaking**, and repeat the test question. End the call and start another. Check for a single reply and a fresh transcript. If you hear audio but see no transcript, check that the token includes RTM access and the client subscribes to the same channel.
+
+### Turn the agent into a conversation coach
+
+Ask your assistant to change the greeting and instructions in your app. The starter defines both in `app/api/invite-agent/route.ts`.
+
+```text
+In the server route that starts the agent, change GREETING to
+"Welcome! Tell me one thing you did yesterday."
+Replace ADA_PROMPT with instructions to act as an English coach.
+For each answer, correct one grammar mistake if there is one,
+then ask one short follow-up question. Keep the voice and models unchanged.
+```
+
+Start a new conversation and say “Yesterday I go to the park.” Listen for the correction “I went to the park” and a follow-up question. To test a different role, change the greeting and instructions together.
 
 ## Next steps
 
