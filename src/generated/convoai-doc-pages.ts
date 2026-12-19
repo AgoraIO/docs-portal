@@ -156,6 +156,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/tts/deepgram',
     'models/tts/elevenlabs',
     'models/tts/fish-audio',
+    'models/tts/gemini',
     'models/tts/google',
     'models/tts/gradium',
     'models/tts/microsoft',

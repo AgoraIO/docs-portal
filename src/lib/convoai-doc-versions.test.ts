@@ -88,7 +88,7 @@ describe('ConvoAI documentation integration', () => {
     'build/handle-runtime-events/retrieve-session-history',
     'build/tools/custom-tools',
     'build/tools/mcp-tools',
-    'models/tts/gemini',
+    'models/tts/generic-http',
     'models/mllm/openai',
   ])('never switches %s into an unpublished Platform copy', (path) => {
     expect(getDocVersionTarget(`/en/ai/v2/${path}`, 'v2')).toEqual({
@@ -121,6 +121,15 @@ describe('ConvoAI documentation integration', () => {
     expect(
       getDocVersionTarget('/en/ai/reference/pricing', 'v1')?.href,
     ).toBe('/en/ai/v2/reference/pricing');
+  });
+
+  it('switches between the legacy and Platform Gemini TTS pages', () => {
+    expect(
+      getDocVersionTarget('/en/ai/v2/models/tts/gemini', 'v2')?.href,
+    ).toBe('/en/ai/models/tts/gemini');
+    expect(getDocVersionTarget('/en/ai/models/tts/gemini', 'v1')?.href).toBe(
+      '/en/ai/v2/models/tts/gemini',
+    );
   });
 
   it.each([
