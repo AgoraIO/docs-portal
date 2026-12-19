@@ -305,7 +305,7 @@ func (a *Agent) WithStt(vendor vendors.STT) *Agent
 
 #### `WithMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), [`NewFishAudioRealtime`](#newfishaudiorealtime), or [`NewRimePrism`](#newrimeprism). Automatically enables MLLM mode.
+Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewGeminiLiveDuplex`](#newgeminiliveduplex), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), [`NewOpenAIGPTLive`](#newopenaigptlive), [`NewFishAudioRealtime`](#newfishaudiorealtime), [`NewRimePrism`](#newrimeprism), or [`NewSonioxOmnio`](#newsonioxomnio). Automatically enables MLLM mode.
 
 ```go
 func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
@@ -1820,6 +1820,47 @@ mllm := vendors.NewRimePrism(vendors.RimePrismOptions{
 | `Tools` | `[]*Agora.LlmTool` | No | — | Custom tools the model can call. Requires `WithTools(true)` |
 
 To send the user's audio directly to Prism for lower latency, call `WithMllmDirectAudio(true)` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/models/mllm/rime#reduce-response-latency).
+
+#### `NewSonioxOmnio`
+
+```go
+func NewSonioxOmnio(opts SonioxOmnioOptions) *SonioxOmnio
+```
+
+[Soniox Omnio](/en/ai/models/mllm/soniox) MLLM vendor. The SDK sends `mllm.vendor`: `"soniox"`. Panics if `APIKey` is empty or whitespace-only, or if `Params` contains `turn_detection` or `input_audio_transcription`. Requires SDK v2.18.0 or later.
+
+:::caution[Preview]
+Soniox Omnio is in preview. The SDK automatically routes sessions that use `NewSonioxOmnio` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```go
+mllm := vendors.NewSonioxOmnio(vendors.SonioxOmnioOptions{
+    APIKey:       "your-soniox-key",
+    Instructions: "your-system-prompt",
+})
+```
+
+##### SonioxOmnioOptions
+
+| Field | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `APIKey` | `string` | Yes | — | Soniox API key |
+| `Voice` | `string` | No | `"Emma"` | Voice ID. An empty value uses the default |
+| `Model` | `string` | No | `"omnio-v1"` | Model ID. An empty value uses the default |
+| `URL` | `string` | No | `"wss://interactions-rt.soniox.com/v1/interactions-websocket"` | WebSocket URL. An empty value uses the default |
+| `Instructions` | `string` | No | — | System prompt, sent as the first `system` message in `messages` |
+| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory, sent after `Instructions` |
+| `GreetingMessage` | `string` | No | — | Agent greeting message |
+| `FailureMessage` | `string` | No | — | Message played when the model call fails |
+| `SingleLanguage` | `*bool` | No | — | Whether Omnio speaks only the initial language for the whole conversation |
+| `InitialLanguage` | `string` | No | — | Language code Omnio starts in, for example `"es"` |
+| `LanguageHints` | `[]string` | No | — | Language codes the user is likely to speak |
+| `Speed` | `*float64` | No | — | Speech speed, from `0.7` to `1.3` |
+| `Params` | `map[string]interface{}` | No | — | Additional Soniox Omnio session fields, sent in `params`. Typed options take precedence |
+| `McpServers` | `[]*Agora.McpServer` | No | — | MCP servers whose tools the model can call. Requires `WithTools(true)` |
+| `Tools` | `[]*Agora.LlmTool` | No | — | Custom tools the model can call. Requires `WithTools(true)` |
+
+Omnio decides when the user has finished speaking and transcribes the user's speech with its own model. For the language options, see [Response language](/en/ai/models/mllm/soniox#response-language).
 
 ### Avatar vendors
 

@@ -176,7 +176,7 @@ withStt(vendor: SttVendor): Agent<TTSSampleRate, TArea>
 
 #### `withMllm(vendor)`
 
-Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`GeminiLiveDuplex`](#geminiliveduplex), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), or [`RimePrism`](#rimeprism). Calling `withMllm()` automatically enables MLLM mode. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
+Sets the MLLM vendor for multimodal mode. Pass [`OpenAIRealtime`](#openairealtime), [`AzureOpenAIRealtime`](#azureopenairealtime), [`GeminiLive`](#geminilive), [`GeminiLiveDuplex`](#geminiliveduplex), [`VertexAI`](#vertexai), [`XaiGrok`](#xaigrok), [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), [`RimePrism`](#rimeprism), or [`SonioxOmnio`](#sonioxomnio). Calling `withMllm()` automatically enables MLLM mode. MLLM mode does not require `withTts()` / `withLlm()` / `withStt()`.
 
 :::info
 Avatars are only supported with the cascading ASR + LLM + TTS pipeline. If you combine `withMllm()` with `withAvatar()`, the SDK throws an error when `toProperties()` or `session.start()` is called.
@@ -1128,6 +1128,38 @@ new RimePrism(options: RimePrismOptions)
 | `tools` | `LlmTool[]` | No | Custom tools the model can call. Requires `withTools(true)` |
 
 To send the user's audio directly to Prism for lower latency, call `withParameters({ mllm_direct_audio: true })` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/models/mllm/rime#reduce-response-latency).
+
+#### SonioxOmnio
+
+[Soniox Omnio](/en/ai/models/mllm/soniox) MLLM vendor. The SDK sends `mllm.vendor`: `"soniox"`. The constructor throws if `apiKey` is missing, empty, or whitespace-only, or if `params` contains `turn_detection` or `input_audio_transcription`. Requires SDK v2.18.0 or later.
+
+:::caution[Preview]
+Soniox Omnio is in preview. The SDK automatically routes sessions that use `SonioxOmnio` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```typescript
+new SonioxOmnio(options: SonioxOmnioOptions)
+```
+
+| Option | Type | Required | Description |
+|---|---|---|---|
+| `apiKey` | `string` | Yes | Soniox API key |
+| `voice` | `string` | No | Voice ID. Defaults to `Emma` |
+| `model` | `string` | No | Model ID. Defaults to `omnio-v1` |
+| `url` | `string` | No | WebSocket URL. Defaults to `wss://interactions-rt.soniox.com/v1/interactions-websocket` |
+| `instructions` | `string` | No | System prompt, sent as the first `system` message in `messages` |
+| `messages` | `Record<string, unknown>[]` | No | Conversation messages for short-term memory, sent after `instructions` |
+| `greetingMessage` | `string` | No | Agent greeting message |
+| `failureMessage` | `string` | No | Message played when the model call fails |
+| `singleLanguage` | `boolean` | No | Whether Omnio speaks only the initial language for the whole conversation |
+| `initialLanguage` | `string` | No | Language code Omnio starts in, for example `es` |
+| `languageHints` | `string[]` | No | Language codes the user is likely to speak |
+| `speed` | `number` | No | Speech speed, from `0.7` to `1.3` |
+| `params` | `Record<string, unknown>` | No | Additional Soniox Omnio session fields, sent in `params`. Explicit options take precedence |
+| `mcpServers` | `McpServer[]` | No | MCP servers whose tools the model can call. Requires `withTools(true)` |
+| `tools` | `LlmTool[]` | No | Custom tools the model can call. Requires `withTools(true)` |
+
+Omnio decides when the user has finished speaking and transcribes the user's speech with its own model. For the language options, see [Response language](/en/ai/models/mllm/soniox#response-language).
 
 ### Avatar vendors
 

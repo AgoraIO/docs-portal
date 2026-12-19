@@ -241,7 +241,7 @@ with_stt(vendor: BaseSTT) -> Agent
 
 #### `with_mllm(vendor)`
 
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), and [`RimePrism`](#rimeprism). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
+Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive), [`FishAudioRealtime`](#fishaudiorealtime), [`RimePrism`](#rimeprism), and [`SonioxOmnio`](#sonioxomnio). Calling `with_mllm()` automatically enables MLLM mode. MLLM sessions do not require TTS, STT, or LLM vendors.
 
 ```python
 with_mllm(vendor: BaseMLLM) -> Agent
@@ -1668,6 +1668,43 @@ mllm = RimePrism(
 | `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
 
 To send the user's audio directly to Prism for lower latency, call `with_parameters({'mllm_direct_audio': True})` on the agent. The SDK never sets it for you. For the requirements, see [Reduce response latency](/en/ai/models/mllm/rime#reduce-response-latency).
+
+#### SonioxOmnio
+
+[Soniox Omnio](/en/ai/models/mllm/soniox) MLLM vendor. The SDK sends `mllm.vendor`: `"soniox"`. Raises a validation error if `api_key` is missing, empty, or whitespace-only, or if `params` contains `turn_detection` or `input_audio_transcription`. Requires SDK v2.18.0 or later.
+
+:::caution[Preview]
+Soniox Omnio is in preview. The SDK automatically routes sessions that use `SonioxOmnio` to the preview endpoint. To stop an agent, use the session that started it.
+:::
+
+```python
+from agora_agent import SonioxOmnio
+
+mllm = SonioxOmnio(
+    api_key='your-soniox-key',
+    instructions='your-system-prompt',
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Soniox API key |
+| `voice` | `str` | No | `'Emma'` | Voice ID. An empty value uses the default |
+| `model` | `str` | No | `'omnio-v1'` | Model ID. An empty value uses the default |
+| `url` | `str` | No | `'wss://interactions-rt.soniox.com/v1/interactions-websocket'` | WebSocket URL. An empty value uses the default |
+| `instructions` | `str` | No | `None` | System prompt, sent as the first `system` message in `messages` |
+| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation messages for short-term memory, sent after `instructions` |
+| `greeting_message` | `str` | No | `None` | Agent greeting message |
+| `failure_message` | `str` | No | `None` | Message played when the model call fails |
+| `single_language` | `bool` | No | `None` | Whether Omnio speaks only the initial language for the whole conversation |
+| `initial_language` | `str` | No | `None` | Language code Omnio starts in, for example `'es'` |
+| `language_hints` | `List[str]` | No | `None` | Language codes the user is likely to speak |
+| `speed` | `float` | No | `None` | Speech speed, from `0.7` to `1.3` |
+| `params` | `Dict[str, Any]` | No | `None` | Additional Soniox Omnio session fields, sent in `params`. Explicit options take precedence |
+| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools the model can call. Requires `with_tools(True)` |
+| `tools` | `List[Dict[str, Any]]` | No | `None` | Custom tools the model can call. Requires `with_tools(True)` |
+
+Omnio decides when the user has finished speaking and transcribes the user's speech with its own model. For the language options, see [Response language](/en/ai/models/mllm/soniox#response-language).
 
 ### Avatar vendors
 
