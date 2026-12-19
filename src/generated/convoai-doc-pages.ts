@@ -112,8 +112,6 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/avatar/tavus',
     'reference/pricing',
     'reference/event-types',
-    'reference/ten-agent/create-asr-extension',
-    'reference/ten-agent/create-tts-extension',
   ],
   platform: [
     '',
@@ -158,6 +156,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'models/tts/deepgram',
     'models/tts/elevenlabs',
     'models/tts/fish-audio',
+    'models/tts/gemini',
     'models/tts/google',
     'models/tts/gradium',
     'models/tts/microsoft',
@@ -228,6 +227,9 @@ export const CONVOAI_API_PAGES = {
     'list-sessions',
     'retrieve-session',
     'update-session',
+    'speak-session',
+    'inject-session',
+    'interrupt-session',
     'stop-session',
     'create-secret-set',
     'list-secret-sets',
@@ -252,3 +254,14 @@ export const CONVOAI_API_PAGES = {
     'delete-campaign',
   ],
 } as const;
+export const CONVOAI_DEVICE_KIT_PAGES = [
+  'device-kit',
+  'device-kit/reference/release-notes',
+  'device-kit/build/run-r1-demo',
+  'device-kit/build/device-controls',
+  'device-kit/build/architecture-overview',
+  'device-kit/build/specifications-and-compatibility',
+  'device-kit/reference/pricing',
+  'device-kit/reference/demo-server-apis',
+  'device-kit/reference/enable-services',
+] as const;

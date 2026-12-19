@@ -95,7 +95,8 @@ describe('API reference overview links', () => {
     const expectedTitles = {
       'cloud-recording': 'Cloud Recording Overview',
       'cloud-transcoding': 'Cloud Transcoding Overview',
-      'conversational-ai': 'Voice Agent Overview',
+      'conversational-ai': 'Conversational AI Platform REST API overview',
+      'conversational-ai/v2': 'Voice Agent Overview',
       im: 'Chat Overview',
       'media-pull': 'Media Pull Overview',
       'media-push': 'Media Push Overview',

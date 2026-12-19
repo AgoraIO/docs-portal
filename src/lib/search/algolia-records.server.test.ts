@@ -435,13 +435,14 @@ it('uses published canonical destinations for both listed and unlisted English p
   expect(() => canonicalEnglishPages([])).toThrow('no canonical English pages');
 });
 
-it('honors explicit subtree exclusions, preview enrollment and the public FAQ catalog', () => {
+it('honors explicit subtree exclusions, mapped-only enrollment and the public FAQ catalog', () => {
   const root = '/en/guide/labs';
   const edition = {
     id: 'preview',
     label: 'Preview',
     status: 'preview' as const,
     restrictToMappedPages: true,
+    excludeUnmappedFromSearch: true,
     rootUrl: root,
     pages: { overview: '', setup: 'setup' },
   };

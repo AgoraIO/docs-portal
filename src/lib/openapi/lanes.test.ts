@@ -17,15 +17,16 @@ describe('openapi lanes', () => {
       ),
     ).toEqual([
       expect.objectContaining({
-        id: 'convoai',
+        id: 'convoai-v2',
+        locales: ['en'],
         publicSourceUrl: {
           en: '/openapi/conversational-ai/rest-api.en.yaml',
-          'zh-CN': '/openapi/conversational-ai/rest-api.zh-CN.yaml',
+          'zh-CN': '/openapi/conversational-ai/rest-api.en.yaml',
         },
-        routePrefix: 'api-reference/api-ref/conversational-ai',
+        routePrefix: 'api-reference/api-ref/conversational-ai/v2',
         sourcePath: {
           en: 'content/openapi/conversational-ai/rest-api.en.yaml',
-          'zh-CN': 'content/openapi/conversational-ai/rest-api.zh-CN.yaml',
+          'zh-CN': 'content/openapi/conversational-ai/rest-api.en.yaml',
         },
         tab: 'api-reference',
       }),
@@ -79,7 +80,7 @@ describe('openapi lanes', () => {
       }),
       expect.objectContaining({
         id: 'convoai-platform',
-        routePrefix: 'api-reference/api-ref/conversational-ai/platform',
+        routePrefix: 'api-reference/api-ref/conversational-ai',
         tab: 'api-reference',
       }),
     ]);
@@ -89,14 +90,15 @@ describe('openapi lanes', () => {
     const [lane] = getOpenApiLanes();
 
     expect(lane.parentUrl.en).toBe(
-      '/en/api-reference/api-ref/conversational-ai',
+      '/en/api-reference/api-ref/conversational-ai/v2',
     );
     expect(getOpenApiEndpointUrl(lane, 'en', 'start-agent')).toBe(
-      '/en/api-reference/api-ref/conversational-ai/join',
+      '/en/api-reference/api-ref/conversational-ai/v2/join',
     );
-    expect(getOpenApiEndpointUrl(lane, 'zh-CN', 'start-agent')).toBe(
-      '/zh-CN/api-reference/api-ref/conversational-ai/join',
-    );
+    const zhCnLane = getOpenApiLanes().find((item) => item.id === 'convoai');
+    expect(
+      zhCnLane && getOpenApiEndpointUrl(zhCnLane, 'zh-CN', 'start-agent'),
+    ).toBe('/zh-CN/api-reference/api-ref/conversational-ai/join');
   });
 
   it('resolves endpoint routes without product-specific loader logic', () => {
@@ -104,21 +106,21 @@ describe('openapi lanes', () => {
       resolveOpenApiEndpointRoute('en', 'api-reference', [
         'api-ref',
         'conversational-ai',
+        'v2',
         'join',
       ]),
     ).toMatchObject({
-      lane: expect.objectContaining({ id: 'convoai' }),
+      lane: expect.objectContaining({ id: 'convoai-v2' }),
       operationId: 'start-agent',
       routeLeaf: 'join',
-      url: '/en/api-reference/api-ref/conversational-ai/join',
+      url: '/en/api-reference/api-ref/conversational-ai/v2/join',
     });
   });
 
-  it('resolves a nested Platform lane ahead of its parent lane', () => {
+  it('resolves the Platform lane at the root and the legacy lane under /v2', () => {
     const platformSlug = [
       'api-ref',
       'conversational-ai',
-      'platform',
       'start-session',
     ];
 
@@ -127,7 +129,7 @@ describe('openapi lanes', () => {
     ).toMatchObject({
       lane: expect.objectContaining({ id: 'convoai-platform' }),
       operationId: 'start-session',
-      url: '/en/api-reference/api-ref/conversational-ai/platform/start-session',
+      url: '/en/api-reference/api-ref/conversational-ai/start-session',
     });
     expect(
       resolveOpenApiLaneRoute('en', 'api-reference', platformSlug)?.id,
@@ -136,9 +138,10 @@ describe('openapi lanes', () => {
       resolveOpenApiLaneRoute('en', 'api-reference', [
         'api-ref',
         'conversational-ai',
+        'v2',
         'join',
       ])?.id,
-    ).toBe('convoai');
+    ).toBe('convoai-v2');
   });
 
   it('derives operation order and static paths from lane operations', () => {
@@ -157,7 +160,16 @@ describe('openapi lanes', () => {
       'get-turns',
     ]);
     expect(getOpenApiPrerenderPaths()).toContain(
-      '/en/api-reference/api-ref/conversational-ai/join',
+      '/en/api-reference/api-ref/conversational-ai/v2/join',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/speak-session',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/inject-session',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/interrupt-session',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
       '/en/api-reference/api-ref/rtc/query-channel-list',
@@ -185,7 +197,7 @@ describe('openapi lanes', () => {
     );
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/en/')),
-    ).toHaveLength(86);
+    ).toHaveLength(89);
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/zh-CN/')),
     ).toHaveLength(140);

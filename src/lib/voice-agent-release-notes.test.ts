@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const releaseNotes = readFileSync(
-  resolve(process.cwd(), 'content/docs/en/ai/release-notes.mdx'),
+  resolve(process.cwd(), 'content/docs/en/ai/v2/release-notes.mdx'),
   'utf8',
 );
 

@@ -1,14 +1,18 @@
 ---
 title: AssemblyAI
 description: >
- Integrate AssemblyAI ASR into Conversational AI Engine.
+ Use AssemblyAI for speech recognition (ASR) in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/asr/assembly-ai.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 AssemblyAI provides advanced automatic speech recognition with high accuracy and support for multiple languages, designed for real-time conversational AI applications.
 
-### Sample configuration
+## Sample configuration
 
-The following example shows how to configure AssemblyAI ASR when starting a conversational AI agent.
+The following example shows how to configure AssemblyAI as the agent's ASR when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+AssemblyAI supports BYOK only. It isn't available in managed mode. Store your AssemblyAI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,19 +21,22 @@ The following example shows how to configure AssemblyAI ASR when starting a conv
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, AssemblyAISTT
+from agora_agent import Agent, AssemblyAISTT, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(AssemblyAISTT(
-        api_key='your-assemblyai-key',
-        language='en-US',
-        ws_url='wss://streaming.assemblyai.com/v3/ws',
-    ))
+    Agent(client=client)
+    .with_stt(
+        AssemblyAISTT(
+            api_key=secret_ref("support_prod", "assemblyai"),
+            language="en-US",
+            ws_url="wss://streaming.assemblyai.com/v3/ws",
+        )
+    )
     .with_llm(...)  # configure your LLM vendor
     .with_tts(...)  # configure your TTS vendor
 )
@@ -39,16 +46,18 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, AssemblyAISTT } from 'agora-agents';
+```ts
+import { Agent, AssemblyAISTT, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(new AssemblyAISTT({
-    apiKey: 'your-assemblyai-key',
-    language: 'en-US',
-    uri: 'wss://streaming.assemblyai.com/v3/ws',
-  }))
+  .withStt(
+    new AssemblyAISTT({
+      apiKey: secretRef('support_prod', 'assemblyai'),
+      language: 'en-US',
+      ws_url: 'wss://streaming.assemblyai.com/v3/ws',
+    }),
+  )
   .withLlm(/* configure your LLM vendor */)
   .withTts(/* configure your TTS vendor */);
 ```
@@ -58,36 +67,36 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(
-    vendors.NewAssemblyAISTT(vendors.AssemblyAISTTOptions{
-        APIKey:   "your-assemblyai-key",
-        Language: "en-US",
-        URI:      "wss://streaming.assemblyai.com/v3/ws",
-    }),
-).WithLlm(/* configure your LLM vendor */).
-  WithTts(/* configure your TTS vendor */)
+agent := agentkit.NewAgent(client).
+	WithStt(vendors.NewAssemblyAISTT(vendors.AssemblyAISTTOptions{
+		APIKey:   agentkit.SecretRef("support_prod", "assemblyai"),
+		Language: "en-US",
+		WsURL:    "wss://streaming.assemblyai.com/v3/ws",
+	})).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `asr` configuration in your request:
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your AssemblyAI API key in a secret set. In the following example, the key is stored as `assemblyai` in the `support_prod` set:
 
 ```json
 "asr": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.assemblyai"
+    }
+  },
   "vendor": "assemblyai",
   "language": "en-US",
+  "url": "wss://streaming.assemblyai.com/v3/ws",
   "params": {
-    "api_key": "<assemblyai_api_key>",
-    "language": "en-US",
-    "uri": "wss://streaming.assemblyai.com/v3/ws"
+    "language": "en-US"
   }
 }
 ```
@@ -95,22 +104,29 @@ Use the following `asr` configuration in your request:
 </TabsContent>
 </Tabs>
 
-### Key parameters
+## Key parameters
 
-<ParameterList title="params" required={true}>
- <Parameter name="api_key" type="string" required={true}>
- The API key used for authentication. Get your API key from the [AssemblyAI Dashboard](https://www.assemblyai.com/dashboard/signup).
+The `asr` block takes the following fields. In the SDKs, `AssemblyAISTT` sets them from its options, and passes any other AssemblyAI parameters from its additional parameters option to `params`.
+
+<ParameterList title="asr" required={true}>
+ <Parameter name="vendor" type="string" required={true}>
+ Set to `assemblyai`.
+ </Parameter>
+ <Parameter name="credential" type="object" required={true}>
+ How the agent authenticates with AssemblyAI. Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your AssemblyAI API key. Get your API key from the [AssemblyAI Dashboard](https://www.assemblyai.com/dashboard/signup).
  </Parameter>
  <Parameter name="language" type="string" required={true}>
  The language code for speech recognition.
  </Parameter>
- <Parameter name="ws_url" type="string" required={false}>
-    The WebSocket URL for the AssemblyAI's streaming API. Specify this to target a particular region. For example, `wss://streaming.assemblyai.com/v3/ws`.
-  </Parameter>
+ <Parameter name="url" type="string" required={false}>
+ The WebSocket URL for AssemblyAI's streaming API. Specify this to target a particular region, for example, `wss://streaming.assemblyai.com/v3/ws`. Omit it to use the default endpoint.
+ </Parameter>
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [AssemblyAI official documentation](https://www.assemblyai.com/docs/universal-streaming).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to AssemblyAI without validation. For a full list of supported options, refer to the [AssemblyAI official documentation](https://www.assemblyai.com/docs/universal-streaming).
 :::
 
-This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+This integration is fully supported for use with the Conversational AI Platform. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+
+{/* TODO(platform-confirm): The support note is carried over from the Voice Agent page. Confirm that it applies to the Platform. */}

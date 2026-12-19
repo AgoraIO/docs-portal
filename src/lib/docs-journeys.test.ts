@@ -55,13 +55,13 @@ function extractDocHrefs(markdown: string) {
 describe('docs journeys', () => {
   it('checks links around fenced SDK examples without treating code arguments as links', () => {
     const source = [
-      '[Overview](/en/ai)',
+      '[Overview](/en/ai/v2)',
       '```python',
       'session.call(to="+14155550123")',
       '```',
       '<Link to="/en/missing">Broken destination</Link>',
     ].join('\n');
-    expect(extractDocHrefs(source)).toEqual(['/en/ai', '/en/missing']);
+    expect(extractDocHrefs(source)).toEqual(['/en/ai/v2', '/en/missing']);
   });
 
   it('keeps internal links under /en/ai pointed at existing docs routes', async () => {
@@ -127,9 +127,9 @@ describe('docs journeys', () => {
 
   it('connects the Voice Agent home, quickstart, recipes, and reference path', () => {
     const intro = readDoc('en/introduction/index.mdx');
-    expect(intro).toContain('/en/ai/get-started/quickstart');
+    expect(intro).toContain('/en/ai/get-started/start-stop-agent');
 
-    const quickstart = readDoc('en/ai/get-started/quickstart.mdx');
+    const quickstart = readDoc('en/ai/v2/get-started/quickstart.mdx');
     expect(quickstart).toMatch(
       /(\.\.\/build\/start-stop-agent(?:\.md)?|\/en\/ai\/build\/start-stop-agent)/,
     );
@@ -142,7 +142,7 @@ describe('docs journeys', () => {
     expect(quickstart).toMatch(
       /(\.\.\/best-practices\/audio-setup(?:\.md)?|\/en\/ai\/best-practices\/audio-setup)/,
     );
-    expect(quickstart).toContain('/en/api-reference/api-ref/conversational-ai');
+    expect(quickstart).toContain('/en/api-reference/api-ref/conversational-ai/v2');
   });
 
   it('offers Voice Agent exploration before the direct app quickstart', () => {
@@ -150,7 +150,7 @@ describe('docs journeys', () => {
 
     expect(intro).toContain('## Build a Voice Agent');
     expect(intro).toMatch(
-      /title="Explore Voice Agents"[\s\S]*?href="\/en\/ai\/documentation-versions"[\s\S]*?title="Build a Voice Agent App"[\s\S]*?href="\/en\/ai\/get-started\/quickstart"/,
+      /title="Explore Voice Agents"[\s\S]*?href="\/en\/ai\/documentation-versions"[\s\S]*?title="Build a Voice Agent App"[\s\S]*?href="\/en\/ai\/get-started\/start-stop-agent"/,
     );
   });
 
@@ -209,9 +209,9 @@ describe('docs journeys', () => {
     );
   });
 
-  it('defines build subfolder metadata for english voice agent docs', () => {
+  it('defines build subfolder metadata for the english legacy voice agent docs', () => {
     const shapeMeta = JSON.parse(
-      readDoc('en/ai/build/shape-the-conversation/meta.json'),
+      readDoc('en/ai/v2/build/shape-the-conversation/meta.json'),
     );
     expect(shapeMeta).toEqual({
       title: 'Shape the conversation',
@@ -224,14 +224,14 @@ describe('docs journeys', () => {
       ],
     });
 
-    const toolsMeta = JSON.parse(readDoc('en/ai/build/tools/meta.json'));
+    const toolsMeta = JSON.parse(readDoc('en/ai/v2/build/tools/meta.json'));
     expect(toolsMeta).toEqual({
       title: 'Add tools',
       pages: ['custom-tools', 'mcp-tools'],
     });
 
     const customModelMeta = JSON.parse(
-      readDoc('en/ai/build/custom-model-integration/meta.json'),
+      readDoc('en/ai/v2/build/custom-model-integration/meta.json'),
     );
     expect(customModelMeta).toEqual({
       title: 'Integrate custom models',
@@ -239,7 +239,7 @@ describe('docs journeys', () => {
     });
 
     const runtimeMeta = JSON.parse(
-      readDoc('en/ai/build/handle-runtime-events/meta.json'),
+      readDoc('en/ai/v2/build/handle-runtime-events/meta.json'),
     );
     expect(runtimeMeta).toEqual({
       title: 'Handle runtime events',

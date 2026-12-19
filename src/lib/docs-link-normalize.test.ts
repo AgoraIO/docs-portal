@@ -5,9 +5,9 @@ describe('normalizeDocsHref', () => {
   it('resolves relative markdown links from the source content path', () => {
     expect(
       normalizeDocsHref('get-started/quickstart.md', {
-        contentPath: 'en/ai/index.md',
+        contentPath: 'en/ai/v2/index.md',
       }),
-    ).toEqual({ href: '/en/ai/get-started/quickstart', kind: 'internal-doc' });
+    ).toEqual({ href: '/en/ai/v2/get-started/quickstart', kind: 'internal-doc' });
   });
 
   it('resolves extensionless relative doc links from the source content path', () => {
@@ -137,7 +137,7 @@ describe('normalizeDocsHref', () => {
     });
 
     expect(normalizeDocsHref('/en/operations/stop-agent')).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/leave',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/leave',
       kind: 'root',
     });
 
@@ -169,7 +169,7 @@ describe('normalizeDocsHref', () => {
         contentPath: 'en/api-reference/ncs-events.mdx',
       }),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join#llm-max_history',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join#llm-max_history',
       kind: 'internal-doc',
     });
 
@@ -178,7 +178,7 @@ describe('normalizeDocsHref', () => {
         contentPath: 'en/api-reference/ncs-events.mdx',
       }),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join#llm-max_history',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join#llm-max_history',
       kind: 'internal-doc',
     });
   });
@@ -189,7 +189,7 @@ describe('normalizeDocsHref', () => {
         '/en/api-reference/conversational-ai/rest-api/agent/join#properties-llm',
       ),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join#properties-llm',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join#properties-llm',
       kind: 'root',
     });
 
@@ -199,7 +199,7 @@ describe('normalizeDocsHref', () => {
         { contentPath: 'en/ai/build/start-stop-agent.mdx' },
       ),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/turns?page=2',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/turns?page=2',
       kind: 'internal-doc',
     });
   });
@@ -218,11 +218,11 @@ describe('normalizeDocsHref', () => {
 
   it('does not add Chinese product context to English API links', () => {
     expect(
-      normalizeDocsHref('/en/api-reference/api-ref/conversational-ai/join', {
-        contentPath: 'en/ai/get-started/quick-start.mdx',
+      normalizeDocsHref('/en/api-reference/api-ref/conversational-ai/v2/join', {
+        contentPath: 'en/ai/v2/get-started/quickstart.mdx',
       }),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join',
       kind: 'root',
     });
   });
@@ -259,7 +259,7 @@ describe('normalizeDocsHref', () => {
     });
 
     expect(normalizeDocsHref('/en/ai/openai-realtime')).toEqual({
-      href: '/en/ai/reference/openai-realtime-integration',
+      href: '/en/ai/v2/reference/openai-realtime-integration',
       kind: 'root',
     });
   });
@@ -325,17 +325,17 @@ describe('normalizeDocsHref', () => {
     });
 
     expect(normalizeDocsHref('/en/ai/build/monitor-agent-runtime')).toEqual({
-      href: '/en/ai/build/handle-runtime-events/monitor-agent-runtime',
+      href: '/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime',
       kind: 'root',
     });
 
     expect(normalizeDocsHref('/en/ai/build/debug-agent-failures')).toEqual({
-      href: '/en/ai/build/handle-runtime-events/debug-agent-failures',
+      href: '/en/ai/v2/build/handle-runtime-events/debug-agent-failures',
       kind: 'root',
     });
 
     expect(normalizeDocsHref('/en/ai/build/retrieve-session-history')).toEqual({
-      href: '/en/ai/build/handle-runtime-events/retrieve-session-history',
+      href: '/en/ai/v2/build/handle-runtime-events/retrieve-session-history',
       kind: 'root',
     });
 
@@ -345,7 +345,7 @@ describe('normalizeDocsHref', () => {
     });
 
     expect(normalizeDocsHref('/en/ai/build/mcp-tools')).toEqual({
-      href: '/en/ai/build/tools/mcp-tools',
+      href: '/en/ai/v2/build/tools/mcp-tools',
       kind: 'root',
     });
   });
@@ -354,7 +354,7 @@ describe('normalizeDocsHref', () => {
     expect(
       normalizeDocsHref('/en/ai/build/custom-model-integration/custom-tools'),
     ).toEqual({
-      href: '/en/ai/build/tools/custom-tools',
+      href: '/en/ai/v2/build/tools/custom-tools',
       kind: 'root',
     });
 
@@ -370,7 +370,7 @@ describe('normalizeDocsHref', () => {
         '/en/ai/build/custom-model-integration/build-server-client',
       ),
     ).toEqual({
-      href: '/en/ai/build/build-server-client',
+      href: '/en/ai/v2/build/build-server-client',
       kind: 'root',
     });
   });
@@ -384,7 +384,7 @@ describe('normalizeDocsHref', () => {
     });
 
     expect(normalizeDocsHref('/en/ai/build/get-started/quickstart')).toEqual({
-      href: '/en/ai/get-started/quickstart',
+      href: '/en/ai/v2/get-started/quickstart',
       kind: 'root',
     });
 
@@ -393,14 +393,14 @@ describe('normalizeDocsHref', () => {
         '/en/ai/api-reference/conversational-ai/rest-api/agent/join#properties-llm',
       ),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join#properties-llm',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join#properties-llm',
       kind: 'root',
     });
 
     expect(
       normalizeDocsHref('/api-reference/conversational-ai/rest-api/agent/join'),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/join',
+      href: '/en/api-reference/api-ref/conversational-ai/v2/join',
       kind: 'root',
     });
 
@@ -416,26 +416,26 @@ describe('normalizeDocsHref', () => {
     expect(
       normalizeDocsHref('/en/ai/build/custom-model-integration/transcripts'),
     ).toEqual({
-      href: '/en/ai/build/transcripts',
+      href: '/en/ai/v2/build/transcripts',
       kind: 'root',
     });
 
     expect(
       normalizeDocsHref('/en/ai/build/shape-the-conversation/custom-llm'),
     ).toEqual({
-      href: '/en/ai/build/custom-model-integration/custom-llm',
+      href: '/en/ai/v2/build/custom-model-integration/custom-llm',
       kind: 'root',
     });
 
     expect(normalizeDocsHref('/en/ai/best-practices/start-stop-agent')).toEqual(
       {
-        href: '/en/ai/build/start-stop-agent',
+        href: '/en/ai/v2/build/start-stop-agent',
         kind: 'root',
       },
     );
 
     expect(normalizeDocsHref('/en/ai/models/mllm/overview')).toEqual({
-      href: '/en/ai/models/mllm/gemini',
+      href: '/en/ai/v2/models/mllm/gemini',
       kind: 'root',
     });
 

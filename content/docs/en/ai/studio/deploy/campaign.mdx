@@ -1,127 +1,103 @@
 ---
+analyticsPageType: task-guide
 title: Set up a campaign
-description: Create and manage outbound calling campaigns with your deployed agents.
+description: Call a list of contacts with an Outbound agent in Agent Studio.
 ---
-Campaigns enable your deployed agents to make outbound calls to a list of contacts. Use campaigns for sales outreach, customer follow-ups, appointment reminders, surveys, and other automated calling scenarios.
+
+Campaigns enable your **Outbound** agents to make calls to a list of contacts. Use campaigns for sales outreach, customer follow-ups, appointment reminders, surveys, and other automated calling scenarios.
 
 ## Plan your campaign
 
-Before creating a campaign, consider the following:
+Before you create a campaign, consider the following:
 
-**What is your goal?** Define the purpose of your campaign, such as appointment confirmations, payment reminders, customer satisfaction survey, or lead qualification. This determines the agent template and prompt you should use.
-
-**Who are you calling?** Only call contacts who have given consent to be contacted. This includes existing customers with opt-in consent, leads who requested information, or users who have an existing relationship with your business.
-
-**When should you call?** Call during business hours in your customer's time zone. Avoid meal times and respect do-not-call hour restrictions in your region.
+- **What is your goal?** Define the purpose of your campaign, such as appointment confirmations, payment reminders, or a customer satisfaction survey. This determines the [prompt template](/en/ai/studio/build/prompt-design#prompt-templates) you should use.
+- **Who are you calling?** Only call contacts who have given consent to be contacted. This includes existing customers with opt-in consent, leads who requested information, or users who have an existing relationship with your business.
+- **When should you call?** Call during business hours in your customer's time zone. Avoid meal times, and respect do-not-call hour restrictions in your region.
 
 ## How campaigns work
 
-To create a campaign, you select a deployed agent and provide a contact list. The agent calls each contact in the list using the imported phone number you specify as the caller ID. You can include [template variables](../build/prompt-design#template-variables) in your contact list. The agent references these variables during conversations through the LLM's system prompts and greeting messages.
+A campaign uses an agent to call each contact in a list from the number you choose as the caller ID. Each call is a separate session. The campaign calls each contact once. Automatic retries aren't supported yet.
+
+You can include [template variables](/en/ai/studio/build/prompt-design#template-variables) in your contact list. The agent uses their values in its system prompt and greeting.
 
 ## Prerequisites
 
-- An [imported phone number](import) to use as caller ID. If you are using Twilio, see [Set up SIP trunk](sip-trunk) first.
-- A [deployed agent](deploy-agent) configured for your use case.
-- A contact list in [CSV format](#contact-list-format) with a phone number for each contact, plus any variables your agent's prompts use.
-## Create a campaign
+Before you begin, make sure that you have:
 
-To create a new campaign:
+- An imported phone number to use as the caller ID. See [Import a phone number](/en/ai/studio/deploy/import).
+- A deployed **Outbound** agent. See [Deploy an outbound agent](/en/ai/studio/deploy/deploy-outbound).
+- A contact list in CSV format. See [Contact list format](#contact-list-format).
 
-1. In the navigation sidebar, select **Outbound Campaigns**.
-2. Select **Create Outbound Campaign**. The **Create New Campaign** page opens.
-3. Under **Campaign Details**, fill in the following:
+## Start a campaign
 
-    - **Campaign name**: Enter a name that identifies this campaign.
-    - **AI agent**: Select the deployed agent that makes the calls.
-    - **Phone number**: Select the imported phone number to use as the outbound caller ID.
+To start a campaign:
 
-4. Under **Contacts List**, upload your contact list to **Recipients CSV**. Drag the file into the upload area, or select the area to choose a file. The file must be a UTF-8 CSV file of up to 25 MB and 50,000 recipient rows. For the required columns, see [Contact list format](#contact-list-format). To start from a sample file, select **Download template**.
+1. In the navigation sidebar, select **Agents**, then select your **Outbound** agent. The agent's overview page opens.
+2. Select **Start a campaign**.
 
-    After the upload, the panel shows the number of contacts, the columns, and a preview of the first 15 rows. The contact list is required to schedule a campaign, but optional when you save a draft.
+    ![Start a campaign form](https://assets-docs.agora.io/images/conversational-ai/agent-studio/campaign-form.png)
 
-    ![Create New Campaign page](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-new.png)
+3. Configure the campaign:
 
-5. Under **Launch Timing**, choose when the campaign calls:
+    - **Campaign name**: A name to identify this campaign.
+    - **Campaign caller ID**: The number to call from. To add a number to the project, select **Add a phone number**.
+    - **Launch**: Select **Launch now** to start calling right away, or **Schedule** to choose when calls start.
+    - **Data collection**: The values that the agent extracts from each call. To change them, see [Analysis](/en/ai/studio/build/customize-agent#analysis).
 
-    - **Launch immediately**: Turn on to start calling as soon as you schedule the campaign.
-    - **Timezone** and **Scheduled start time**: When **Launch immediately** is off, set the date and time to start calling.
-    - **Call windows**: The days and hours during which the agent makes calls. Select the days under **Weekdays**, then set the **Start** and **End** times. To add another time range for the same days, select **+ Add time range**. To set different hours for other days, select **+ Add day**.
-    - **Call delay ms**: The interval between dialing one call and the next, in milliseconds.
-    - **Concurrency limit**: The maximum number of calls that run in parallel.
+4. Optional: To change how the campaign dials and ends calls, select **Advanced settings**. See [Advanced settings](#advanced-settings).
+5. Under **Contact list**, select **Upload**, and choose your CSV file.
+6. Under **Rows**, check the contacts, then start the campaign.
 
-6. Under **Call Settings**, configure the following:
+The form saves your draft automatically. To remove it, select **Discard draft**.
 
-    - **Max call seconds**: The maximum length of a call.
-    - **Ring seconds**: How long the call rings before it stops, if nobody answers.
-    - **Silence seconds**: The number of seconds of silence after which the call ends. This limit applies only when **Silence hangup** is on.
-    - **Store transcripts**: Save the conversation text for review.
-    - **Store call recording**: Save the call audio for review.
-    - **Voicemail detection**: Hang up when the call reaches a voicemail system.
-    - **End-of-conversation hangup**: Hang up when the conversation concludes naturally.
-    - **Silence hangup**: Hang up when the contact is silent for longer than **Silence seconds**.
-    - **Fax detection hangup**: Hang up when the call reaches a fax machine.
-
-    ![Call Settings section](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-call-settings.png)
-
-7. Optional. To let the agent transfer calls to a person, turn on **Transfer to human** under **Transfer to Human**, then configure the following:
-
-    - **Transfer type**: Select **Phone number**, or **SIP** to transfer to a SIP address. For SIP transfers and SIP headers, see [SIP transfer](transfer-to-sip).
-    - **Transfer destination**: Enter the phone number or SIP address to transfer the call to, for example, `+15550001234`.
-    - **Transfer criteria**: Describe when the agent transfers the call. Select **Show Example** for a sample.
-
-    <img alt="Transfer to Human section" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-transfer.png" width="500" />
-
-8. Optional. To extract structured data after each completed call, turn on **Post Call Data Extraction** under **Call Analysis**. The built-in **Call Outcome** data point is a Boolean that evaluates whether the call succeeded. To extract more data, select **+ Add evaluation** under **Custom evaluations**, then fill in the following for each evaluation:
-
-    - **Name**: The name of the data point.
-    - **Type**: The data type of the value: **Boolean**, **Text**, or **Number**.
-    - **Description**: Describe what the data point captures.
-
-    <img alt="Call Analysis section with a custom evaluation" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/campaign-call-analysis.png" width="500" />
-
-9. Select **Schedule campaign** to launch or schedule the campaign, or select **Save as draft** to save your progress without launching it.
-
-:::caution[Compliance]
-Outbound calling is subject to legal requirements that vary by region. In the United States, the Telephone Consumer Protection Act (TCPA) requires written consent for marketing calls. Always identify your business name and provide a callback number. Honor do-not-call requests immediately and respect calling hour restrictions (8 AM to 9 PM in the recipient's time zone). Consult your legal team before running large outbound campaigns.
+:::warning[Compliance]
+Outbound calling is subject to legal requirements that vary by region. In the United States, the Telephone Consumer Protection Act (TCPA) requires written consent for marketing calls. Always identify your business name and provide a callback number. Honor do-not-call requests immediately, and respect calling hour restrictions (8 AM to 9 PM in the recipient's time zone). Consult your legal team before running large outbound campaigns.
 :::
+
+If a row is invalid, the form shows an error with the row number and the rule it breaks.
+
+## Advanced settings
+
+The **Advanced settings** panel controls how the campaign dials and how its calls end, such as the ring time, the maximum call length, and when to hang up. The settings apply only to this campaign. Note the following settings:
+
+- **Let the agent finish**: When a call is stopped, the agent finishes its sentence first.
+- **Calls at once** and **Calls per second**: Limit how many calls the campaign places at the same time, and how many it starts each second.
+- **Keep transcripts and recordings for 30 days**: Turn it off to discard the conversation data of the campaign's calls.
 
 ## Contact list format
 
-Your contact list must be a CSV file with the following requirements:
+Your contact list must be a CSV file with the following columns:
 
-- `phone_number` (required): The first column. Phone numbers in E.164 format, for example, `+14155552671`.
-- Add columns for variables you want to use in your agent's prompts. Column names become variable names available in your **Prompt** configuration.
-- To override agent settings per contact, add columns like `prompt_override`.
-
-To download a template, select **Download template** in the **Contacts List** section.
-
-### Sample contact list
+- `phone_number` (required): The number to call, such as `+14155550100`. Use up to 30 digits with an optional leading `+`, or a SIP username. Don't include spaces or SIP addresses.
+- A column for each variable that your agent uses. Each column name is a variable name in your prompts.
 
 The following is an example of a contact list for appointment confirmation:
 
-```
-phone_number,name,appointment_time,preferred_language
-+19168888860,John Doe,2025-01-15 10:00 AM,English
-+19168888861,Jane Smith,2025-01-15 11:00 AM,Spanish
+```text
+phone_number,customer_name,appointment_time
++14155550100,John Doe,2026-11-15 10:00 AM
++14155550101,Jane Smith,2026-11-15 11:00 AM
 ```
 
-In this example, the agent can reference `{{name}}`, `{{appointment_time}}`, and `{{preferred_language}}` in its system prompts and greeting messages when calling each contact.
+In this example, the agent can use `{{customer_name}}` and `{{appointment_time}}` in its system prompt and greeting.
+
+A campaign can have up to 50,000 contacts. You can't change the contacts after you create the campaign. A phone number that appears more than once is called once for each entry.
 
 ## Manage campaigns
 
-To view and manage your campaigns:
+While a campaign runs, a banner at the top of the agent's overview page shows the campaign name and its progress, such as `40 of 100 called`. To control the campaign, select **...** in the banner, then select one of the following:
 
-1. In the navigation sidebar, select **Outbound Campaigns**. The page lists each campaign with its agent, phone number, task progress, status, and scheduled time. To find a campaign, search by agent name, campaign name, or phone number, or select **Advanced Filter**.
-2. For the campaign you want to manage, select **...** to:
-   - **Edit**: Modify scheduled campaigns before they start.
-   - **View Results**: Review completed campaign performance.
-   - **Delete**: Remove campaigns.
+- **Pause**: Stops placing new calls until you resume the campaign.
+- **Duplicate**: Starts a new campaign with the same settings.
+- **Stop**: Ends the campaign.
 
-## More transfer options
+To see the result of each call, select **Show results**. The [**Session history**](/en/ai/studio/observe/agent-analytics) tab of Agent Analytics opens, filtered to the campaign.
 
-For SIP transfer setup, valid SIP destination formats, and dynamic SIP header examples, see [SIP transfer](transfer-to-sip).
+Finished campaigns appear under **Past campaigns** on the agent's overview page, with their status, end date, and progress. To see a past campaign's calls, select **Show results**.
+
+To monitor and control a campaign using the API, see [Monitor and control a campaign](/en/ai/build/phone-calls/outbound-calls-campaigns#monitor-and-control-a-campaign).
 
 ## Next steps
 
-- [Agent analytics](../observe/analytics): View performance metrics for your campaigns
-- [Call History](../observe/call-history): Review individual call transcripts and outcomes
+- [Agent overview](/en/ai/studio/observe/agent-overview): View performance metrics for your agent.
+- [Agent Analytics](/en/ai/studio/observe/agent-analytics): Review individual sessions and outcomes.

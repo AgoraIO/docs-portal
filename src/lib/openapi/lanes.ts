@@ -67,7 +67,100 @@ function zhCnOpenApiLane(input: ZhCnOpenApiLaneInput): OpenApiLane {
 
 export const OPENAPI_LANES = [
   {
+    // Legacy Voice Agent API (v2 Engine). The Platform owns the parent route.
+    id: 'convoai-v2',
+    locales: ['en'],
+    parentUrl: {
+      en: '/en/api-reference/api-ref/conversational-ai/v2',
+      'zh-CN': '/zh-CN/api-reference/api-ref/conversational-ai/v2',
+    },
+    publicSourceUrl: {
+      en: '/openapi/conversational-ai/rest-api.en.yaml',
+      'zh-CN': '/openapi/conversational-ai/rest-api.en.yaml',
+    },
+    routePrefix: 'api-reference/api-ref/conversational-ai/v2',
+    sourcePath: {
+      en: 'content/openapi/conversational-ai/rest-api.en.yaml',
+      'zh-CN': 'content/openapi/conversational-ai/rest-api.en.yaml',
+    },
+    tab: 'api-reference',
+    operations: {
+      'start-agent': {
+        routeLeaf: 'join',
+        title: {
+          en: 'Start a conversational AI agent',
+          'zh-CN': '创建对话式智能体',
+        },
+      },
+      'stop-agent': {
+        routeLeaf: 'leave',
+        title: {
+          en: 'Stop a conversational AI agent',
+          'zh-CN': '停止对话式智能体',
+        },
+      },
+      'agent-update': {
+        routeLeaf: 'update',
+        title: {
+          en: 'Update agent configuration',
+          'zh-CN': '更新智能体配置',
+        },
+      },
+      'query-agent-status': {
+        routeLeaf: 'query',
+        title: {
+          en: 'Query agent status',
+          'zh-CN': '查询智能体状态',
+        },
+      },
+      'get-agent-list': {
+        routeLeaf: 'list',
+        title: {
+          en: 'Retrieve a list of agents',
+          'zh-CN': '获取智能体列表',
+        },
+      },
+      'agent-speak': {
+        routeLeaf: 'speak',
+        title: {
+          en: 'Broadcast a message using TTS',
+          'zh-CN': '播报自定义消息',
+        },
+      },
+      'agent-interrupt': {
+        routeLeaf: 'interrupt',
+        title: {
+          en: 'Interrupt the agent',
+          'zh-CN': '打断智能体',
+        },
+      },
+      'agent-think': {
+        routeLeaf: 'think',
+        title: {
+          en: 'Send a custom instruction',
+          'zh-CN': '发送自定义指令',
+        },
+      },
+      'get-history': {
+        routeLeaf: 'history',
+        title: {
+          en: 'Retrieve agent history',
+          'zh-CN': '获取智能体短期记忆',
+        },
+      },
+      'get-turns': {
+        routeLeaf: 'turns',
+        title: {
+          en: 'Query conversation turn information',
+          'zh-CN': '查询对话轮次信息',
+        },
+      },
+    },
+  },
+  {
     id: 'convoai',
+    // The English legacy reference moved to the convoai-v2 lane.
+    locales: ['zh-CN'],
     parentUrl: {
       en: '/en/api-reference/api-ref/conversational-ai',
       'zh-CN': '/zh-CN/api-reference/api-ref/conversational-ai',
@@ -585,14 +678,14 @@ export const OPENAPI_LANES = [
     id: 'convoai-platform',
     locales: ['en'],
     parentUrl: {
-      en: '/en/api-reference/api-ref/conversational-ai/platform',
+      en: '/en/api-reference/api-ref/conversational-ai',
       'zh-CN': '/zh-CN/api-reference/api-ref/conversational-ai/platform',
     },
     publicSourceUrl: {
       en: '/openapi/conversational-ai/rest-api-platform.en.yaml',
       'zh-CN': '/openapi/conversational-ai/rest-api-platform.en.yaml',
     },
-    routePrefix: 'api-reference/api-ref/conversational-ai/platform',
+    routePrefix: 'api-reference/api-ref/conversational-ai',
     sourcePath: {
       en: 'content/openapi/conversational-ai/rest-api-platform.en.yaml',
       'zh-CN': 'content/openapi/conversational-ai/rest-api-platform.en.yaml',
@@ -667,6 +760,27 @@ export const OPENAPI_LANES = [
         title: {
           en: 'Update a session',
           'zh-CN': 'Update a session',
+        },
+      },
+      'speak-session': {
+        routeLeaf: 'speak-session',
+        title: {
+          en: 'Speak a line',
+          'zh-CN': 'Speak a line',
+        },
+      },
+      'inject-session': {
+        routeLeaf: 'inject-session',
+        title: {
+          en: 'Inject a user message',
+          'zh-CN': 'Inject a user message',
+        },
+      },
+      'interrupt-session': {
+        routeLeaf: 'interrupt-session',
+        title: {
+          en: 'Interrupt the agent',
+          'zh-CN': 'Interrupt the agent',
         },
       },
       'stop-session': {

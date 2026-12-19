@@ -5,10 +5,13 @@ export type DocVersion = {
   id: string;
   label: string;
   description?: string;
-  status?: 'preview';
+  /** `preview` and `legacy` releases show a notice that links to `noticeVersion`. */
+  status?: 'preview' | 'legacy';
   rootUrl: string;
   /** Use sidebar-enrolled pages when a legacy root also contains other products. */
   restrictToMappedPages?: boolean;
+  /** Keep pages under this root that the release doesn't map (deferred drafts) out of search. */
+  excludeUnmappedFromSearch?: boolean;
   /** Edition-specific links to related docs outside this version's route root. */
   navigationUrls?: readonly string[];
   /** Stable topic keys map to relative URLs, including anchors when needed. */
@@ -27,12 +30,12 @@ export type DocVersionScope = {
   preferenceKey?: string;
   /** Initial choice at the neutral entry; it may be a preview. */
   defaultVersion: string;
-  /** Explicit return destination for preview notices, independent of the default. */
-  previousVersion?: string;
+  /** Release that preview and legacy notices link to, independent of the default. */
+  noticeVersion?: string;
   /** Shared articles retain their fixed URLs and have no edition identity. */
   sharedUrls?: readonly string[];
-  /** Product-specific copy for the Preview notice. */
-  previewMessage?: string;
+  /** Product-specific copy for the preview or legacy notice. */
+  statusMessage?: string;
   versions: readonly DocVersion[];
 };
 
@@ -92,9 +95,9 @@ export function validateDocVersionScopes(scopes: readonly DocVersionScope[]) {
         `Missing default documentation release: ${scope.id}/${scope.defaultVersion}`,
       );
     }
-    if (scope.previousVersion && !versionIds.has(scope.previousVersion)) {
+    if (scope.noticeVersion && !versionIds.has(scope.noticeVersion)) {
       throw new Error(
-        `Missing previous documentation release: ${scope.id}/${scope.previousVersion}`,
+        `Missing notice documentation release: ${scope.id}/${scope.noticeVersion}`,
       );
     }
     const preferenceKey = scope.preferenceKey ?? scope.id;
@@ -103,7 +106,7 @@ export function validateDocVersionScopes(scopes: readonly DocVersionScope[]) {
     }
     const signature = JSON.stringify({
       defaultVersion: scope.defaultVersion,
-      previousVersion: scope.previousVersion,
+      noticeVersion: scope.noticeVersion,
       versions: scope.versions
         .map((version) => `${version.id}:${version.status ?? ''}`)
         .sort(),

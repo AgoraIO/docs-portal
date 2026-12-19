@@ -1,11 +1,13 @@
 ---
 title: Pricing
-description: Information on Conversational AI Engine usage and billing.
+description: Information on Conversational AI Platform usage and billing.
 ---
 
-This page describes how Agora calculates and bills for Conversational AI Engine usage.
+This page describes how Agora calculates and bills for Conversational AI Platform usage.
 
-When you use Conversational AI Engine in your project, Agora charges a monthly fee based on your usage across all projects under your developer account. At the end of each month, the free quota is subtracted from your total usage, and the remaining minutes are multiplied by the unit price to calculate your bill, rounded to two decimal places. For general billing information, see [Billing](../../introduction/billing).
+{/* TODO(platform-ga): Confirm that GA pricing is unchanged from the Preview. */}
+
+When you use the Conversational AI Platform in your project, Agora charges a monthly fee based on your usage across all projects under your developer account. At the end of each month, the free quota is subtracted from your total usage, and the remaining minutes are multiplied by the unit price to calculate your bill, rounded to two decimal places. For general billing information, see [Billing](/en/introduction/billing).
 
 :::info[Info]
 If you have signed a sales contract with Agora, your billing follows the terms in your contract.
@@ -13,11 +15,13 @@ If you have signed a sales contract with Agora, your billing follows the terms i
 
 ## Unit price
 
-Creating a Conversational AI Engine instance using the REST API and joining a channel incurs an audio task fee at the following rate:
+Each agent session incurs an audio task fee at the following rate:
 
 | Usage Type | Pricing (USD / minute) | Free Minutes |
 | --- | ---: | --- |
 | Conversational AI Engine Audio Task | 0.10* | First 300 minutes are free |
+
+{/* TODO(platform-confirm): Confirm that Platform sessions, including telephony sessions, bill at this rate, and that the billing line item keeps the name "Conversational AI Engine Audio Task". */}
 
 \* The unit price includes usage of selected ASR, LLM, and TTS models. You are charged the same price even if you bring your own key (BYOK).
 
@@ -39,11 +43,11 @@ Usage of ASR, LLM, and TTS providers is included in the unit price when using an
 
 ## Examples
 
-The following examples demonstrate how billing is calculated for different Conversational AI Engine configurations.
+The following examples demonstrate how billing is calculated for different agent configurations.
 
 ### Using ASR, LLM, and TTS managed by Agora
 
-User A joins a channel and starts a voice conversation with an instance created by Conversational AI Engine. The interaction lasts for 10 minutes. User A and the Conversational AI Engine instance exit the channel at the same time. Agora calculates the cost for this session as follows:
+An agent session runs either in an RTC channel or in telephony, and the audio task fee applies to both. This example uses an RTC session: User A joins a channel and starts a voice conversation with the agent. The interaction lasts for 10 minutes. User A and the agent exit the channel at the same time. Agora calculates the cost for this session as follows:
 
 | Usage Type | Duration (minutes) | Unit Price | Service Cost (USD) |
 | --- | ---: | ---: | ---: |

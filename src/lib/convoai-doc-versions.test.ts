@@ -9,30 +9,33 @@ import {
 import { resolveDocsNavScope } from './docs-nav-scope';
 
 describe('ConvoAI documentation integration', () => {
-  it('defaults to Main, restores a saved Preview choice and keeps explicit links pinned', () => {
+  it('defaults to the Platform, restores a saved legacy choice and keeps explicit links pinned', () => {
     expect(
       getDocVersionSelections('/en/ai/documentation-versions')[
         'convoai-guides'
       ],
-    ).toBe('v1');
-    expect(resolveDocVersion('/en/ai/build/managed-mode')?.version.label).toBe(
-      'Main',
+    ).toBe('v2');
+    expect(resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.label).toBe(
+      'Legacy',
+    );
+    expect(resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.status).toBe(
+      'legacy',
     );
     expect(
-      resolveDocVersion('/en/ai/platform/build/managed-mode')?.version.status,
-    ).toBe('preview');
+      resolveDocVersion('/en/ai/build/managed-mode')?.version.status,
+    ).toBeUndefined();
     expect(
       getDocVersionSelections('/en/ai/documentation-versions', {
-        convoai: 'v2',
+        convoai: 'v1',
       })['convoai-guides'],
-    ).toBe('v2');
+    ).toBe('v1');
     expect(
       getDocVersionSelections(
         '/en/api-reference/api-ref/conversational-ai/documentation-versions',
       )['convoai-api'],
-    ).toBe('v1');
+    ).toBe('v2');
     expect(
-      getDocVersionSelections('/en/ai/platform/build/managed-mode', {
+      getDocVersionSelections('/en/ai/build/managed-mode', {
         convoai: 'v1',
       })['convoai-guides'],
     ).toBe('v2');
@@ -56,12 +59,12 @@ describe('ConvoAI documentation integration', () => {
     ],
     ['release-notes', 'release-notes'],
   ])('switches the real topic %s in both directions', (voice, platform) => {
-    expect(getDocVersionTarget(`/en/ai/${voice}`, 'v2')).toEqual({
-      href: `/en/ai/platform/${platform}`,
+    expect(getDocVersionTarget(`/en/ai/v2/${voice}`, 'v2')).toEqual({
+      href: `/en/ai/${platform}`,
       fallback: false,
     });
-    expect(getDocVersionTarget(`/en/ai/platform/${platform}`, 'v1')).toEqual({
-      href: `/en/ai/${voice}`,
+    expect(getDocVersionTarget(`/en/ai/${platform}`, 'v1')).toEqual({
+      href: `/en/ai/v2/${voice}`,
       fallback: false,
     });
   });
@@ -85,58 +88,72 @@ describe('ConvoAI documentation integration', () => {
     'build/handle-runtime-events/retrieve-session-history',
     'build/tools/custom-tools',
     'build/tools/mcp-tools',
-    'models/tts/gemini',
+    'models/tts/generic-http',
     'models/mllm/openai',
-    'reference/ten-agent/create-asr-extension',
   ])('never switches %s into an unpublished Platform copy', (path) => {
-    expect(getDocVersionTarget(`/en/ai/${path}`, 'v2')).toEqual({
-      href: '/en/ai/platform?versionFallback=1',
+    expect(getDocVersionTarget(`/en/ai/v2/${path}`, 'v2')).toEqual({
+      href: '/en/ai?versionFallback=1',
       fallback: true,
     });
-    expect(resolveDocVersion(`/en/ai/platform/${path}`)).toBeUndefined();
+    expect(resolveDocVersion(`/en/ai/${path}`)).toBeUndefined();
+  });
+
+  it('keeps the shared TEN Agent extension guides outside both versions', () => {
+    const path = '/en/ai/reference/ten-agent/create-asr-extension';
+    expect(resolveDocVersion(path)).toBeUndefined();
+    expect(getDocVersionTarget(path, 'v2')).toBeUndefined();
   });
 
   it('uses overview fallback for a Platform-only topic and drops incompatible anchors', () => {
     expect(
-      getDocVersionTarget('/en/ai/platform/build/use-your-own-keys', 'v1'),
-    ).toEqual({ href: '/en/ai?versionFallback=1', fallback: true });
+      getDocVersionTarget('/en/ai/build/use-your-own-keys', 'v1'),
+    ).toEqual({ href: '/en/ai/v2?versionFallback=1', fallback: true });
     expect(
-      getDocVersionTarget('/en/ai/reference/event-types#legacy-event', 'v2')
+      getDocVersionTarget('/en/ai/v2/reference/event-types#legacy-event', 'v2')
         ?.href,
-    ).toBe('/en/ai/platform/reference/event-types');
+    ).toBe('/en/ai/reference/event-types');
   });
 
-  it('switches between the Main and Preview pricing pages', () => {
-    expect(getDocVersionTarget('/en/ai/reference/pricing', 'v2')?.href).toBe(
-      '/en/ai/platform/reference/pricing',
+  it('switches between the legacy and Platform pricing pages', () => {
+    expect(getDocVersionTarget('/en/ai/v2/reference/pricing', 'v2')?.href).toBe(
+      '/en/ai/reference/pricing',
     );
     expect(
-      getDocVersionTarget('/en/ai/platform/reference/pricing', 'v1')?.href,
-    ).toBe('/en/ai/reference/pricing');
+      getDocVersionTarget('/en/ai/reference/pricing', 'v1')?.href,
+    ).toBe('/en/ai/v2/reference/pricing');
+  });
+
+  it('switches between the legacy and Platform Gemini TTS pages', () => {
+    expect(
+      getDocVersionTarget('/en/ai/v2/models/tts/gemini', 'v2')?.href,
+    ).toBe('/en/ai/models/tts/gemini');
+    expect(getDocVersionTarget('/en/ai/models/tts/gemini', 'v1')?.href).toBe(
+      '/en/ai/v2/models/tts/gemini',
+    );
   });
 
   it.each([
-    ['/en/ai/studio', '/en/ai/platform/studio'],
-    ['/en/ai/studio/quickstart', '/en/ai/platform/studio/quickstart'],
+    ['/en/ai/v2/studio', '/en/ai/studio'],
+    ['/en/ai/v2/studio/quickstart', '/en/ai/studio/quickstart'],
     [
+      '/en/ai/v2/studio/build/customize-agent',
       '/en/ai/studio/build/customize-agent',
-      '/en/ai/platform/studio/build/customize-agent',
     ],
     [
-      '/en/ai/studio/build/integrations',
-      '/en/ai/platform/studio/build/mcp-servers',
+      '/en/ai/v2/studio/build/integrations',
+      '/en/ai/studio/build/mcp-servers',
     ],
     [
-      '/en/ai/studio/deploy/inbound',
-      '/en/ai/platform/studio/deploy/deploy-inbound',
+      '/en/ai/v2/studio/deploy/inbound',
+      '/en/ai/studio/deploy/deploy-inbound',
     ],
     [
-      '/en/ai/studio/observe/analytics',
-      '/en/ai/platform/studio/observe/agent-overview',
+      '/en/ai/v2/studio/observe/analytics',
+      '/en/ai/studio/observe/agent-overview',
     ],
     [
-      '/en/ai/studio/observe/call-history',
-      '/en/ai/platform/studio/observe/agent-analytics',
+      '/en/ai/v2/studio/observe/call-history',
+      '/en/ai/studio/observe/agent-analytics',
     ],
   ])(
     'switches the Agent Studio page %s to its Preview pair',
@@ -162,20 +179,20 @@ describe('ConvoAI documentation integration', () => {
     ).toBe('v1');
     expect(
       getDocVersionTarget(
-        '/en/api-reference/api-ref/conversational-ai/join',
+        '/en/api-reference/api-ref/conversational-ai/v2/join',
         'v2',
       ),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai/platform?versionFallback=1',
+      href: '/en/api-reference/api-ref/conversational-ai?versionFallback=1',
       fallback: true,
     });
     expect(
       getDocVersionTarget(
-        '/en/api-reference/api-ref/conversational-ai/platform/start-session',
+        '/en/api-reference/api-ref/conversational-ai/start-session',
         'v1',
       ),
     ).toEqual({
-      href: '/en/api-reference/api-ref/conversational-ai?versionFallback=1',
+      href: '/en/api-reference/api-ref/conversational-ai/v2?versionFallback=1',
       fallback: true,
     });
     expect(
@@ -192,39 +209,39 @@ describe('ConvoAI documentation integration', () => {
         {
           type: 'folder',
           name: 'AI',
-          index: { type: 'page', name: 'Voice', url: '/en/ai' },
+          index: { type: 'page', name: 'Voice', url: '/en/ai/v2' },
           children: [
             {
               type: 'page',
               name: 'Managed mode',
-              url: '/en/ai/build/managed-mode',
+              url: '/en/ai/v2/build/managed-mode',
             },
-            { type: 'page', name: 'Pricing', url: '/en/ai/reference/pricing' },
+            { type: 'page', name: 'Pricing', url: '/en/ai/v2/reference/pricing' },
             {
               type: 'page',
               name: 'REST API',
-              url: '/en/api-reference/api-ref/conversational-ai',
+              url: '/en/api-reference/api-ref/conversational-ai/v2',
             },
             {
               type: 'page',
               name: 'Other edition API',
-              url: '/en/api-reference/api-ref/conversational-ai/platform',
+              url: '/en/api-reference/api-ref/conversational-ai',
             },
             {
               type: 'folder',
               name: 'Platform',
-              index: { type: 'page', name: 'Platform', url: '/en/ai/platform' },
+              index: { type: 'page', name: 'Platform', url: '/en/ai' },
               children: [
                 { type: 'separator', name: 'API operations' },
                 {
                   type: 'page',
                   name: 'Pricing',
-                  url: '/en/ai/reference/pricing',
+                  url: '/en/ai/v2/reference/pricing',
                 },
                 {
                   type: 'page',
                   name: 'Managed mode',
-                  url: '/en/ai/platform/build/managed-mode',
+                  url: '/en/ai/build/managed-mode',
                 },
               ],
             },
@@ -236,7 +253,7 @@ describe('ConvoAI documentation integration', () => {
     const scope = resolveDocsNavScope({
       root,
       tab: 'ai',
-      activePath: '/en/ai/build/managed-mode',
+      activePath: '/en/ai/v2/build/managed-mode',
       getNodeMeta: () => undefined,
     });
     expect(
@@ -244,9 +261,9 @@ describe('ConvoAI documentation integration', () => {
         node.type === 'page' ? node.url : node.name,
       ),
     ).toEqual([
-      '/en/ai/build/managed-mode',
-      '/en/ai/reference/pricing',
-      '/en/api-reference/api-ref/conversational-ai',
+      '/en/ai/v2/build/managed-mode',
+      '/en/ai/v2/reference/pricing',
+      '/en/api-reference/api-ref/conversational-ai/v2',
     ]);
     expect(scope?.header).not.toHaveProperty('backHref');
   });
@@ -255,13 +272,13 @@ describe('ConvoAI documentation integration', () => {
     expect(
       withDocVersionMetadata(
         '# Managed mode\n\nBody',
-        '/en/ai/build/managed-mode',
+        '/en/ai/v2/build/managed-mode',
       ),
-    ).toContain('Documentation version: Main');
+    ).toContain('Documentation version: Legacy');
     expect(
       withDocVersionMetadata(
         '# Managed mode\n\nBody',
-        '/en/ai/platform/build/managed-mode',
+        '/en/ai/build/managed-mode',
       ),
     ).toContain('/llms/doc-versions-convoai-guides-v2.txt');
     expect(
