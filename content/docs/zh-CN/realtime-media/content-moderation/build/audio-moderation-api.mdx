@@ -343,7 +343,7 @@ POST https://api.sd-rtn.com/v1/apps/{yourappid}/cloud_recording/acquire HTTPS/1.
 | 参数 | 类型 | 描述 |
 | --- | --- | --- |
 | `resourceid` | String | 通过 `/acquire` 请求获取的审核资源 ID。 |
-| `mode` | String | 审核模式，支持 `individual`（单流模式）和 `mix`（合流模式）。 |
+| `mode` | String | 审核模式，支持以下模式：`individual`（单流模式），分开审核频道内每个 UID 的音频流；`mix`（合流模式），将频道内所有（或指定）UID 的音频流混合为一路流后进行审核。 |
 
 ##### Body 参数
 
@@ -542,7 +542,7 @@ POST https://api.sd-rtn.com/v1/apps/{yourappid}/cloud_recording/resourceid/{reso
 | --- | --- | --- |
 | `resourceid` | String | 通过 `/acquire` 请求获取的审核资源 ID。 |
 | `sid` | String | 通过 `/start` 请求获取的审核任务 ID。 |
-| `mode` | String | 审核模式，支持 `individual`（单流模式）和 `mix`（合流模式）。 |
+| `mode` | String | 审核模式，支持以下模式：`individual`（单流模式），分开审核频道内每个 UID 的音频流；`mix`（合流模式），将频道内所有（或指定）UID 的音频流混合为一路流后进行审核。 |
 
 #### 响应参数
 
@@ -621,7 +621,7 @@ GET https://api.sd-rtn.com/v1/apps/{yourappid}/cloud_recording/resourceid/{resou
 | --- | --- | --- |
 | `resourceid` | String | 通过 `/acquire` 请求获取的审核资源 ID。 |
 | `sid` | String | 通过 `/start` 请求获取的审核任务 ID。 |
-| `mode` | String | 审核模式，支持 `individual`（单流模式）和 `mix`（合流模式）。 |
+| `mode` | String | 审核模式，支持以下模式：`individual`（单流模式），分开审核频道内每个 UID 的音频流；`mix`（合流模式），将频道内所有（或指定）UID 的音频流混合为一路流后进行审核。 |
 
 ##### Body 参数
 
@@ -695,7 +695,7 @@ POST https://api.sd-rtn.com/v1/apps/{appid}/cloud_recording/resourceid/{resource
 | --- | --- | --- |
 | `resourceid` | String | 通过 `/acquire` 请求获取的审核资源 ID。 |
 | `sid` | String | 通过 `/start` 请求获取的审核任务 ID。 |
-| `mode` | String | 审核模式，支持 `individual`（单流模式）和 `mix`（合流模式）。 |
+| `mode` | String | 审核模式，支持以下模式：`individual`（单流模式），分开审核频道内每个 UID 的音频流；`mix`（合流模式），将频道内所有（或指定）UID 的音频流混合为一路流后进行审核。 |
 
 ##### Body 参数
 
