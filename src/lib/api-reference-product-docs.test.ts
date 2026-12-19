@@ -38,3 +38,19 @@ describe('resolveZhCnApiReferenceProductDocsHref', () => {
     ).toBeUndefined();
   });
 });
+
+it.each([
+  [
+    '/zh-CN/api-reference/rtc-server-sdk/error-code',
+    '/zh-CN/realtime-media/rtc-server-sdk',
+  ],
+  [
+    '/zh-CN/api-reference/cloud-recording/common-appendix',
+    '/zh-CN/realtime-media/cloud-recording',
+  ],
+])(
+  'resolves product ownership independently of a platform catalog for %s',
+  (path, expected) => {
+    expect(resolveZhCnApiReferenceProductDocsHref(path)).toBe(expected);
+  },
+);

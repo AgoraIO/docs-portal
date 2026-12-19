@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import type { Folder, Node, Root } from 'fumadocs-core/page-tree';
 import { expect, it } from 'vitest';
-import { resolveZhCnApiReferenceEntry } from './api-reference-breadcrumb';
+import { resolveApiReferenceContext } from './api-reference-context.zh-cn';
 import type { DocsMeta } from './docs-meta-schema';
 import { resolveDocsNavScope } from './docs-nav-scope';
 import { loadDocsPagePayload } from './docs-page.server';
@@ -86,14 +86,20 @@ it('audits API ownership across both locale source trees and verifies each recov
     if (page && 'redirectUrl' in page) {
       verified.push({ ...sample, redirect: page.redirectUrl });
     } else if (page) {
-      const entry =
-        sample.locale === 'zh-CN'
-          ? resolveZhCnApiReferenceEntry(sample.url)
-          : undefined;
       if (sample.locale === 'zh-CN') {
-        expect(page.sidebarHeader?.title).toBe(
-          entry ? `${entry.product} · ${entry.platform}` : sample.title,
-        );
+        const context = page.sidebarHeader?.apiNavigation;
+        if (context) {
+          expect(context.productId).toBe(
+            resolveApiReferenceContext(sample.url)?.productId,
+          );
+          expect(page.sidebarHeader?.productTitle).toBe(context.productTitle);
+          expect(page.sidebarHeader?.title).toBe(
+            `${context.productTitle}${context.navigationCatalog ? ` · ${context.navigationCatalog.platform}` : ''}`,
+          );
+          expect(page.sidebarHeader?.platform?.id).toBe(
+            context.navigationCatalog?.platformId,
+          );
+        } else expect(page.sidebarHeader?.title).toBe(sample.title);
       } else {
         // Global keeps the published navigation for unlisted reference pages.
         expect(page.sidebarHeader?.title).toBeUndefined();

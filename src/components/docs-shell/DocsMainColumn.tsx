@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import type { DocsLayoutMode } from '@/lib/docs-layout';
 import { DOCS_MAIN_SCROLL_RESTORATION_ID } from '@/lib/docs-scroll-restoration';
+import type { DocsNavigationLink } from '@/lib/docs-tree';
 import {
   type AppLocale,
   DEFAULT_LOCALE,
@@ -27,8 +28,8 @@ export function DocsMainColumn({
   contentFillsWidth?: boolean;
   layoutMode?: DocsLayoutMode;
   locale?: AppLocale | string;
-  next?: { title: string; url: string };
-  previous?: { title: string; url: string };
+  next?: DocsNavigationLink;
+  previous?: DocsNavigationLink;
   resetKey?: string;
 }) {
   return (
@@ -77,8 +78,8 @@ function DocsPageFooter({
   includeFeedback?: boolean;
   layoutMode?: DocsLayoutMode;
   locale: AppLocale | string;
-  next?: { title: string; url: string };
-  previous?: { title: string; url: string };
+  next?: DocsNavigationLink;
+  previous?: DocsNavigationLink;
 }) {
   const { i18n } = useTranslation('common');
   const t = i18n.getFixedT(normalizeLocale(locale) ?? DEFAULT_LOCALE, 'common');
@@ -120,7 +121,7 @@ function FooterLink({
 }: {
   align?: 'start' | 'end';
   direction: string;
-  link: { title: string; url: string };
+  link: DocsNavigationLink;
 }) {
   return (
     <Link
@@ -129,7 +130,7 @@ function FooterLink({
         align === 'end' && 'items-end text-right',
       )}
       params={{}}
-      search={{}}
+      search={link.search ?? {}}
       to={link.url}
     >
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-4)]">

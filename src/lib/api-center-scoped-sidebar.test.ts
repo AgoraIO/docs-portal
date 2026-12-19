@@ -113,6 +113,10 @@ describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
         backLabel: 'API 参考',
         title,
       });
+      const [productTitle, label] = title.split(' · ');
+      expect(payload.sidebarHeader?.productTitle).toBe(productTitle);
+      expect(payload.sidebarHeader?.platform).toMatchObject({ label });
+      expect(payload.sidebarHeader?.platform?.id).toBeTruthy();
       if (route[0] === 'conversational-ai' && route[1] === 'android') {
         expect(payload.sidebarHeader?.versionSwitcher).toMatchObject({
           currentId: 'current',

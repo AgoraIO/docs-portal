@@ -116,6 +116,7 @@ describe('resolveZhCnApiReferenceBreadcrumb', () => {
         title: '在线 K 歌房',
         url: '/zh-CN/api-reference/api?product=online-ktv#api-reference-product-online-ktv',
       },
+      { title: '场景化 API 方案' },
       {
         title: 'Android',
       },
@@ -141,6 +142,7 @@ describe('resolveZhCnApiReferenceBreadcrumb', () => {
         title: '在线 K 歌房',
         url: '/zh-CN/api-reference/api?product=online-ktv#api-reference-product-online-ktv',
       },
+      { title: '场景化 API 方案' },
       {
         title: 'Android',
       },
