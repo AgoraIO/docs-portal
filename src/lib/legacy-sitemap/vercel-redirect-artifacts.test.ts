@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isRetiredCnDocsPath } from '../retired-cn-docs.mjs';
+import { getMissingCloudRecordingRedirects } from './cloud-recording-redirects.mjs';
 import gscObservedRedirects from './gsc-observed-redirects.json';
 import posthogObservedRedirects from './posthog-observed-redirects.json';
 import posthogRevalidatedRedirects from './posthog-revalidated-404s.json';
@@ -81,17 +82,18 @@ describe('legacy redirect Vercel artifacts', () => {
   ];
 
   it('keeps the committed artifacts aligned with the legacy redirect rules', () => {
+    const rules = [
+      ...legacyRules,
+      ...gscObservedRedirects,
+      ...posthogRevalidatedRedirects,
+      ...posthogObservedRedirects,
+    ].filter(
+      (rule) =>
+        !isRetiredCnDocsPath(rule.legacyPath) &&
+        !isRetiredCnDocsPath(rule.target),
+    );
     expect(staticRedirects).toHaveLength(
-      [
-        ...legacyRules,
-        ...gscObservedRedirects,
-        ...posthogRevalidatedRedirects,
-        ...posthogObservedRedirects,
-      ].filter(
-        (rule) =>
-          !isRetiredCnDocsPath(rule.legacyPath) &&
-          !isRetiredCnDocsPath(rule.target),
-      ).length,
+      rules.length + getMissingCloudRecordingRedirects(rules).length,
     );
     expect(vercelConfig.bulkRedirectsPath).toBe('vercel-legacy-redirects.json');
     expect(vercelConfig.rewrites).toBeUndefined();

@@ -7,6 +7,7 @@ import {
   isLegacyOneToOneDocsPath,
   legacyOneToOneDocsRedirect,
 } from '../src/lib/legacy-one-to-one-docs.mjs';
+import { getMissingCloudRecordingRedirects } from '../src/lib/legacy-sitemap/cloud-recording-redirects.mjs';
 import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
@@ -80,6 +81,7 @@ const artifactRules = [
   (rule) =>
     !isRetiredCnDocsPath(rule.legacyPath) && !isRetiredCnDocsPath(rule.target),
 );
+artifactRules.push(...getMissingCloudRecordingRedirects(artifactRules));
 
 const staticRedirects = createStaticRedirects(artifactRules);
 const {
