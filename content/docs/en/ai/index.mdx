@@ -1,51 +1,54 @@
 ---
 analyticsPageType: navigation-landing
 title: Voice Agent overview
-description: Understand what a voice agent is, how this section is organized, and which path to follow in the sidebar.
+description: Build a real-time voice agent with Agora for an app, a phone line, or a dedicated device. Choose how to connect users and which AI models handle the conversation.
 ---
 
-A Voice Agent is a real-time system that listens to a user, reasons over the conversation, and responds with speech. On Agora, that experience is built from a shared foundation: real-time transport, an agent runtime, AI models, and the endpoint where the conversation is delivered.
+A voice agent listens to a user, decides how to respond, and speaks back. Agora carries audio in both directions and connects the conversation to your AI models. You define the agent's role, choose its voice, and decide which tools it can call.
 
-Agora supports three Voice Agent paths: **in apps**, **Agent Studio**, and **on dedicated devices**. Choose **In apps** if your agent lives in a web, mobile, desktop, or backend-assisted app experience that you build with code. Choose **Agent Studio** if you want to build, deploy, and monitor agents in Agora Console without writing integration code, including agents that handle phone calls. Choose **On dedicated devices** if your endpoint is embedded or hardware-first, such as a toy, wearable, kiosk, or companion. Use the quickstart that matches your path to jump directly into the right implementation workflow.
+## Choose a starting point [#how-this-section-is-organized]
 
 <Cards>
   <Card
     title="In apps quickstart"
     href="/en/ai/get-started/quickstart"
-    description="Build the minimal backend-plus-client flow and get a working voice agent running quickly."
+    description="Run a starter with a web client and a Python, TypeScript, or Go backend."
   />
   <Card
     title="Agent Studio quickstart"
     href="/en/ai/studio/quickstart"
-    description="Create and test your first agent in Agora Console from a pre-built template."
+    description="Create an agent from a template in Agora Console and test it in your browser without writing code."
   />
   <Card
     title="Dedicated devices quickstart"
     href="/en/ai/device-kit/start-here/quickstart"
-    description="Bring up the Convo AI Device Kit quickly and verify the end-to-end device workflow."
+    description="Connect the Convo AI Device Kit R1 to Wi-Fi and talk to the agent on the device."
   />
 </Cards>
 
-## Capabilities
-
-No matter where you ship it, a Voice Agent usually has the same core layers:
-
-- **Real-time transport**: moves audio, events, and conversation state between the user and the agent with low latency.
-- **Agent runtime**: manages the session lifecycle, turn taking, interruptions, memory, and tool orchestration.
-- **Models**: provide ASR, LLM, TTS, and optional multimodal capabilities.
-- **Endpoint**: presents the experience to the user, either through an app or a dedicated device.
-
-The first three layers stay conceptually similar across the docs. The sidebar splits by how you build the agent and where it runs, because app teams, Agent Studio users, and device teams need different implementation workflows.
-
-## How this section is organized
-
-The AI sidebar is structured in three paths:
-
-- **In apps**: for web, mobile, desktop, and backend-assisted app experiences that you build with code.
-- **Agent Studio**: for building, deploying, and monitoring agents in Agora Console, including inbound and outbound phone calls through Elastic SIP Trunk.
-- **On dedicated devices**: for embedded or hardware-first endpoints such as toys, wearables, kiosks, and companions.
-
-All three paths share the same Voice Agent idea, but they differ in what teams need to build next. App teams usually care first about session orchestration, UI, model behavior, and runtime events. Agent Studio users usually care first about prompts, model configuration, telephony, and call analytics. Device teams usually care first about bring-up, networking, firmware, controls, and hardware integration.
+For a phone support line, use Agent Studio to [connect an Elastic SIP Trunk](/en/ai/studio/deploy/sip-trunk). You can then [route incoming calls to an agent](/en/ai/studio/deploy/inbound) or [set up an outbound campaign](/en/ai/studio/deploy/campaign).
 
 <a id="on-software-clients" />
 <a id="for-software-clients" />
+
+## Add a voice agent to your app
+
+In a web, mobile, or desktop app, the client joins an Agora RTC channel and streams microphone audio. Your server issues tokens and starts the agent in the same channel. Agora Conversational AI Engine sends the user's speech to your configured models and streams the spoken reply back to the client.
+
+- [Build a voice agent with Claude Code, Cursor, or Codex](/en/ai/build/build-with-ai). Add a speaking practice button to an existing Next.js app and turn the agent into a language coach.
+- [Build the backend and client from scratch](/en/ai/build/build-server-client). Implement the token server, start and stop the agent, and display the conversation in the browser.
+
+## Choose models for your app
+
+With the Agora Voice Agent API, you can use separate providers for speech-to-text (STT, also called ASR), a large language model (LLM), and text-to-speech (TTS). For example, you can switch TTS providers without changing the model that generates replies. For each stage, use your own provider key or [Agora-managed credentials](/en/ai/build/managed-mode) for supported models.
+
+If you want one model to listen and speak, use a real-time speech model such as [Google Gemini Live](/en/ai/models/mllm/gemini) or [OpenAI Realtime](/en/ai/models/mllm/openai). This replaces all three stages. [Compare models, credentials, and custom services](/en/ai/models/choose-a-model).
+
+## Capabilities
+
+- **Handle interruptions.** Let users [interrupt the agent](/en/ai/build/shape-the-conversation/interrupt-agent) by speaking or tapping a button.
+- **Keep context.** Use [short-term memory](/en/ai/build/shape-the-conversation/short-term-memory) to handle follow-up questions in the same session.
+- **Look up business data.** Give an agent [custom tools](/en/ai/build/tools/custom-tools) to check an order or book an appointment through your HTTPS endpoints.
+- **Show the conversation.** Add [live transcripts](/en/ai/build/transcripts) so users can read both sides of the exchange.
+
+If replies take too long, [measure response latency](/en/ai/best-practices/optimize-latency) to identify which part of the conversation to tune.
