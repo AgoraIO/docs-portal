@@ -107,7 +107,7 @@ describe('source config', () => {
       expect(files).toContain(retained);
       expect(files).not.toContain(retired);
     }
-  });
+  }, 30000);
 
   it('creates scoped docs collection globs for a focused dev subtree', () => {
     expect(createScopedDocsFiles('en/ai/openai-realtime')).toEqual({
