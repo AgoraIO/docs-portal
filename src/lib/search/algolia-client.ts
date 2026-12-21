@@ -1,5 +1,6 @@
 import { liteClient } from 'algoliasearch/lite';
 import type { SearchClient } from 'fumadocs-core/search/client';
+import legacyReactJsPages from '../platforms/legacy-react-js-pages.json';
 import {
   getApiIdentityMatch,
   isKnownPlatformIdentity,
@@ -146,7 +147,7 @@ export function createAlgoliaDocsClient({
                 : {}),
               minWordSizefor1Typo: 5,
               typoTolerance: 'min' as const,
-              filters: buildFilters({ locale, platform, scope }),
+              ...docsSearchFilters(locale, platform, scope),
               // Demote low-signal pages so real docs rank above them. Boosting
               // via optionalFilters keeps Algolia's textual relevance intact and
               // only nudges by category: normal docs (+2) and deprecated (+1)
@@ -155,7 +156,6 @@ export function createAlgoliaDocsClient({
                 'category:default<score=2>',
                 'category:deprecated<score=1>',
               ],
-              hitsPerPage: 10,
               attributesToHighlight: ['title', 'section', 'content'],
               attributesToSnippet: ['content:25', 'section:20'],
               snippetEllipsisText: '…',
@@ -263,7 +263,15 @@ export function createAlgoliaDocsClient({
           }
         }
 
-        for (const hit of result.results[0].hits as AlgoliaDocsHit[]) {
+        const docsHits = await resolveDocsHits(result.results[0].hits, {
+          client,
+          indexName,
+          locale,
+          platform,
+          query,
+          scope,
+        });
+        for (const hit of docsHits.slice(0, 10)) {
           const sectionId =
             typeof hit.section_id === 'string' ? hit.section_id : undefined;
           const url = typeof hit.url === 'string' ? hit.url : '';
@@ -501,13 +509,25 @@ async function searchWithRankingV2({
     throw new Error(getString(docsResult?.error) ?? 'Docs search failed');
   }
 
-  const docsCandidates = (docsHits ?? []).flatMap((hit) => {
+  const selectedHits = await resolveDocsHits(docsHits ?? [], {
+    client,
+    indexName,
+    locale,
+    platform,
+    query,
+    scope,
+  });
+  const docsCandidates = selectedHits.flatMap((hit) => {
     const candidate = mapDocsHitForFederatedSearch(hit, intent, apiSucceeded);
     return candidate ? [candidate] : [];
   });
   const rankedDocs =
     locale === 'en' ? rankEnglishDocs(docsCandidates, intent) : docsCandidates;
-  const evidence = getResultHits(evidenceResult) ?? [];
+  const evidence = selectDocsHits(
+    getResultHits(evidenceResult) ?? [],
+    locale,
+    platform,
+  );
   const overviewHits = evidence
     .filter(isRecord)
     .filter(
@@ -822,12 +842,11 @@ function buildDocsSearchRequest({
     queryLanguages: ['en'],
     minWordSizefor1Typo: 5,
     typoTolerance: 'min' as const,
-    filters: buildFilters({ locale, platform, scope }),
+    ...docsSearchFilters(locale, platform, scope),
     optionalFilters: [
       'category:default<score=2>',
       'category:deprecated<score=1>',
     ],
-    hitsPerPage: 10,
     attributesToHighlight: ['title', 'section', 'content'],
     attributesToSnippet: ['content:25', 'section:20'],
     snippetEllipsisText: '…',
@@ -1034,23 +1053,117 @@ function isExplicitApiReferenceScope(scope?: DocsSearchScope) {
   return scope?.field === 'tab' && scope.value === 'api-reference';
 }
 
-function buildFilters({
-  locale,
-  platform,
-  scope,
-}: {
-  locale: string;
-  platform?: string;
-  scope?: DocsSearchScope;
-}) {
-  return [
+// The site can deploy before the English docs index switches platform facets.
+const reactJsProducts = ['rtc', 'voice'];
+
+function needsReactJsCompatibility(
+  locale: string,
+  platform?: string,
+  scope?: DocsSearchScope,
+) {
+  return (
+    locale === 'en' &&
+    platform === 'react-js' &&
+    (scope?.field !== 'product' || reactJsProducts.includes(scope.value))
+  );
+}
+
+function docsSearchFilters(
+  locale: string,
+  platform?: string,
+  scope?: DocsSearchScope,
+) {
+  const includeLegacy = needsReactJsCompatibility(locale, platform, scope);
+  const filters = [
     `locale:${locale}`,
     locale === 'en' ? 'NOT _tags:mcp_shared_passage' : undefined,
-    platform ? `platform:${platform}` : undefined,
-    scope ? `${scope.field}:"${scope.value}"` : undefined,
+    platform &&
+      buildFacetFilter(
+        'platform',
+        includeLegacy ? [platform, 'javascript'] : [platform],
+        false,
+      ),
+    includeLegacy &&
+      scope?.field !== 'product' &&
+      buildFacetFilter('product', reactJsProducts, true),
+    scope && buildFacetFilter(scope.field, [scope.value], true),
   ]
     .filter(Boolean)
     .join(' AND ');
+
+  // Read past ordinary JavaScript guides before applying the ten-result limit.
+  return { filters, hitsPerPage: includeLegacy ? 50 : 10 };
+}
+
+async function resolveDocsHits(
+  hits: AlgoliaDocsHit[],
+  options: Pick<
+    RankingV2SearchInput,
+    'client' | 'indexName' | 'locale' | 'platform' | 'query' | 'scope'
+  >,
+) {
+  const { client, locale, platform, scope } = options;
+  const selected = selectDocsHits(hits, locale, platform);
+  if (selected.length || !needsReactJsCompatibility(locale, platform, scope)) {
+    return selected;
+  }
+
+  // Older indexes only tagged whole guides with a list of SDKs. Their section
+  // anchors span multiple platforms, so link to the React.js page itself.
+  const request = buildDocsSearchRequest({ ...options, platform: 'web' });
+  if (scope?.field !== 'product') {
+    request.filters +=
+      ' AND ' + buildFacetFilter('product', reactJsProducts, true);
+  }
+  request.hitsPerPage = 100;
+  try {
+    const response = await client.searchForHits({ requests: [request] });
+    const candidates = getResultHits(getResultAt(response, 0)) ?? [];
+    return candidates.flatMap((hit): AlgoliaDocsHit[] => {
+      if (!isRecord(hit)) return [];
+      const page = getString(hit.url);
+      const tags = getStringArray(hit.platform);
+      if (
+        !page ||
+        !legacyReactJsPages.includes(page) ||
+        !tags?.includes('web') ||
+        tags.length < 2
+      )
+        return [];
+      return [
+        {
+          ...hit,
+          objectID: getString(hit.objectID) ?? page,
+          url: page + '/react-js',
+          platform: ['react-js'],
+          section_id: undefined,
+        },
+      ];
+    });
+  } catch {
+    // An optional legacy lookup must not discard successful SDK API results.
+    return selected;
+  }
+}
+
+function selectDocsHits(
+  hits: AlgoliaDocsHit[],
+  locale: string,
+  platform?: string,
+) {
+  if (locale !== 'en') return hits;
+  return hits.flatMap((hit) => {
+    if (!isRecord(hit)) return [];
+    const platforms = toStringArray(hit.platform);
+    if (!platforms?.includes('javascript') || platforms.includes('react-js'))
+      return [hit];
+    const url = getString(hit.url) ?? '';
+    const page = url.replace(/\/javascript$/, '');
+    if (!legacyReactJsPages.includes(page))
+      return platform === 'react-js' ? [] : [hit];
+    if (platform !== 'react-js' && url === page) return [hit];
+    return [{ ...hit, url: `${page}/react-js`, platform: ['react-js'] }];
+  });
 }
 
 const API_REFERENCE_PLATFORMS_BY_PORTAL_PLATFORM: Record<string, string[]> = {

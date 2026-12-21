@@ -211,7 +211,7 @@ describe('createAlgoliaDocsClient', () => {
       requests: expect.arrayContaining([
         expect.objectContaining({
           filters:
-            'locale:en AND NOT _tags:mcp_shared_passage AND platform:react-js AND product:"rtc"',
+            'locale:en AND NOT _tags:mcp_shared_passage AND (platform:react-js OR platform:javascript) AND product:"rtc"',
         }),
         expect.objectContaining({
           filters:
@@ -223,6 +223,135 @@ describe('createAlgoliaDocsClient', () => {
       objectType: 'sdk-api',
       platform: ['react-js'],
     });
+  });
+
+  it.each([false, true])(
+    'finds migrated React.js guides across index versions without mixing in other JavaScript guides (rankingV2=%s)',
+    async (rankingV2) => {
+      const quickstart = '/en/realtime-media/rtc/get-started-sdk';
+      const voice = '/en/api-reference/api-ref/voice/api-sunset';
+      const hit = (url: string, platform: string) => ({
+        objectID: url,
+        title: 'React guide',
+        objectType: 'docs',
+        platform: [platform],
+        url,
+      });
+      const searchForHits = vi.fn().mockResolvedValue({
+        results: [
+          {
+            hits: [
+              hit(
+                '/en/realtime-media/rtc/build/optimize-and-operate/autoplay',
+                'javascript',
+              ),
+              hit(
+                '/en/realtime-media/rtc/reference/pricing/javascript',
+                'javascript',
+              ),
+              {
+                ...hit(`${quickstart}/javascript`, 'javascript'),
+                section_id: 'install-the-sdk',
+              },
+              hit(voice, 'javascript'),
+              hit(
+                '/en/realtime-media/rtc/voice-quickstart/react-js',
+                'react-js',
+              ),
+            ],
+          },
+        ],
+      });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createAlgoliaDocsClient({
+        appId: 'test',
+        indexName: 'docs',
+        locale: 'en',
+        platform: 'react-js',
+        searchApiKey: 'test',
+        rankingV2,
+      });
+      const results = await client.search('React guide');
+      expect(searchForHits.mock.calls[0][0].requests[0].filters).toBe(
+        'locale:en AND NOT _tags:mcp_shared_passage AND (platform:react-js OR platform:javascript) AND (product:"rtc" OR product:"voice")',
+      );
+      expect(results.map((result) => result.url).sort()).toEqual([
+        `${voice}/react-js`,
+        `${quickstart}/react-js#install-the-sdk`,
+        '/en/realtime-media/rtc/voice-quickstart/react-js',
+      ]);
+      for (const result of results)
+        expect(result).toMatchObject({ platform: ['react-js'] });
+    },
+  );
+
+  it.each([false, true])(
+    'recovers older multi-platform records only for migrated pages (rankingV2=%s)',
+    async (rankingV2) => {
+      const page = '/en/realtime-media/rtc/get-started-sdk';
+      const guide = {
+        objectID: 'legacy',
+        title: 'Quickstart',
+        url: page,
+        section_id: 'api-reference-8',
+        platform: ['android', 'ios', 'web'],
+      };
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({ results: [{ hits: [] }] })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                guide,
+                { ...guide, url: '/en/realtime-media/rtc/reference/pricing' },
+                { ...guide, url: page + '/web' },
+                {
+                  ...guide,
+                  url: '/en/realtime-media/rtc/voice-quickstart',
+                  platform: ['web'],
+                },
+              ],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createAlgoliaDocsClient({
+        appId: 'test',
+        indexName: 'docs',
+        locale: 'en',
+        platform: 'react-js',
+        scope: { field: 'product', value: 'rtc' },
+        searchApiKey: 'test',
+        rankingV2,
+      });
+      const results = await client.search('Quickstart');
+      expect(searchForHits.mock.calls[1][0].requests[0].filters).toBe(
+        'locale:en AND NOT _tags:mcp_shared_passage AND platform:web AND product:"rtc"',
+      );
+      expect(results).toMatchObject([
+        { url: page + '/react-js', platform: ['react-js'] },
+      ]);
+    },
+  );
+
+  it('keeps the JavaScript fallback out of other product filters', async () => {
+    const searchForHits = vi
+      .fn()
+      .mockResolvedValue({ results: [{ hits: [] }] });
+    vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+    const client = createAlgoliaDocsClient({
+      appId: 'test',
+      indexName: 'docs',
+      locale: 'en',
+      platform: 'react-js',
+      scope: { field: 'product', value: 'rtm' },
+      searchApiKey: 'test',
+    });
+    await client.search('guide');
+    expect(searchForHits.mock.calls[0][0].requests[0].filters).toBe(
+      'locale:en AND NOT _tags:mcp_shared_passage AND platform:react-js AND product:"rtm"',
+    );
   });
 
   it('preserves API page titles and existing member anchors', async () => {
