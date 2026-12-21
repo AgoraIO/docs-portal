@@ -5,7 +5,7 @@ description: API reference for the Conversational AI Platform features of the Ag
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-go preview branch (feat/v3-api-preview, commit 72032cd) and its docs/guides/v3-preview.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 0f41652 on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146). The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
+{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 5c19bb8 on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146). The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
 The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform clients.
 
@@ -18,7 +18,7 @@ The vendor constructors, such as `vendors.NewOpenAI()` and `vendors.NewDeepgramS
 Platform support is in the SDK preview. You need Go 1.21 or later. The preview isn't tagged. Add it to your Go module as follows:
 
 ```bash
-go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261221113333-0f41652477dd
+go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261221144905-5c19bb83bfc1
 go mod tidy
 ```
 
@@ -214,7 +214,7 @@ A handle to an agent saved on the Platform.
 | `Update(ctx, config)` | Saves a revised `*Agent` to this agent ID, and keeps its name. The `*Agent` must use the same client. Returns `(*SavedAgent, error)`. |
 | `Delete(ctx)` | Deletes the agent. |
 | `AssignNumber(ctx, number, opts)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is a number ID, an E.164 string, or a `v3.Number`. `opts` is an `agentkit.AssignNumberOptions` with `MaxCallDurationMS` (1,000 to 259,200,000) and `MaxSilenceDurationMs` (both `*int`), `TransferEnabled` and `Transfer`, and `CallPolicy`, the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls) as an `*agentkit.InboundCallPolicy`, including `EndCall`. `MaxCallDurationSeconds` is deprecated: it's converted to `max_call_duration_ms`, and you can't set it with `MaxCallDurationMS`. The duration fields take precedence over the same fields in `CallPolicy`. Returns `(*v3.Number, error)`. |
-| `UnassignNumber(ctx, number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. |
+| `UnassignNumber(ctx, number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. If the number routes to a different agent, returns `agentkit.ErrPreconditionFailed` and leaves the routing unchanged. |
 | `ListNumbers(ctx)` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
 A handle is a snapshot. If another process changes the agent, load it again with `agentkit.GetSavedAgent()`.
@@ -383,7 +383,7 @@ The following AgentKit errors are more specific. Match them with `errors.Is`.
 
 | Error | Returned when |
 |---|---|
-| `agentkit.ErrPreconditionFailed` | `savedAgent.Update()` fails with `412`. |
+| `agentkit.ErrPreconditionFailed` | `savedAgent.Update()` fails with `412`, or `UnassignNumber()` finds the number routed to a different agent. |
 | `agentkit.ErrUnsupportedField` | The builder has settings with no Platform equivalent. Also matches `v3.ErrValidation`. |
 | `agentkit.ErrSecretRefNotSupported` | A secret reference is used on the Voice Agent API. Also matches `v3.ErrValidation`. |
 | `agentkit.ErrNumberNotFound` | `AssignNumber()` or `UnassignNumber()` can't find the number in the project. Also matches `v3.ErrValidation`. |

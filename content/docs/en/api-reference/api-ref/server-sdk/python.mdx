@@ -16,10 +16,10 @@ The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods,
 You need Python 3.8 or later. Install the SDK from GitHub in your project's virtual environment:
 
 ```bash
-pip install "agora-agents @ git+https://github.com/AgoraIO/agora-agents-python.git@3c799585b3def796553551dbf168e132a2ffe98a"
+pip install "agora-agents @ git+https://github.com/AgoraIO/agora-agents-python.git@6adc6b52e95a5be209c514cfca080880af1ee219"
 ```
 
-{/* TODO(platform-ga): Pinned to commit 3c79958 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142) because the published 3.0.0a4 on PyPI (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to PyPI. */}
+{/* TODO(platform-ga): Pinned to commit 6adc6b5 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142) because the published 3.0.0a4 on PyPI (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to PyPI. */}
 
 The package imports as `agora_agent`. Import the classes you use, for example:
 
@@ -213,7 +213,7 @@ A handle to an agent saved on the Platform. With `AsyncAgora`, the handle is `As
 | `update(config, *, name=None)` | Saves a revised `Agent` to this agent ID, and keeps its name unless you pass `name`. The `Agent` must use the same client. Returns a new `SavedAgent`. |
 | `delete()` | Deletes the agent. |
 | `assign_number(number, *, max_call_duration_ms=None, max_call_duration_seconds=None, max_silence_duration_ms=None, call_policy=None)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is an E.164 string, a number ID, or a number dictionary. `call_policy` is the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls), including `end_call`, `transfer_enabled`, and `transfer`. `max_call_duration_ms` is 1,000 to 259,200,000 milliseconds. `max_call_duration_seconds` is converted to `max_call_duration_ms`; pass only one of them. The duration parameters take precedence over the same fields in `call_policy`. Returns the updated number. |
-| `unassign_number(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. |
+| `unassign_number(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. If the number routes to a different agent, raises `PreconditionFailedError` and leaves the routing unchanged. |
 | `list_numbers()` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
 A handle is a snapshot. If another process changes the agent, load it again with `SavedAgent.get()`.

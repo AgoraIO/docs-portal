@@ -16,10 +16,10 @@ The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods,
 You need Node.js 18 or later. Install the SDK from GitHub in your project:
 
 ```bash
-npm install github:AgoraIO/agora-agents-ts#d15155d8dd8da7dbf6090714fdb2a88e6ad64ad5
+npm install github:AgoraIO/agora-agents-ts#35d571407bdd61097c2f928740c2ab6a08cae610
 ```
 
-{/* TODO(platform-ga): Pinned to commit d15155d on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151) because the published 3.0.0-alpha.4 on npm (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to npm. */}
+{/* TODO(platform-ga): Pinned to commit 35d5714 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151) because the published 3.0.0-alpha.4 on npm (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to npm. */}
 
 Import the classes you use, for example:
 
@@ -207,7 +207,7 @@ A handle to an agent saved on the Platform.
 | `update(config, options?)` | Saves a revised `Agent` to this agent ID, and keeps its name unless you pass `{ name }`. The `Agent` must use the same client. Returns `Promise<SavedAgent>`. |
 | `delete()` | Deletes the agent. |
 | `assignNumber(number, options?)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is an E.164 string, a number ID, or a number object. Options: `maxCallDurationMs` (1,000 to 259,200,000), `maxCallDurationSeconds` (converted to `max_call_duration_ms`; pass only one of the two), `maxSilenceDurationMs`, and `callPolicy`, the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls), including `end_call`, `transfer_enabled`, and `transfer`. The duration options take precedence over the same fields in `callPolicy`. Returns the updated number. |
-| `unassignNumber(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. |
+| `unassignNumber(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. If the number routes to a different agent, throws `PreconditionFailedError` and leaves the routing unchanged. |
 | `listNumbers()` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
 A handle is a snapshot. If another process changes the agent, load it again with `SavedAgent.get()`.
