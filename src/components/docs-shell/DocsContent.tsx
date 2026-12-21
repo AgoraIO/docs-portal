@@ -204,6 +204,15 @@ export function DocsContent({
     hasApiPlatformShortcut &&
     (apiNavigation.navigationCatalog !== undefined ||
       apiNavigation.applicableCatalogHrefs.length > 1);
+  // Reuse the declared version model when the sidebar is hidden. Scope tabs
+  // already render below the header and must not gain a second control.
+  const apiVersionSwitcher = hasApiPlatformShortcut
+    ? (titleVersionSwitcher ?? sidebarHeader?.versionSwitcher)
+    : undefined;
+  const mobileApiVersionSwitcher =
+    apiVersionSwitcher?.presentation !== 'tabs'
+      ? apiVersionSwitcher
+      : undefined;
   const currentPageKey = getCurrentDocsPageKey();
   const searchLandingPathname =
     analyticsPageContext?.pathname ??
@@ -403,39 +412,52 @@ export function DocsContent({
                   {displayTitle}
                 </h1>
                 {currentLocale === 'zh-CN' && (
-                  <>
-                    <PlatformTitleBadges
-                      className={
-                        shortcutReplacesBadge ? 'hidden lg:flex' : undefined
-                      }
-                      fallbackPlatforms={titlePlatforms}
-                      locale={currentLocale}
-                      platformTabs={platformTabs}
-                    />
-                    {hasApiPlatformShortcut && sidebarHeader ? (
-                      <div
-                        className="lg:hidden"
-                        data-testid="api-title-platform-control"
-                      >
-                        <ApiPlatformControl
-                          header={sidebarHeader}
-                          locale={currentLocale}
-                          mode="mobile"
-                          sourceUrl={activePath ?? apiNavigation.pageUrl}
-                          presentation="sheet"
-                          triggerVariant="outline"
-                        />
-                      </div>
-                    ) : null}
-                  </>
+                  <PlatformTitleBadges
+                    className={
+                      shortcutReplacesBadge ? 'hidden lg:flex' : undefined
+                    }
+                    fallbackPlatforms={titlePlatforms}
+                    locale={currentLocale}
+                    platformTabs={platformTabs}
+                  />
                 )}
                 {titleVersionSwitcher && (
                   <DocsVersionDropdown
+                    className={
+                      hasApiPlatformShortcut ? 'hidden lg:flex' : undefined
+                    }
                     locale={currentLocale}
                     versionSwitcher={titleVersionSwitcher}
                   />
                 )}
               </div>
+              {hasApiPlatformShortcut && sidebarHeader ? (
+                <fieldset
+                  aria-label="API 平台与版本"
+                  className="mt-3 flex w-fit min-w-0 max-w-full items-center gap-2 lg:hidden"
+                >
+                  <div
+                    className="min-w-0 max-w-full"
+                    data-testid="api-title-platform-control"
+                  >
+                    <ApiPlatformControl
+                      header={sidebarHeader}
+                      locale={currentLocale}
+                      mode="mobile"
+                      sourceUrl={activePath ?? apiNavigation.pageUrl}
+                      presentation="sheet"
+                      triggerVariant="outline"
+                    />
+                  </div>
+                  {mobileApiVersionSwitcher ? (
+                    <DocsVersionDropdown
+                      className="h-11 shrink-0 px-3"
+                      locale={currentLocale}
+                      versionSwitcher={mobileApiVersionSwitcher}
+                    />
+                  ) : null}
+                </fieldset>
+              ) : null}
               {lastUpdatedMetadata.source !== 'fallback' && (
                 <p
                   className="mt-2 inline-flex items-center gap-1.5 text-[13px] leading-5 text-[color:var(--ink-4)]"
@@ -462,6 +484,7 @@ export function DocsContent({
               <div
                 className={cn(
                   'flex w-full min-w-0 flex-wrap items-center justify-between gap-2 min-[87.5rem]:w-auto min-[87.5rem]:shrink-0 min-[87.5rem]:translate-y-1',
+                  hasApiPlatformShortcut && 'max-lg:justify-start',
                   !(canCopyMarkdownContent && markdownUrl) &&
                     'min-[87.5rem]:hidden',
                 )}
@@ -478,7 +501,9 @@ export function DocsContent({
                 ) : null}
                 {canCopyMarkdownContent && markdownUrl ? (
                   <DocsCopyMenu
-                    className="ml-auto"
+                    className={
+                      hasApiPlatformShortcut ? 'lg:ml-auto' : 'ml-auto'
+                    }
                     locale={currentLocale}
                     markdownUrl={markdownUrl}
                     slug={slug ?? ''}

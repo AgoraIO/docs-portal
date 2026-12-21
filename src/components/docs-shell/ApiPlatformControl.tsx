@@ -63,7 +63,9 @@ export function ApiPlatformControl({
         <span
           className={cn(
             'flex min-w-0 flex-1 items-start gap-1.5 leading-[18px] font-medium text-muted-foreground',
-            triggerVariant === 'outline' ? 'text-[13px]' : 'text-[12px]',
+            triggerVariant === 'outline'
+              ? 'text-left text-[13px]'
+              : 'text-[12px]',
           )}
           title={platform.label}
         >
@@ -76,7 +78,12 @@ export function ApiPlatformControl({
               isMonochromePlatformIcon(icon) && 'dark:invert',
             )}
           />
-          <span className="min-w-0 [overflow-wrap:anywhere]">
+          <span
+            className={cn(
+              'min-w-0 [overflow-wrap:anywhere]',
+              triggerVariant === 'outline' && 'text-balance',
+            )}
+          >
             {platform.label}
           </span>
         </span>

@@ -24,13 +24,11 @@ import {
   readApiReferenceTrail,
 } from '@/lib/api-reference-context';
 import { resolveApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
-import { DOCS_MAIN_SCROLL_RESTORATION_ID } from '@/lib/docs-scroll-restoration';
 import { i18n } from '@/lib/i18n/i18n';
 import { PLATFORM_DATASET_KEY } from '@/lib/platforms/preference';
 import { PLATFORM_PREFERENCE_STORAGE_KEY } from '@/lib/platforms/registry';
 import { DocsContent, DocsTableOfContents } from './DocsContent';
 import { DocsMainColumn } from './DocsMainColumn';
-import { DocsTocRail } from './DocsTocRail';
 import { DocsCopyMenu } from './docs-copy-menu';
 
 const clipboardWriteText = vi.fn();
@@ -161,6 +159,99 @@ function renderWithRouter(
 }
 
 describe('DocsContent', () => {
+  it.each(['sidebar', 'title'] as const)(
+    'exposes the declared %s version menu alongside the narrow-screen platform control',
+    async (source) => {
+      const activePath = '/zh-CN/api-reference/rtc/ios/rtc-api-overview';
+      const versionSwitcher = {
+        currentId: 'current',
+        search: { utm_source: 'review' },
+        versions: [
+          { id: 'current', label: 'v4.7.1', href: activePath },
+          {
+            id: 'previous',
+            label: 'v4.6.0',
+            href: '/zh-CN/api-reference/rtc/ios-4.6.0/rtc-api-overview',
+          },
+        ],
+      };
+      renderWithRouter(
+        <DocsContent
+          locale="zh-CN"
+          activePath={activePath}
+          title="API 概览"
+          titleVersionSwitcher={
+            source === 'title' ? versionSwitcher : undefined
+          }
+          sidebarHeader={{
+            title: 'RTC',
+            apiNavigation: resolveApiReferenceContext(activePath),
+            versionSwitcher,
+          }}
+          toc={[]}
+        />,
+        '/zh-CN/api-reference/source',
+      );
+      const controls = await screen.findByRole('group', {
+        name: 'API 平台与版本',
+      });
+      expect(
+        within(controls).getByRole('button', { name: /iOS.*切换平台/ }),
+      ).toBeEnabled();
+      const trigger = within(controls).getByRole('button', {
+        name: '选择文档版本',
+      });
+      expect(trigger).toHaveTextContent('v4.7.1');
+      expect(within(controls).getAllByRole('button')).toHaveLength(2);
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+      const menu = await screen.findByRole('menu');
+      expect(
+        within(menu).getByRole('menuitem', { name: 'v4.7.1' }),
+      ).toHaveAttribute('aria-current', 'page');
+      expect(
+        within(menu).getByRole('menuitem', { name: 'v4.6.0' }),
+      ).toHaveAttribute(
+        'href',
+        '/zh-CN/api-reference/rtc/ios-4.6.0/rtc-api-overview?utm_source=review',
+      );
+      fireEvent.keyDown(menu, { key: 'Escape' });
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+
+  it('keeps scope tabs without adding a duplicate narrow-screen version dropdown', async () => {
+    const activePath = '/zh-CN/api-reference/rtc/ios/rtc-api-overview';
+    renderWithRouter(
+      <DocsContent
+        locale="zh-CN"
+        activePath={activePath}
+        title="API 概览"
+        sidebarHeader={{
+          title: 'RTC',
+          apiNavigation: resolveApiReferenceContext(activePath),
+          versionSwitcher: {
+            currentId: 'current',
+            presentation: 'tabs',
+            versions: [
+              { id: 'current', label: 'Current scope', href: activePath },
+            ],
+          },
+        }}
+        toc={[]}
+      />,
+      '/zh-CN/api-reference/source',
+    );
+    const controls = await screen.findByRole('group', {
+      name: 'API 平台与版本',
+    });
+    expect(
+      within(controls).queryByRole('button', { name: '选择文档版本' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: 'Current scope' }),
+    ).toBeInTheDocument();
+  });
+
   it('opens the mobile title selector with the same versions and corresponding-document targets as the sidebar', async () => {
     const ios = zhCNApiReferenceCards.all.find(
       (e) => e.productId === 'rtc' && e.platform === 'iOS',
@@ -285,6 +376,9 @@ describe('DocsContent', () => {
       expect(
         screen.queryByTestId('api-title-platform-control'),
       ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: 'API 平台与版本' }),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -314,6 +408,9 @@ describe('DocsContent', () => {
       '/zh-CN/api-reference/source',
     );
     const shortcut = await screen.findByTestId('api-title-platform-control');
+    expect(
+      screen.queryByRole('button', { name: '选择文档版本' }),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(shortcut).getByRole('button', { name: /各平台通用.*切换平台/ }),
     );
