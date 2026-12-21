@@ -43,27 +43,14 @@ RTC（实时通信）让不同设备实时发送和接收音视频。本篇把�
 
 ## 前提条件 [#前提条件]
 
-准备以下开发和测试条件：
+开始前，准备以下环境：
 
-- 安装支持 Android Gradle Plugin（AGP）8.7.3 的 Android Studio，例如 Ladybug 2024.2.1。工程选择 **Empty Views Activity**，不使用 Compose 模板。
-- 在 **Tools > SDK Manager** 中安装 **Android 15 / API 35**、**Android SDK Build-Tools 35.0.0** 和 **Android SDK Platform-Tools**。这是编译工具配置；手机的系统版本要求见下文。
-- 在 **Settings/Preferences > Build, Execution, Deployment > Build Tools > Gradle** 中，将 **Gradle JDK** 选为 JDK 17。若列表中没有，可通过 **Download JDK** 安装 17。
-- 一台运行 Android 5.0 / API 21 或以上版本的 Android 真机，以及可以访问互联网的开发计算机。
-- 计算机配有摄像头、麦克风和最新稳定版 Chrome，用于运行第二个客户端；支持范围见 [Web SDK 兼容性](/zh-CN/realtime-media/rtc/reference/browser-compatibility)。建议准备耳机，避免两端声音回授。
-- 一个声网账号和项目。参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取 App ID；**生成临时 Token 时，频道名填写本教程统一使用的 `quickstart`**，不要沿用其他页面中的 `testChannel` 示例值。
+- 已安装 Android Studio 和 Android SDK，建议使用当前稳定版 Android Studio。
+- 一台运行 Android 5.0 / API 21 或以上版本的 Android 真机。
+- 一台可以访问互联网、配有摄像头和麦克风的计算机，以及支持 [Web SDK](/zh-CN/realtime-media/rtc/reference/browser-compatibility) 的浏览器，建议使用 Chrome。建议准备耳机，避免两端声音回授。
+- 一个有效的声网账号和项目。参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取 App ID，并为频道 `quickstart` 生成临时 Token。
 
-本例的工程编译配置如下，具体设置位置在下一节说明。这些是教程的复现配置，不是所有 SDK 版本的最低环境声明。
-
-| 配置 | 本例使用值 |
-| --- | --- |
-| Gradle 运行 JDK | 17 |
-| Gradle / AGP | 8.9 / 8.7.3 |
-| Kotlin 插件（Kotlin 工程） | 1.9.24 |
-| `compileSdk` / `targetSdk` | 35 / 35 |
-| `minSdk` | 21 |
-| Java 源代码目标 / Kotlin `jvmTarget` | 17 / 17 |
-
-`compileSdk` 决定编译时可用的 Android API，`minSdk` 决定 App 可安装的最低系统版本；手机 API 21 不代表应使用 API 21 编译工程。如果网络部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)。
+如果网络部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)。
 
 :::warning[临时 Token 的有效期]
 控制台临时 Token 的有效期为 24 小时。过期后重新为同一项目、频道获取 Token，再更新代码并运行。
@@ -71,13 +58,13 @@ RTC（实时通信）让不同设备实时发送和接收音视频。本篇把�
 
 ## 创建项目 [#创建项目]
 
-先创建 Android 工程并声明网络和设备权限，随后为这个工程安装 SDK。
+以下以新建基于 View 的 Android 工程为例，先创建项目并声明权限，再安装 SDK。已有工程可保留原有的工程配置。
 
 1. 创建新项目。详见 [Create a project](https://developer.android.com/studio/projects/create-project)。
 
     1. 打开 **Android Studio**，选择 **New Project**。
     2. 选择 **Phone and Tablet > Empty Views Activity**，点击 **Next**。
-    3. 项目名称可填 `AgoraQuickstart`，选择语言为 **Java** 或 **Kotlin**，**Minimum SDK** 选择 **API 21**。记下生成的 `MainActivity` 第一行 `package` 声明，后面替换代码时保留该行。点击 **Finish** 创建工程。
+    3. 项目名称可填 `AgoraQuickstart`，选择语言为 **Java** 或 **Kotlin**，**Minimum SDK** 根据测试设备和依赖要求选择。记下生成的 `MainActivity` 第一行 `package` 声明，后面替换代码时保留该行。点击 **Finish** 创建工程。
 
         :::warning[注意]
         创建项目后，**Android Studio** 会自动开始同步 Gradle，稍等片刻至同步成功后再进行下一步操作。
@@ -96,56 +83,6 @@ RTC（实时通信）让不同设备实时发送和接收音视频。本篇把�
     ```
 
     摄像头和麦克风还需要运行时授权，完整 `MainActivity` 会处理这一步。SDK 4.7.1 的本例不将电话状态或蓝牙权限作为入会前置条件；蓝牙权限改进见 [SDK 发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
-
-### 核对工程编译配置 [#android-build-configuration]
-
-- Gradle 版本在 `gradle/wrapper/gradle-wrapper.properties` 的 `distributionUrl` 中，本例为 `gradle-8.9-bin.zip`。
-- AGP、Kotlin 插件版本通常在 `gradle/libs.versions.toml` 的 `[versions]` 中；未使用版本目录的工程在根目录 `build.gradle` 或 `build.gradle.kts` 的 `plugins` 中设置。
-- 在应用模块的 `app/build.gradle` 或 `app/build.gradle.kts` 中核对以下字段，保留工程原有的 `namespace`、`applicationId` 等配置：
-
-```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-android {
-    compileSdk 35
-    buildToolsVersion '35.0.0'
-    defaultConfig {
-        minSdk 21
-        targetSdk 35
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
-```
-
-```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-android {
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
-    defaultConfig {
-        minSdk = 21
-        targetSdk = 35
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-}
-```
-
-如果工程语言为 Kotlin，还需在同一个 `android` 块中将 Kotlin 的 JVM 目标与 Java 对齐：
-
-```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-kotlinOptions {
-    jvmTarget = '17'
-}
-```
-
-```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-kotlinOptions {
-    jvmTarget = "17"
-}
-```
 
 ## 集成 SDK [#集成-sdk]
 
@@ -205,7 +142,7 @@ dependencies {
 }
 ```
 
-`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle。同步成功后，继续创建视频界面。Lite SDK、旧包名和手动集成见[其他集成方式](#android-other-sdk-installations)；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
+`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle。同步成功后，继续创建视频界面。Lite SDK、旧包名和手动集成见[其他集成方式](#android-other-sdk-installations)；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。构建兼容性问题可参考[本例构建验证环境](#android-build-configuration)。
 
 ### 防止代码混淆（可选） [#prevent-code-obfuscation]
 
@@ -904,6 +841,28 @@ Activity 的 `onDestroy` 标记界面已销毁，再通过 `releaseEngine` 停�
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
+
+### 本例构建验证环境 [#android-build-configuration]
+
+以下仅记录本例构建验证所用的配置，供复现和排查兼容性问题时参考，不作为接入 SDK 必须锁定的版本组合。
+
+<Accordions>
+<Accordion title="查看本例构建验证环境（可选）">
+
+| 配置 | 验证时使用值 | 查看位置 |
+| --- | --- | --- |
+| Gradle 运行 JDK | 17 | Android Studio 的 Gradle JDK 设置 |
+| Gradle | 8.9 | `gradle/wrapper/gradle-wrapper.properties` |
+| AGP / Kotlin 插件 | 8.7.3 / 1.9.24 | `gradle/libs.versions.toml` 或根目录的插件配置 |
+| `compileSdk` / `targetSdk` | 35 / 35 | 应用模块的 `android` 配置 |
+| `minSdk` | 21 | 应用模块的 `defaultConfig` |
+| Java / Kotlin 编译目标 | 17 / 17 | 应用模块的编译选项 |
+| Android SDK Build-Tools | 35.0.0 | SDK Manager |
+
+这些值对应本例的构建记录，不代表 SDK 的通用最低要求。已有工程无需为匹配此表修改 `targetSdk`、`minSdk` 或 Java/Kotlin 编译目标；应沿用与自身工具链和依赖兼容的配置。`compileSdk` 是编译时使用的 API，`minSdk` 是 App 可安装的最低系统版本，两者含义不同。
+
+</Accordion>
+</Accordions>
 
 ### 其他集成方式 [#android-other-sdk-installations]
 
