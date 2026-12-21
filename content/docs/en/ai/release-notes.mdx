@@ -15,7 +15,7 @@ Released on December 21, 2026.
 
 {/* TODO(platform-ga): Before publishing, confirm the release date, and remove any item below that doesn't ship. Each item without a guide link is waiting for its guide in this release. */}
 
-The Conversational AI Platform is now generally available, and it's the default in Agent Studio. This release also adds speech-to-speech (realtime) agents, a unified Sessions view in Agent Studio, and a Session history API.
+The Conversational AI Platform is now generally available, and it's the default in Agent Studio. This release also adds speech-to-speech (realtime) agents, a unified Sessions view in Agent Studio, and a session history API.
 
 #### New features
 
@@ -31,13 +31,19 @@ Included in this release:
 
 - **Speech-to-speech (realtime) agents**
 
-  Build agents that use a realtime multimodal model in place of separate ASR, LLM, and TTS models, in Agent Studio and the API. In Agent Studio, supported vendors are [OpenAI Realtime](/en/ai/models/mllm/openai), [Gemini Live](/en/ai/models/mllm/gemini), [Gemini Live on Google Vertex AI](/en/ai/models/mllm/google-vertex-ai), and [xAI Grok](/en/ai/models/mllm/xai). The API and the SDKs also support [Azure OpenAI Realtime](/en/ai/models/mllm/azure) and [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live). Each vendor uses your own API key stored as a project secret. Realtime agents work in Test Agent in the browser and in outbound phone calls from your project's numbers. With OpenAI Realtime, you can set the transcription model and language for user speech separately from the language that the agent replies in.
+  In Agent Studio and the API, you can build agents that use one realtime multimodal model in place of separate ASR, LLM, and TTS models. Realtime agents work in **Test Agent** in the browser and in outbound phone calls from your project's numbers. For each vendor, you use your own API key, stored as a project secret.
+
+  Agent Studio supports [OpenAI Realtime](/en/ai/models/mllm/openai), [Gemini Live](/en/ai/models/mllm/gemini), [Gemini Live on Google Vertex AI](/en/ai/models/mllm/google-vertex-ai), and [xAI Grok](/en/ai/models/mllm/xai). The API and the SDKs also support [Azure OpenAI Realtime](/en/ai/models/mllm/azure) and [OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live).
+
+  With OpenAI Realtime, you can set the transcription model and language for user speech separately from the language that the agent replies in.
 
   {/* TODO(platform-confirm): The Agent Studio vendor list follows the draft release notes. Azure OpenAI and OpenAI GPT-Live are in the API spec and the SDKs; confirm whether Agent Studio offers them too. */}
 
 - **Unified Sessions view**
 
-  In Agent Studio, call history and session history are now one **Sessions** tab that lists phone and RTC sessions together. Filter sessions by agent, campaign, channel, call direction, and duration. The **Failed** filter shows how many sessions failed under your current filters, and **Reset** clears every filter, including dates and searches. From Agent Overview, you can open an agent's session history in one click, and your filters stay in place as you move between session details. Links to the previous call history open the **Sessions** tab with phone sessions selected. See [Agent Analytics](/en/ai/studio/observe/agent-analytics).
+  In Agent Studio, call history and session history are now one **Sessions** tab that lists phone and RTC sessions together. Filter sessions by agent, campaign, channel, call direction, and duration. The **Failed** filter shows how many sessions failed under your current filters, and **Reset** clears every filter, including dates and searches.
+
+  From **Agent Overview**, you can open an agent's session history in one click, and your filters stay in place as you move between session details. Links to the previous call history open the **Sessions** tab with phone sessions selected. See [Agent Analytics](/en/ai/studio/observe/agent-analytics).
 
 - **Session history API**
 
@@ -94,7 +100,6 @@ These changes may affect your existing integration. Review each change and updat
 </Accordion>
 
 <Accordion title="20261030 (Preview)" id="platform-20261030" headingLevel={3} value="platform-20261030">
-
 
 Released on October 30, 2026.
 
