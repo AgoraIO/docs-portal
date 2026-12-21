@@ -134,7 +134,7 @@ dependencies {
 }
 ```
 
-`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle。同步成功后，继续创建视频界面。Lite SDK、旧包名和手动集成见[其他集成方式](#android-other-sdk-installations)；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。构建兼容性问题可参考[本例构建验证环境](#android-build-configuration)。
+`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle。同步成功后，继续创建视频界面。Lite SDK、旧包名和手动集成见[其他集成方式](#android-other-sdk-installations)；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
 
 ### 其他集成方式 [#android-other-sdk-installations]
 
@@ -842,6 +842,28 @@ class MainActivity : AppCompatActivity() {
 
 Activity 正常销毁时，示例通过 `onDestroy` 停止预览、离开频道并释放引擎，详见[结束音视频互动](#结束音视频互动)。仅切到桌面不能作为离房确认。
 
+### 其他测试方式 [#android-other-test-methods]
+
+如果使用第二台 Android 手机运行相同工程，将第二台设备的 `uid` 改为 `1002`，配置与本端用户 ID、频道匹配的 Token。两台手机使用同一 App ID 和频道名，均作为主播加入，分别验证两个方向的画面和声音。
+
+### 首次通话排查 [#android-first-call-checks]
+
+界面中的状态会持续保留。需要错误细节时，在 Android Studio 打开 **View > Tool Windows > Logcat**，选择运行 App 的手机和应用进程，在搜索栏输入 `tag:RTCQuickstart`。
+
+- `joinChannel returned ...` 是入会调用的立即返回值，不代表已加入。
+- `SDK onError: ...` 是 SDK 错误码。
+- `connection state=..., reason=...` 是连接状态与原因码。
+- “初始化失败”条目保留实际异常，展开查看详细信息。
+
+`onError` 的错误含义见 [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)；连接状态和原因码参考[频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)。修改 App ID、频道或 Token 后需要重新运行 App，点击重试不会替你更新源码中的参数。
+
+| 现象 | 先检查 |
+| --- | --- |
+| 一直没有显示“已加入频道” | 先看顶部状态和 Logcat；若是权限拒绝，重新授权；若是参数或 SDK 错误，再检查 App ID、频道、Token 和用户 ID；参见[频道相关常见问题](/zh-CN/reference/faq/integration/channel) |
+| 本地没有画面 | 摄像头权限是否允许、设备是否可用；参见[无法打开摄像头](/zh-CN/reference/faq/quality/video_camera) |
+| 入会成功，但看不到对方 | 两端是否进入同一项目、同一频道，用户 ID 是否不同，双方是否以主播身份发布视频；参见[视频黑屏问题](/zh-CN/reference/faq/quality/video_blank) |
+| 画面正常，但某个方向没有声音 | 两端麦克风权限、静音和输出设备设置，以及浏览器的播放限制；参见[无声问题](/zh-CN/reference/faq/quality/audio_noaudio) |
+
 ## 理解示例代码 [#quickstart-android-walkthrough]
 
 完整示例围绕一个 Activity 管理权限、连接状态、视频视图和引擎生命周期。下面说明刚才运行的代码，无需再次添加实现。
@@ -936,50 +958,6 @@ Activity 的 `onDestroy` 标记界面已销毁，再通过 `releaseEngine` 停�
 - [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
 - [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
 - [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
-
-### 本例构建验证环境 [#android-build-configuration]
-
-以下仅记录本例构建验证所用的配置，供复现和排查兼容性问题时参考，不作为接入 SDK 必须锁定的版本组合。
-
-<Accordions>
-<Accordion title="查看本例构建验证环境（可选）">
-
-| 配置 | 验证时使用值 | 查看位置 |
-| --- | --- | --- |
-| Gradle 运行 JDK | 17 | Android Studio 的 Gradle JDK 设置 |
-| Gradle | 8.9 | `gradle/wrapper/gradle-wrapper.properties` |
-| AGP / Kotlin 插件 | 8.7.3 / 1.9.24 | `gradle/libs.versions.toml` 或根目录的插件配置 |
-| `compileSdk` / `targetSdk` | 35 / 35 | 应用模块的 `android` 配置 |
-| `minSdk` | 21 | 应用模块的 `defaultConfig` |
-| Java / Kotlin 编译目标 | 17 / 17 | 应用模块的编译选项 |
-| Android SDK Build-Tools | 35.0.0 | SDK Manager |
-
-这些值对应本例的构建记录，不代表 SDK 的通用最低要求。已有工程无需为匹配此表修改 `targetSdk`、`minSdk` 或 Java/Kotlin 编译目标；应沿用与自身工具链和依赖兼容的配置。`compileSdk` 是编译时使用的 API，`minSdk` 是 App 可安装的最低系统版本，两者含义不同。
-
-</Accordion>
-</Accordions>
-
-### 其他测试方式 [#android-other-test-methods]
-
-如果使用第二台 Android 手机运行相同工程，将第二台设备的 `uid` 改为 `1002`，配置与本端用户 ID、频道匹配的 Token。两台手机使用同一 App ID 和频道名，均作为主播加入，分别验证两个方向的画面和声音。
-
-### 首次通话排查 [#android-first-call-checks]
-
-界面中的状态会持续保留。需要错误细节时，在 Android Studio 打开 **View > Tool Windows > Logcat**，选择运行 App 的手机和应用进程，在搜索栏输入 `tag:RTCQuickstart`。
-
-- `joinChannel returned ...` 是入会调用的立即返回值，不代表已加入。
-- `SDK onError: ...` 是 SDK 错误码。
-- `connection state=..., reason=...` 是连接状态与原因码。
-- “初始化失败”条目保留实际异常，展开查看详细信息。
-
-`onError` 的错误含义见 [SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)；连接状态和原因码参考[频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection)。修改 App ID、频道或 Token 后需要重新运行 App，点击重试不会替你更新源码中的参数。
-
-| 现象 | 先检查 |
-| --- | --- |
-| 一直没有显示“已加入频道” | 先看顶部状态和 Logcat；若是权限拒绝，重新授权；若是参数或 SDK 错误，再检查 App ID、频道、Token 和用户 ID；参见[频道相关常见问题](/zh-CN/reference/faq/integration/channel) |
-| 本地没有画面 | 摄像头权限是否允许、设备是否可用；参见[无法打开摄像头](/zh-CN/reference/faq/quality/video_camera) |
-| 入会成功，但看不到对方 | 两端是否进入同一项目、同一频道，用户 ID 是否不同，双方是否以主播身份发布视频；参见[视频黑屏问题](/zh-CN/reference/faq/quality/video_blank) |
-| 画面正常，但某个方向没有声音 | 两端麦克风权限、静音和输出设备设置，以及浏览器的播放限制；参见[无声问题](/zh-CN/reference/faq/quality/audio_noaudio) |
 
 <a id="实现流程"></a>
 
