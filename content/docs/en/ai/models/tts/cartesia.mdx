@@ -12,7 +12,7 @@ Cartesia provides ultra-fast, low-latency text-to-speech with real-time streamin
 
 The following example shows how to configure Cartesia as the agent's TTS when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
 
-Cartesia supports managed mode and BYOK. In managed mode, Agora provides access to Cartesia, and you don't need a Cartesia account: set `credential_mode="managed"` (Python), `credentialMode: 'managed'` (TypeScript), or `CredentialMode: agentkit.CredentialModeManaged` (Go), and omit the API key and custom endpoint URL. For BYOK, store your Cartesia API key in a secret set, and refer to it from the agent. For details, see [Use managed mode](/en/ai/build/managed-mode) and [Use your own provider keys](/en/ai/build/use-your-own-keys).
+Cartesia supports managed mode and BYOK. In managed mode, Agora provides access to Cartesia, and you don't need a Cartesia account. For BYOK, store your Cartesia API key in a secret set, and refer to it from the agent. The following examples use BYOK. For details, see [Use managed mode](/en/ai/build/managed-mode) and [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -45,6 +45,8 @@ agent = (
 )
 ```
 
+To use managed mode, set `credential_mode="managed"`, and leave out `api_key` and `base_url`.
+
 </TabsContent>
 
 <TabsContent value="typescript">
@@ -68,6 +70,8 @@ const agent = new Agent({ client })
   );
 ```
 
+To use managed mode, set `credentialMode: 'managed'`, and leave out `apiKey` and `baseUrl`.
+
 </TabsContent>
 
 <TabsContent value="go">
@@ -87,6 +91,8 @@ agent := agentkit.NewAgent(client).
 		Language:   "en",
 	}))
 ```
+
+To use managed mode, set `CredentialMode: agentkit.CredentialModeManaged`, and leave out `APIKey` and `BaseURL`.
 
 </TabsContent>
 
@@ -118,6 +124,8 @@ Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference t
   }
 }
 ```
+
+To use managed mode, set `credential.mode` to `managed`, and leave out `credential.fields` and `url`.
 
 </TabsContent>
 </Tabs>

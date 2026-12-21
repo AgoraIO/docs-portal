@@ -170,10 +170,14 @@ The following vendors and models are available in managed mode.
 
 | Vendor | Models |
 |--------|--------|
-| [Cartesia](/en/ai/models/tts/cartesia) | Supported Cartesia TTS models (set `credential_mode="managed"` in Python, `credentialMode: 'managed'` in TypeScript, or `CredentialMode: agentkit.CredentialModeManaged` in Go) |
-| [Fish Audio](/en/ai/models/tts/fish-audio) | Supported Fish Audio TTS backends (set `credential_mode="managed"` in Python, `credentialMode: 'managed'` in TypeScript, or `CredentialMode: agentkit.CredentialModeManaged` in Go) |
+| [Cartesia](/en/ai/models/tts/cartesia) | Cartesia TTS models |
+| [Fish Audio](/en/ai/models/tts/fish-audio) | Fish Audio TTS backends |
 | [MiniMax](/en/ai/models/tts/minimax) | `speech-2.6-turbo`, `speech-2.8-turbo` |
 | [OpenAI](/en/ai/models/tts/openai) | `tts-1` |
+
+In the SDKs, Cartesia and Fish Audio use BYOK unless you set the credential mode to managed. For details, see [Cartesia](/en/ai/models/tts/cartesia#sample-configuration) and [Fish Audio](/en/ai/models/tts/fish-audio#sample-configuration).
+
+{/* TODO(platform-confirm): List the managed Cartesia models and Fish Audio backends. On preview (2026-12-21), managed Cartesia and Fish Audio TTS were accepted at agent creation with any `model_id` or `backend`, including made-up values, so the API doesn't reveal the list. */}
 
 ## Reference
 
