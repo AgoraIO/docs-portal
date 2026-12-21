@@ -1,4 +1,5 @@
 import { isRetiredCnDocsPath } from '../retired-cn-docs.mjs';
+import { getMissingCloudRecordingRedirects } from './cloud-recording-redirects.mjs';
 import posthogObservedRedirects from './posthog-observed-redirects.json';
 import legacySitemapRedirects from './redirects.json';
 
@@ -28,16 +29,18 @@ export const legacySitemapRedirectConfig = legacySitemapRedirects as {
   sourceSitemapUrl: string;
 };
 
+const allRedirectRules = [
+  ...legacySitemapRedirectConfig.rules,
+  ...(posthogObservedRedirects as LegacySitemapRedirectRule[]),
+];
+allRedirectRules.push(...getMissingCloudRecordingRedirects(allRedirectRules));
+
 export function resolveLegacySitemapRedirectPath(
   legacyPath: string,
   legacySearch?: string,
 ) {
   const normalizedPath = normalizeLegacyPath(legacyPath);
   const normalizedSearch = normalizeLegacySearch(legacySearch);
-  const allRedirectRules = [
-    ...legacySitemapRedirectConfig.rules,
-    ...(posthogObservedRedirects as LegacySitemapRedirectRule[]),
-  ];
 
   if (isRetiredCnDocsPath(normalizedPath)) return null;
 
