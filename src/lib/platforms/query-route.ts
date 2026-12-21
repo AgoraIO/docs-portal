@@ -1,4 +1,4 @@
-import { normalizePlatformKey, platformRegistry } from './registry';
+import { normalizePlatformForPath, platformRegistry } from './registry';
 
 export type PlatformQueryIndex = {
   targets: Record<string, Record<string, string>>;
@@ -25,8 +25,11 @@ function routeKey(pathname: string) {
     : path;
 }
 
-function normalizeQueryPlatform(value: string) {
-  const platform = normalizePlatformKey(value.trim().toLowerCase());
+function normalizeQueryPlatform(value: string, canonicalPath = '') {
+  const platform = normalizePlatformForPath(
+    value.trim().toLowerCase(),
+    canonicalPath,
+  );
   return Object.hasOwn(platformRegistry, platform) ? platform : undefined;
 }
 
@@ -64,6 +67,7 @@ export function getPlatformForUrl(url: URL, index: PlatformQueryIndex) {
   if (Object.hasOwn(index.platforms, path)) return index.platforms[path];
   const platform = normalizeQueryPlatform(
     url.searchParams.get('platform') ?? '',
+    path,
   );
   if (!platform || !Object.hasOwn(index.targets, path)) return undefined;
   return Object.hasOwn(index.targets[path], platform) ? platform : undefined;

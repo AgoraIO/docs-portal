@@ -1054,7 +1054,7 @@ function buildFilters({
 }
 
 const API_REFERENCE_PLATFORMS_BY_PORTAL_PLATFORM: Record<string, string[]> = {
-  javascript: ['reactjs'],
+  'react-js': ['reactjs'],
   unreal: ['unreal-engine'],
   windows: ['windows', 'windows-csharp', 'windows-cpp'],
 };

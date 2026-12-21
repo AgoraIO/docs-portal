@@ -59,6 +59,13 @@ export const platformRegistry = {
     },
     order: 50,
   },
+  'react-js': {
+    label: {
+      en: 'React.js',
+      'zh-CN': 'React.js',
+    },
+    order: 51,
+  },
   windows: {
     label: {
       en: 'Windows',
@@ -251,7 +258,6 @@ export type PlatformKey = keyof typeof platformRegistry;
 const platformAliases = {
   cscrip: 'csharp',
   cscript: 'csharp',
-  'react-js': 'javascript',
 } as const;
 
 export type PlatformAlias = keyof typeof platformAliases;
@@ -261,12 +267,25 @@ export const PLATFORM_CANONICAL_PRIORITY: PlatformKey[] = [
   'android',
   'ios',
   'javascript',
+  'react-js',
   'flutter',
   'react-native',
 ];
 
 export function normalizePlatformKey(value: string): string {
   return platformAliases[value as PlatformAlias] ?? value;
+}
+
+// English RTC guides previously published React.js under JavaScript.
+export function normalizePlatformForPath(value: string, canonicalPath: string) {
+  if (
+    value === 'javascript' &&
+    (canonicalPath.startsWith('/en/realtime-media/rtc/') ||
+      canonicalPath === '/en/api-reference/api-ref/voice/api-sunset')
+  ) {
+    return 'react-js';
+  }
+  return normalizePlatformKey(value);
 }
 
 export function isKnownPlatform(value: string): value is PlatformKey {

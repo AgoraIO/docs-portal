@@ -34,7 +34,7 @@ describe('next video complex pages', () => {
       const content = readFileSync(file, 'utf8');
 
       expect(content).toContain('<PlatformStructured');
-      expect(content).not.toContain('platform="react-js"');
+      expect(content).not.toContain('platform="javascript"');
       expect(content).not.toContain('<Tabs defaultValue="tab1">\n<Tabs defaultValue="tab1">');
       expect(content).not.toContain('</Tabs></Tabs>');
       expect(content).not.toContain('<TabItem');
@@ -89,7 +89,7 @@ describe('next video complex pages', () => {
         'flutter',
         'ios',
         'macos',
-        'javascript',
+        'react-js',
         'react-native',
         'unity',
         'unreal',

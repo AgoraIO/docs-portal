@@ -31,7 +31,7 @@ import {
 } from '@/lib/platforms/query-route';
 import {
   isKnownPlatform,
-  normalizePlatformKey,
+  normalizePlatformForPath,
   type PlatformKey,
 } from '@/lib/platforms/registry';
 import {
@@ -155,7 +155,10 @@ export const Route = createFileRoute('/$locale/$tab/$')({
     let platformRoute:
       | { canonicalPath: string; platform: PlatformKey; url: string }
       | undefined;
-    const queryPlatform = getKnownPlatformSearchParam(location.searchStr);
+    const queryPlatform = getKnownPlatformSearchParam(
+      location.searchStr,
+      currentPath,
+    );
 
     if (
       payload &&
@@ -355,10 +358,13 @@ function normalizeDocsPagePayload(payload: DocsPagePayload): DocsPagePayload {
   };
 }
 
-export function getKnownPlatformSearchParam(searchStr?: string) {
+export function getKnownPlatformSearchParam(
+  searchStr?: string,
+  canonicalPath = '',
+) {
   const platform = new URLSearchParams(searchStr ?? '').get('platform');
   const normalizedPlatform = platform
-    ? normalizePlatformKey(platform.trim().toLowerCase())
+    ? normalizePlatformForPath(platform.trim().toLowerCase(), canonicalPath)
     : null;
 
   return normalizedPlatform && isKnownPlatform(normalizedPlatform)

@@ -53,7 +53,6 @@ describe('published platform query routes', () => {
   it.each([
     ['iOS', 'ios'],
     ['Android', 'android'],
-    ['react-js', 'javascript'],
     ['cscrip', 'csharp'],
   ])('normalizes %s to %s', (value, platform) => {
     expect(
@@ -61,6 +60,23 @@ describe('published platform query routes', () => {
         ?.pathname,
     ).toBe(`${canonicalPath}/${platform}`);
   });
+
+  it.each(['javascript', 'react-js'])(
+    'resolves English RTC %s links to React.js',
+    (value) => {
+      const path = '/en/realtime-media/rtc/get-started-sdk';
+      const rtcIndex = createPlatformQueryIndex([
+        { canonicalPath: path, platform: 'react-js', url: path + '/react-js' },
+      ]);
+      const original = url(
+        path + '?platform=' + value + '&from=legacy#install',
+      );
+      expect(getPlatformForUrl(original, rtcIndex)).toBe('react-js');
+      expect(resolvePlatformQueryUrl(original, rtcIndex)?.href).toBe(
+        'https://docs.example/en/realtime-media/rtc/get-started-sdk/react-js?from=legacy#install',
+      );
+    },
+  );
 
   it('preserves other repeated parameters and an encoded fragment', () => {
     const original = url(

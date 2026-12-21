@@ -152,7 +152,7 @@ const reviewedRedirectTargets = [
     legacyUrl:
       'https://docs.agora.io/en/broadcast-streaming/overview/release-notes?platform=react-js',
     target:
-      '/en/realtime-media/broadcast-streaming/reference/release-notes/javascript',
+      '/en/realtime-media/broadcast-streaming/reference/release-notes/react-js',
   },
   {
     legacyUrl:
@@ -299,7 +299,7 @@ function getDocsPortalUrls(docsFilesystemIndex: DocsFilesystemIndex) {
     const text = readFileSync(sourceFilePath, 'utf8');
     const hasPlatformRoute = Array.from(
       text.matchAll(/<PlatformStructured\s+platform=["']([^"']+)["']/g),
-      (match) => normalizePlatform(match[1] ?? ''),
+      (match) => match[1] ?? '',
     ).includes(platform);
 
     if (hasPlatformRoute) {
@@ -308,8 +308,4 @@ function getDocsPortalUrls(docsFilesystemIndex: DocsFilesystemIndex) {
   }
 
   return urls;
-}
-
-function normalizePlatform(platform: string) {
-  return platform === 'react-js' ? 'javascript' : platform;
 }

@@ -7,6 +7,36 @@ import {
 
 describe('resolveMovedDocsRedirect', () => {
   it.each(['', '.md'])(
+    'redirects former React.js platform paths%s only in English RTC docs',
+    (suffix) => {
+      const segments = ['rtc', 'get-started-sdk', 'javascript' + suffix];
+      expect(resolveMovedDocsRedirect('en', 'realtime-media', segments)).toBe(
+        '/en/realtime-media/rtc/get-started-sdk/react-js' + suffix,
+      );
+      expect(
+        isPermanentMovedDocsRedirect('en', 'realtime-media', segments),
+      ).toBe(true);
+      expect(
+        resolveMovedDocsRedirect('zh-CN', 'realtime-media', segments),
+      ).toBeNull();
+      expect(
+        resolveMovedDocsRedirect('en', 'realtime-media', [
+          'rtm',
+          'javascript' + suffix,
+        ]),
+      ).toBeNull();
+      expect(
+        resolveMovedDocsRedirect('en', 'api-reference', [
+          'api-ref',
+          'voice',
+          'api-sunset',
+          'javascript' + suffix,
+        ]),
+      ).toBe('/en/api-reference/api-ref/voice/api-sunset/react-js' + suffix);
+    },
+  );
+
+  it.each(['', '.md'])(
     'permanently redirects the retired Cloud Recording errors page%s',
     (suffix) => {
       const segments = [

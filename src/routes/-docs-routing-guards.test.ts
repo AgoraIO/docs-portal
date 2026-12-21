@@ -352,9 +352,13 @@ describe('docs route locale guards', () => {
     expect(getKnownPlatformSearchParam('?foo=bar&platform=react-native')).toBe(
       'react-native',
     );
-    expect(getKnownPlatformSearchParam('?platform=react-js')).toBe(
-      'javascript',
-    );
+    expect(getKnownPlatformSearchParam('?platform=react-js')).toBe('react-js');
+    expect(
+      getKnownPlatformSearchParam(
+        '?platform=javascript',
+        '/en/realtime-media/rtc/get-started-sdk',
+      ),
+    ).toBe('react-js');
     expect(getKnownPlatformSearchParam('?platform=all')).toBeUndefined();
   });
 

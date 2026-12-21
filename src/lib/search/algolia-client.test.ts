@@ -173,7 +173,7 @@ describe('createAlgoliaDocsClient', () => {
     });
   });
 
-  it('maps portal RTC and JavaScript filters to API index facets', async () => {
+  it('maps portal RTC and React.js filters to API index facets', async () => {
     const searchForHits = vi.fn().mockResolvedValue({
       results: [
         { hits: [] },
@@ -200,7 +200,7 @@ describe('createAlgoliaDocsClient', () => {
       appId: 'app-id',
       indexName: 'docs_portal_en',
       locale: 'en',
-      platform: 'javascript',
+      platform: 'react-js',
       scope: { field: 'product', value: 'rtc' },
       searchApiKey: 'search-key',
     });
@@ -211,7 +211,7 @@ describe('createAlgoliaDocsClient', () => {
       requests: expect.arrayContaining([
         expect.objectContaining({
           filters:
-            'locale:en AND NOT _tags:mcp_shared_passage AND platform:javascript AND product:"rtc"',
+            'locale:en AND NOT _tags:mcp_shared_passage AND platform:react-js AND product:"rtc"',
         }),
         expect.objectContaining({
           filters:
@@ -221,7 +221,7 @@ describe('createAlgoliaDocsClient', () => {
     });
     expect(results[0]).toMatchObject({
       objectType: 'sdk-api',
-      platform: ['javascript'],
+      platform: ['react-js'],
     });
   });
 
