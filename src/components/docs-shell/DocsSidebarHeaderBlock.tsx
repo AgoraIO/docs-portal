@@ -47,10 +47,11 @@ export function DocsSidebarHeaderBlock({
     <div
       className={cn(
         mode === 'desktop'
-          ? 'mb-4 border-b border-border/70 pb-5'
+          ? 'mb-4 pb-5'
           : hasPlatformContext
             ? 'mb-2 px-2 pt-3 pb-5'
             : 'mb-2 rounded-lg border border-border px-3 pt-3 pb-5',
+        mode === 'desktop' && !apiNavigation && 'border-b border-border/70',
         className,
       )}
     >
