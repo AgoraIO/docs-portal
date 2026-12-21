@@ -4072,7 +4072,7 @@ rtcEngine.release();
 
 参考以下步骤测试你的 Electron 项目：
 
-1. 确保已经在代码中传入了有效的 `appId`，`channelName` 和 `token`。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+1. 在 `renderer.js` 中填写有效的 `APPID`、`channel` 和 `token`，第一台设备保留示例中的 `uid = 123`。如果 Token 绑定用户 ID，请使用与用户 ID `123` 和该频道匹配的 Token。详见[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
 
 2. 在终端中进入项目根目录，运行以下命令：
 
@@ -4084,7 +4084,7 @@ rtcEngine.release();
 
    ![](https://web-cdn.agora.io/docs-files/1626950109383)
 
-3. 邀请一位朋友使用第二台设备，重复以上步骤，在该设备上安装 App，并打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
+3. 在第二台设备的 `renderer.js` 中，将 `uid` 改为 `124`，使用相同的 App ID 和频道名，确保两端用户 ID 不同。如果 Token 绑定用户 ID，还需将第二台设备的 `token` 替换为与用户 ID `124` 和该频道匹配的 Token。然后重复运行步骤，打开 App 加入频道，观察测试结果：双方可以听到对方的声音。
 
 4. 你的朋友成功加入后，你们可以听见对方。
 
