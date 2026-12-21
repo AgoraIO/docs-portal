@@ -20,6 +20,7 @@ import {
   parseProductSidebarContext,
 } from '@/lib/docs-sidebar-context';
 import {
+  getSharedStaticPlatformRoute,
   readStaticDocsPayload,
   resolvePlatformStaticDocsPayload,
   shouldUseStaticDocsPayload,
@@ -112,9 +113,11 @@ export const Route = createFileRoute('/$locale/$tab/$')({
       });
     }
 
+    const currentPath = `/${[params.locale, params.tab, ...slugSegments].join('/')}`;
+    const queryPlatform = getKnownPlatformSearchParam(location.searchStr);
     if (shouldUseStaticDocsPayload()) {
       const legacyRedirect = resolveStaticLegacySitemapRedirect(
-        `/${[params.locale, params.tab, ...slugSegments].join('/')}`,
+        currentPath,
         location.searchStr,
       );
 
@@ -129,6 +132,16 @@ export const Route = createFileRoute('/$locale/$tab/$')({
             ? { statusCode: legacyRedirect.statusCode }
             : {}),
         });
+      }
+
+      // The destination loader validates and reads the shared JSON once.
+      if (queryPlatform) {
+        const route = getSharedStaticPlatformRoute(
+          slugAlreadyTargetsPlatform(slugSegments)
+            ? currentPath
+            : `${currentPath}/${queryPlatform}`,
+        );
+        if (route) redirectToPlatform(currentPath, route, location);
       }
     }
 
@@ -151,11 +164,7 @@ export const Route = createFileRoute('/$locale/$tab/$')({
           });
 
     let payload = await loadPayload(slugSegments);
-    const currentPath = `/${[params.locale, params.tab, ...slugSegments].join('/')}`;
-    let platformRoute:
-      | { canonicalPath: string; platform: PlatformKey; url: string }
-      | undefined;
-    const queryPlatform = getKnownPlatformSearchParam(location.searchStr);
+    let platformRoute: PlatformRoute | undefined;
 
     if (
       payload &&
@@ -192,19 +201,7 @@ export const Route = createFileRoute('/$locale/$tab/$')({
         url: currentPath,
       };
     }
-    if (platformRoute) {
-      const target = resolvePlatformQueryUrl(
-        new URL(
-          preserveRedirectSearch(currentPath, location),
-          'https://docs.invalid',
-        ),
-        createPlatformQueryIndex([platformRoute]),
-      );
-      if (target)
-        throw redirect({
-          href: `${target.pathname}${target.search}${target.hash}`,
-        });
-    }
+    if (platformRoute) redirectToPlatform(currentPath, platformRoute, location);
 
     if (!payload) {
       throw notFound();
@@ -284,6 +281,30 @@ export const Route = createFileRoute('/$locale/$tab/$')({
     loaderData ? createDocsRouteSeoHead(loaderData) : {},
   component: Page,
 });
+
+type PlatformRoute = {
+  canonicalPath: string;
+  platform: PlatformKey;
+  url: string;
+};
+
+function redirectToPlatform(
+  currentPath: string,
+  platformRoute: PlatformRoute,
+  location: { hash?: string; searchStr?: string },
+) {
+  const target = resolvePlatformQueryUrl(
+    new URL(
+      preserveRedirectSearch(currentPath, location),
+      'https://docs.invalid',
+    ),
+    createPlatformQueryIndex([platformRoute]),
+  );
+  if (target)
+    throw redirect({
+      href: `${target.pathname}${target.search}${target.hash}`,
+    });
+}
 
 function Page() {
   const params = Route.useParams();
