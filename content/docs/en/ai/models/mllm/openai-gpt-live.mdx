@@ -4,7 +4,7 @@ description: >
   Use OpenAI GPT-Live as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
 ---
 
-{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/openai-gpt-live.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/openai-gpt-live.mdx. Not tested against the API: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. On 2026-12-21, the Python, TypeScript, and Go examples produced the REST `pipeline` and `turn_detection` blocks in offline builds of the GA alignment branches (feat/v3-clause-ga-alignment). */}
 
 OpenAI GPT-Live provides a speech-to-speech model that hears the user and replies with speech in one step.
 
@@ -47,9 +47,21 @@ agent = (
 
 <TabsContent value="typescript">
 
-Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+```ts
+import { Agent, OpenAIGPTLive, secretRef } from 'agora-agents';
 
-{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withInstructions('You are a friendly support agent. Keep your answers short.')
+  .withMllm(
+    new OpenAIGPTLive({
+      apiKey: secretRef('support_prod', 'openai'),
+      model: 'gpt-live-1',
+      voice: 'marin',
+    }),
+  );
+```
+
 
 </TabsContent>
 
@@ -94,13 +106,15 @@ Where `support_prod` is the name of your secret set, and `openai` is the key tha
 </TabsContent>
 </Tabs>
 
+{/* TODO(platform-ga): The TypeScript example and the TypeScript tool calling option follow the unreleased GA alignment PRs (Python #142, TypeScript #151, Go #146, branch feat/v3-clause-ga-alignment, checked on 2026-12-21). Check the examples again against the released SDKs before publishing. */}
+
 ## Turn detection
 
 OpenAI GPT-Live detects the user's turns itself. Leave `pipeline.turn_detection` out of the agent.
 
 ## Tool calling
 
-GPT-Live can call the function tools in `mllm.tools` and the tools on the MCP servers in `mllm.mcp_servers`. To make these tools available to GPT-Live, also set `params.tool_enabled` to `true`. In the SDKs, set the `tool_enabled` option in Python or `ToolEnabled` in Go. For example:
+GPT-Live can call the function tools in `mllm.tools` and the tools on the MCP servers in `mllm.mcp_servers`. To make these tools available to GPT-Live, also set `params.tool_enabled` to `true`. In the SDKs, set the `tool_enabled` option in Python, `toolEnabled` in TypeScript, or `ToolEnabled` in Go. For example:
 
 ```json
 "mllm": {

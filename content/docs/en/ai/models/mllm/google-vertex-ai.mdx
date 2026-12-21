@@ -4,7 +4,7 @@ description: >
   Use Gemini Live on Vertex AI as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
 ---
 
-{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/google-vertex-ai.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/google-vertex-ai.mdx. Not tested against the API: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. On 2026-12-21, the Python, TypeScript, and Go examples produced the REST `pipeline` and `turn_detection` blocks in offline builds of the GA alignment branches (feat/v3-clause-ga-alignment). */}
 
 Google Gemini Live provides speech-to-speech models. This page covers Gemini Live through Vertex AI, in your own Google Cloud project.
 
@@ -51,9 +51,23 @@ agent = (
 
 <TabsContent value="typescript">
 
-Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+```ts
+import { Agent, VertexAI, secretRef } from 'agora-agents';
 
-{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withInstructions('You are a friendly support agent. Keep your answers short.')
+  .withMllm(
+    new VertexAI({
+      adcCredentialsString: secretRef('support_prod', 'vertex'),
+      model: 'gemini-live-2.5-flash-native-audio',
+      projectId: 'your-project-id',
+      location: 'us-central1',
+      voice: 'Aoede',
+    }),
+  );
+```
+
 
 </TabsContent>
 
@@ -102,6 +116,8 @@ Where `support_prod` is the name of your secret set, and `vertex` is the key tha
 </TabsContent>
 </Tabs>
 
+{/* TODO(platform-ga): The TypeScript example and the SDK turn detection examples follow the unreleased GA alignment PRs (Python #142, TypeScript #151, Go #146, branch feat/v3-clause-ga-alignment, checked on 2026-12-21). On those branches, the realtime classes send `turn_detection` as `pipeline.turn_detection`. Check the examples again against the released SDKs before publishing. */}
+
 ## Turn detection
 
 To set how the agent detects the user's turns, add `turn_detection` to the agent's `pipeline`, next to `mllm`. Set `type` to one of the following values, and pass the fields of that type only:
@@ -109,7 +125,71 @@ To set how the agent detects the user's turns, add `turn_detection` to the agent
 - `server_vad`: Uses the provider's voice activity detection (VAD).
 - `agora_vad`: Uses Agora's voice activity detection (VAD).
 
-For example:
+In the SDKs, set the `turn_detection` option of the model class (`turnDetection` in TypeScript, `TurnDetection` in Go). The option takes `mode` and a matching `<mode>_config` object, and the SDK sends them as `pipeline.turn_detection`. For example:
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+VertexAI(
+    adc_credentials_string=secret_ref("support_prod", "vertex"),
+    model="gemini-live-2.5-flash-native-audio",
+    project_id="your-project-id",
+    location="us-central1",
+    turn_detection={
+        "mode": "server_vad",
+        "server_vad_config": {"prefix_padding_ms": 800, "silence_duration_ms": 640},
+    },
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+new VertexAI({
+  adcCredentialsString: secretRef('support_prod', 'vertex'),
+  model: 'gemini-live-2.5-flash-native-audio',
+  projectId: 'your-project-id',
+  location: 'us-central1',
+  turnDetection: {
+    mode: 'server_vad',
+    server_vad_config: { prefix_padding_ms: 800, silence_duration_ms: 640 },
+  },
+})
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+vendors.NewVertexAI(vendors.VertexAIOptions{
+	ADCredentialsString: agentkit.SecretRef("support_prod", "vertex"),
+	Model:               "gemini-live-2.5-flash-native-audio",
+	ProjectID:           "your-project-id",
+	Location:            "us-central1",
+	TurnDetection: &Agora.MllmTurnDetection{
+		Mode: Agora.MllmTurnDetectionModeServerVad.Ptr(),
+		ServerVadConfig: &Agora.MllmTurnDetectionServerVadConfig{
+			PrefixPaddingMs:   Agora.Int(800),
+			SilenceDurationMs: Agora.Int(640),
+		},
+	},
+})
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
 
 ```json
 "pipeline": {
@@ -117,11 +197,14 @@ For example:
   "mllm": { ... },
   "turn_detection": {
     "type": "server_vad",
-    "start_of_speech_sensitivity": "high",
-    "end_of_speech_sensitivity": "low"
+    "prefix_padding_ms": 800,
+    "silence_duration_ms": 640
   }
 }
 ```
+
+</TabsContent>
+</Tabs>
 
 <ParameterList title="turn_detection (server_vad)">
   <Parameter name="type" type="string" required={true}>
@@ -161,8 +244,6 @@ For example:
     The silence in milliseconds that ends the turn.
   </Parameter>
 </ParameterList>
-
-{/* TODO(platform-confirm): The spec places turn detection at `pipeline.turn_detection`. The Python and Go SDK realtime classes take a `turn_detection` option, but the Python SDK sends it inside the `mllm` block. Confirm which placement the API applies before documenting the SDK option. */}
 
 ## Key parameters
 

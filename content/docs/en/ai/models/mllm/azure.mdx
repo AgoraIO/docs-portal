@@ -4,7 +4,7 @@ description: >
   Use Azure OpenAI Realtime as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
 ---
 
-{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/azure.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/azure.mdx. Not tested against the API: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. On 2026-12-21, the Python, TypeScript, and Go examples produced the REST `pipeline` and `turn_detection` blocks in offline builds of the GA alignment branches (feat/v3-clause-ga-alignment). */}
 
 Azure OpenAI provides the OpenAI Realtime speech-to-speech models through your own Microsoft Azure resource.
 
@@ -48,9 +48,22 @@ agent = (
 
 <TabsContent value="typescript">
 
-Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+```ts
+import { Agent, AzureOpenAIRealtime, secretRef } from 'agora-agents';
 
-{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withInstructions('You are a friendly support agent. Keep your answers short.')
+  .withMllm(
+    new AzureOpenAIRealtime({
+      apiKey: secretRef('support_prod', 'azure'),
+      url: 'wss://your-resource-name.openai.azure.com/openai/v1/realtime?model=gpt-realtime-2',
+      model: 'gpt-realtime-2',
+      voice: 'alloy',
+    }),
+  );
+```
+
 
 </TabsContent>
 
@@ -97,6 +110,8 @@ Where `support_prod` is the name of your secret set, and `azure` is the key that
 </TabsContent>
 </Tabs>
 
+{/* TODO(platform-ga): The TypeScript example and the SDK turn detection examples follow the unreleased GA alignment PRs (Python #142, TypeScript #151, Go #146, branch feat/v3-clause-ga-alignment, checked on 2026-12-21). On those branches, the realtime classes send `turn_detection` as `pipeline.turn_detection`. Check the examples again against the released SDKs before publishing. */}
+
 ## Turn detection
 
 To set how the agent detects the user's turns, add `turn_detection` to the agent's `pipeline`, next to `mllm`. Set `type` to one of the following values, and pass the fields of that type only:
@@ -105,7 +120,67 @@ To set how the agent detects the user's turns, add `turn_detection` to the agent
 - `semantic_vad`: Uses the model's semantic turn detection, which considers whether the user has finished their thought.
 - `agora_vad`: Uses Agora's voice activity detection (VAD).
 
-For example:
+In the SDKs, set the `turn_detection` option of the model class (`turnDetection` in TypeScript, `TurnDetection` in Go). The option takes `mode` and a matching `<mode>_config` object, and the SDK sends them as `pipeline.turn_detection`. For example:
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+AzureOpenAIRealtime(
+    api_key=secret_ref("support_prod", "azure"),
+    url="wss://your-resource-name.openai.azure.com/openai/v1/realtime?model=gpt-realtime-2",
+    model="gpt-realtime-2",
+    turn_detection={
+        "mode": "semantic_vad",
+        "semantic_vad_config": {"eagerness": "auto"},
+    },
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+new AzureOpenAIRealtime({
+  apiKey: secretRef('support_prod', 'azure'),
+  url: 'wss://your-resource-name.openai.azure.com/openai/v1/realtime?model=gpt-realtime-2',
+  model: 'gpt-realtime-2',
+  turnDetection: {
+    mode: 'semantic_vad',
+    semantic_vad_config: { eagerness: 'auto' },
+  },
+})
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+vendors.NewAzureOpenAIRealtime(vendors.AzureOpenAIRealtimeOptions{
+	APIKey: agentkit.SecretRef("support_prod", "azure"),
+	URL:    "wss://your-resource-name.openai.azure.com/openai/v1/realtime?model=gpt-realtime-2",
+	Model:  "gpt-realtime-2",
+	TurnDetection: &Agora.MllmTurnDetection{
+		Mode: Agora.MllmTurnDetectionModeSemanticVad.Ptr(),
+		SemanticVadConfig: &Agora.MllmTurnDetectionSemanticVadConfig{
+			Eagerness: Agora.MllmTurnDetectionSemanticVadConfigEagernessAuto.Ptr(),
+		},
+	},
+})
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
 
 ```json
 "pipeline": {
@@ -117,6 +192,9 @@ For example:
   }
 }
 ```
+
+</TabsContent>
+</Tabs>
 
 <ParameterList title="turn_detection (server_vad)">
   <Parameter name="type" type="string" required={true}>
@@ -165,8 +243,6 @@ For example:
     The silence in milliseconds that ends the turn.
   </Parameter>
 </ParameterList>
-
-{/* TODO(platform-confirm): The spec places turn detection at `pipeline.turn_detection`. The Python and Go SDK realtime classes take a `turn_detection` option, but the Python SDK sends it inside the `mllm` block. Confirm which placement the API applies before documenting the SDK option. */}
 
 ## Key parameters
 
