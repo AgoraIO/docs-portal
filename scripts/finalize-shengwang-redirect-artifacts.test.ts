@@ -22,6 +22,7 @@ async function fixture(sourceFile?: string) {
     'scripts/finalize-shengwang-redirect-artifacts.mjs',
     'scripts/shengwang-redirect-targets.mjs',
     'src/lib/retired-cn-docs.mjs',
+    'src/lib/retired-cn-client-rtmp.mjs',
     'src/lib/legacy-one-to-one-docs.mjs',
     'src/lib/platforms/registry.ts',
     ...[
