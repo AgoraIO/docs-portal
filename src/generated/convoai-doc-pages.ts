@@ -236,6 +236,7 @@ export const CONVOAI_API_PAGES = {
     'speak-session',
     'inject-session',
     'interrupt-session',
+    'get-session-history',
     'stop-session',
     'create-secret-set',
     'list-secret-sets',

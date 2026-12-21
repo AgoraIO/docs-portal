@@ -70,6 +70,7 @@ A model provider that times out or rejects a key doesn't fail the request that s
 | `AppIdAccountMismatch` | `403` | The App ID in the path belongs to a different account than your credentials. Check the App ID and the credentials. |
 | `ServiceNotEnabled` | `403` | Conversational AI isn't enabled for the project. |
 | `AccountSuspended` | `403` | The account is suspended. |
+| `HistoryDisabled` | `403` | The session was started with `data_policy.retention` set to `none`, so you can't [read its conversation history](get-session-history). |
 
 ### Resource errors
 
@@ -86,7 +87,7 @@ A model provider that times out or rejects a key doesn't fail the request that s
 | Reason | Status | Description |
 | --- | --- | --- |
 | `TaskConflict` | `409` | Another operation on the session is in progress. For example, an agent is already running with the same RTC channel and UID, or the session is already stopping. Retry after the other operation finishes. |
-| `TaskNotRunning` | `409` | The session has ended or isn't running yet, so you can't update it, send a live action (`:speak`, `:inject`, `:interrupt`), or stop it. |
+| `TaskNotRunning` | `409` | The session has ended or isn't running yet, so you can't update it, send a live action (`:speak`, `:inject`, `:interrupt`), read its live conversation history, or stop it. |
 | `IdempotencyKeyConflict` | `409` | A session was already started with this `Idempotency-Key`. Don't retry. [List sessions](list-sessions) to find it. |
 | `SecretSetAlreadyExists` | `409` | A secret set with this name already exists. To change its values, [update the set](update-secret-set). |
 | `SecretSetInUse` | `409` | An agent references the secret set, or a key you're removing from it. `detail` names the agent. Remove the reference first. |

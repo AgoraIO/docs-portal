@@ -40,7 +40,7 @@ Load the agent and call `assign_number()` with the number's ID or its E.164 numb
 from agora_agent import SavedAgent
 
 saved_agent = SavedAgent.get(client, "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b")
-saved_agent.assign_number("92e68758-3d3a-4f27-8b93-3fd8d834467c", max_call_duration_seconds=1800)
+saved_agent.assign_number("92e68758-3d3a-4f27-8b93-3fd8d834467c", max_call_duration_ms=1800000)
 ```
 
 </TabsContent>
@@ -53,7 +53,7 @@ Load the agent and call `assignNumber()` with the number's ID or its E.164 numbe
 import { SavedAgent } from 'agora-agents';
 
 const savedAgent = await SavedAgent.get(client, 'c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b');
-await savedAgent.assignNumber('92e68758-3d3a-4f27-8b93-3fd8d834467c', { maxCallDurationSeconds: 1800 });
+await savedAgent.assignNumber('92e68758-3d3a-4f27-8b93-3fd8d834467c', { maxCallDurationMs: 1800000 });
 ```
 
 </TabsContent>
@@ -67,9 +67,9 @@ savedAgent, err := agentkit.GetSavedAgent(ctx, client, "c8a1e5d2-6f3b-4a9c-b7e0-
 if err != nil {
 	log.Fatal(err)
 }
-maxCallDuration := 1800
+maxCallDuration := 1800000
 _, err = savedAgent.AssignNumber(ctx, "92e68758-3d3a-4f27-8b93-3fd8d834467c", agentkit.AssignNumberOptions{
-	MaxCallDurationSeconds: &maxCallDuration,
+	MaxCallDurationMS: &maxCallDuration,
 })
 if err != nil {
 	log.Fatal(err)
@@ -145,7 +145,18 @@ if err != nil {
 
 <TabsContent value="rest-api">
 
-Set `inbound.agent_id` to `null` in a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number).
+Set `inbound` to `null` in a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number), and pass the number's `ETag` in the `If-Match` header:
+
+```bash
+curl --request PATCH \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/numbers/<number_id> \
+  --header 'Authorization: Basic <your_base64_encoded_credentials>' \
+  --header 'Content-Type: application/json' \
+  --header 'If-Match: <etag>' \
+  --data '{ "inbound": null }'
+```
+
+Setting `inbound.agent_id` to `null` also rejects inbound calls.
 
 </TabsContent>
 </Tabs>
@@ -172,7 +183,7 @@ Pass the full policy, including `end_call`, in `call_policy`:
 saved_agent.assign_number(
     "92e68758-3d3a-4f27-8b93-3fd8d834467c",
     call_policy={
-        "max_call_duration_seconds": 1800,
+        "max_call_duration_ms": 1800000,
         "max_silence_duration_ms": 60000,
         "end_call": {"on_user_request": True},
     },
@@ -188,7 +199,7 @@ Pass the full policy, including `end_call`, in `callPolicy`:
 ```ts
 await savedAgent.assignNumber('92e68758-3d3a-4f27-8b93-3fd8d834467c', {
   callPolicy: {
-    max_call_duration_seconds: 1800,
+    max_call_duration_ms: 1800000,
     max_silence_duration_ms: 60000,
     end_call: { on_user_request: true },
   },
@@ -202,12 +213,12 @@ await savedAgent.assignNumber('92e68758-3d3a-4f27-8b93-3fd8d834467c', {
 Pass the full policy, including `EndCall`, in `CallPolicy`:
 
 ```go
-maxCallDuration, maxSilence := 1800, 60000
+maxCallDuration, maxSilence := 1800000, 60000
 _, err = savedAgent.AssignNumber(ctx, "92e68758-3d3a-4f27-8b93-3fd8d834467c", agentkit.AssignNumberOptions{
 	CallPolicy: &agentkit.InboundCallPolicy{
-		MaxCallDurationSeconds: &maxCallDuration,
-		MaxSilenceDurationMS:   &maxSilence,
-		EndCall:                &agentkit.InboundEndCallPolicy{OnUserRequest: true},
+		MaxCallDurationMS:    &maxCallDuration,
+		MaxSilenceDurationMS: &maxSilence,
+		EndCall:              &agentkit.InboundEndCallPolicy{OnUserRequest: true},
 	},
 })
 if err != nil {
@@ -247,7 +258,7 @@ Set `call_policy` in the number's `inbound` object:
 
 If you omit a limit, it doesn't apply.
 
-{/* TODO(platform-confirm): The Go `AssignNumber()` example fails in the Go preview (v2.14.0-alpha.4): `agentkit.InboundEndCallPolicy` always sends `on_conversation_complete` and `on_fax`, which the API rejects with `400 InvalidRequestBody` (SDK bug list #37, reported to the SDK team). Retest it when the SDK is fixed. */}
+{/* TODO(platform-confirm): The SDK examples on this page follow the GA alignment SDK commits (Python 3c79958, TypeScript d15155d, Go 0f41652). In Go, `agentkit.InboundEndCallPolicy` now sends only `on_user_request`, `on_voicemail`, and `on_ai_assistant`, which fixes SDK bug list #37 from v2.14.0-alpha.4. Retest the examples against a published release. */}
 
 
 ## Reference

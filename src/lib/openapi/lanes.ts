@@ -783,6 +783,13 @@ export const OPENAPI_LANES = [
           'zh-CN': 'Interrupt the agent',
         },
       },
+      'get-session-history': {
+        routeLeaf: 'get-session-history',
+        title: {
+          en: 'Read conversation history',
+          'zh-CN': 'Read conversation history',
+        },
+      },
       'stop-session': {
         routeLeaf: 'stop-session',
         title: {

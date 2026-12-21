@@ -68,7 +68,7 @@ await client.secrets.create({
 
 <TabsContent value="go">
 
-The last argument is an idempotency key. Secret set creation doesn't support one, so pass an empty string.
+The last argument is an optional idempotency key. Pass an empty string to leave it out.
 
 ```go
 secretSet, err := client.Secrets.Create(ctx, agentkit.SecretCreate{
@@ -116,6 +116,7 @@ If the request is successful, the response contains the set's name and key names
 </TabsContent>
 </Tabs>
 
+To retry a request that timed out without creating a second set, pass a unique `Idempotency-Key` header with the request: `idempotency_key` in Python, `idempotencyKey` in TypeScript, or the last argument of `Secrets.Create()` in Go. If you retry with the same key and the same body, Agora returns the original secret set with the header `Idempotent-Replayed: true` instead of creating another one.
 
 :::tip
 Create one secret set for each environment, such as `support_dev` and `support_prod`, with the same key names in each. To switch an agent between environments, you then only change the set name in its references.
