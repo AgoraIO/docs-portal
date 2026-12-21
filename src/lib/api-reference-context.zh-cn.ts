@@ -496,6 +496,19 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
         }));
     }
   }
+  // An unlisted SDK page can still belong to a versioned directory. Only an
+  // exact match on its active version link identifies a registered SDK.
+  if (!shared && !selected.navigationCatalog && header?.versionSwitcher) {
+    const { currentId, versions } = header.versionSwitcher;
+    const href = versions.find((version) => version.id === currentId)?.href;
+    const owner = selected.catalogs.find(
+      (entry) => entry.apiType !== 'restful-api' && entry.href === href,
+    );
+    if (owner) {
+      selected.navigationCatalog = owner;
+      selected.applicableCatalogHrefs = [owner.href];
+    }
+  }
   const catalog = selected.navigationCatalog;
   return {
     ...payload,
@@ -523,7 +536,10 @@ export async function applyApiReferenceContext<T extends ApiNavigationPayload>(
       productDocsHref: selected.productDocsHref,
       ...(catalog
         ? { platform: { id: catalog.platformId, label: catalog.platform } }
-        : { platform: undefined, versionSwitcher: undefined }),
+        : {
+            platform: undefined,
+            versionSwitcher: shared ? undefined : header?.versionSwitcher,
+          }),
     },
   };
 }

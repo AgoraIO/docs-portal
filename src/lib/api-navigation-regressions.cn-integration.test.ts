@@ -23,19 +23,56 @@ async function load(slug: string, catalog?: string) {
   };
 }
 
-it('keeps the iOS version and overview when opening WhiteSDK directly', async () => {
-  const { header, payload } = await load(
-    'whiteboard/whiteboard-sdk/ios/classes/white-sdk',
+const whiteboardIos = 'whiteboard/whiteboard-sdk/ios';
+const iosOverview = `${whiteboardIos}/docs/headers/agora-interactive-whiteboard-objective-c-overview`;
+
+// Exercise all eight links in the overview, including classes absent from the sidebar.
+it.each([
+  'classes/white-sdk',
+  'classes/white-sdk-configuration',
+  'classes/white-room',
+  'classes/white-room-config',
+  'classes/white-member-state',
+  'classes/white-slide-app-params',
+  'protocols/white-common-callback-delegate',
+  'protocols/white-room-callback-delegate',
+])(
+  'keeps the Whiteboard iOS catalog and versions on %s',
+  async (slug) => {
+    const overview = await load(iosOverview);
+    const { header, context } = await load(`${whiteboardIos}/${slug}`);
+    expect(context.navigationCatalog?.href).toBe(overview.payload.activePath);
+    expect(header.platform?.id).toBe('ios');
+    expect(overview.header.versionSwitcher).toBeDefined();
+    expect(header.versionSwitcher).toEqual(overview.header.versionSwitcher);
+  },
+  60000,
+);
+
+it('keeps the overview as the previous page when opening WhiteSDK directly', async () => {
+  const { payload } = await load(`${whiteboardIos}/classes/white-sdk`);
+  expect(payload.navigation.previous?.url).toBe(
+    `/zh-CN/api-reference/${iosOverview}`,
   );
-  const overview = await load(
-    'whiteboard/whiteboard-sdk/ios/docs/headers/agora-interactive-whiteboard-objective-c-overview',
-  );
-  expect(overview.header.versionSwitcher).toBeDefined();
-  expect
-    .soft(header.versionSwitcher?.versions.map((v) => v.label) ?? [])
-    .toEqual(overview.header.versionSwitcher?.versions.map((v) => v.label));
-  expect(payload.navigation.previous?.url).toBe(overview.payload.activePath);
 }, 60000);
+
+it.each([
+  ['rtm/swift/message', 7],
+  ['conversational-ai/restclient-go/overview', 3],
+  ['conversational-ai/restclient-java/overview', 3],
+] as const)(
+  'keeps the version menu on %s without selecting an unrelated SDK',
+  async (slug, count) => {
+    const { header, context } = await load(slug);
+    expect(context.navigationCatalog).toBeUndefined();
+    expect(header.versionSwitcher?.currentId).toBe('current');
+    expect(header.versionSwitcher?.versions).toHaveLength(count);
+    expect(header.versionSwitcher?.versions[1].href).toMatch(
+      /^https:\/\/doc-archive\.shengwang\.cn\//,
+    );
+  },
+  60000,
+);
 
 it('keeps Web navigation on the maintained React cross-reference and the pager', async () => {
   const web = '/zh-CN/api-reference/rtc/web/overview';
@@ -56,6 +93,7 @@ it('keeps Web navigation on the maintained React cross-reference and the pager',
 it('lists SDK versions on neutral RTC errors without selecting a language', async () => {
   const { header, context } = await load('rtc-server-sdk/error-code');
   expect(context.navigationCatalog).toBeUndefined();
+  expect(header.versionSwitcher).toBeUndefined();
   const scoped = await load(
     'rtc-server-sdk/error-code',
     '/zh-CN/api-reference/rtc-server-sdk/java/overview',
