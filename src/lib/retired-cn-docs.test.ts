@@ -71,7 +71,7 @@ describe('retired Chinese product documentation', () => {
       if (!page) throw new Error('The shared guide must remain available');
       const markdown = await getLLMText(page);
       expect(markdown).not.toMatch(
-        /LiveStreamingService|services\/live-streaming|添加rtmp推流地址|移除推流地址/,
+        /旁路推流|LiveStreamingService|services\/live-streaming|添加rtmp推流地址|移除推流地址/,
       );
       expect(markdown).toContain(
         slugs.includes('tree-shaking')

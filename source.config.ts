@@ -89,7 +89,7 @@ export const docs = defineDocs({
   },
   meta: {
     files: [
-      ...(scopedDocsFiles?.meta.slice(0, -1) ?? []),
+      ...(scopedDocsFiles?.meta.slice(0, -1).map(collectionPath) ?? []),
       ...publishedCollectionFiles(scopedPath ?? '', 'meta'),
     ],
     schema: docsMetaSchema,

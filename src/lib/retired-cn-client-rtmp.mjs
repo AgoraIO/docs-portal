@@ -165,6 +165,14 @@ export function stripRetiredCnClientRtmpMarkdown(source, sourcePath) {
     );
   const removed = [];
   let input = source;
+  if (
+    path === 'zh-CN/realtime-media/rtc/build/optimize-and-operate/tree-shaking'
+  ) {
+    input = input.replaceAll(
+      '例如实时审核、跨频道连麦、旁路推流等',
+      '例如实时审核、跨频道连麦等',
+    );
+  }
   if (clientGuide) {
     // These authored guides contain mixed-capability tabs. Retire only the
     // streaming panel and its trigger, preserving relay and other modules.

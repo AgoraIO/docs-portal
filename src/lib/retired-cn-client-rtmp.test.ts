@@ -162,7 +162,9 @@ on(event: "user-published", listener: Handler): void
   });
 
   it('removes a restored streaming module tab without changing other integrations', () => {
-    const source = `<TabsList>
+    const source = `SDK 提供多个模块，例如实时审核、跨频道连麦、旁路推流等，以满足不同业务场景的需求。
+
+<TabsList>
 <TabsTrigger value="跨频道连麦">跨频道连麦</TabsTrigger>
 <TabsTrigger value="旁路推流">旁路推流</TabsTrigger>
 </TabsList>

@@ -139,6 +139,20 @@ describe('source config', () => {
     );
   });
 
+  it('retains ancestor metadata when previewing a current-version subtree', async () => {
+    process.env.DOCS_DEV_SCOPE =
+      'zh-CN/api-reference/rtc/android/(current)/cloud-media-relay';
+    vi.resetModules();
+    const { docs } = await import('../../source.config');
+    const files = await glob(docs.meta.files ?? [], { cwd: 'content/docs' });
+    expect(files).toContain(
+      'zh-CN/api-reference/rtc/android/(current)/meta.json',
+    );
+    expect(files).toContain(
+      'zh-CN/api-reference/rtc/android/(current)/cloud-media-relay/meta.json',
+    );
+  });
+
   it('maps directive callout aliases to supported Fumadocs callout types', async () => {
     const expectedTypes = {
       caution: 'warning',
