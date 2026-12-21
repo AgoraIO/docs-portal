@@ -19,7 +19,7 @@ Platform support is in the SDK preview, version 3.0.0a4. You need Python 3.8 or 
 pip install agora-agents==3.0.0a4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins release/v3-platform commit cb9118d, which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit e4fce6e on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 The package imports as `agora_agent`. Import the classes you use, for example:
 
@@ -149,7 +149,7 @@ Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-config
 
 - **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use a [`secret_ref()`](#secret-references) as the key. An ephemeral session also accepts a key value.
 - **Instructions, messages, and greeting**: `with_instructions()`, `with_messages()`, and `with_greeting()` set the agent's `instructions`, `messages`, and `greeting`.
-- **Pipeline**: Only cascaded ASR, LLM, and TTS pipelines are supported. An MLLM configuration can't be saved or used in a Platform session.
+- **Pipeline**: `with_stt()`, `with_llm()`, and `with_tts()` build a `cascaded` pipeline. `with_mllm()` with one [realtime model](/en/ai/models/mllm/openai) builds a `realtime` pipeline, and the SDK puts realtime turn detection and silence settings directly on `pipeline`, next to `mllm`. A realtime agent can't also have ASR, LLM, or TTS models.
 - **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `save()` raise an `UnsupportedFieldError` that lists them.
 
 ## Secret references
@@ -212,8 +212,8 @@ A handle to an agent saved on the Platform. With `AsyncAgora`, the handle is `As
 | `call(*, from_number, to, call_policy=None, ...)` | Creates a phone session that runs this agent. `from_number` is the ID of your number to call from, and `to` is the number to call, in E.164 format. `call_policy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). It also takes session parameters such as `values` and `labels`, but not the RTC ones. Returns an [`AgentSession`](#agentsession). Call `start()` to place the call. |
 | `update(config, *, name=None)` | Saves a revised `Agent` to this agent ID, and keeps its name unless you pass `name`. The `Agent` must use the same client. Returns a new `SavedAgent`. |
 | `delete()` | Deletes the agent. |
-| `assign_number(number, *, max_call_duration_seconds=None, max_silence_duration_ms=None, call_policy=None)` | Routes inbound calls on a phone number to this agent. `number` is an E.164 string, a number ID, or a number dictionary. `call_policy` is the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls), including `end_call`. The duration parameters take precedence over the same fields in it. Returns the updated number. |
-| `unassign_number(number)` | Removes this agent from a number's inbound routing. |
+| `assign_number(number, *, max_call_duration_ms=None, max_call_duration_seconds=None, max_silence_duration_ms=None, call_policy=None)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is an E.164 string, a number ID, or a number dictionary. `call_policy` is the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls), including `end_call`, `transfer_enabled`, and `transfer`. `max_call_duration_ms` is 1,000 to 259,200,000 milliseconds. `max_call_duration_seconds` is converted to `max_call_duration_ms`; pass only one of them. The duration parameters take precedence over the same fields in `call_policy`. Returns the updated number. |
+| `unassign_number(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. |
 | `list_numbers()` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
 A handle is a snapshot. If another process changes the agent, load it again with `SavedAgent.get()`.
@@ -224,14 +224,14 @@ A handle is a snapshot. If another process changes the agent, load it again with
 
 | Parameter | Type | Description |
 |---|---|---|
-| `channel` | `str` | Required. The RTC channel. |
+| `channel` | `str` | Required. The RTC channel, 1 to 64 UTF-8 bytes. |
 | `token` | `str` | The RTC token for the agent's UID. If you omit it, the SDK generates one with your App Certificate. Pass it when the client has no App Certificate. |
-| `agent_uid` | `str` | The agent's UID in the channel. Omit it, or pass `"0"`, to have the Platform assign one. |
-| `remote_uids` | `list[str]` | Required. The UID of the user the agent talks to. Pass exactly one. |
+| `agent_uid` | `str` or `int` | The agent's UID in the channel: a string of up to 255 characters, or an integer from `0` to `2147483647`. Omit it, or pass `0`, to have the Platform assign one. |
+| `remote_uids` | `list[str]` or `list[int]` | Required. The UID of the user the agent talks to, of the same type as `agent_uid`. Pass exactly one. |
 | `values` | `dict` | Values for the agent's variables. |
 | `labels` | `dict[str, str]` | Labels returned in notification events. |
-| `idle_timeout` | `int` | Seconds without a user before the session ends, `0` to `3600`. |
-| `max_duration` | `int` | The maximum session length in seconds, `1` to `3600`. |
+| `idle_timeout` | `int` | Seconds without a user before the session ends, `0` to `259200` (72 hours). |
+| `max_duration` | `int` | The maximum session length in seconds, `1` to `259200` (72 hours). |
 | `graceful_stop` | `dict` | Lets the agent finish speaking before it stops: `{"enabled": True, "timeout_ms": 10000}`. `timeout_ms` is `0` to `120000`. |
 | `data_policy` | `dict` | Whether Agora retains the session's conversation data: `{"retention": "30_days"}` or `{"retention": "none"}`. |
 | `encryption` | `dict` | RTC media encryption settings. |
@@ -246,13 +246,17 @@ A session handle. On the Platform, the following methods are available:
 | Method | Description |
 |---|---|
 | `start()` | Starts the session. Returns the session ID. |
-| `get_info()` | Retrieves the session. The result includes `status`. |
-| `update(properties)` | Updates a running session. Accepts only the RTC `token`, the conversation messages, and the LLM `params`. A `params` object replaces the current one. |
+| `get_info()` | Retrieves the session. The result includes `status`: `idle`, `starting`, `running`, `stopping`, `stopped`, or `failed`. |
+| `update(properties)` | Updates a running session. Accepts only the RTC `token`, the conversation messages, and the LLM or MLLM `params`. A `params` object replaces the current one. |
+| `speak(text, *, if_busy=None, interruption=None)` | Makes the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) without calling the LLM. `text` is 1 to 512 UTF-8 bytes. `if_busy` is `"interrupt"`, `"queue"`, or `"drop"`. `interruption` is `"inherit"` or `"off"`. Not supported for realtime pipelines. Returns a `SessionActionReceipt`. |
+| `say(text, priority=None, interruptable=None, *, if_busy=None, interruption=None)` | Same as `speak()`. The Voice Agent API arguments map to the Platform ones: `priority` `"INTERRUPT"`, `"APPEND"`, or `"IGNORE"` to `if_busy` `"interrupt"`, `"queue"`, or `"drop"`, and `interruptable=False` to `interruption="off"`. |
+| `inject(messages, *, if_busy=None, interruption=None)` | Sends one user message, such as `[{"role": "user", "content": "..."}]`, for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). Returns a `SessionActionReceipt`. |
+| `interrupt()` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns a `SessionActionReceipt`. |
 | `stop()` | Stops the session. |
 
-`say()`, `interrupt()`, `think()`, and the history and turns methods raise on Platform sessions.
+The session must be `running` for `speak()`, `say()`, `inject()`, and `interrupt()`. `think()` and the history and turns methods raise `NotImplementedError` on Platform sessions. Use `inject()` instead of `think()`.
 
-To read or stop a session by ID without a handle, use `client.sessions.get(agent_session_id=...)` and `client.sessions.stop(agent_session_id=...)`.
+To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.sessions.get(agent_session_id=...)` and `client.sessions.stop(agent_session_id=...)`.
 
 ## Low-level API
 
@@ -284,6 +288,9 @@ etag = raw.etag
 | `sessions.list(channel=None, status=None, started_after=None, started_before=None, limit=None, cursor=None)` | [List sessions](/en/api-reference/api-ref/conversational-ai/list-sessions) |
 | `sessions.get(agent_session_id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
 | `sessions.update(agent_session_id, transport=..., agent=...)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
+| `sessions.speak(agent_session_id, text, if_busy=..., interruption=...)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
+| `sessions.inject(agent_session_id, messages, if_busy=..., interruption=...)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
+| `sessions.interrupt(agent_session_id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
 | `sessions.stop(agent_session_id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
 
 
@@ -291,7 +298,7 @@ etag = raw.etag
 
 | Method | REST API |
 |---|---|
-| `secrets.create(name, secrets)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
+| `secrets.create(name, secrets, idempotency_key=None)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
 | `secrets.list(limit=None, cursor=None, order=None)` | [List secret sets](/en/api-reference/api-ref/conversational-ai/list-secret-sets) |
 | `secrets.get(name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
 | `secrets.update(name, secrets, if_match=None)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
@@ -328,17 +335,17 @@ etag = raw.etag
 Each `list()` method returns one page: `{"data": {"count", "list"}, "has_more", "next_cursor"}`. To continue, pass `next_cursor` as `cursor`. Each resource also has `iter_pages(...)` and `iter_all(...)`, which follow the cursors for you.
 
 ```python
-for session in client.sessions.iter_all(status="STOPPED", limit=100):
+for session in client.sessions.iter_all(status="stopped", limit=100):
     print(session["agent_session_id"])
 ```
 
-`sessions.list()` returns running sessions by default. To list others, pass `status`, for example `"STOPPED,FAILED"`.
+`sessions.list()` returns `running` sessions by default. To list others, pass `status` as a comma-separated string, such as `"stopped,failed"`, or a list, such as `["stopped", "failed"]`. `limit` is 1 to 200, and the default is 50.
 
 ### Conditional writes and retries
 
 Updates to agents, numbers, and campaigns, and deletes and replacements of secret sets, require the resource's current `ETag` in `if_match`. Get it from a raw response. If the resource changed since you read it, the request raises a `PreconditionFailedError`. Call `error.latest()` to reload the resource. It doesn't retry the write.
 
-The SDK can retry `GET` requests. It never retries writes. To retry a session start safely, pass the same `idempotency_key`. Other operations don't support idempotency keys.
+The SDK can retry `GET` requests. It never retries writes. To retry a session start safely, pass the same `idempotency_key`: if the first attempt started the session, the retry fails with `409 IdempotencyKeyConflict`. To retry a secret set creation safely, pass the same `idempotency_key` and body: the retry returns the original set. Campaign creation and the campaign actions also accept `idempotency_key`. Agent and number creation don't.
 
 ## Errors
 

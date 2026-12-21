@@ -5,7 +5,7 @@ description: API reference for the Conversational AI Platform features of the Ag
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-go preview branch (feat/v3-api-preview, commit 72032cd) and its docs/guides/v3-preview.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 64b54ca on the Go Platform release branch (release/v3-platform), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
+{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 45d1c0c on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
 The `github.com/AgoraIO/agora-agents-go/v2` Go SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform clients.
 
@@ -18,7 +18,7 @@ The vendor constructors, such as `vendors.NewOpenAI()` and `vendors.NewDeepgramS
 Platform support is in the SDK preview. You need Go 1.21 or later. The preview isn't tagged. Add it to your Go module as follows:
 
 ```bash
-go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261218045941-64b54ca90fe7
+go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261219155844-45d1c0c8f63d
 go mod tidy
 ```
 
@@ -147,7 +147,7 @@ Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-config
 
 - **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use an [`agentkit.SecretRef()`](#secret-references) as the key. An ephemeral session also accepts a key value.
 - **Instructions, messages, and greeting**: `WithInstructions()`, `WithMessages()`, and `WithGreeting()` set the agent's `instructions`, `messages`, and `greeting`.
-- **Pipeline**: Only cascaded ASR, LLM, and TTS pipelines are supported. An MLLM configuration can't be saved or used in a Platform session.
+- **Pipeline**: `WithStt()`, `WithLlm()`, and `WithTts()` build a `cascaded` pipeline. `WithMllm()` with one [realtime model](/en/ai/models/mllm/openai) builds a `realtime` pipeline, and the SDK puts realtime turn detection and silence settings directly on `pipeline`, next to `mllm`. A realtime agent can't also have ASR, LLM, or TTS models.
 - **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `Save()` return an error that wraps `agentkit.ErrUnsupportedField` and lists them.
 - **Generated types**: Interruption, turn detection, and filler word settings use generated types from the root package. Where `agentkit` has a shorter alias, such as `agentkit.FillerWordsContent` or `agentkit.InterruptionModeKeywords`, use it.
 
@@ -213,8 +213,8 @@ A handle to an agent saved on the Platform.
 | `Call(opts)` | Creates a phone session that runs this agent. `opts` is an `agentkit.CallOptions`: `From` is the ID of your number to call from, `To` is the number to call, in E.164 format, and `CallPolicy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). Set session options such as `Values` in its embedded `CreateSessionOptions`, but not the RTC ones. Returns an [`*AgentSession`](#agentsession). Call `Start(ctx)` to place the call. |
 | `Update(ctx, config)` | Saves a revised `*Agent` to this agent ID, and keeps its name. The `*Agent` must use the same client. Returns `(*SavedAgent, error)`. |
 | `Delete(ctx)` | Deletes the agent. |
-| `AssignNumber(ctx, number, opts)` | Routes inbound calls on a phone number to this agent. `number` is a number ID, an E.164 string, or a `v3.Number`. `opts` is an `agentkit.AssignNumberOptions` with `MaxCallDurationSeconds` and `MaxSilenceDurationMs` (both `*int`), and `CallPolicy`, the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls) as an `*agentkit.InboundCallPolicy`, including `EndCall`. The duration fields take precedence over the same fields in `CallPolicy`. Returns `(*v3.Number, error)`. |
-| `UnassignNumber(ctx, number)` | Removes this agent from a number's inbound routing. |
+| `AssignNumber(ctx, number, opts)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is a number ID, an E.164 string, or a `v3.Number`. `opts` is an `agentkit.AssignNumberOptions` with `MaxCallDurationMS` (1,000 to 259,200,000) and `MaxSilenceDurationMs` (both `*int`), `TransferEnabled` and `Transfer`, and `CallPolicy`, the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls) as an `*agentkit.InboundCallPolicy`, including `EndCall`. `MaxCallDurationSeconds` is deprecated: it's converted to `max_call_duration_ms`, and you can't set it with `MaxCallDurationMS`. The duration fields take precedence over the same fields in `CallPolicy`. Returns `(*v3.Number, error)`. |
+| `UnassignNumber(ctx, number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. |
 | `ListNumbers(ctx)` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
 A handle is a snapshot. If another process changes the agent, load it again with `agentkit.GetSavedAgent()`.
@@ -225,14 +225,14 @@ A handle is a snapshot. If another process changes the agent, load it again with
 
 | Field | Type | Description |
 |---|---|---|
-| `Channel` | `string` | Required. The RTC channel. |
+| `Channel` | `string` | Required. The RTC channel, 1 to 64 UTF-8 bytes. |
 | `Token` | `string` | The RTC token for the agent's UID. If you omit it, the SDK generates one with your App Certificate. Pass it when the client has no App Certificate. |
 | `AgentUID` | `string` | The agent's UID in the channel. Omit it to have the Platform assign one. |
 | `RemoteUIDs` | `[]string` | Required. The UID of the user the agent talks to. Pass exactly one. |
 | `Values` | `map[string]any` | Values for the agent's variables. |
 | `Labels` | `map[string]string` | Labels returned in notification events. |
-| `IdleTimeout` | `*int` | Seconds without a user before the session ends, `0` to `3600`. |
-| `MaxDuration` | `*int` | The maximum session length in seconds, `1` to `3600`. |
+| `IdleTimeout` | `*int` | Seconds without a user before the session ends, `0` to `259200` (72 hours). |
+| `MaxDuration` | `*int` | The maximum session length in seconds, `1` to `259200` (72 hours). |
 | `GracefulStop` | `*agentkit.GracefulStopOptions` | Lets the agent finish speaking before it stops. `TimeoutMS` is `0` to `120000`. |
 | `DataPolicy` | `*agentkit.SessionDataPolicy` | Whether Agora retains the session's conversation data. Set `Retention` to `"30_days"` or `"none"`. |
 | `Encryption` | `*agentkit.RTCEncryption` | RTC media encryption settings. |
@@ -247,13 +247,16 @@ A session handle. On the Platform, the following methods are available:
 | Method | Description |
 |---|---|
 | `Start(ctx)` | Starts the session. Returns `(string, error)`, the session ID. |
-| `GetInfo(ctx)` | Retrieves the session. The result includes `Status`. |
-| `Update(ctx, properties)` | Updates a running session. Accepts only the RTC token, the conversation messages, and the LLM params. A params object replaces the current one. |
+| `GetInfo(ctx)` | Retrieves the session. The result includes `Status`: `idle`, `starting`, `running`, `stopping`, `stopped`, or `failed`. |
+| `Update(ctx, properties)` | Updates a running session. Accepts only the RTC token, the conversation messages, and the LLM or MLLM params. A params object replaces the current one. |
+| `Speak(ctx, v3.SpeakActionRequest)` | Makes the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) without calling the LLM. `Text` is 1 to 512 UTF-8 bytes. `IfBusy` is `"interrupt"`, `"queue"`, or `"drop"`, and `Interruption` is `"inherit"` or `"off"`. Not supported for realtime pipelines. Returns `(*v3.SessionActionReceipt, error)`. |
+| `Inject(ctx, v3.InjectActionRequest)` | Sends one user message in `Messages`, with `Role` set to `"user"`, for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). Returns `(*v3.SessionActionReceipt, error)`. |
+| `InterruptWithReceipt(ctx)` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns `(*v3.SessionActionReceipt, error)`. |
 | `Stop(ctx)` | Stops the session. |
 
-`Say()`, `Interrupt()`, and the history and turns methods return `agentkit.ErrUnsupportedSessionOperation` on Platform sessions.
+The session must be `running` for `Speak()`, `Inject()`, and `InterruptWithReceipt()`. The Voice Agent API methods `Say()`, `SayWithOptions()`, and `Interrupt()` also work on Platform sessions, and return only an error. `Think()` and the history and turns methods return `agentkit.ErrUnsupportedSessionOperation` on Platform sessions. Use `Inject()` instead of `Think()`.
 
-To read or stop a session by ID without a handle, use `client.Sessions.Get(ctx, id)` and `client.Sessions.Stop(ctx, id)`.
+To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.Sessions.Get(ctx, id)` and `client.Sessions.Stop(ctx, id)`.
 
 ## Low-level API
 
@@ -288,6 +291,9 @@ etag := current.ETag
 | `Sessions.List(ctx, v3.SessionListOptions)` | [List sessions](/en/api-reference/api-ref/conversational-ai/list-sessions) |
 | `Sessions.Get(ctx, id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
 | `Sessions.Update(ctx, id, patch)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
+| `Sessions.Speak(ctx, id, v3.SpeakActionRequest)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
+| `Sessions.Inject(ctx, id, v3.InjectActionRequest)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
+| `Sessions.Interrupt(ctx, id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
 | `Sessions.Stop(ctx, id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
 
 
@@ -295,7 +301,7 @@ etag := current.ETag
 
 | Method | REST API |
 |---|---|
-| `Secrets.Create(ctx, body, "")` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
+| `Secrets.Create(ctx, body, idempotencyKey)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
 | `Secrets.List(ctx, v3.ListOptions)` | [List secret sets](/en/api-reference/api-ref/conversational-ai/list-secret-sets) |
 | `Secrets.Get(ctx, name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
 | `Secrets.Update(ctx, name, ifMatch, body)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
@@ -304,7 +310,7 @@ etag := current.ETag
 | `Secrets.SetKey(ctx, name, key, v3.SecretKeyWrite, v3.SecretKeyOptions)` | [Set a secret key](/en/api-reference/api-ref/conversational-ai/set-secret-key) |
 | `Secrets.DeleteKey(ctx, name, key, ifMatch)` | [Delete a secret key](/en/api-reference/api-ref/conversational-ai/delete-secret-key) |
 
-`Secrets.Create` and `Numbers.Create` take an idempotency-key argument for compatibility. Pass `""`. A non-empty key returns an error.
+`Secrets.Create` takes an optional idempotency key. Pass `""` to leave it out. `Numbers.Create` takes an idempotency-key argument for compatibility only. Pass `""`, because a non-empty key returns an error.
 
 ### Phone numbers
 
@@ -350,13 +356,13 @@ for {
 }
 ```
 
-`v3.SessionListOptions` adds `Channel`, `Status`, `StartedAfter`, and `StartedBefore`. Without `Status`, `Sessions.List` returns running sessions. To list others, pass a comma-separated list, for example `"STOPPED,FAILED"`.
+`v3.SessionListOptions` adds `Channel`, `Status`, `Statuses`, `StartedAfter`, and `StartedBefore`. Without a status, `Sessions.List` returns `running` sessions. To list others, pass a comma-separated `Status`, such as `"stopped,failed"`, or a `Statuses` slice, such as `[]string{"stopped", "failed"}`. `Limit` is 1 to 200, and the default is 50. Session lists don't accept an order.
 
 ### Conditional writes and retries
 
 Updates to agents, numbers, and campaigns, and deletes and replacements of secret sets, require the resource's current ETag in `ifMatch`. Get it from `Response.ETag`. If the resource changed since you read it, the method returns a `*v3.PreconditionFailedError`. Call its `Latest(ctx)` method to reload the resource and its new ETag. It doesn't retry the write.
 
-The SDK makes one attempt for every write. To retry a session start safely, pass the same idempotency key. Other operations don't support idempotency keys.
+The SDK makes one attempt for every write. To retry a session start safely, pass the same idempotency key: if the first attempt started the session, the retry returns a `*v3.APIError` whose `IsIdempotencyConflict()` method returns `true`. To retry a secret set creation safely, pass the same idempotency key and body: the retry returns the original set. Campaign creation and the campaign actions also accept an idempotency key in `v3.CampaignWriteOptions`. Agent and number creation don't.
 
 ## Errors
 

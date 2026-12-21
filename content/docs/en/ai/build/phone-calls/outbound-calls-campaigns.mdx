@@ -52,7 +52,7 @@ session = saved_agent.call(
     values={"customer_name": "Ada"},
     call_policy={
         "max_ring_duration_ms": 30000,
-        "max_call_duration_seconds": 600,
+        "max_call_duration_ms": 600000,
         "end_call": {"on_voicemail": True},
     },
 )
@@ -76,7 +76,7 @@ const session = savedAgent.call({
   values: { customer_name: 'Ada' },
   callPolicy: {
     max_ring_duration_ms: 30000,
-    max_call_duration_seconds: 600,
+    max_call_duration_ms: 600000,
     end_call: { on_voicemail: true },
   },
 });
@@ -95,7 +95,7 @@ savedAgent, err := agentkit.GetSavedAgent(ctx, client, "3f6c2a9e-8d1b-4e7a-9c55-
 if err != nil {
 	log.Fatal(err)
 }
-maxRing, maxCall := 30000, 600
+maxRing, maxCall := 30000, 600000
 session := savedAgent.Call(agentkit.CallOptions{
 	From: "92e68758-3d3a-4f27-8b93-3fd8d834467c",
 	To:   "+14155550123",
@@ -103,9 +103,9 @@ session := savedAgent.Call(agentkit.CallOptions{
 		Values: map[string]any{"customer_name": "Ada"},
 	},
 	CallPolicy: &agentkit.CallPolicy{
-		MaxRingDurationMS:      &maxRing,
-		MaxCallDurationSeconds: &maxCall,
-		EndCall:                &agentkit.EndCallPolicy{OnVoicemail: true},
+		MaxRingDurationMS: &maxRing,
+		MaxCallDurationMS: &maxCall,
+		EndCall:           &agentkit.EndCallPolicy{OnVoicemail: true},
 	},
 })
 sessionID, err := session.Start(ctx)
@@ -169,7 +169,7 @@ In the call policy, set limits and behavior for the call. If you omit a limit, i
 
 ## Run a campaign
 
-Create a campaign with the agent, the number to call from, the contacts, and a schedule. For each contact, pass the phone number and the values for the agent's variables.
+Create a campaign with the agent, the number to call from, the contacts, and a schedule. For each contact, pass the phone number and the values for the agent's variables. A contact's `phone` is an E.164 phone number, such as `+12025550123`, or a SIP username, 1 to 30 characters.
 
 The following example calls customers on weekday mornings and afternoons in New York time for two weeks:
 

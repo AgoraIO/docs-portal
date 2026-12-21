@@ -109,8 +109,8 @@ number = client.numbers.create(
         "auth": {"username": "acme", "password": "<your_sip_password>"},
     },
     inbound={
-        "agent": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
-        "call_policy": {"max_call_duration_seconds": 1800},
+        "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+        "call_policy": {"max_call_duration_ms": 1800000},
     },
 )
 print(number["number_id"])  # The number ID
@@ -131,8 +131,8 @@ const number = await client.numbers.create({
     auth: { username: 'acme', password: '<your_sip_password>' },
   },
   inbound: {
-    agent: '3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10',
-    call_policy: { max_call_duration_seconds: 1800 },
+    agent_id: '3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10',
+    call_policy: { max_call_duration_ms: 1800000 },
   },
 });
 console.log(number.number_id); // The number ID
@@ -159,8 +159,8 @@ number, err := client.Numbers.Create(ctx, agentkit.NumberCreate{
 		Auth:      &agentkit.SipAuth{Username: "acme", Password: "<your_sip_password>"},
 	},
 	Inbound: &agentkit.Inbound{
-		Agent:      &agentID,
-		CallPolicy: map[string]any{"max_call_duration_seconds": 1800},
+		AgentID:    &agentID,
+		CallPolicy: map[string]any{"max_call_duration_ms": 1800000},
 	},
 }, "")
 if err != nil {

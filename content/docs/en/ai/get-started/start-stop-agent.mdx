@@ -53,7 +53,7 @@ Install the SDK preview in your project's virtual environment. You need Python 3
 pip install agora-agents==3.0.0a4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins release/v3-platform commit cb9118d, which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit e4fce6e on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Python examples on this page use this `client`:
 
@@ -79,7 +79,7 @@ cd <your_project_folder>
 npm install agora-agents@3.0.0-alpha.4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. The examples follow commit 53ba4ec on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151). Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The TypeScript examples on this page use this `client`:
 
@@ -101,11 +101,11 @@ Add the SDK preview to your Go module. You need Go 1.21 or later.
 
 ```bash
 cd <your_project_folder>
-go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261218045941-64b54ca90fe7
+go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261219155844-45d1c0c8f63d
 go mod tidy
 ```
 
-{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 64b54ca on the Go Platform release branch (release/v3-platform), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
+{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 45d1c0c on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Go examples on this page use this `client` and `ctx`, and these imports:
 
@@ -400,10 +400,10 @@ fmt.Println(sessionID) // The agent_session_id
 Send a request to [Start a session](/en/api-reference/api-ref/conversational-ai/start-session). In `transport`, set:
 
 - `type`: `rtc`, to run the session in an RTC channel. To run the session in a phone call, you use `telephony` instead. For details, see [Make outbound calls and run campaigns](/en/ai/build/phone-calls/outbound-calls-campaigns).
-- `channel`: The RTC channel for the conversation.
+- `channel`: The RTC channel for the conversation, 1 to 64 UTF-8 bytes.
 - `token`: The RTC token for the agent's UID.
-- `uid`: The UID the agent uses in the channel, as a string or an integer. It must be different from the user's UID. If you omit it, Agora assigns one.
-- `subscribe_uids`: The UID of the user the agent talks to, as a string or an integer.
+- `uid`: The UID the agent uses in the channel, as a string of up to 255 characters or an integer from 0 to 2147483647. It must be different from the user's UID. If you omit it, or pass `0`, Agora assigns one.
+- `subscribe_uids`: The UID of the user the agent talks to, as a string or an integer. Pass exactly one.
 
 In `values`, pass the variable values.
 
@@ -540,7 +540,7 @@ When the agent is in the channel, `status` is `running`. A session has one of th
 | `stopped` | The session has ended, and the agent has left the channel. |
 | `failed` | The session failed. Check `failure` for the reason. |
 
-{/* TODO(platform-confirm): Confirm when a session is `IDLE` and how it differs from `STARTING`. The launch contract describes it only as "The session is idle." */}
+{/* TODO(platform-confirm): Confirm when a session is `idle` and how it differs from `starting`. The launch contract describes it only as "The session is idle." */}
 
 ## Stop the session
 
@@ -761,7 +761,7 @@ The response has the same format as Start a session.
 </TabsContent>
 </Tabs>
 
-{/* TODO(platform-confirm): In pre-release testing (2026-10-28), retrieving a session right after stopping it intermittently returned `404 TaskNotFound` before `STOPPED` appeared (2 of 6 runs). Confirm whether this is expected. */}
+{/* TODO(platform-confirm): In pre-release testing (2026-10-28), retrieving a session right after stopping it intermittently returned `404 TaskNotFound` before `stopped` appeared (2 of 6 runs). Confirm whether this is expected. */}
 
 Check and stop an ephemeral session the same way as any other session.
 
