@@ -5,7 +5,7 @@ import {
   hasDocVersionCatalog,
 } from './doc-version-navigation';
 import { loadDocsPagePayload } from './docs-page.server';
-import type { DocsSidebarNode } from './docs-tree';
+import { type DocsSidebarNode, getSidebarBreadcrumb } from './docs-tree';
 
 function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
   return nodes.flatMap((node) =>
@@ -14,6 +14,22 @@ function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
 }
 
 describe('real ConvoAI edition sidebars', () => {
+  it.each(['asr', 'llm', 'tts'])(
+    'uses a short sidebar label and a distinct OpenAI %s page title',
+    async (stage) => {
+      const payload = await loadDocsPagePayload('en', 'ai', [
+        'models',
+        stage,
+        'openai',
+      ]);
+      if (!payload || 'redirectUrl' in payload)
+        throw new Error('Expected an OpenAI model guide');
+      expect(payload.title).toBe(`OpenAI ${stage.toUpperCase()}`);
+      const trail = getSidebarBreadcrumb(payload.sidebar, payload.activePath);
+      expect(trail.at(-1)?.title).toBe('OpenAI');
+    },
+  );
+
   it.each([[], ['api-ref', 'server-sdk', 'platform', 'go']])(
     'has a version-aware Voice Agents catalog for %s',
     async (...slug) => {
