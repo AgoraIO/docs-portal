@@ -19,6 +19,11 @@ const scopedPath = scopedDocsFiles?.docs[0].split('/**/')[0];
 // matcher treats negatives as alternatives. Use positive paths for publication.
 // Split only the directories that contain retired content. Unaffected subtrees
 // keep glob imports so collection matching and fresh builds stay inexpensive.
+// Character classes keep route-group parentheses literal even after Fumadocs
+// normalizes backslashes to slashes for Vite's import.meta.glob.
+const collectionPath = (path: string) =>
+  path.replace(/[()]/g, (character) => `[${character}]`);
+
 function publishedCollectionFiles(
   directory: string,
   kind: 'docs' | 'meta',
@@ -27,7 +32,7 @@ function publishedCollectionFiles(
   const prefix = directory ? `${directory}/` : '';
   const pattern = kind === 'docs' ? '*.{md,mdx}' : 'meta.{json,yaml}';
   if (!hasRetiredCnDocsUnder(directory)) {
-    return [`${prefix}**/${pattern}`];
+    return [`${collectionPath(prefix)}**/${pattern}`];
   }
 
   return readdirSync(`content/docs/${directory}`, {
@@ -39,7 +44,7 @@ function publishedCollectionFiles(
       kind === 'docs'
         ? /\.(md|mdx)$/.test(entry.name)
         : /^meta\.(json|yaml)$/.test(entry.name);
-    return matches && !isRetiredCnDocsPath(file) ? [file] : [];
+    return matches && !isRetiredCnDocsPath(file) ? [collectionPath(file)] : [];
   });
 }
 

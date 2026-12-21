@@ -161,6 +161,52 @@ on(event: "user-published", listener: Handler): void
     ).toBe('修复了 stopRtmpStream 的问题。');
   });
 
+  it('removes a restored streaming module tab without changing other integrations', () => {
+    const source = `<TabsList>
+<TabsTrigger value="跨频道连麦">跨频道连麦</TabsTrigger>
+<TabsTrigger value="旁路推流">旁路推流</TabsTrigger>
+</TabsList>
+<TabsContent value="跨频道连麦">
+AgoraRTC.use(ChannelMediaRelayService);
+</TabsContent>
+<TabsContent value="旁路推流">
+调用 AgoraRTC.use，传入 LiveStreamingService。
+\`\`\`javascript
+import { LiveStreamingService } from "agora-rtc-sdk-ng/services/live-streaming";
+AgoraRTC.use(LiveStreamingService);
+\`\`\`
+</TabsContent>`;
+    const path =
+      'content/docs/zh-CN/realtime-media/rtc/build/optimize-and-operate/tree-shaking.mdx';
+    const { body } = stripRetiredCnClientRtmpMarkdown(source, path);
+    expect(body).not.toMatch(
+      /LiveStreamingService|旁路推流|services\/live-streaming/,
+    );
+    expect(body).toContain('AgoraRTC.use(ChannelMediaRelayService)');
+    expect(stripRetiredCnClientRtmpMarkdown(body, path).body).toBe(body);
+    expect(
+      stripRetiredCnClientRtmpMarkdown(source, path.replace('zh-CN', 'en'))
+        .body,
+    ).toBe(source);
+  });
+
+  it('removes a restored client streaming example while retaining adjacent scenarios', () => {
+    const source =
+      '### 进阶场景\n\n#### 旁路推流\n\n* 加入频道后添加rtmp推流地址\n* 移除推流地址\n\n#### 插入媒体流\n\n保留其他示例。';
+    const path = 'content/docs/zh-CN/reference/demo/rtc-sdk-api-example.mdx';
+    const { body } = stripRetiredCnClientRtmpMarkdown(source, path);
+    expect(body).not.toMatch(/旁路推流|rtmp推流地址|移除推流地址/);
+    expect(body).toContain('#### 插入媒体流');
+    expect(body).toContain('保留其他示例。');
+    expect(stripRetiredCnClientRtmpMarkdown(body, path).body).toBe(body);
+    expect(
+      stripRetiredCnClientRtmpMarkdown(
+        source,
+        'content/docs/zh-CN/realtime-media/media-push/example.mdx',
+      ).body,
+    ).toBe(source);
+  });
+
   it('uses event aliases and leaves unrelated client methods linkable', () => {
     expect(
       isRetiredCnClientRtmpLink(

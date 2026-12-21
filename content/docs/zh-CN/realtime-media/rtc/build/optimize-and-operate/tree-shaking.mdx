@@ -56,7 +56,6 @@ titlePlatforms:
   <TabsTrigger value="planb">兼容 Plan-B</TabsTrigger>
   <TabsTrigger value="实时审核（鉴黄）">实时审核（鉴黄）</TabsTrigger>
   <TabsTrigger value="跨频道连麦">跨频道连麦</TabsTrigger>
-  <TabsTrigger value="旁路推流">旁路推流</TabsTrigger>
 </TabsList>
 
 <TabsContent value="planb">
@@ -106,18 +105,4 @@ AgoraRTC.use(ChannelMediaRelayService);
 
 </TabsContent>
 
-<TabsContent value="旁路推流">
-
-调用 `AgoraRTC.use` 方法，传入 `LiveStreamingService`，即可集成旁路推流功能。
-
-```javascript
-// 引入核心模块
-import { AgoraRTC } from "agora-rtc-sdk-ng/esm";
-// 引入旁路推流模块
-import { LiveStreamingService } from "agora-rtc-sdk-ng/services/live-streaming";
-
-AgoraRTC.use(LiveStreamingService);
-```
-
-</TabsContent>
 </Tabs>

@@ -1,6 +1,7 @@
 import { compile } from '@mdx-js/mdx';
 import { remarkDirectiveAdmonition } from 'fumadocs-core/mdx-plugins';
 import remarkDirective from 'remark-directive';
+import { glob } from 'tinyglobby';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScopedDocsFiles } from './docs-dev-scope';
 import { directiveCalloutTypes } from './mdx/directive-callouts';
@@ -82,6 +83,30 @@ describe('source config', () => {
     expect(result.title).toBe('Still readable');
     expect(result.httpMethod).toBeUndefined();
     expect(result.httpMethods).toEqual({ query: 'GET' });
+  });
+
+  it('collects retained current-version docs and metadata with the production glob engine', async () => {
+    const { docs } = await import('../../source.config');
+    for (const [patterns, retained, retired] of [
+      [
+        docs.docs.files ?? [],
+        'zh-CN/api-reference/rtc/android/(current)/api-channelmediarelayconfiguration-removedestchannelinfo.mdx',
+        'zh-CN/api-reference/rtc/android/(current)/cloud-media-relay/media-push.mdx',
+      ],
+      [
+        docs.meta.files ?? [],
+        'zh-CN/api-reference/rtc/android/(current)/cloud-media-relay/meta.json',
+        'zh-CN/realtime-media/fusion-cdn/meta.json',
+      ],
+    ] as const) {
+      // Fumadocs normalizes backslashes to slashes before Vite expands globs.
+      const normalized = patterns.map(
+        (pattern) => `./${pattern.replaceAll('\\', '/')}`,
+      );
+      const files = await glob(normalized, { cwd: 'content/docs' });
+      expect(files).toContain(retained);
+      expect(files).not.toContain(retired);
+    }
   });
 
   it('creates scoped docs collection globs for a focused dev subtree', () => {

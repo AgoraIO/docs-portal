@@ -61,6 +61,26 @@ const retiredPaths = [
 
 describe('retired Chinese product documentation', () => {
   it.each([
+    ['realtime-media', 'rtc', 'build', 'optimize-and-operate', 'tree-shaking'],
+    ['reference', 'demo', 'rtc-sdk-api-example'],
+  ])(
+    'omits client RTMP integration recommendations from public guide Markdown: %s',
+    async (...slugs) => {
+      const page = source.getPage(slugs, 'zh-CN');
+      expect(page).toBeDefined();
+      if (!page) throw new Error('The shared guide must remain available');
+      const markdown = await getLLMText(page);
+      expect(markdown).not.toMatch(
+        /LiveStreamingService|services\/live-streaming|添加rtmp推流地址|移除推流地址/,
+      );
+      expect(markdown).toContain(
+        slugs.includes('tree-shaking')
+          ? 'ChannelMediaRelayService'
+          : '插入媒体流',
+      );
+    },
+  );
+  it.each([
     ['api-reference', 'rtc', 'web', 'interfaces', 'iagorartcclient'],
     [
       'api-reference',

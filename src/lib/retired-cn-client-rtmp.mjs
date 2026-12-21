@@ -1,5 +1,4 @@
-// Product decision, 2026-12-18: Chinese client RTMP reference is private support
-// material. SDK availability and deprecated status do not control publication.
+// Chinese client RTMP publication is independent of SDK deprecated status.
 export const retiredCnClientRtmpRoot = 'zh-CN/api-reference/rtc';
 
 const clientRtmpSunsetCallout = `:::info[客户端旁路推流 API 文档下线]
@@ -155,12 +154,29 @@ export function stripRetiredCnClientRtmpMarkdown(source, sourcePath) {
   const path = contentPath(sourcePath);
   if (!path.startsWith('zh-CN/')) return { body: source, removed: [] };
   const clientReference = path.startsWith(`${retiredCnClientRtmpRoot}/`);
+  const clientGuide = [
+    'zh-CN/realtime-media/rtc/build/optimize-and-operate/tree-shaking',
+    'zh-CN/reference/demo/rtc-sdk-api-example',
+  ].includes(path);
   const historical =
-    !clientReference ||
+    !(clientReference || clientGuide) ||
     /(?:release-notes|rtc-api-sunset|migration-guide|after-migrate)$/.test(
       path,
     );
-  const lines = source.split('\n');
+  const removed = [];
+  let input = source;
+  if (clientGuide) {
+    // These authored guides contain mixed-capability tabs. Retire only the
+    // streaming panel and its trigger, preserving relay and other modules.
+    input = input.replace(
+      /^[ \t]*<Tabs(Trigger|Content)\s+value=["']旁路推流["'][^>]*>[\s\S]*?<\/Tabs\1>[ \t]*\r?\n?/gm,
+      (body) => {
+        removed.push({ title: '旁路推流', body });
+        return '';
+      },
+    );
+  }
+  const lines = input.split('\n');
   const headings = [];
   let fence = null;
   for (let i = 0; i < lines.length; i++) {
@@ -176,8 +192,7 @@ export function stripRetiredCnClientRtmpMarkdown(source, sourcePath) {
       headings.push({ line: i, level: heading[1].length, title: heading[2] });
   }
   const excluded = new Set();
-  const removed = [];
-  if (clientReference && !historical)
+  if ((clientReference || clientGuide) && !historical)
     for (let index = 0; index < headings.length; index++) {
       const h = headings[index];
       const next = headings[index + 1]?.line ?? lines.length;
