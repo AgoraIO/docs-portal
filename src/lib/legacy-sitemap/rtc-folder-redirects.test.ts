@@ -47,7 +47,11 @@ describe('retired RTC folder redirects', () => {
       )
       .map(createRedirectMatcher);
     const mismatches = expectations.flatMap(([source, expected]) => {
-      const actual = resolveRedirect(matchers, source);
+      const first = resolveRedirect(matchers, source);
+      // Retired product folders can also carry the former React.js suffix.
+      const actual = first?.endsWith('/javascript')
+        ? resolveRedirect(matchers, first)
+        : first;
       return actual === expected
         ? []
         : [`${source} -> ${actual} (expected ${expected})`];
@@ -76,6 +80,8 @@ describe('retired RTC folder redirects', () => {
       '/en/realtime-media/videos',
       '/en/realtime-media/voice-agent',
       '/en/realtime-media/rtc/get-started-sdk',
+      '/en/realtime-media/rtc/reference/pricing/javascript',
+      '/en/realtime-media/rtc/reference/pricing/javascript.md',
     ]) {
       expect(resolveRedirect(matchers, pathname), pathname).toBeNull();
     }

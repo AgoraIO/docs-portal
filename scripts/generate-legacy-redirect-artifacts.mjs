@@ -71,6 +71,19 @@ const shengwangGuideRedirects = JSON.parse(
 const rtcFolderRedirects = JSON.parse(
   await readFile(rtcFolderRedirectsPath, 'utf8'),
 );
+const legacyReactJsPages = JSON.parse(
+  await readFile(
+    path.join(repoRoot, 'src/lib/platforms/legacy-react-js-pages.json'),
+    'utf8',
+  ),
+);
+const reactJsRedirects = legacyReactJsPages.flatMap((page) =>
+  ['', '.md'].map((suffix) => ({
+    source: `${page}/javascript${suffix}`,
+    destination: `${page}/react-js${suffix}`,
+    statusCode: 301,
+  })),
+);
 const artifactRules = [
   ...redirectsConfig.rules,
   ...gscObservedRedirects,
@@ -96,7 +109,11 @@ function createVercelConfig(region) {
     framework: baseConfig.framework,
     bulkRedirectsPath: 'vercel-legacy-redirects.json',
     ...createRedirectsConfig(
-      [...baseConfig.redirects, ...rtcFolderRedirects.redirects],
+      [
+        ...baseConfig.redirects,
+        ...reactJsRedirects,
+        ...rtcFolderRedirects.redirects,
+      ],
       configRedirects,
       region,
     ),

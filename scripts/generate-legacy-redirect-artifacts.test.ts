@@ -26,6 +26,7 @@ const FIXTURE_PATHS = [
   'src/lib/legacy-sitemap/posthog-revalidated-404s.json',
   'src/lib/legacy-sitemap/posthog-observed-redirects.json',
   'src/lib/legacy-sitemap/rtc-folder-redirects.json',
+  'src/lib/platforms/legacy-react-js-pages.json',
   'src/lib/legacy-sitemap/static-redirects.json',
   'vercel-legacy-redirects.json',
   'vercel.base.json',

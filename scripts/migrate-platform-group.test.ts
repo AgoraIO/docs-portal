@@ -76,7 +76,7 @@ Use Kotlin.
     });
   });
 
-  it('normalizes platform aliases in the generated target files', () => {
+  it('preserves React.js in the generated target files', () => {
     expect(
       planPlatformGroupMigration(
         'content/docs/en/demo.mdx',
@@ -91,12 +91,12 @@ iOS content
         { skipExisting: false },
       ),
     ).toMatchObject({
-      platforms: ['javascript', 'ios'],
+      platforms: ['react-js', 'ios'],
       status: 'ready',
       targetFiles: [
         expect.any(Object),
         {
-          path: 'content/docs/en/demo/javascript.mdx',
+          path: 'content/docs/en/demo/react-js.mdx',
         },
         {
           path: 'content/docs/en/demo/ios.mdx',

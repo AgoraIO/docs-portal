@@ -19,6 +19,7 @@ const KNOWN_PLATFORMS = new Set([
   'ios',
   'web',
   'javascript',
+  'react-js',
   'flutter',
   'react-native',
   'windows',
@@ -33,7 +34,6 @@ const KNOWN_PLATFORMS = new Set([
   'linux-c',
   'linux-java',
 ]);
-const PLATFORM_ALIASES = new Map([['react-js', 'javascript']]);
 
 export function planPlatformGroupMigration(filePath, source, options = {}) {
   const { body, frontmatter } = splitFrontmatter(source);
@@ -60,7 +60,7 @@ export function planPlatformGroupMigration(filePath, source, options = {}) {
   const seen = new Set();
 
   for (const block of parsedBlocks.blocks) {
-    const platform = normalizePlatform(block.platform);
+    const platform = block.platform.trim();
 
     if (!KNOWN_PLATFORMS.has(platform)) {
       return {
@@ -242,11 +242,6 @@ function removePlatformGroupFrontmatterKeys(frontmatter) {
 
     return array[index - 1]?.trim() && array[index + 1]?.trim();
   });
-}
-
-function normalizePlatform(value) {
-  const platform = String(value ?? '').trim();
-  return PLATFORM_ALIASES.get(platform) ?? platform;
 }
 
 function collectDocFiles(root) {

@@ -59,7 +59,7 @@ Shared outro.
     expect(result).toContain('platform="web"');
   });
 
-  it('normalizes legacy platform aliases before validating groups', async () => {
+  it('keeps the React.js platform distinct from JavaScript', async () => {
     const source = `
 <PlatformStructured platform="react-js">
 React content
@@ -78,8 +78,8 @@ Web content
     );
 
     expect(result).toContain('canonicalPlatform="web"');
-    expect(result).toContain('platform="javascript"');
-    expect(result).not.toContain('platform="react-js"');
+    expect(result).not.toContain('platform="javascript"');
+    expect(result).toContain('platform="react-js"');
   });
 
   it('accepts C++ as a platform key', async () => {

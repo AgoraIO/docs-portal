@@ -2192,7 +2192,7 @@ Web body
     expect(unwrapPayload(payload)).not.toHaveProperty('searchAliases');
   });
 
-  it('resolves platform alias URL segments to their canonical platform tabs', async () => {
+  it('resolves React.js URL segments to their platform tabs', async () => {
     const page = createPage();
 
     const docsPage = page as PageWithSource & {
@@ -2202,12 +2202,12 @@ Web body
     docsPage.data.getText = vi.fn(
       async () => `## Shared intro
 
-<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="javascript" platform="javascript" />
+<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="react-js" platform="react-js" />
 ## React setup
 React body
 <_PlatformProcessedMarker close="true" />
 
-<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="javascript" platform="web" />
+<_PlatformProcessedMarker groupMode="structured" canonicalPlatform="react-js" platform="web" />
 ## Web setup
 Web body
 <_PlatformProcessedMarker close="true" />`,
@@ -2228,13 +2228,13 @@ Web body
       body: {
         kind: 'mdx',
         platformTabs: {
-          canonicalPlatform: 'javascript',
-          defaultPlatform: 'javascript',
-          initialPlatform: 'javascript',
-          platforms: '["javascript","web"]',
+          canonicalPlatform: 'react-js',
+          defaultPlatform: 'react-js',
+          initialPlatform: 'react-js',
+          platforms: '["react-js","web"]',
         },
       },
-      markdownUrl: '/en/introduction/about-agora/javascript.md',
+      markdownUrl: '/en/introduction/about-agora/react-js.md',
       toc: [
         {
           depth: 2,
@@ -3765,7 +3765,7 @@ Web body
       ),
     ).resolves.toEqual({
       preserveSearch: false,
-      redirectUrl: '/en/realtime-media/rtc/reference/release-notes/javascript',
+      redirectUrl: '/en/realtime-media/rtc/reference/release-notes/react-js',
     });
   });
 

@@ -2666,7 +2666,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
   },
   {
     id: 'react-js',
-    label: 'ReactJS',
+    label: 'React.js',
     core: [
       {
         id: 'video-sdk-js',
