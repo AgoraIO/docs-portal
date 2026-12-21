@@ -208,6 +208,7 @@ describe('DocsContent', () => {
     const trigger = within(shortcut).getByRole('button', {
       name: /iOS.*切换平台/,
     });
+    expect(screen.getByLabelText('适用平台')).toHaveClass('hidden', 'lg:flex');
     fireEvent.click(trigger);
     const menu = await screen.findByRole('dialog', { name: '切换平台' });
     const link = within(menu).getByRole('link', { name: /Android.*对应页/ });
@@ -222,6 +223,40 @@ describe('DocsContent', () => {
     );
     expect(trigger).toHaveFocus();
   });
+
+  it.each([
+    ['rtm/swift/message', 'swift', 'Swift'],
+    ['rtm/react-native/message', 'react-native', 'React Native'],
+    ['conversational-ai/restclient-go/overview', 'go', 'Go'],
+    ['conversational-ai/restclient-java/overview', 'java', 'Java'],
+  ] as const)(
+    'keeps the mobile platform badge beside the generic selector on %s',
+    async (slug, platform, label) => {
+      const activePath = `/zh-CN/api-reference/${slug}`;
+      renderWithRouter(
+        <DocsContent
+          locale="zh-CN"
+          activePath={activePath}
+          title="API"
+          titlePlatforms={[platform]}
+          contentPath={`zh-CN/api-reference/${slug}.mdx`}
+          sidebarHeader={{
+            title: 'SDK',
+            apiNavigation: resolveApiReferenceContext(activePath),
+          }}
+          toc={[]}
+        />,
+        '/zh-CN/api-reference/source',
+      );
+      const shortcut = await screen.findByTestId('api-title-platform-control');
+      expect(
+        within(shortcut).getByRole('button', { name: /选择平台/ }),
+      ).toBeEnabled();
+      const badge = screen.getByLabelText('适用平台');
+      expect(badge).toHaveTextContent(label);
+      expect(badge).not.toHaveClass('hidden');
+    },
+  );
 
   it.each(['en', 'zh-CN'])(
     'does not introduce a title switcher without existing Chinese navigation (%s)',

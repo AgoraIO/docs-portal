@@ -196,9 +196,14 @@ export function DocsContent({
   const displayTitle = title ?? slug;
   const lastUpdatedMetadata = ensureDocsLastUpdatedMetadata(lastUpdated);
   const sourceTitle = displayTitle ?? t('app.name');
-  const hasApiPlatformShortcut =
-    currentLocale === 'zh-CN' &&
-    !!sidebarHeader?.apiNavigation?.catalogs.length;
+  const apiNavigation =
+    currentLocale === 'zh-CN' ? sidebarHeader?.apiNavigation : undefined;
+  const hasApiPlatformShortcut = !!apiNavigation?.catalogs.length;
+  // A generic “选择平台” trigger does not identify the SDK being read.
+  const shortcutReplacesBadge =
+    hasApiPlatformShortcut &&
+    (apiNavigation.navigationCatalog !== undefined ||
+      apiNavigation.applicableCatalogHrefs.length > 1);
   const currentPageKey = getCurrentDocsPageKey();
   const searchLandingPathname =
     analyticsPageContext?.pathname ??
@@ -399,6 +404,14 @@ export function DocsContent({
                 </h1>
                 {currentLocale === 'zh-CN' && (
                   <>
+                    <PlatformTitleBadges
+                      className={
+                        shortcutReplacesBadge ? 'hidden lg:flex' : undefined
+                      }
+                      fallbackPlatforms={titlePlatforms}
+                      locale={currentLocale}
+                      platformTabs={platformTabs}
+                    />
                     {hasApiPlatformShortcut && sidebarHeader ? (
                       <div
                         className="lg:hidden"
@@ -408,22 +421,12 @@ export function DocsContent({
                           header={sidebarHeader}
                           locale={currentLocale}
                           mode="mobile"
-                          sourceUrl={
-                            activePath ?? sidebarHeader.apiNavigation?.pageUrl
-                          }
+                          sourceUrl={activePath ?? apiNavigation.pageUrl}
                           presentation="sheet"
                           triggerVariant="outline"
                         />
                       </div>
                     ) : null}
-                    <PlatformTitleBadges
-                      className={
-                        hasApiPlatformShortcut ? 'hidden lg:flex' : undefined
-                      }
-                      fallbackPlatforms={titlePlatforms}
-                      locale={currentLocale}
-                      platformTabs={platformTabs}
-                    />
                   </>
                 )}
                 {titleVersionSwitcher && (
