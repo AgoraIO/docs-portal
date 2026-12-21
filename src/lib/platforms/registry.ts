@@ -1,4 +1,7 @@
 import type { AppLocale } from '@/lib/i18n/i18n-config';
+import legacyReactJsPages from './legacy-react-js-pages.json' with {
+  type: 'json',
+};
 
 export const PLATFORM_PREFERENCE_STORAGE_KEY = 'docs-portal:platform:v1';
 
@@ -278,11 +281,7 @@ export function normalizePlatformKey(value: string): string {
 
 // English RTC guides previously published React.js under JavaScript.
 export function normalizePlatformForPath(value: string, canonicalPath: string) {
-  if (
-    value === 'javascript' &&
-    (canonicalPath.startsWith('/en/realtime-media/rtc/') ||
-      canonicalPath === '/en/api-reference/api-ref/voice/api-sunset')
-  ) {
+  if (value === 'javascript' && legacyReactJsPages.includes(canonicalPath)) {
     return 'react-js';
   }
   return normalizePlatformKey(value);

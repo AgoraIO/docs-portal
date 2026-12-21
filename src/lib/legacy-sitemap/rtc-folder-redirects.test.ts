@@ -80,6 +80,8 @@ describe('retired RTC folder redirects', () => {
       '/en/realtime-media/videos',
       '/en/realtime-media/voice-agent',
       '/en/realtime-media/rtc/get-started-sdk',
+      '/en/realtime-media/rtc/reference/pricing/javascript',
+      '/en/realtime-media/rtc/reference/pricing/javascript.md',
     ]) {
       expect(resolveRedirect(matchers, pathname), pathname).toBeNull();
     }

@@ -409,6 +409,29 @@ describe('docs route locale guards', () => {
     );
   }
 
+  it.each([
+    [
+      'rtc/get-started-sdk',
+      301,
+      '/en/realtime-media/rtc/get-started-sdk/react-js.md?src=old',
+    ],
+    ['rtc/reference/pricing', 404, null],
+  ] as const)(
+    'checks the legacy JavaScript Markdown route on %s',
+    async (page, status, location) => {
+      const slug = `${page}/javascript.md`;
+      const pathname = `/en/realtime-media/${slug}`;
+      const response = (await getGetHandler(DocPageRoute)({
+        params: { locale: 'en', tab: 'realtime-media', _splat: slug },
+        pathname,
+        request: new Request(`https://docs.example.com${pathname}?src=old`),
+      } as never)) as Response;
+      expect(response.status).toBe(status);
+      expect(response.headers.get('Location')).toBe(location);
+    },
+    REAL_DOCS_ROUTE_TIMEOUT,
+  );
+
   it(
     'serves direct .md docs page URLs as markdown',
     async () => {

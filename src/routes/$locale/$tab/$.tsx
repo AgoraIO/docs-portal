@@ -45,11 +45,12 @@ import { createDocsRouteSeoHead } from '@/lib/static-seo';
 export const Route = createFileRoute('/$locale/$tab/$')({
   server: {
     handlers: {
-      GET: async ({ next, params }) => {
+      GET: async ({ next, params, request }) => {
         const { getPublicDocsMarkdownResponse } = await import(
           '@/lib/docs-markdown.server'
         );
         const response = await getPublicDocsMarkdownResponse({
+          requestUrl: request.url,
           locale: params.locale,
           slugSegments: (params._splat ?? '').split('/').filter(Boolean),
           tab: params.tab,
