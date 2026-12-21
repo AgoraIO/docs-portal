@@ -75,7 +75,7 @@ const loadPages = async () => [
   {
     description: 'Start here',
     title: 'Quick Start',
-    url: '/en/ai/get-started/quickstart',
+    url: '/en/ai/v2/get-started/quickstart',
   },
 ];
 
@@ -158,13 +158,13 @@ describe('DocsSearchDialog', () => {
           id: 'old',
           type: 'page',
           content: 'Old widget documentation',
-          url: '/en/ai/build/managed-mode',
+          url: '/en/ai/v2/build/managed-mode',
         },
         {
           id: 'new',
           type: 'page',
           content: 'New widget documentation',
-          url: '/en/ai/platform/build/managed-mode',
+          url: '/en/ai/build/managed-mode',
         },
       ]),
     });
@@ -174,8 +174,8 @@ describe('DocsSearchDialog', () => {
       screen.getByPlaceholderText('Search docs, APIs, guides...'),
       { target: { value: 'widget' } },
     );
-    expect(await screen.findByText('Main')).toBeVisible();
-    expect(await screen.findByText('Preview')).toBeVisible();
+    expect(await screen.findByText('Legacy')).toBeVisible();
+    expect(await screen.findByText('Platform')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /documentation versions/i }),
     ).not.toBeInTheDocument();
@@ -187,7 +187,7 @@ describe('DocsSearchDialog', () => {
     const hits = [
       {
         title: 'Managed mode',
-        url: '/en/ai/build/managed-mode',
+        url: '/en/ai/v2/build/managed-mode',
         objectType: 'docs',
       },
       {
@@ -197,7 +197,7 @@ describe('DocsSearchDialog', () => {
       },
       {
         title: 'Managed mode preview',
-        url: '/en/ai/platform/build/managed-mode',
+        url: '/en/ai/build/managed-mode',
         objectType: 'docs',
       },
     ].map((hit) => ({
@@ -218,14 +218,14 @@ describe('DocsSearchDialog', () => {
       { target: { value: 'managed' } },
     );
     const dialog = within(await screen.findByRole('dialog'));
-    await dialog.findByText('Preview');
+    await dialog.findByText('Platform');
     const dialogRows = dialog.getAllByRole('option');
     const dialogUrls = dialogRows.map((row) => row.getAttribute('data-value'));
     const badges = (row: HTMLElement) =>
-      within(row).queryByText(/^(Preview|Main)$/)?.textContent;
+      within(row).queryByText(/^(Platform|Legacy)$/)?.textContent;
     const dialogBadges = dialogRows.map(badges);
     expect(dialogUrls).toEqual([hits[0].url, hits[2].url, hits[1].url]);
-    expect(dialogBadges).toEqual(['Main', 'Preview', undefined]);
+    expect(dialogBadges).toEqual(['Legacy', 'Platform', undefined]);
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'Escape',
     });
@@ -306,7 +306,7 @@ describe('DocsSearchDialog', () => {
     await waitFor(() => {
       expect(navigateSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          to: '/en/ai/get-started/quickstart',
+          to: '/en/ai/v2/get-started/quickstart',
         }),
       );
     });
@@ -390,7 +390,7 @@ describe('DocsSearchDialog', () => {
     expect(analyticsMocks.captureDocsSearchResultClicked).toHaveBeenCalledWith(
       expect.objectContaining({
         clickDelayMs: expect.any(Number),
-        href: '/en/ai/get-started/quickstart',
+        href: '/en/ai/v2/get-started/quickstart',
         locale: 'en',
         queryAttemptId: expect.any(String),
         queryLength: 2,
@@ -408,7 +408,7 @@ describe('DocsSearchDialog', () => {
     await waitFor(() => {
       expect(navigateSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          to: '/en/ai/get-started/quickstart',
+          to: '/en/ai/v2/get-started/quickstart',
         }),
       );
     });
@@ -463,7 +463,7 @@ describe('DocsSearchDialog', () => {
     await waitFor(() => {
       expect(analyticsMocks.captureDocsSearchFinalized).toHaveBeenCalledOnce();
       expect(navigateSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ to: '/en/ai/get-started/quickstart' }),
+        expect.objectContaining({ to: '/en/ai/v2/get-started/quickstart' }),
       );
     });
     expect(analyticsMocks.captureDocsSearchFinalized).toHaveBeenCalledWith(
@@ -611,7 +611,7 @@ describe('DocsSearchDialog', () => {
             content: 'Quick Start',
             id: 'quick-start',
             type: 'page',
-            url: '/en/ai/get-started/quickstart',
+            url: '/en/ai/v2/get-started/quickstart',
           },
         ]);
         await Promise.resolve();
@@ -1764,7 +1764,7 @@ describe('DocsSearchDialog', () => {
     window.localStorage.setItem(
       RECENTLY_VIEWED_STORAGE_KEY,
       JSON.stringify([
-        { title: 'Authentication', url: '/en/ai/authentication' },
+        { title: 'Authentication', url: '/en/ai/v2/authentication' },
       ]),
     );
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
@@ -1881,7 +1881,7 @@ describe('DocsSearchDialog', () => {
     // Seed a recently-viewed page so the empty state has something to cascade.
     window.localStorage.setItem(
       RECENTLY_VIEWED_STORAGE_KEY,
-      JSON.stringify([{ title: 'Recent Page', url: '/en/ai/recent-page' }]),
+      JSON.stringify([{ title: 'Recent Page', url: '/en/ai/v2/recent-page' }]),
     );
     const rootRoute = createRootRoute({ component: () => <Outlet /> });
     const docsRoute = createRoute({

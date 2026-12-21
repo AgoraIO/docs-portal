@@ -1,0 +1,145 @@
+---
+title: Connect your agent
+description: Integrate your deployed agent into applications using the Conversational AI Engine API.
+---
+After publishing your agent, you can start it from your applications using the Conversational AI Engine API. Agent Studio generates the API call with your agent's identifiers already filled in.
+
+## Prerequisites
+
+- A published agent.
+- To use the **Code** tab template, an Agora [Customer ID and Customer Secret](/en/api-reference/api-ref/conversational-ai/v2/authentication#basic-http-authentication) for API authentication.
+
+## Get the request code
+
+Agent Studio generates two kinds of request code for your agent:
+
+- **Embed Agent**: A ready-to-run request for a quick test. It fills in a channel, the RTC UIDs, and a temporary token that expires in 15 minutes.
+- **Code** tab: A request template that you complete and use in your backend.
+
+### Run a ready-to-run request
+
+To start the agent with a ready-to-run request:
+
+1. In the navigation sidebar, select **Agents**.
+2. In your agent's row, select **...**, then select **Embed Agent**.
+3. Select **cURL**, **Python**, or **Java**, then copy the code.
+4. Run the code within 15 minutes.
+
+The request uses [token authentication](/en/api-reference/api-ref/conversational-ai/v2/authentication#token-authentication), and the same temporary token joins the agent to the channel.
+
+### Get a request template
+
+To get a request template for your backend:
+
+1. In the navigation sidebar, select **Agents**, then select your agent.
+2. In the right panel of the agent editor, select the **Code** tab.
+3. Select one of the following:
+    - **Simple REST**: Sets only `name` and `pipeline_id`. The agent uses the configuration that you published in Agent Studio.
+    - **Full REST**: Also includes the agent's full configuration in `properties`, such as the `asr`, `llm`, and `tts` settings. Edit these fields to override the published settings for a session.
+
+The template doesn't include the channel settings. Before you send the request, add `channel`, `token`, `agent_rtc_uid`, and `remote_rtc_uids` to `properties`. See [Sample code](#sample-code).
+
+Use this as the starting point for integrating the agent into your backend service. For full API reference, see [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join).
+
+:::info[Authentication]
+The **Code** tab template uses [Basic HTTP authentication](/en/api-reference/api-ref/conversational-ai/v2/authentication#basic-http-authentication). Replace `<BASE64_ENCODED_CREDENTIALS>` with a Base64-encoded credential generated from your Customer ID and Customer Secret.
+:::
+
+## Sample code
+
+The following examples show how to start an agent with your agent's `pipeline_id` and the channel settings. Replace `<base64Credentials>` with your Base64-encoded Agora Customer ID and Customer Secret.
+
+<Tabs defaultValue="rest-api" groupId="ai-rest-sample-language" persist>
+<TabsList>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+  <TabsTrigger value="python">Python</TabsTrigger>
+  <TabsTrigger value="nodejs">Node.js</TabsTrigger>
+</TabsList>
+
+<TabsContent value="rest-api">
+
+```bash
+curl --request POST \
+  --url https://api.agora.io/api/conversational-ai-agent/v2/projects/<appid>/join \
+  --header 'Authorization: Basic <base64Credentials>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "<agent_name>",
+    "pipeline_id": "<pipeline_id>",
+    "properties": {
+      "channel": "<channel_name>",
+      "agent_rtc_uid": "<agent_rtc_uid>",
+      "remote_rtc_uids": ["*"],
+      "token": "<token>"
+    }
+  }'
+```
+
+</TabsContent>
+
+<TabsContent value="python">
+
+```python
+import requests
+
+url = "https://api.agora.io/api/conversational-ai-agent/v2/projects/<appid>/join"
+
+payload = {
+    "name": "<agent_name>",
+    "pipeline_id": "<pipeline_id>",
+    "properties": {
+        "channel": "<channel_name>",
+        "agent_rtc_uid": "<agent_rtc_uid>",
+        "remote_rtc_uids": ["*"],
+        "token": "<token>"
+    }
+}
+
+headers = {
+    "Content-Type": "application/json",
+    "Authorization": "Basic <base64Credentials>"
+}
+
+response = requests.post(url, json=payload, headers=headers)
+print(response.text)
+```
+
+</TabsContent>
+
+<TabsContent value="nodejs">
+
+```js
+const options = {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Basic <base64Credentials>'
+    },
+    body: JSON.stringify({
+        name: '<agent_name>',
+        pipeline_id: '<pipeline_id>',
+        properties: {
+            channel: '<channel_name>',
+            agent_rtc_uid: '<agent_rtc_uid>',
+            remote_rtc_uids: ['*'],
+            token: '<token>'
+        }
+    })
+};
+
+fetch('https://api.agora.io/api/conversational-ai-agent/v2/projects/<appid>/join', options)
+    .then(res => res.json())
+    .then(res => console.log(res))
+    .catch(err => console.error(err));
+```
+
+</TabsContent>
+</Tabs>
+
+:::info[About pipeline_id]
+The `pipeline_id` in the embed code is the internal identifier for your published agent configuration. Agent Studio populates it in the generated code.
+:::
+
+## See also
+
+- [Webhooks](../../build/handle-runtime-events/webhooks)

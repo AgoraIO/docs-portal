@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const root = '/en/api-reference/api-ref/conversational-ai';
+const legacy = `${root}/v2`;
 
 function openSelector() {
   fireEvent.keyDown(screen.getByRole('button', { name: /^Documentation:/ }), {
@@ -24,7 +25,7 @@ function openSelector() {
   return screen.findByRole('menu');
 }
 
-describe('documentation preview controls', () => {
+describe('documentation version controls', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
@@ -34,7 +35,7 @@ describe('documentation preview controls', () => {
 
   it.each([
     ['fresh browser', null, root],
-    ['saved preview', 'v2', `${root}/platform`],
+    ['saved legacy', 'v1', legacy],
   ])('restores %s only at the neutral entry', async (_, saved, expected) => {
     if (saved)
       localStorage.setItem(
@@ -50,31 +51,33 @@ describe('documentation preview controls', () => {
     );
   });
 
-  it('keeps a shared old URL pinned without overwriting the saved preview choice', async () => {
+  it('keeps a shared legacy URL pinned without overwriting the saved Platform choice', async () => {
     localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v2"}');
     const replace = vi
       .spyOn(window.location, 'replace')
       .mockImplementation(() => {});
     render(
       <>
-        <DocVersionSelector activePath={`${root}/authentication`} />
-        <DocVersionNotice activePath={`${root}/authentication`} />
+        <DocVersionSelector activePath={`${legacy}/authentication`} />
+        <DocVersionNotice activePath={`${legacy}/authentication`} />
       </>,
     );
     expect(replace).not.toHaveBeenCalled();
     expect(
-      screen.getByRole('button', { name: 'Documentation: Main' }),
+      screen.getByRole('button', { name: 'Documentation: Legacy' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('note', { name: 'Legacy documentation' }),
+    ).toBeInTheDocument();
     await openSelector();
-    expect(screen.getByRole('menuitem', { name: 'Main' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Legacy' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     const preview = screen.getByRole('menuitem', {
-      name: 'Preview',
+      name: 'Platform',
     });
-    expect(preview).toHaveAttribute('href', `${root}/platform/authentication`);
+    expect(preview).toHaveAttribute('href', `${root}/authentication`);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v2"}',
     );
@@ -83,64 +86,68 @@ describe('documentation preview controls', () => {
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBeNull();
   });
 
-  it('saves a deliberate selection of preview docs', async () => {
-    render(<DocVersionSelector activePath={`${root}/authentication`} />);
+  it('saves a deliberate selection of legacy docs', async () => {
+    render(
+      <DocVersionSelector activePath={`${root}/authentication`} />,
+    );
     await openSelector();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Preview' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Legacy' }));
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
-      '{"convoai":"v2"}',
+      '{"convoai":"v1"}',
     );
   });
 
-  it('shows the current preview and maps selection to the matching previous topic', async () => {
+  it('shows the current Platform release and maps selection to the matching legacy topic', async () => {
     render(
-      <DocVersionSelector activePath={`${root}/platform/authentication`} />,
+      <DocVersionSelector activePath={`${root}/authentication`} />,
     );
     expect(
-      screen.getByRole('button', { name: 'Documentation: Preview' }),
+      screen.getByRole('button', { name: 'Documentation: Platform' }),
     ).toBeInTheDocument();
     await openSelector();
-    expect(screen.getByRole('menuitem', { name: 'Preview' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Platform' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    const previous = screen.getByRole('menuitem', { name: 'Main' });
-    expect(previous).toHaveAttribute('href', `${root}/authentication`);
+    const previous = screen.getByRole('menuitem', { name: 'Legacy' });
+    expect(previous).toHaveAttribute('href', `${legacy}/authentication`);
     fireEvent.click(previous);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v1"}',
     );
   });
 
-  it('makes the notice return link independent of the preview default and saves only a normal click', () => {
-    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v2"}');
-    render(<DocVersionNotice activePath={`${root}/platform/authentication`} />);
+  it('links the legacy notice to the Platform and saves only a normal click', () => {
+    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
+    render(<DocVersionNotice activePath={`${legacy}/authentication`} />);
     expect(
-      screen.getByRole('note', { name: 'Preview documentation' }),
+      screen.getByRole('note', { name: 'Legacy documentation' }),
     ).toHaveTextContent(
-      "You're reading the Conversational AI Platform (Preview) docs.",
+      "You're reading the legacy Voice Agent API (v2 Engine) docs.",
     );
-    const back = screen.getByRole('link', { name: 'Switch to Main.' });
-    expect(back).toHaveAttribute('href', `${root}/authentication`);
-    fireEvent.click(back, { ctrlKey: true });
-    expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
-      '{"convoai":"v2"}',
-    );
-    fireEvent.click(back);
+    const next = screen.getByRole('link', {
+      name: 'Switch to Conversational AI Platform.',
+    });
+    expect(next).toHaveAttribute('href', `${root}/authentication`);
+    fireEvent.click(next, { ctrlKey: true });
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v1"}',
+    );
+    fireEvent.click(next);
+    expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
+      '{"convoai":"v2"}',
     );
   });
 
   it('falls back to the overview for an exclusive topic and explains a missing-topic arrival', () => {
     location.searchStr = '?versionFallback=1';
-    render(<DocVersionNotice activePath={`${root}/platform/create-agent`} />);
+    render(<DocVersionNotice activePath={`${legacy}/join`} />);
     expect(screen.getByRole('link')).toHaveAttribute(
       'href',
       `${root}?versionFallback=1`,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'No matching page in Preview. Showing its overview.',
+      'No matching page in Legacy. Showing its overview.',
     );
   });
 
@@ -160,7 +167,7 @@ describe('documentation preview controls', () => {
       '/en/api-reference/api-ref/conversational-ai/documentation-versions',
       '/en/api-reference/api-ref/conversational-ai',
     ],
-  ])('opens Main by default at %s', async (entry, target) => {
+  ])('opens the Platform by default at %s', async (entry, target) => {
     const replace = vi
       .spyOn(window.location, 'replace')
       .mockImplementation(() => {});
@@ -171,8 +178,8 @@ describe('documentation preview controls', () => {
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBeNull();
   });
 
-  it('identifies Platform Preview without repeating its label and remembers Main', async () => {
-    const path = '/en/ai/platform/build/managed-mode';
+  it('identifies legacy docs without repeating their label and remembers the legacy choice', async () => {
+    const path = '/en/ai/v2/build/managed-mode';
     localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
     render(
       <>
@@ -181,21 +188,24 @@ describe('documentation preview controls', () => {
       </>,
     );
     const trigger = screen.getByRole('button', {
-      name: 'Documentation: Preview',
+      name: 'Documentation: Legacy',
     });
-    expect(trigger).toHaveTextContent(/^Preview$/);
+    expect(trigger).toHaveTextContent(/^Legacy$/);
     expect(screen.getByRole('note')).toHaveTextContent(
-      "You're reading the Conversational AI Platform (Preview) docs.",
+      "You're reading the legacy Voice Agent API (v2 Engine) docs.",
     );
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
       '{"convoai":"v1"}',
     );
     await openSelector();
-    const main = screen.getByRole('menuitem', { name: 'Main' });
-    expect(main).toHaveAttribute('href', '/en/ai/build/managed-mode');
-    fireEvent.click(main);
+    const platform = screen.getByRole('menuitem', { name: 'Platform' });
+    expect(platform).toHaveAttribute(
+      'href',
+      '/en/ai/build/managed-mode',
+    );
+    fireEvent.click(platform);
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBe(
-      '{"convoai":"v1"}',
+      '{"convoai":"v2"}',
     );
   });
 
@@ -213,39 +223,39 @@ describe('documentation preview controls', () => {
       </>,
     );
     const triggers = screen.getAllByRole('button', {
-      name: 'Documentation: Main',
+      name: 'Documentation: Platform',
     });
     expect(triggers).toHaveLength(2);
     fireEvent.keyDown(triggers[0], { key: 'ArrowDown' });
     await screen.findByRole('menu');
     expect(
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Preview' })),
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Legacy' })),
     ).toBe(false);
     await waitFor(() =>
       expect(
-        screen.getAllByRole('button', { name: 'Documentation: Preview' }),
+        screen.getAllByRole('button', { name: 'Documentation: Legacy' }),
       ).toHaveLength(2),
     );
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(
       JSON.parse(localStorage.getItem(DOC_VERSION_STORAGE_KEY) ?? '{}'),
-    ).toEqual({ convoai: 'v2' });
+    ).toEqual({ convoai: 'v1' });
   });
 
   it('switches an explicit SDK page instead of treating its catalog selector as a filter', async () => {
     const onSelect = vi.fn();
     render(
       <DocVersionSelector
-        activePath="/en/api-reference/api-ref/server-sdk/platform/go"
+        activePath="/en/api-reference/api-ref/server-sdk/go"
         scopeId="convoai-api"
         onSelectPath={onSelect}
       />,
     );
     await openSelector();
-    const main = screen.getByRole('menuitem', { name: 'Main' });
+    const main = screen.getByRole('menuitem', { name: 'Legacy' });
     expect(main).toHaveAttribute(
       'href',
-      '/en/api-reference/api-ref/server-sdk/go',
+      '/en/api-reference/api-ref/server-sdk/v2/go',
     );
     fireEvent.click(main);
     expect(onSelect).toHaveBeenCalledOnce();

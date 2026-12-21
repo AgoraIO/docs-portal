@@ -172,8 +172,8 @@ it('offers a retry when the provider fails', () => {
 
 it('shows release labels for recent pages and the same editions in query results', () => {
   const pages = [
-    { title: 'Use managed mode', url: '/en/ai/platform/build/managed-mode' },
     { title: 'Use managed mode', url: '/en/ai/build/managed-mode' },
+    { title: 'Use managed mode', url: '/en/ai/v2/build/managed-mode' },
   ];
   localStorage.setItem(
     RECENTLY_VIEWED_STORAGE_KEY,
@@ -185,7 +185,7 @@ it('shows release labels for recent pages and the same editions in query results
     function expectEditions() {
       const rows = screen.getAllByRole('listitem');
       expect(rows).toHaveLength(2);
-      for (const [i, version] of ['Preview', 'Main'].entries()) {
+      for (const [i, version] of ['Platform', 'Legacy'].entries()) {
         expect(within(rows[i]).getByText(version)).toBeVisible();
         expect(within(rows[i]).getByRole('link')).toHaveAttribute(
           'href',

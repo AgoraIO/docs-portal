@@ -1,213 +1,265 @@
 ---
+analyticsPageType: task-guide
 title: Customize your agent
-description: Customize your agent using advanced configuration options in the agent editor.
+description: Customize your agent using the configuration options in the Agent Studio editor.
 ---
-This guide covers the configuration options available in the agent editor. The editor is organized into four tabs: **Prompt**, **Models**, **Advanced**, and **Actions**.
 
-If you need assistance exploring or debugging your project through natural language, see [Concierge](concierge).
+In the agent editor, you can configure the following:
 
-## Prerequisites
-
-Follow [Create your first agent](../quickstart) or use [Concierge](concierge) to create your first agent.
+- [**System prompt**](#system-prompt)
+- [**Voice & models**](#voice-and-models)
+- [**Integrations**](#integrations)
+- [**Analysis**](#analysis)
+- [**Advanced settings**](#advanced-settings)
 
 ## Open the agent editor
 
-To configure an agent in the editor:
+To open the editor, in the navigation sidebar, select **Agents**, then do one of the following:
 
-1. In Agora Console, select your project from the project dropdown at the top of the page.
-2. In the navigation sidebar, select **Agents**.
-3. Click an existing agent in the list. 
+- **Create an agent**: Select **Create agent**, enter a name, choose a deployment type, and select **Create agent**. For a walkthrough, see [Create your first agent](/en/ai/studio/quickstart).
+- **Edit an agent**: Select an agent in the list. To find an agent, search for its name or agent ID. If the agent is live, select **Edit agent**.
 
-The agent editor provides the following tabs.
+The header shows the agent ID, the deployment type, and the status. The editor saves your changes to the draft automatically. To try your changes before you deploy them, use the [**Test agent** panel](/en/ai/studio/build/test-agent).
 
-## Prompt
+To duplicate or delete an agent, select **...** in the agent's header.
 
-Use this tab to specify the core instructions that define your agent's identity and behavior.
+## System prompt
 
-![Agent editor prompt tab UI](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-prompt.png)
+Use this section to specify the core instructions that define your agent's identity and behavior. For guidance on writing effective prompts, see [Prompt design](/en/ai/studio/build/prompt-design).
 
-- **System prompt**: The base instructions that shape how your agent thinks, speaks, and escalates. For example: `You are a helpful customer support assistant.` See [Prompt design](prompt-design) for guidance on writing effective prompts.
-- **Greeting**: What the agent says when the call starts. For example: `Hello! How can I help you today?`
-- **Failure message**: The fallback message used when the agent needs a moment or cannot proceed. For example: `Please hold on a second.`
+To add the instructions, do one of the following:
 
-Use `{{variable_name}}` in the system prompt, greeting, or failure message to insert dynamic values that match column names in your CSV file. See [Template variables](prompt-design#template-variables) to customize these fields for each user.
+- **Use a template**: Select a template from the **Template** menu to fill in the system prompt for a common use case, then customize the text for your agent. See [Prompt templates](/en/ai/studio/build/prompt-design#prompt-templates).
+- **Write your own**: Enter the instructions that shape how your agent thinks, speaks, and escalates in the **System prompt** field.
 
-## Models
+To add a variable to the prompt, see [Template variables](/en/ai/studio/build/prompt-design#template-variables).
 
-Use this tab to select the ASR, LLM, and TTS models your agent uses. Click the settings icon to open the configuration panel. The **Vendor** dropdown lists vendor-model combinations that support **Agora Managed Key**. To use your own API key, see [Bring your own API key (BYOK)](#bring-your-own-api-key-byok).
+![Template menu with prompt templates for common use cases](https://assets-docs.agora.io/images/conversational-ai/agent-studio/template-menu.png)
 
-![](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-models.png)
+To set what the agent says when a conversation starts or the LLM fails, select **Edit greeting and failure message**:
 
-### ASR
+- **Greeting**: The first message the agent speaks. For example, `Hello! How can I help you today?`
+- **Delay**: How long the agent waits before it speaks the greeting, from 0 to 5,000 ms.
+- **Failure message**: The message the agent speaks when the LLM fails to produce a response.
 
-- **Automatic Speech Recognition (ASR)**: Select a vendor-model from the dropdown.
-- **Language**: Select the primary language for agent interaction using the BCP-47 language tag.
-- **Model**: The speech recognition model to use.
+Then select **Save**.
 
-For supported vendors, see [Supported ASR vendors](supported-vendors#asr-vendors).
+![Panel with the Greeting, Delay, and Failure message fields](https://assets-docs.agora.io/images/conversational-ai/agent-studio/greeting-failure-panel.png)
 
-### LLM
+## Voice & models [#voice-and-models]
 
-- **Large Language Model (LLM)**: Select a vendor-model from the dropdown.
+Use this section to choose the ASR, LLM, and TTS models and the voice that your agent uses. The section shows the model preset, the estimated end-to-end latency (**E2E**), the intelligence level, and the models and voice that the agent uses. To hear the voice, select the play icon.
 
-For detailed parameter descriptions, see [`llm`](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-llm) in the API reference or navigate to the selected vendor page from [Supported LLM vendors](supported-vendors#llm-vendors).
+To change the models or the voice, select **Edit**:
 
-### TTS
+- **Preset**: Choose **Fastest** for response time, **High intelligence** for response quality, or **Custom** to choose your own models.
+- **Models**: To change the Speech recognition, Language model, or Text to speech model, select the settings icon next to it. The settings open in [Advanced settings](#advanced-settings).
+- **Voice**: To choose a different voice, select the settings icon next to the voice. See [Choose a voice](#choose-a-voice).
 
-- **Text-to-Speech (TTS)**: Select a vendor-model from the dropdown.
-- **Voice**: Select a voice for the selected TTS vendor-model.
+**Latency** shows the estimated end-to-end latency of the models you selected. When you're done, select **Done**.
 
-For detailed parameter descriptions, navigate to the selected vendor page from [Supported TTS vendors](supported-vendors#tts-vendors).
+![Voice and models section in edit mode, with the models, the voice, and the estimated latency](https://assets-docs.agora.io/images/conversational-ai/agent-studio/voice-models.png)
 
-### MLLM
+### Choose a voice
 
-Select **Realtime Model** at the top of the Models tab to use a single multimodal model for speech recognition, LLM, and speech generation, instead of separate ASR, LLM, and TTS models.
+The **Select voice** dialog lists the voices of each TTS provider. To find a voice:
 
-- **MLLM**: Select a vendor-model from the dropdown.
-- **Voice**: Select a voice for the selected MLLM.
+1. Select a provider in the list on the left. The top of the dialog shows the current TTS provider, model, and voice.
+2. Search by name, or filter by **Language**, **Gender**, **Accent**, or **Type**.
+3. To hear a voice, select the play icon next to it. To compare voices, select **Compare** for each one.
+4. Select **Use voice**.
 
-For supported vendors, see [Supported MLLM vendors](supported-vendors#mllm-vendors).
+To use a voice that isn't in the list, select **Add custom voice**.
 
-:::info[Info]
-No MLLM vendor-models are currently available under Agora Managed Key. [Add your own credential](model-credentials), then select it from the **Credentials** dropdown.
+![Select voice dialog with the providers, filters, and voice list](https://assets-docs.agora.io/images/conversational-ai/agent-studio/select-voice.png)
+
+### Bring your own key
+
+By default, Agora provides the key for each model, and the model dropdowns show only the models that Agora manages. To use your own provider account, or to choose from the full list of supported vendors, open the model's settings in [Advanced settings](#advanced-settings), and turn on **Bring your own key**:
+
+1. Select a provider.
+2. Choose a model from the list. For ASR and LLM, you can also enter a provider model ID. Agent Studio doesn't validate the ID. Verify it with **Start test**.
+3. For **Key**, pick a saved secret, or select **Add your key** to save a new key as a secret. To open your secrets, select **Manage secrets**. See [Manage secrets](/en/ai/studio/build/secrets).
+4. Select **Save**.
+
+![Speech recognition settings with Bring your own key on and the provider list open](https://assets-docs.agora.io/images/conversational-ai/agent-studio/byok-providers.png)
+
+You choose the key for each model separately. For example, an agent can use Agora-provided ASR and TTS models with your own LLM key.
+
+For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
+
+## Integrations
+
+Use this section to connect your agent to external services. Select **Add**, then select one of the following:
+
+- **MCP server**: Lets your agent call tools from an MCP server. See [MCP servers](/en/ai/studio/build/mcp-servers).
+- **Tool**: Lets your agent call your own HTTP endpoint. See [Custom tools](/en/ai/studio/build/custom-tools).
+
+![Add menu with the MCP server and Tool options](https://assets-docs.agora.io/images/conversational-ai/agent-studio/integrations-add.png)
+
+## Analysis
+
+Use this section to extract values from every call, such as the caller's intent or a booked time. Agora extracts each value from the transcript after the session ends.
+
+To add a value, under **Data collection**, select **Add data point**, then fill in the following fields:
+
+- **Variable name**: A lowercase name that starts with a letter and contains up to 64 letters, numbers, or underscores.
+- **Type**: The type of value to extract.
+
+    | Type | Use it for | Example |
+    |---|---|---|
+    | **Text** | Free-form values | The caller's intent, or a booked time |
+    | **Number** | Whole numbers only | The number of guests |
+    | **Yes or No** | True or false outcomes | Whether the caller confirmed |
+    | **List** | One value from a set that you define. List returns a single value, not an array. | `resolved`, `follow_up`, or `unresolved` |
+
+- **Criteria**: Instructions that describe the value to extract. Agora uses these instructions to find the value in the transcript.
+- **Allowed values**: The values that extraction can choose from, separated by commas or new lines. This field is required for **List**, and optional for other types.
+
+To reuse a data point from another agent in this project, select it under **Or start from one used before**.
+
+![Add data point panel with the List type selected](https://assets-docs.agora.io/images/conversational-ai/agent-studio/data-point-list-type.png)
+
+To review what you collect, see [Agent overview](/en/ai/studio/observe/agent-overview#data-collected).
+
+:::note
+Extraction doesn't run for a session if Agora doesn't retain its conversation data. See [Data retention](/en/ai/studio/build/test-agent#data-retention).
 :::
 
-### Bring your own API key (BYOK)
+## Advanced settings
 
-To use your own API key, or a vendor or model not available under Agora Managed Key:
+Select **Advanced settings** to open the settings panel. Your changes in this panel apply when you select **Save**. Select **Reset** in a section to discard its changes.
 
-1. Save your API key in **Model Credentials**. See [Manage model credentials](model-credentials).
-2. On the **Models** tab, select the settings icon next to the model.
-3. In the configuration panel, select the **Vendor**, then select your saved key from the **Credential** dropdown.
-4. Select the **Model**. To use a model that isn't listed, select **Custom** and enter the model name.
+### Speech recognition
 
-The panel also shows the model's parameters, such as **Temperature** for an LLM. To set a parameter that the panel doesn't show, edit the JSON in the params field, such as **LLM params JSON**.
+These settings control how the agent converts the caller's speech to text.
 
-<img alt="LLM configuration panel" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/configure-llm.png" width="360" />
-
-## Advanced
-
-Use this tab to configure turn detection, speech detection, interruption, filler words, voice format, silent reminders, conversation history, and data retention.
-
-The top of the tab shows the agent's project and App ID. To copy the App ID for API requests, select the copy icon.
-
-![Agent editor Advanced tab](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-advanced.png)
+- **Model**: The ASR provider and model. Each model shows its estimated latency. To see the complete list of supported providers, turn on [Bring your own key](#bring-your-own-key).
+- **Language**: The recognition language code, for example, `en-US`. Use a language that the provider supports.
+- **Key** and **Endpoint**: See [Provider connection settings](#provider-connection-settings).
 
 ### Turn detection
 
-Turn detection controls how the agent manages conversation flow and turn-taking behavior. Realtime (MLLM) agents use their own turn detection settings instead. Use the toggle to enable or disable turn detection, then use one of the **Quick Presets** to get started quickly, or select **Custom** to set the threshold yourself.
-
-**Quick Presets:**
+These settings control how the agent decides when the caller starts and stops speaking. Choose a preset, or select **Custom** to configure individual settings. A diagram under the presets shows how the selected preset behaves: how soon the caller can interrupt, how much silence ends a turn, and the longest wait.
 
 - **Responsive**: Optimized for fast-paced conversations.
-- **Balanced**: A middle ground between responsiveness and naturalness. Suitable for most use cases.
+- **Balanced**: A middle ground between responsiveness and naturalness, suitable for most use cases.
 - **Patient**: Optimized for slower, more thoughtful conversations.
-- **Custom**: Use the slider to set the **Threshold** yourself. The threshold is the audio level required for the system to detect speech. Lower values increase sensitivity and work better in quiet environments. Higher values help filter out background noise.
 
-The **Responsive**, **Balanced**, and **Patient** presets each set the threshold to a preset value.
+The custom settings are as follows:
 
-### Start of speech
+- **Callers can interrupt**: Whether the caller's speech can stop the agent mid-sentence. To interrupt only when the caller says specific words, turn on **Interrupt on keywords only**, and enter the words in **Keywords**.
+- **Speech threshold**: The sensitivity of speech detection, from 0 to 1. Lower values hear quieter speech, and higher values ignore more noise.
+- **Start of speech**: How the agent detects that the caller started speaking:
 
-Controls how the system detects when the user starts speaking. Use the toggle to enable or disable start of speech detection.
+    | Detection method | Settings |
+    |---|---|
+    | **Semantic** | **Interrupt after**: How long the caller must speak to interrupt the agent, from 120 to 1,200 ms. <br /> **Start after**: Speech shorter than this is ignored, from 120 to 1,200 ms. <br /> **Keep speech before detection**: How much audio to keep from before the detected speech, from 0 to 5,000 ms. This prevents the beginning of the speech from being clipped. |
+    | **Voice activity** | **Start after**: Speech shorter than this is ignored, from 120 to 1,200 ms. <br /> **Interrupt after**: How long the caller must speak to interrupt the agent, from 120 to 1,200 ms. <br /> **Keep speech before detection**: How much audio to keep from before the detected speech, from 0 to 5,000 ms. This prevents the beginning of the speech from being clipped. |
+    | **Manual** | Your app signals each turn. |
 
-- **Start mode**: The detection method. **vad** (voice activity detection) detects speech from the audio signal.
+- **End of speech**: How the agent detects that the caller finished speaking:
 
-- **Interrupt duration**: How long the agent waits after you stop talking before it responds. Lower values result in faster responses; higher values give the user more time to speak.
-- **Speaking interrupt duration**: How long the user must speak while the agent is talking before the system decides to interrupt. Lower values make it easier for the user to interrupt the agent. Higher values make it harder.
-- **Prefix padding**: Buffer time added to avoid cutting off the start or end of words. Lower values reduce latency; higher values reduce the chance of clipping.
+    | Detection method | Settings |
+    |---|---|
+    | **Semantic** | **End-of-turn wait**: The silence that ends the turn, from 0.12 to 2 seconds. <br /> **Max wait**: The longest time to wait before the turn ends, from 0.5 to 10 seconds. Enter `-1` for no timeout. <br /> **Wait out pauses**: Whether the agent keeps waiting when the caller pauses mid-thought. |
+    | **Voice activity** | **End-of-turn wait**: The silence that ends the turn, from 0.12 to 2 seconds. |
+    | **Manual** | Your app ends each turn. |
 
-### End of speech
+:::note
+For manual turn detection, your app calls `manualSOS` or `manualEOS` in the client toolkit to signal each turn. For details, see the client toolkit API reference for [Android](/en/api-reference/api-ref/conversational-ai/client-toolkit/android#manualsos), [iOS](/en/api-reference/api-ref/conversational-ai/client-toolkit/ios#manualsos), or [Web](/en/api-reference/api-ref/conversational-ai/client-toolkit/web#manualsos).
+:::
 
-Controls how the system decides the user has finished their thought. Use the toggle to enable or disable end of speech detection.
+![Turn detection settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio/advanced-turn-detection.png)
 
-- **End mode**: Select one of the following:
-  - **vad**: Detects end of speech based on silence duration.
-  - **semantic**: Analyzes the semantic meaning of speech to identify natural pause points. Semantic detection supports English and Chinese. For other languages, the agent uses VAD.
+For details, see [Interrupt the agent mid-response](/en/ai/build/shape-the-conversation/interrupt-agent).
 
-- **Silence**: How long the agent waits after you stop talking before it considers you finished. Lower values result in faster responses; higher values give the user more time to complete their thought.
+### Language model
 
-![Start of Speech and End of Speech settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/start-end-of-speech.png)
+These settings control the LLM that decides what the agent says.
 
-### Interruption
+- **Model**: The LLM provider and model. Each model shows its estimated latency.
+- **Model parameters**: Extra parameters, in JSON, that Agent Studio sends to the model as they are. For example, `{"temperature": 0.4}`. For the supported keys, see the provider's documentation.
+- **Messages kept**: The number of recent conversation messages the LLM keeps as context, from 1 to 1,024.
+- **Failure message**: The message from [System prompt](#system-prompt). Select **Edit in Prompt** to change it.
+- **Key**, **Endpoint**, and **Headers**: See [Provider connection settings](#provider-connection-settings).
 
-Controls how users interrupt the agent while it is speaking. Use the toggle to enable or disable interruption.
+For details, see [Memory for multi-turn conversations](/en/ai/build/shape-the-conversation/short-term-memory).
 
-- **Interruption trigger**: Select one of the following:
-  - **Speech detected**: The agent stops speaking when it detects the user's speech.
-  - **Keywords**: The agent stops speaking only when the user says one of the **Trigger keywords**. Separate words or phrases with commas, for example `stop, hold on`.
+### Text to speech
+
+These settings control the voice that callers hear.
+
+- **Model**: The TTS provider and model. Each model shows its estimated latency.
+- **Voice ID** and **Voice**: The voice to use. To browse the provider's voices and play samples, select **Change**. See [Choose a voice](#choose-a-voice). You can also enter a **Voice ID** directly.
+- **Language**: The synthesis language. For example, `English`, `Hindi`, or `auto`.
+- **Speed**: How fast the agent speaks, from 0.5x to 2.0x.
+- **Skip patterns**: Bracket types whose contents are never read aloud. For example, select `[ ]` to skip tone or action notes that the LLM writes in square brackets.
+- **Provider parameters**: Other settings that depend on the provider, such as **Sample Rate**.
+- **Key** and **Endpoint**: See [Provider connection settings](#provider-connection-settings).
+
+**Avatar** is marked as coming soon. To add an avatar, use the Platform API. For example, see [Akool](/en/ai/models/avatar/akool).
+
+### Silence
+
+Turn on this setting to have the agent check in after the caller is silent. It only prompts the caller, and doesn't end the call. To end the call after silence, use **Hang up after silence** in [Call](#call).
+
+- **After**: How long the caller must be silent before the agent checks in, from 1 to 60 seconds.
+- **Check-in line**: How the agent responds to the silence:
+    - **Say this line**: In **What the agent says**, enter the text that the agent speaks, as written.
+    - **Ask the model**: In **The prompt the model gets**, enter an instruction for the LLM. The agent speaks the response.
+
+![Silence and filler words settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio/advanced-silence-filler.png)
 
 ### Filler words
 
-When enabled, the agent uses natural filler phrases while processing a response to reduce awkward silences.
+Turn on this setting to have the agent play short phrases while it waits for the LLM to respond, which reduces awkward silences.
 
-- **Filler content**: Enter up to 100 filler words or phrases, separated by commas. For example, `Please wait., Okay., Uh-huh.`
-- **Response Wait Threshold (ms)**: How long the agent waits before it starts using filler words. Lower values trigger fillers sooner; higher values give the LLM more time to respond before fillers are used.
-- **Selection Rule**: Controls how filler phrases are selected:
-    - **shuffle**: Random, no repeats until all phrases are exhausted.
-    - **round_robin**: Played sequentially.
+- **After**: How long the agent waits before it plays a phrase, from 0.1 to 10 seconds.
+- **Source**: Where the phrases come from:
+    - **Phrases**: The agent plays phrases that you enter in **Phrases**. In **Order**, select **Shuffle** or **In order**.
+    - **Generated**: The agent generates a phrase that fits the conversation, based on your **Instructions**. This option requires your own OpenAI, Groq, or xAI key for the LLM, without custom headers. With an Agora-provided LLM, use **Phrases**.
 
-![Filler Words settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/filler-words.png)
+For details, see [Talking while waiting](/en/ai/build/shape-the-conversation/filler-words).
 
-### Voice format
+### Call
 
-When enabled, the agent normalizes chat completions for speech output, so numbers and other text are read naturally.
+These settings control how sessions end. They apply to new sessions that you start from Agent Studio or the API. Settings that you pass for a single session take precedence.
 
-- **Digit Cutoff**: Numbers larger than this cutoff are normalized for speech output.
-- **Custom Replacements**: Replace text in the LLM output before the agent speaks it. You can add up to 5 replacements. To add one, select **+ Add**, then set the following and select **Save**:
-  - **Replacement type**: **Exact** matches the text exactly. **Regex** matches a regular expression.
-  - **Exact match**: The text to replace.
-  - **Replacement value**: The text that the agent speaks instead.
+- **Hang up after silence**: Ends a phone call when nobody speaks for the time in **After**, from 1 to 3,600 seconds. This setting doesn't apply to Agent Preview or other RTC sessions. To remind the caller before the agent hangs up, also turn on [Silence](#silence) with a shorter time.
+- **Max session length**: The longest a session can last, from 1 to 3,600 seconds.
+- **Hang up when the caller asks to**: The agent ends the call when the caller clearly says goodbye or asks to hang up.
+- **Hang up on voicemail**: The agent ends the call when it reaches voicemail.
+- **Hang up on another AI assistant**: The agent ends the call when an AI assistant or another automated system answers.
+- **Let the agent finish**: When a session is stopped, the agent finishes its sentence first.
+- **End the session once everyone leaves**: Ends the session if the RTC session stays not ready for the time in **After**, from 0.001 to 3,600 seconds. This setting doesn't measure speech silence.
 
-![Voice Format settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/voice-format.png)
+![Call settings](https://assets-docs.agora.io/images/conversational-ai/agent-studio/advanced-call.png)
 
+### Provider connection settings
 
-### Silent reminder
+The **Speech recognition**, **Language model**, and **Text to speech** sections share the following settings:
 
-When enabled, the agent prompts inactive users after a period of silence. Silent reminders don't apply to realtime (MLLM) agents.
+- **Key**: **Provided by Agora** by default. To use your own key, turn on [Bring your own key](#bring-your-own-key).
+- **Endpoint**: Available with **Bring your own key**. The agent uses the provider's default URL. To use a different URL, turn on **Use your own endpoint** and enter it.
+- **Headers**: Language model only, with **Bring your own key**. Extra HTTP headers to send to the provider. Select **Add header**, then enter the header's **Name** and **Value**. To remove a header, select the remove icon next to it.
 
-- **Reminder timeout (ms)**: How long the user is silent before the agent sends the reminder. Enter a value from 1 to 60,000.
-- **Reminder action**: Select one of the following:
-  - **speak**: The agent says the reminder message using TTS.
-  - **think**: The agent sends the reminder message to the LLM as context, and the LLM generates the response.
-- **Reminder message** (required): The message to speak, or the instruction to send to the LLM. For example, `Politely ask if the user is still online.`
+## Update a live agent
 
-### History
+To update a live agent:
 
-- **Max History**: The maximum number of conversation history messages included in context. Higher values give the agent more memory of the conversation but increase LLM token usage.
+1. Select the agent, then select **Edit agent**.
+2. Make your changes in the agent editor. The live agent keeps its current configuration until you deploy your changes.
+3. Select **Deploy agent**. For an Inbound or Outbound agent, check the **Deploy agent** tab, then select the button at the bottom of the tab. The button is **Apply deployment** for an Inbound agent, and **Deploy agent** for an Outbound agent.
+4. In the confirmation dialog, select **Deploy changes**.
 
-### Opt out of data retention
-
-When enabled, Agora doesn't retain the session's text and audio. You can't use session history to troubleshoot or optimize the agent.
-
-## Actions
-
-Use this tab to connect your agent to external data and services. You store these resources in [Integrations](integrations) and attach them to any agent in the project.
-
-To attach a resource, select the **+ Add** button in its section, select the resource from the dropdown, then select the attach button next to it.
-
-![Agent editor Actions tab](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/agent-editor-actions.png)
-
-### Knowledge base
-
-A knowledge base provides your agent with additional context from reference documents. Select **+ Add Knowledge Base**, then attach an existing knowledge base or select **Create new Knowledge Base**. See [Knowledge bases](integrations#knowledge-bases).
-
-### MCP servers
-
-MCP servers enable your agent to call tools provided by external services. Select **+ Add MCP Server**, then attach an existing MCP server or select **Create new MCP server**. See [MCP servers](integrations#mcp-servers).
-
-### Custom tools
-
-Custom tools let your agent call your own HTTP endpoints. Select **+ Add Custom Tools**, then attach a tool that you created in Integrations. See [Custom Tools](custom-tools).
-
-### Connectors
-
-Connectors let your agent use built-in integrations such as HubSpot. Select **+ Add Connectors**, then attach a connector that you connected in Integrations. See [HubSpot Connector](hubspot-connector).
+Sessions that start after you deploy use your changes.
 
 ## Next steps
 
-- [Manage model credentials](model-credentials): Store your AI provider API keys for reuse across agents
-- [Manage integrations](integrations): Manage knowledge bases, MCP servers, custom tools, and connectors for reuse across agents
-- [Custom Tools](custom-tools): Create reusable HTTP tools and attach them to agents
-- [HubSpot Connector](hubspot-connector): Connect HubSpot for contacts and tickets workflows
-- [Test your agent](test-agent): Learn more about testing features and troubleshooting agent behavior
-- [Publish your agent](../deploy/deploy-agent): Publish your agent to production
+- [Manage secrets](/en/ai/studio/build/secrets): Store your provider API keys.
+- [MCP servers](/en/ai/studio/build/mcp-servers): Let your agent call tools from an MCP server.
+- [Test your agent](/en/ai/studio/build/test-agent): Learn more about testing features and troubleshooting agent behavior.
+- [Deploy an inbound agent](/en/ai/studio/deploy/deploy-inbound): Answer calls to your phone number.
+- [Deploy an outbound agent](/en/ai/studio/deploy/deploy-outbound): Call your contacts from your phone number.
+- [Deploy an API agent](/en/ai/studio/quickstart#deploy-the-agent): Start sessions from your app.

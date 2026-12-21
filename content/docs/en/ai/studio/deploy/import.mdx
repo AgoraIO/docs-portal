@@ -1,70 +1,57 @@
 ---
-title: Import a number
-description: Import phone numbers from Elastic SIP Trunk for use in inbound and outbound calls.
+analyticsPageType: task-guide
+title: Import a phone number
+description: Import phone numbers from your SIP trunk for inbound and outbound calls in Agent Studio.
 ---
-Import phone numbers to use for inbound and outbound calls with your deployed agents.
 
-## What is Elastic SIP Trunk?
-
-Elastic SIP Trunk is the connection layer between traditional phone networks and your deployed agents. When a caller dials your phone number, their carrier routes the call over the public telephone network. Elastic SIP Trunk translates that call into a format your agent can process, and passes it to your configured agent.
-
-The term elastic means the trunk scales automatically with call volume; the same configuration handles one call or thousands without any changes at your end.
+Import phone numbers to use for inbound and outbound calls with your agents. Importing a number doesn't purchase one. You import a number that your carrier assigned to you, with its SIP trunk settings.
 
 ## Prerequisites
 
-- An active account with Elastic SIP Trunk configured. See [Set up SIP trunk](sip-trunk).
-- A deployed agent.
-- A phone number configured in your SIP trunk.
-- SIP domain and credentials from your SIP trunk account.
+Before you begin, make sure that you have:
 
-## Import a phone number
+- A SIP trunk. See [Set up a SIP trunk](/en/ai/studio/deploy/sip-trunk).
+- A phone number configured in your SIP trunk.
+- Your SIP trunk's host, protocol, and credentials.
+
+## Add the number to your project
 
 To import a phone number from your SIP trunk:
 
 1. In the navigation sidebar, select **Phone Numbers**.
-2. Select **Add Phone Number**.
-3. In the **Add Phone Number** dialog, fill in the following:
 
-    - **Phone Number**: Enter the phone number in E.164 format, for example, `+14155552671`.
-    - **Vendor**: Select **SIP Trunk**.
-    - **Display Name**: Enter a name that helps you identify this number.
-    - **SIP Trunk Address**: Enter your SIP trunk domain, for example, `sip.example.com`.
-    - **Transport Protocol**: Select **TLS** if Secure Trunking is enabled in your SIP trunk. Otherwise, select **TCP** or **UDP**.
-    - **SIP Trunk Username** and **SIP Trunk Password**: Optional. Enter the credentials if your SIP trunk requires authentication.
+    ![Phone Numbers page](https://assets-docs.agora.io/images/conversational-ai/agent-studio/phone-numbers.png)
 
-4. Select **Add Phone Number**.
+2. Select **Import phone number**.
 
-    <img alt="Add Phone Number dialog" src="https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/add-phone-number.png" width="500" />
+    ![Panel for adding a number from your SIP trunk](https://assets-docs.agora.io/images/conversational-ai/agent-studio/import-number-panel.png)
 
-The number appears in the **Phone Numbers** list with its display name, SIP trunk address, and associated agent. You can now use it for inbound and outbound calls. To answer inbound calls with the number, [associate it with an agent](inbound).
+3. Fill in the following information:
 
-![Phone Numbers list](https://assets-docs.agora.io/images/conversational-ai/agent-studio-default/phone-numbers.png)
+    - **Phone number**: The phone number, in E.164 format. For example, `+14155550100`.
+    - **Name**: A name to help you identify this number. Optional.
+    - **SIP host**: Your SIP trunk's hostname, without a scheme or port. For example, `sip.carrier.com`.
+    - **SIP protocol**: The protocol for SIP communication. Choose **TLS** if Secure Trunking is turned on in your SIP trunk. Otherwise, choose **TCP** or **UDP**.
+    - **SIP port**: The SIP signaling port.
+    - **Username** and **Password**: Your SIP trunk credentials. You can't use a secret for the password yet.
+    - **Allowed IPs**: The addresses allowed to send inbound SIP traffic to this number. Enter IPv4 addresses or IPv4 CIDR ranges, separated by commas or new lines. IPv6 addresses and hostnames aren't supported.
+
+    :::warning
+    Set **Allowed IPs** to your carrier's signaling addresses. If you enter `*`, inbound SIP traffic is accepted from any address.
+    :::
+
+4. Select **Import number**.
+
+The number is now in your project, but it isn't connected to an agent. For inbound calls, the number connects when you [deploy an inbound agent](/en/ai/studio/deploy/deploy-inbound) that uses it.
 
 ## Manage imported numbers
 
-### Edit a phone number
+To find a number, select **Phone Numbers** in the navigation sidebar. The table shows each number's description and SIP details.
 
-To update the configuration of an imported phone number:
-
-1. In the navigation sidebar, select **Phone Numbers**.
-2. For the number you want to edit, select **...**, then select **Edit**. The **Edit phone number** panel opens.
-3. Under **Phone number details**, update the display name, SIP trunk address, credentials, or transport protocol as needed. To change how the number handles inbound calls, see [Handle inbound calls](inbound#assign-the-number-to-an-agent).
-4. Select **Save changes**.
-
-### Delete a phone number
-
-To remove an imported phone number:
-
-1. In the navigation sidebar, select **Phone Numbers**.
-2. For the number you want to delete, select **...**, then select **Delete**.
-3. Confirm the deletion.
-
-:::caution[Caution]
-Deleting a phone number removes it from all agents and campaigns that use it. Ensure no active inbound agents or outbound campaigns depend on this number before deleting.
-:::
+To edit or delete a number, select **...** in its row, then select **Edit** or **Delete**.
 
 ## Next steps
 
-- [Set up a campaign](campaign): Use your imported phone numbers to create outbound calling campaigns
-- [Publish your agent](deploy-agent): Publish agents to use in your campaigns
-- [Handle inbound calls](inbound): Associate your number with an agent to answer inbound calls
+- [Deploy an inbound agent](/en/ai/studio/deploy/deploy-inbound): Connect a number to an agent to answer calls.
+- [Deploy an outbound agent](/en/ai/studio/deploy/deploy-outbound): Use a number as the caller ID for your agent.
+- [Set up a campaign](/en/ai/studio/deploy/campaign): Call a list of contacts from your number.

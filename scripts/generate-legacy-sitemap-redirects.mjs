@@ -110,7 +110,7 @@ const PRODUCT_MAPPINGS = {
   },
   'open-ai-integration': {
     base: '/en/ai/reference',
-    fallback: '/en/ai/reference/openai-realtime-integration',
+    fallback: '/en/ai/v2/reference/openai-realtime-integration',
   },
   'real-time-stt': {
     base: '/en/realtime-media/speech-to-text',
@@ -250,7 +250,7 @@ const PRODUCT_SPECIFIC_TARGETS = {
     'rest-api/update': '/en/api-reference/api-ref/cloud-transcoding',
   },
   'conversational-ai': {
-    'reference/enable-conversational-ai': '/en/ai/get-started/quickstart',
+    'reference/enable-conversational-ai': '/en/ai/v2/get-started/quickstart',
     'develop/presets': '/en/ai/build/managed-mode',
     'models/asr/amazon': '/en/ai/models/asr/openai',
     'best-practices/cloud-recording':
@@ -258,15 +258,15 @@ const PRODUCT_SPECIFIC_TARGETS = {
     'models/asr/overview': '/en/ai/models/asr/deepgram',
     'models/avatar/overview': '/en/ai/models/avatar/generic',
     'models/llm/overview': '/en/ai/models/llm/openai',
-    'models/mllm/overview': '/en/ai/models/mllm/openai',
+    'models/mllm/overview': '/en/ai/v2/models/mllm/openai',
     'models/tts/overview': '/en/ai/models/tts/openai',
     'overview/release-notes': '/en/ai/release-notes',
     'reference/sdk/go':
-      '/en/ai/build/build-server-client',
+      '/en/ai/v2/build/build-server-client',
     'reference/sdk/python':
-      '/en/ai/build/build-server-client',
+      '/en/ai/v2/build/build-server-client',
     'reference/sdk/typescript':
-      '/en/ai/build/build-server-client',
+      '/en/ai/v2/build/build-server-client',
     'reference/toolkot/android':
       '/en/api-reference/api-ref/conversational-ai/client-toolkit/android',
     'reference/toolkot/ios':
@@ -274,19 +274,19 @@ const PRODUCT_SPECIFIC_TARGETS = {
     'reference/toolkot/web':
       '/en/api-reference/api-ref/conversational-ai/client-toolkit/web',
     'rest-api/agent/history':
-      '/en/ai/build/handle-runtime-events/retrieve-session-history',
+      '/en/ai/v2/build/handle-runtime-events/retrieve-session-history',
     'rest-api/agent/interrupt':
       '/en/ai/build/shape-the-conversation/interrupt-agent',
-    'rest-api/agent/join': '/en/ai/build/start-stop-agent',
-    'rest-api/agent/leave': '/en/ai/build/start-stop-agent',
+    'rest-api/agent/join': '/en/ai/v2/build/start-stop-agent',
+    'rest-api/agent/leave': '/en/ai/v2/build/start-stop-agent',
     'rest-api/agent/list':
-      '/en/ai/build/handle-runtime-events/monitor-agent-runtime',
+      '/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime',
     'rest-api/agent/query':
-      '/en/ai/build/handle-runtime-events/monitor-agent-runtime',
+      '/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime',
     'rest-api/agent/speak': '/en/api-reference/api-ref/conversational-ai',
     'rest-api/agent/think': '/en/api-reference/api-ref/conversational-ai',
     'rest-api/agent/turns':
-      '/en/ai/build/handle-runtime-events/retrieve-session-history',
+      '/en/ai/v2/build/handle-runtime-events/retrieve-session-history',
     'rest-api/agent/update': '/en/api-reference/api-ref/conversational-ai',
     'rest-api/reference': '/en/api-reference/api-ref/conversational-ai',
     'rest-api/restful-authentication':
@@ -418,16 +418,16 @@ const PRODUCT_SPECIFIC_TARGETS = {
   },
   'open-ai-integration': {
     'get-started/manage-agora-account':
-      '/en/ai/reference/openai-realtime-integration',
+      '/en/ai/v2/reference/openai-realtime-integration',
     'get-started/mcp': '/en/introduction/agora-mcp',
-    'get-started/quickstart': '/en/ai/reference/openai-realtime-integration',
+    'get-started/quickstart': '/en/ai/v2/reference/openai-realtime-integration',
     'get-started/skills': '/en/introduction/agora-skills',
-    'overview/core-concepts': '/en/ai/reference/openai-realtime-integration',
-    'overview/product-overview': '/en/ai/reference/openai-realtime-integration',
-    'reference/error-codes': '/en/ai/reference/openai-realtime-integration',
-    'reference/firewall': '/en/ai/reference/openai-realtime-integration',
-    'reference/glossary': '/en/ai/reference/openai-realtime-integration',
-    'reference/security': '/en/ai/reference/openai-realtime-integration',
+    'overview/core-concepts': '/en/ai/v2/reference/openai-realtime-integration',
+    'overview/product-overview': '/en/ai/v2/reference/openai-realtime-integration',
+    'reference/error-codes': '/en/ai/v2/reference/openai-realtime-integration',
+    'reference/firewall': '/en/ai/v2/reference/openai-realtime-integration',
+    'reference/glossary': '/en/ai/v2/reference/openai-realtime-integration',
+    'reference/security': '/en/ai/v2/reference/openai-realtime-integration',
   },
   'real-time-stt': {
     'develop/api-callback-service':

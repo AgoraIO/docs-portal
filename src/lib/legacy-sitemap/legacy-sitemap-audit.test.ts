@@ -307,7 +307,7 @@ const reviewedRedirectTargets = [
   {
     legacyUrl:
       'https://docs.agora.io/en/conversational-ai/reference/enable-conversational-ai',
-    target: '/en/ai/get-started/quickstart',
+    target: '/en/ai/v2/get-started/quickstart',
   },
   ...['android', 'linux-c'].map((platform) => ({
     legacyUrl: `https://docs.agora.io/en/iot/develop/ensure-channel-quality?platform=${platform}`,
