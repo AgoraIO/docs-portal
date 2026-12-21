@@ -1,0 +1,251 @@
+---
+title: Gemini Live
+description: >
+  Use Gemini Live as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
+---
+
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/gemini.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+
+Google Gemini Live provides speech-to-speech models through the Gemini Developer API.
+
+A realtime agent uses one model in place of separate ASR, LLM, and TTS models. To use Gemini Live, set the agent's `pipeline.mode` to `realtime`, and configure the model in `pipeline.mllm`. The agent's `instructions` set the prompt, as for any other agent.
+
+Gemini 4 Live and Gemini Live Translate need preview access. Gemini Live Translate doesn't support phone calls.
+
+{/* TODO(platform-confirm): The example model and voice come from the Platform spec and the Agent Studio defaults in the draft release notes. The Voice Agent page lists other models: `models/gemini-live-1` (recommended), `gemini-4-live`, `models/gemini-3.8-live`, and `models/gemini-3.8-live-extended-thinking`, and the SDK default is `models/gemini-3.8-live`. Confirm which models the Platform supports, then add a supported models list. */}
+
+## Sample configuration
+
+The following example shows how to configure Gemini Live as the agent's realtime model when you create or update an agent. For a complete example of creating an agent and starting a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Gemini Live supports BYOK only. It isn't available in managed mode. Store your Gemini API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent, GeminiLive, secret_ref
+
+# client is your configured Agora client
+agent = (
+    Agent(client=client)
+    .with_instructions("You are a friendly support agent. Keep your answers short.")
+    .with_mllm(
+        GeminiLive(
+            api_key=secret_ref("support_prod", "gemini"),
+            model="gemini-3.1-flash-live-preview",
+            voice="Charon",
+            transcribe_user=True,
+            transcribe_agent=True,
+        )
+    )
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+
+{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+// client is your configured Agora client
+transcribe := true
+agent := agentkit.NewAgent(client).
+	WithInstructions("You are a friendly support agent. Keep your answers short.").
+	WithMllm(vendors.NewGeminiLive(vendors.GeminiLiveOptions{
+		APIKey:          agentkit.SecretRef("support_prod", "gemini"),
+		Model:           "gemini-3.1-flash-live-preview",
+		Voice:           "Charon",
+		TranscribeUser:  &transcribe,
+		TranscribeAgent: &transcribe,
+	}))
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": {
+    "vendor": "gemini",
+    "credential": {
+      "mode": "byok",
+      "fields": {
+        "api_key": "$secrets.support_prod.gemini"
+      }
+    },
+    "model": "gemini-3.1-flash-live-preview",
+    "params": {
+      "voice": "Charon",
+      "transcribe_user": true,
+      "transcribe_agent": true
+    }
+  }
+}
+```
+
+Where `support_prod` is the name of your secret set, and `gemini` is the key that stores your Gemini API key.
+
+</TabsContent>
+</Tabs>
+
+## Turn detection
+
+To set how the agent detects the user's turns, add `turn_detection` to the agent's `pipeline`, next to `mllm`. Set `type` to one of the following values, and pass the fields of that type only:
+
+- `server_vad`: Uses the provider's voice activity detection (VAD).
+- `agora_vad`: Uses Agora's voice activity detection (VAD).
+
+Gemini Live Translate detects turns itself. For Gemini Live Translate, leave `turn_detection` out.
+
+For example:
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": { ... },
+  "turn_detection": {
+    "type": "server_vad",
+    "start_of_speech_sensitivity": "high",
+    "end_of_speech_sensitivity": "low"
+  }
+}
+```
+
+<ParameterList title="turn_detection (server_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `server_vad`.
+  </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
+  </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
+  </Parameter>
+  <Parameter name="start_of_speech_sensitivity" type="string" required={false}>
+    How readily the model detects the start of speech: `high` or `low`.
+  </Parameter>
+  <Parameter name="end_of_speech_sensitivity" type="string" required={false}>
+    How readily the model detects the end of speech: `high` or `low`.
+  </Parameter>
+</ParameterList>
+
+<ParameterList title="turn_detection (agora_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `agora_vad`.
+  </Parameter>
+  <Parameter name="threshold" type="number" required={false}>
+    The speech detection threshold, greater than 0 and less than 1.
+  </Parameter>
+  <Parameter name="interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, is ignored.
+  </Parameter>
+  <Parameter name="speaking_interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, while the agent is speaking is ignored. Defaults to `160`.
+  </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
+  </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
+  </Parameter>
+</ParameterList>
+
+{/* TODO(platform-confirm): The spec places turn detection at `pipeline.turn_detection`. The Python and Go SDK realtime classes take a `turn_detection` option, but the Python SDK sends it inside the `mllm` block. Confirm which placement the API applies before documenting the SDK option. */}
+
+## Key parameters
+
+The `mllm` block takes the following fields. In the SDKs, `GeminiLive` sets them from its options.
+
+<ParameterList title="mllm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `gemini`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Gemini API key. You can create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
+  </Parameter>
+  <Parameter name="model" type="string" required={false}>
+    The Gemini Live model. For example, `gemini-3.1-flash-live-preview`.
+  </Parameter>
+  <Parameter name="url" type="string" required={false}>
+    Leave it out. The agent uses the Gemini Developer API endpoint.
+  </Parameter>
+  <Parameter name="params" type="object" required={false}>
+    Provider settings for the model. Use only the options that the model supports. Set the prompt in the agent's `instructions`, not here.
+
+    <Parameter name="voice" type="string" required={false}>
+      The prebuilt voice that the model speaks with. For example, `Charon`.
+    </Parameter>
+    <Parameter name="language" type="string" required={false}>
+      The language or locale of the conversation. For example, `en-US`.
+    </Parameter>
+    <Parameter name="transcribe_user" type="boolean" required={false}>
+      Whether to request captions for user speech.
+    </Parameter>
+    <Parameter name="transcribe_agent" type="boolean" required={false}>
+      Whether to request captions for agent speech.
+    </Parameter>
+    <Parameter name="transcription_mode" type="string" required={false}>
+      How user captions are formatted. For example, `SMART` or `VERBATIM`.
+    </Parameter>
+    <Parameter name="thinking_level" type="string" required={false}>
+      The reasoning level, for models that accept one.
+    </Parameter>
+    <Parameter name="media_resolution" type="string" required={false}>
+      The input media resolution, for models with visual input.
+    </Parameter>
+    <Parameter name="affective_dialog" type="boolean" required={false}>
+      Whether the model adapts its replies to the speaker's tone.
+    </Parameter>
+    <Parameter name="proactive_audio" type="boolean" required={false}>
+      Whether the model decides when to respond.
+    </Parameter>
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, within the model's supported range.
+    </Parameter>
+    <Parameter name="max_tokens" type="integer" required={false}>
+      The output token limit.
+    </Parameter>
+    <Parameter name="translate_to" type="string" required={false}>
+      Gemini Live Translate only, and required for it. The target language. For example, `en`, `es`, or `pt-BR`.
+    </Parameter>
+    <Parameter name="echo_target_language" type="boolean" required={false}>
+      Gemini Live Translate only. Whether to repeat speech that is already in the target language.
+    </Parameter>
+  </Parameter>
+  <Parameter name="input_modalities" type="array[string]" required={false}>
+    The input types sent to the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="output_modalities" type="array[string]" required={false}>
+    The output types requested from the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="max_history" type="integer" required={false}>
+    The maximum number of conversation turns kept in context, from 1 to 1024.
+  </Parameter>
+  <Parameter name="tools" type="array[object]" required={false}>
+    Custom function tools that the model can call, up to 32.
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers that the model can call.
+  </Parameter>
+</ParameterList>
+
+:::caution[Caution]
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Gemini without validation. For a full list of supported options, refer to the [Gemini Live API documentation](https://ai.google.dev/gemini-api/docs/live).
+:::

@@ -435,7 +435,7 @@ describe('normalizeDocsHref', () => {
     );
 
     expect(normalizeDocsHref('/en/ai/models/mllm/overview')).toEqual({
-      href: '/en/ai/v2/models/mllm/gemini',
+      href: '/en/ai/models/mllm/gemini',
       kind: 'root',
     });
 

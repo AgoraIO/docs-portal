@@ -1,0 +1,175 @@
+---
+title: OpenAI GPT-Live
+description: >
+  Use OpenAI GPT-Live as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
+---
+
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/openai-gpt-live.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+
+OpenAI GPT-Live provides a speech-to-speech model that hears the user and replies with speech in one step.
+
+A realtime agent uses one model in place of separate ASR, LLM, and TTS models. To use OpenAI GPT-Live, set the agent's `pipeline.mode` to `realtime`, and configure the model in `pipeline.mllm`. The agent's `instructions` set the prompt, as for any other agent.
+
+## Sample configuration
+
+The following example shows how to configure OpenAI GPT-Live as the agent's realtime model when you create or update an agent. For a complete example of creating an agent and starting a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+OpenAI GPT-Live supports BYOK only. It isn't available in managed mode. Store your OpenAI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent, OpenAIGPTLive, secret_ref
+
+# client is your configured Agora client
+agent = (
+    Agent(client=client)
+    .with_instructions("You are a friendly support agent. Keep your answers short.")
+    .with_mllm(
+        OpenAIGPTLive(
+            api_key=secret_ref("support_prod", "openai"),
+            model="gpt-live-1",
+            voice="marin",
+        )
+    )
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+
+{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+// client is your configured Agora client
+agent := agentkit.NewAgent(client).
+	WithInstructions("You are a friendly support agent. Keep your answers short.").
+	WithMllm(vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
+		APIKey: agentkit.SecretRef("support_prod", "openai"),
+		Model:  "gpt-live-1",
+		Voice:  "marin",
+	}))
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": {
+    "vendor": "openai_gpt_live",
+    "credential": {
+      "mode": "byok",
+      "fields": {
+        "api_key": "$secrets.support_prod.openai"
+      }
+    },
+    "model": "gpt-live-1",
+    "params": {
+      "voice": "marin"
+    }
+  }
+}
+```
+
+Where `support_prod` is the name of your secret set, and `openai` is the key that stores your OpenAI API key.
+
+</TabsContent>
+</Tabs>
+
+## Turn detection
+
+OpenAI GPT-Live detects the user's turns itself. Leave `pipeline.turn_detection` out of the agent.
+
+## Tool calling
+
+GPT-Live can call the function tools in `mllm.tools` and the tools on the MCP servers in `mllm.mcp_servers`. To make these tools available to GPT-Live, also set `params.tool_enabled` to `true`. In the SDKs, set the `tool_enabled` option in Python or `ToolEnabled` in Go. For example:
+
+```json
+"mllm": {
+  "vendor": "openai_gpt_live",
+  "mcp_servers": [
+    {
+      "name": "lookup",
+      "endpoint": "https://tools.example/mcp",
+      "transport": "streamable_http"
+    }
+  ],
+  "params": {
+    "tool_enabled": true
+  }
+}
+```
+
+{/* TODO(platform-confirm): On the Voice Agent API, GPT-Live tool calling also needs `advanced_features.enable_tools`, which the Platform has no equivalent for. Confirm that `params.tool_enabled` alone turns on tool calling on the Platform. */}
+
+## Key parameters
+
+The `mllm` block takes the following fields. In the SDKs, `OpenAIGPTLive` sets them from its options.
+
+<ParameterList title="mllm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `openai_gpt_live`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your OpenAI API key. You can create an API key in the [OpenAI dashboard](https://platform.openai.com/api-keys).
+  </Parameter>
+  <Parameter name="model" type="string" required={false}>
+    The GPT-Live model. For example, `gpt-live-1`.
+  </Parameter>
+  <Parameter name="url" type="string" required={false}>
+    A custom `wss://` endpoint on port 443. If you leave it out, the agent uses the OpenAI default endpoint.
+  </Parameter>
+  <Parameter name="params" type="object" required={false}>
+    Provider settings for the model. Use only the options that the model supports. Set the prompt in the agent's `instructions`, not here.
+
+    <Parameter name="voice" type="string" required={false}>
+      The voice that the model speaks with. For example, `marin`.
+    </Parameter>
+    <Parameter name="tool_enabled" type="boolean" required={false}>
+      Whether to make the tools in `tools` and `mcp_servers` available to GPT-Live. Defaults to `false`. See [Tool calling](#tool-calling).
+    </Parameter>
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, within the model's supported range.
+    </Parameter>
+  </Parameter>
+  <Parameter name="input_modalities" type="array[string]" required={false}>
+    The input types sent to the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="output_modalities" type="array[string]" required={false}>
+    The output types requested from the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="max_history" type="integer" required={false}>
+    The maximum number of conversation turns kept in context, from 1 to 1024.
+  </Parameter>
+  <Parameter name="tools" type="array[object]" required={false}>
+    Custom function tools that the model can call, up to 32.
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers that the model can call.
+  </Parameter>
+  <Parameter name="headers" type="object" required={false}>
+    Non-sensitive WebSocket metadata sent to the provider. Don't include credentials or secret references. Write-only, and never returned.
+  </Parameter>
+</ParameterList>
+
+:::caution[Caution]
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to OpenAI without validation. For a full list of supported options, refer to the [OpenAI documentation](https://platform.openai.com/docs).
+:::

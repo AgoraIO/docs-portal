@@ -15,12 +15,12 @@ describe('ConvoAI documentation integration', () => {
         'convoai-guides'
       ],
     ).toBe('v2');
-    expect(resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.label).toBe(
-      'Legacy',
-    );
-    expect(resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.status).toBe(
-      'legacy',
-    );
+    expect(
+      resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.label,
+    ).toBe('Legacy');
+    expect(
+      resolveDocVersion('/en/ai/v2/build/managed-mode')?.version.status,
+    ).toBe('legacy');
     expect(
       resolveDocVersion('/en/ai/build/managed-mode')?.version.status,
     ).toBeUndefined();
@@ -89,7 +89,7 @@ describe('ConvoAI documentation integration', () => {
     'build/tools/custom-tools',
     'build/tools/mcp-tools',
     'models/tts/generic-http',
-    'models/mllm/openai',
+    'models/mllm/fish-audio',
   ])('never switches %s into an unpublished Platform copy', (path) => {
     expect(getDocVersionTarget(`/en/ai/v2/${path}`, 'v2')).toEqual({
       href: '/en/ai?versionFallback=1',
@@ -105,9 +105,9 @@ describe('ConvoAI documentation integration', () => {
   });
 
   it('uses overview fallback for a Platform-only topic and drops incompatible anchors', () => {
-    expect(
-      getDocVersionTarget('/en/ai/build/use-your-own-keys', 'v1'),
-    ).toEqual({ href: '/en/ai/v2?versionFallback=1', fallback: true });
+    expect(getDocVersionTarget('/en/ai/build/use-your-own-keys', 'v1')).toEqual(
+      { href: '/en/ai/v2?versionFallback=1', fallback: true },
+    );
     expect(
       getDocVersionTarget('/en/ai/v2/reference/event-types#legacy-event', 'v2')
         ?.href,
@@ -118,17 +118,21 @@ describe('ConvoAI documentation integration', () => {
     expect(getDocVersionTarget('/en/ai/v2/reference/pricing', 'v2')?.href).toBe(
       '/en/ai/reference/pricing',
     );
-    expect(
-      getDocVersionTarget('/en/ai/reference/pricing', 'v1')?.href,
-    ).toBe('/en/ai/v2/reference/pricing');
+    expect(getDocVersionTarget('/en/ai/reference/pricing', 'v1')?.href).toBe(
+      '/en/ai/v2/reference/pricing',
+    );
   });
 
-  it('switches between the legacy and Platform Gemini TTS pages', () => {
-    expect(
-      getDocVersionTarget('/en/ai/v2/models/tts/gemini', 'v2')?.href,
-    ).toBe('/en/ai/models/tts/gemini');
-    expect(getDocVersionTarget('/en/ai/models/tts/gemini', 'v1')?.href).toBe(
-      '/en/ai/v2/models/tts/gemini',
+  it.each([
+    'models/tts/gemini',
+    'models/mllm/openai',
+    'models/mllm/google-vertex-ai',
+  ])('switches between the legacy and Platform %s pages', (path) => {
+    expect(getDocVersionTarget(`/en/ai/v2/${path}`, 'v2')?.href).toBe(
+      `/en/ai/${path}`,
+    );
+    expect(getDocVersionTarget(`/en/ai/${path}`, 'v1')?.href).toBe(
+      `/en/ai/v2/${path}`,
     );
   });
 
@@ -139,14 +143,8 @@ describe('ConvoAI documentation integration', () => {
       '/en/ai/v2/studio/build/customize-agent',
       '/en/ai/studio/build/customize-agent',
     ],
-    [
-      '/en/ai/v2/studio/build/integrations',
-      '/en/ai/studio/build/mcp-servers',
-    ],
-    [
-      '/en/ai/v2/studio/deploy/inbound',
-      '/en/ai/studio/deploy/deploy-inbound',
-    ],
+    ['/en/ai/v2/studio/build/integrations', '/en/ai/studio/build/mcp-servers'],
+    ['/en/ai/v2/studio/deploy/inbound', '/en/ai/studio/deploy/deploy-inbound'],
     [
       '/en/ai/v2/studio/observe/analytics',
       '/en/ai/studio/observe/agent-overview',
@@ -216,7 +214,11 @@ describe('ConvoAI documentation integration', () => {
               name: 'Managed mode',
               url: '/en/ai/v2/build/managed-mode',
             },
-            { type: 'page', name: 'Pricing', url: '/en/ai/v2/reference/pricing' },
+            {
+              type: 'page',
+              name: 'Pricing',
+              url: '/en/ai/v2/reference/pricing',
+            },
             {
               type: 'page',
               name: 'REST API',

@@ -1,0 +1,237 @@
+---
+title: OpenAI Realtime
+description: >
+  Use OpenAI Realtime as the realtime (speech-to-speech) model of a Conversational AI Platform agent.
+---
+
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/openai.mdx. Not tested: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. The Python example produced the REST `pipeline` block in an offline SDK build. */}
+
+The OpenAI Realtime API provides speech-to-speech models that hear the user and reply with speech in one step.
+
+A realtime agent uses one model in place of separate ASR, LLM, and TTS models. To use OpenAI Realtime, set the agent's `pipeline.mode` to `realtime`, and configure the model in `pipeline.mllm`. The agent's `instructions` set the prompt, as for any other agent.
+
+With OpenAI Realtime, captions for user speech come from a separate transcription model. You can set its model and language in `params.input_audio_transcription`. The transcription language doesn't change the language that the agent replies in.
+
+## Sample configuration
+
+The following example shows how to configure OpenAI Realtime as the agent's realtime model when you create or update an agent. For a complete example of creating an agent and starting a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+OpenAI Realtime supports BYOK only. It isn't available in managed mode. Store your OpenAI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent, OpenAIRealtime, secret_ref
+
+# client is your configured Agora client
+agent = (
+    Agent(client=client)
+    .with_instructions("You are a friendly support agent. Keep your answers short.")
+    .with_mllm(
+        OpenAIRealtime(
+            api_key=secret_ref("support_prod", "openai"),
+            model="gpt-realtime",
+            voice="coral",
+            input_audio_transcription={"model": "gpt-4o-mini-transcribe", "language": "en"},
+        )
+    )
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+Realtime agents aren't available in the TypeScript SDK yet. Use the Python SDK, the Go SDK, or the REST API.
+
+{/* TODO(platform-ga): Before release, check the TypeScript SDK again. In 3.0.0-alpha.4, its Platform layer rejects realtime agents ("mllm (not available for saved or ephemeral preview sessions)"). If the release supports them, replace this note with a TypeScript example. */}
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+// client is your configured Agora client
+agent := agentkit.NewAgent(client).
+	WithInstructions("You are a friendly support agent. Keep your answers short.").
+	WithMllm(vendors.NewOpenAIRealtime(vendors.OpenAIRealtimeOptions{
+		APIKey: agentkit.SecretRef("support_prod", "openai"),
+		Model:  "gpt-realtime",
+		Voice:  "coral",
+		InputAudioTranscription: map[string]interface{}{
+			"model":    "gpt-4o-mini-transcribe",
+			"language": "en",
+		},
+	}))
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": {
+    "vendor": "openai",
+    "credential": {
+      "mode": "byok",
+      "fields": {
+        "api_key": "$secrets.support_prod.openai"
+      }
+    },
+    "model": "gpt-realtime",
+    "params": {
+      "voice": "coral",
+      "input_audio_transcription": {
+        "model": "gpt-4o-mini-transcribe",
+        "language": "en"
+      }
+    }
+  }
+}
+```
+
+Where `support_prod` is the name of your secret set, and `openai` is the key that stores your OpenAI API key.
+
+</TabsContent>
+</Tabs>
+
+## Turn detection
+
+To set how the agent detects the user's turns, add `turn_detection` to the agent's `pipeline`, next to `mllm`. Set `type` to one of the following values, and pass the fields of that type only:
+
+- `server_vad`: Uses the provider's voice activity detection (VAD).
+- `semantic_vad`: Uses the model's semantic turn detection, which considers whether the user has finished their thought.
+- `agora_vad`: Uses Agora's voice activity detection (VAD).
+
+For example:
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": { ... },
+  "turn_detection": {
+    "type": "semantic_vad",
+    "eagerness": "auto"
+  }
+}
+```
+
+<ParameterList title="turn_detection (server_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `server_vad`.
+  </Parameter>
+  <Parameter name="threshold" type="number" required={false}>
+    The speech detection threshold, from 0 to 1.
+  </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
+  </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
+  </Parameter>
+  <Parameter name="idle_timeout_ms" type="integer" required={false}>
+    Time in milliseconds without speech before the model responds.
+  </Parameter>
+</ParameterList>
+
+<ParameterList title="turn_detection (semantic_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `semantic_vad`.
+  </Parameter>
+  <Parameter name="eagerness" type="string" required={false}>
+    How quickly the model ends the turn: `auto`, `low`, `medium`, or `high`.
+  </Parameter>
+</ParameterList>
+
+<ParameterList title="turn_detection (agora_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `agora_vad`.
+  </Parameter>
+  <Parameter name="threshold" type="number" required={false}>
+    The speech detection threshold, greater than 0 and less than 1.
+  </Parameter>
+  <Parameter name="interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, is ignored.
+  </Parameter>
+  <Parameter name="speaking_interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, while the agent is speaking is ignored. Defaults to `160`.
+  </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
+  </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
+  </Parameter>
+</ParameterList>
+
+{/* TODO(platform-confirm): The spec places turn detection at `pipeline.turn_detection`. The Python and Go SDK realtime classes take a `turn_detection` option, but the Python SDK sends it inside the `mllm` block. Confirm which placement the API applies before documenting the SDK option. */}
+
+## Key parameters
+
+The `mllm` block takes the following fields. In the SDKs, `OpenAIRealtime` sets them from its options.
+
+<ParameterList title="mllm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `openai`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your OpenAI API key. You can create an API key in the [OpenAI dashboard](https://platform.openai.com/api-keys).
+  </Parameter>
+  <Parameter name="model" type="string" required={false}>
+    The OpenAI Realtime model. For example, `gpt-realtime`.
+  </Parameter>
+  <Parameter name="url" type="string" required={false}>
+    A custom `wss://` endpoint on port 443. If you leave it out, the agent uses the OpenAI default endpoint.
+  </Parameter>
+  <Parameter name="params" type="object" required={false}>
+    Provider settings for the model. Use only the options that the model supports. Set the prompt in the agent's `instructions`, not here.
+
+    <Parameter name="voice" type="string" required={false}>
+      The voice that the model speaks with. For example, `coral`.
+    </Parameter>
+    <Parameter name="input_audio_transcription" type="object" required={false}>
+      Captions for user speech. Takes `model`, the transcription model, such as `gpt-4o-mini-transcribe`; `language`, the language of the user's speech, such as `en`; and `prompt`, a vocabulary hint. The transcription language doesn't set the reply language.
+    </Parameter>
+    <Parameter name="speed" type="number" required={false}>
+      The speech speed multiplier.
+    </Parameter>
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, within the model's supported range.
+    </Parameter>
+    <Parameter name="max_output_tokens" type="integer | string" required={false}>
+      The output token limit, or `inf`.
+    </Parameter>
+  </Parameter>
+  <Parameter name="input_modalities" type="array[string]" required={false}>
+    The input types sent to the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="output_modalities" type="array[string]" required={false}>
+    The output types requested from the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="max_history" type="integer" required={false}>
+    The maximum number of conversation turns kept in context, from 1 to 1024.
+  </Parameter>
+  <Parameter name="tools" type="array[object]" required={false}>
+    Custom function tools that the model can call, up to 32.
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers that the model can call.
+  </Parameter>
+  <Parameter name="headers" type="object" required={false}>
+    Non-sensitive WebSocket metadata sent to the provider. Don't include credentials or secret references. Write-only, and never returned.
+  </Parameter>
+</ParameterList>
+
+:::caution[Caution]
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to OpenAI without validation. For a full list of supported options, refer to the [OpenAI Realtime API documentation](https://platform.openai.com/docs/guides/realtime).
+:::
