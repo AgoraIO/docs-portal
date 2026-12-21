@@ -136,6 +136,109 @@ dependencies {
 
 `kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle。同步成功后，继续创建视频界面。Lite SDK、旧包名和手动集成见[其他集成方式](#android-other-sdk-installations)；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。构建兼容性问题可参考[本例构建验证环境](#android-build-configuration)。
 
+### 其他集成方式 [#android-other-sdk-installations]
+
+以下配置适用于旧版工程、需要 Lite SDK 或采用手动集成的项目。按本文主线使用 Gradle Full SDK 4.7.1 的新建工程，无需再执行这些步骤。
+
+<Accordions>
+<Accordion title="旧版 Gradle 工程配置">
+
+若你的 Android Gradle Plugin 版本低于 v7.1.0，请打开项目根目录下的 `build.gradle` 文件，在 `allprojects` 的 `repositories` 中添加如下配置：
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://download.shengwang.cn/maven/' }
+    }
+}
+```
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = uri("https://download.shengwang.cn/maven/") }
+    }
+}
+```
+
+</Accordion>
+<Accordion title="Lite SDK 与历史 Maven 坐标">
+
+Full 与 Lite、新旧 Maven 坐标只能选择一项。`io.agora.rtc` 的 `4.5.2` 示例仅供历史项目迁移对照，不与本文 `cn.shengwang.rtc` 的 `4.7.1` 基线混装。已有项目升级前，需核对包名、组件及对应接口。
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+...
+// 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
+dependencies {
+    ...
+    // 对于 4.6.0 及之后的版本
+    // 集成 v4.7.1
+    // 集成 Full SDK
+    implementation 'cn.shengwang.rtc:full-sdk:4.7.1'
+    // 集成 Lite SDK
+    // implementation 'cn.shengwang.rtc:lite-sdk:4.7.1'
+
+    // 对于 4.6.0 之前的版本
+    // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
+    // 集成 Full SDK
+    // implementation 'io.agora.rtc:full-sdk:4.5.2'
+    // 或集成 Lite SDK
+    // implementation 'io.agora.rtc:lite-sdk:4.5.2'
+}
+```
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+...
+// 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
+dependencies {
+    ...
+    // 对于 4.6.0 及之后的版本
+    // 集成 v4.7.1
+    // 集成 Full SDK
+    implementation("cn.shengwang.rtc:full-sdk:4.7.1")
+    // 集成 Lite SDK
+    // implementation("cn.shengwang.rtc:lite-sdk:4.7.1")
+
+    // 对于 4.6.0 之前的版本
+    // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
+    // 集成 Full SDK
+    // implementation("io.agora.rtc:full-sdk:4.5.2")
+    // 或集成 Lite SDK
+    // implementation("io.agora.rtc:lite-sdk:4.5.2")
+}
+```
+
+   :::warning[注意]
+   Lite SDK 默认无法与 [RTC 小程序 SDK](/zh-CN/realtime-media/rtc) 互通。如果需要，请[联系技术支持](https://ticket.shengwang.cn/)。
+   :::
+
+</Accordion>
+<Accordion title="手动集成 SDK">
+
+1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载本文基线版本的 Android 实时互动 SDK，并解压。
+
+2. 打开解压文件，将以下文件或子文件夹复制到你的项目路径中。
+
+    | 文件或子文件夹 | 项目路径 |
+    | :--------------------------------- | :----------------------- |
+    | `agora-rtc-sdk.jar` 文件 | `/app/libs/` |
+    | `arm64-v8a` 文件夹 | `/app/src/main/jniLibs/` |
+    | `armeabi-v7a` 文件夹 | `/app/src/main/jniLibs/` |
+    | `x86` 文件夹 | `/app/src/main/jniLibs/` |
+    | `x86_64` 文件夹 | `/app/src/main/jniLibs/` |
+    | `high_level_api` 中的`include` 文件夹 | `/app/src/main/jniLibs/` |
+
+   :::warning[注意]
+   自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `libaosl.so` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `libaosl.so` 库。4.6.0 RTC SDK `libaosl.so` 库版本为 1.3.0。
+   :::
+
+3. 在 **Android Studio** 的左侧导航栏上选择 `Project Files/app/libs/agora-rtc-sdk.jar` 文件，右键单击，在下拉菜单中选择 `add as a library`。
+
+</Accordion>
+</Accordions>
+
 ### 防止代码混淆（可选） [#prevent-code-obfuscation]
 
 只有工程启用了代码缩减和混淆时，才需要下面的配置。
@@ -852,109 +955,6 @@ Activity 的 `onDestroy` 标记界面已销毁，再通过 `releaseEngine` 停�
 | Android SDK Build-Tools | 35.0.0 | SDK Manager |
 
 这些值对应本例的构建记录，不代表 SDK 的通用最低要求。已有工程无需为匹配此表修改 `targetSdk`、`minSdk` 或 Java/Kotlin 编译目标；应沿用与自身工具链和依赖兼容的配置。`compileSdk` 是编译时使用的 API，`minSdk` 是 App 可安装的最低系统版本，两者含义不同。
-
-</Accordion>
-</Accordions>
-
-### 其他集成方式 [#android-other-sdk-installations]
-
-以下配置适用于旧版工程、需要 Lite SDK 或采用手动集成的项目。按本文主线使用 Gradle Full SDK 4.7.1 的新建工程，无需再执行这些步骤。
-
-<Accordions>
-<Accordion title="旧版 Gradle 工程配置">
-
-若你的 Android Gradle Plugin 版本低于 v7.1.0，请打开项目根目录下的 `build.gradle` 文件，在 `allprojects` 的 `repositories` 中添加如下配置：
-
-```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-allprojects {
-    repositories {
-        mavenCentral()
-        maven { url = 'https://download.shengwang.cn/maven/' }
-    }
-}
-```
-
-```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-allprojects {
-    repositories {
-        mavenCentral()
-        maven { url = uri("https://download.shengwang.cn/maven/") }
-    }
-}
-```
-
-</Accordion>
-<Accordion title="Lite SDK 与历史 Maven 坐标">
-
-Full 与 Lite、新旧 Maven 坐标只能选择一项。`io.agora.rtc` 的 `4.5.2` 示例仅供历史项目迁移对照，不与本文 `cn.shengwang.rtc` 的 `4.7.1` 基线混装。已有项目升级前，需核对包名、组件及对应接口。
-
-```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-...
-// 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
-dependencies {
-    ...
-    // 对于 4.6.0 及之后的版本
-    // 集成 v4.7.1
-    // 集成 Full SDK
-    implementation 'cn.shengwang.rtc:full-sdk:4.7.1'
-    // 集成 Lite SDK
-    // implementation 'cn.shengwang.rtc:lite-sdk:4.7.1'
-
-    // 对于 4.6.0 之前的版本
-    // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
-    // 集成 Full SDK
-    // implementation 'io.agora.rtc:full-sdk:4.5.2'
-    // 或集成 Lite SDK
-    // implementation 'io.agora.rtc:lite-sdk:4.5.2'
-}
-```
-
-```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-...
-// 以下依赖只保留一项；Full 与 Lite、新旧 Maven 坐标不能同时添加。
-dependencies {
-    ...
-    // 对于 4.6.0 及之后的版本
-    // 集成 v4.7.1
-    // 集成 Full SDK
-    implementation("cn.shengwang.rtc:full-sdk:4.7.1")
-    // 集成 Lite SDK
-    // implementation("cn.shengwang.rtc:lite-sdk:4.7.1")
-
-    // 对于 4.6.0 之前的版本
-    // 旧坐标迁移对照：4.5.2；当前基线使用上方新坐标。
-    // 集成 Full SDK
-    // implementation("io.agora.rtc:full-sdk:4.5.2")
-    // 或集成 Lite SDK
-    // implementation("io.agora.rtc:lite-sdk:4.5.2")
-}
-```
-
-   :::warning[注意]
-   Lite SDK 默认无法与 [RTC 小程序 SDK](/zh-CN/realtime-media/rtc) 互通。如果需要，请[联系技术支持](https://ticket.shengwang.cn/)。
-   :::
-
-</Accordion>
-<Accordion title="手动集成 SDK">
-
-1. 在[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面下载本文基线版本的 Android 实时互动 SDK，并解压。
-
-2. 打开解压文件，将以下文件或子文件夹复制到你的项目路径中。
-
-    | 文件或子文件夹 | 项目路径 |
-    | :--------------------------------- | :----------------------- |
-    | `agora-rtc-sdk.jar` 文件 | `/app/libs/` |
-    | `arm64-v8a` 文件夹 | `/app/src/main/jniLibs/` |
-    | `armeabi-v7a` 文件夹 | `/app/src/main/jniLibs/` |
-    | `x86` 文件夹 | `/app/src/main/jniLibs/` |
-    | `x86_64` 文件夹 | `/app/src/main/jniLibs/` |
-    | `high_level_api` 中的`include` 文件夹 | `/app/src/main/jniLibs/` |
-
-   :::warning[注意]
-   自 4.5.0 起，RTC SDK 和 RTM SDK (2.2.0 及以上版本) 都包含 `libaosl.so` 库。如果你通过 CDN 手动集成 RTC SDK 且同时集成了 RTM SDK，为避免冲突，请手动删除版本较低的 `libaosl.so` 库。4.6.0 RTC SDK `libaosl.so` 库版本为 1.3.0。
-   :::
-
-3. 在 **Android Studio** 的左侧导航栏上选择 `Project Files/app/libs/agora-rtc-sdk.jar` 文件，右键单击，在下拉菜单中选择 `add as a library`。
 
 </Accordion>
 </Accordions>
