@@ -96,8 +96,6 @@ To set up the domain that Agora uses to reach your SIP trunk:
 
 Without Agora's IP addresses in an allowlist, your SIP trunk blocks outbound calls from Agora. Create an Access Control List (ACL) containing the following Agora SIP outgoing IP addresses (add each as a `/32` entry):
 
-{/* TODO(platform-ga): Confirm whether the three 2026-10-22 US IPs (35.85.114.39, 35.164.139.185, 32.190.88.94) are retired after the 2026-11-18 upgrade, whether 16.146.133.205 remains in the shared US outbound pool, and whether any additional failover egress IPs exist. */}
-
 ```text
 32.191.115.179
 52.26.212.252
@@ -152,8 +150,6 @@ Complete the following steps to enable customers to call your agent through your
 ### Configure Origination URI
 
 Add both Agora SIP Origination URIs for your chosen transport protocol so your SIP trunk can fail over between Agora SBCs. Choose the transport that matches your Secure Trunking setting:
-
-{/* TODO(platform-ga): Confirm whether GA ships with the -preview- SBC FQDNs or switches to non-preview hostnames before publication. */}
 
 | Transport | Origination URI |
 | --- | --- |
