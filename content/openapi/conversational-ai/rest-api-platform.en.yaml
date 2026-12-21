@@ -2363,17 +2363,15 @@ paths:
         - Sessions
       operationId: get-session-history
       summary: Read conversation history
-      description: >-
-        Read user and assistant messages for a session. Each request reads the runtime directly
-        while the session is running. Retention `none` disables this read. Future releases may also
-        return retained history for completed sessions; use `GET /sessions/{agent_session_id}` to
-        check liveness.
+      description: Read user and assistant messages from a running session.
       x-docs-sections:
         - position: after-description
           markdown: >-
-            Use the `agent_session_id` returned when the session started. Replace the previous view
-            on each refresh rather than appending successive reads; the runtime may merge entries
-            and omit older turns.
+            Each request reads the runtime directly while the session is running. Use the
+            `agent_session_id` returned when the session started, and replace the previous view on
+            each refresh rather than appending successive reads; the runtime may merge entries and
+            omit older turns. Future releases may also return retained history for completed
+            sessions; use `GET /sessions/{agent_session_id}` to check liveness.
 
 
             `start_ts` is in Unix seconds, matching other Platform `*_ts` fields. Speech timing
