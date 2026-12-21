@@ -1,3 +1,9 @@
+import {
+  isRetiredCnClientRtmpPage,
+  retiredCnClientRtmpLegacyPattern,
+  retiredCnClientRtmpRoot,
+} from './retired-cn-client-rtmp.mjs';
+
 // Keep retired documentation in Git while excluding it from publication.
 export const retiredCnProductIds = [
   'fusion-cdn',
@@ -59,6 +65,7 @@ export const retiredCnDocPaths = [
 // Old Shengwang namespaces stay retired even when their migration mapping
 // points to a shared introduction page (for example MCP or Skills).
 const retiredCnLegacyDirectories = [
+  retiredCnClientRtmpLegacyPattern,
   'api-ref/private-room',
   'doc/rtsa/java',
   'api-ref/rtsa/java',
@@ -130,6 +137,7 @@ export function isRetiredCnDocsPath(value) {
     return false;
   }
   return (
+    isRetiredCnClientRtmpPage(path) ||
     retiredCnDocDirectories.some(
       (directory) => path === directory || path.startsWith(`${directory}/`),
     ) ||
@@ -137,5 +145,17 @@ export function isRetiredCnDocsPath(value) {
       (page) => path === page || path.startsWith(`${page}/`),
     ) ||
     path === 'openapi/fusion-cdn/streaming.zh-CN.yaml'
+  );
+}
+
+// Future version directories must also be inspected, rather than captured by
+// an unrestricted collection glob after the current version has been retired.
+export function hasRetiredCnDocsUnder(directory) {
+  const prefix = directory ? `${directory}/` : '';
+  return (
+    retiredCnDocPaths.some((path) => path.startsWith(prefix)) ||
+    retiredCnClientRtmpRoot.startsWith(prefix) ||
+    directory === retiredCnClientRtmpRoot ||
+    directory.startsWith(`${retiredCnClientRtmpRoot}/`)
   );
 }
