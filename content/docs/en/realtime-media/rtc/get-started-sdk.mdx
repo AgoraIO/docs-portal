@@ -3292,9 +3292,9 @@ The new-project sample pins [Native RTC (C++) SDK 4.7.0](https://download.agora.
 
 Install the Agora RTC SDK:
 
-1. Download the latest Windows [SDK](/en/api-reference/sdks).
+1. Download Windows RTC [SDK](/en/api-reference/sdks) **4.7.0**, the sample baseline version.
 
-1. Unzip and open the downloaded SDK. Copy all subfolders in `sdk/` to your solution folder. Make sure these subfolders are in the same directory as your `.sln` file.
+1. Unzip and open the downloaded SDK. Copy the entire `sdk` folder into your solution directory, alongside the `.sln` file. Preserve the directory structure, including `sdk/high_level_api/include` and `sdk/x86_64`, to match the project configuration below.
 
 ### Configure the project [#configure-the-project]
 
@@ -5332,7 +5332,7 @@ When a user launches your app, start Realtime Communication. When a user closes 
 
 Take the following steps to test the sample code:
 
-1. Update the `APPID`, `token`, and `channel` parameter values in your code.
+1. In `renderer.js`, set `APPID`, `token`, and `channel` to your connection parameters. Keep `uid = 123` on the first device. If the token is UID-bound, use a token matching UID `123` and the channel.
 
 1. To run the app, execute the following command in the project root directory:
 
@@ -5342,7 +5342,7 @@ Take the following steps to test the sample code:
 
     You see a window pop up showing the local video.
 
-1. Invite a friend to run the demo app on a second device. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) to join the same channel.
+1. On the second device, change `uid` in `renderer.js` to `124` and use the same App ID and channel name. If the token is UID-bound, replace `token` with one matching UID `124` and the channel. Run the app to join the same channel. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) with a different UID and its matching token.
 
     * If users on both devices join the channel as hosts, they can see and hear each other.
     * If one user joins as host and the other as audience, the host can see themselves in the local video window; the audience can see the host in the remote video window and hear the host.
