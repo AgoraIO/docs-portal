@@ -31,7 +31,7 @@ import {
 } from '@/lib/platforms/query-route';
 import {
   isKnownPlatform,
-  normalizePlatformKey,
+  normalizePlatformForPath,
   type PlatformKey,
 } from '@/lib/platforms/registry';
 import {
@@ -45,11 +45,12 @@ import { createDocsRouteSeoHead } from '@/lib/static-seo';
 export const Route = createFileRoute('/$locale/$tab/$')({
   server: {
     handlers: {
-      GET: async ({ next, params }) => {
+      GET: async ({ next, params, request }) => {
         const { getPublicDocsMarkdownResponse } = await import(
           '@/lib/docs-markdown.server'
         );
         const response = await getPublicDocsMarkdownResponse({
+          requestUrl: request.url,
           locale: params.locale,
           slugSegments: (params._splat ?? '').split('/').filter(Boolean),
           tab: params.tab,
@@ -155,7 +156,10 @@ export const Route = createFileRoute('/$locale/$tab/$')({
     let platformRoute:
       | { canonicalPath: string; platform: PlatformKey; url: string }
       | undefined;
-    const queryPlatform = getKnownPlatformSearchParam(location.searchStr);
+    const queryPlatform = getKnownPlatformSearchParam(
+      location.searchStr,
+      currentPath,
+    );
 
     if (
       payload &&
@@ -355,10 +359,13 @@ function normalizeDocsPagePayload(payload: DocsPagePayload): DocsPagePayload {
   };
 }
 
-export function getKnownPlatformSearchParam(searchStr?: string) {
+export function getKnownPlatformSearchParam(
+  searchStr?: string,
+  canonicalPath = '',
+) {
   const platform = new URLSearchParams(searchStr ?? '').get('platform');
   const normalizedPlatform = platform
-    ? normalizePlatformKey(platform.trim().toLowerCase())
+    ? normalizePlatformForPath(platform.trim().toLowerCase(), canonicalPath)
     : null;
 
   return normalizedPlatform && isKnownPlatform(normalizedPlatform)

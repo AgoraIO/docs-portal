@@ -556,7 +556,7 @@ const PRODUCT_PLATFORM_TARGETS = {
         flutter: 'flutter',
         ios: 'ios',
         macos: 'macos',
-        'react-js': 'javascript',
+        'react-js': 'react-js',
         'react-native': 'react-native',
         unity: 'unity',
         unreal: 'unreal',
@@ -703,14 +703,10 @@ function platformStructuredRoutes(text) {
     new Set(
       Array.from(
         text.matchAll(/<PlatformStructured\s+platform=["']([^"']+)["']/g),
-        (match) => normalizePlatform(match[1]),
+        (match) => match[1],
       ),
     ),
   );
-}
-
-function normalizePlatform(platform) {
-  return platform === 'react-js' ? 'javascript' : platform;
 }
 
 function buildRedirects(routes) {

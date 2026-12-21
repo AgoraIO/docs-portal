@@ -2,6 +2,7 @@ import {
   CONVOAI_API_PAGES,
   CONVOAI_GUIDE_PAGES,
 } from '../generated/convoai-doc-pages';
+import { normalizePlatformForPath } from './platforms/registry';
 import { ZH_CN_MOVED_SOLUTION_PRODUCT_REDIRECTS } from './zh-cn-moved-solution-product-redirects';
 
 const ZH_CN_AI_GUIDE_REDIRECTS = new Map([
@@ -176,6 +177,11 @@ function resolveEnglishMovedDocsRedirect(
   const path = [tab, ...slugSegments].join('/');
   const suffix = path.endsWith('.md') ? '.md' : '';
   const guidePath = path.replace(/\.md$/, '');
+  if (guidePath.endsWith('/javascript')) {
+    const parent = '/en/' + guidePath.slice(0, guidePath.lastIndexOf('/'));
+    const platform = normalizePlatformForPath('javascript', parent);
+    if (platform === 'react-js') return parent + '/react-js' + suffix;
+  }
   if (guidePath === 'realtime-media/cloud-recording/reference/common-errors') {
     return `/en/api-reference/api-ref/cloud-recording/status-codes${suffix}`;
   }

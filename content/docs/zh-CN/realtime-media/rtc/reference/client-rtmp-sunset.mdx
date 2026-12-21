@@ -1,0 +1,48 @@
+---
+title: 客户端旁路推流 API 文档下线说明
+description: 客户端旁路推流 API 参考文档的下线范围、原文档获取方式及服务端替代方案。
+---
+
+客户端旁路推流 API 的参考文档已从官网下线，已有项目的接口调用不受此次调整影响。如果你已集成这些接口，仍可联系声网技术支持获取原 API 参考文档。
+
+对于新项目，声网推荐使用服务端旁路推流 RESTful API；已有项目如计划迁移，也可参考下文的[替代方案与接入文档](#替代方案与接入文档)，了解服务端方案的接入方式。
+
+## 下线的参考文档
+
+### Native SDK 及封装 SDK
+
+涉及的平台包括 Android、iOS、macOS、C++（全平台）、C#（Windows）、Electron、Flutter、HarmonyOS、React Native、Unity、Unreal C++ 和 Unreal 蓝图。
+
+下表以 C++ API 名称列出相关方法、回调和专用类型。其他语言 SDK 中对应的 API 参考文档同步下线。例如，C# 使用 `StartRtmpStreamWithTranscoding`，iOS 和 macOS 使用 `startRtmpStreamWithTranscoding:transcoding:`。
+
+| 类型 | C++ API 名称 |
+| --- | --- |
+| 方法 | `startRtmpStreamWithoutTranscoding`、`startRtmpStreamWithTranscoding`、`stopRtmpStream`、`updateRtmpTranscoding` |
+| 多频道方法 | `startRtmpStreamWithoutTranscodingEx`、`startRtmpStreamWithTranscodingEx`、`stopRtmpStreamEx`、`updateRtmpTranscodingEx` |
+| 回调 | `onRtmpStreamingEvent`、`onRtmpStreamingStateChanged`、`onTranscodingUpdated` |
+| 专用类型 | `LiveTranscoding`、`TranscodingUser`、`LiveStreamAdvancedFeature`、`RTMP_STREAMING_EVENT`、`RTMP_STREAM_LIFE_CYCLE_TYPE`、`RTMP_STREAM_PUBLISH_REASON`、`RTMP_STREAM_PUBLISH_STATE` |
+
+上述专用类型的成员参考文档同步下线。
+
+### Web SDK
+
+涉及 Web SDK，以及 React SDK 文档中的 Web SDK 部分。
+
+| 类型 | Web API 名称 |
+| --- | --- |
+| 方法 | `setLiveTranscoding`、`startLiveStreaming`、`stopLiveStreaming` |
+| 事件 | `live-streaming-error`、`live-streaming-warning` |
+| 专用类型 | `LiveStreamingTranscodingConfig`、`LiveStreamingTranscodingImage`、`LiveStreamingTranscodingUser` |
+
+上述专用类型的成员参考文档同步下线。
+
+## 替代方案与接入文档
+
+使用服务端旁路推流时，应用服务端通过 RESTful API 创建和管理推流任务（Converter）。声网服务端从 RTC 频道订阅音视频流，按任务配置处理媒体流并推送到 CDN。RTC 客户端 SDK 负责向频道发布媒体流。
+
+接入方式见以下文档：
+
+- [开通旁路推流服务](/zh-CN/realtime-media/media-push/build/enable-media-push/enable-service)：创建项目、获取 App ID、客户 ID 和客户密钥，并开通服务。
+- [调用推流 RESTful API](/zh-CN/realtime-media/media-push/build/enable-media-push/call-api)：了解 HTTP 基本认证、请求与响应格式，以及错误处理。
+
+客户 ID 和客户密钥应保存在应用服务端。

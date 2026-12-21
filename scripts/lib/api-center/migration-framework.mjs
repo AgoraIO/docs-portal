@@ -3,6 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
 import {
+  filterRetiredCnClientRtmpMetadata,
+  isRetiredCnClientRtmpPage,
+  stripRetiredCnClientRtmpMarkdown,
+} from '../../../src/lib/retired-cn-client-rtmp.mjs';
+import {
   buildApiReferenceRehomePlan,
   rehomeRouteAliases,
 } from './api-reference-ownership.mjs';
@@ -1039,6 +1044,30 @@ export class ApiCenterMigrationRun {
     adoptExisting = false,
   }) {
     const safe = assertApiCenterOutputPath(this.repoRoot, targetPath);
+    if (/\.mdx?$/.test(safe.relative)) {
+      if (isRetiredCnClientRtmpPage(safe.relative)) {
+        this.auditResults.push({
+          status: 'excluded',
+          type,
+          targetPath: safe.relative,
+          sourcePath,
+          sourceUrl,
+          warnings: normalizedWarnings(warnings),
+        });
+        return null;
+      }
+      contents = stripRetiredCnClientRtmpMarkdown(
+        contents.toString(),
+        safe.relative,
+      ).body;
+    } else if (
+      /\/meta\.json$|api-reference-cards-data\.zh-cn\.json$/.test(safe.relative)
+    ) {
+      const value = JSON.parse(contents.toString());
+      const filtered = filterRetiredCnClientRtmpMetadata(value, safe.relative);
+      if (JSON.stringify(value) !== JSON.stringify(filtered))
+        contents = `${JSON.stringify(filtered, null, 2)}\n`;
+    }
     if (this.retainedOwned.has(safe.relative)) {
       throw new Error(
         `generated-target-collision: ${safe.relative} is retained.`,
@@ -1078,6 +1107,10 @@ export class ApiCenterMigrationRun {
     const resolution = page.sourceResolution;
     if (!resolution?.targetPath?.endsWith('.mdx')) {
       throw new Error(`MDX page has no .mdx target: ${page.requestedUrl}`);
+    }
+    if (isRetiredCnClientRtmpPage(resolution.targetPath)) {
+      this.recordPageResult({ page, status: 'excluded' });
+      return null;
     }
     const allWarnings = [...warnings, ...(page.warnings ?? [])].filter(
       (warning) => API_CENTER_WARNING_DEFINITIONS[warning.code],

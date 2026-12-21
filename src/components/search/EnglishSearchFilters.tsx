@@ -9,7 +9,7 @@ import { getPlatformLabel, type PlatformKey } from '@/lib/platforms/registry';
 
 const platforms = [
   'web',
-  'javascript',
+  'react-js',
   'android',
   'ios',
   'flutter',
@@ -30,6 +30,7 @@ const platformGroups = [
 ];
 
 export function parseEnglishSearchPlatform(value: unknown) {
+  if (value === 'javascript') return 'react-js';
   return platforms.find((platform) => platform === value);
 }
 

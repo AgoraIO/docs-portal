@@ -234,12 +234,12 @@ describe('docs-static-manifest', () => {
             body: {
               kind: 'mdx',
               platformTabs: {
-                canonicalPlatform: 'javascript',
-                defaultPlatform: 'javascript',
-                platforms: '["javascript","web"]',
+                canonicalPlatform: 'csharp',
+                defaultPlatform: 'csharp',
+                platforms: '["csharp","web"]',
               },
             },
-            markdownUrl: '/zh-CN/introduction/about-agora/javascript.md',
+            markdownUrl: '/zh-CN/introduction/about-agora/csharp.md',
           }),
           ok: true,
           status: 200,
@@ -250,24 +250,24 @@ describe('docs-static-manifest', () => {
     await expect(
       resolvePlatformStaticDocsPayload({
         locale: 'zh-CN',
-        slugSegments: ['about-agora', 'react-js'],
+        slugSegments: ['about-agora', 'cscrip'],
         tab: 'introduction',
       }),
     ).resolves.toMatchObject({
       body: {
         platformTabs: {
-          canonicalPlatform: 'javascript',
-          defaultPlatform: 'javascript',
-          initialPlatform: 'javascript',
-          platforms: '["javascript","web"]',
+          canonicalPlatform: 'csharp',
+          defaultPlatform: 'csharp',
+          initialPlatform: 'csharp',
+          platforms: '["csharp","web"]',
         },
       },
-      markdownUrl: '/zh-CN/introduction/about-agora/javascript.md',
-      titlePlatforms: ['javascript'],
+      markdownUrl: '/zh-CN/introduction/about-agora/csharp.md',
+      titlePlatforms: ['csharp'],
     });
   });
 
-  it('canonicalizes aliases in static platform metadata and preserves the TOC', async () => {
+  it('resolves React.js in static platform metadata and preserves the TOC', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -305,11 +305,11 @@ describe('docs-static-manifest', () => {
     ).resolves.toMatchObject({
       body: {
         platformTabs: {
-          initialPlatform: 'javascript',
+          initialPlatform: 'react-js',
         },
       },
-      markdownUrl: '/zh-CN/introduction/about-agora/javascript.md',
-      titlePlatforms: ['javascript'],
+      markdownUrl: '/zh-CN/introduction/about-agora/react-js.md',
+      titlePlatforms: ['react-js'],
       toc: [{ title: 'React setup' }],
     });
   });
