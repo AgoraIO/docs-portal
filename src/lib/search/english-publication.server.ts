@@ -49,10 +49,19 @@ export function canonicalEnglishPages(
       !publicAnswers.has(url)
     )
       return 'unlisted FAQ';
-    if (mappedOnly.some((version) => inRoot(url, version.rootUrl))) {
-      const version = resolveDocVersion(url, scopes)?.version;
-      if (!version || !mappedOnly.includes(version))
-        return 'unlisted release page';
+    // A page belongs to the most specific version root that contains it, so a
+    // version nested inside a mapped-only root keeps its own pages searchable.
+    const owner = scopes
+      .flatMap((scope) => scope.versions)
+      .filter((version) => inRoot(url, version.rootUrl))
+      .sort((a, b) => b.rootUrl.length - a.rootUrl.length)[0];
+    if (owner && mappedOnly.includes(owner)) {
+      const listed =
+        resolveDocVersion(url, scopes)?.version === owner ||
+        owner.navigationUrls?.some((navigationUrl) =>
+          inRoot(url, navigationUrl),
+        );
+      if (!listed) return 'unlisted release page';
     }
     return undefined;
   }
