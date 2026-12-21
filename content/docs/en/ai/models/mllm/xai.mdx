@@ -3,13 +3,11 @@ title: xAI Grok Realtime API
 description: Use the xAI Realtime API for speech-to-speech conversations with Grok in an Agora voice agent. Set the voice, language, and turn detection mode.
 ---
 
-Authenticate with your xAI API key. To use Grok with separate speech recognition and synthesis providers, see [xAI Grok LLM](/en/ai/models/llm/xai).
-
-When you enable the multimodal large language model (MLLM), Agora disables the separate ASR, LLM, and TTS stages.
+xAI Grok provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate ASR/TTS components. This page covers integration using the xAI Realtime API, authenticated with an API key obtained from the xAI developer console. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
 
 ### Sample configuration
 
-Set up your app with the [Voice Agent quickstart](/en/ai/get-started/quickstart). When you [start an agent](/en/ai/build/start-stop-agent), replace the three separate stages with the MLLM configuration below.
+The following examples show how to configure xAI Grok MLLM when starting a conversational AI agent.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>

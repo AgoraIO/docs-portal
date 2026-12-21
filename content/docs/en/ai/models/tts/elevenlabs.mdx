@@ -3,19 +3,17 @@ title: ElevenLabs TTS
 description: Give your Agora voice agent an ElevenLabs voice. Choose a model and voice, and check your account plan if audio is missing.
 ---
 
-### Why is there no audio even with free ElevenLabs credits?
+ElevenLabs provides highly realistic AI voices with advanced prosody and natural speech patterns, delivering lifelike audio synthesis with emotional nuance and conversational flow.
 
 :::caution[Paid plan required]
 You need a **paid ElevenLabs plan** for reliable TTS integration.
 
-ElevenLabs may restrict or disable free-tier accounts due to abuse-detection mechanisms, even if free credits are available.
+ElevenLabs may restrict or disable free-tier accounts due to abuse-detection mechanisms, even if free credits are available. To avoid missing audio responses during testing and production, ensure you use a paid plan.
 :::
-
-If you already have a paid plan, confirm that the API key belongs to that account and that the selected `voice_id` is available with your `model_id`. Start a session and ask the agent a question. If audio is still missing, [check the agent error event](/en/ai/build/handle-runtime-events/debug-agent-failures) for a TTS failure.
 
 ### Sample configuration
 
-To try this in a working app, follow the [Voice Agent quickstart](/en/ai/get-started/quickstart). Use the following TTS configuration when you [start an agent](/en/ai/build/start-stop-agent).
+The following examples show how to configure ElevenLabs TTS when starting a conversational AI agent.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>

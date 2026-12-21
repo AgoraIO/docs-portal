@@ -3,15 +3,11 @@ title: OpenAI GPT-Live
 description: Use OpenAI GPT-Live for speech-to-speech conversations in an Agora voice agent. Configure the voice, prompt, and tools.
 ---
 
-When you enable the multimodal large language model (MLLM), Agora disables the separate ASR, LLM, and TTS stages.
-
-### Does GPT-Live support turn detection and input transcription?
-
-The Agora GPT-Live integration doesn't support turn detection or input audio transcription. If you need these features, see the [OpenAI Realtime API](/en/ai/models/mllm/openai).
+OpenAI GPT-Live provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate ASR/TTS components. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
 
 ### Sample configuration
 
-Set up your app with the [Voice Agent quickstart](/en/ai/get-started/quickstart). When you [start an agent](/en/ai/build/start-stop-agent), replace the three separate stages with the MLLM configuration below.
+The following examples show how to configure OpenAI GPT-Live MLLM when starting a conversational AI agent.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -184,5 +180,7 @@ GPT-Live can call tools defined directly on the MLLM configuration. Set `mllm.mc
 </ParameterList>
 
 :::caution[Limitations]
+GPT-Live doesn't support turn detection or input audio transcription.
+
 The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Additional parameters are passed through directly to the underlying vendor without validation.
 :::
