@@ -36,17 +36,16 @@ RTC（实时通信）让不同设备实时发送和接收音视频。本篇把�
 
 ## 前提条件 [#前提条件]
 
-开始前，准备以下环境：
+在实现功能以前，请按照以下要求准备开发环境：
 
-- 已安装 Android Studio 和 Android SDK，建议使用当前稳定版 Android Studio。
-- 一台运行 Android 5.0 / API 21 或以上版本的 Android 真机。
-- 一台可以访问互联网、配有摄像头和麦克风的计算机，以及支持 [Web SDK](/zh-CN/realtime-media/rtc/reference/browser-compatibility) 的浏览器，建议使用 Chrome。建议准备耳机，避免两端声音回授。
-- 一个有效的声网账号和项目。参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)获取 App ID，并为频道 `quickstart` 生成临时 Token。
+- [Android Studio](https://developer.android.com/studio) 4.2 或以上版本。
+- Android API 级别 21 或以上。
+- 一台运行 Android 5.0 或以上版本的移动设备。
+- 可以访问互联网且配有摄像头和麦克风的计算机，用于浏览器端测试。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
+- 一个有效的声网账号以及声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)从声网控制台获得 App ID 和临时 Token。
 
-如果网络部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)。
-
-:::warning[临时 Token 的有效期]
-控制台临时 Token 的有效期为 24 小时。过期后重新为同一项目、频道获取 Token，再更新代码并运行。
+:::warning[注意]
+临时 Token 的有效期是 24 小时。Token 过期会导致加入频道失败。
 :::
 
 ## 创建项目 [#创建项目]
