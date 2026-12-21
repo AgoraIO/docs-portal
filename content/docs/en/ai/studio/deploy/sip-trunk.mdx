@@ -6,6 +6,10 @@ description: Configure an Elastic SIP Trunk for inbound and outbound calling in 
 
 This guide walks you through configuring an Elastic SIP Trunk for both inbound calls (customers call your AI agent) and outbound calls (your AI agent calls customers).
 
+The Agora SIP addresses in this guide are in the United States, and support phone numbers with the +1 (United States) country code.
+
+{/* TODO(platform-confirm): The US direct-link SBCs replace the regional Viblinx SBCs that the v2 guide lists for other country codes. Confirm whether Platform GA supports numbers outside +1, and whether the `us-west-1-preview-sbc0x.ai.agora.io` hostnames are the permanent GA names. */}
+
 ## Prerequisites
 
 Before you begin, make sure that you have:
@@ -94,7 +98,7 @@ To set up the domain that Agora uses to reach your SIP trunk:
 
 ### Create an IP Access Control List
 
-Without Agora's IP addresses in an allowlist, your SIP trunk blocks outbound calls from Agora. Create an Access Control List (ACL) containing the following Agora SIP outgoing IP addresses (add each as a `/32` entry):
+Without Agora's IP addresses in an allowlist, your SIP trunk blocks outbound calls from Agora. Create an Access Control List (ACL) that contains the following Agora SIP outgoing IP addresses. Add each one as a `/32` entry:
 
 ```text
 32.191.115.179
@@ -107,7 +111,7 @@ To create the ACL:
 1. Go to **Elastic SIP Trunking → Manage → IP Access Control Lists**.
 2. Select **+ Create new Access Control List**.
 3. Give your ACL a descriptive name.
-4. Add each Agora SIP outgoing IP listed above with a `/32` CIDR suffix.
+4. Add each Agora SIP outgoing IP address from [Create an IP Access Control List](#create-an-ip-access-control-list) with a `/32` CIDR suffix.
 5. Save the Access Control List.
 
    ![IP Access Control Lists page in Twilio Console](https://assets-docs.agora.io/images/conversational-ai/twilio/access-control-list.png)
@@ -164,8 +168,8 @@ To configure origination in Twilio:
 
 1. In your SIP trunk, go to **Origination**.
 2. Select **Add new Origination URI**.
-3. Enter the first Origination URI for your transport protocol from the table above.
-4. Set **Priority** to `10` and **Weight** to `10` (default).
+3. Enter the first Origination URI for your transport protocol from [Configure Origination URI](#configure-origination-uri).
+4. Set **Priority** to `10` and **Weight** to `10`.
 5. Select **Add**.
 6. Repeat steps 2–5 to add the second Origination URI (`us-west-1-preview-sbc02.ai.agora.io`).
 
@@ -205,7 +209,7 @@ If you encounter issues with your SIP trunk setup, use the following table to id
 | --- | --- | --- |
 | Inbound calls don't reach the agent | Origination URI missing or incorrect, or carrier IPs blocked by **Allowed IPs** | Verify both Origination URIs (including port and transport) in your SIP trunk and check **Allowed IPs** on the imported number |
 | Outbound calls rejected by SIP trunk | IP ACL missing or incomplete | Add all Agora SIP outgoing IPs (`/32`) to the SIP trunk IP Access Control List |
-| Calls connect but no audio | Transport mismatch (TLS vs TCP/UDP) | Match the Secure Trunking setting in your SIP trunk with the **SIP protocol** and **SIP port** settings |
+| Calls connect but no audio | Transport mismatch between TLS and TCP or UDP | Match the Secure Trunking setting in your SIP trunk with the **SIP protocol** and **SIP port** settings |
 | One-way audio | Firewall or NAT issue | Make sure your SIP trunk allows Agora's outgoing SIP IPs and your firewall allows your carrier's RTP media ranges |
 | "403 Forbidden" in SIP trunk logs | Authentication failed | Check Credential List or IP ACL configuration |
 | Call drops after about 30 seconds | SIP session timer timeout | Check SIP trunk timeout settings |
