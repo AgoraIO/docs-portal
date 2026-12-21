@@ -7,6 +7,9 @@ vi.mock('algoliasearch/lite', () => ({
 }));
 
 // This suite exercises hosted candidate admission, retries and aggregation in isolation.
+vi.mock('./english-guide-lookup', () => ({
+  loadEnglishGuideLookup: async () => undefined,
+}));
 vi.mock('./english-sdk-destinations', () => ({
   publishedEnglishSdkHits: async () => [],
   englishAppleMemberUrl: async () => undefined,
@@ -505,6 +508,155 @@ describe('createAlgoliaDocsClient', () => {
         ...overrides,
       });
     }
+
+    it('recovers full questions using a scoped passage and rejects incidental matches', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({ results: [{ hits: [] }, { hits: [] }] })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                docsHit({
+                  title: 'Archived orders',
+                  content: 'Export reports.',
+                  url: '/en/orders',
+                }),
+                docsHit({
+                  title: 'Encrypted backups',
+                  section: 'Restore',
+                  content:
+                    'Restore an encrypted backup after replacing your disk.',
+                  url: '/en/backups',
+                }),
+              ],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createClient({
+        platform: 'ios',
+        scope: { field: 'product', value: 'storage' },
+      });
+      const hits = await client.search(
+        'How do I restore an encrypted backup after replacing my disk?',
+      );
+      expect(hits.map((hit) => hit.url)).toEqual(['/en/backups']);
+      const first = searchForHits.mock.calls[0][0].requests[0];
+      const [retry] = searchForHits.mock.calls[1][0].requests;
+      expect(retry.filters).toBe(first.filters);
+      expect(retry.optionalWords).toContain('replacing');
+      expect(searchForHits).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not treat a different named service or a body-only coincidence as an answer', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({ results: [{ hits: [] }, { hits: [] }] })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                docsHit({
+                  title: 'Set up remote servers',
+                  content: 'Install the network client on a remote server.',
+                }),
+              ],
+            },
+          ],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                docsHit({
+                  title: 'Release notes',
+                  content: 'You may check the location after the last update.',
+                }),
+              ],
+            },
+            { hits: [] },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createClient();
+      expect(
+        await client.search(
+          'How can I install the Fabrikam client on remote servers?',
+        ),
+      ).toEqual([]);
+      expect(
+        await client.search('Where can I check the location of my luggage?'),
+      ).toEqual([]);
+    });
+
+    it('only retries an empty search and keeps filters when correcting spelling', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [
+                docsHit({
+                  title: 'Secure backups',
+                  section: 'Restore',
+                  section_id: 'restore',
+                  url: '/en/backups',
+                }),
+              ],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const results = await createClient({
+        platform: 'ios',
+        scope: { field: 'product', value: 'storage' },
+      }).search('How do I restore bakcups?');
+      const first = searchForHits.mock.calls[0][0].requests[0];
+      expect(first.query).toBe('How do I restore bakcups?');
+      expect(searchForHits.mock.calls[1][0].requests).toEqual([
+        expect.objectContaining({
+          filters: first.filters,
+          query: 'restore bakcups',
+          minWordSizefor1Typo: 4,
+          removeWordsIfNoResults: 'none',
+        }),
+      ]);
+      expect(results.map((hit) => hit.url)).toEqual(['/en/backups#restore']);
+    });
+
+    it('does not guess between equally plausible spelling corrections', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockResolvedValueOnce({
+          results: [
+            {
+              hits: [docsHit({ title: 'Coats' }), docsHit({ title: 'Costs' })],
+            },
+          ],
+        });
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      expect(await createClient().search('cots')).toEqual([]);
+    });
+
+    it('reports failed correction requests separately from a successful empty search', async () => {
+      const searchForHits = vi
+        .fn()
+        .mockResolvedValueOnce({
+          results: [{ hits: [] }, { hits: [] }, { hits: [] }],
+        })
+        .mockRejectedValueOnce(new Error('Unavailable'));
+      vi.mocked(liteClient).mockReturnValue({ searchForHits } as never);
+      const client = createClient();
+      await expect(client.search('bakcups')).rejects.toThrow('Unavailable');
+      expect(client.getLastStatus().docs).toBe('error');
+    });
 
     it('reports an exact raw SDK title suppressed from the displayed candidates', async () => {
       vi.mocked(liteClient).mockReturnValue({

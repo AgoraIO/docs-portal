@@ -587,6 +587,7 @@ export function DocsShell({
                     locale={currentLocale}
                     mode="mobile"
                     productScopes={productScopes}
+                    tabs={tabs}
                   />
                 </div>
               )}
@@ -601,6 +602,7 @@ export function DocsShell({
                       locale={currentLocale}
                       mode="desktop"
                       productScopes={productScopes}
+                      tabs={tabs}
                     />
                   </div>
                 ) : null}

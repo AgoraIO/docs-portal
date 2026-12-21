@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { SearchDetailPanel } from '@/components/docs-shell/SearchDetailPanel';
 import { SearchKeyboardHints } from '@/components/docs-shell/SearchKeyboardHints';
 import { EnglishSearchFilters } from '@/components/search/EnglishSearchFilters';
+import { EnglishSearchNavigation } from '@/components/search/EnglishSearchNavigation';
 import { HighlightedText } from '@/components/search/HighlightedText';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,7 +30,7 @@ import { savePendingSearchLanding } from '@/lib/analytics/search-attribution';
 import { cn } from '@/lib/cn';
 import { resolveDocVersion } from '@/lib/doc-versions';
 import type { SearchEntry } from '@/lib/docs-search';
-import type { ProductScope } from '@/lib/docs-tree';
+import type { ProductScope, TabSummary } from '@/lib/docs-tree';
 import {
   type AppLocale,
   DEFAULT_LOCALE,
@@ -86,11 +87,13 @@ function GlobalDocsSearchDialog({
   locale = DEFAULT_LOCALE,
   mode = 'desktop',
   productScopes = [],
+  tabs,
 }: {
   loadPages: () => Promise<SearchEntry[]>;
   locale?: AppLocale | string;
   mode?: 'desktop' | 'mobile';
   productScopes?: ProductScope[];
+  tabs?: TabSummary[];
 }) {
   const { i18n } = useTranslation('common');
   const searchLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
@@ -875,6 +878,7 @@ function GlobalDocsSearchDialog({
               data-testid="search-prompt"
             >
               {t('docs.searchPrompt')}
+              <EnglishSearchNavigation tabs={tabs} />
             </div>
           ) : null}
           {showRecent ? (
@@ -1068,7 +1072,9 @@ function createSearchAnalyticsId() {
 }
 
 export function DocsSearchDialog(
-  props: Parameters<typeof ChineseDocsSearchDialog>[0],
+  props: Parameters<typeof ChineseDocsSearchDialog>[0] & {
+    tabs?: TabSummary[];
+  },
 ) {
   return normalizeReleaseLocale(props.locale ?? RELEASE_DEFAULT_LOCALE) ===
     'zh-CN' ? (

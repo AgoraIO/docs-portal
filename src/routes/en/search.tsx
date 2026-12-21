@@ -63,6 +63,7 @@ function EnglishSearchRoute() {
       toc={[]}
     >
       <EnglishDocsSearchPage
+        tabs={shell.tabs}
         filters={{
           productScopes: shell.productScopes,
           scopeId: selectedScope?.id ?? null,
