@@ -433,7 +433,7 @@ describe('legacy redirect Vercel artifacts', () => {
     ).toBe(false);
     expect(vercelConfig.routes).toContainEqual({
       headers: {
-        Location: '/en/realtime-media/rtc/reference/release-notes/javascript',
+        Location: '/en/realtime-media/rtc/reference/release-notes/react-js',
       },
       has: [
         {

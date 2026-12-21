@@ -81,6 +81,15 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     expectedUrl: '/en/realtime-media/rtc/get-started-sdk',
   },
   {
+    query: 'useJoin',
+    product: 'rtc',
+    platform: 'react-js',
+    expectedKind: 'guide',
+    expectedTitle: 'Quickstart',
+    expectedPathPrefix: '/en/realtime-media/rtc/',
+    previewBlocking: false,
+  },
+  {
     query: 'join multiple channels',
     expectedKind: 'guide',
     expectedTitle: 'Join multiple channels',

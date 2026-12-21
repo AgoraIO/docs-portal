@@ -62,6 +62,23 @@ describe('English candidate publication', () => {
     }
   });
 
+  it.each(['get-started-sdk', 'voice-quickstart'])(
+    'exports a searchable React.js useJoin section for %s',
+    (slug) => {
+      const url = `/en/realtime-media/rtc/${slug}/react-js`;
+      const sections = pages.get(url) ?? [];
+      expect(
+        sections.some(
+          (row) =>
+            row.product === 'rtc' &&
+            row.platform?.includes('react-js') &&
+            row.section_id &&
+            /\buseJoin\b/.test(row.content),
+        ),
+      ).toBe(true);
+    },
+  );
+
   it('resolves unscoped SDK symbols to real published destinations across platforms', async () => {
     const checked = await includePublishedDestinations(cases);
     for (const entry of checked.filter((c) => c.publishedSdkSymbol)) {

@@ -3333,6 +3333,66 @@ To resolve this issue, add packaging options under the `Android` node in the `bu
 
 1. Open the `xcworkspace` file in Xcode.
 
+### Integration issues [#integration-issues-ios]
+
+Starting from v1.4.0, the Chat SDK for iOS depends on the `aosl.xcframework` library, which CocoaPods and Swift Package Manager install from the `AgoraInfra_iOS` package. Signaling SDK v2.2.0 or later and some versions of RTC SDK use the same library. If you integrate Chat SDK v1.4.0 or later with either of these SDKs, you may encounter one of the following errors:
+
+- **CocoaPods**, duplicate library:
+
+    ```text
+    [!] The 'Pods-App' target has frameworks with conflicting names: aosl.xcframework.
+    ```
+
+- **CocoaPods**, incompatible dependency versions:
+
+    ```text
+    [!] CocoaPods could not find compatible versions for pod "AgoraInfra_iOS"
+    ```
+
+- **Swift Package Manager**, duplicate library:
+
+    ```text
+    multiple packages declare targets with a conflicting name: 'aosl'
+    ```
+
+#### Resolve conflicts with RTC SDK
+
+Conflicts occur with the following versions of RTC SDK:
+
+- **CocoaPods**: v4.3.0 through v4.5.2
+- **Swift Package Manager**: v4.3.0 through v4.4.0
+
+To resolve the issue, upgrade to RTC SDK v4.6.0 or later. If your project also uses Signaling SDK v2.3.0 or later, upgrade to RTC SDK v4.6.2 or later.
+
+#### Resolve conflicts with Signaling SDK
+
+Use CocoaPods to integrate Signaling SDK v2.2.2 or later, and install only the `RtmKit` subspec. This subspec excludes `aosl.xcframework`. Your project uses the library that CocoaPods installs with the Chat SDK.
+
+1. Update your `Podfile`. For Signaling SDK v2.2.8 or later, use the `Agora-Rtm` pod:
+
+    ```ruby
+    source 'https://download.agora.io/cocoapods/'
+    source 'https://cdn.cocoapods.org/'
+
+    platform :ios, '13.0'
+
+    target 'Your project target' do
+      pod 'Agora_Chat_iOS', '1.4.0'
+      # Replace x.y.z with the Signaling SDK version, such as 2.3.1
+      pod 'Agora-Rtm', 'x.y.z', :subspecs => ['RtmKit'] # [!code highlight]
+    end
+    ```
+
+    For Signaling SDK v2.2.2 through v2.2.6, use the `AgoraRtm` pod instead:
+
+    ```ruby
+    pod 'AgoraRtm', 'x.y.z', :subspecs => ['RtmKit']
+    ```
+
+1. Run `pod install`, then rebuild your project.
+
+The Signaling Swift package always includes `aosl.xcframework` and conflicts with the Chat Swift package. If you use Swift Package Manager, integrate both SDKs using CocoaPods instead.
+
 ### Add a privacy manifest file
 
 The Agora Chat SDK for device provides the `PrivacyInfo.xcprivacy` file that contains the required reasons for the APIs used by the SDK. To add the privacy manifest to your app in Xcode, follow these steps:

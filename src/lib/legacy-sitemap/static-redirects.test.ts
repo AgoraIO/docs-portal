@@ -220,7 +220,7 @@ describe('static legacy sitemap redirects', () => {
       ),
     ).toEqual({
       preserveSearch: false,
-      redirectUrl: '/en/realtime-media/rtc/reference/release-notes/javascript',
+      redirectUrl: '/en/realtime-media/rtc/reference/release-notes/react-js',
     });
   });
 

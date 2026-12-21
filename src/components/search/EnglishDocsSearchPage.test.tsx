@@ -103,6 +103,12 @@ it('searches as you type using the preview index and waits for IME composition t
   await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith('拼音', false));
 });
 
+it('restores React.js from current and legacy English search URLs', () => {
+  expect(parseEnglishSearchPlatform('javascript')).toBe('react-js');
+  expect(parseEnglishSearchPlatform('react-js')).toBe('react-js');
+  expect(parseEnglishSearchPlatform('web')).toBe('web');
+});
+
 it('selects the C++ SDK platform and restores it from a search URL', async () => {
   const onPlatformChange = vi.fn();
   const { rerender } = render(
