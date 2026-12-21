@@ -172,6 +172,9 @@ describe('openapi lanes', () => {
       '/en/api-reference/api-ref/conversational-ai/interrupt-session',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
+      '/en/api-reference/api-ref/conversational-ai/get-session-history',
+    );
+    expect(getOpenApiPrerenderPaths()).toContain(
       '/en/api-reference/api-ref/rtc/query-channel-list',
     );
     expect(getOpenApiPrerenderPaths()).toContain(
@@ -197,7 +200,7 @@ describe('openapi lanes', () => {
     );
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/en/')),
-    ).toHaveLength(89);
+    ).toHaveLength(90);
     expect(
       getOpenApiPrerenderPaths().filter((url) => url.startsWith('/zh-CN/')),
     ).toHaveLength(140);

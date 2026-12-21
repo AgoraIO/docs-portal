@@ -19,7 +19,7 @@ Platform support is in the SDK preview, version 3.0.0-alpha.4. You need Node.js 
 npm install agora-agents@3.0.0-alpha.4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. The examples follow commit 53ba4ec on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151). Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. The examples follow commit 9224d06 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151). Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Import the classes you use, for example:
 
@@ -246,9 +246,10 @@ A session handle. On the Platform, the following methods are available:
 | `speak(text, options?)` | Same as `say()`. |
 | `inject(text, options?)` | Sends `text` as one user message for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). In `options`, `ifBusy` is one policy, or per-state rules for `listening`, `thinking`, and `speaking`, and `interruption` is `'inherit'` or `'off'`. Returns `Promise<SessionActionReceipt>`. |
 | `interrupt()` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns `Promise<SessionActionReceipt>`. |
+| `history(options?)` | [Reads the conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history): the user and assistant messages, oldest first. Returns `Promise<SessionHistory>` with `agent_session_id`, `status`, `start_ts`, and `items`. The SDK checks only that the session has started; the server returns `403 HistoryDisabled`, `404 TaskNotFound`, or `409 TaskNotRunning`, which throw `V3Error`. |
 | `stop()` | Stops the session. |
 
-`think()` and the history and turns methods throw an `UnsupportedSessionOperationError` on Platform sessions. Use `inject()` instead of `think()`.
+`think()` and the turns methods throw an `UnsupportedSessionOperationError` on Platform sessions. Use `inject()` instead of `think()`. The Voice Agent API method `getHistory()` also throws `UnsupportedSessionOperationError`, and points to `history()`.
 
 To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.sessions.get({ agentSessionId })` and `client.sessions.stop({ agentSessionId })`.
 
@@ -285,6 +286,7 @@ const etag = rawResponse.headers.get('etag');
 | `sessions.speak({ agentSessionId, text, if_busy?, interruption? })` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
 | `sessions.inject({ agentSessionId, messages, if_busy?, interruption? })` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
 | `sessions.interrupt({ agentSessionId })` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
+| `sessions.history({ agentSessionId })` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
 | `sessions.stop({ agentSessionId })` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
 
 

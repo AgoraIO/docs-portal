@@ -168,11 +168,128 @@ Add `messages` to the agent configuration, at the same level as `instructions`:
 
 You can use the agent's variables in `messages`. For details, see [Personalize conversations](/en/ai/build/shape-the-conversation/personalize-conversations).
 
+## Read conversation history during a session
+
+While a session is running, you can read the user and assistant messages that the agent has kept so far. Use this to show a live transcript in your app, or to check what the agent said before you act on the conversation.
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+Call `history()` on a started session. With the async client, use `await session.history()`. Errors from the server raise `V3ApiError`:
+
+```python
+from agora_agent import V3ApiError
+
+try:
+    history = session.history()
+except V3ApiError as error:
+    if error.reason == "HistoryDisabled":
+        print("History is disabled for this session")
+    else:
+        raise
+else:
+    for item in history["items"]:
+        print(item["role"], item["content"])
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+Call `history()` on a started session. Errors from the server throw `V3Error`:
+
+```ts
+import { V3Error } from 'agora-agents';
+
+try {
+  const history = await session.history();
+  for (const item of history.items) {
+    console.log(item.role, item.content);
+  }
+} catch (error) {
+  if (error instanceof V3Error && error.reason === 'HistoryDisabled') {
+    console.log('History is disabled for this session');
+  } else {
+    throw error;
+  }
+}
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+Call `History(ctx)` on a started session. Errors from the server are `*v3.APIError` values. Import `errors` and `github.com/AgoraIO/agora-agents-go/v2/v3`:
+
+```go
+history, err := session.History(ctx)
+if err != nil {
+	var apiErr *v3.APIError
+	if errors.As(err, &apiErr) && apiErr.IsHistoryDisabled() {
+		fmt.Println("History is disabled for this session")
+		return
+	}
+	log.Fatal(err)
+}
+for _, item := range history.Items {
+	fmt.Println(item.Role, item.Content)
+}
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+Send a request to [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) with the `agent_session_id` returned when the session started:
+
+```bash
+curl --request GET \
+  --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id>/history \
+  --header 'Authorization: Basic <your_base64_encoded_credentials>'
+```
+
+</TabsContent>
+</Tabs>
+
+The response contains:
+
+- `agent_session_id`: The session ID.
+- `status`: The session status. Live reads return `running`.
+- `start_ts`: When the session was created, in Unix seconds. Included when available.
+- `items`: The messages, oldest first. It's always an array, and it's empty before the first message. Each item has a `role` of `user` or `assistant`, and the `content`. When the runtime measures them, an item also has the `turn_id`, `speech_started_ms` and `speech_ended_ms` in Unix milliseconds, and, for user voice input, `audio_processing_delay_ms`.
+
+For example:
+
+```json
+{
+  "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
+  "status": "running",
+  "start_ts": 1737111452,
+  "items": [
+    { "role": "user", "content": "Is my order ready?", "turn_id": 1, "speech_started_ms": 1737111454100, "speech_ended_ms": 1737111455500, "audio_processing_delay_ms": 38 },
+    { "role": "assistant", "content": "Let me check.", "turn_id": 1 }
+  ]
+}
+```
+
+The agent can merge messages and drop older turns, so each response is the current view of the conversation. Replace your previous view on each refresh, rather than appending successive reads. History doesn't include tool calls, the agent's instructions, or other private context. Responses return `Cache-Control: no-store`, so don't cache them.
+
+You can't always read history:
+
+- If the session was started with `data_policy.retention` set to `none`, the request returns `403 HistoryDisabled`.
+- If the session doesn't exist in the project, or was erased, the request returns `404 TaskNotFound`.
+- History is currently available only while the session is running. If the session isn't running, the request can return `409 TaskNotRunning`. To check whether a session is running, [retrieve it](/en/api-reference/api-ref/conversational-ai/retrieve-session).
+
 ## Get the conversation after a session
 
 After a session ends, Agora can send its transcript to your server in the [`1002` Session transcripts](/en/ai/reference/event-types#1002-session-transcripts) notification event. Each transcript item contains the speaker's role, what was said, the turn ID, and the source of the message, such as `asr` or `llm`. If the agent was interrupted, the item contains only the part that was played.
-
-{/* TODO(platform-confirm): The Voice Agent API also lets you read short-term memory during a session (Retrieve agent history). The Platform's transcripts and turns APIs are deferred in the launch contract. Confirm whether 1002 is delivered in the Preview, and add an in-session method when one is available. */}
 
 ## Carry context into later sessions
 
@@ -340,3 +457,4 @@ For more information, see the following pages:
 - [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent)
 - [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent)
 - [Start a session](/en/api-reference/api-ref/conversational-ai/start-session)
+- [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history)

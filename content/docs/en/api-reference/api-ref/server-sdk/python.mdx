@@ -19,7 +19,7 @@ Platform support is in the SDK preview, version 3.0.0a4. You need Python 3.8 or 
 pip install agora-agents==3.0.0a4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit e4fce6e on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit 50d5631 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 The package imports as `agora_agent`. Import the classes you use, for example:
 
@@ -252,9 +252,10 @@ A session handle. On the Platform, the following methods are available:
 | `say(text, priority=None, interruptable=None, *, if_busy=None, interruption=None)` | Same as `speak()`. The Voice Agent API arguments map to the Platform ones: `priority` `"INTERRUPT"`, `"APPEND"`, or `"IGNORE"` to `if_busy` `"interrupt"`, `"queue"`, or `"drop"`, and `interruptable=False` to `interruption="off"`. |
 | `inject(messages, *, if_busy=None, interruption=None)` | Sends one user message, such as `[{"role": "user", "content": "..."}]`, for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). Returns a `SessionActionReceipt`. |
 | `interrupt()` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns a `SessionActionReceipt`. |
+| `history()` | [Reads the conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history): the user and assistant messages, oldest first. Returns a `SessionHistory` dictionary with `agent_session_id`, `status`, `start_ts`, and `items`. The SDK checks only that the session has started; the server returns `403 HistoryDisabled`, `404 TaskNotFound`, or `409 TaskNotRunning`, which raise `V3ApiError`. With the async client, use `await session.history()`. |
 | `stop()` | Stops the session. |
 
-The session must be `running` for `speak()`, `say()`, `inject()`, and `interrupt()`. `think()` and the history and turns methods raise `NotImplementedError` on Platform sessions. Use `inject()` instead of `think()`.
+The session must be `running` for `speak()`, `say()`, `inject()`, and `interrupt()`. `think()`, `get_history()`, and `get_turns()` raise `NotImplementedError` on Platform sessions. Use `inject()` instead of `think()`, and `history()` instead of `get_history()`.
 
 To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.sessions.get(agent_session_id=...)` and `client.sessions.stop(agent_session_id=...)`.
 
@@ -291,6 +292,7 @@ etag = raw.etag
 | `sessions.speak(agent_session_id, text, if_busy=..., interruption=...)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
 | `sessions.inject(agent_session_id, messages, if_busy=..., interruption=...)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
 | `sessions.interrupt(agent_session_id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
+| `sessions.history(agent_session_id)` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
 | `sessions.stop(agent_session_id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
 
 

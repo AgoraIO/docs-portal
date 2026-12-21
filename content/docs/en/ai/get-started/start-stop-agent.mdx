@@ -53,7 +53,7 @@ Install the SDK preview in your project's virtual environment. You need Python 3
 pip install agora-agents==3.0.0a4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit e4fce6e on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0a4 (PyPI, 2026-11-06) predates the v3 API that the Python examples use: it has no `with_messages()`, the flat filler-word and interruption settings, or `with_greeting()` timing options, and it still has `create_ephemeral_session()` and LLM `system_messages`. The quickstart pins commit 50d5631 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142), which also reports 3.0.0a4. Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Python examples on this page use this `client`:
 
@@ -79,7 +79,7 @@ cd <your_project_folder>
 npm install agora-agents@3.0.0-alpha.4
 ```
 
-{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. The examples follow commit 53ba4ec on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151). Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
+{/* TODO(platform-ga): The published 3.0.0-alpha.4 (npm, 2026-11-06) predates the v3 API that the TypeScript examples use: it has no `withMessages()`, the flat filler-word and interruption settings, or `withGreeting()` timing options, and it still has `withInterruption()` and `createEphemeralSession()`. The examples follow commit 9224d06 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151). Update the install command when the SDK team publishes a prerelease or GA release from release/v3-platform. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The TypeScript examples on this page use this `client`:
 
@@ -101,11 +101,11 @@ Add the SDK preview to your Go module. You need Go 1.21 or later.
 
 ```bash
 cd <your_project_folder>
-go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261219155844-45d1c0c8f63d
+go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261221090453-a4e03619f30a
 go mod tidy
 ```
 
-{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 45d1c0c on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
+{/* TODO(platform-confirm): Pinned to the pseudo-version of commit a4e0361 on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146), the same pin the Go quickstart uses. The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Go examples on this page use this `client` and `ctx`, and these imports:
 
@@ -787,4 +787,5 @@ For more information, see the following pages:
 - [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session)
 - [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session)
 - [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session)
+- [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history)
 - [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session)
