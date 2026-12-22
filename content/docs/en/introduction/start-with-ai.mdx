@@ -1,11 +1,11 @@
 ---
 title: Start with AI
-description: Learn about the Agora AI Developer Toolkit and set up your AI coding assistant to build real-time applications with Agora.
+description: Use the Agora AI Developer Toolkit with coding agents such as Codex, Claude Code, and Cursor to build voice agents and real-time applications.
 ---
 
 ## Agora AI Developer Toolkit
 
-The Agora AI Developer Toolkit provides the resources you and your AI coding agent need to build real-time applications. It works with coding agents such as Codex, Claude Code, and Cursor.
+The Agora AI Developer Toolkit works with coding agents such as Codex, Claude Code, and Cursor. Your coding agent can choose an official starter, configure your project, and run it locally.
 
 Use the toolkit to start a new project or add voice, video, interactive live streaming, and conversational AI to an existing application.
 
@@ -91,25 +91,15 @@ If you only want docs lookup and not workflow guidance, install [Agora MCP](/en/
 
 ### 3. Prompt
 
-To build a voice agent demo, start a chat in your project.
-
-- For **Claude Code**, run `claude` in the project directory.
-- In **Cursor**, open the project folder and select **Agent** in the chat panel.
-
-Paste this prompt into the chat. Replace Python with your preferred server language if needed.
+Now tell the assistant what you want it to build and how to approach the setup. A strong prompt includes the Agora product, the target platform, the language or starter preference, and the end goal.
 
 ```text
-Use Agora Skills to build a voice agent with a web client and a Python server.
-Follow https://docs.agora.io/en/ai/get-started/start-stop-agent.md
-
-Create the agent once and reuse its ID. Keep the App Certificate on the server.
-Add a Start button that joins an RTC channel and asks the server to start
-an agent session in that channel. Stream my voice and play the agent's replies.
-Add an End button to stop the session, leave the channel, and release the microphone.
-Show me how to configure and run the demo locally.
+Use Agora Skills to help me build a web-based conversational AI demo in Python.
 ```
 
-Follow the setup instructions from your assistant. Select **Start**, allow microphone access, and ask “What can you help me with?” Listen for a spoken reply, then select **End** and check that the microphone turns off.
+From there, let the assistant choose the starter, run `agora login`, initialize the project, and explain any environment values it writes locally.
+
+If you're using the v2 Engine, follow the [Voice agent quickstart](/en/ai/v2/get-started/quickstart) to run the starter locally and try a conversation.
 
 ## What success looks like
 
