@@ -52,7 +52,9 @@ Each Voice Agent API endpoint has a Platform counterpart. The base URL changes f
 | [Retrieve agent history](/en/api-reference/api-ref/conversational-ai/v2/history) | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
 | [Query conversation turn information](/en/api-reference/api-ref/conversational-ai/v2/turns) | The [Turns finished](/en/ai/reference/event-types#1004-turns-finished) webhook event |
 
-{/* TODO(migration-confirm): Confirm that the 1004 webhook event replaces the v2 turns endpoint. */}
+The Voice Agent API lets you page through the turns of a session for 7 days after it ends. On the Platform, the turns arrive once, in the 1004 event when the session ends, and the event can leave out earlier turns. When it does, `is_truncated` is `true`. If you need the full conversation later, store the turns when you receive the event, or read the [conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history).
+
+{/* TODO(migration-confirm): Confirm that the 1004 webhook event is the intended replacement for the v2 turns endpoint, and whether the session history covers what teams used turns for. */}
 
 The Platform API also handles concurrent changes, retries, and responses differently from the Voice Agent API:
 
@@ -68,7 +70,7 @@ Follow these steps to move an integration from the Voice Agent API to the Platfo
 
 ### Set up authentication
 
-The Platform accepts the same authentication methods as the Voice Agent API: token authentication and Basic HTTP authentication. Your customer ID and customer secret work without changes. If you use tokens, generate them with the [services that the Platform requires](/en/api-reference/api-ref/conversational-ai/authentication#choose-the-token-services).
+The Platform accepts the same authentication methods as the Voice Agent API: token authentication and Basic HTTP authentication. Your customer ID and customer secret work without changes. If you use tokens, generate them with the [services that the Platform requires](/en/api-reference/api-ref/conversational-ai/authentication#choose-the-token-services). Every Platform request needs a token that includes the ConvoAI service. If you reuse tokens from the version 2 SDK helper that include only the RTC and RTM services, generate new ones.
 
 Choose a method based on where your sessions run: in RTC channels, in phone calls, or both. If you add phone calls, the server SDKs require Basic HTTP authentication for phone numbers, outbound calls, and campaigns. For details, see [Choose an authentication method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method).
 
@@ -86,7 +88,7 @@ Version 3 also changes the client options and adds classes for saved agents, ses
 
 In the Voice Agent API, you pass provider API keys in each request, for example in `llm.api_key` and `tts.params.key`. On the Platform, store them in a [secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set). In each model block, set `credential.mode` to `byok`, and refer to the key in `credential.fields` as `$secrets.<set_name>.<key>`.
 
-If you use managed mode, it works the same way on the Platform: Agora provides access to supported models, and you choose the credential mode for each model separately. In REST requests, replace `"credential_mode": "managed"` with `"credential": { "mode": "managed" }` in each model block, and remove the provider `url`. In the SDKs, you still omit the API key to use managed mode.
+If you use managed mode, it works the same way on the Platform: Agora provides access to supported models, and you choose the credential mode for each model separately. In REST requests, replace `"credential_mode": "managed"` with `"credential": { "mode": "managed" }` in each model block, and remove the provider `url`. In the SDKs, you still omit the API key to use managed mode, except for Cartesia and Fish Audio TTS: set their credential mode to `managed` explicitly, or they use BYOK.
 
 For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys) and [Use managed mode](/en/ai/build/managed-mode).
 
@@ -135,7 +137,7 @@ For each conversation, start a session with the agent ID. Move the fields of you
 If you omit `transport.token`, Agora generates a token for the agent.
 
 :::caution
-A session ends after 5 minutes by default. To allow longer conversations, set `lifecycle.max_duration_ms`, up to 72 hours.
+A session ends after 5 minutes by default. To allow longer conversations, set `lifecycle.max_duration_ms`, up to 72 hours. `lifecycle.idle_timeout_ms` can't be greater than `max_duration_ms`. For example, a Voice Agent API `idle_timeout` of 600 seconds becomes an `idle_timeout_ms` of `600000`, which also requires a `max_duration_ms` of at least `600000`.
 :::
 
 The Platform also adds session options with no Voice Agent API equivalent, such as `data_policy`, which controls whether Agora retains conversation data. For the full list of session fields, see [Start a session](/en/api-reference/api-ref/conversational-ai/start-session).
