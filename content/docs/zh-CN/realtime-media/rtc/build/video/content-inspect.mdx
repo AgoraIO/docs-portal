@@ -158,17 +158,17 @@ mRtcEngine.enableContentInspect(true, config);
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -376,17 +376,17 @@ agoraKit.enableContentInspect(true, config: config)
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -597,17 +597,17 @@ agoraKit.enableContentInspect(true, config:inspectExtraConfig)
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -827,17 +827,17 @@ client.enableContentInspect(inspectConfig)
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-javascript-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -1059,17 +1059,17 @@ void CMainFrame::OnBtnEnableContentInspect() {
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -1290,17 +1290,17 @@ rtcEngine.enableContentInspect(
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -1522,17 +1522,17 @@ private void OnStartButtonClick()
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-unity-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
@@ -1753,17 +1753,17 @@ rtcEngine.enableContentInspect(
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
 | `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
 | `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：文件名中的截图时间。
+- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
 
 </Slot>
 
