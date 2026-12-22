@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import platform from '../../content/docs/en/ai/meta.json';
+import legacy from '../../content/docs/en/ai/v2/meta.json';
 import {
   getDocVersionCatalogPages,
   getDocVersionCatalogScope,
   hasDocVersionCatalog,
 } from './doc-version-navigation';
 import { loadDocsPagePayload } from './docs-page.server';
-import type { DocsSidebarNode } from './docs-tree';
+import { type DocsSidebarNode, getSidebarBreadcrumb } from './docs-tree';
+import { source } from './source.server';
 
 function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
   return nodes.flatMap((node) =>
@@ -14,6 +17,67 @@ function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
 }
 
 describe('real ConvoAI edition sidebars', () => {
+  describe.each([
+    { prefix: [], product: 'Agora Conversational AI Platform', meta: platform },
+    {
+      prefix: ['v2'],
+      product: 'Agora Voice Agent API (v2 Engine)',
+      meta: legacy,
+    },
+  ])('$product', ({ prefix, product, meta }) => {
+    it('keeps model titles and sidebar labels distinct within their scope', () => {
+      const root = `${['/en/ai', ...prefix, 'models'].join('/')}/`;
+      const guides = source
+        .getPages('en')
+        .filter((page) => page.url.startsWith(root));
+      const labels: Record<string, string> = meta.sidebarLabels;
+      const urls = new Set(guides.map((page) => page.url));
+      for (const url of Object.keys(labels)) {
+        if (url.includes('/models/')) expect(urls.has(url), url).toBe(true);
+      }
+
+      const titles = new Set<string>();
+      const entries = new Set<string>();
+      for (const { url, data } of guides) {
+        const [category] = url.slice(root.length).split('/');
+        const title = data.title;
+        if (!title) throw new Error(`Missing model title at ${url}`);
+        const label = labels[url] ?? title;
+        expect(titles.has(title), url).toBe(false);
+        titles.add(title);
+        expect(data.description, url).toContain(product);
+        if (category === 'mllm') {
+          expect(label, url).toBe(title);
+        } else {
+          expect(label, url).not.toMatch(
+            / (ASR|LLM|TTS|avatar|Speech-to-Text|Text-to-Speech)$/,
+          );
+        }
+        const entry = `${category}/${label}`;
+        expect(entries.has(entry), url).toBe(false);
+        entries.add(entry);
+      }
+    });
+
+    it.each(['asr', 'llm', 'tts'])(
+      'identifies the edition and role of OpenAI %s with a short sidebar label',
+      async (stage) => {
+        const payload = await loadDocsPagePayload('en', 'ai', [
+          ...prefix,
+          'models',
+          stage,
+          'openai',
+        ]);
+        if (!payload || 'redirectUrl' in payload)
+          throw new Error('Expected an OpenAI model guide');
+        expect(payload.title).toBe(`OpenAI ${stage.toUpperCase()}`);
+        expect(payload.description).toContain(product);
+        const trail = getSidebarBreadcrumb(payload.sidebar, payload.activePath);
+        expect(trail.at(-1)?.title).toBe('OpenAI');
+      },
+    );
+  });
+
   it.each([[], ['api-ref', 'server-sdk', 'go']])(
     'has a version-aware Voice Agents catalog for %s',
     async (...slug) => {
