@@ -10,12 +10,12 @@ The following table lists the support of Agora products for the two solutions:
 |---|:---:|:---:|
 |RTC SDK (Native, third-party frameworks) |✘ |✔|
 |RTC SDK (Web) |✔ |✔|
-|Signaling SDK (Native) | ✔ | ✘ |
+|Signaling SDK (Native) | ✔ | ✔ |
 |Signaling SDK (Web) | ✔ | ✔ |
 |On-Premise Recording SDK | ✘ |✔|
 
 - When using the firewall whitelist, add the domains and ports to the firewall whitelist, and do not set restrictions on IP addresses.
-- When using Agora cloud proxy, refer to [Connect to Agora through a restricted network](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy)
+- When using Agora Cloud Proxy, follow the setup instructions for the [RTC SDK](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy) or [Signaling 2.x](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration).
 
 ### RTC SDK (Web)
 
