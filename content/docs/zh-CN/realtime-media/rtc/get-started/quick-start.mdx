@@ -921,6 +921,8 @@ Activity 正常销毁时，示例通过 `onDestroy` 停止预览、离开频道�
 
 下图用于对照主播和观众在直播场景中的调用差异。本篇首次通话示例的手机端与浏览器端均为主播，两端都可以发布和订阅音视频。
 
+主播与观众组合的预期结果是：观众能看到并听到主播，主播不会收到观众的音视频。观众需要发布时，须先调用 `setClientRole` 切换为主播。
+
 <DocsImage alt="实现流程" src="https://web-cdn.agora.io/docs-portal/img/rtc/quick-start-sequence.svg" displayWidth="70%" />
 
 </Accordion>
@@ -1370,7 +1372,7 @@ override fun onDestroy() {
 ```
 
 :::warning[释放引擎]
-`RtcEngine.destroy` 为同步释放。不要在 SDK 回调内调用它；调用后不得继续使用旧引擎和回调。如需再次通话，重新创建并初始化引擎。
+`RtcEngine.destroy` 为同步释放，可能阻塞调用线程。实际项目建议在子线程中执行，避免阻塞主线程；再次创建引擎前，应等待旧引擎释放完成。不要在 SDK 回调内调用它；调用后不得继续使用旧引擎和回调。如需再次通话，重新创建并初始化引擎。
 :::
 
 ## 后续步骤 [#后续步骤]
