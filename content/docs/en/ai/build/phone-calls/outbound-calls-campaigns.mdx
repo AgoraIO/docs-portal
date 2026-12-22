@@ -252,40 +252,40 @@ console.log(campaign.campaign_id, campaign.status);
 
 <TabsContent value="go">
 
-Pass the number to call from as a list. This example also imports `github.com/AgoraIO/agora-agents-go/v2/v3`.
+Pass the number to call from as a list. This example also imports `github.com/AgoraIO/agora-agents-go/v3/platform`.
 
 ```go
-ranges := []v3.CampaignTimeRange{{Start: "09:00", End: "12:00"}, {Start: "13:00", End: "17:00"}}
-var days []v3.CampaignCallingDay
+ranges := []platform.CampaignTimeRange{{Start: "09:00", End: "12:00"}, {Start: "13:00", End: "17:00"}}
+var days []platform.CampaignCallingDay
 for _, weekday := range []string{"mon", "tue", "wed", "thu", "fri"} {
-	days = append(days, v3.CampaignCallingDay{Weekday: weekday, Ranges: ranges})
+	days = append(days, platform.CampaignCallingDay{Weekday: weekday, Ranges: ranges})
 }
 maxRing, maxConcurrent := 30000, 10
 
-campaign, err := client.Campaigns.Create(ctx, v3.CampaignCreate{
+campaign, err := client.Campaigns.Create(ctx, platform.CampaignCreate{
 	Name:    "november-appointments",
 	AgentID: "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
-	Transport: v3.CampaignTransport{
+	Transport: platform.CampaignTransport{
 		Type: "telephony",
 		From: []string{"92e68758-3d3a-4f27-8b93-3fd8d834467c"},
-		CallPolicy: &v3.CampaignCallPolicy{
+		CallPolicy: &platform.CampaignCallPolicy{
 			MaxRingDurationMS: &maxRing,
-			EndCall:           &v3.CampaignEndCallPolicy{OnVoicemail: true},
+			EndCall:           &platform.CampaignEndCallPolicy{OnVoicemail: true},
 		},
 	},
-	Contacts: []v3.CampaignContact{
+	Contacts: []platform.CampaignContact{
 		{Phone: "+12025550123", Values: map[string]any{"customer_name": "Ava", "plan": "pro"}},
 		{Phone: "+12025550124", Values: map[string]any{"customer_name": "Ben", "plan": "basic"}},
 	},
-	Schedule: v3.CampaignSchedule{
+	Schedule: platform.CampaignSchedule{
 		Mode:     "scheduled",
 		Timezone: "America/New_York",
 		Start:    "2026-11-02T09:00",
 		End:      "2026-11-13T17:00",
 		Days:     days,
 	},
-	Pacing: &v3.CampaignPacing{MaxConcurrent: &maxConcurrent},
-}, v3.CampaignWriteOptions{})
+	Pacing: &platform.CampaignPacing{MaxConcurrent: &maxConcurrent},
+}, platform.CampaignWriteOptions{})
 if err != nil {
 	log.Fatal(err)
 }

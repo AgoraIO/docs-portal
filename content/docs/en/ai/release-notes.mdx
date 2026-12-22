@@ -25,6 +25,12 @@ Included in this release:
 
   The Conversational AI Platform API is out of Preview and generally available. Production traffic uses the new global endpoint `agents.api.agora.io`. See the [REST API overview](/en/api-reference/api-ref/conversational-ai).
 
+  The Platform doesn't support the Chinese mainland region or geofencing yet. If you need either, keep using the [Voice Agent API](/en/ai/v2).
+
+- **Server SDKs version 3**
+
+  Version 3 of the [Python](/en/api-reference/api-ref/server-sdk/python), [TypeScript](/en/api-reference/api-ref/server-sdk/typescript), and [Go](/en/api-reference/api-ref/server-sdk/go) server SDKs supports the Platform. The Python SDK is a beta release. Existing applications aren't migrated automatically: they keep using version 2 until you upgrade them. For the Voice Agent API, keep using version 2.
+
 - **The Conversational AI Platform is the default in Agent Studio**
 
   Agora Console now opens Agent Studio on the Conversational AI Platform. Agents that you built in the previous Agent Studio stay there, and you can still reach them through a link. The previous Agent Studio prompts you to move to the new platform. See [Open Agent Studio](/en/ai/studio#open-agent-studio).
@@ -50,12 +56,6 @@ Included in this release:
   Get the history of RTC and phone sessions through the API, including metadata, transcripts, and structured output, which is the result of post-call extraction. The session-end webhook now includes structured output as well. These additions are backward compatible.
 
   {/* TODO(platform-ga): The documented endpoint, Read conversation history (/en/api-reference/api-ref/conversational-ai/get-session-history, guide at /en/ai/build/shape-the-conversation/short-term-memory#read-conversation-history-during-a-session), returns only the user and assistant messages of a running session. It has no metadata or structured output, and returns 409 TaskNotRunning after the session ends. Confirm whether an API for the history of ended sessions ships in this release, then align this item and link the matching page. Also confirm what "session actions are available through the API" covers. */}
-
-#### Improvements
-
-- **New default voice**
-
-  New agents in Agent Studio, agents created from demo templates, and API agents that use the managed default voice now use Cartesia Sonic 3.6 with the voice "Katie – Friendly Fixer". Existing agents, and voices that you chose yourself, are unchanged.
 
 #### Fixes
 
