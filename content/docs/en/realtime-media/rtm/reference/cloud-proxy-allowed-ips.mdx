@@ -35,7 +35,10 @@ Follow these guidelines to configure cloud proxy settings.
 * **Open required ports**: Make sure all necessary firewall ports are accessible.
 * **Test connectivity**: Validate your configuration before deploying to production.
 
-To use Agora Cloud Proxy, your end users must first configure their firewall to trust the following IP address and port ranges.
+To use Agora Cloud Proxy, configure your firewall to allow the IP addresses and ports required by your Signaling SDK.
+
+- **Native SDK**: Enable TCP Cloud Proxy as described in [Client configuration](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration). To confirm which IP addresses and ports to allow, send your SDK version and deployment regions to [Agora Support](mailto:support@agora.io).
+- **Web SDK**: Allow the IP addresses and ports listed under [Web Signaling Cloud Proxy](#web-signaling-cloud-proxy).
 
 <PlatformStructured platform="web">
 
@@ -90,10 +93,9 @@ Validate and test your configuration before rolling it out to production.
 
 To verify that your Cloud Proxy configuration is working correctly:
 
-1. Enable Cloud Proxy mode in your application (for example, UDP Cloud Proxy)
-2. Join a channel and check for successful connection
-3. Monitor the network quality metrics in your application
-4. Test from multiple geographic locations if possible
+1. Enable Cloud Proxy when you initialize the Signaling client.
+2. Log in and wait for the login to succeed.
+3. Subscribe to a Message channel and verify that you receive a message from another client.
 
 ### Test performance
 
@@ -105,12 +107,12 @@ To test your configuration:
 
 2. **Test connectivity**:
 
-   Configure the Cloud Proxy UDP mode and enable the lastmile test to check connectivity.
+   Repeat the login and messaging test from a network that enforces your firewall rules.
 
 3. **Monitor performance**:
 
-   - Track latency, packet loss, and jitter
-   - Test across all targeted regions
+   - Measure message delivery latency.
+   - Test across all targeted regions.
 
 ### Get support
 
