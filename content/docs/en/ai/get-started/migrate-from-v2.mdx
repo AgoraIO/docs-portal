@@ -6,7 +6,9 @@ description: Move an integration from the Voice Agent API on the v2 Engine to th
 
 {/* TODO(migration-review): Draft for review by Siwei. Open questions are marked TODO(migration-confirm). The before-and-after example was run on 2026-12-22 against stubbed HTTP with agora-agents 2.21.0 and 3.0.0b1 (Python), 2.21.0 and 3.0.0 (TypeScript), and Go v2.21.0 and v3.0.0. It wasn't run against a live project. */}
 
-The Conversational AI Platform replaces the Voice Agent API on the v2 Engine. This page explains how to move a v2 integration to the Platform: what changes in how you run agents, how your requests map to Platform endpoints, and what to update in your agent configuration, server code, and app.
+The Conversational AI Platform gives you a simpler way to create and manage agents. You save an agent once and run it in every conversation, in your app and over the phone. To change how the agent behaves, you update it in one place. Your provider keys stay in your project instead of in each request. Most of your v2 configuration, such as the instructions, greeting, and models, carries over, though some fields are renamed or moved. Your app joins the RTC channel as before.
+
+This page explains how to check that the Platform supports your use case, map your v2 requests to Platform endpoints, and update your server code, agent configuration, and app.
 
 ## Understand the changes
 
