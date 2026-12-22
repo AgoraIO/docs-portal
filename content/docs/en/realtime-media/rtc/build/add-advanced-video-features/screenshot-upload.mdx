@@ -143,13 +143,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -199,8 +205,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -378,13 +384,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -434,8 +446,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -613,13 +625,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -669,8 +687,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -995,13 +1013,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -1051,8 +1075,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1240,13 +1264,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -1296,8 +1326,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1485,13 +1515,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -1541,8 +1577,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1726,13 +1762,19 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
-| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
+| `channelName` | String | Channel name of the user whose video was captured. Corresponds to `<cname>` in the filename. |
+| `userId` | String | User ID of the user whose video was captured. Corresponds to `<uid>` in the filename. |
+| `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. |
 
 <Slot for="object">
 
-Name of the screenshot file. The naming convention for this file is: `//___uid_s___uid_e__utc.jpg`. The meanings of the fields in the filename are as follows: ``: Screenshot ID, a unique identifier for a screenshot.``: Channel name to which the user being screenshotted belongs.``: The user ID set when joining the channel.``: File type, supports only `video`.``: Unix timestamp of this screenshot. UTC time, consists of year, month, day, hour, minute, second, and millisecond. For example, if `utc` is equal to `20190611073246073`, it represents the start time of this slice file as UTC June 11, 2019, 7:32:46.073 AM.
+The `object` string contains the screenshot path in the format `<prefix>/<date>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`.
+
+- `<prefix>` and `<date>` identify the storage prefix and date directory.
+- `<sid>` uniquely identifies the screenshot.
+- `<cname>` and `<uid>` identify the channel and user.
+- `<type>` is `video`.
+- `<utc>` identifies the capture time in the filename.
 
 </Slot>
 
@@ -1782,8 +1824,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |

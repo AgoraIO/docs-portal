@@ -156,19 +156,19 @@ mRtcEngine.enableContentInspect(true, config);
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -333,6 +333,17 @@ mRtcEngine.enableContentInspect(true, config);
 
 调用 `enableContentInspect` 方法开启本地截图上传功能。成功开启本地截图上传功能后，SDK 会按照设定的频率进行截图，并上传截图至声网云端服务器。示例代码如下：
 
+```swift
+let config = AgoraContentInspectConfig()
+config.extraInfo = "YourExtraInfo"
+let module = AgoraContentInspectModule()
+module.type = .supervise
+// 每 2 秒截取并上传一张图片
+module.interval = 2
+config.modules = [module]
+agoraKit.enableContentInspect(true, config: config)
+```
+
 ## HTTP 通知回调
 
 截图成功并上传至声网云端服务器后，声网服务会以 HTTPS POST 请求的形式向你的应用服务器发送消息通知回调。数据格式为 JSON，字符编码为 UTF-8。
@@ -363,19 +374,19 @@ mRtcEngine.enableContentInspect(true, config);
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -584,19 +595,19 @@ agoraKit.enableContentInspect(true, config:inspectExtraConfig)
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -814,19 +825,19 @@ client.enableContentInspect(inspectConfig)
 | `object` | String | <Slot name="content-inspect-javascript-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。其它详见 [HTTP 状态码](#http-状态码-3)。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-javascript-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -1046,19 +1057,19 @@ void CMainFrame::OnBtnEnableContentInspect() {
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -1277,19 +1288,19 @@ rtcEngine.enableContentInspect(
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -1319,8 +1330,8 @@ rtcEngine.enableContentInspect(
 声网提供了开源的本地截图上传示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">ChannelMediaRelay</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/advanced/ChannelMediaRelay/ChannelMediaRelay.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">ChannelMediaRelay</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/advanced/ChannelMediaRelay/ChannelMediaRelay.tsx" />
+  <Card title={<RepositoryCardTitle provider="gitee">ContentInspect</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Electron-SDK/blob/main/example/src/renderer/examples/advanced/ContentInspect/ContentInspect.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">ContentInspect</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/Electron-SDK/blob/main/example/src/renderer/examples/advanced/ContentInspect/ContentInspect.tsx" />
 </Cards>
 
 ### API 参考
@@ -1509,19 +1520,19 @@ private void OnStartButtonClick()
 | `object` | String | <Slot name="content-inspect-unity-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-unity-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -1740,19 +1751,19 @@ rtcEngine.enableContentInspect(
 | `object` | String | <Slot name="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2" /> |
 | `code` | Number | 此次截图的状态码。`200` 表示截图完成。 |
 | `msg` | String | 此次截图的状态。`"Supervise complete"` 表示此次截图完成。 |
-| `channelName` | String | 此次被截图用户所属的频道名。与 `object.cname` 一致。 |
-| `userId` | String | 此次被截图用户的 user ID。与 `object.uid` 一致。 |
-| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。UTC 时间，与 `object.utc` 一致。 |
+| `channelName` | String | 此次被截图用户所属的频道名。对应截图文件名中的 `<cname>`。 |
+| `userId` | String | 此次被截图用户的 user ID。对应截图文件名中的 `<uid>`。 |
+| `timestamp` | Int | 此次截图 Unix 时间戳（毫秒）。 |
 
 <Slot for="content-inspect-ios-android-windows-macos-rn-electron-markdown-1-5-2">
 
-截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_utc.jpg`。文件名中各字段含义如下：
+截图文件的名称。该文件的命名规则为：`<OSS前缀>/<年月日>/<sid>_<cname>__uid_s_<uid>__uid_e_<type>_<utc>.jpg`。文件名中各字段含义如下：
 
 - `<sid>`：截图 ID。该 ID 是一次截图的唯一标识。
 - `<cname>`：被截图用户所属的频道名。
 - `<uid>`：用户 ID。加入频道时设置的 user ID。
 - `<type>`: 文件类型，只支持 `video`。
-- `<utc>`：此次截图的 Unix 时间戳。UTC 时间，由年、月、日、小时、分钟、秒和毫秒组成。例如，`utc` 等于 `20190611073246073`，表示该切片文件的开始时间为 UTC 2019 年 6 月 11 日 7 点 32 分 46 秒 73 毫秒。
+- `<utc>`：文件名中的截图时间。
 
 </Slot>
 
@@ -1782,8 +1793,8 @@ rtcEngine.enableContentInspect(
 声网提供了开源的本地截图上传示例项目供你参考，你可以前往下载或查看其中的源代码。
 
 <Cards>
-  <Card title={<RepositoryCardTitle provider="gitee">ChannelMediaRelay</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/tree/main/example/src/examples/advanced/ChannelMediaRelay/ChannelMediaRelay.tsx" />
-  <Card title={<RepositoryCardTitle provider="github">ChannelMediaRelay</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/examples/legacy/src/examples/advanced/ChannelMediaRelay/ChannelMediaRelay.tsx" />
+  <Card title={<RepositoryCardTitle provider="gitee">ContentInspect</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/react-native-agora/blob/main/example/src/examples/advanced/ContentInspect/ContentInspect.tsx" />
+  <Card title={<RepositoryCardTitle provider="github">ContentInspect</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/blob/main/examples/legacy/src/examples/advanced/ContentInspect/ContentInspect.tsx" />
 </Cards>
 
 ### API 参考
