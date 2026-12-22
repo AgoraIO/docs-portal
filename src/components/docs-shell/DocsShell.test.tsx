@@ -17,6 +17,7 @@ import {
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { DOC_VERSION_STORAGE_KEY } from '@/lib/doc-version-preference';
 import { DOCS_MAIN_SCROLL_RESTORATION_ID } from '@/lib/docs-scroll-restoration';
 import type { DocsSidebarNode, TabSummary } from '@/lib/docs-tree';
 import { i18n } from '@/lib/i18n/i18n';
@@ -325,7 +326,7 @@ function ShellWithTabSwitcher() {
                   id: 'ai-intro',
                   title: 'AI Intro',
                   type: 'page' as const,
-                  url: '/en/ai/get-started/quickstart',
+                  url: '/en/ai/v2/get-started/quickstart',
                 },
               ]
         }
@@ -381,6 +382,7 @@ describe('DocsShell', () => {
     vi.useRealTimers();
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY);
+    window.localStorage.removeItem(DOC_VERSION_STORAGE_KEY);
     await i18n.changeLanguage('en');
     vi.restoreAllMocks();
   });
@@ -511,7 +513,7 @@ describe('DocsShell', () => {
 
   it('uses shared sidebar normalization and disclosure behavior on mobile', async () => {
     renderDocsShell({
-      activePath: '/en/ai/overview',
+      activePath: '/en/ai/v2/overview',
       activeTab: 'ai',
       sidebar: [
         {
@@ -520,7 +522,7 @@ describe('DocsShell', () => {
               id: 'enable-service',
               title: 'Enable service',
               type: 'page',
-              url: '/en/ai/enable-service',
+              url: '/en/ai/v2/enable-service',
             },
           ],
           id: 'getting-started',
@@ -533,7 +535,7 @@ describe('DocsShell', () => {
               id: 'rest-quickstart',
               title: 'REST quickstart',
               type: 'page',
-              url: '/en/ai/quick-start',
+              url: '/en/ai/v2/quick-start',
             },
           ],
           collapsible: true,
@@ -565,9 +567,9 @@ describe('DocsShell', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps documentation preview controls out of the global navigation', async () => {
+  it('keeps documentation version controls out of the global navigation', async () => {
     renderDocsShell({
-      activePath: '/en/api-reference/api-ref/conversational-ai/authentication',
+      activePath: '/en/api-reference/api-ref/conversational-ai/v2/authentication',
       activeTab: 'api-reference',
     });
     const strip = await screen.findByTestId('docs-tabs-strip');
@@ -576,13 +578,13 @@ describe('DocsShell', () => {
     ).not.toBeInTheDocument();
     expect(
       within(screen.getByTestId('docs-sidebar')).getByRole('button', {
-        name: 'Documentation: Main',
+        name: 'Documentation: Legacy',
       }),
     ).toBeInTheDocument();
   });
 
   it('switches ordinary documentation from the collapsed mobile sidebar and closes it after selection', async () => {
-    const currentPath = '/en/ai/platform/get-started/start-stop-agent';
+    const currentPath = '/en/ai/get-started/start-stop-agent';
     const { router } = renderDocsShell(
       { activePath: currentPath, activeTab: 'ai' },
       currentPath,
@@ -592,20 +594,20 @@ describe('DocsShell', () => {
     );
     const dialog = await screen.findByRole('dialog');
     const selector = within(dialog).getByRole('button', {
-      name: 'Documentation: Preview',
+      name: 'Documentation: Platform',
     });
     expect(
       within(dialog).getByText('Documentation version'),
     ).toBeInTheDocument();
     fireEvent.keyDown(selector, { key: 'ArrowDown' });
     const previous = await screen.findByRole('menuitem', {
-      name: 'Main',
+      name: 'Legacy',
     });
-    expect(previous).toHaveAttribute('href', '/en/ai/build/start-stop-agent');
+    expect(previous).toHaveAttribute('href', '/en/ai/v2/build/start-stop-agent');
     fireEvent.click(previous);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(
-        '/en/ai/build/start-stop-agent',
+        '/en/ai/v2/build/start-stop-agent',
       ),
     );
     await waitFor(() =>
@@ -1474,11 +1476,11 @@ describe('DocsShell', () => {
 
   it('offers cross-site switching without local alternate zh-CN routes in desktop chrome', async () => {
     renderDocsShell({
-      activePath: '/en/ai/get-started/quickstart',
+      activePath: '/en/ai/v2/get-started/quickstart',
       activeTab: 'ai',
       localeLinks: [
         {
-          href: '/en/ai/get-started/quickstart',
+          href: '/en/ai/v2/get-started/quickstart',
           isActive: true,
           locale: 'en',
         },
@@ -1519,11 +1521,11 @@ describe('DocsShell', () => {
 
   it('does not render alternate-language chrome when only one UI locale is enabled', async () => {
     renderDocsShell({
-      activePath: '/en/ai/get-started/quickstart',
+      activePath: '/en/ai/v2/get-started/quickstart',
       activeTab: 'ai',
       localeLinks: [
         {
-          href: '/en/ai/get-started/quickstart',
+          href: '/en/ai/v2/get-started/quickstart',
           isActive: true,
           locale: 'en',
         },

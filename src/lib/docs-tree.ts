@@ -304,7 +304,6 @@ export function getSidebarEntries(
 export function getSidebarNodes(
   root: Root,
   activeTab: string,
-  sidebarLabels?: Record<string, string>,
 ): DocsSidebarNode[] {
   const tabNode = findTabNode(root, activeTab);
 
@@ -361,7 +360,7 @@ export function getSidebarNodes(
       continue;
     }
 
-    for (const node of pageTreeNodeToSidebarNodes(child, sidebarLabels)) {
+    for (const node of pageTreeNodeToSidebarNodes(child)) {
       if (node.type === 'page' && node.url === indexUrl) {
         continue;
       }

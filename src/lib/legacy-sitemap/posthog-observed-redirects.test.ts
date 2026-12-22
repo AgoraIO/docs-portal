@@ -109,7 +109,7 @@ const reviewedRedirects = [
   ],
   [
     '/en/ai/build/harden-and-optimize/optimize-latency',
-    '/en/ai/best-practices/optimize-latency',
+    '/en/ai/v2/best-practices/optimize-latency',
   ],
   ['/en/ai/models/llm/cerebras', '/en/ai'],
   ['/en/All/faq', '/en/api-reference/faq'],

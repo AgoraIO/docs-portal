@@ -390,7 +390,7 @@ export function getNavScopeSidebarNodes({
   }
 
   if (!hasNavScopeDescendant(tabNode, getNodeMeta)) {
-    return getSidebarNodes(root, tab, getNodeMeta(tabNode)?.sidebarLabels);
+    return getSidebarNodes(root, tab);
   }
 
   return flattenParentNavScopeSidebarNodes(tabNode, tab, getNodeMeta);

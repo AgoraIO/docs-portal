@@ -91,7 +91,12 @@ const expectedReferencePages: Record<string, MetaPage[]> = {
       type: 'group',
       title: '迁移升级',
       collapsible: true,
-      pages: ['migration-guide', 'after-migrate', 'sunset-plan'],
+      pages: [
+        'client-rtmp-sunset',
+        'migration-guide',
+        'after-migrate',
+        'sunset-plan',
+      ],
     },
     'key-concept',
     {

@@ -1,13 +1,18 @@
 ---
-title: Gemini TTS
-description: How to use Gemini TTS with Agora voice agents.
+title: Gemini
+description: >
+  Use Gemini for text-to-speech (TTS) in a Conversational AI Platform agent.
 ---
 
-Google Gemini provides text-to-speech (TTS) with expressive voices that you can steer using natural-language style instructions. Use it as the TTS component in a cascading pipeline with any supported ASR and LLM vendor.
+{/* PLATFORM-COPY: copied from content/docs/en/ai/v2/models/tts/gemini.mdx at fdc6386d1 on 2026-12-19, and rewritten for the Platform API. In pre-release testing on preview (2026-12-19), the API accepted `vendor: "gemini"`, rejected managed mode, required `params.voice`, and took the key as `credential.fields.api_key`. The Python example saved as written, with and without the optional settings. */}
 
-### Sample configuration
+Google Gemini provides text-to-speech (TTS) with expressive voices that you can steer using natural-language style instructions.
 
-The following examples show how to configure Gemini TTS when starting a conversational AI agent.
+## Sample configuration
+
+The following example shows how to configure Gemini as the agent's TTS when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Gemini supports BYOK only. It isn't available in managed mode. Store your Google Gemini API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -16,22 +21,25 @@ The following examples show how to configure Gemini TTS when starting a conversa
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, GeminiTTS
+from agora_agent import Agent, GeminiTTS, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
     .with_llm(...)  # configure your LLM vendor
-    .with_tts(GeminiTTS(
-        api_key='your-google-api-key',
-        model='gemini-3.8-flash-tts',
-        voice='Puck',
-        style='warm and reassuring',
-    ))
+    .with_tts(
+        GeminiTTS(
+            api_key=secret_ref("support_prod", "gemini"),
+            model="gemini-3.8-flash-tts",
+            voice="Puck",
+            style="warm and reassuring",
+        )
+    )
 )
 ```
 
@@ -39,19 +47,21 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, GeminiTTS } from 'agora-agents';
+```ts
+import { Agent, GeminiTTS, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
+  .withStt(/* configure your ASR vendor */)
   .withLlm(/* configure your LLM vendor */)
-  .withTts(new GeminiTTS({
-    apiKey: 'your-google-api-key',
-    model: 'gemini-3.8-flash-tts',
-    voice: 'Puck',
-    style: 'warm and reassuring',
-  }));
+  .withTts(
+    new GeminiTTS({
+      apiKey: secretRef('support_prod', 'gemini'),
+      model: 'gemini-3.8-flash-tts',
+      voice: 'Puck',
+      style: 'warm and reassuring',
+    }),
+  );
 ```
 
 </TabsContent>
@@ -59,35 +69,34 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(/* configure your LLM vendor */).
-  WithTts(
-    vendors.NewGeminiTTS(vendors.GeminiTTSOptions{
-        APIKey: "your-google-api-key",
-        Model:  "gemini-3.8-flash-tts",
-        Voice:  "Puck",
-        Style:  "warm and reassuring",
-    }),
-)
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts(vendors.NewGeminiTTS(vendors.GeminiTTSOptions{
+		APIKey: agentkit.SecretRef("support_prod", "gemini"),
+		Model:  "gemini-3.8-flash-tts",
+		Voice:  "Puck",
+		Style:  "warm and reassuring",
+	}))
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `tts` configuration in your request:
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your Google Gemini API key in a secret set. In the following example, the key is stored as `gemini` in the `support_prod` set:
 
 ```json
 "tts": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.gemini"
+    }
+  },
   "vendor": "gemini",
   "params": {
-    "api_key": "<GOOGLE_GEMINI_API_KEY>",
     "model": "gemini-3.8-flash-tts",
     "voice": "Puck",
     "style": "warm and reassuring"
@@ -98,28 +107,37 @@ Use the following `tts` configuration in your request:
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): The TypeScript and Go examples follow the SDK source (GeminiTTS and NewGeminiTTS, which default to gemini-3.8-flash-tts and Puck) and weren't run. In testing, the API saved a block without `params.model`; confirm whether `model` is required at session start. */}
 
-<ParameterList title="params" required={true}>
-  <Parameter name="api_key" type="string" required={true}>
-    The Google Gemini API key used to authenticate requests. You can generate an API key in [Google AI Studio](https://aistudio.google.com/apikey).
+## Key parameters
+
+The `tts` block takes the following fields. In the SDKs, `GeminiTTS` sets them from its options.
+
+<ParameterList title="tts">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `gemini`.
   </Parameter>
-  <Parameter name="model" type="string" required={true}>
-    The Gemini TTS model identifier. Set to `gemini-3.8-flash-tts` to use Gemini 3.8 Flash TTS.
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Google Gemini API key. You can generate an API key in [Google AI Studio](https://aistudio.google.com/apikey).
   </Parameter>
-  <Parameter name="voice" type="string" required={true}>
-    The name of the prebuilt voice to use. For example, `Puck`. For the full list of voices, see [Voice options](https://ai.google.dev/gemini-api/docs/speech-generation#voices) in the Gemini API documentation.
-  </Parameter>
-  <Parameter name="style" type="string" required={false}>
-    A natural-language instruction that controls how the agent speaks, such as its tone, pace, accent, or whether it whispers. For example, `warm and reassuring`. If you don't set this parameter, the model uses its default delivery. For guidance on writing style instructions, see [Control speech style with prompts](https://ai.google.dev/gemini-api/docs/speech-generation#controllable).
+  <Parameter name="params" type="object" required={true}>
+    <Parameter name="model" type="string" required={true}>
+      The Gemini TTS model identifier. Set to `gemini-3.8-flash-tts` to use Gemini 3.8 Flash TTS.
+    </Parameter>
+    <Parameter name="voice" type="string" required={true}>
+      The name of the prebuilt voice to use. For example, `Puck`. For the full list of voices, see [Voice options](https://ai.google.dev/gemini-api/docs/speech-generation#voices) in the Gemini API documentation.
+    </Parameter>
+    <Parameter name="style" type="string" required={false}>
+      A natural-language instruction that controls how the agent speaks, such as its tone, pace, accent, or whether it whispers. For example, `warm and reassuring`. If you don't set this parameter, the model uses its default delivery. For guidance on writing style instructions, see [Control speech style with prompts](https://ai.google.dev/gemini-api/docs/speech-generation#controllable).
+    </Parameter>
   </Parameter>
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Gemini API speech generation documentation](https://ai.google.dev/gemini-api/docs/speech-generation).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Gemini without validation. For a full list of supported options, refer to the [Gemini API speech generation documentation](https://ai.google.dev/gemini-api/docs/speech-generation).
 :::
 
-### Add vocal sounds and pauses
+## Add vocal sounds and pauses
 
 Gemini TTS supports inline tags for momentary vocal sounds and pauses, such as `<laugh>`, `<sigh>`, `<cough>`, `<breath>`, and `<short pause>`. Gemini TTS interprets these tags instead of reading them aloud. To use them, instruct your LLM in its system prompt to include tags sparingly in its replies.
 

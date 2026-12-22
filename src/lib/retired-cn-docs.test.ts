@@ -20,6 +20,11 @@ import { isPublicCnSearchUrl } from './search/cn-search-urls.mjs';
 import { getLLMText, source } from './source.server';
 
 const retiredPaths = [
+  '/zh-CN/api-reference/rtc/android/cloud-media-relay/media-push',
+  '/zh-CN/api-reference/rtc/android/4.6.0/cloud-media-relay/media-push',
+  '/zh-CN/api-reference/rtc/ios/class-livetranscoding',
+  '/zh-CN/api-reference/rtc/web/interfaces/livestreamingtranscodingconfig',
+  '/zh-CN/api-reference/rtc/react-sdk/web-sdk/interfaces/livestreamingtranscodinguser',
   '/zh-CN/solutions/one-to-one-live/rtm',
   '/zh-CN/solutions/one-to-one-live/rtm/get-started/run-example',
   '/zh-CN/solutions/one-to-one-live/rtm/build/implement-core-features/showroom-to-one-to-one',
@@ -55,6 +60,50 @@ const retiredPaths = [
 ];
 
 describe('retired Chinese product documentation', () => {
+  it.each([
+    ['realtime-media', 'rtc', 'build', 'optimize-and-operate', 'tree-shaking'],
+    ['reference', 'demo', 'rtc-sdk-api-example'],
+  ])(
+    'omits client RTMP integration recommendations from public guide Markdown: %s',
+    async (...slugs) => {
+      const page = source.getPage(slugs, 'zh-CN');
+      expect(page).toBeDefined();
+      if (!page) throw new Error('The shared guide must remain available');
+      const markdown = await getLLMText(page);
+      expect(markdown).not.toMatch(
+        /旁路推流|LiveStreamingService|services\/live-streaming|添加rtmp推流地址|移除推流地址/,
+      );
+      expect(markdown).toContain(
+        slugs.includes('tree-shaking')
+          ? 'ChannelMediaRelayService'
+          : '插入媒体流',
+      );
+    },
+  );
+  it.each([
+    ['api-reference', 'rtc', 'web', 'interfaces', 'iagorartcclient'],
+    [
+      'api-reference',
+      'rtc',
+      'react-sdk',
+      'web-sdk',
+      'interfaces',
+      'iagorartcclient',
+    ],
+  ])(
+    'retains shared Web clients without retired RTMP declarations in public Markdown: %s',
+    async (...slugs) => {
+      const page = source.getPage(slugs, 'zh-CN');
+      expect(page).toBeDefined();
+      if (!page) throw new Error('Shared client is missing');
+      const markdown = await getLLMText(page);
+      expect(markdown).not.toMatch(
+        /setLiveTranscoding|startLiveStreaming|stopLiveStreaming|live-streaming-(?:error|warning)/,
+      );
+      expect(markdown).toContain('join');
+      expect(markdown).toContain('publish');
+    },
+  );
   it('keeps the speech-to-text third-party list accessible only by link', async () => {
     const url = '/realtime-media/speech-to-text/reference/third-party-services';
     const page = await loadDocsPagePayload('zh-CN', 'realtime-media', [

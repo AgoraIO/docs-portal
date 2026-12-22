@@ -1,13 +1,18 @@
 ---
 title: Amazon Transcribe
-description: How to use Amazon Transcribe with Agora voice agents.
+description: >
+ Use Amazon Transcribe for speech recognition (ASR) in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/asr/amazon.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 Amazon provides advanced automatic speech recognition with high accuracy and support for multiple languages, designed for real-time conversational AI applications.
 
-### Sample configuration
+## Sample configuration
 
-The following example shows how to configure Amazon Transcribe ASR when starting a conversational AI agent.
+The following example shows how to configure Amazon Transcribe as the agent's ASR when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Amazon Transcribe supports BYOK only. It isn't available in managed mode. Store your AWS credentials in a secret set, and refer to them from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -16,20 +21,24 @@ The following example shows how to configure Amazon Transcribe ASR when starting
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, AmazonSTT
+from agora_agent import Agent, AmazonSTT, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(AmazonSTT(
-        access_key='your-aws-access-key-id',
-        secret_key='your-aws-secret-access-key',
-        region='us-east-1',
-        language='en-US',
-    ))
+    Agent(client=client)
+    .with_stt(
+        AmazonSTT(
+            access_key=secret_ref("support_prod", "amazon_access_key_id"),
+            secret_key=secret_ref("support_prod", "amazon"),
+            region="<AWS_ASR_REGION>",
+            language="en-US",
+            additional_params={"media_sample_rate_hz": 16000, "media_encoding": "pcm"},
+        )
+    )
     .with_llm(...)  # configure your LLM vendor
     .with_tts(...)  # configure your TTS vendor
 )
@@ -39,17 +48,20 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, AmazonSTT } from 'agora-agents';
+```ts
+import { Agent, AmazonSTT, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(new AmazonSTT({
-    accessKey: 'your-aws-access-key-id',
-    secretKey: 'your-aws-secret-access-key',
-    region: 'us-east-1',
-    language: 'en-US',
-  }))
+  .withStt(
+    new AmazonSTT({
+      accessKey: secretRef('support_prod', 'amazon_access_key_id'),
+      secretKey: secretRef('support_prod', 'amazon'),
+      region: '<AWS_ASR_REGION>',
+      language: 'en-US',
+      additionalParams: { media_sample_rate_hz: 16000, media_encoding: 'pcm' },
+    }),
+  )
   .withLlm(/* configure your LLM vendor */)
   .withTts(/* configure your TTS vendor */);
 ```
@@ -59,69 +71,89 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(
-    vendors.NewAmazonSTT(vendors.AmazonSTTOptions{
-        AccessKey: "your-aws-access-key-id",
-        SecretKey: "your-aws-secret-access-key",
-        Region:    "us-east-1",
-        Language:  "en-US",
-    }),
-).WithLlm(/* configure your LLM vendor */).
-  WithTts(/* configure your TTS vendor */)
+agent := agentkit.NewAgent(client).
+	WithStt(vendors.NewAmazonSTT(vendors.AmazonSTTOptions{
+		AccessKey: agentkit.SecretRef("support_prod", "amazon_access_key_id"),
+		SecretKey: agentkit.SecretRef("support_prod", "amazon"),
+		Region:    "<AWS_ASR_REGION>",
+		Language:  "en-US",
+		AdditionalParams: map[string]interface{}{
+			"media_sample_rate_hz": 16000,
+			"media_encoding":       "pcm",
+		},
+	})).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
+Set `credential.mode` to `byok`, and set `credential.fields.access_key_id` and `credential.fields.secret_access_key` to references to your AWS access key ID and secret access key in a secret set. In the following example, they're stored as `amazon_access_key_id` and `amazon` in the `support_prod` set:
+
 ```json
 "asr": {
-    "vendor": "amazon",
-    "params": {
-        "region": "<AWS_ASR_REGION>",
-        "access_key_id": "<AWS_ASR_ACCESS_KEY_ID>",
-        "secret_access_key": "<AWS_ASR_SECRET_ACCESS_KEY>",
-        "language_code": "en-US",
-        "media_sample_rate_hz": 16000,
-        "media_encoding": "pcm"
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "access_key_id": "$secrets.support_prod.amazon_access_key_id",
+      "secret_access_key": "$secrets.support_prod.amazon"
     }
+  },
+  "vendor": "amazon",
+  "language": "en-US",
+  "params": {
+    "language_code": "en-US",
+    "region": "<AWS_ASR_REGION>",
+    "media_sample_rate_hz": 16000,
+    "media_encoding": "pcm"
+  }
 }
 ```
 
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): AWS needs two credentials, an access key ID and a secret access key. In pre-release testing (2026-10-28), the API accepted both keys in `credential.fields` (`access_key_id`, `secret_access_key`) and required `params.language_code`. Confirm this is the shipped form. */}
 
-<ParameterList title="params" required={true}>
-  <Parameter name="region" type="string" required={true}>
-  The AWS region where the Transcribe service is hosted, for example, `us-east-1`, `us-west-2`, or `eu-west-1`. See [AWS regions](https://docs.aws.amazon.com/general/latest/gr/transcribe.html) for available regions.
+{/* TODO(platform-confirm): The SDK examples don't set the block-level `language` for this vendor; they send the language only as `params.language_code`. The REST example also sets the block-level `language` to `en-US`. Confirm whether the block-level `language` is needed. */}
+
+## Key parameters
+
+The `asr` block takes the following fields. In the SDKs, `AmazonSTT` sets them from its options, and passes any other Amazon Transcribe parameters from its additional parameters option to `params`.
+
+<ParameterList title="asr" required={true}>
+  <Parameter name="vendor" type="string" required={true}>
+  Set to `amazon`.
   </Parameter>
-  <Parameter name="access_key_id" type="string" required={true}>
-  The AWS access key ID used for authentication. Get your access key from the [AWS IAM Console](https://console.aws.amazon.com/iam/).
+  <Parameter name="credential" type="object" required={true}>
+  How the agent authenticates with Amazon Transcribe. Set `mode` to `byok`, and set `fields.access_key_id` and `fields.secret_access_key` to `$secrets.<set>.<key>` references to your AWS access key ID and secret access key. Get both from the [AWS IAM Console](https://console.aws.amazon.com/iam/).
   </Parameter>
-  <Parameter name="secret_access_key" type="string" required={true}>
-  The AWS secret access key used for authentication. Get your secret key from the [AWS IAM Console](https://console.aws.amazon.com/iam/).
-  </Parameter>
-  <Parameter name="language_code" type="string" required={true}>
+  <Parameter name="language" type="string" required={true}>
   The language code for speech recognition, for example, `en-US`, `es-US`, or `fr-FR`. See [supported languages](https://docs.aws.amazon.com/transcribe/latest/dg/supported-languages.html) for available language codes.
   </Parameter>
-  <Parameter name="media_sample_rate_hz" type="integer" required={false}>
-  The sample rate in Hertz for the audio input, for example, `16000` or `8000`.
-  </Parameter>
-  <Parameter name="media_encoding" type="string" required={false}>
-  The encoding format of the audio input, for example, `pcm`, `opus`, or `flac`.
+  <Parameter name="params" type="object" required={true}>
+    <Parameter name="region" type="string" required={true}>
+    The AWS region where the Transcribe service is hosted, for example, `us-east-1`, `us-west-2`, or `eu-west-1`. See [AWS regions](https://docs.aws.amazon.com/general/latest/gr/transcribe.html) for available regions.
+    </Parameter>
+    <Parameter name="language_code" type="string" required={true}>
+    The language code for Amazon Transcribe. Use the same value as `language`.
+    </Parameter>
+    <Parameter name="media_sample_rate_hz" type="integer" required={false}>
+    The sample rate in Hertz for the audio input, for example, `16000` or `8000`.
+    </Parameter>
+    <Parameter name="media_encoding" type="string" required={false}>
+    The encoding format of the audio input, for example, `pcm`, `opus`, or `flac`.
+    </Parameter>
   </Parameter>
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Amazon official documentation](https://docs.aws.amazon.com/transcribe/latest/dg/streaming.html).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Amazon Transcribe without validation. For a full list of supported options, refer to the [Amazon official documentation](https://docs.aws.amazon.com/transcribe/latest/dg/streaming.html).
 :::
 
-This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+This integration is fully supported for use with the Conversational AI Platform. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+
+{/* TODO(platform-confirm): The support note is carried over from the Voice Agent page. Confirm that it applies to the Platform. */}

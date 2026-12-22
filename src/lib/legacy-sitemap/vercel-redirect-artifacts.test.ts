@@ -326,7 +326,7 @@ describe('legacy redirect Vercel artifacts', () => {
           statusCode: 301,
         },
         {
-          destination: '/en/ai/models/mllm/openai',
+          destination: '/en/ai/v2/models/mllm/openai',
           source: '/conversational-ai/models/mllm/overview',
           statusCode: 301,
         },
@@ -347,13 +347,22 @@ describe('legacy redirect Vercel artifacts', () => {
           source: '/doc/:path*',
           statusCode: 308,
         },
-        {
-          destination: 'https://doc.shengwang.cn/api-ref/:path*',
-          source: '/api-ref/:path*',
-          statusCode: 308,
-        },
       ]),
     );
+    const apiFallbacks = (vercelConfig.redirects ?? []).filter(
+      (rule: { destination: string }) =>
+        rule.destination === 'https://doc.shengwang.cn/api-ref/:path*',
+    );
+    expect(apiFallbacks.length).toBeGreaterThan(0);
+    for (const rule of apiFallbacks) {
+      const matcher = new RegExp(`^${rule.source.replace(':path(', '(')}$`);
+      expect(matcher.test('/api-ref/rtc/windows/API/rtc_api_overview')).toBe(
+        true,
+      );
+      expect(matcher.test('/api-ref/rtc/windows/API/toc_media_push.html')).toBe(
+        false,
+      );
+    }
   });
 
   it('redirects observed legacy URLs with trailing slashes before app routing', () => {

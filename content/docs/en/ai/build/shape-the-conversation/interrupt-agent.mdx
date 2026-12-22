@@ -1,19 +1,31 @@
 ---
 title: Interrupt the agent mid-response
-description: Interrupt the agent to start a new round of conversation.
+description: Choose how users can interrupt the agent by speaking.
 ---
-When interacting with an agent, you may need to interrupt the agent to begin a new round of conversation. The Agora Conversational AI Engine supports agent interruption in the following ways:
 
-- **Voice interruption**: The engine detects user voice input and automatically stops the agent’s response.
-- **Manual interruption**: Your app can explicitly stop the agent by calling a REST API or client SDK method—typically triggered by a button tap or custom command.
+{/* PLATFORM-COPY: copied from content/docs/en/ai/build/shape-the-conversation/interrupt-agent.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-26, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
-This page describes how to implement agent interruption in your app.
+When the agent is speaking or thinking, a user may want to cut in to start a new round of conversation. With voice interruption, the user starts speaking and the agent stops its response. You choose which speech can interrupt the agent, or turn interruption off.
 
-## Voice interruption
+{/* TODO(platform-docs): The Voice Agent page also covers interrupting from the client with the Conversational AI client toolkit. That needs client-channel delivery, which the launch contract defers. Add it back when it's available. */}
 
-Conversational AI Engine supports an intelligent interruption feature that allows a user's voice input to automatically interrupt the speaking agent. This enables quicker response times and more natural, fluid interactions.
+## Choose how users interrupt the agent
 
-To customize interruption behavior, configure turn detection when starting a conversational AI agent. To enable AIVAD-based interruption, set the end of speech mode to `"semantic"`. The following example shows how to configure turn detection:
+By default, any user speech interrupts the agent. To change this, set the agent's interruption mode when you create or update an agent. Interruption is part of the agent's turn detection settings. For a complete example, see [Create an agent](/en/ai/get-started/start-stop-agent#create-an-agent). The SDK examples on this page start from the `agent` builder in that example.
+
+In the SDKs, each call that sets turn detection replaces the agent's earlier turn detection settings. To change both the interruption mode and the start-of-speech settings, set them in the same call.
+
+The interruption mode is one of the following:
+
+| Mode | Behavior |
+|---|---|
+| `start_of_speech` | Any user speech interrupts the agent. This is the default. |
+| `keywords` | Only the phrases in `keywords` interrupt the agent. Other speech doesn't. |
+| `off` | The user can't interrupt the agent. `when_off` sets what happens to the user's speech. |
+
+### Interrupt only on keywords
+
+Use `keywords` mode when background speech or short acknowledgments, such as "uh-huh", shouldn't stop the agent. Pass up to 128 phrases.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -26,180 +38,62 @@ To customize interruption behavior, configure turn detection when starting a con
 <TabsContent value="python">
 
 ```python
-# ... other agent configuration ...
-.with_turn_detection({
-    'mode': 'default',
-    'config': {
-        'speech_threshold': 0.5,
-        'start_of_speech': {
-            'mode': 'vad',
-            'vad_config': {
-                'interrupt_duration_ms': 160,
-                'speaking_interrupt_duration_ms': 320,
-                'prefix_padding_ms': 800,
-            },
-        },
-        'end_of_speech': {
-            'mode': 'semantic',
-            'semantic_config': {
-                'silence_duration_ms': 320,
-                'max_wait_ms': 3000,
-            },
-        },
-    },
-})
-# ... continue with .create_session() ...
+keyword_agent = agent.with_turn_detection(
+    {"interruption": {"mode": "keywords", "keywords": ["stop", "wait", "hold on"]}}
+)
 ```
 
 </TabsContent>
 
 <TabsContent value="typescript">
 
-```typescript
-// ... other agent configuration ...
-.withTurnDetection({
-  mode: 'default',
-  config: {
-    speech_threshold: 0.5,
-    start_of_speech: {
-      mode: 'vad',
-      vad_config: {
-        interrupt_duration_ms: 160,
-        speaking_interrupt_duration_ms: 320,
-        prefix_padding_ms: 800,
-      },
-    },
-    end_of_speech: {
-      mode: 'semantic',
-      semantic_config: {
-        silence_duration_ms: 320,
-        max_wait_ms: 3000,
-      },
-    },
-  },
-})
-// ... continue with .createSession() ...
+```ts
+const keywordAgent = agent.withTurnDetection({
+  interruption: { mode: 'keywords', keywords: ['stop', 'wait', 'hold on'] },
+});
 ```
 
 </TabsContent>
 
 <TabsContent value="go">
 
+The Go examples on this page also import the SDK's root package as `Agora "github.com/AgoraIO/agora-agents-go/v2"`.
+
 ```go
-// ... other agent configuration ...
-.WithTurnDetection(&agentkit.TurnDetectionConfig{
-    Mode: Agora.String("default"),
-    Config: &agentkit.TurnDetectionNestedConfig{
-        SpeechThreshold: Agora.Float64(0.5),
-        StartOfSpeech: &agentkit.StartOfSpeechConfig{
-            Mode: Agora.StartAgentsRequestPropertiesTurnDetectionConfigStartOfSpeechModeVad,
-            VadConfig: &agentkit.StartOfSpeechVadConfig{
-                InterruptDurationMs:         Agora.Int(160),
-                SpeakingInterruptDurationMs: Agora.Int(320),
-                PrefixPaddingMs:             Agora.Int(800),
-            },
-        },
-        EndOfSpeech: &agentkit.EndOfSpeechConfig{
-            Mode: Agora.StartAgentsRequestPropertiesTurnDetectionConfigEndOfSpeechModeSemantic.Ptr(),
-            SemanticConfig: &agentkit.EndOfSpeechSemanticConfig{
-                SilenceDurationMs: Agora.Int(320),
-                MaxWaitMs:         Agora.Int(3000),
-            },
-        },
-    },
+keywordAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
+	Interruption: &agentkit.TurnInterruption{
+		Mode:     "keywords",
+		Keywords: []string{"stop", "wait", "hold on"},
+	},
 })
-// ... continue with .CreateSession() ...
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-```bash
-curl --request post \
---url https://api.agora.io/api/conversational-ai-agent/v2/projects/:appid/join \
---header 'Authorization: Basic <your_base64_encoded_credentials>' \
---data '
-{
-  "name": "unique_name",
-  "properties": {
-    "channel": "channel_name",
-    "token": "token",
-    "agent_rtc_uid": "1001",
-    "remote_rtc_uids": ["1002"],
-    "turn_detection": {
-      "mode": "default",
-      "config": {
-        "speech_threshold": 0.5,
-        "start_of_speech": {
-          "mode": "vad",
-          "vad_config": {
-            "interrupt_duration_ms": 160,
-            "speaking_interrupt_duration_ms": 320,
-            "prefix_padding_ms": 800
-          }
-        },
-        "end_of_speech": {
-          "mode": "semantic",
-          "semantic_config": {
-            "silence_duration_ms": 320,
-            "max_wait_ms": 3000
-          }
-        }
-      }
-    },
-    "llm": {
-      "url": "https://api.openai.com/v1/chat/completions",
-      "api_key": "",
-      "system_messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        }
-      ],
-      "params": {
-        "model": "gpt-4o-mini"
-      }
-    },
-    "tts": {
-      "vendor": "microsoft",
-      "params": {
-        "key": "",
-        "region": "eastus",
-        "voice_name": "en-US-AndrewMultilingualNeural"
-      }
-    },
-    "asr": {
-      "language": "en-US"
+In the agent's `pipeline`, set `turn_detection.interruption`:
+
+```json
+"pipeline": {
+  "turn_detection": {
+    "interruption": {
+      "mode": "keywords",
+      "keywords": ["stop", "wait", "hold on"]
     }
   }
-}'
-```
-
-If the request succeeds, the API returns a `200` status code and a response body like the following:
-
-```json
-{
-  "agent_id": "1NT29X10YHxxxxxWJOXLYHNYB",
-  "create_ts": 1737111452,
-  "status": "RUNNING"
 }
 ```
 
 </TabsContent>
 </Tabs>
 
-:::note
-Semantic end-of-speech detection works only when the language is `en-US`, `en-IN`, `zh-CN`, `zh-HK`, or `zh-TW`. With any other language, or with more than one language, the agent uses VAD for end-of-speech detection instead. Agents SDK v2.15.0 and later return an error for these configurations.
-:::
+### Turn interruption off
 
-## Manual interruption
+Use `off` mode when the agent must finish what it's saying, for example when it reads out a legal disclaimer. Set `when_off` to choose what happens to speech that arrives while the agent speaks or thinks:
 
-Conversational AI Engine supports actively triggering an interruption by calling RESTful APIs or client component APIs. This allows users to interrupt the agent through a button click or a specific command.
-
-### Server-side interruption
-
-Use the [Interrupt agent](/en/api-reference/api-ref/conversational-ai/interrupt) API to manually initiate an interruption request.
+- `append`: The agent responds to the speech after its current reply. This is the default.
+- `ignore`: The agent discards the speech.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -212,15 +106,19 @@ Use the [Interrupt agent](/en/api-reference/api-ref/conversational-ai/interrupt)
 <TabsContent value="python">
 
 ```python
-session.interrupt()
+quiet_agent = agent.with_turn_detection(
+    {"interruption": {"mode": "off", "when_off": "ignore"}}
+)
 ```
 
 </TabsContent>
 
 <TabsContent value="typescript">
 
-```typescript
-await session.interrupt();
+```ts
+const quietAgent = agent.withTurnDetection({
+  interruption: { mode: 'off', whenOff: 'ignore' },
+});
 ```
 
 </TabsContent>
@@ -228,230 +126,208 @@ await session.interrupt();
 <TabsContent value="go">
 
 ```go
-if err := session.Interrupt(ctx); err != nil {
-    log.Fatal(err)
-}
+quietAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
+	Interruption: &agentkit.TurnInterruption{Mode: "off", WhenOff: "ignore"},
+})
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-```bash
-curl --request post \
---url https://api.agora.io/api/conversational-ai-agent/v2/projects/:appid/agents/:agentId/interrupt \
---header 'Authorization: Basic <credentials>' \
---data '{}'
-```
-
-If the request is successful, the API returns a 200 status code and the following response body:
-
 ```json
-{
-  "agent_id": "1NT29XxxxxxxxxELWEHC8OS",
-  "channel": "test_channel",
-  "start_ts": 1744877089
+"pipeline": {
+  "turn_detection": {
+    "interruption": {
+      "mode": "off",
+      "when_off": "ignore"
+    }
+  }
 }
 ```
 
 </TabsContent>
 </Tabs>
 
-### Call the client toolkit API
+## Tune when speech counts as an interruption
 
-Agora provides a set of flexible, scalable and standardized client components for its conversational AI engine. These components support iOS, Android, and Web platforms and encapsulate scenario-based APIs. You can use them to integrate Agora Real-Time Communication (RTC) and Signaling capabilities, enabling the following features:
+In `start_of_speech` mode, the start-of-speech settings control how quickly user speech interrupts the agent. Choose one of the following detection types:
 
-- Interrupt the agent
-- Display real-time transcript
-- Receive event notifications
-- Optimize audio (Android and iOS only)
+- `semantic`: Detects a meaningful start of speech. This is the default.
+- `vad`: Uses voice activity detection (VAD) on the audio signal.
 
-Before you begin, make sure you:
-
-- Integrate RTC SDK v4.5.1 or later and follow the [Quickstart](../../../realtime-media/rtc/get-started-sdk) guide to implement basic real-time audio and video features.
-- Enable Signaling for your project in the Agora Console and follow the [Signaling Quickstart](/en/realtime-media/rtm/quickstart) to implement real-time messaging.
-- Implement the basic logic to communicate with a conversational AI agent.
-- Ensure that the RTC engine instance is initialized and the app is logged in to Signaling. The toolkit does not handle initialization, lifecycle management, authentication, or login for RTC SDK or Signaling.
-
-<Tabs defaultValue="android" groupId="ai-toolkit-platform" persist>
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
-  <TabsTrigger value="android">Android</TabsTrigger>
-  <TabsTrigger value="ios">iOS</TabsTrigger>
-  <TabsTrigger value="web">Web</TabsTrigger>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
 
-<TabsContent value="android">
+<TabsContent value="python">
 
-1. Add the toolkit to your project using Maven or source code. See [Install the Android toolkit](/en/api-reference/api-ref/conversational-ai/client-toolkit/android#installation).
-2. Create a configuration object for the RTC engine and Signaling client instances, then use it to initialize the component instance.
+Set the detection type and the durations in `start_of_speech`:
 
-   ```kotlin
-   // Create a configuration object for the RTC and RTM instances
-   val config = ConversationalAIAPIConfig(
-       rtcEngine = rtcEngine,
-       rtmClient = rtmClient,
-       renderMode = TranscriptRenderMode.Word,
-       enableLog = true,
-       enableRenderModeFallback = true
-   )
-
-   // Create the component instance
-   val api = ConversationalAIAPIImpl(config)
-   ```
-
-3. Call [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) using the following parameter settings:
-
-   - `advanced_features.enable_rtm: true`: Start Signaling (Required)
-   - `parameters.data_channel: "rtm"`: Enable the RTM data transmission channel (Required)
-   - `parameters.enable_metrics: true`: Receive agent performance data (Enabled on demand)
-   - `parameters.enable_error_message: true`: Receive agent error events (Enable on demand)
-
-   After the call is successful, the agent joins the specified RTC channel and the user can start interacting with the agent.
-
-4. Call the `interrupt` method to interrupt the agent.
-
-   ```kotlin
-   api.interrupt("agentId") { error -> /* ... */ }
-   ```
-
-5. When the agent interaction ends, destroy the component instance to release all resources.
-
-   ```kotlin
-   api.destroy()
-   ```
+```python
+vad_agent = agent.with_turn_detection(
+    {
+        "speech_threshold": 0.5,
+        "start_of_speech": {
+            "type": "vad",
+            "speaking_interrupt_duration_ms": 320,
+            "interrupt_duration_ms": 160,
+            "prefix_padding_ms": 800,
+        },
+    }
+)
+```
 
 </TabsContent>
 
-<TabsContent value="ios">
+<TabsContent value="typescript">
 
-1. Add the toolkit to your project using CocoaPods, Swift Package Manager, or source code. See [Install the iOS toolkit](/en/api-reference/api-ref/conversational-ai/client-toolkit/ios#installation).
-2. Create a configuration object for the RTC engine and Signaling client instances, then use it to initialize the component instance.
+Set the detection type and the durations in `startOfSpeech`:
 
-   ```swift
-   // Create a configuration object for the RTC and RTM instances
-   let config = ConversationalAIAPIConfig(
-       rtcEngine: rtcEngine,
-       rtmEngine: rtmEngine,
-       renderMode: .words,
-       enableLog: true,
-       enableRenderModeFallback: true
-   )
-
-   // Create the component instance
-   convoAIAPI = ConversationalAIAPIImpl(config: config)
-   ```
-
-3. Call [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) using the following parameter settings:
-
-   - `advanced_features.enable_rtm: true`: Start Signaling (Required)
-   - `parameters.data_channel: "rtm"`: Enable the RTM data transmission channel (Required)
-   - `parameters.enable_metrics: true`: Receive agent performance data (Enabled on demand)
-   - `parameters.enable_error_message: true`: Receive agent error events (Enable on demand)
-
-   After the call is successful, the agent joins the specified RTC channel and the user can start interacting with the agent.
-
-4. Call the `interrupt` method to interrupt the agent.
-
-   ```swift
-   convoAIAPI.interrupt(agentUserId: "\(agentUid)") { error in
-       if let error = error {
-           print("Interruption failed: \(error.message)")
-       } else {
-           print("Interruption succeeded")
-       }
-   }
-   ```
-
-5. When the agent interaction ends, destroy the component instance to release all resources.
-
-   ```swift
-   convoAIAPI.destroy()
-   ```
+```ts
+const vadAgent = agent.withTurnDetection({
+  speechThreshold: 0.5,
+  startOfSpeech: {
+    type: 'vad',
+    speakingInterruptDurationMs: 320,
+    interruptDurationMs: 160,
+    prefixPaddingMs: 800,
+  },
+});
+```
 
 </TabsContent>
 
-<TabsContent value="web">
+<TabsContent value="go">
 
-1. Add the toolkit to your project using a package manager or source code. See [Install the Web toolkit](/en/api-reference/api-ref/conversational-ai/client-toolkit/web#installation).
-2. Create a configuration object for the RTC engine and Signaling client instances, then use it to initialize the component instance.
+Set the detection type and the durations in `StartOfSpeech`:
 
-   ```ts
-   // Create a configuration object for the RTC and RTM instances
-   const config: IConversationalAIAPIConfig = {
-     rtcEngine,
-     rtmEngine,
-     renderMode: ETranscriptHelperMode.WORD,
-     enableLog: true,
-     enableRenderModeFallback: true,
-   }
+```go
+vadAgent := agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
+	SpeechThreshold: Agora.Float64(0.5),
+	StartOfSpeech: &agentkit.StartOfSpeechConfig{
+		Type:                        "vad",
+		SpeakingInterruptDurationMs: Agora.Int(320),
+		InterruptDurationMs:         Agora.Int(160),
+		PrefixPaddingMs:             Agora.Int(800),
+	},
+})
+```
 
-   // Initialize the component instance
-   const conversationalAIAPI = await ConversationalAIAPI.init(config)
-   ```
+</TabsContent>
 
-3. Call [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join) using the following parameter settings:
+<TabsContent value="rest-api">
 
-   - `advanced_features.enable_rtm: true`: Start Signaling (Required)
-   - `parameters.data_channel: "rtm"`: Enable the RTM data transmission channel (Required)
-   - `parameters.enable_metrics: true`: Receive agent performance data (Enabled on demand)
-   - `parameters.enable_error_message: true`: Receive agent error events (Enable on demand)
+```json
+"pipeline": {
+  "turn_detection": {
+    "speech_threshold": 0.5,
+    "start_of_speech": {
+      "type": "vad",
+      "speaking_interrupt_duration_ms": 320,
+      "interrupt_duration_ms": 160,
+      "prefix_padding_ms": 800
+    }
+  }
+}
+```
 
-   After the call is successful, the agent joins the specified RTC channel and the user can start interacting with the agent.
-
-4. Call the `interrupt` method to interrupt the agent.
-
-   ```ts
-   await conversationalAIAPI.interrupt(`${agent_rtc_uid}`)
-   ```
-
-5. When the agent interaction ends, destroy the component instance to release all resources.
-
-   ```ts
-   conversationalAIAPI.destroy()
-   ```
 </TabsContent>
 </Tabs>
+
+| Field | Description |
+|---|---|
+| `speaking_interrupt_duration_ms` | How long in milliseconds the user must speak to interrupt the agent while it's speaking. The default is `160`. Increase it to make the agent harder to interrupt. Applies to `semantic` and `vad`. With `vad`, the range is 120 to 1,200. |
+| `interrupt_duration_ms` | Speech shorter than this, in milliseconds, is ignored. The range is 120 to 1,200, and the default is `160`. Applies to `semantic` and `vad`. |
+| `prefix_padding_ms` | How many milliseconds of audio to keep from before the detected start of speech. This keeps the beginning of the speech from being clipped. The range is 0 to 5,000, and the default is `800`. Applies to `semantic` and `vad`. |
+| `speech_threshold` | The speech detection threshold, between `0` and `1`. Lower values detect speech more easily, and higher values ignore weak speech. The default is `0.5`. Set it in `turn_detection`, not in `start_of_speech`. |
+
+## Interrupt the agent from your server
+
+To stop the agent's current speech or reply from your server, for example when the user taps a button in your app, interrupt the session. The session keeps running, and the agent listens for the user's next turn. To end the session, [stop it](/en/ai/get-started/start-stop-agent#stop-the-session) instead.
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+receipt = client.sessions.interrupt(agent_session_id="<agent_session_id>")
+```
+
+If you have the `session` handle that started the session, you can call `session.interrupt()` instead.
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+const receipt = await client.sessions.interrupt({ agentSessionId: '<agent_session_id>' });
+```
+
+If you have the `session` handle that started the session, you can call `await session.interrupt()` instead.
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+receipt, err := client.Sessions.Interrupt(ctx, "<agent_session_id>")
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(receipt.Body.AgentSessionID)
+```
+
+If you have the `session` handle that started the session, you can call `session.InterruptWithReceipt(ctx)` instead.
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+Send a request to [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) without a body:
+
+```bash
+curl --request POST \
+  --url 'https://agents.api.agora.io/v1/projects/<your_app_id>/sessions/<agent_session_id>:interrupt' \
+  --header 'Authorization: Basic <your_base64_encoded_credentials>'
+```
+
+If the request is successful, the response confirms that the interruption was sent to the agent:
+
+```json
+// 200 OK
+{
+  "agent_session_id": "a42ac95tp25py49fc37hp94vm67ht52h",
+  "channel": "<your_channel_name>",
+  "start_ts": 1737111452
+}
+```
+
+</TabsContent>
+</Tabs>
+
+The response confirms that the interruption was dispatched. Audio playback can take a moment to stop. If the session isn't `running`, the request fails with `409 TaskNotRunning`.
+
+When you make the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) or [reply to a user message](/en/api-reference/api-ref/conversational-ai/inject-session) from your server, set `interruption` to `off` to keep the user's speech from cutting it off. An interrupt request from your server still stops it.
 
 ## Reference
 
-### Sample project
+For more information, see the following pages:
 
-Agora provides a [sample project](https://github.com/AgoraIO-Community/Conversational-AI-Demo/) for your reference. Download or view the source code for a complete example.
+- [Create an agent and start a session](/en/ai/get-started/start-stop-agent)
 
 ### API reference
 
-#### RESTful API
-
-- [Start a conversational AI Agent](/en/api-reference/api-ref/conversational-ai/join)
-- [Interrupt the Agent](/en/api-reference/api-ref/conversational-ai/interrupt)
-
-#### Toolkit
-
-<Tabs defaultValue="android" groupId="ai-toolkit-platform" persist>
-<TabsList>
-  <TabsTrigger value="android">Android</TabsTrigger>
-  <TabsTrigger value="ios">iOS</TabsTrigger>
-  <TabsTrigger value="web">Web</TabsTrigger>
-</TabsList>
-
-<TabsContent value="android">
-
-- [`interrupt`](/en/api-reference/api-ref/conversational-ai/client-toolkit/android#interrupt)
-- [`destroy`](/en/api-reference/api-ref/conversational-ai/client-toolkit/android#destroy)
-
-</TabsContent>
-
-<TabsContent value="ios">
-
-- [`interrupt`](/en/api-reference/api-ref/conversational-ai/client-toolkit/ios#interrupt)
-- [`destroy`](/en/api-reference/api-ref/conversational-ai/client-toolkit/ios#destroy)
-
-</TabsContent>
-
-<TabsContent value="web">
-
-- [`interrupt`](/en/api-reference/api-ref/conversational-ai/client-toolkit/web#interrupt)
-- [`destroy`](/en/api-reference/api-ref/conversational-ai/client-toolkit/web#destroy)
-
-</TabsContent>
-</Tabs>
+- [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent)
+- [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent)
+- [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session)

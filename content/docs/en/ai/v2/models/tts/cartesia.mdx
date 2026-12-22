@@ -1,0 +1,175 @@
+---
+title: Cartesia TTS
+description: How to use Cartesia TTS with Agora voice agents.
+---
+
+Cartesia provides ultra-fast, low-latency text-to-speech with real-time streaming capabilities, optimized for interactive conversational AI applications.
+
+### Sample configuration
+
+The following examples show how to configure Cartesia TTS when starting a conversational AI agent.
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent
+from agora_agent.agentkit.vendors import CartesiaTTS
+
+# client is your configured Agora client
+agent = (
+    Agent(client)
+    .with_stt(...)  # configure your STT vendor
+    .with_llm(...)  # configure your LLM vendor
+    .with_tts(CartesiaTTS(
+        api_key='your-cartesia-key',  # omit api_key and set credential_mode='managed' to use Agora-managed mode
+        model_id='sonic-2',
+        voice_id='<voice_id>',
+    ))
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```typescript
+import { Agent, CartesiaTTS } from 'agora-agents';
+
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withStt(/* configure your STT vendor */)
+  .withLlm(/* configure your LLM vendor */)
+  .withTts(new CartesiaTTS({
+    apiKey: 'your-cartesia-key', // omit apiKey and set credentialMode: CredentialMode.Managed to use Agora-managed mode
+    modelId: 'sonic-2',
+    voiceId: '<voice_id>',
+  }));
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+import (
+    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
+    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
+)
+
+// client is your configured Agora client
+agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
+  WithLlm(/* configure your LLM vendor */).
+  WithTts(
+    vendors.NewCartesiaTTS(vendors.CartesiaTTSOptions{
+        APIKey:  "your-cartesia-key", // omit APIKey and set CredentialMode: agentkit.CredentialModeManaged to use Agora-managed mode
+        ModelID: "sonic-2",
+        VoiceID: "<voice_id>",
+    }),
+)
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+- **Managed mode**
+
+  To use Cartesia TTS with Agora-managed credentials, set `credential_mode` to `"managed"` in the `tts` block. When using managed mode, `params.api_key` is not required. Set `params.model_id` to `sonic-3.5` or `sonic-3.6`. You can still configure settings such as `voice`, `output_format`, and `language`. For more information, see [Use managed mode](/en/ai/v2/build/managed-mode).
+
+  ```json
+  "tts": {
+    "credential_mode": "managed",
+    "vendor": "cartesia",
+    "params": {
+      "model_id": "sonic-3.6",
+      "voice": {
+        "mode": "id",
+        "id": "<voice_id>"
+      },
+      "output_format": {
+        "container": "raw",
+        "sample_rate": 16000
+      },
+      "language": "en"
+    }
+  }
+  ```
+
+- **BYOK**
+
+  ```json
+  "tts": {
+    "vendor": "cartesia",
+    "params": {
+      "api_key": "<your_cartesia_key>",
+      "model_id": "sonic-2",
+      "base_url": "wss://api.cartesia.ai",
+      "voice": {
+        "mode": "id",
+        "id": "<voice_id>"
+      },
+      "output_format": {
+        "container": "raw",
+        "sample_rate": 16000
+      },
+      "language": "en"
+    }
+  }
+  ```
+
+</TabsContent>
+</Tabs>
+
+### Key parameters
+
+The following parameters are required when using your own API key (BYOK). When using managed mode, `api_key` is not required. For more information, see [Use managed mode](/en/ai/v2/build/managed-mode).
+
+<ParameterList title="params" required={true}>
+  <Parameter name="api_key" type="string" required={false}>
+    The Cartesia API key used to authenticate requests. Required when using your own API key (BYOK). Get your API key from the [Cartesia Console](https://play.cartesia.ai/sign-up).
+  </Parameter>
+  <Parameter name="model_id" type="string" required={true}>
+    The identifier of the TTS model to use. For example, `sonic-2`. For managed mode, use `sonic-3.5` or `sonic-3.6`.
+  </Parameter>
+  <Parameter name="base_url" type="string" required={false}>
+    The WebSocket URL for the Cartesia streaming API. For example, `wss://api.cartesia.ai`.
+  </Parameter>
+  <Parameter name="voice" type="object" required={true}>
+    Voice configuration object.
+
+    <Parameter name="mode" type="string" required={true}>
+      Voice selection mode. Use `id` to select by voice identifier.
+    </Parameter>
+
+    <Parameter name="id" type="string" required={true}>
+      The identifier of the selected voice for speech synthesis.
+    </Parameter>
+ </Parameter>
+ <Parameter name="output_format" type="object" required={false}>
+  Audio output format configuration
+
+   <Parameter name="container" type="string" required={false}>
+   Audio container format for the output stream.
+   </Parameter>
+
+   <Parameter name="sample_rate" type="number" defaultValue="16000" possibleValues="8000, 16000, 22050, 24000, 44100, 48000" required={false}>
+   Audio sampling rate in Hz
+   </Parameter>
+ </Parameter>
+ <Parameter name="language" type="string" required={false}>
+  Target language for speech synthesis.
+ </Parameter>
+</ParameterList>
+
+:::caution[Caution]
+The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Cartesia TTS documentation](https://docs.cartesia.ai/).
+:::
+
+This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.

@@ -1,13 +1,18 @@
 ---
-title: Speechmatics ASR
-description: How to use Speechmatics ASR with Agora voice agents.
+title: Speechmatics
+description: >
+ Use Speechmatics for speech recognition (ASR) in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/asr/speechmatics.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 Speechmatics provides real-time automatic speech recognition (ASR) with flexible language support and reliable performance for conversational AI applications.
 
-### Sample configuration
+## Sample configuration
 
-The following example shows how to configure Speechmatics ASR when starting a conversational AI agent.
+The following example shows how to configure Speechmatics as the agent's ASR when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Speechmatics supports BYOK only. It isn't available in managed mode. Store your Speechmatics API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -16,19 +21,22 @@ The following example shows how to configure Speechmatics ASR when starting a co
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, SpeechmaticsSTT
+from agora_agent import Agent, SpeechmaticsSTT, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(SpeechmaticsSTT(
-        key='your-speechmatics-key',
-        language='en',
-        uri='wss://eu2.rt.speechmatics.com/v2',
-    ))
+    Agent(client=client)
+    .with_stt(
+        SpeechmaticsSTT(
+            api_key=secret_ref("support_prod", "speechmatics"),
+            language="en",
+            uri="wss://eu2.rt.speechmatics.com/v2",
+        )
+    )
     .with_llm(...)  # configure your LLM vendor
     .with_tts(...)  # configure your TTS vendor
 )
@@ -38,16 +46,18 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, SpeechmaticsSTT } from 'agora-agents';
+```ts
+import { Agent, SpeechmaticsSTT, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(new SpeechmaticsSTT({
-    key: 'your-speechmatics-key',
-    language: 'en',
-    uri: 'wss://eu2.rt.speechmatics.com/v2',
-  }))
+  .withStt(
+    new SpeechmaticsSTT({
+      apiKey: secretRef('support_prod', 'speechmatics'),
+      language: 'en',
+      uri: 'wss://eu2.rt.speechmatics.com/v2',
+    }),
+  )
   .withLlm(/* configure your LLM vendor */)
   .withTts(/* configure your TTS vendor */);
 ```
@@ -57,36 +67,36 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(
-    vendors.NewSpeechmaticsSTT(vendors.SpeechmaticsSTTOptions{
-        Key:      "your-speechmatics-key",
-        Language: "en",
-        URI:      "wss://eu2.rt.speechmatics.com/v2",
-    }),
-).WithLlm(/* configure your LLM vendor */).
-  WithTts(/* configure your TTS vendor */)
+agent := agentkit.NewAgent(client).
+	WithStt(vendors.NewSpeechmaticsSTT(vendors.SpeechmaticsSTTOptions{
+		APIKey:   agentkit.SecretRef("support_prod", "speechmatics"),
+		Language: "en",
+		URI:      "wss://eu2.rt.speechmatics.com/v2",
+	})).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `asr` configuration in your request:
+Set `credential.mode` to `byok` and `credential.fields.key` to a reference to your Speechmatics API key in a secret set. In the following example, the key is stored as `speechmatics` in the `support_prod` set:
 
 ```json
 "asr": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "key": "$secrets.support_prod.speechmatics"
+    }
+  },
   "vendor": "speechmatics",
-  "language": "en-US",
+  "language": "en",
+  "url": "wss://eu2.rt.speechmatics.com/v2",
   "params": {
-    "key": "<speechmatics_key>",
-    "language": "en",
-    "uri": "wss://eu2.rt.speechmatics.com/v2"
+    "language": "en"
   }
 }
 ```
@@ -94,20 +104,25 @@ Use the following `asr` configuration in your request:
 </TabsContent>
 </Tabs>
 
-### Key parameters
+## Key parameters
 
-<ParameterList title="params" required={true}>
-  <Parameter name="key" type="string" required={true}>
-    The Speechmatics API key used to authenticate requests. You must provide a valid key for the service to function.
+The `asr` block takes the following fields. In the SDKs, `SpeechmaticsSTT` sets them from its options, and passes any other Speechmatics parameters from its additional parameters option to `params`.
+
+<ParameterList title="asr" required={true}>
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `speechmatics`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    How the agent authenticates with Speechmatics. Set `mode` to `byok` and `fields.key` to a `$secrets.<set>.<key>` reference to your Speechmatics API key.
   </Parameter>
   <Parameter name="language" type="string" required={true}>
     The language code to use for transcription. For example, use `en` for English.
   </Parameter>
-  <Parameter name="uri" type="string" required={false}>
-    The WebSocket URL for the Speechmatics streaming API. Specify this to target a particular region. For example, `wss://eu2.rt.speechmatics.com/v2`.
+  <Parameter name="url" type="string" required={false}>
+    The WebSocket URL for the Speechmatics streaming API. Specify this to target a particular region, for example, `wss://eu2.rt.speechmatics.com/v2`. Omit it to use the default endpoint.
   </Parameter>
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Speechmatics documentation](https://docs.speechmatics.com/api-ref/realtime-transcription-websocket).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Speechmatics without validation. For a full list of supported options, refer to the [Speechmatics documentation](https://docs.speechmatics.com/api-ref/realtime-transcription-websocket).
 :::

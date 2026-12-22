@@ -182,7 +182,7 @@ describe('overview MDX components', () => {
     expect(screen.getByText('Voice')).toBeVisible();
   });
 
-  it('renders the default entry on the server and restores Preview only for the neutral card', () => {
+  it('renders the default entry on the server and restores a saved legacy choice only for the neutral card', () => {
     const Card = getOverviewMDXComponents('en/introduction/index.mdx')
       .SolutionCard as SolutionCardComponent;
     const cards = (
@@ -192,22 +192,25 @@ describe('overview MDX components', () => {
           title="Explore"
           description=""
         />
-        <Card href="/en/ai" title="Main overview" description="" />
+        <Card href="/en/ai/v2" title="Legacy overview" description="" />
       </>
     );
-    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v2"}');
+    localStorage.setItem(DOC_VERSION_STORAGE_KEY, '{"convoai":"v1"}');
     try {
       const html = document.createElement('div');
       html.innerHTML = renderToString(cards);
-      expect(html.querySelector('a')).toHaveAttribute('href', '/en/ai');
+      expect(html.querySelector('a')).toHaveAttribute(
+        'href',
+        '/en/ai',
+      );
       render(cards);
       expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
         'href',
-        '/en/ai/platform',
+        '/en/ai/v2',
       );
       expect(
-        screen.getByRole('link', { name: 'Main overview' }),
-      ).toHaveAttribute('href', '/en/ai');
+        screen.getByRole('link', { name: 'Legacy overview' }),
+      ).toHaveAttribute('href', '/en/ai/v2');
     } finally {
       localStorage.removeItem(DOC_VERSION_STORAGE_KEY);
     }
@@ -224,7 +227,7 @@ describe('overview MDX components', () => {
       <OverviewToolkits>
         <ToolkitGroup title="Agent frameworks">
           <ToolkitItem
-            href="/en/ai/get-started/quickstart"
+            href="/en/ai/v2/get-started/quickstart"
             icon="python"
             label="Python"
           />
@@ -235,7 +238,7 @@ describe('overview MDX components', () => {
     expect(screen.getByText('Agent frameworks')).toBeVisible();
     expect(screen.getByRole('link', { name: /Python/i })).toHaveAttribute(
       'href',
-      '/en/ai/get-started/quickstart',
+      '/en/ai/v2/get-started/quickstart',
     );
   });
 
@@ -427,7 +430,7 @@ describe('overview MDX components', () => {
     render(
       <OverviewSpotlightCard
         description="Run a working voice agent in under 15 minutes."
-        href="/en/ai/choose-your-path/quickstart-coding"
+        href="/en/ai/v2/choose-your-path/quickstart-coding"
         size="small"
         title="Voice agent quickstart"
         variant="code"
@@ -436,7 +439,7 @@ describe('overview MDX components', () => {
 
     expect(
       screen.getByRole('link', { name: /Voice agent quickstart/i }),
-    ).toHaveAttribute('href', '/en/ai/choose-your-path/quickstart-coding');
+    ).toHaveAttribute('href', '/en/ai/v2/choose-your-path/quickstart-coding');
     expect(
       screen.getByText('Run a working voice agent in under 15 minutes.'),
     ).toBeVisible();

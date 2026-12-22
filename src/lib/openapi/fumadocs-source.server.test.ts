@@ -61,7 +61,13 @@ describe('fumadocs openapi source', () => {
     expect(pagePaths).toContain(
       'en/api-reference/api-ref/conversational-ai/platform/create-agent.mdx',
     );
-    expect(pagePaths.filter((path) => path.startsWith('en/'))).toHaveLength(86);
+    expect(pagePaths).toContain(
+      'en/api-reference/api-ref/conversational-ai/platform/speak-session.mdx',
+    );
+    expect(pagePaths).toContain(
+      'en/api-reference/api-ref/conversational-ai/platform/get-session-history.mdx',
+    );
+    expect(pagePaths.filter((path) => path.startsWith('en/'))).toHaveLength(90);
     expect(pagePaths.filter((path) => path.startsWith('zh-CN/'))).toHaveLength(
       126,
     );
