@@ -11,7 +11,7 @@ RTC（实时通信）让不同设备实时发送和接收音视频。本篇把�
 
 ## 基础概念与流程 [#quickstart-android-flow]
 
-本文介绍如何集成声网实时互动 SDK，通过少量代码从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
+本文介绍如何集成声网实时互动 SDK，通过完整示例从 0 开始实现一个简单的实时互动 App，适用于互动直播和视频通话场景。首先，你需要了解以下有关音视频实时互动的基础概念：
 
 - 声网实时互动 SDK：由声网开发的、帮助开发者在 App 中实现实时音视频互动的 SDK。
 - 频道：用于传输数据的通道，在同一个频道内的用户可以进行实时互动。
@@ -130,9 +130,33 @@ dependencies {
 
 使用 Full SDK 的新建工程可直接继续[步骤 3](#android-add-example-dependencies)。Lite SDK 和旧包名的配置见下方折叠项；其他版本的变更见[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
 
+### 3. 添加示例依赖 [#android-add-example-dependencies]
+
+以下为 Gradle 和手动集成共用的示例依赖。在应用模块的 `app/build.gradle` 或 `app/build.gradle.kts` 中添加以下依赖。AppCompat、Core 和 ConstraintLayout 用于完整示例的 Activity、权限处理和界面；如果模板已有同一依赖，只保留一份。保留工程原有的其他依赖：
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+}
+```
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.9.24"))
+    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+}
+```
+
+`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle，同步成功后继续创建用户界面。
+
 ### 其他集成方式 [#android-other-sdk-installations]
 
-以下配置适用于旧版工程、需要 Lite SDK 或采用手动集成的项目。按本文主线使用 Gradle Full SDK 4.7.1 的新建工程，无需再执行这些步骤。各方式完成后，继续添加步骤 3 的示例依赖。
+以下配置适用于旧版工程、需要 Lite SDK 或采用手动集成的项目。按本文主线使用 Gradle Full SDK 4.7.1 的新建工程，无需再执行这些步骤。各方式完成后，都需配置[步骤 3](#android-add-example-dependencies)中的示例依赖。
 
 <Accordions>
 <Accordion title="旧版 Gradle 的仓库配置（替代步骤 1）">
@@ -232,30 +256,6 @@ dependencies {
 
 </Accordion>
 </Accordions>
-
-### 3. 添加示例依赖 [#android-add-example-dependencies]
-
-以下为 Gradle 和手动集成共用的示例依赖。在应用模块的 `app/build.gradle` 或 `app/build.gradle.kts` 中添加以下依赖。AppCompat、Core 和 ConstraintLayout 用于完整示例的 Activity、权限处理和界面；如果模板已有同一依赖，只保留一份。保留工程原有的其他依赖：
-
-```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-dependencies {
-    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
-    implementation 'androidx.core:core:1.13.1'
-    implementation 'androidx.appcompat:appcompat:1.7.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
-}
-```
-
-```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-dependencies {
-    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.9.24"))
-    implementation("androidx.core:core:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
-}
-```
-
-`kotlin-bom` 用于统一间接引入的 Kotlin 库版本，Java 工程也保留这一行，避免重复类冲突。保存文件后同步 Gradle，同步成功后继续创建用户界面。
 
 ### 防止代码混淆（可选） [#prevent-code-obfuscation]
 
@@ -914,6 +914,8 @@ Activity 正常销毁时，示例通过 `onDestroy` 停止预览、离开频道�
 
 完整示例围绕一个 Activity 管理权限、连接状态、视频视图和引擎生命周期。下面说明刚才运行的代码；各节片段均摘自前面的完整示例，用于对照讲解，无需再次添加。
 
+其中，初始化引擎、设置视频视图、加入频道和发布订阅属于 RTC 核心调用；权限处理、界面状态、重试和生命周期保护属于 Android 配套处理。
+
 <a id="实现流程"></a>
 
 <Accordions>
@@ -1372,7 +1374,7 @@ override fun onDestroy() {
 ```
 
 :::warning[释放引擎]
-`RtcEngine.destroy` 为同步释放，可能阻塞调用线程。实际项目建议在子线程中执行，避免阻塞主线程；再次创建引擎前，应等待旧引擎释放完成。不要在 SDK 回调内调用它；调用后不得继续使用旧引擎和回调。如需再次通话，重新创建并初始化引擎。
+`RtcEngine.destroy` 为同步释放，可能阻塞调用线程。本例为简化演示，在 Activity 销毁和重试时于主线程同步释放；重试会等待旧引擎释放完成后再创建新引擎，因此释放期间可能阻塞界面。实际项目建议在后台线程执行释放，并确保旧引擎释放完成后再创建新引擎。不要在 SDK 回调内调用 `destroy`；调用后不得继续使用旧引擎和回调。
 :::
 
 ## 后续步骤 [#后续步骤]
