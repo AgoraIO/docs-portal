@@ -6,7 +6,7 @@ description: Define an agent in your project, then start and stop sessions that 
 
 {/* PLATFORM-COPY: copied from content/docs/en/ai/build/start-stop-agent.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. TypeScript, Python, and Go SDK tabs added on 2026-10-28 from the SDK preview branches (feat/v3-api-preview), and run in pre-release testing on 2026-10-28 (all pass except for the SDK `vendor` bug noted in Create an agent). */}
 
-In this quickstart, you create a support agent on the Conversational AI Platform and talk to it in an RTC channel. Run the SDK or REST examples on your server and use an RTC client to speak and listen. For phone sessions, see [Make outbound calls and run campaigns](/en/ai/build/phone-calls/outbound-calls-campaigns).
+On the Conversational AI Platform, you create an agent once and save it in your project. For each conversation, you start a session that runs the agent in an RTC channel or in telephony, and you stop the session when the conversation ends. This page shows the code for each step. In a production environment, run this code on your business server.
 
 ## Understand the tech
 
@@ -20,26 +20,20 @@ An agent is a saved configuration. A session is a single conversation that runs 
 
 ## Prerequisites
 
-Use a Global project for this quickstart. If you need the Chinese mainland region or geofencing, use the [Voice Agent API (v2)](/en/ai/v2/get-started/quickstart).
-
-Use the [Agora CLI](/en/introduction/agora-cli) to create a project and check that it's ready. For an existing project, skip `agora project create` and pass your project name to `agora project use`.
+Use the [Agora CLI](/en/introduction/agora-cli) to set up your project in Bash or Zsh. Run the server examples in the same terminal so they can read the credentials.
 
 ```bash
 agora login
 agora project create conv-ai-tutorial
 agora project use conv-ai-tutorial
 agora project doctor
-```
-
-For the SDK examples, load the App ID and App Certificate into your current Bash or Zsh session. Run your server code from the same terminal.
-
-```bash
 eval "$(agora project env --format shell --with-secrets)"
 ```
 
-Prepare an RTC client that can publish microphone audio and play remote audio. You can use the [Web voice calling example](/en/realtime-media/rtc/voice-quickstart/web) or your own [voice](/en/realtime-media/rtc/voice-quickstart) or [video](/en/realtime-media/rtc/get-started-sdk) app.
+You also need:
 
-Choose a tab and follow it through [Stop the session](#stop-the-session). Keep the SDK examples in the same scope so they can share variables. If you run them as one script, set a breakpoint before the stop call to give yourself time to talk to the agent.
+- Two RTC tokens for the same channel, one for the user (UID `1001`) and one for the agent (UID `1002`). Generate them with the [Python](/en/api-reference/api-ref/server-sdk/python#tokens), [TypeScript](/en/api-reference/api-ref/server-sdk/typescript#tokens), or [Go](/en/api-reference/api-ref/server-sdk/go#tokens) SDK on your server, or use a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server).
+- A client app that can join an Agora RTC channel, such as the [Voice Calling](/en/realtime-media/rtc/voice-quickstart) or [Video Calling](/en/realtime-media/rtc/get-started-sdk) quickstart.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -74,9 +68,10 @@ client = Agora(
 
 <TabsContent value="typescript">
 
-Install version 3 of the SDK from your project directory. You need Node.js 18 or later and an ES module that supports top-level `await`. Include `@3`, because `npm install agora-agents` installs version 2:
+Install version 3 of the SDK in your project. You need Node.js 18 or later. Include `@3`, because `npm install agora-agents` installs version 2:
 
 ```bash
+cd <your_project_folder>
 npm install agora-agents@3
 ```
 
@@ -96,13 +91,14 @@ const client = new AgoraClient({
 
 <TabsContent value="go">
 
-From your Go module directory, add version 3 of the SDK. You need Go 1.21 or later.
+Add version 3 of the SDK to your Go module. You need Go 1.21 or later. Run `go mod tidy` after you add the imports below.
 
 ```bash
+cd <your_project_folder>
 go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
 ```
 
-Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. In `main.go`, put the imports after `package main` and the code starting with `ctx :=` inside `func main()`. Add the remaining Go snippets to that function. Run `go mod tidy` after you save the file.
+Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Go examples on this page use this `client` and `ctx`, and these imports:
 
 ```go
 import (
@@ -299,94 +295,15 @@ This agent uses managed mode for its ASR, LLM, and TTS models. Agora provides ac
 
 {/* TODO(platform-confirm): In pre-release testing (2026-10-27), an agent without `pipeline` was saved, but sessions for it failed with `502 "Provider request failed"`. The launch contract says the Platform selects a managed pipeline. Confirm whether a default pipeline is planned. Variables in `greeting.text` were accepted. */}
 
-## Prepare the RTC channel
-
-When the user selects **Join**, choose a channel name for this conversation and replace `<your_channel_name>` below. Both participants use the same App ID and channel. Each needs a token for its own UID.
-
-- The **user** (UID `1001`) joins from the RTC client and publishes microphone audio. Send the user's token to the client.
-- The **agent** (UID `1002`) subscribes to UID `1001`. Keep the agent's token on the server.
-
-With the App Certificate you configured earlier, the SDK generates the agent's token when you start the session. The SDK examples below generate a separate 10-minute token for the user.
-
-<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
-<TabsList>
-  <TabsTrigger value="python">Python SDK</TabsTrigger>
-  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
-  <TabsTrigger value="go">Go SDK</TabsTrigger>
-  <TabsTrigger value="rest-api">REST API</TabsTrigger>
-</TabsList>
-
-<TabsContent value="python">
-
-Call [`generate_client_token()`](/en/api-reference/api-ref/server-sdk/python#tokens) on your server.
-
-```python
-from agora_agent import generate_client_token
-
-channel = "<your_channel_name>"
-user_token = generate_client_token(
-    app_id=os.environ["AGORA_APP_ID"],
-    app_certificate=os.environ["AGORA_APP_CERTIFICATE"],
-    channel_name=channel,
-    uid=1001,
-    token_expire=600,
-)
-```
-
-</TabsContent>
-
-<TabsContent value="typescript">
-
-Call [`generateClientToken()`](/en/api-reference/api-ref/server-sdk/typescript#tokens) on your server.
-
-```ts
-import { generateClientToken } from 'agora-agents';
-
-const channel = '<your_channel_name>';
-const userToken = generateClientToken({
-  appId: process.env.AGORA_APP_ID!,
-  appCertificate: process.env.AGORA_APP_CERTIFICATE!,
-  channelName: channel,
-  uid: 1001,
-  tokenExpire: 600,
-});
-```
-
-</TabsContent>
-
-<TabsContent value="go">
-
-Call [`GenerateClientToken()`](/en/api-reference/api-ref/server-sdk/go#tokens) on your server.
-
-```go
-channel := "<your_channel_name>"
-userToken, err := agentkit.GenerateClientToken(agentkit.GenerateClientTokenOptions{
-	AppID:          os.Getenv("AGORA_APP_ID"),
-	AppCertificate: os.Getenv("AGORA_APP_CERTIFICATE"),
-	ChannelName:    channel,
-	UID:            "1001",
-	TokenExpire:    600,
-})
-if err != nil {
-	log.Fatal(err)
-}
-if userToken == "" {
-	log.Fatal("Empty RTC token for the user")
-}
-```
-
-</TabsContent>
-
-<TabsContent value="rest-api">
-
-Use your [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) to generate two RTC tokens with permission to publish audio. Use the token for UID `1002` as `<your_rtc_token>` in the session request. Use the token for UID `1001` in the client app.
-
-</TabsContent>
-</Tabs>
-
 ## Start a session
 
-Start a session with the saved agent. Pass a value for each required variable. This example sets `customer_name` to `Ada`.
+To start a conversation, start a session with the agent ID and the following details:
+
+- The RTC channel for the conversation.
+- The agent's RTC token for UID `1002`. Replace `<your_rtc_token>` with this token.
+- The UID the agent uses in the channel. It must be different from the user's UID.
+- The UID of the user the agent talks to.
+- A value for each required variable that you defined when you created the agent, such as `customer_name`.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -398,11 +315,12 @@ Start a session with the saved agent. Pass a value for each required variable. T
 
 <TabsContent value="python">
 
-Call `create_session()` on `saved_agent`. In a new process, import `SavedAgent` from `agora_agent` and load the agent with `saved_agent = SavedAgent.get(client, agent_id)` using the ID you stored.
+Use `saved_agent` from the previous step. In a new process, load it with `SavedAgent.get(client, agent_id)` from `agora_agent`.
 
 ```python
 session = saved_agent.create_session(
-    channel=channel,
+    channel="<your_channel_name>",
+    token="<your_rtc_token>",
     agent_uid="1002",
     remote_uids=["1001"],
     values={"customer_name": "Ada"},
@@ -416,11 +334,12 @@ print(session_id)  # The agent_session_id
 
 <TabsContent value="typescript">
 
-Call `createSession()` on `savedAgent`. In a new process, import `SavedAgent` from `agora-agents` and load the agent with `const savedAgent = await SavedAgent.get(client, agentId);` using the ID you stored.
+Use `savedAgent` from the previous step. In a new process, load it with `await SavedAgent.get(client, agentId)` from `agora-agents`.
 
 ```ts
 const session = savedAgent.createSession({
-  channel,
+  channel: '<your_channel_name>',
+  token: '<your_rtc_token>',
   agentUid: '1002',
   remoteUids: ['1001'],
   values: { customer_name: 'Ada' },
@@ -434,11 +353,12 @@ console.log(sessionId); // The agent_session_id
 
 <TabsContent value="go">
 
-Call `CreateSession()` on `savedAgent`. In a new process, load the agent with `savedAgent, err := agentkit.GetSavedAgent(ctx, client, agentID)` using the ID you stored. Check `err` before proceeding.
+Use `savedAgent` from the previous step. In a new process, load it with `agentkit.GetSavedAgent(ctx, client, agentID)`.
 
 ```go
 session := savedAgent.CreateSession(agentkit.CreateSessionOptions{
-	Channel:    channel,
+	Channel:    "<your_channel_name>",
+	Token:      "<your_rtc_token>",
 	AgentUID:   "1002",
 	RemoteUIDs: []string{"1001"},
 	Values:     map[string]any{"customer_name": "Ada"},
@@ -455,7 +375,7 @@ fmt.Println(sessionID) // The agent_session_id
 
 <TabsContent value="rest-api">
 
-Send a request to [Start a session](/en/api-reference/api-ref/conversational-ai/start-session). Replace `<agent_id>` with the `agent_id` from the create response. In `transport`, set:
+Send a request to [Start a session](/en/api-reference/api-ref/conversational-ai/start-session). In `transport`, set:
 
 - `type`: `rtc`, to run the session in an RTC channel. To run the session in a phone call, you use `telephony` instead. For details, see [Make outbound calls and run campaigns](/en/ai/build/phone-calls/outbound-calls-campaigns).
 - `channel`: The RTC channel for the conversation, 1 to 64 UTF-8 bytes.
@@ -508,7 +428,7 @@ If the request is successful, the response contains the session ID and its [stat
 </TabsContent>
 </Tabs>
 
-Store the session ID. The SDK examples below reuse the ID returned by the start call. For REST, replace `<agent_session_id>` in both requests with the `agent_session_id` from the start response.
+Use the returned session ID to check and stop the session. In the REST examples, replace `<agent_session_id>` with this ID.
 
 ## Check the session status
 
@@ -600,18 +520,11 @@ When the agent is in the channel, `status` is `running`. A session has one of th
 
 {/* TODO(platform-confirm): Confirm when a session is `idle` and how it differs from `starting`. The launch contract describes it only as "The session is idle." */}
 
-## Talk to the agent
-
-1. Check the session status until it reaches `running`. If it reaches `failed`, inspect `failure` before retrying.
-2. Return the App ID, channel name, user's token (`user_token` or `userToken`), and UID `1001` to your RTC client. Keep the App Certificate on the server.
-3. In the [Web example](/en/realtime-media/rtc/voice-quickstart/web#complete-sample-code-3), change the default `uid` from `0` to `1001`. Pass the four values from your server to `client.join(appId, channel, token, uid)` and publish microphone audio.
-4. Listen for “Hi Ada, how can I help you today?” Ask “What is two plus three?” and listen for the answer.
-
-If you hear the greeting but get no reply, check that the client publishes microphone audio and that its UID matches the user UID the agent subscribes to.
+Once the session is `running`, join the same channel with the user's token and publish microphone audio. In the [Web example](/en/realtime-media/rtc/voice-quickstart/web#complete-sample-code-3), change `uid` from `0` to `1001` so the agent can hear you. Wait for the greeting and ask a question before stopping the session.
 
 ## Stop the session
 
-When the user selects **Leave**, have the client leave the RTC channel and tell your server to stop the session using the stored session ID.
+When the conversation ends, stop the session with its session ID. The agent leaves the channel.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -686,7 +599,7 @@ A session also stops asynchronously. To confirm that the session has ended, retr
 
 ## Test a configuration without saving an agent
 
-To try a configuration before you save it, start an ephemeral session. Use the client from [Prerequisites](#prerequisites) and [prepare the RTC channel](#prepare-the-rtc-channel). Skip the steps to create a saved agent and start a session with its ID. The following examples pass the agent configuration directly, and the Platform doesn't save it.
+To try a configuration before you save it, start an ephemeral session. You pass the agent configuration instead of an agent ID, and the Platform doesn't save the configuration.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -717,7 +630,8 @@ test_agent = (
 )
 
 session = test_agent.create_session(
-    channel=channel,
+    channel="<your_channel_name>",
+    token="<your_rtc_token>",
     agent_uid="1002",
     remote_uids=["1001"],
 )
@@ -745,7 +659,8 @@ const testAgent = new Agent({ client })
   .withTts(new OpenAITTS({ model: 'tts-1', voice: 'alloy' }));
 
 const session = testAgent.createSession({
-  channel,
+  channel: '<your_channel_name>',
+  token: '<your_rtc_token>',
   agentUid: '1002',
   remoteUids: ['1001'],
 });
@@ -769,7 +684,8 @@ testAgent := agentkit.NewAgent(client).
 	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"}))
 
 session := testAgent.CreateSession(agentkit.CreateSessionOptions{
-	Channel:    channel,
+	Channel:    "<your_channel_name>",
+	Token:      "<your_rtc_token>",
 	AgentUID:   "1002",
 	RemoteUIDs: []string{"1001"},
 })
@@ -777,7 +693,6 @@ sessionID, err := session.Start(ctx)
 if err != nil {
 	log.Fatal(err)
 }
-fmt.Println(sessionID)
 ```
 
 </TabsContent>
