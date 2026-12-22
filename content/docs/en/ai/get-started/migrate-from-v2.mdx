@@ -6,9 +6,9 @@ description: Move an integration from the Voice Agent API on the v2 Engine to th
 
 {/* TODO(migration-review): Draft for review by Siwei. Open questions are marked TODO(migration-confirm). The before-and-after example was run on 2026-12-22 against stubbed HTTP with agora-agents 2.21.0 and 3.0.0b1 (Python), 2.21.0 and 3.0.0 (TypeScript), and Go v2.21.0 and v3.0.0. It wasn't run against a live project. */}
 
-The Conversational AI Platform gives you a simpler way to create and manage agents. You save an agent once and run it in every conversation, in your app and over the phone. To change how the agent behaves, you update it in one place. Your provider keys stay in your project instead of in each request. Most of your v2 configuration, such as the instructions, greeting, and models, carries over, though some fields are renamed or moved. Your app joins the RTC channel as before.
+The Conversational AI Platform gives you a simpler way to create and manage agents. You save an agent once and run it in every conversation, in your app and over the phone. To change how the agent behaves, you update it in one place. Your provider keys stay in your project instead of in each request. Most of your Voice Agent API configuration, such as the instructions, greeting, and models, carries over, though some fields are renamed or moved. Your app joins the RTC channel as before.
 
-This page explains how to check that the Platform supports your use case, map your v2 requests to Platform endpoints, and update your server code, agent configuration, and app.
+This page explains how to check that the Platform supports your use case, map your Voice Agent API requests to Platform endpoints, and update your server code, agent configuration, and client app.
 
 ## Understand the changes
 
@@ -26,13 +26,16 @@ The Platform also adds phone numbers and campaigns, which let the same agents an
 
 ## Check that the Platform supports your use case
 
-Before you migrate, make sure that the Platform supports the features you use. Keep using the [Voice Agent API](/en/ai/v2) if you need any of the following:
+Before you migrate, consider the following limitations of the Platform:
 
-- **The Chinese mainland region or geofencing**: The Platform supports global regions only, and has no equivalent of `geofence`.
-- **Models that are available only in the Voice Agent API**: For example, Generic HTTP TTS, and some realtime (MLLM) models such as Fish Audio and Soniox Omnio. Compare the model lists in the [Platform documentation](/en/ai/models/llm/openai) and the [Voice Agent API documentation](/en/ai/v2/models/llm/openai).
-- **Engine features without a Platform equivalent**: For example, `preset`, `pipeline_id`, `farewell_config`, and the `data_channel`, `enable_metrics`, and `enable_error_message` options in `parameters`.
+- **Geofencing**: The Platform connects through its global endpoint, `https://agents.api.agora.io`. You can't restrict the regions that a session connects through yet.
+- **Models**: Some models that the Voice Agent API supports aren't available on the Platform yet. Check that each model you use has a page in the **Models** section of the Platform documentation.
+- **Messages between your client app and the agent**: The Platform doesn't support the Voice Agent features that exchange messages between your client app and the agent through Signaling, such as sending images or custom information to the agent, and showing the agent's status, errors, and performance metrics in your client app.
+- **Mainland China**: The Platform isn't available in mainland China.
 
-{/* TODO(migration-confirm): Confirm the full list of v2 features without a Platform equivalent, and whether transcripts and agent state reach the client app through Signaling on the Platform. See TODO(platform-confirm) in best-practices/audio-setup.mdx. */}
+If you rely on any of these, keep using the [Voice Agent API](/en/ai/v2).
+
+{/* TODO(migration-confirm): Confirm the Signaling-based features with engineering: Send images to the agent, Pass information to the agent, and client-side agent state, error, and metrics messages (v2 `advanced_features.enable_rtm`, `parameters.data_channel`, `enable_metrics`, `enable_error_message`). Also confirm whether live transcripts reach the client app through Signaling on the Platform (see TODO(platform-confirm) in best-practices/audio-setup.mdx), and whether any other v2 feature is missing. */}
 
 ## Map the endpoints
 
@@ -53,7 +56,13 @@ Each Voice Agent API endpoint has a Platform counterpart. The base URL changes f
 
 {/* TODO(migration-confirm): Confirm that the 1004 webhook event replaces the v2 turns endpoint. */}
 
-The Platform API also follows different conventions from the Voice Agent API. For example, session endpoints take a session ID, updates use `ETag` and `If-Match` headers, and start requests accept an `Idempotency-Key` header. For details, see each endpoint in the [REST API reference](/en/api-reference/api-ref/conversational-ai) and [Status codes and error reasons](/en/api-reference/api-ref/conversational-ai/status-codes).
+The Platform API also handles concurrent changes, retries, and responses differently from the Voice Agent API:
+
+- **Concurrent changes**: Responses for agents, secret sets, phone numbers, and campaigns include an `ETag` header. Pass the `ETag` in the `If-Match` header when you update one of them, or replace or delete a secret set. If the resource changed since you read it, the request fails with `412 PreconditionFailed`. Retrieve it again, reapply your change, and retry.
+- **Safe retries**: To start a session, you can pass an `Idempotency-Key` header. If you retry with the same key after the session started, the request fails with `409 IdempotencyKeyConflict` instead of starting a second session. In the Voice Agent API, the unique agent `name` prevented duplicates. On the Platform, agent names don't need to be unique.
+- **Responses**: Create and start requests return `201 Created`. Errors keep the `reason` and `detail` fields. Many reasons are the same, and the Platform adds new ones, such as `AgentNotFound` and `IdempotencyKeyConflict`. Each response includes an `Agora-Request-Id` header. Include it when you contact Agora support.
+
+For details, see each endpoint in the [REST API reference](/en/api-reference/api-ref/conversational-ai) and [Status codes and error reasons](/en/api-reference/api-ref/conversational-ai/status-codes).
 
 ## Migrate your integration
 
@@ -61,23 +70,25 @@ Follow these steps to move an integration from the Voice Agent API to the Platfo
 
 ### Set up authentication
 
-The Platform accepts the same authentication methods as the Voice Agent API: token authentication and Basic HTTP authentication. Your customer ID and customer secret work without changes. If you use tokens, generate them with the services that the Platform requires.
+The Platform accepts the same authentication methods as the Voice Agent API: token authentication and Basic HTTP authentication. Your customer ID and customer secret work without changes. If you use tokens, generate them with the [services that the Platform requires](/en/api-reference/api-ref/conversational-ai/authentication#choose-the-token-services).
 
-For details, see [Authentication](/en/api-reference/api-ref/conversational-ai/authentication).
+Choose a method based on where your sessions run: in RTC channels, in phone calls, or both. If you add phone calls, the server SDKs require Basic HTTP authentication for phone numbers, outbound calls, and campaigns. For details, see [Choose an authentication method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method).
 
 ### Upgrade the server SDK
 
-If you use a server SDK, upgrade to version 3, which calls the Platform API. Version 2 calls the Voice Agent API. Version 3 changes the client options and adds classes for saved agents, sessions, and secret references, so review the reference for your language before you update your code:
+If you use a server SDK, upgrade to version 3 of the SDK, which calls the Platform API. Version 2 of the SDK calls the Voice Agent API. To install version 3, follow the installation steps for your language:
 
-- [Python SDK](/en/api-reference/api-ref/server-sdk/python)
-- [TypeScript SDK](/en/api-reference/api-ref/server-sdk/typescript)
-- [Go SDK](/en/api-reference/api-ref/server-sdk/go)
+- [Python SDK](/en/api-reference/api-ref/server-sdk/python#install)
+- [TypeScript SDK](/en/api-reference/api-ref/server-sdk/typescript#install)
+- [Go SDK](/en/api-reference/api-ref/server-sdk/go#install)
+
+Version 3 also changes the client options and adds classes for saved agents, sessions, and secret references. Review the rest of the reference for your language before you update your code.
 
 ### Store your provider keys in a secret set
 
-In the Voice Agent API, you pass provider API keys in each request, for example in `llm.api_key` and `tts.params.key`. On the Platform, store them in a [secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set). In each model block, set `credential` to `byok` and refer to the key as `$secrets.<set_name>.<key>`.
+In the Voice Agent API, you pass provider API keys in each request, for example in `llm.api_key` and `tts.params.key`. On the Platform, store them in a [secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set). In each model block, set `credential.mode` to `byok`, and refer to the key in `credential.fields` as `$secrets.<set_name>.<key>`.
 
-You can also use managed mode, where Agora provides access to supported models and you don't need provider keys. Choose the credential mode for each model separately.
+If you use managed mode, it works the same way on the Platform: Agora provides access to supported models, and you choose the credential mode for each model separately. In REST requests, replace `"credential_mode": "managed"` with `"credential": { "mode": "managed" }` in each model block, and remove the provider `url`. In the SDKs, you still omit the API key to use managed mode.
 
 For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys) and [Use managed mode](/en/ai/build/managed-mode).
 
@@ -97,9 +108,7 @@ Move the parts of your `join` request body that define how the agent behaves int
 | `avatar` | `pipeline.avatar` |
 | `filler_words` | `filler_words` |
 
-Most fields keep their meaning, but their names, structure, and units can change. For example, provider keys move into `credential`, and durations are in milliseconds. Check each field against [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) and the page for your model vendor.
-
-Then create the agent and store the agent ID that the Platform returns. You create an agent once, not for every conversation.
+Most fields keep their meaning, but their names, structure, and units can change. For example, provider keys move into `credential`, and the ASR and LLM model names move from `params.model` to `model`. Check each field against [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) and the page for your model vendor.
 
 For more information about each part of the configuration, see:
 
@@ -108,6 +117,8 @@ For more information about each part of the configuration, see:
 - [Memory for multi-turn conversations](/en/ai/build/shape-the-conversation/short-term-memory)
 - [Talking while waiting](/en/ai/build/shape-the-conversation/filler-words)
 
+When the configuration is ready, save the agent with your SDK, or create it with the [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) endpoint. Store the agent ID that the Platform returns. You use it to start every session that runs the agent.
+
 ### Start sessions instead of agents
 
 For each conversation, start a session with the agent ID. Move the fields of your `join` request that describe the conversation into the session request:
@@ -115,7 +126,7 @@ For each conversation, start a session with the agent ID. Move the fields of you
 | Voice Agent API (`properties`) | Platform session |
 | --- | --- |
 | `channel`, `token`, `agent_rtc_uid` | `transport.channel`, `transport.token`, `transport.uid`, with `transport.type` set to `rtc` |
-| `remote_rtc_uids` | `transport.subscribe_uids`, which takes exactly one user ID |
+| `remote_rtc_uids` | `transport.subscribe_uids` |
 | `enable_string_uid` | Not needed. Pass each user ID as a string or an integer. |
 | `idle_timeout` (seconds) | `lifecycle.idle_timeout_ms` (milliseconds) |
 | `labels` | `labels` |
@@ -126,25 +137,30 @@ If you omit `transport.token`, Agora generates a token for the agent.
 A session ends after 5 minutes by default. To allow longer conversations, set `lifecycle.max_duration_ms`, up to 72 hours.
 :::
 
-The Platform also adds session options with no Voice Agent API equivalent, such as `data_policy`, which controls whether Agora retains conversation data. For every session field, see [Start a session](/en/api-reference/api-ref/conversational-ai/start-session).
+The Platform also adds session options with no Voice Agent API equivalent, such as `data_policy`, which controls whether Agora retains conversation data. For the full list of session fields, see [Start a session](/en/api-reference/api-ref/conversational-ai/start-session).
 
-To port a v2 integration in one step before you save agents, start an [ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session). It takes the agent configuration and the session details in one request, as `join` does, but doesn't save the agent.
+To port a Voice Agent API integration in one step before you save agents, start an [ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session). Like a `join` request, it takes the agent configuration and the session details together, and it doesn't save the agent.
 
-The following example starts the same agent with each API. The agent uses Deepgram ASR, an OpenAI LLM, and MiniMax TTS in managed mode, and the conversation ends after 2 minutes without the user.
+### Migration example
 
-With the Voice Agent API, you send the full configuration each time you start an agent:
+This section shows an example Voice Agent API configuration and the corresponding Platform API code. The agent uses Deepgram ASR, an OpenAI LLM, and MiniMax TTS in managed mode, and the conversation ends after 2 minutes without the user.
+
+#### Voice Agent API (SDK version 2)
+
+A typical start request in the Voice Agent API looks like the following:
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
-  <TabsTrigger value="python">Python SDK</TabsTrigger>
-  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
-  <TabsTrigger value="go">Go SDK</TabsTrigger>
-  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+  <TabsTrigger value="python">Python SDK v2</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK v2</TabsTrigger>
+  <TabsTrigger value="go">Go SDK v2</TabsTrigger>
+  <TabsTrigger value="rest-api">Voice Agent REST API</TabsTrigger>
 </TabsList>
 
 <TabsContent value="python">
 
 ```python
+# Voice Agent API (SDK version 2). This code doesn't work with the Platform.
 import os
 from agora_agent import Agent, Agora, Area, DeepgramSTT, MiniMaxTTS, OpenAI
 
@@ -183,6 +199,7 @@ agent_id = session.start()
 <TabsContent value="typescript">
 
 ```ts
+// Voice Agent API (SDK version 2). This code doesn't work with the Platform.
 import { Agent, AgoraClient, Area, DeepgramSTT, MiniMaxTTS, OpenAI } from 'agora-agents';
 
 const client = new AgoraClient({
@@ -218,6 +235,7 @@ const agentId = await session.start();
 <TabsContent value="go">
 
 ```go
+// Voice Agent API (SDK version 2). This code doesn't work with the Platform.
 package main
 
 import (
@@ -271,6 +289,7 @@ func main() {
 <TabsContent value="rest-api">
 
 ```bash
+# Voice Agent API. This request doesn't work with the Platform.
 curl --request POST \
   --url https://api.agora.io/api/conversational-ai-agent/v2/projects/<your_app_id>/join \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
@@ -324,19 +343,22 @@ curl --request POST \
 </TabsContent>
 </Tabs>
 
-On the Platform, you save the agent once. For each conversation, you start a session with the agent ID:
+#### Platform (SDK version 3)
+
+On the Platform, you save the agent once, then start a session with the agent ID for each conversation:
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
-  <TabsTrigger value="python">Python SDK</TabsTrigger>
-  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
-  <TabsTrigger value="go">Go SDK</TabsTrigger>
-  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+  <TabsTrigger value="python">Python SDK v3</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK v3</TabsTrigger>
+  <TabsTrigger value="go">Go SDK v3</TabsTrigger>
+  <TabsTrigger value="rest-api">Platform REST API</TabsTrigger>
 </TabsList>
 
 <TabsContent value="python">
 
 ```python
+# Conversational AI Platform (SDK version 3).
 import os
 from agora_agent import Agent, Agora, Area, DeepgramSTT, MiniMaxTTS, OpenAI, SavedAgent
 
@@ -375,6 +397,7 @@ session_id = session.start()
 <TabsContent value="typescript">
 
 ```ts
+// Conversational AI Platform (SDK version 3).
 import { Agent, AgoraClient, Area, DeepgramSTT, MiniMaxTTS, OpenAI, SavedAgent } from 'agora-agents';
 
 const client = new AgoraClient({
@@ -410,6 +433,7 @@ const sessionId = await session.start();
 <TabsContent value="go">
 
 ```go
+// Conversational AI Platform (SDK version 3).
 package main
 
 import (
@@ -472,6 +496,7 @@ func main() {
 Create the agent once, and store the `agent_id` from the response:
 
 ```bash
+# Conversational AI Platform.
 curl --request POST \
   --url https://agents.api.agora.io/v1/projects/<your_app_id>/agents \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
@@ -515,6 +540,7 @@ curl --request POST \
 For each conversation, start a session with the agent ID. In `lifecycle`, the idle timeout and the maximum duration are in milliseconds:
 
 ```bash
+# Conversational AI Platform.
 curl --request POST \
   --url https://agents.api.agora.io/v1/projects/<your_app_id>/sessions \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
@@ -544,26 +570,26 @@ In the SDKs, you still set the idle timeout and the maximum duration in seconds.
 
 For a complete example, including how to check and stop a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent).
 
-### Update session control and status handling
+### Control sessions and read their status
 
-Update the code that controls running conversations to use the session endpoints and the session ID. For the endpoint for each action, see [Map the endpoints](#map-the-endpoints).
+Point the code that controls running conversations, such as stopping the agent or making it speak, to the session endpoints. For the Platform endpoint that replaces each Voice Agent API endpoint, see [Map the endpoints](#map-the-endpoints).
 
 Then update the code that reads responses:
 
-- **IDs**: Store the `agent_session_id` that [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) returns. Use it in every session request.
-- **Statuses**: Sessions use their own statuses, which differ from agent statuses in the Voice Agent API. A failed session reports the cause in `failure`. See [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session).
-- **Updates**: Pass the `ETag` from your last read of the session in the `If-Match` header.
-- **Errors**: Handle the Platform error format and codes. See [Status codes and error reasons](/en/api-reference/api-ref/conversational-ai/status-codes).
+- **Session ID**: [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) returns an `agent_session_id`. Store it, and use it instead of the agent ID in every request about that session.
+- **Statuses**: Sessions have the same statuses as Voice Agent API agents, in lowercase, such as `running` and `stopped`. When a session fails, `failure` describes the cause. For details, see [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session).
+
+{/* TODO(migration-confirm): Lowercase statuses and `201 Created` (see Map the endpoints) follow the GA spec. The preview host returned uppercase statuses on 2026-12-18. Verify against the live GA API before publishing. */}
 
 ### Receive events with webhooks
 
-The Platform sends session, transcript, RTC, and telephony events to your server through webhooks that you set up in Agent Studio. The event types and payloads differ from those of the Voice Agent API, so update your webhook handler.
+The Platform sends session, transcript, RTC, and telephony events to your server through webhooks that you set up in Agent Studio. Update your webhook handler: the event types and payloads differ from those of the Voice Agent API.
 
 For details, see [Set up webhooks](/en/ai/build/handle-runtime-events/webhooks) and [Event types](/en/ai/reference/event-types).
 
-### Update your app
+### Update your client app
 
-Your app joins the RTC channel in the same way. Make sure that the user ID your app uses matches `transport.subscribe_uids` in the session request.
+Your client app joins the RTC channel as before. Make sure that the user ID it uses matches `transport.subscribe_uids` in the session request.
 
 {/* TODO(migration-confirm): Describe how client apps receive transcripts and agent state from Platform sessions, and whether the client toolkit needs changes. */}
 
@@ -571,7 +597,7 @@ Your app joins the RTC channel in the same way. Make sure that the user ID your 
 
 Run the Platform integration alongside your Voice Agent API integration before you switch traffic:
 
-1. Start ephemeral sessions to compare the agent's behavior with your v2 configuration.
+1. Start ephemeral sessions to compare the agent's behavior with your Voice Agent API configuration.
 2. Create the agents, and start sessions with them in a test channel.
 3. Check your webhook handler and status handling with real sessions.
 4. Move production traffic to the Platform.
