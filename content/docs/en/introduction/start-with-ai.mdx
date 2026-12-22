@@ -91,13 +91,25 @@ If you only want docs lookup and not workflow guidance, install [Agora MCP](/en/
 
 ### 3. Prompt
 
-Now tell the assistant what you want it to build and how to approach the setup. A strong prompt includes the Agora product, the target platform, the language or starter preference, and the end goal.
+To build a voice agent demo, start a chat in your project.
+
+- For **Claude Code**, run `claude` in the project directory.
+- In **Cursor**, open the project folder and select **Agent** in the chat panel.
+
+Paste this prompt into the chat. Replace Python with your preferred server language if needed.
 
 ```text
-Use Agora Skills to help me build a web-based conversational AI demo in Python.
+Use Agora Skills to build a voice agent with a web client and a Python server.
+Follow https://docs.agora.io/en/ai/get-started/start-stop-agent.md
+
+Create the agent once and reuse its ID. Keep the App Certificate on the server.
+Add a Start button that joins an RTC channel and asks the server to start
+an agent session in that channel. Stream my voice and play the agent's replies.
+Add an End button to stop the session, leave the channel, and release the microphone.
+Show me how to configure and run the demo locally.
 ```
 
-From there, let the assistant choose the starter, run `agora login`, initialize the project, and explain any environment values it writes locally.
+Follow the setup instructions from your assistant. Select **Start**, allow microphone access, and ask “What can you help me with?” Listen for a spoken reply, then select **End** and check that the microphone turns off.
 
 ## What success looks like
 
