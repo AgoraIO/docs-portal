@@ -1,0 +1,98 @@
+---
+title: Interface PreSubOptions
+description: 单个远端用户的预订阅配置。
+_migration:
+  type: generated-html
+  status: migrated
+  sourceUrl: https://doc.shengwang.cn/api-ref/rtc/javascript/interfaces/presuboptions
+  sourcePath: html-docs/rtc/Web/interfaces/presuboptions.html
+  generator: typedoc
+  warnings: []
+---
+
+单个远端用户的预订阅配置。通过 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions) 在加入频道时传入。
+ 预订阅生效后，服务端开始下发媒体流时即开始计费。提前播放失败或浏览器不支持预订阅时，请使用 `user-published` 回调中的订阅和播放逻辑。
+
+:::info[自从]
+*4.25.0*
+:::
+
+## Properties
+
+<a id="config"></a>
+
+<a id="optional-config"></a>
+
+### config
+
+<ApiSignature labels="Optional">
+
+config: object
+
+</ApiSignature>
+
+视频播放配置。
+
+#### Type declaration
+
+<ParameterList title="Type declaration">
+<Parameter name="fit" type="&quot;cover&quot; | &quot;contain&quot; | &quot;fill&quot;" optional>
+
+视频填充方式：`"cover"` 填满容器并裁剪超出部分，`"contain"` 保持比例完整显示，`"fill"` 拉伸至容器大小。
+
+</Parameter>
+<Parameter name="mirror" type="boolean" optional>
+
+是否以镜像模式显示视频。
+
+</Parameter>
+<Parameter name="noStyle" type="boolean" optional>
+
+是否禁用 SDK 默认的视频样式。
+
+</Parameter>
+</ParameterList>
+
+<a id="element"></a>
+
+<a id="optional-element"></a>
+
+### element
+
+<ApiSignature labels="Optional">
+
+element: string | HTMLElement | HTMLVideoElement
+
+</ApiSignature>
+
+用于提前播放远端视频的 HTML 元素或其 ID。请在加入频道前创建该元素。
+
+<a id="playaudio"></a>
+
+<a id="optional-playaudio"></a>
+
+### playAudio
+
+<ApiSignature labels="Optional">
+
+playAudio: boolean
+
+</ApiSignature>
+
+是否尝试提前播放远端音频，默认为 `false`。浏览器可能要求用户先与页面交互。
+
+<a id="uid"></a>
+
+<a id="optional-uid"></a>
+
+### uid
+
+<ApiSignature labels="Optional">
+
+uid: [UID](/zh-CN/api-reference/rtc/web/globals#uid)
+
+</ApiSignature>
+
+要预订阅的远端用户 ID。
+ 省略该参数时，SDK 自动选择一个远端用户进行预订阅。
+ 预订阅多个用户时，必须为每个用户指定用户 ID。

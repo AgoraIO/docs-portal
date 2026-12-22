@@ -1418,7 +1418,8 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 加入频道。
 
 自 v4.25.0 起，无需提前调用 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)。
- 加入频道后，订阅并播放远端音视频。
+ 可通过 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions) 指定要预订阅的远端用户和视频播放元素，以提前接收并尝试播放媒体。
+ 请继续在 `user-published` 回调中订阅并播放远端轨道，以兼容不支持预订阅的浏览器。
 
 该方法让用户加入通话频道，在同一个频道内的用户可以互相通话。
 
@@ -1482,6 +1483,15 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 <Parameter name="autoReceiveAndPlayAudio" type="boolean" optional />
 <Parameter name="autoSubscribe" type="boolean" optional />
 <Parameter name="networkQualityProbe" type="boolean" optional />
+<Parameter name="preSubOptions" optional>
+
+<ParameterType>
+
+[PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)[]
+
+</ParameterType>
+
+</Parameter>
 </ParameterList>
 
 </Parameter>
