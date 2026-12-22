@@ -11,27 +11,30 @@ For the Voice Agent API, use version 2 of the SDK. See the [Go SDK reference for
 
 ## Install
 
-You need Go 1.21 or later. Add version 3 to your Go module:
+You need Go 1.21 or later. In an empty directory, run `go mod init example.com/voice-agent` first. From your module directory, install the SDK:
 
 ```bash
 go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
-go mod tidy
 ```
 
 Version 3 supports global regions only. If you use the Chinese mainland region (`option.AreaCN`) or its vendors, keep using version 2 of the SDK with the Voice Agent API.
 
-Import the packages you use:
+For the [Agent example](#agent), add these imports after `package main` in `main.go`:
 
 ```go
 import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+
 	"github.com/AgoraIO/agora-agents-go/v3/agentkit"
 	"github.com/AgoraIO/agora-agents-go/v3/agentkit/vendors"
 	"github.com/AgoraIO/agora-agents-go/v3/option"
-	"github.com/AgoraIO/agora-agents-go/v3/platform"
 )
 ```
 
-The `platform` package holds the low-level Platform types, such as `platform.ListOptions`. Import it when you use them.
+Run `go mod tidy` after saving the imports. Put one client example and the agent code inside `func main()`. For examples that use low-level types such as `platform.ListOptions`, also import `github.com/AgoraIO/agora-agents-go/v3/platform`.
 
 ## AgoraClient
 
@@ -81,6 +84,7 @@ The client exposes the following Platform resources:
 `*agentkit.Agent` is an immutable builder. Each builder method returns a new `*Agent`. To save a configuration on the Platform, build it with the vendor constructors and call `Save()`.
 
 ```go
+ctx := context.Background()
 agent := agentkit.NewAgent(client).
 	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
 	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{Model: "gpt-4.1-mini"})).
@@ -89,6 +93,10 @@ agent := agentkit.NewAgent(client).
 	WithVariable("customer_name", agentkit.VariableDefinition{Type: "str", Required: true})
 
 savedAgent, err := agent.Save(ctx, agentkit.SaveOptions{Name: "Support agent"})
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(savedAgent.ID)
 ```
 
 The vendor constructors and `WithVariable()` panic on invalid input, because they don't return an error.

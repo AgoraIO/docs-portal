@@ -109,7 +109,7 @@ const { ConvoAITokenBuilder } = require('agora-token');
 const appId = '<your_app_id>';
 const appCertificate = '<your_app_certificate>';
 const channelName = '<your_channel_name>';
-const agentUid = '<your_agent_uid>';
+const agentUid = '1002';
 const tokenExpire = 86400; // Token lifetime, 24 hours, in seconds
 const privilegeExpire = 3600; // RTC and RTM privilege lifetime, 1 hour, in seconds
 
@@ -141,7 +141,7 @@ func main() {
 	appID := "<your_app_id>"
 	appCertificate := "<your_app_certificate>"
 	channelName := "<your_channel_name>"
-	agentUID := "<your_agent_uid>"
+	agentUID := "1002"
 
 	tokenExpire := uint32(24 * 60 * 60) // Token lifetime, 24 hours, in seconds
 	privilegeExpire := uint32(60 * 60)  // RTC and RTM privilege lifetime, 1 hour, in seconds
@@ -176,8 +176,16 @@ The program prints a token that starts with `007`.
 
 <TabsContent value="python">
 
+Run this example from the `python3` directory you opened above. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in your server environment and replace `<your_channel_name>` with your RTC channel.
+
 ```python
+import os
 from src.convoai_token_builder import ConvoAITokenBuilder
+
+app_id = os.environ["AGORA_APP_ID"]
+app_certificate = os.environ["AGORA_APP_CERTIFICATE"]
+channel_name = "<your_channel_name>"
+agent_uid = "1002"
 
 token_expire = 86400     # Token lifetime, 24 hours, in seconds
 privilege_expire = 3600  # RTC and RTM privilege lifetime, 1 hour, in seconds
@@ -193,6 +201,8 @@ token = ConvoAITokenBuilder.build_token(
 The privilege lifetime must not exceed the token lifetime. To set the RTC role or each RTC and RTM privilege separately, use `buildTokenWithPrivilege` (`BuildTokenWithPrivilege` in Go, `build_token_with_privilege` in Python). It also adds the ConvoAI service automatically.
 
 #### Build a token with specific services
+
+Reuse the App ID and App Certificate from [Build a ConvoAI token](#build-a-convoai-token). For RTC privileges, also reuse the channel name and agent UID.
 
 To control exactly which services a token includes, build it with the `AccessToken2` API. The following examples build a token with the ConvoAI service only. Use this token in the `Authorization` header for requests that don't join an RTC channel:
 
@@ -308,8 +318,8 @@ curl --request POST \
       "type": "rtc",
       "channel": "<your_channel_name>",
       "token": "<your_token>",
-      "uid": "1001",
-      "subscribe_uids": ["1002"]
+      "uid": "1002",
+      "subscribe_uids": ["1001"]
     },
     "lifecycle": {
       "idle_timeout_ms": 120000
@@ -317,7 +327,7 @@ curl --request POST \
   }'
 ```
 
-The token must be generated for `<your_channel_name>` and UID `1001`. To create an agent first, see [Create an agent](create-agent).
+Generate the agent token for `<your_channel_name>` and UID `1002`. The user joins the same channel with a separate token for UID `1001`. If you saved the [quickstart agent](/en/ai/get-started/start-stop-agent#create-an-agent), add `"values": {"customer_name": "Ada"}` alongside `agent_id` to supply its required variable.
 
 ## Basic HTTP authentication
 
@@ -339,7 +349,7 @@ Authorization: Basic NDI1OTQ3N2I4MzYy...YwZjA=
 
 ### Generate an authorization header using code
 
-The following examples read your customer ID and customer secret from the `AGORA_CUSTOMER_KEY` and `AGORA_CUSTOMER_SECRET` environment variables, and print the value to use in the `Authorization` header:
+Use `AGORA_CUSTOMER_ID` for the customer ID (labeled **Key** in the Console) and `AGORA_CUSTOMER_SECRET` for the customer secret. If you already use `AGORA_CUSTOMER_KEY`, set `AGORA_CUSTOMER_ID` to the same value. The following examples print the value for the `Authorization` header:
 
 ```java tab="Java"
 import java.nio.charset.StandardCharsets;
@@ -349,7 +359,7 @@ public class BasicAuthHeader {
 
     public static void main(String[] args) {
         // Read your customer ID and customer secret from environment variables
-        String customerKey = System.getenv("AGORA_CUSTOMER_KEY");
+        String customerKey = System.getenv("AGORA_CUSTOMER_ID");
         String customerSecret = System.getenv("AGORA_CUSTOMER_SECRET");
 
         // Join the customer ID and customer secret, then encode them with Base64
@@ -375,7 +385,7 @@ import (
 
 func main() {
 	// Read your customer ID and customer secret from environment variables
-	customerKey := os.Getenv("AGORA_CUSTOMER_KEY")
+	customerKey := os.Getenv("AGORA_CUSTOMER_ID")
 	customerSecret := os.Getenv("AGORA_CUSTOMER_SECRET")
 
 	// Join the customer ID and customer secret, then encode them with Base64
@@ -391,7 +401,7 @@ func main() {
 ```php tab="PHP"
 <?php
 // Read your customer ID and customer secret from environment variables
-$customerKey = getenv("AGORA_CUSTOMER_KEY");
+$customerKey = getenv("AGORA_CUSTOMER_ID");
 $customerSecret = getenv("AGORA_CUSTOMER_SECRET");
 
 // Join the customer ID and customer secret, then encode them with Base64
@@ -412,7 +422,7 @@ public class BasicAuthHeader
     public static void Main()
     {
         // Read your customer ID and customer secret from environment variables
-        string customerKey = Environment.GetEnvironmentVariable("AGORA_CUSTOMER_KEY");
+        string customerKey = Environment.GetEnvironmentVariable("AGORA_CUSTOMER_ID");
         string customerSecret = Environment.GetEnvironmentVariable("AGORA_CUSTOMER_SECRET");
 
         // Join the customer ID and customer secret, then encode them with Base64
@@ -430,7 +440,7 @@ public class BasicAuthHeader
 'use strict';
 
 // Read your customer ID and customer secret from environment variables
-const customerKey = process.env.AGORA_CUSTOMER_KEY;
+const customerKey = process.env.AGORA_CUSTOMER_ID;
 const customerSecret = process.env.AGORA_CUSTOMER_SECRET;
 
 // Join the customer ID and customer secret, then encode them with Base64
@@ -447,7 +457,7 @@ import base64
 import os
 
 # Read your customer ID and customer secret from environment variables
-customer_key = os.environ["AGORA_CUSTOMER_KEY"]
+customer_key = os.environ["AGORA_CUSTOMER_ID"]
 customer_secret = os.environ["AGORA_CUSTOMER_SECRET"]
 
 # Join the customer ID and customer secret, then encode them with Base64

@@ -22,9 +22,11 @@ A campaign starts these sessions for you. You give it an agent, the number to ca
 
 Before you begin, make sure that you have:
 
-- An agent in your project. For details, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent).
+- A [saved agent](/en/ai/get-started/start-stop-agent#create-an-agent) for outbound calls. If you deployed an agent for inbound calls, use a different agent for outbound calls.
 - A phone number in your project. For details, see [Import phone numbers](/en/ai/build/phone-calls/import-phone-numbers).
 - If you use a server SDK, a client created with your customer ID and customer secret. The SDKs require Basic HTTP authentication for outbound calls and campaigns. For details, see [Import phone numbers](/en/ai/build/phone-calls/import-phone-numbers#prerequisites).
+
+Replace the example agent ID and number ID with your own. The examples use the quickstart agent, which declares `customer_name`. If your agent has different variables, update `values` to match. Omit `values` if it has no variables.
 
 ## Make an outbound call
 
@@ -52,7 +54,7 @@ session = saved_agent.call(
     values={"customer_name": "Ada"},
     call_policy={
         "max_ring_duration_ms": 30000,
-        "max_call_duration_ms": 600000,
+        "max_call_duration_ms": 180000,
         "end_call": {"on_voicemail": True},
     },
 )
@@ -76,7 +78,7 @@ const session = savedAgent.call({
   values: { customer_name: 'Ada' },
   callPolicy: {
     max_ring_duration_ms: 30000,
-    max_call_duration_ms: 600000,
+    max_call_duration_ms: 180000,
     end_call: { on_voicemail: true },
   },
 });
@@ -95,7 +97,7 @@ savedAgent, err := agentkit.GetSavedAgent(ctx, client, "3f6c2a9e-8d1b-4e7a-9c55-
 if err != nil {
 	log.Fatal(err)
 }
-maxRing, maxCall := 30000, 600000
+maxRing, maxCall := 30000, 180000
 session := savedAgent.Call(agentkit.CallOptions{
 	From: "92e68758-3d3a-4f27-8b93-3fd8d834467c",
 	To:   "+14155550123",
@@ -138,7 +140,7 @@ curl --request POST \
     "to": "+14155550123",
     "call_policy": {
       "max_ring_duration_ms": 30000,
-      "max_call_duration_ms": 600000,
+      "max_call_duration_ms": 180000,
       "end_call": {
         "on_voicemail": true
       }
@@ -156,7 +158,7 @@ The response contains the session ID and its status, as for an RTC session. A se
 
 ### Set call limits and behavior
 
-In the call policy, set limits and behavior for the call. If you omit a limit, it doesn't apply.
+The example allows 30 seconds for ringing and 3 minutes for the call after answer. The [session limit](/en/api-reference/api-ref/conversational-ai/start-session) (`lifecycle.max_duration_ms`) defaults to 5 minutes from `start_ts`, when the call is answered. The shorter of the call and session limits applies.
 
 | Field | Description |
 |---|---|
@@ -171,7 +173,9 @@ In the call policy, set limits and behavior for the call. If you omit a limit, i
 
 Create a campaign with the agent, the number to call from, the contacts, and a schedule. For each contact, pass the phone number and the values for the agent's variables. A contact's `phone` is an E.164 phone number, such as `+12025550123`, or a SIP username, 1 to 30 characters.
 
-The following example calls customers on weekday mornings and afternoons in New York time for two weeks:
+The example schedules calls on weekday mornings and afternoons in New York time. Replace `<start_date>` and `<end_date>` with future dates in `YYYY-MM-DD` format. Choose an end date after the start date and include at least one weekday.
+
+Creating a campaign schedules real calls. To test the setup, [cancel the campaign](/en/api-reference/api-ref/conversational-ai/cancel-campaign) before its start time.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -189,7 +193,7 @@ Pass the number to call from as a list.
 ranges = [{"start": "09:00", "end": "12:00"}, {"start": "13:00", "end": "17:00"}]
 
 campaign = client.campaigns.create(
-    name="november-appointments",
+    name="weekday-appointments",
     agent_id="3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
     transport={
         "type": "telephony",
@@ -197,19 +201,20 @@ campaign = client.campaigns.create(
         "call_policy": {"max_ring_duration_ms": 30000, "end_call": {"on_voicemail": True}},
     },
     contacts=[
-        {"phone": "+12025550123", "values": {"customer_name": "Ava", "plan": "pro"}},
-        {"phone": "+12025550124", "values": {"customer_name": "Ben", "plan": "basic"}},
+        {"phone": "+12025550123", "values": {"customer_name": "Ava"}},
+        {"phone": "+12025550124", "values": {"customer_name": "Ben"}},
     ],
     schedule={
         "mode": "scheduled",
         "timezone": "America/New_York",
-        "start": "2026-11-02T09:00",
-        "end": "2026-11-13T17:00",
+        "start": "<start_date>T09:00",
+        "end": "<end_date>T17:00",
         "days": [{"weekday": day, "ranges": ranges} for day in ("mon", "tue", "wed", "thu", "fri")],
     },
     pacing={"max_concurrent": 10},
 )
-print(campaign["campaign_id"], campaign["status"])
+campaign_id = campaign["campaign_id"]
+print(campaign_id, campaign["status"])
 ```
 
 </TabsContent>
@@ -225,7 +230,7 @@ const ranges = [
 ];
 
 const campaign = await client.campaigns.create({
-  name: 'november-appointments',
+  name: 'weekday-appointments',
   agent_id: '3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10',
   transport: {
     type: 'telephony',
@@ -233,19 +238,21 @@ const campaign = await client.campaigns.create({
     call_policy: { max_ring_duration_ms: 30000, end_call: { on_voicemail: true } },
   },
   contacts: [
-    { phone: '+12025550123', values: { customer_name: 'Ava', plan: 'pro' } },
-    { phone: '+12025550124', values: { customer_name: 'Ben', plan: 'basic' } },
+    { phone: '+12025550123', values: { customer_name: 'Ava' } },
+    { phone: '+12025550124', values: { customer_name: 'Ben' } },
   ],
   schedule: {
     mode: 'scheduled',
     timezone: 'America/New_York',
-    start: '2026-11-02T09:00',
-    end: '2026-11-13T17:00',
+    start: '<start_date>T09:00',
+    end: '<end_date>T17:00',
     days: (['mon', 'tue', 'wed', 'thu', 'fri'] as const).map((weekday) => ({ weekday, ranges })),
   },
   pacing: { max_concurrent: 10 },
 });
-console.log(campaign.campaign_id, campaign.status);
+const campaignId = campaign.campaign_id;
+if (!campaignId) throw new Error('No campaign ID returned');
+console.log(campaignId, campaign.status);
 ```
 
 </TabsContent>
@@ -263,7 +270,7 @@ for _, weekday := range []string{"mon", "tue", "wed", "thu", "fri"} {
 maxRing, maxConcurrent := 30000, 10
 
 campaign, err := client.Campaigns.Create(ctx, platform.CampaignCreate{
-	Name:    "november-appointments",
+	Name:    "weekday-appointments",
 	AgentID: "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
 	Transport: platform.CampaignTransport{
 		Type: "telephony",
@@ -274,14 +281,14 @@ campaign, err := client.Campaigns.Create(ctx, platform.CampaignCreate{
 		},
 	},
 	Contacts: []platform.CampaignContact{
-		{Phone: "+12025550123", Values: map[string]any{"customer_name": "Ava", "plan": "pro"}},
-		{Phone: "+12025550124", Values: map[string]any{"customer_name": "Ben", "plan": "basic"}},
+		{Phone: "+12025550123", Values: map[string]any{"customer_name": "Ava"}},
+		{Phone: "+12025550124", Values: map[string]any{"customer_name": "Ben"}},
 	},
 	Schedule: platform.CampaignSchedule{
 		Mode:     "scheduled",
 		Timezone: "America/New_York",
-		Start:    "2026-11-02T09:00",
-		End:      "2026-11-13T17:00",
+		Start:    "<start_date>T09:00",
+		End:      "<end_date>T17:00",
 		Days:     days,
 	},
 	Pacing: &platform.CampaignPacing{MaxConcurrent: &maxConcurrent},
@@ -289,7 +296,8 @@ campaign, err := client.Campaigns.Create(ctx, platform.CampaignCreate{
 if err != nil {
 	log.Fatal(err)
 }
-fmt.Println(campaign.Body.CampaignID, campaign.Body.Status)
+campaignID := campaign.Body.CampaignID
+fmt.Println(campaignID, campaign.Body.Status)
 ```
 
 </TabsContent>
@@ -305,7 +313,7 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --data '
 {
-  "name": "november-appointments",
+  "name": "weekday-appointments",
   "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
   "transport": {
     "type": "telephony",
@@ -320,18 +328,18 @@ curl --request POST \
   "contacts": [
     {
       "phone": "+12025550123",
-      "values": { "customer_name": "Ava", "plan": "pro" }
+      "values": { "customer_name": "Ava" }
     },
     {
       "phone": "+12025550124",
-      "values": { "customer_name": "Ben", "plan": "basic" }
+      "values": { "customer_name": "Ben" }
     }
   ],
   "schedule": {
     "mode": "scheduled",
     "timezone": "America/New_York",
-    "start": "2026-11-02T09:00",
-    "end": "2026-11-13T17:00",
+    "start": "<start_date>T09:00",
+    "end": "<end_date>T17:00",
     "days": [
       { "weekday": "mon", "ranges": [{ "start": "09:00", "end": "12:00" }, { "start": "13:00", "end": "17:00" }] },
       { "weekday": "tue", "ranges": [{ "start": "09:00", "end": "12:00" }, { "start": "13:00", "end": "17:00" }] },
@@ -346,7 +354,7 @@ curl --request POST \
 }'
 ```
 
-You can pass up to 50,000 contacts, and the whole request body can be at most 10 MiB. You can't change the contacts after you create the campaign. A phone number that appears more than once is called once for each entry. If any contact is missing a value for a `required` variable, or has a value that doesn't match the variable's `type` or `options`, the whole request fails with `400`, and no campaign is created.
+You can pass up to 50,000 contacts, and the whole request body can be at most 10 MiB.
 
 If the request is successful, the response contains the campaign, including its ID and status:
 
@@ -354,7 +362,7 @@ If the request is successful, the response contains the campaign, including its 
 // 201 Created
 {
   "campaign_id": "b4f0581e-f138-43a2-851c-a8f8d228bb37",
-  "name": "november-appointments",
+  "name": "weekday-appointments",
   "status": "scheduled",
   "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
   "transport": {
@@ -396,9 +404,9 @@ The response returns `transport.from` as a list, and fills in the default `lifec
 </TabsContent>
 </Tabs>
 
-You can't change the contacts after you create the campaign. A phone number that appears more than once is called once for each entry. If any contact is missing a value for a `required` variable, or has a value that doesn't match the variable's `type` or `options`, the whole request fails with `400`, and no campaign is created.
+You can't change the contacts after you create the campaign. A phone number that appears more than once is called once for each entry. If any contact supplies an undeclared variable, omits a required value, or supplies an invalid type or option, the entire request fails with `400`.
 
-Store the campaign ID. You use it to check and control the campaign.
+Store the returned `campaign_id`. The SDK examples below reuse this ID. In the REST requests, replace `<campaign_id>` with it.
 
 ### Set the schedule
 
@@ -411,12 +419,12 @@ To limit dialing to certain hours, add `days`. For each weekday, pass up to 10 t
 
 ### Set the pacing
 
-In the pacing settings, control how fast the campaign dials. The campaign calls each contact once. Automatic retries aren't supported yet.
+The campaign calls each contact once. Use the pacing settings to control how fast it dials. Unless Agora has raised your account limits, you can run up to 20 calls at once and start up to 3 calls per second. Exceeding either account limit returns `InvalidFieldValue`. See [Create a campaign](/en/api-reference/api-ref/conversational-ai/create-campaign).
 
 | Field | Description |
 |---|---|
 | `max_concurrent` | The maximum number of calls in progress at the same time, from 1 to 10,000. The default is `10`. |
-| `max_calls_per_second` | The maximum number of new dials in any one-second window, up to 1,000. If you omit it, the campaign uses your project's default dial rate. |
+| `max_calls_per_second` | The maximum number of new dials in any one-second window, up to 1,000. The default is `1`. |
 
 ## Monitor and control a campaign
 
@@ -433,8 +441,8 @@ To check a campaign's progress, retrieve it. The response contains its `status` 
 <TabsContent value="python">
 
 ```python
-campaign = client.campaigns.get(campaign_id="<campaign_id>")
-print(campaign["status"], campaign["counts"])
+current = client.campaigns.get(campaign_id=campaign_id)
+print(current["status"], current["counts"])
 ```
 
 </TabsContent>
@@ -442,8 +450,8 @@ print(campaign["status"], campaign["counts"])
 <TabsContent value="typescript">
 
 ```ts
-const campaign = await client.campaigns.get({ id: '<campaign_id>' });
-console.log(campaign.status, campaign.counts);
+const current = await client.campaigns.get({ id: campaignId });
+console.log(current.status, current.counts);
 ```
 
 </TabsContent>
@@ -451,11 +459,11 @@ console.log(campaign.status, campaign.counts);
 <TabsContent value="go">
 
 ```go
-campaign, err := client.Campaigns.Get(ctx, "<campaign_id>")
+current, err := client.Campaigns.Get(ctx, campaignID)
 if err != nil {
 	log.Fatal(err)
 }
-fmt.Println(campaign.Body.Status, campaign.Body.Counts)
+fmt.Println(current.Body.Status, current.Body.Counts)
 ```
 
 </TabsContent>
@@ -503,7 +511,7 @@ For example, to pause a campaign:
 <TabsContent value="python">
 
 ```python
-client.campaigns.pause(campaign_id="<campaign_id>")
+client.campaigns.pause(campaign_id=campaign_id)
 ```
 
 </TabsContent>
@@ -511,7 +519,7 @@ client.campaigns.pause(campaign_id="<campaign_id>")
 <TabsContent value="typescript">
 
 ```ts
-await client.campaigns.pause({ id: '<campaign_id>' });
+await client.campaigns.pause({ id: campaignId });
 ```
 
 </TabsContent>
@@ -519,7 +527,7 @@ await client.campaigns.pause({ id: '<campaign_id>' });
 <TabsContent value="go">
 
 ```go
-if _, err := client.Campaigns.Pause(ctx, "<campaign_id>"); err != nil {
+if _, err := client.Campaigns.Pause(ctx, campaignID); err != nil {
 	log.Fatal(err)
 }
 ```

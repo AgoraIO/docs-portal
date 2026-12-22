@@ -164,7 +164,6 @@ curl --request POST \
     "on": "each_join",
     "text": "Hi {{customer_name}}, I am calling about your upcoming appointment."
   },
-  # [!code highlight:20]
   "variables": {
     "customer_name": {
       "type": "str",
@@ -182,7 +181,7 @@ curl --request POST \
     "follow_up_date": {
       "type": "date",
       "extract": true,
-      "description": "The date the customer wants to reschedule to, if they can't attend."
+      "description": "The date the customer wants to reschedule to, if they cannot attend."
     }
   },
   "pipeline": {
@@ -270,13 +269,14 @@ sessionID, err := session.Start(ctx)
 if err != nil {
 	log.Fatal(err)
 }
+fmt.Println(sessionID)
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Send a request to [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) with the values in `values`:
+Replace `<agent_id>` with the ID returned when you created the appointment agent. Pass the variable values in the [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) request:
 
 ```bash
 curl --request POST \
@@ -285,8 +285,7 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --data '
 {
-  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
-  # [!code highlight:4]
+  "agent_id": "<agent_id>",
   "values": {
     "customer_name": "Ada",
     "plan": "pro"
@@ -326,7 +325,7 @@ When you start a session, set the data retention to choose how Agora handles the
 - `30_days`: Agora retains the data for 30 days. This is the default.
 - `none`: Agora doesn't retain the data, and extraction doesn't run.
 
-For example, use `none` when a caller declines to have the conversation recorded:
+If a caller declines to have the conversation recorded, use this example in place of the previous session start code. With `none`, [reading the conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) returns `403 HistoryDisabled`.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -348,6 +347,7 @@ session = saved_agent.create_session(
     # [!code highlight]
     data_policy={"retention": "none"},
 )
+session_id = session.start()
 ```
 
 </TabsContent>
@@ -364,6 +364,7 @@ const session = savedAgent.createSession({
   // [!code highlight]
   dataPolicy: { retention: 'none' },
 });
+const sessionId = await session.start();
 ```
 
 </TabsContent>
@@ -380,6 +381,11 @@ session := savedAgent.CreateSession(agentkit.CreateSessionOptions{
 	// [!code highlight]
 	DataPolicy: &agentkit.SessionDataPolicy{Retention: "none"},
 })
+sessionID, err := session.Start(ctx)
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(sessionID)
 ```
 
 </TabsContent>
@@ -396,6 +402,8 @@ Set `data_policy.retention` in the request to [Start a session](/en/api-referenc
 
 </TabsContent>
 </Tabs>
+
+When the conversation ends, [stop the session](/en/ai/get-started/start-stop-agent#stop-the-session) with the returned session ID.
 
 You set the data policy when the session starts, and you can't change it afterward.
 

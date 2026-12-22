@@ -316,7 +316,9 @@ If the request is successful, the response confirms that the interruption was se
 </TabsContent>
 </Tabs>
 
-The response confirms that the interruption was dispatched. Audio playback can take a moment to stop. If the session isn't `running`, the request fails with `409 TaskNotRunning`.
+The response confirms that the interruption was dispatched. Audio playback can take a moment to stop.
+
+If you receive `409 TaskNotRunning`, [check the session status](/en/api-reference/api-ref/conversational-ai/retrieve-session). Retry only if the session reaches `running`. After the session stops, an interrupt request can also return `404 TaskNotFound`. Check the project and session ID before retrying.
 
 When you make the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) or [reply to a user message](/en/api-reference/api-ref/conversational-ai/inject-session) from your server, set `interruption` to `off` to keep the user's speech from cutting it off. An interrupt request from your server still stops it.
 

@@ -25,7 +25,8 @@ Before you begin, make sure that you have:
 
 - An Agora project, and its customer ID and customer secret. For details, see [Basic HTTP authentication](/en/api-reference/api-ref/conversational-ai/authentication#basic-http-authentication).
 - A phone number from a carrier that supports SIP trunking, in E.164 format, for example `+14155550100`.
-- Your SIP trunk's hostname, transport protocol, username, and password.
+- Your SIP trunk's hostname and transport protocol. If the carrier requires credentials, also obtain the SIP username and password.
+- For inbound calls, your carrier's signaling IPv4 addresses or CIDR ranges. See the [SIP trunk configuration checklist](/en/ai/studio/deploy/sip-trunk#configuration-checklist).
 
 The server SDKs require Basic HTTP authentication for phone numbers, outbound calls, and campaigns. If you use an SDK, create the client with your App ID, customer ID, and customer secret. The SDK examples on the phone call pages use this `client`:
 
@@ -86,7 +87,10 @@ If you call the REST API directly, you can use either authentication method. For
 
 ## Import a phone number
 
-Import the number with its SIP trunk. To have an agent answer calls to the number, also set the inbound agent and a call policy, as in the following example. For details, see [Route inbound calls to an agent](/en/ai/build/phone-calls/route-inbound-calls).
+Replace the sample number and SIP trunk settings with your carrier's values. Omit `auth` if your carrier doesn't require credentials.
+
+- For **inbound calls**, replace the example `allowed_ips` range (`192.0.2.0/24`) with your carrier's signaling addresses. Use the ID of the [agent that answers calls](/en/ai/build/phone-calls/route-inbound-calls) in `inbound`.
+- For **outbound calls only**, omit `inbound` and `allowed_ips`. You can add inbound routing later.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -106,10 +110,11 @@ number = client.numbers.create(
         "name": "support-line",
         "hostname": "acme.pstn.example.com",
         "transport": "tls",
+        "allowed_ips": ["192.0.2.0/24"],
         "auth": {"username": "acme", "password": "<your_sip_password>"},
     },
     inbound={
-        "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+        "agent_id": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
         "call_policy": {"max_call_duration_ms": 1800000},
     },
 )
@@ -128,10 +133,11 @@ const number = await client.numbers.create({
     name: 'support-line',
     hostname: 'acme.pstn.example.com',
     transport: 'tls',
+    allowed_ips: ['192.0.2.0/24'],
     auth: { username: 'acme', password: '<your_sip_password>' },
   },
   inbound: {
-    agent_id: '3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10',
+    agent_id: 'c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b',
     call_policy: { max_call_duration_ms: 1800000 },
   },
 });
@@ -147,16 +153,17 @@ The last argument is an idempotency key. Number creation doesn't support one, so
 ```go
 description := "Customer support line"
 trunkName := "support-line"
-agentID := "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10"
+agentID := "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b"
 
 number, err := client.Numbers.Create(ctx, agentkit.NumberCreate{
 	Number:      "+14155550100",
 	Description: &description,
 	SipTrunk: agentkit.SipTrunk{
-		Name:      &trunkName,
-		Hostname:  "acme.pstn.example.com",
-		Transport: "tls",
-		Auth:      &agentkit.SipAuth{Username: "acme", Password: "<your_sip_password>"},
+		Name:       &trunkName,
+		Hostname:   "acme.pstn.example.com",
+		Transport:  "tls",
+		AllowedIPs: &[]string{"192.0.2.0/24"},
+		Auth:       &agentkit.SipAuth{Username: "acme", Password: "<your_sip_password>"},
 	},
 	Inbound: &agentkit.Inbound{
 		AgentID:    &agentID,
@@ -176,7 +183,7 @@ fmt.Println(number.Body.NumberID) // The number ID
 Send a request to [Create a phone number](/en/api-reference/api-ref/conversational-ai/create-number):
 
 ```bash
-curl --request POST \
+curl -i --request POST \
   --url https://agents.api.agora.io/v1/projects/<your_app_id>/numbers \
   --header 'Authorization: Basic <your_base64_encoded_credentials>' \
   --header 'Content-Type: application/json' \
@@ -188,13 +195,14 @@ curl --request POST \
     "name": "support-line",
     "hostname": "acme.pstn.example.com",
     "transport": "tls",
+    "allowed_ips": ["192.0.2.0/24"],
     "auth": {
       "username": "acme",
       "password": "<your_sip_password>"
     }
   },
   "inbound": {
-    "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+    "agent_id": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
     "call_policy": {
       "max_call_duration_ms": 1800000
     }
@@ -202,7 +210,7 @@ curl --request POST \
 }'
 ```
 
-If the request is successful, the response contains the number's ID and its configuration. The `auth` credentials aren't returned.
+The `-i` option displays the response headers. Save the `ETag` value, including its quotes, for the next update. The response body contains the number's ID and configuration. The API omits the `auth` credentials.
 
 ```json
 // 201 Created
@@ -214,10 +222,11 @@ If the request is successful, the response contains the number's ID and its conf
     "name": "support-line",
     "hostname": "acme.pstn.example.com",
     "port": 5061,
-    "transport": "tls"
+    "transport": "tls",
+    "allowed_ips": ["192.0.2.0/24"]
   },
   "inbound": {
-    "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+    "agent_id": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
     "call_policy": {
       "max_call_duration_ms": 1800000
     }
