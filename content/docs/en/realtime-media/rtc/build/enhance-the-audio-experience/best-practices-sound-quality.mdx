@@ -139,18 +139,18 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)) to set the audio profile to `AgoraAudioProfileMusicHighQuality` (4). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)) to set the audio profile to `AgoraAudioProfileMusicHighQualityStereo` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```objc
-(int) setAudioProfile : (AgoraAudioProfile) profile;
+[agoraKit setAudioProfile:AgoraAudioProfileMusicHighQualityStereo];
 ```
 
 ### Set audio scenario
 
-Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioscenario(_:)) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING` (3).
+Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setaudioscenario(_:)) to set the audio scenario to `AgoraAudioScenarioGameStreaming` (3).
 
-```java
-(int) setAudioScenario : (AgoraAudioScenario) scenario;
+```objc
+[agoraKit setAudioScenario:AgoraAudioScenarioGameStreaming];
 ```
 
 ## Sound card settings
@@ -162,17 +162,19 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setparameters(_:)).
 
 ```objc
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+[agoraKit setParameters:@"{\"che.audio.aec.enable\":false}"]; // Turn off echo cancellation
+[agoraKit setParameters:@"{\"che.audio.ans.enable\":false}"]; // Turn off noise reduction
+[agoraKit setParameters:@"{\"che.audio.agc.enable\":false}"]; // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING` (2), that is, use two channels to collect and send stereo sound.
+Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) to set `audioProcessingChannels` to `2` for stereo capture.
 
 ```objc
-(int) setAdvancedAudioOptions : (AgoraAdvancedAudioOptions * _Nonnull) options;
+AgoraAdvancedAudioOptions *options = [[AgoraAdvancedAudioOptions alloc] init];
+options.audioProcessingChannels = AgoraAudioProcessChannelstereo;
+[agoraKit setAdvancedAudioOptions:options];
 ```
 </PlatformStructured>
 
@@ -185,18 +187,18 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)) to set the audio profile to `AgoraAudioProfileMusicHighQuality(4)`. It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setaudioprofile(_:)) to set the audio profile to `AgoraAudioProfileMusicHighQualityStereo` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```objc
-(int) setAudioProfile : (AgoraAudioProfile) profile;
+[agoraKit setAudioProfile:AgoraAudioProfileMusicHighQualityStereo];
 ```
 
 ### Set audio scenario
 
-Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setaudioscenario(_:)) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING(3)`.
+Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setaudioscenario(_:)) to set the audio scenario to `AgoraAudioScenarioGameStreaming` (3).
 
-```java
-(int) setAudioScenario : (AgoraAudioScenario) scenario;
+```objc
+[agoraKit setAudioScenario:AgoraAudioScenarioGameStreaming];
 ```
 
 ## Sound card settings
@@ -208,17 +210,19 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setparameters(_:)).
 
 ```objc
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+[agoraKit setParameters:@"{\"che.audio.aec.enable\":false}"]; // Turn off echo cancellation
+[agoraKit setParameters:@"{\"che.audio.ans.enable\":false}"]; // Turn off noise reduction
+[agoraKit setParameters:@"{\"che.audio.agc.enable\":false}"]; // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [setAdvancedAudioOptions](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING(2)`, that is, use two channels to collect and send stereo sound.
+Call [setAdvancedAudioOptions](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setadvancedaudiooptions(_:)) to set `audioProcessingChannels` to `2` for stereo capture.
 
 ```objc
-(int) setAdvancedAudioOptions : (AgoraAdvancedAudioOptions * _Nonnull) options;
+AgoraAdvancedAudioOptions *options = [[AgoraAdvancedAudioOptions alloc] init];
+options.audioProcessingChannels = AgoraAudioProcessChannelstereo;
+[agoraKit setAdvancedAudioOptions:options];
 ```
 </PlatformStructured>
 
@@ -259,7 +263,9 @@ This section only applies to users using sound cards.
 
 ### Disable 3A
 
-RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable 3A by calling [`createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack).
+The SDK enables acoustic echo cancellation (AEC), noise suppression (ANS), and automatic gain control (AGC) by default. Using the same processing on a sound card and in the SDK can reduce audio quality.
+
+You cannot reliably detect whether a user is wearing headphones, using speakers, or using a sound card. If the user wears headphones and still hears poor audio through a sound card, try disabling 3A when you call [`createMicrophoneAudioTrack`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createmicrophoneaudiotrack). Check for echo before using this configuration with speakers.
 
 ```javascript
 AgoraRTC.createMicrophoneAudioTrack({
@@ -279,10 +285,10 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile2) to set the audio profile to `AudioProfileMusicHighQuality` (4) and scenario to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY` (4). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile2) to set the audio profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```cpp
-virtual int setAudioProfile(AUDIO_PROFILE_TYPE profile) = 0;
+m_rtcEngine->setAudioProfile(AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
 ```
 
 ### Set audio scenario
@@ -290,7 +296,7 @@ virtual int setAudioProfile(AUDIO_PROFILE_TYPE profile) = 0;
 Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING` (3).
 
 ```cpp
-virtual int setAudioScenario(AUDIO_SCENARIO_TYPE scenario) = 0;
+m_rtcEngine->setAudioScenario(AUDIO_SCENARIO_GAME_STREAMING);
 ```
 
 ## Sound card settings
@@ -302,19 +308,19 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setparameters).
 
 ```cpp
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+m_rtcEngine->setParameters("{\"che.audio.aec.enable\":false}"); // Turn off echo cancellation
+m_rtcEngine->setParameters("{\"che.audio.ans.enable\":false}"); // Turn off noise reduction
+m_rtcEngine->setParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AudioProcessingStereo` (2), that is, use two channels to collect and send stereo sound.
-:::note
-Call this method before calling `joinChannel`, `enableAudio`, and `enableLocalAudio`.
-:::
+Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set `audioProcessingChannels` to `2` for stereo capture.
+
 ```cpp
-virtual int setAdvancedAudioOptions(media::base::AdvancedAudioOptions &options) = 0;
+agora::media::base::AdvancedAudioOptions options;
+options.audioProcessingChannels = 2;
+m_rtcEngine->setAdvancedAudioOptions(options);
 ```
 </PlatformStructured>
 
@@ -327,21 +333,18 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile`](https://api-ref.agora.io/en/voice-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the profile to `AudioProfileMusicHighQuality` (4) and scenario to `AudioScenarioGameStreaming` (3). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile`](https://api-ref.agora.io/en/voice-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the audio profile to `AudioProfileMusicHighQualityStereo` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```typescript
-abstract setAudioProfile(
-  profile: AudioProfileType,
-  scenario?: AudioScenarioType
- ): number;
+rtcEngine.setAudioProfile(AudioProfileType.AudioProfileMusicHighQualityStereo);
 ```
 
 ### Set audio scenario
 
-Call [`setAudioScenario`](https://api-ref.agora.io/en/voice-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING` (3).
+Call [`setAudioScenario`](https://api-ref.agora.io/en/voice-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to `AudioScenarioGameStreaming` (3).
 
 ```typescript
-abstract setAudioScenario(scenario: AudioScenarioType): number;
+rtcEngine.setAudioScenario(AudioScenarioType.AudioScenarioGameStreaming);
 ```
 
 ## Sound card settings
@@ -353,17 +356,17 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setparameters).
 
 ```typescript
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+rtcEngine.setParameters("{\"che.audio.aec.enable\":false}"); // Turn off echo cancellation
+rtcEngine.setParameters("{\"che.audio.ans.enable\":false}"); // Turn off noise reduction
+rtcEngine.setParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AudioProcessingStereo` (2), that is, use two channels to collect and send stereo sound.
+Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set `audioProcessingChannels` to `2` for stereo capture.
 
 ```typescript
-abstract setAdvancedAudioOptions(options: AdvancedAudioOptions): number;
+rtcEngine.setAdvancedAudioOptions({ audioProcessingChannels: 2 });
 ```
 </PlatformStructured>
 
@@ -376,12 +379,12 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile`](https://api-ref.agora.io/en/voice-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the audio profile to `audioProfileMusicHighQuality` (4). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile`](https://api-ref.agora.io/en/voice-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the audio profile to `audioProfileMusicHighQualityStereo` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```dart
-Future<void> setAudioProfile(
-  {required AudioProfileType profile,
-  AudioScenarioType scenario = AudioScenarioType.audioScenarioDefault});
+await rtcEngine.setAudioProfile(
+  profile: AudioProfileType.audioProfileMusicHighQualityStereo,
+);
 ```
 
 ### Set audio scenario
@@ -389,7 +392,7 @@ Future<void> setAudioProfile(
 Call [`setAudioScenario`](https://api-ref.agora.io/en/voice-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `audioScenarioGameStreaming` (3).
 
 ```dart
-Future<void> setAudioScenario(AudioScenarioType scenario);
+await rtcEngine.setAudioScenario(AudioScenarioType.audioScenarioGameStreaming);
 ```
 
 ## Sound card settings
@@ -401,19 +404,23 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setparameters).
 
 ```dart
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+await rtcEngine.setParameters("{\"che.audio.aec.enable\":false}"); // Turn off echo cancellation
+await rtcEngine.setParameters("{\"che.audio.ans.enable\":false}"); // Turn off noise reduction
+await rtcEngine.setParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING` (2), that is, use two channels to collect and send stereo sound.
+Call [`setAdvancedAudioOptions`](https://pub.dev/documentation/agora_rtc_engine/6.6.4/agora_rtc_engine/RtcEngine/setAdvancedAudioOptions.html) to set `audioProcessingChannels` to `2` for stereo capture.
+
 :::note
-Call this method before calling `joinChannel`, `enableAudio`, and `enableLocalAudio`.
+Call this method after initialization and before `joinChannel`, `enableAudio`, and `enableLocalAudio`. The following example uses the named `options` argument from [agora_rtc_engine 6.6.4](https://pub.dev/packages/agora_rtc_engine/versions/6.6.4).
 :::
+
 ```dart
-Future<void> setAdvancedAudioOptions(AdvancedAudioOptions options);
+await rtcEngine.setAdvancedAudioOptions(
+  options: const AdvancedAudioOptions(audioProcessingChannels: 2),
+);
 ```
 </PlatformStructured>
 
@@ -426,21 +433,18 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the audio profile to `AudioProfileMusicHighQuality` (4). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`setAudioProfile`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile) to set the audio profile to `AudioProfileMusicHighQualityStereo` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```typescript
-abstract setAudioProfile(
-  profile: AudioProfileType,
-  scenario?: AudioScenarioType
- ): number;
+rtcEngine.setAudioProfile(AudioProfileType.AudioProfileMusicHighQualityStereo);
 ```
 
 ### Set audio scenario
 
-Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `AudioScenarioGameStreaming` (3).
+Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to `AudioScenarioGameStreaming` (3).
 
 ```typescript
-abstract setAudioScenario(scenario: AudioScenarioType): number;
+rtcEngine.setAudioScenario(AudioScenarioType.AudioScenarioGameStreaming);
 ```
 
 ## Sound card settings
@@ -452,17 +456,17 @@ This section only applies to users using sound cards.
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`setParameters`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setparameters).
 
 ```typescript
-setParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-setParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-setParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+rtcEngine.setParameters("{\"che.audio.aec.enable\":false}"); // Turn off echo cancellation
+rtcEngine.setParameters("{\"che.audio.ans.enable\":false}"); // Turn off noise reduction
+rtcEngine.setParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING` (2), that is, use two channels to collect and send stereo sound.
+Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set `audioProcessingChannels` to `2` for stereo capture.
 
 ```typescript
-abstract setAdvancedAudioOptions(options: AdvancedAudioOptions): number;
+rtcEngine.setAdvancedAudioOptions({ audioProcessingChannels: 2 });
 ```
 </PlatformStructured>
 
@@ -475,18 +479,18 @@ To improve the audio quality experience, consider the following:
 
 ### Set audio encoding properties
 
-Call [`setAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile2) to set the audio profile to `MUSIC_HIGH_QUALITY_STEREO` (5). It uses a 48 kHz sampling rate, music encoding, two channels, and the maximum encoding rate is 128 Kbps.
+Call [`SetAudioProfile` [2/2]](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setaudioprofile2) to set the audio profile to `AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO` (5) for stereo music at 48 kHz with a maximum bitrate of 128 Kbps.
 
 ```csharp
-public abstract int SetAudioProfile(AUDIO_PROFILE_TYPE profile);
+RtcEngine.SetAudioProfile(AUDIO_PROFILE_TYPE.AUDIO_PROFILE_MUSIC_HIGH_QUALITY_STEREO);
 ```
 
 ### Set audio scenario
 
-Call [`setAudioScenario`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING` (3).
+Call [`SetAudioScenario`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setaudioscenario) to set the audio scenario to high-quality `AUDIO_SCENARIO_GAME_STREAMING` (3).
 
 ```csharp
-public abstract int SetAudioScenario(AUDIO_SCENARIO_TYPE scenario);
+RtcEngine.SetAudioScenario(AUDIO_SCENARIO_TYPE.AUDIO_SCENARIO_GAME_STREAMING);
 ```
 
 ## Sound card settings
@@ -497,17 +501,19 @@ This section only applies to users using sound cards.
 
 RTC SDK turns on 3A by default. In audio processing, 3A stands for Acoustic Echo Cancellation (AEC), Active Noise Suppression (ANS), and Automatic Gain Control (AGC). Sound card devices usually provide some built-in audio processing, such as echo and noise cancellation. Currently, if 3A is enabled in the application layer, it may cause over-processing of the audio signal and interference between different algorithms may impact sound quality. Best practice is that users with sound cards disable the 3A function by calling [`SetParameters`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setparameters).
 
-```cpp
-SetParameters("{\"che.audio.aec.enable\":false}") // Turn off echo cancellation
-SetParameters("{\"che.audio.ans.enable\":false}") // Turn off noise reduction
-SetParameters("{\"che.audio.agc.enable\":false}") // Turn off gain control
+```csharp
+RtcEngine.SetParameters("{\"che.audio.aec.enable\":false}"); // Turn off echo cancellation
+RtcEngine.SetParameters("{\"che.audio.ans.enable\":false}"); // Turn off noise reduction
+RtcEngine.SetParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain control
 ```
 
 ### Turn on stereo capture
 
-Call [`SetAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING` (2), that is, use two channels to collect and send stereo sound.
+Call [`SetAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set `audioProcessingChannels` to `2` for stereo capture.
 
 ```csharp
-public abstract int SetAdvancedAudioOptions(AdvancedAudioOptions options);
+var options = new AdvancedAudioOptions();
+options.audioProcessingChannels.SetValue(2);
+RtcEngine.SetAdvancedAudioOptions(options);
 ```
 </PlatformStructured>

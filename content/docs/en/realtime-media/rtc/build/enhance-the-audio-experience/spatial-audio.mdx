@@ -249,7 +249,7 @@ spatialAudioParams.enable_air_absorb = true;
 // Enable sound blur effect
 spatialAudioParams.enable_blur = true;
 
-// Set spatial audio parameters for the media player
+// Set spatial audio parameters for the remote user
 engine.setRemoteUserSpatialAudioParams(uid, spatialAudioParams);
 ```
 </CodeBlockTab>
@@ -262,7 +262,7 @@ spatialAudioParams.enable_air_absorb = true
 // Enable sound blur effect
 spatialAudioParams.enable_blur = true
 
-// Set spatial audio parameters for the media player
+// Set spatial audio parameters for the remote user
 engine.setRemoteUserSpatialAudioParams(uid, spatialAudioParams)
 ```
 </CodeBlockTab>
@@ -716,7 +716,7 @@ audioZone.upLength = Float(maxDistance)
 localSpatial.setZones([audioZone])
 
 // Set sound attenuation for a remote user
-localSpatial.setRemoteAudioAttenuation(uid, attenuation: 0.5, forceSet: false)
+localSpatial.setRemoteAudioAttenuation(0.5, uid: uid, forceSet: false)
 // Set sound attenuation for the media player
 localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayerId()), forceSet: false)
 ```
@@ -729,7 +729,7 @@ If the preset values do not provide the desired effect, call `setHeadphoneEQPara
 
 ```swift
 agoraKit.setHeadphoneEQPreset(.overEar)
-agoraKit.setHeadphoneEQParameters(10, gain: 10)
+agoraKit.setHeadphoneEQParameters(10, highGain: 10)
 ```
 
 ### Pause or turn off spatial audio
@@ -755,7 +755,7 @@ localSpatial.updateRemotePosition(uid, positionInfo: getPlayerPostion(view: remo
 
 #### Pause spatial audio for all remote users
 
-If you do not want to continue to experience local spatial audio, call `clearRemotePositionsEx` to delete the spatial position information of all remote users.
+If you do not want to continue to experience local spatial audio, call `clearRemotePositions` to delete the spatial position information of all remote users.
 :::warning
 
 Calling this method prevents the local user from hearing the audio of all remote users. Agora recommends using this method with caution.
@@ -1021,7 +1021,7 @@ audioZone.upLength = Float(maxDistance)
 localSpatial.setZones([audioZone])
 
 // Set sound attenuation for a remote user
-localSpatial.setRemoteAudioAttenuation(uid, attenuation: 0.5, forceSet: false)
+localSpatial.setRemoteAudioAttenuation(0.5, uid: uid, forceSet: false)
 // Set sound attenuation for the media player
 localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayerId()), forceSet: false)
 ```
@@ -1034,7 +1034,7 @@ If the preset values do not provide the desired effect, call `setHeadphoneEQPara
 
 ```swift
 agoraKit.setHeadphoneEQPreset(.overEar)
-agoraKit.setHeadphoneEQParameters(10, gain: 10)
+agoraKit.setHeadphoneEQParameters(10, highGain: 10)
 ```
 
 ### Pause or turn off spatial audio
@@ -1060,7 +1060,7 @@ localSpatial.updateRemotePosition(uid, positionInfo: getPlayerPostion(view: remo
 
 #### Pause spatial audio for all remote users
 
-If you do not want to continue to experience local spatial audio, call `clearRemotePositionsEx` to delete the spatial position information of all remote users.
+If you do not want to continue to experience local spatial audio, call `clearRemotePositions` to delete the spatial position information of all remote users.
 :::warning
 
 Calling this method prevents the local user from hearing the audio of all remote users. Agora recommends using this method with caution.
@@ -1378,7 +1378,7 @@ To restore the user's spatial audio, call `updateRemotePosition` to reset the re
 
 ```cpp
 // Pause spatial audio for a specific remote user locally
-m_localSpatial->removeRemotePosition(uid)
+m_localSpatial->removeRemotePosition(uid);
 
 // Resume spatial audio for a specific remote user locally
 m_localSpatial->updateRemotePosition(uid, getVoicePositionInfo(remoteLeftTv));
@@ -1655,7 +1655,7 @@ localSpatial.setZones(
 );
 
 localSpatial.setRemoteAudioAttenuation(
-  mediaPlayer.getMediaPlayerId(), // Media player ID
+  uid, // Remote user ID
   0.5,
   false
 );
@@ -1983,7 +1983,7 @@ localSpatial.setZones(
 );
 
 localSpatial.setRemoteAudioAttenuation(
-  mediaPlayer.getMediaPlayerId(), // Media player ID
+  uid, // Remote user ID
   0.5,
   false
 );
@@ -2280,7 +2280,7 @@ SpatialAudioParams audioParams = new SpatialAudioParams();
 audioParams.enable_air_absorb.SetValue(true);
 // Enable sound blur effect
 audioParams.enable_blur.SetValue(true);
-// Set spatial audio parameters for the media player
+// Set spatial audio parameters for the remote user
 RtcEngine.SetRemoteUserSpatialAudioParams(uid, audioParams);
 ```
 
@@ -2450,11 +2450,11 @@ Agora provides the [SpatialAudioWithMediaPlayer](https://github.com/AgoraIO-Exte
 
 - [`ILocalSpatialAudioEngine`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#class_ilocalspatialaudioengine)
   - [`Initialize`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ilocalspatialaudioengine_initialize)
-  - [`MuteAllRemoteAudioStreams`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_ibasespatialaudioengine.html#api_ibasespatialaudioengine_muteallremoteaudiostreams)
+  - [`MuteAllRemoteAudioStreams`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ibasespatialaudioengine.html#api_ibasespatialaudioengine_muteallremoteaudiostreams_ibasespatialaudioengine)
   - [`SetMaxAudioRecvCount`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ibasespatialaudioengine_setmaxaudiorecvcount)
   - [`SetAudioRecvRange`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ibasespatialaudioengine_setaudiorecvrange)
   - [`SetDistanceUnit`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ibasespatialaudioengine_setdistanceunit)
-  - [`UpdateRemotePosition`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ilocalspatialaudioengine_updateremoteposition)
+  - [`UpdateSelfPosition`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ibasespatialaudioengine.html#api_ibasespatialaudioengine_updateselfposition)
   - [`UpdateRemotePosition`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ilocalspatialaudioengine_updateremoteposition)
   - [`UpdatePlayerPositioninfo`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ibasespatialaudioengine_updateplayerpositioninfo)
   - [`ClearRemotePositions`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_ilocalspatialaudioengine.html#api_ilocalspatialaudioengine_clearremotepositions)

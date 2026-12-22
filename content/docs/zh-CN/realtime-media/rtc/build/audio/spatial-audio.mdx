@@ -191,7 +191,7 @@ spatialAudioParams.enable_air_absorb = true;
 // 开启声音模糊效果
 spatialAudioParams.enable_blur = true;
 
-// 以设置媒体播放器空间音频参数为例
+// 以设置远端用户空间音频参数为例
 engine.setRemoteUserSpatialAudioParams(uid, spatialAudioParams);
 ```
 
@@ -254,7 +254,7 @@ engine.setHeadphoneEQParameters(10, 10);
 
 ```java
 // 暂停指定远端用户在本地的空间音频
-localSpatial.removeRemotePosition(uid)
+localSpatial.removeRemotePosition(uid);
 // 恢复指定远端用户在本地的空间音频
 localSpatial.updateRemotePosition(uid, getVoicePositionInfo(remoteLeftTv));
 ```
@@ -545,7 +545,7 @@ audioZone.rightLength = Float(voiceContainerView1.frame.height)
 audioZone.upLength = Float(maxDistance)
 localSpatial.setZones([audioZone])
 
-localSpatial.setRemoteAudioAttenuation(uid, attenuation: 0.5, forceSet: false)
+localSpatial.setRemoteAudioAttenuation(0.5, uid: uid, forceSet: false)
 localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayerId()), forceSet: false)
 ```
 
@@ -556,7 +556,7 @@ localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayer
 
 ```swift
 agoraKit.setHeadphoneEQPreset(.overEar)
-agoraKit.setHeadphoneEQParameters(10, gain: 10)
+agoraKit.setHeadphoneEQParameters(10, highGain: 10)
 ```
 
 ### 关闭空间音频
@@ -870,7 +870,7 @@ audioZone.rightLength = Float(voiceContainerView1.frame.height)
 audioZone.upLength = Float(maxDistance)
 localSpatial.setZones([audioZone])
 
-localSpatial.setRemoteAudioAttenuation(uid, attenuation: 0.5, forceSet: false)
+localSpatial.setRemoteAudioAttenuation(0.5, uid: uid, forceSet: false)
 localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayerId()), forceSet: false)
 ```
 
@@ -881,7 +881,7 @@ localSpatial.setPlayerAttenuation(0.5, playerId: UInt(mediaPlayer.getMediaPlayer
 
 ```swift
 agoraKit.setHeadphoneEQPreset(.overEar)
-agoraKit.setHeadphoneEQParameters(10, gain: 10)
+agoraKit.setHeadphoneEQParameters(10, highGain: 10)
 ```
 
 ### 关闭空间音频
@@ -1243,7 +1243,7 @@ m_rtcEngine->setHeadphoneEQParameters(10, 10);
 
 ```cpp
 // 暂停指定远端用户在本地的空间音频
-m_localSpatial->removeRemotePosition(uid)
+m_localSpatial->removeRemotePosition(uid);
 // 恢复指定远端用户在本地的空间音频
 m_localSpatial->updateRemotePosition(uid, getVoicePositionInfo(remoteLeftTv));
 ```
@@ -1539,7 +1539,7 @@ localSpatial.setZones(
     1
 );
 localSpatial.setRemoteAudioAttenuation(
-    mediaPlayer.getMediaPlayerId(),  // 媒体播放器 ID
+    uid,  // 远端用户 ID
     0.5, 
     false
 );
@@ -2222,7 +2222,7 @@ localSpatial.setZones(
     1
 );
 localSpatial.setRemoteAudioAttenuation(
-    mediaPlayer.getMediaPlayerId(),  // 媒体播放器 ID
+    uid,  // 远端用户 ID
     0.5, 
     false
 );

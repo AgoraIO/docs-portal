@@ -259,12 +259,12 @@ setParameters("{\"che.audio.agc.enable\":false}"),  // 关闭增益控制
 
 ### 打开立体声采集
 
-调用 [`setAdvancedAudioOptions`](/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-prenpost/audio-effect#api_irtcengine_setadvancedaudiooptions) 设置音频前处理声道数为 `AGORA_AUDIO_STEREO_PROCESSING`(2)，即采用双声道，采集并发送立体声。
+调用 [`setAdvancedAudioOptions`](/zh-CN/api-reference/rtc/cpp-all-platforms/audio/audio-prenpost/audio-effect#api_irtcengine_setadvancedaudiooptions)，将 `audioProcessingChannels` 设为 `2`，采集并发送立体声。
 
-```java
-AdvancedAudioOptions options;
+```cpp
+agora::media::base::AdvancedAudioOptions options;
 options.audioProcessingChannels = 2;
-m_lpAgoraEngine->setAdvancedAudioOptions(options);
+m_rtcEngine->setAdvancedAudioOptions(options);
 ```
 
 </PlatformStructured>
@@ -421,12 +421,12 @@ setParameters("{\"che.audio.agc.enable\":false}"),  // 关闭增益控制
 
 ### 打开立体声采集
 
-调用 [`setAdvancedAudioOptions`](/zh-CN/api-reference/rtc/flutter/audio/audio-prenpost/audio-effect#api_irtcengine_setadvancedaudiooptions) 设置音频前处理声道数为 `AGORA_AUDIO_STEREO_PROCESSING`(2)，即采用双声道，采集并发送立体声。
+初始化引擎后，在调用 `joinChannel`、`enableAudio` 和 `enableLocalAudio` 前调用 [`setAdvancedAudioOptions`](https://pub.dev/documentation/agora_rtc_engine/6.6.4/agora_rtc_engine/RtcEngine/setAdvancedAudioOptions.html)，将 `audioProcessingChannels` 设为 `2`，采集并发送立体声。以下示例使用 [agora_rtc_engine 6.6.4](https://pub.dev/packages/agora_rtc_engine/versions/6.6.4) 的命名参数 `options`。
 
-```java
-AdvancedAudioOptions options;
-options.audioProcessingChannels = 2;
-m_lpAgoraEngine->setAdvancedAudioOptions(options);
+```dart
+await rtcEngine.setAdvancedAudioOptions(
+  options: const AdvancedAudioOptions(audioProcessingChannels: 2),
+);
 ```
 
 </PlatformStructured>
