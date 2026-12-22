@@ -725,7 +725,7 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 ## Implement restricted media zones
 This section shows you how to restrict access to media zones in your app.
 
-To restrict connections to a media zone, call `AgoraRTC.setArea` in your browser entry point before rendering the components that create or join a channel.
+By default, the SDK connects to the nearest Agora server. You set the `areaCode` property by calling the `setArea` method to specify the media zone(s). After setting the access zone, the SDK only connects to Agora servers in the specified media zone.
 
 You can set the area to:
 
@@ -737,12 +737,20 @@ You can set the area to:
 * `JAPAN`: Japan
 * `NORTH_AMERICA`: North America
 
-The following example passes a single region in an array. Place this code before your call to `root.render`.
+Configure the media zones in your browser entry point before calling `root.render`. This sets the region before child components initialize the client.
 
 ```javascript
 import AgoraRTC from "agora-rtc-sdk-ng";
 
-AgoraRTC.setArea([AgoraRTC.AREAS.NORTH_AMERICA]);
+const { AREAS } = AgoraRTC;
+
+function configureMediaZones() {
+    AgoraRTC.setArea({
+      areaCode: [AREAS.NORTH_AMERICA, AREAS.ASIA],
+    });
+}
+
+configureMediaZones();
 ```
 
 ## Reference
