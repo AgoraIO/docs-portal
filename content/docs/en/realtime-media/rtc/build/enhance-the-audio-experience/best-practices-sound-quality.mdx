@@ -315,8 +315,10 @@ m_rtcEngine->setParameters("{\"che.audio.agc.enable\":false}"); // Turn off gain
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set `audioProcessingChannels` to `2` for stereo capture.
-
+Call [`setAdvancedAudioOptions`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setadvancedaudiooptions) to set the number of audio pre-processing channels to `AudioProcessingStereo` (2), that is, use two channels to collect and send stereo sound.
+:::note
+Call this method before calling `joinChannel`, `enableAudio`, and `enableLocalAudio`.
+:::
 ```cpp
 agora::media::base::AdvancedAudioOptions options;
 options.audioProcessingChannels = 2;
@@ -411,11 +413,12 @@ await rtcEngine.setParameters("{\"che.audio.agc.enable\":false}"); // Turn off g
 
 ### Turn on stereo capture
 
-Call [`setAdvancedAudioOptions`](https://pub.dev/documentation/agora_rtc_engine/6.6.4/agora_rtc_engine/RtcEngine/setAdvancedAudioOptions.html) to set `audioProcessingChannels` to `2` for stereo capture.
-
+Call [`setAdvancedAudioOptions`](https://pub.dev/documentation/agora_rtc_engine/6.6.4/agora_rtc_engine/RtcEngine/setAdvancedAudioOptions.html) to set the number of audio pre-processing channels to `AGORA_AUDIO_STEREO_PROCESSING` (2), that is, use two channels to collect and send stereo sound.
 :::note
-Call this method after initialization and before `joinChannel`, `enableAudio`, and `enableLocalAudio`. The following example uses the named `options` argument from [agora_rtc_engine 6.6.4](https://pub.dev/packages/agora_rtc_engine/versions/6.6.4).
+Call this method before calling `joinChannel`, `enableAudio`, and `enableLocalAudio`.
 :::
+
+The example uses the named `options` argument from [agora_rtc_engine 6.6.4](https://pub.dev/packages/agora_rtc_engine/versions/6.6.4).
 
 ```dart
 await rtcEngine.setAdvancedAudioOptions(
