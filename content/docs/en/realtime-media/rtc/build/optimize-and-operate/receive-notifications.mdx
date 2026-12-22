@@ -491,6 +491,9 @@ To maintain a user registry, take the following steps:
 
        if user.LastClientSeq == clientSeq && !user.IsOnline {
          delete(channel.Users, uid)
+         if len(channel.Users) == 0 {
+           delete(channels, channelName)
+         }
          fmt.Println("User", uid, "removed from channel", channelName)
        }
      })
@@ -514,7 +517,7 @@ To maintain a user registry, take the following steps:
 
    func getUserRoleInNotice(eventType int) int {
      switch eventType {
-     case EventBroadcasterJoin, EventChangeRoleToBroadcaster:
+     case EventBroadcasterJoin, EventBroadcasterQuit, EventChangeRoleToBroadcaster:
        return RoleBroadcaster
      case EventAudienceJoin, EventChangeRoleToAudience:
        return RoleAudience

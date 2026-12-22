@@ -23,7 +23,7 @@ description: "了解实时互动 RTC 在不同平台上的通话中质量监测�
 - 下行 last mile 网络质量打分基于下行网络丢包率、平均往返时延和下行网络抖动计算。
 
 :::info[信息]
-- 实际发送码率与目标发送码率的比值越高，该网络下的通话质量越好，该网络质量打分越高。
+- 在其他网络条件相同时，实际发送码率越接近目标码率，通话质量通常越好。网络质量等级中，1 表示极佳，5 表示极差，6 表示连接中断。
 - 平均往返时延指的是多次往返时延的平均值。
 :::
 
@@ -760,7 +760,7 @@ LRESULT CAgoraReportInCallDlg::OnEIDRemoteVideoStateChanged(WPARAM wParam,
                 strSateInfo = _T("REMOTE_VIDEO_STATE_STARTING");
                 break;
             case REMOTE_VIDEO_STATE_STOPPED:
-                strSateInfo = _T("strSateInfo");
+                strSateInfo = _T("REMOTE_VIDEO_STATE_STOPPED");
                 break;
             case REMOTE_VIDEO_STATE_DECODING:
                 strSateInfo = _T("REMOTE_VIDEO_STATE_DECODING");
@@ -915,7 +915,7 @@ LRESULT CAgoraReportInCallDlg::OnEIDLocalVideoStats(WPARAM wParam,
 - 下行 last mile 网络质量打分基于下行网络丢包率、平均往返时延和下行网络抖动计算。
 
 :::info[信息]
-- 实际发送码率与目标发送码率的比值越高，该网络下的通话质量越好，该网络质量打分越高。
+- 在其他网络条件相同时，实际发送码率越接近目标码率，通话质量通常越好。网络质量等级中，1 表示极佳，5 表示极差，6 表示连接中断。
 - 平均往返时延指的是多次往返时延的平均值。
 :::
 
@@ -994,6 +994,11 @@ LRESULT CAgoraReportInCallDlg::OnEIDLocalVideoStats(WPARAM wParam,
 
 ```typescript
 const EventHandles = {
+  // 报告用户的上行和下行网络质量。
+  onNetworkQuality: (connection, remoteUid, txQuality, rxQuality) => {
+    console.log(connection.channelId, remoteUid, txQuality, rxQuality);
+  },
+
   // 报告实时互动统计信息
   onRtcStats: (connection, state) => {
     console.log(`connection:${connection}, state:${state}`);
@@ -1109,7 +1114,7 @@ rtcEngine.registerEventHandler(EventHandles);
 - 下行 last mile 网络质量打分基于下行网络丢包率、平均往返时延和下行网络抖动计算。
 
 :::info[信息]
-- 实际发送码率与目标发送码率的比值越高，该网络下的通话质量越好，该网络质量打分越高。
+- 在其他网络条件相同时，实际发送码率越接近目标码率，通话质量通常越好。网络质量等级中，1 表示极佳，5 表示极差，6 表示连接中断。
 - 平均往返时延指的是多次往返时延的平均值。
 :::
 
@@ -1188,6 +1193,11 @@ rtcEngine.registerEventHandler(EventHandles);
 
 ```typescript
 const EventHandles = {
+  // 报告用户的上行和下行网络质量。
+  onNetworkQuality: (connection, remoteUid, txQuality, rxQuality) => {
+    console.log(connection.channelId, remoteUid, txQuality, rxQuality);
+  },
+
   // 报告实时互动统计信息
   onRtcStats: (connection, state) => {
     console.log(`connection:${connection}, state:${state}`);

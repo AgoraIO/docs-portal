@@ -602,6 +602,18 @@ Each abnormal event has a corresponding recovery event, as described in the foll
 
 ## Reference
 
+### Remote audio and video delay
+
+For each subscribed remote track, compare the following delays in `RemoteAudioTrackStats` or `RemoteVideoTrackStats`. Web SDK 4.24.10 reports these values in milliseconds.
+
+| Field | Start | End |
+| --- | --- | --- |
+| `transportDelay` | Remote client sends the media | Local client receives it |
+| `receiveDelay` | Remote client sends the media | Local client plays it |
+| `end2EndDelay` | Remote client captures the media | Local client plays it |
+
+The SDK excludes remote encoding and local decoding time from `end2EndDelay`. The `receiveDelay` value can be inaccurate in Safari and Firefox.
+
 ### Network quality score
 
 | Value | Description |
@@ -676,7 +688,7 @@ In `IRtcEngineEventHandler`, implement the following real-time interaction quali
 - `onRemoteVideoStats`: Reports statistics for the received remote video stream.
 - `onRemoteVideoStateChanged`: Reports remote video stream state changes.
 
-In your app, add the following code:
+The following C++ example uses Unreal Engine on Windows. It dispatches logging to the game thread with `AsyncTask` and uses project-specific helpers such as `UBFL_Logger`, `WidgetPtr`, and `FUNCTION_MACRO`. In a native Windows app, use your own thread dispatch and logging facilities in the callbacks.
 
 ```cpp
 class FUserRtcEventHandler : public agora::rtc::IRtcEngineEventHandler
@@ -698,7 +710,7 @@ class FUserRtcEventHandler : public agora::rtc::IRtcEngineEventHandler
     {
       // Log real-time interaction statistics
       UBFL_Logger::Print(FString::Printf(TEXT("%s User(s): %d"), *FString(FUNCTION_MACRO), stats.userCount), WidgetPtr->GetLogMsgViewPtr());
-      UBFL_Logger::Print(FString::Printf(TEXT("Packet loss rate: %d"), *FString(FUNCTION_MACRO), stats.rxPacketLossRate), WidgetPtr->GetLogMsgViewPtr());
+      UBFL_Logger::Print(FString::Printf(TEXT("Packet loss rate: %d"), stats.rxPacketLossRate), WidgetPtr->GetLogMsgViewPtr());
       // ... (your implementation)
     });
   }
@@ -874,6 +886,11 @@ In your app, add the following code:
 
 ```javascript
 const EventHandler = {
+ // Report uplink and downlink network quality.
+ onNetworkQuality: (connection, remoteUid, txQuality, rxQuality) => {
+  console.log(connection.channelId, remoteUid, txQuality, rxQuality);
+ },
+
  // Report real-time interactive statistical information
  onRtcStats: (connection, state) => {
   console.log(`connection:${connection}, state:${state}`);
@@ -1229,6 +1246,11 @@ In your app, add the following code:
 
 ```javascript
 const EventHandler = {
+ // Report uplink and downlink network quality.
+ onNetworkQuality: (connection, remoteUid, txQuality, rxQuality) => {
+  console.log(connection.channelId, remoteUid, txQuality, rxQuality);
+ },
+
  // Report real-time interactive statistical information
  onRtcStats: (connection, state) => {
   console.log(`connection:${connection}, state:${state}`);
