@@ -226,12 +226,12 @@ try {
 
 <TabsContent value="go">
 
-Call `History(ctx)` on a started session. Errors from the server are `*v3.APIError` values. Import `errors` and `github.com/AgoraIO/agora-agents-go/v2/v3`:
+Call `History(ctx)` on a started session. Errors from the server are `*platform.APIError` values. Import `errors` and `github.com/AgoraIO/agora-agents-go/v3/platform`:
 
 ```go
 history, err := session.History(ctx)
 if err != nil {
-	var apiErr *v3.APIError
+	var apiErr *platform.APIError
 	if errors.As(err, &apiErr) && apiErr.IsHistoryDisabled() {
 		fmt.Println("History is disabled for this session")
 		return
