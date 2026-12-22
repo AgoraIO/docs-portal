@@ -22,7 +22,7 @@ Before you begin, prepare the following:
 
 - A macOS or Linux computer. On Windows, use WSL, because the quickstart scripts require a Bash shell.
 - [Bun](https://bun.sh), [Python](https://www.python.org) 3.10 or later with the `venv` module, Node.js, Git, and your preferred AI coding tool
-- The [Agora CLI](https://www.npmjs.com/package/agoraio-cli)
+- The [Agora CLI](/en/introduction/agora-cli)
 - An [ngrok](https://ngrok.com) account and the ngrok agent installed
 - A GitHub account that can create GitHub Codespaces
 - An R1 development board based on BK7258

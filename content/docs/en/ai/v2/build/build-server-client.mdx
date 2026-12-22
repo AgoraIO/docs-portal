@@ -50,10 +50,34 @@ This section walks you through installing the Agora CLI and scaffolding your pro
 
 The Agora CLI is the recommended way to bootstrap a new Agora project. Use it to create projects, enable features, write credentials to `.env` files, and run diagnostics.
 
-To install the Agora CLI, log in, and create a project with Conversational AI enabled:
+Install the Agora CLI:
+
+<Tabs>
+<TabsList>
+  <TabsTrigger value="mac-linux">macOS and Linux</TabsTrigger>
+  <TabsTrigger value="windows-powershell">Windows (PowerShell)</TabsTrigger>
+</TabsList>
+
+<TabsContent value="mac-linux">
 
 ```bash
-npm install -g agoraio-cli
+curl -fsSL https://dl.agora.io/cli/install.sh | sh
+```
+
+</TabsContent>
+
+<TabsContent value="windows-powershell">
+
+```powershell
+irm https://dl.agora.io/cli/install.ps1 | iex
+```
+
+</TabsContent>
+</Tabs>
+
+Log in, and create a project with Conversational AI enabled:
+
+```bash
 agora login
 agora project create conv-ai-tutorial
 agora project use conv-ai-tutorial
@@ -62,12 +86,14 @@ agora project use conv-ai-tutorial
 Confirm that the CLI can read your credentials:
 
 ```bash
-agora project env --shell
+agora project env --shell --with-secrets
 ```
 
+The output includes your App ID and App Certificate:
+
 ```bash
-AGORA_APP_ID=your_app_id_here
-AGORA_APP_CERTIFICATE=your_certificate_here
+export AGORA_APP_ID=your_app_id_here
+export AGORA_APP_CERTIFICATE=your_certificate_here
 ```
 
 Keep this terminal open. You will reuse these credentials in both the backend and frontend steps.
@@ -103,7 +129,7 @@ For TypeScript, the backend and frontend live in the same Next.js app.
 2. Write your Agora credentials to `.env.local`:
 
    ```bash
-   eval "$(agora project env --shell)"
+   eval "$(agora project env --shell --with-secrets)"
    cat > .env.local <<EOF
    NEXT_PUBLIC_AGORA_APP_ID=$AGORA_APP_ID
    NEXT_AGORA_APP_CERTIFICATE=$AGORA_APP_CERTIFICATE
@@ -146,7 +172,7 @@ For Python, the backend and frontend are separate apps in a single monorepo.
 2. Write your Agora credentials to the backend and frontend environment files:
 
    ```bash
-   eval "$(agora project env --shell)"
+   eval "$(agora project env --shell --with-secrets)"
 
    # Backend environment
    cat > server-python/.env <<EOF
@@ -814,11 +840,11 @@ This checks for credential errors, feature-enablement issues, and network reacha
 | --- | --- | --- |
 | `Error: /api/token failed: 500` in the browser | Backend cannot read the `APP_CERTIFICATE` environment variable. | Confirm `.env.local` for TypeScript or `server-python/.env` for Python contains the variable and that the server loaded the file on startup. |
 | `invalid token` from the RTC join | Clock skew between token generation and channel join. | RTC tokens are time-sensitive. Regenerate a token on each `start()` call to avoid expiry issues. |
-| Agent never speaks but `agentId` is returned | Conversational AI feature is not enabled on the Agora project. | Run `agora project feature list`. If `convoai` is missing, rerun `agora project create --feature convoai` or enable it in the Agora Console. |
+| Agent never speaks but `agentId` is returned | Conversational AI feature is not enabled on the Agora project. | Run `agora project feature list`. If `convoai` is disabled, run `agora project feature enable convoai` or enable it in the Agora Console. |
 | No transcripts in RTM | `enable_rtm` is not set, or `data_channel` is set to `stream` instead of `rtm`. | Confirm `advancedFeatures.enable_rtm: true` and `parameters.data_channel: 'rtm'` in the agent config. |
 | CORS error in the browser for Python | FastAPI CORS middleware does not include your frontend origin. | Add `http://localhost:3000` to `allow_origins` in `main.py`. |
 | Agent greets itself in a loop | No echo cancellation on the device. | Use headphones, or set `parameters.enable_aec: true`. |
-| `unauthorized` error on `agora login` in CI | The SSO browser flow cannot open on a headless machine. | Use `agora login --device` for the device-code flow. |
+| `unauthorized` error on `agora login` in CI | The SSO browser flow cannot open on a headless machine. | `agora login` completes in a browser on the same machine. In CI, skip `agora login` and set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` from your CI secrets. |
 | Chrome blocks microphone access | `getUserMedia` is not available on non-localhost HTTP origins. | Test on `http://localhost:3000` exactly, not `http://127.0.0.1` or a LAN IP. |
 
 ## Next steps
