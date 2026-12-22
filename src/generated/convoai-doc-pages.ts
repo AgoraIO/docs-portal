@@ -28,7 +28,6 @@ export const CONVOAI_GUIDE_PAGES = {
     'build/start-stop-agent',
     'build/managed-mode',
     'build/build-server-client',
-    'build/build-with-ai',
     'build/shape-the-conversation/custom-information',
     'build/shape-the-conversation/short-term-memory',
     'build/shape-the-conversation/interrupt-agent',
