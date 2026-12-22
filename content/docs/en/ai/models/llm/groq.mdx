@@ -1,14 +1,18 @@
 ---
 title: Groq
 description: >
-  Integrate Groq LLM into Conversational AI Engine.
+  Use Groq as the LLM in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/llm/groq.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 Groq provides state-of-the-art language models optimized for different use cases.
 
-### Sample configuration
+## Sample configuration
 
-The following example shows how to configure Groq LLM when starting a conversational AI agent.
+The following example shows how to configure Groq as the agent's LLM when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Groq supports BYOK only. It isn't available in managed mode. Store your Groq API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,24 +21,27 @@ The following example shows how to configure Groq LLM when starting a conversati
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, Groq
+from agora_agent import Agent, Groq, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
-    .with_llm(Groq(
-        api_key='your-groq-key',
-        base_url='https://api.groq.com/openai/v1/chat/completions',
-        model='llama-3.3-70b-versatile',
-        system_messages=[{'role': 'system', 'content': 'You are a helpful chatbot.'}],
-        greeting_message='Hello, how can I assist you?',
-        failure_message='Please hold on a second.',
-        max_history=32,
-    ))
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
+    .with_llm(
+        Groq(
+            api_key=secret_ref("support_prod", "groq"),
+            vendor="groq",
+            base_url="https://api.groq.com/openai/v1/chat/completions",
+            model="llama-3.3-70b-versatile",
+            max_history=32,
+            failure_message="Please hold on a second.",
+        )
+    )
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_tts(...)  # configure your TTS vendor
 )
 ```
@@ -43,21 +50,23 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, Groq } from 'agora-agents';
+```ts
+import { Agent, Groq, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
-  .withLlm(new Groq({
-    apiKey: 'your-groq-key',
-    url: 'https://api.groq.com/openai/v1/chat/completions',
-    model: 'llama-3.3-70b-versatile',
-    systemMessages: [{ role: 'system', content: 'You are a helpful chatbot.' }],
-    greetingMessage: 'Hello, how can I assist you?',
-    failureMessage: 'Please hold on a second.',
-    maxHistory: 32,
-  }))
+  .withStt(/* configure your ASR vendor */)
+  .withLlm(
+    new Groq({
+      apiKey: secretRef('support_prod', 'groq'),
+      vendor: 'groq',
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      model: 'llama-3.3-70b-versatile',
+      maxHistory: 32,
+      failureMessage: 'Please hold on a second.',
+    }),
+  )
+  .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withTts(/* configure your TTS vendor */);
 ```
 
@@ -66,71 +75,72 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    Agora "github.com/AgoraIO/agora-agents-go/v2"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(
-    vendors.NewGroq(vendors.GroqOptions{
-        APIKey:  "your-groq-key",
-        BaseURL: "https://api.groq.com/openai/v1/chat/completions",
-        Model:   "llama-3.3-70b-versatile",
-        SystemMessages: []map[string]interface{}{
-            {"role": "system", "content": "You are a helpful chatbot."},
-        },
-        GreetingMessage: "Hello, how can I assist you?",
-        FailureMessage:  "Please hold on a second.",
-        MaxHistory:      Agora.Int(32),
-    }),
-).WithTts(/* configure your TTS vendor */)
+maxHistory := 32
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm(vendors.NewGroq(vendors.GroqOptions{
+		APIKey:         agentkit.SecretRef("support_prod", "groq"),
+		Vendor:         "groq",
+		BaseURL:        "https://api.groq.com/openai/v1/chat/completions",
+		Model:          "llama-3.3-70b-versatile",
+		MaxHistory:     &maxHistory,
+		FailureMessage: "Please hold on a second.",
+	})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `llm` configuration in your request:
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to the key. In the following example, the key is stored as `groq` in the `support_prod` set:
 
 ```json
 "llm": {
-    "url": "https://api.groq.com/openai/v1/chat/completions",
-    "api_key": "<your_llm_key>",
-    "system_messages": [
-      {
-        "role": "system",
-        "content": "You are a helpful chatbot."
-      }
-    ],
-    "max_history": 32,
-    "greeting_message": "Hello, how can I assist you?",
-    "failure_message": "Please hold on a second.",
-    "params": {
-      "model": "llama-3.3-70b-versatile"
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.groq"
     }
+  },
+  "vendor": "groq",
+  "style": "openai",
+  "model": "llama-3.3-70b-versatile",
+  "url": "https://api.groq.com/openai/v1/chat/completions",
+  "max_history": 32,
+  "failure_message": "Please hold on a second."
 }
 ```
+
+Set the system prompt and the greeting with the agent's `instructions` and `greeting`, not in the `llm` block.
 
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): Confirm the `vendor` value for Groq (`groq` is assumed; the Voice Agent API sets no vendor and uses the default `openai` style), and whether `url` is required. */}
 
-<ParameterList title="llm" required={true}>
-  <Parameter name="api_key" type="string" required={true}>
-  Create and manage your API key from [Groq console](https://console.groq.com/keys).
+## Key parameters
+
+The `llm` block takes the following fields. In the SDKs, the LLM class sets them from its options. Use the `Groq` class. The SDK sets the style to `openai`.
+
+<ParameterList title="llm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `groq`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Groq API key. Create and manage your API key from [Groq console](https://console.groq.com/keys).
+  </Parameter>
+  <Parameter name="style" type="string" required={false}>
+    Set to `openai`. Groq uses an OpenAI-compatible API.
+  </Parameter>
+  <Parameter name="model" type="string" required={true}>
+    Refer to [Groq models](https://console.groq.com/docs/models) for available models.
   </Parameter>
   <Parameter name="url" type="string" required={true}>
-  Use the completions endpoint.
-  </Parameter>
-  <Parameter name="params" type="object" required={true}>
-    <Parameter name="model" type="string" required={true}>
-    Refer to [Groq models](https://console.groq.com/docs/models) for available models.
-    </Parameter>
+    Use the completions endpoint.
   </Parameter>
 </ParameterList>
 
-For advanced configuration options, model capabilities, and detailed parameter descriptions, see the [Groq API Documentation](https://console.groq.com/docs/api-reference).
+For complete `llm` block options, see [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent). For advanced configuration options, model capabilities, and detailed parameter descriptions, see the [Groq API Documentation](https://console.groq.com/docs/api-reference).

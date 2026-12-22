@@ -307,7 +307,7 @@ const reviewedRedirectTargets = [
   {
     legacyUrl:
       'https://docs.agora.io/en/conversational-ai/reference/enable-conversational-ai',
-    target: '/en/ai/get-started/quickstart',
+    target: '/en/ai/v2/get-started/quickstart',
   },
   ...['android', 'linux-c'].map((platform) => ({
     legacyUrl: `https://docs.agora.io/en/iot/develop/ensure-channel-quality?platform=${platform}`,
@@ -362,7 +362,7 @@ const reviewedRedirectTargets = [
   {
     legacyUrl:
       'https://docs.agora.io/en/broadcast-streaming/overview/release-notes?platform=react-js',
-    target: '/en/realtime-media/rtc/reference/release-notes/javascript',
+    target: '/en/realtime-media/rtc/reference/release-notes/react-js',
   },
   {
     legacyUrl:
@@ -515,7 +515,7 @@ function getDocsPortalUrls(docsFilesystemIndex: DocsFilesystemIndex) {
     const text = readFileSync(sourceFilePath, 'utf8');
     const hasPlatformRoute = Array.from(
       text.matchAll(/<PlatformStructured\s+platform=["']([^"']+)["']/g),
-      (match) => normalizePlatform(match[1] ?? ''),
+      (match) => match[1] ?? '',
     ).includes(platform);
 
     if (hasPlatformRoute) {
@@ -524,8 +524,4 @@ function getDocsPortalUrls(docsFilesystemIndex: DocsFilesystemIndex) {
   }
 
   return urls;
-}
-
-function normalizePlatform(platform: string) {
-  return platform === 'react-js' ? 'javascript' : platform;
 }

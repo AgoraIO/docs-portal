@@ -3,20 +3,40 @@ import {
   defaultStringifySearch,
 } from '@tanstack/react-router';
 
+// TanStack parses both repeated keys and a single JSON array as arrays.
+// Remember only the former so redirects can round-trip the original shape.
+const repeatedValues = new WeakSet<unknown[]>();
+
 // Legacy English links store q as plain text, including JSON-like error codes.
 // Keep TanStack's existing encoding for unrelated English route parameters.
 export function parseEnglishSearch(search: string) {
   const parsed = defaultParseSearch(search);
-  const query = new URLSearchParams(search).get('q');
+  const params = new URLSearchParams(search);
+  for (const [key, value] of Object.entries(parsed)) {
+    if (Array.isArray(value) && params.getAll(key).length > 1)
+      repeatedValues.add(value);
+  }
+  const query = params.get('q');
   return query === null ? parsed : { ...parsed, q: query };
 }
 
 export function stringifyEnglishSearch(search: Record<string, unknown>) {
   const { q, ...other } = search;
-  if (typeof q !== 'string') return defaultStringifySearch(search);
-  const params = new URLSearchParams(defaultStringifySearch(other));
-  params.set('q', q);
-  return `?${params}`;
+  const repeats = Object.entries(other).filter(
+    (entry): entry is [string, unknown[]] =>
+      Array.isArray(entry[1]) && repeatedValues.has(entry[1]),
+  );
+  if (typeof q !== 'string' && !repeats.length)
+    return defaultStringifySearch(search);
+  const params = new URLSearchParams(
+    defaultStringifySearch(typeof q === 'string' ? other : search),
+  );
+  for (const [key, value] of repeats) {
+    params.delete(key);
+    for (const item of value) params.append(key, String(item));
+  }
+  if (typeof q === 'string') params.set('q', q);
+  return params.size ? `?${params}` : '';
 }
 
 // Preserve URL values rather than coercing arbitrary business parameters into

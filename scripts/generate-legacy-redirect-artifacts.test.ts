@@ -19,6 +19,7 @@ const REPO_ROOT = path.resolve(
 const FIXTURE_PATHS = [
   'scripts/generate-legacy-redirect-artifacts.mjs',
   'src/lib/retired-cn-docs.mjs',
+  'src/lib/retired-cn-client-rtmp.mjs',
   'src/lib/legacy-one-to-one-docs.mjs',
   'src/lib/shengwang-guide-redirects.json',
   'src/lib/legacy-sitemap/redirects.json',
@@ -26,6 +27,7 @@ const FIXTURE_PATHS = [
   'src/lib/legacy-sitemap/posthog-revalidated-404s.json',
   'src/lib/legacy-sitemap/posthog-observed-redirects.json',
   'src/lib/legacy-sitemap/rtc-folder-redirects.json',
+  'src/lib/platforms/legacy-react-js-pages.json',
   'src/lib/legacy-sitemap/static-redirects.json',
   'vercel-legacy-redirects.json',
   'vercel.base.json',

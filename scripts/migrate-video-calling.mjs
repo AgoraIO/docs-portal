@@ -25,7 +25,7 @@ const summaryPath = path.join(
 
 const knownPlatformKeys = new Set([
   'web',
-  'javascript',
+  'react-js',
   'android',
   'ios',
   'flutter',
@@ -775,7 +775,7 @@ function transformHtmlLists(value) {
 }
 
 function normalizePlatformKey(platform) {
-  if (platform === 'react-js') return 'javascript';
+  if (platform === 'javascript') return 'react-js';
   return platform;
 }
 

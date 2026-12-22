@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { getOpenApiPrerenderPaths } from './openapi/lanes';
 
 type OverviewLink = {
   href: string;
@@ -118,6 +119,13 @@ function getRouteCandidates(href: string) {
   ];
 }
 
+// Generated OpenAPI operation pages have no content file.
+const openApiRoutes = new Set(getOpenApiPrerenderPaths());
+
+function isOpenApiRoute(href: string) {
+  return openApiRoutes.has(href.split(/[?#]/, 1)[0]);
+}
+
 function findRouteFile(href: string) {
   return getRouteCandidates(href).find((candidate) => existsSync(candidate));
 }
@@ -168,7 +176,11 @@ describe('overview entry links', () => {
           hasHash,
         };
       })
-      .filter((link) => !link.routeFile || !link.hasHash);
+      .filter(
+        (link) =>
+          (!link.routeFile && !isOpenApiRoute(link.resolvedHref)) ||
+          !link.hasHash,
+      );
 
     expect(brokenLinks).toEqual([]);
   });
@@ -211,7 +223,8 @@ describe('overview entry links', () => {
   it('uses specific titles for tab landing pages and product overviews', () => {
     const expectedTitles = {
       'en/introduction/index.mdx': 'Agora Documentation',
-      'en/ai/index.mdx': 'Voice Agent overview',
+      'en/ai/index.mdx': 'Conversational AI Platform overview',
+      'en/ai/v2/index.mdx': 'Voice Agent overview',
       'en/realtime-media/overview.mdx': 'Real-Time Communications overview',
       'en/realtime-media/index.md': 'Real-Time Communications overview',
       'en/api-reference/index.mdx': 'Reference overview',
@@ -282,7 +295,7 @@ describe('overview entry links', () => {
 
   it('uses product-specific sidebar titles for overview entries', () => {
     const expectedSidebarTitles = {
-      'en/ai/meta.json': 'Voice Agent overview',
+      'en/ai/v2/meta.json': 'Voice Agent overview',
       'en/realtime-media/rtc/meta.json': 'RTC overview',
       'en/api-reference/meta.json': 'Reference overview',
       'en/realtime-media/cloud-recording/meta.json': 'Cloud Recording overview',

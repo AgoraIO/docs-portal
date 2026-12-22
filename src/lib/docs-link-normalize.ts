@@ -1,3 +1,4 @@
+import { toCurrentConvoAiPath } from './docs-moved-redirects';
 import { buildDocPath, getSourceSlugsFromContentPath } from './docs-routing';
 
 export type NormalizedDocsHrefKind =
@@ -167,27 +168,27 @@ function normalizeLegacyRootDocsHref(href: string) {
   const mappedAiPath = getLegacyAiPath(segments);
 
   if (mappedAiPath) {
-    return `${mappedAiPath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedAiPath)}${parsed.search}${parsed.hash}`;
   }
 
   const mappedConversationalAiPath =
     getLegacyConversationalAiRestPath(segments);
   if (mappedConversationalAiPath) {
-    return `${mappedConversationalAiPath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedConversationalAiPath)}${parsed.search}${parsed.hash}`;
   }
 
   if ((locale === 'en' || locale === 'zh-CN') && group && leaf) {
     const mappedPath = getLegacyLocalePath(locale, group, leaf);
 
     if (mappedPath) {
-      return `${mappedPath}${parsed.search}${parsed.hash}`;
+      return `${toCurrentConvoAiPath(mappedPath)}${parsed.search}${parsed.hash}`;
     }
   }
 
   const mappedAbsolutePath = LEGACY_ABSOLUTE_PATHS[parsed.path];
 
   if (mappedAbsolutePath) {
-    return `${mappedAbsolutePath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedAbsolutePath)}${parsed.search}${parsed.hash}`;
   }
 
   return href;

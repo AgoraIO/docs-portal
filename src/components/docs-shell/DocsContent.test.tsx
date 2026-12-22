@@ -191,14 +191,14 @@ describe('DocsContent', () => {
     expect(screen.queryByLabelText('Breadcrumb')).not.toBeInTheDocument();
   });
 
-  it('keeps version selection out of the article and shows only the preview notice below its header', async () => {
+  it('keeps version selection out of the article and shows only the legacy notice below its header', async () => {
     renderWithRouter(
       <DocsContent
-        activePath="/en/api-reference/api-ref/conversational-ai/platform/authentication"
+        activePath="/en/api-reference/api-ref/conversational-ai/v2/authentication"
         breadcrumb={[]}
-        contentPath="en/api-reference/api-ref/conversational-ai/platform/authentication.mdx"
-        markdownUrl="/en/api-reference/api-ref/conversational-ai/platform/authentication.md"
-        slug="api-ref/conversational-ai/platform/authentication"
+        contentPath="en/api-reference/api-ref/conversational-ai/authentication.mdx"
+        markdownUrl="/en/api-reference/api-ref/conversational-ai/v2/authentication.md"
+        slug="api-ref/conversational-ai/authentication"
         title="RESTful authentication"
         toc={[]}
       />,
@@ -213,7 +213,7 @@ describe('DocsContent', () => {
     expect(
       screen.queryByRole('button', { name: /^Documentation:/ }),
     ).not.toBeInTheDocument();
-    const note = screen.getByRole('note', { name: 'Preview documentation' });
+    const note = screen.getByRole('note', { name: 'Legacy documentation' });
     expect(header?.nextElementSibling).toBe(note);
     expect(note.nextElementSibling).toHaveAttribute('data-static-docs-body');
     expect(within(note).getByRole('link')).toHaveAttribute(
@@ -1510,9 +1510,13 @@ describe('DocsContent', () => {
     const copyButton = await screen.findByRole('button', { name: 'Copy Page' });
 
     await waitFor(() => {
-      expect(copyButton).toHaveTextContent('Copied');
+      expect(copyButton).toHaveAttribute('data-copied', 'true');
     });
-    expect(copyButton).toHaveAttribute('data-copied', 'true');
+    expect(
+      within(copyButton).getByText('Copied', {
+        selector: 'span:not([aria-hidden])',
+      }),
+    ).toBeVisible();
     expect(copyButton).toHaveAttribute('aria-live', 'polite');
     expect(copyButton).toHaveClass('bg-emerald-500/12');
     expect(copyButton).toHaveClass('ring-emerald-500/35');

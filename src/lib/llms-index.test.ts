@@ -10,17 +10,20 @@ describe('machine-readable docs indexes', () => {
       baseUrl: 'https://docs.example.com',
       docsIndex: [
         '# Existing index',
-        '- [Quickstart](/en/ai/get-started/quickstart)',
+        '- [Quickstart](/en/ai/v2/get-started/quickstart)',
         '- [RTC overview](/en/realtime-media/rtc/overview)',
         '- [External API reference](https://api-ref.example.com/rtc)',
       ].join('\n'),
       locale: 'en',
       maxCharacters: 500,
+      descriptionsByPath: new Map([
+        ['/en/realtime-media/rtc/overview', 'Connect using the RTC SDK.'],
+      ]),
       publishedRoutes: [
         {
-          canonicalPath: '/en/ai/get-started/quickstart',
-          markdownPath: '/en/ai/get-started/quickstart.md',
-          url: '/en/ai/get-started/quickstart',
+          canonicalPath: '/en/ai/v2/get-started/quickstart',
+          markdownPath: '/en/ai/v2/get-started/quickstart.md',
+          url: '/en/ai/v2/get-started/quickstart',
         },
         {
           canonicalPath: '/en/realtime-media/rtc/overview',
@@ -45,13 +48,21 @@ describe('machine-readable docs indexes', () => {
     expect(sectionFiles.length).toBeGreaterThan(0);
     expect(files.every((file) => file.content.length <= 500)).toBe(true);
 
+    const entries = sectionFiles.map((file) => file.content).join('\n');
+    expect(entries).toContain('overview.md): Connect using the RTC SDK.');
+    expect(entries).toContain(
+      'overview/android.md): Connect using the RTC SDK.',
+    );
+    expect(entries).toContain('quickstart.md)\n');
+    expect(entries).toContain('https://api-ref.example.com/rtc)\n');
+
     const rootTargets = getMarkdownTargets(files[0]?.content ?? '');
     expect(rootTargets.length).toBe(sectionFiles.length);
     expect(rootTargets.every((target) => target.endsWith('.txt'))).toBe(true);
     expect(rootTargets).toEqual(
       sectionFiles.map((file) => `https://docs.example.com${file.path}`),
     );
-    expect(files[0]?.content).toContain('[Conversational AI — Main](');
+    expect(files[0]?.content).toContain('[Conversational AI — Legacy](');
 
     const allSectionTargets = sectionFiles.flatMap((file) =>
       getMarkdownTargets(file.content),
@@ -63,7 +74,7 @@ describe('machine-readable docs indexes', () => {
       (target) => !target.endsWith('-full.txt'),
     );
     expect(leafTargets).toEqual([
-      'https://docs.example.com/en/ai/get-started/quickstart.md',
+      'https://docs.example.com/en/ai/v2/get-started/quickstart.md',
       'https://api-ref.example.com/rtc',
       'https://docs.example.com/en/realtime-media/rtc/overview.md',
       'https://docs.example.com/en/realtime-media/rtc/overview/android.md',
@@ -118,29 +129,62 @@ describe('machine-readable docs indexes', () => {
     }
   });
 
-  it('splits oversized semantic groups without adding another index level', () => {
-    const publishedRoutes = Array.from({ length: 12 }, (_, index) => ({
-      canonicalPath: `/en/realtime-media/rtc/guide-${index}`,
-      markdownPath: `/en/realtime-media/rtc/guide-${index}.md`,
-      url: `/en/realtime-media/rtc/guide-${index}`,
-    }));
-    const files = createMachineReadableDocsIndexes({
-      baseUrl: 'https://docs.example.com',
-      docsIndex: '',
-      locale: 'en',
-      maxCharacters: 600,
-      publishedRoutes,
-    });
+  it.each([
+    ['en', 'realtime-media/im', 'realtime-media-im'],
+    ['zh-CN', 'solutions', 'solutions'],
+  ])(
+    'keeps the %s section URL when summaries trigger splitting',
+    async (locale, folder, slug) => {
+      const baseUrl = 'https://docs.example.com';
+      const publishedRoutes = Array.from({ length: 5 }, (_, index) => {
+        const url = `/${locale}/${folder}/guide-${index}`;
+        return { canonicalPath: url, markdownPath: `${url}.md`, url };
+      });
+      const options = {
+        baseUrl,
+        docsIndex: '',
+        locale,
+        maxCharacters: 600,
+        publishedRoutes,
+      };
+      const original = createMachineReadableDocsIndexes(options);
+      expect(original).toHaveLength(2);
+      const files = createMachineReadableDocsIndexes({
+        ...options,
+        descriptionsByPath: new Map(
+          publishedRoutes.map(({ url }) => [
+            url,
+            'A guide summary. '.repeat(5),
+          ]),
+        ),
+      });
+      const [root, directory, ...shards] = files;
+      expect(root).toEqual(original[0]);
+      expect(directory.path).toBe(`/llms/${slug}.txt`);
+      expect(directory.content).not.toContain('-full.txt');
+      expect(shards.length).toBeGreaterThan(1);
+      expect(files.every((file) => file.content.length <= 600)).toBe(true);
+      expect(getMarkdownTargets(directory.content)).toEqual(
+        shards.map((_, index) => `${baseUrl}/llms/${slug}-${index + 1}.txt`),
+      );
+      expect(
+        shards.flatMap((file) => getMarkdownTargets(file.content)),
+      ).toEqual(getMarkdownTargets(original[1].content));
 
-    expect(files.length).toBeGreaterThan(2);
-    expect(files.every((file) => file.content.length <= 600)).toBe(true);
-    expect(
-      files
-        .slice(1)
-        .flatMap((file) => getMarkdownTargets(file.content))
-        .every((target) => target.endsWith('.md')),
-    ).toBe(true);
-  });
+      const validate = () =>
+        validateMachineReadableDocsArtifacts({
+          ...options,
+          files,
+          artifactExists: () => true,
+        });
+      await expect(validate()).resolves.toBeUndefined();
+      directory.content = directory.content.replace(
+        shards[0].path,
+        '/llms/missing.txt',
+      );
+      await expect(validate()).rejects.toThrow(/references do not match/);
+    },
+  );
 
   it.each([
     ['en', 1, 24_890],
@@ -181,14 +225,17 @@ describe('machine-readable docs indexes', () => {
 
       expect(files.every((file) => file.content.length <= 50_000)).toBe(true);
       expect(
-        files.slice(1).flatMap((file) => getMarkdownTargets(file.content)),
+        files.slice(2).flatMap((file) => getMarkdownTargets(file.content)),
       ).toEqual(
         publishedRoutes.map(
           (route) => `https://docs.example.com${route.markdownPath}`,
         ),
       );
-      expect(getMarkdownTargets(files[0]?.content ?? '')).toEqual(
-        files.slice(1).map((file) => `https://docs.example.com${file.path}`),
+      expect(getMarkdownTargets(files[0].content)).toEqual([
+        'https://docs.example.com/llms/api-reference.txt',
+      ]);
+      expect(getMarkdownTargets(files[1].content)).toEqual(
+        files.slice(2).map((file) => `https://docs.example.com${file.path}`),
       );
     },
   );
@@ -224,20 +271,20 @@ describe('machine-readable docs indexes', () => {
   it('validates index references against published and emitted artifacts', async () => {
     const publishedRoutes = [
       {
-        canonicalPath: '/en/ai/quickstart',
-        markdownPath: '/en/ai/quickstart.md',
-        url: '/en/ai/quickstart',
+        canonicalPath: '/en/ai/v2/quickstart',
+        markdownPath: '/en/ai/v2/quickstart.md',
+        url: '/en/ai/v2/quickstart',
       },
     ];
     const files = createMachineReadableDocsIndexes({
       baseUrl: 'https://docs.example.com',
-      docsIndex: '- [Quickstart](/en/ai/quickstart)',
+      docsIndex: '- [Quickstart](/en/ai/v2/quickstart)',
       locale: 'en',
       publishedRoutes,
     });
     const emittedPaths = new Set([
       ...files.map((file) => file.path),
-      '/en/ai/quickstart.md',
+      '/en/ai/v2/quickstart.md',
     ]);
 
     await expect(
@@ -250,7 +297,7 @@ describe('machine-readable docs indexes', () => {
       }),
     ).resolves.toBeUndefined();
 
-    emittedPaths.delete('/en/ai/quickstart.md');
+    emittedPaths.delete('/en/ai/v2/quickstart.md');
 
     await expect(
       validateMachineReadableDocsArtifacts({

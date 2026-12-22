@@ -113,7 +113,7 @@ MessageListener msgListener = new MessageListener() {
 
 You can retrieve thread messages locally or from the server, depending on your production environment.
 
-You can check `ChatConversation#isChatThread()` to determine whether the current conversation is a thread conversation.
+Call [`Conversation.isChatThread()`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_conversation.html#aa9381f8b484d134b141e247079c7aa7c) to check whether a conversation is a thread.
 
 #### Retrieve messages of a thread from the server
 
@@ -142,15 +142,25 @@ ChatClient.getInstance().chatManager().asyncFetchHistoryMessage(chatThreadId, ty
 
 #### Retrieve messages of a thread locally
 
-By calling [`loadAllConversations`](../../build-core-messaging/messages/manage-messages#retrieve-conversations), you can only retrieve local one-to-one chat conversations and group conversations. To retrieve messages of a thread locally, refer to the following code sample:
+[`loadAllConversations`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_chat_manager.html#aa8b8d25ac5a03a0b0cc518da38005872) does not load thread conversations. To retrieve thread messages from the local database, call [`getConversation`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_chat_manager.html#a4786fd85693c0e984332f7f263a7880d) with the thread ID, set the conversation type to `GroupChat`, and set `isChatThread` to `true`. Then call [`loadMoreMsgFromDB`](https://api-ref.agora.io/en/chat-sdk/android/1.x/classio_1_1agora_1_1chat_1_1_conversation.html#ac2108743578b618079dc9e2a9cac791d) on the returned conversation.
+
+Set `createIfNotExists` to `true`. Otherwise, `getConversation` returns `null` if the thread conversation is not in memory, even when its messages are stored locally.
 
 ```java
-// Sets the conversation type to group chat as a thread belongs to a chat group.
-// Sets `isChatThread` to `true` to mark the conversation as a thread.
-ChatConversation conversation = ChatClient.getInstance().chatManager().getConversation(chatThreadId, ChatConversationType.GroupChat, createIfNotExists, isChatThread);
-// Retrieves messages in the specified thread from the local database. The SDK automatically loads and stores the retrieved messages to the memory.
-List messages = conversation.loadMoreMsgFromDB(startMsgId, pagesize, searchDirection);
+Conversation conversation = ChatClient.getInstance().chatManager().getConversation(
+    chatThreadId, Conversation.ConversationType.GroupChat,
+    true,  // createIfNotExists
+    true   // isChatThread
+);
+if (conversation != null) {
+    // Load up to 20 of the most recent messages.
+    List<ChatMessage> messages = conversation.loadMoreMsgFromDB(
+        null, 20, Conversation.SearchDirection.UP
+    );
+}
 ```
+
+To load earlier messages, call `loadMoreMsgFromDB` again and pass the ID of the oldest message you loaded as the first parameter. You can load up to 400 messages per call.
 
 </PlatformStructured>
 

@@ -4415,6 +4415,11 @@
       "statusCode": 301
     },
     {
+      "source": "/en{/}?",
+      "destination": "/en/introduction",
+      "statusCode": 301
+    },
+    {
       "source": "/en/search-new",
       "destination": "/en/search",
       "statusCode": 301
@@ -4525,7 +4530,7 @@
       "statusCode": 308
     },
     {
-      "source": "/api-ref/:path((?!(?:private-room|fusion-cdn|flexible-classroom)(?:/|\\.(?:html|mdx?)|$)).*)?",
+      "source": "/api-ref/:path((?!rtc/[^/]+/(?:[^/]+/)*(?:toc_media_push|class_livetranscoding|class_transcodinguser|class_livestreamadvancedfeature|enum_rtmpstreamingevent|enum_rtmpstreamlifecycletype|enum_rtmpstreampublishreason|enum_rtmpstreampublishstate|api_livetranscoding_[a-z0-9_]+|livestreamingtranscoding(?:config|image|user))(?:/|\\.(?:html|mdx?)|$))(?!(?:private-room|fusion-cdn|flexible-classroom)(?:/|\\.(?:html|mdx?)|$)).*)?",
       "destination": "https://doc.shengwang.cn/api-ref/:path*",
       "statusCode": 308
     },
@@ -4551,7 +4556,7 @@
     },
     {
       "source": "/conversational-ai/models/mllm/overview",
-      "destination": "/en/ai/models/mllm/openai",
+      "destination": "/en/ai/v2/models/mllm/openai",
       "statusCode": 301
     },
     {
@@ -5240,7 +5245,7 @@
       "statusCode": 308
     },
     {
-      "source": "/api-ref/:path*",
+      "source": "/api-ref/:path((?!rtc/[^/]+/(?:[^/]+/)*(?:toc_media_push|class_livetranscoding|class_transcodinguser|class_livestreamadvancedfeature|enum_rtmpstreamingevent|enum_rtmpstreamlifecycletype|enum_rtmpstreampublishreason|enum_rtmpstreampublishstate|api_livetranscoding_[a-z0-9_]+|livestreamingtranscoding(?:config|image|user))(?:/|\\.(?:html|mdx?)|$))(?!(?:private-room|fusion-cdn|flexible-classroom)(?:/|\\.(?:html|mdx?)|$)).*)?",
       "destination": "https://doc.shengwang.cn/api-ref/:path*",
       "statusCode": 308
     },
@@ -5396,17 +5401,17 @@
     },
     {
       "source": "/en/ai/reference/enable-conversational-ai",
-      "destination": "/en/ai/get-started/quickstart",
+      "destination": "/en/ai/v2/get-started/quickstart",
       "statusCode": 301
     },
     {
       "source": "/en/ai/build/mcp-tools",
-      "destination": "/en/ai/build/tools/mcp-tools",
+      "destination": "/en/ai/v2/build/tools/mcp-tools",
       "statusCode": 301
     },
     {
       "source": "/en/ai/build/custom-model-integration/custom-tools",
-      "destination": "/en/ai/build/tools/custom-tools",
+      "destination": "/en/ai/v2/build/tools/custom-tools",
       "statusCode": 301
     },
     {
@@ -5416,7 +5421,7 @@
     },
     {
       "source": "/en/ai/build/custom-model-integration/build-server-client",
-      "destination": "/en/ai/build/build-server-client",
+      "destination": "/en/ai/v2/build/build-server-client",
       "statusCode": 301
     },
     {
@@ -5707,6 +5712,151 @@
     {
       "source": "/en/realtime-media/rtmp-gateway/reference/media-gateway-features",
       "destination": "/en/realtime-media/rtmp-gateway",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/ai/:path(best-practices/get-agent-state|best-practices/manual-turn-control|best-practices/optimize-latency|best-practices/regional-restrictions|build/architecture|build/build-server-client|build/custom-model-integration/audio-output|build/custom-model-integration/custom-llm|build/custom-model-integration/custom-tts|build/handle-runtime-events/debug-agent-failures|build/handle-runtime-events/event-notifications|build/handle-runtime-events/get-runtime-events|build/handle-runtime-events/monitor-agent-runtime|build/handle-runtime-events/retrieve-session-history|build/send-multimodal-messages|build/shape-the-conversation/custom-information|build/start-stop-agent|build/tools/custom-tools|build/tools/mcp-tools|build/transcripts|get-started/quickstart|models/mllm/fish-audio|models/mllm/gemini-live-duplex|models/mllm/gemini-live-translate|models/mllm/rime|models/mllm/soniox|models/tts/generic-http|reference/openai-realtime-integration|studio/build/concierge|studio/build/hubspot-connector|studio/build/integrations|studio/build/model-credentials|studio/deploy/deploy-agent|studio/deploy/inbound|studio/deploy/transfer-to-sip|studio/observe/analytics|studio/observe/call-history)",
+      "destination": "/en/ai/v2/:path",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/ai/:path(best-practices/get-agent-state|best-practices/manual-turn-control|best-practices/optimize-latency|best-practices/regional-restrictions|build/architecture|build/build-server-client|build/custom-model-integration/audio-output|build/custom-model-integration/custom-llm|build/custom-model-integration/custom-tts|build/handle-runtime-events/debug-agent-failures|build/handle-runtime-events/event-notifications|build/handle-runtime-events/get-runtime-events|build/handle-runtime-events/monitor-agent-runtime|build/handle-runtime-events/retrieve-session-history|build/send-multimodal-messages|build/shape-the-conversation/custom-information|build/start-stop-agent|build/tools/custom-tools|build/tools/mcp-tools|build/transcripts|get-started/quickstart|models/mllm/fish-audio|models/mllm/gemini-live-duplex|models/mllm/gemini-live-translate|models/mllm/rime|models/mllm/soniox|models/tts/generic-http|reference/openai-realtime-integration|studio/build/concierge|studio/build/hubspot-connector|studio/build/integrations|studio/build/model-credentials|studio/deploy/deploy-agent|studio/deploy/inbound|studio/deploy/transfer-to-sip|studio/observe/analytics|studio/observe/call-history).md",
+      "destination": "/en/ai/v2/:path.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/api-reference/api-ref/conversational-ai/:leaf(join|leave|update|query|list|speak|interrupt|think|history|turns)",
+      "destination": "/en/api-reference/api-ref/conversational-ai/v2/:leaf",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/api-reference/api-ref/conversational-ai/:leaf(join|leave|update|query|list|speak|interrupt|think|history|turns).md",
+      "destination": "/en/api-reference/api-ref/conversational-ai/v2/:leaf.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/:root(ai|api-reference/api-ref/conversational-ai|api-reference/api-ref/server-sdk)/platform",
+      "destination": "/en/:root",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/:root(ai|api-reference/api-ref/conversational-ai|api-reference/api-ref/server-sdk)/platform.md",
+      "destination": "/en/:root.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/:root(ai|api-reference/api-ref/conversational-ai|api-reference/api-ref/server-sdk)/platform/:path*",
+      "destination": "/en/:root/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/api-reference/api-ref/voice/api-sunset/javascript",
+      "destination": "/en/api-reference/api-ref/voice/api-sunset/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/api-reference/api-ref/voice/api-sunset/javascript.md",
+      "destination": "/en/api-reference/api-ref/voice/api-sunset/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/apply-video-effects/virtual-background/javascript",
+      "destination": "/en/realtime-media/rtc/build/apply-video-effects/virtual-background/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/apply-video-effects/virtual-background/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/apply-video-effects/virtual-background/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/javascript",
+      "destination": "/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute/javascript",
+      "destination": "/en/realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/enhance-the-audio-experience/ai-noise-suppression/javascript",
+      "destination": "/en/realtime-media/rtc/build/enhance-the-audio-experience/ai-noise-suppression/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/enhance-the-audio-experience/ai-noise-suppression/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/enhance-the-audio-experience/ai-noise-suppression/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project/javascript",
+      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/join-and-manage-channels/compile-run-sample-project/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing/javascript",
+      "destination": "/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing/javascript.md",
+      "destination": "/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/get-started-sdk/javascript",
+      "destination": "/en/realtime-media/rtc/get-started-sdk/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/get-started-sdk/javascript.md",
+      "destination": "/en/realtime-media/rtc/get-started-sdk/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/reference/release-notes/javascript",
+      "destination": "/en/realtime-media/rtc/reference/release-notes/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/reference/release-notes/javascript.md",
+      "destination": "/en/realtime-media/rtc/reference/release-notes/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/reference/supported-platforms/javascript",
+      "destination": "/en/realtime-media/rtc/reference/supported-platforms/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/reference/supported-platforms/javascript.md",
+      "destination": "/en/realtime-media/rtc/reference/supported-platforms/react-js.md",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/voice-quickstart/javascript",
+      "destination": "/en/realtime-media/rtc/voice-quickstart/react-js",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/realtime-media/rtc/voice-quickstart/javascript.md",
+      "destination": "/en/realtime-media/rtc/voice-quickstart/react-js.md",
       "statusCode": 301
     },
     {
@@ -7261,12 +7411,12 @@
     },
     {
       "source": "/en/ai/build/harden-and-optimize/optimize-latency",
-      "destination": "/en/ai/best-practices/optimize-latency",
+      "destination": "/en/ai/v2/best-practices/optimize-latency",
       "statusCode": 301
     },
     {
       "source": "/en/ai/choose-your-path/quickstart-coding",
-      "destination": "/en/ai/get-started/quickstart",
+      "destination": "/en/ai/get-started/start-stop-agent",
       "statusCode": 301
     },
     {
@@ -8271,17 +8421,17 @@
     },
     {
       "source": "/en/conversational-ai/best-practices/optimize-latency",
-      "destination": "/en/ai/best-practices/optimize-latency",
+      "destination": "/en/ai/v2/best-practices/optimize-latency",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/best-practices/regional-restrictions",
-      "destination": "/en/ai/best-practices/regional-restrictions",
+      "destination": "/en/ai/v2/best-practices/regional-restrictions",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/audio-output",
-      "destination": "/en/ai/build/custom-model-integration/audio-output",
+      "destination": "/en/ai/v2/build/custom-model-integration/audio-output",
       "statusCode": 301
     },
     {
@@ -8291,22 +8441,22 @@
     },
     {
       "source": "/en/conversational-ai/develop/build-server-client",
-      "destination": "/en/ai/build/build-server-client",
+      "destination": "/en/ai/v2/build/build-server-client",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/custom-information",
-      "destination": "/en/ai/build/shape-the-conversation/custom-information",
+      "destination": "/en/ai/v2/build/shape-the-conversation/custom-information",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/custom-llm",
-      "destination": "/en/ai/build/custom-model-integration/custom-llm",
+      "destination": "/en/ai/v2/build/custom-model-integration/custom-llm",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/event-notifications",
-      "destination": "/en/ai/build/handle-runtime-events/event-notifications",
+      "destination": "/en/ai/v2/build/handle-runtime-events/event-notifications",
       "statusCode": 301
     },
     {
@@ -8326,7 +8476,7 @@
     },
     {
       "source": "/en/conversational-ai/develop/send-multimodal-messages",
-      "destination": "/en/ai/build/send-multimodal-messages",
+      "destination": "/en/ai/v2/build/send-multimodal-messages",
       "statusCode": 301
     },
     {
@@ -8336,17 +8486,17 @@
     },
     {
       "source": "/en/conversational-ai/develop/start-stop-agent",
-      "destination": "/en/ai/build/start-stop-agent",
+      "destination": "/en/ai/v2/build/start-stop-agent",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/subtitles",
-      "destination": "/en/ai/build/transcripts",
+      "destination": "/en/ai/v2/build/transcripts",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/develop/transcripts",
-      "destination": "/en/ai/build/transcripts",
+      "destination": "/en/ai/v2/build/transcripts",
       "statusCode": 301
     },
     {
@@ -8361,7 +8511,7 @@
     },
     {
       "source": "/en/conversational-ai/get-started/quickstart",
-      "destination": "/en/ai/get-started/quickstart",
+      "destination": "/en/ai/v2/get-started/quickstart",
       "statusCode": 301
     },
     {
@@ -8496,27 +8646,27 @@
     },
     {
       "source": "/en/conversational-ai/models/mllm/gemini",
-      "destination": "/en/ai/models/mllm/gemini",
+      "destination": "/en/ai/v2/models/mllm/gemini",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/models/mllm/google-vertex-ai",
-      "destination": "/en/ai/models/mllm/google-vertex-ai",
+      "destination": "/en/ai/v2/models/mllm/google-vertex-ai",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/models/mllm/openai",
-      "destination": "/en/ai/models/mllm/openai",
+      "destination": "/en/ai/v2/models/mllm/openai",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/models/mllm/overview",
-      "destination": "/en/ai/models/mllm/openai",
+      "destination": "/en/ai/v2/models/mllm/openai",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/models/mllm/xai",
-      "destination": "/en/ai/models/mllm/xai",
+      "destination": "/en/ai/v2/models/mllm/xai",
       "statusCode": 301
     },
     {
@@ -8611,22 +8761,22 @@
     },
     {
       "source": "/en/conversational-ai/reference/enable-conversational-ai",
-      "destination": "/en/ai/get-started/quickstart",
+      "destination": "/en/ai/v2/get-started/quickstart",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/reference/sdk/go",
-      "destination": "/en/ai/build/build-server-client",
+      "destination": "/en/ai/v2/build/build-server-client",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/reference/sdk/python",
-      "destination": "/en/ai/build/build-server-client",
+      "destination": "/en/ai/v2/build/build-server-client",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/reference/sdk/typescript",
-      "destination": "/en/ai/build/build-server-client",
+      "destination": "/en/ai/v2/build/build-server-client",
       "statusCode": 301
     },
     {
@@ -8646,7 +8796,7 @@
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/history",
-      "destination": "/en/ai/build/handle-runtime-events/retrieve-session-history",
+      "destination": "/en/ai/v2/build/handle-runtime-events/retrieve-session-history",
       "statusCode": 301
     },
     {
@@ -8656,22 +8806,22 @@
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/join",
-      "destination": "/en/ai/build/start-stop-agent",
+      "destination": "/en/ai/v2/build/start-stop-agent",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/leave",
-      "destination": "/en/ai/build/start-stop-agent",
+      "destination": "/en/ai/v2/build/start-stop-agent",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/list",
-      "destination": "/en/ai/build/handle-runtime-events/monitor-agent-runtime",
+      "destination": "/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/query",
-      "destination": "/en/ai/build/handle-runtime-events/monitor-agent-runtime",
+      "destination": "/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime",
       "statusCode": 301
     },
     {
@@ -8686,7 +8836,7 @@
     },
     {
       "source": "/en/conversational-ai/rest-api/agent/turns",
-      "destination": "/en/ai/build/handle-runtime-events/retrieve-session-history",
+      "destination": "/en/ai/v2/build/handle-runtime-events/retrieve-session-history",
       "statusCode": 301
     },
     {
@@ -8696,7 +8846,7 @@
     },
     {
       "source": "/en/conversational-ai/rest-api/join",
-      "destination": "/en/api-reference/api-ref/conversational-ai/join",
+      "destination": "/en/api-reference/api-ref/conversational-ai/v2/join",
       "statusCode": 301
     },
     {
@@ -8716,7 +8866,7 @@
     },
     {
       "source": "/en/conversational-ai/studio/build/integrations",
-      "destination": "/en/ai/studio/build/integrations",
+      "destination": "/en/ai/v2/studio/build/integrations",
       "statusCode": 301
     },
     {
@@ -8746,7 +8896,7 @@
     },
     {
       "source": "/en/conversational-ai/studio/deploy/deploy-agent",
-      "destination": "/en/ai/studio/deploy/deploy-agent",
+      "destination": "/en/ai/v2/studio/deploy/deploy-agent",
       "statusCode": 301
     },
     {
@@ -8756,7 +8906,7 @@
     },
     {
       "source": "/en/conversational-ai/studio/deploy/inbound",
-      "destination": "/en/ai/studio/deploy/inbound",
+      "destination": "/en/ai/v2/studio/deploy/inbound",
       "statusCode": 301
     },
     {
@@ -8766,12 +8916,12 @@
     },
     {
       "source": "/en/conversational-ai/studio/observe/analytics",
-      "destination": "/en/ai/studio/observe/analytics",
+      "destination": "/en/ai/v2/studio/observe/analytics",
       "statusCode": 301
     },
     {
       "source": "/en/conversational-ai/studio/observe/call-history",
-      "destination": "/en/ai/studio/observe/call-history",
+      "destination": "/en/ai/v2/studio/observe/call-history",
       "statusCode": 301
     },
     {
@@ -9187,12 +9337,12 @@
   ],
   "routes": [
     {
-      "src": "^/(?:(?:zh-CN/)?(?:solutions/one-to-one-live/rtm|solutions/one-to-one-live/custom-signaling|api-reference/private-room|api-reference/api-ref/private-room|realtime-media/rtsa/reference/sunset|realtime-media/rtsa/overview/sunset|api-reference/rtsa/java|api-reference/api-ref/rtsa/java|realtime-media/sdk-extensions|realtime-media/fusion-cdn|api-reference/fusion-cdn|api-reference/api-ref/fusion-cdn|solutions/flexible-classroom|api-reference/flexible-classroom|realtime-media/flexible-classroom|api-reference/api-ref/flexible-classroom|realtime-media/usage-analytics/build/view-live-data|introduction/security/sdk-compliance/flexible-classroom-sdk|introduction/security/sdk-compliance/flexible-classroom-sdk-third-party|reference/faq/integration/agora_class_custom_properties|reference/faq/integration/cant_upload_courseware|reference/faq/integration/chat_issues|reference/faq/integration/class_custom_ui|reference/faq/integration/class_packaging|reference/faq/integration/class_recording_fails|reference/faq/integration/classroom_statuses|reference/faq/integration/common_mistakes_flexible_classroom|reference/faq/integration/multi_language_support|reference/faq/integration/obtain_restful_api_id|reference/faq/integration/stop_class|reference/faq/integration/turn_off_3a_config|reference/faq/quality/audio_video_issues_in_classroom)(?:/.*|\\.md)?|openapi/fusion-cdn/streaming\\.zh-CN\\.yaml)/?$",
+      "src": "^/(?:(?:zh-CN/)?(?:api-reference/rtc/(?:(?:android|ios|macos|cpp-all-platforms|csharp-windows|electron|flutter|harmonyos|react-native|unity|unreal-blueprint|unreal-cpp)/(?:[^/]+/)*(?:media-push|class-livetranscoding|class-transcodinguser|class-livestreamadvancedfeature|enum-rtmpstreamingevent|enum-rtmpstreamlifecycletype|enum-rtmpstreampublishreason|enum-rtmpstreampublishstate|api-livetranscoding-[a-z0-9-]+)|(?:web|react-sdk/web-sdk)/(?:[^/]+/)*interfaces/livestreamingtranscoding(?:config|image|user))|solutions/one-to-one-live/rtm|solutions/one-to-one-live/custom-signaling|api-reference/private-room|api-reference/api-ref/private-room|realtime-media/rtsa/reference/sunset|realtime-media/rtsa/overview/sunset|api-reference/rtsa/java|api-reference/api-ref/rtsa/java|realtime-media/sdk-extensions|realtime-media/fusion-cdn|api-reference/fusion-cdn|api-reference/api-ref/fusion-cdn|solutions/flexible-classroom|api-reference/flexible-classroom|realtime-media/flexible-classroom|api-reference/api-ref/flexible-classroom|realtime-media/usage-analytics/build/view-live-data|introduction/security/sdk-compliance/flexible-classroom-sdk|introduction/security/sdk-compliance/flexible-classroom-sdk-third-party|reference/faq/integration/agora_class_custom_properties|reference/faq/integration/cant_upload_courseware|reference/faq/integration/chat_issues|reference/faq/integration/class_custom_ui|reference/faq/integration/class_packaging|reference/faq/integration/class_recording_fails|reference/faq/integration/classroom_statuses|reference/faq/integration/common_mistakes_flexible_classroom|reference/faq/integration/multi_language_support|reference/faq/integration/obtain_restful_api_id|reference/faq/integration/stop_class|reference/faq/integration/turn_off_3a_config|reference/faq/quality/audio_video_issues_in_classroom)(?:/.*|\\.md)?|openapi/fusion-cdn/streaming\\.zh-CN\\.yaml)/?$",
       "dest": "/404.html",
       "status": 404
     },
     {
-      "src": "^/(?:doc/one-to-one-live|api-ref/private-room|doc/rtsa/java|api-ref/rtsa/java|doc/fusion-cdn|api-ref/fusion-cdn|doc/flexible-classroom|api-ref/flexible-classroom|doc/sdk-extension|doc/analytics/general/fls/data|basics/security/flexible-classroom-sdk|basics/security/flexible-classroom-sdk-third-party|faq/integration-issues/class-courseware|faq/integration-issues/class-custom-ui|faq/integration-issues/class-errors|faq/integration-issues/class-im|faq/integration-issues/class-language|faq/integration-issues/class-packaging|faq/integration-issues/class-properties|faq/integration-issues/class-record|faq/integration-issues/class-restapi|faq/integration-issues/class-states|faq/integration-issues/class-stop|faq/integration-issues/class-threea|faq/quality-issues/class-audio-video)(?:/.*|\\.(?:html|mdx?))?/?$",
+      "src": "^/(?:doc/one-to-one-live|api-ref/rtc/[^/]+/(?:[^/]+/)*(?:toc_media_push|class_livetranscoding|class_transcodinguser|class_livestreamadvancedfeature|enum_rtmpstreamingevent|enum_rtmpstreamlifecycletype|enum_rtmpstreampublishreason|enum_rtmpstreampublishstate|api_livetranscoding_[a-z0-9_]+|livestreamingtranscoding(?:config|image|user))|api-ref/private-room|doc/rtsa/java|api-ref/rtsa/java|doc/fusion-cdn|api-ref/fusion-cdn|doc/flexible-classroom|api-ref/flexible-classroom|doc/sdk-extension|doc/analytics/general/fls/data|basics/security/flexible-classroom-sdk|basics/security/flexible-classroom-sdk-third-party|faq/integration-issues/class-courseware|faq/integration-issues/class-custom-ui|faq/integration-issues/class-errors|faq/integration-issues/class-im|faq/integration-issues/class-language|faq/integration-issues/class-packaging|faq/integration-issues/class-properties|faq/integration-issues/class-record|faq/integration-issues/class-restapi|faq/integration-issues/class-states|faq/integration-issues/class-stop|faq/integration-issues/class-threea|faq/quality-issues/class-audio-video)(?:/.*|\\.(?:html|mdx?))?/?$",
       "dest": "/404.html",
       "status": 404
     },
@@ -9325,20 +9475,6 @@
     {
       "src": "^/en/broadcast-streaming/overview/release-notes/?$",
       "headers": {
-        "Location": "/en/realtime-media/rtc/reference/release-notes/javascript"
-      },
-      "has": [
-        {
-          "type": "query",
-          "key": "platform",
-          "value": "react-js"
-        }
-      ],
-      "status": 301
-    },
-    {
-      "src": "^/en/broadcast-streaming/overview/release-notes/?$",
-      "headers": {
         "Location": "/en/realtime-media/rtc/reference/release-notes/macos"
       },
       "has": [
@@ -9346,6 +9482,20 @@
           "type": "query",
           "key": "platform",
           "value": "macos"
+        }
+      ],
+      "status": 301
+    },
+    {
+      "src": "^/en/broadcast-streaming/overview/release-notes/?$",
+      "headers": {
+        "Location": "/en/realtime-media/rtc/reference/release-notes/react-js"
+      },
+      "has": [
+        {
+          "type": "query",
+          "key": "platform",
+          "value": "react-js"
         }
       ],
       "status": 301
@@ -9857,20 +10007,6 @@
     {
       "src": "^/en/voice-calling/overview/release-notes/?$",
       "headers": {
-        "Location": "/en/realtime-media/rtc/reference/release-notes/javascript"
-      },
-      "has": [
-        {
-          "type": "query",
-          "key": "platform",
-          "value": "react-js"
-        }
-      ],
-      "status": 301
-    },
-    {
-      "src": "^/en/voice-calling/overview/release-notes/?$",
-      "headers": {
         "Location": "/en/realtime-media/rtc/reference/release-notes/macos"
       },
       "has": [
@@ -9878,6 +10014,20 @@
           "type": "query",
           "key": "platform",
           "value": "macos"
+        }
+      ],
+      "status": 301
+    },
+    {
+      "src": "^/en/voice-calling/overview/release-notes/?$",
+      "headers": {
+        "Location": "/en/realtime-media/rtc/reference/release-notes/react-js"
+      },
+      "has": [
+        {
+          "type": "query",
+          "key": "platform",
+          "value": "react-js"
         }
       ],
       "status": 301

@@ -1,1938 +1,382 @@
 ---
-title: Python
-description: Full API reference for the Agora Agent Python SDK
+title: Python SDK
+description: API reference for the Conversational AI Platform features of the Agora agents Python SDK, including saved agents, sessions, secrets, numbers, and campaigns.
 ---
 
-Full API reference for the Agora Conversational AI Python SDK.
+{/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-python preview branch (feat/v3-api-preview, commit 8edae82) and its docs/reference/v3.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-Install the SDK from PyPI. The import package is `agora_agent`.
+The `agora-agents` Python SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform resources.
+
+The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods, such as `with_llm()`, are shared with the Voice Agent API. For those, see the [Python SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/python).
+
+## Install
+
+{/* TODO(platform-ga): Update to the GA SDK release that supports the Platform API, and confirm that its default base URL is the GA host (https://agents.api.agora.io). On 2026-12-18 the newest Platform builds were still prereleases (TypeScript 3.0.0-alpha.4, Python 3.0.0a4, Go pseudo-version on release/v3-platform); the stable line is 2.21.0. */}
+
+You need Python 3.8 or later. Install the SDK from GitHub in your project's virtual environment:
 
 ```bash
-pip install agora-agents
+pip install "agora-agents @ git+https://github.com/AgoraIO/agora-agents-python.git@6adc6b52e95a5be209c514cfca080880af1ee219"
 ```
 
-## Agora / AsyncAgora Client
+{/* TODO(platform-ga): Pinned to commit 6adc6b5 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142) because the published 3.0.0a4 on PyPI (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to PyPI. */}
 
-`Agora` (sync) and `AsyncAgora` (async) extend the Fern-generated base client with regional domain pool support and three authentication modes. Use `Agora` for synchronous applications and `AsyncAgora` for asyncio-based applications.
+The package imports as `agora_agent`. Import the classes you use, for example:
 
 ```python
-from agora_agent import Agora, Area
-client = Agora(
-    area=Area.US,
-    app_id='your-app-id',
-    app_certificate='your-app-certificate',
-)
+from agora_agent import Agent, Agora, Area, SavedAgent, secret_ref
 ```
 
-See [Sync vs. Async](#sync-vs-async) to choose the right client for your application.
-
-### Constructor
-
-```python
-Agora(
-    *,
-    area: Area,
-    app_id: str,
-    app_certificate: str,
-    customer_id: Optional[str] = None,
-    customer_secret: Optional[str] = None,
-    auth_token: Optional[str] = None,
-    headers: Optional[Dict[str, str]] = None,
-    timeout: Optional[float] = None,
-    follow_redirects: Optional[bool] = True,
-    httpx_client: Optional[httpx.Client] = None,
-    debug: bool = False,
-)
-```
-
-`app_id` and `app_certificate` are always required. Add `customer_id` and `customer_secret` for Basic Auth, or `auth_token` for token mode.
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `area` | [`Area`](#area) | Yes | — | Region for API routing |
-| `app_id` | `str` | Yes | — | Agora App ID |
-| `app_certificate` | `str` | Yes | — | Agora App Certificate. Keep this secret and never expose it client-side |
-| `customer_id` | `str` | No | `None` | Customer ID (Basic Auth mode). Requires `customer_secret` |
-| `customer_secret` | `str` | No | `None` | Customer Secret (Basic Auth mode) |
-| `auth_token` | `str` | No | `None` | Raw token string. The SDK sends `Authorization: agora token=<auth_token>`. Can't be combined with `customer_id` and `customer_secret` |
-| `headers` | `Dict[str, str]` | No | `None` | Additional headers sent with every request |
-| `timeout` | `float` | No | `None` | Request timeout in seconds. Effectively 60 seconds when not set |
-| `follow_redirects` | `bool` | No | `True` | Whether to follow HTTP redirects |
-| `httpx_client` | `httpx.Client` | No | `None` | Custom httpx client instance |
-| `debug` | `bool` | No | `False` | Log HTTP requests and responses, with secrets redacted. Ignored when `httpx_client` is set |
-
-Authentication mode is resolved from the parameters you provide:
-
-| Parameters provided | Resolved mode |
-|---|---|
-| `customer_id` + `customer_secret` | `"basic"` |
-| `auth_token` | `"token"` |
-| Neither | `"app-credentials"` |
-
-Passing `customer_id` without `customer_secret`, or combining `auth_token` with `customer_id`, raises `ValueError`.
-
-`AsyncAgora` has the same constructor signature, except `httpx_client` accepts `httpx.AsyncClient` instead of `httpx.Client`.
-
-```python
-from agora_agent import AsyncAgora, Area
-client = AsyncAgora(
-    area=Area.US,
-    app_id='your-app-id',
-    app_certificate='your-app-certificate',
-)
-```
-
-See [Authentication](/en/api-reference/api-ref/conversational-ai/authentication) for details on each mode.
-
-### Properties
-
-#### `pool`
-
-Access the underlying `Pool` object for advanced domain management.
-
-```python
-pool = client.pool
-pool.get_area()  # Area.US
-```
-
-- **Returns:** `Pool`
-
-#### `area` and `area_scope`
-
-`area` returns the configured [`Area`](#area). `area_scope` returns `"global"` or `"cn"`.
-
-### Methods
-
-The following methods are available in addition to the Fern-generated sub-client methods.
-
-#### `next_region()`
-
-Cycles to the next region prefix in the domain pool. Call this after a request failure to try a different regional endpoint. Synchronous on both `Agora` and `AsyncAgora`.
-
-```python
-client.next_region()
-```
-
-#### `select_best_domain()`
-
-Triggers DNS-based domain selection to find the fastest-responding domain suffix. Results are cached for 30 seconds.
-
-```python
-# Sync (Agora)
-client.select_best_domain()
-
-# Async (AsyncAgora) — requires await
-await client.select_best_domain()
-```
-
-#### `stop_agent(agent_id)`
-
-Stops an agent by ID without an `AgentSession` reference, for example, from an end-call handler. The method treats a `404` response as success. Synchronous on `Agora`, `async` on `AsyncAgora`.
-
-```python
-# Sync (Agora)
-client.stop_agent(agent_id)
-
-# Async (AsyncAgora)
-await client.stop_agent(agent_id)
-```
-
-#### `get_current_url()`
-
-Returns the full API URL currently in use as a `str`. Synchronous on both `Agora` and `AsyncAgora`.
-
-```python
-url = client.get_current_url()
-# Example: 'https://api-us-west-1.agora.io/api/conversational-ai-agent'
-```
-
-### Sub-clients
-
-Both `Agora` and `AsyncAgora` expose Fern-generated sub-clients for direct REST API access. You typically do not need these when using the [agentkit layer](#agent).
-
-| Property | Sync type | Async type | Description |
-|---|---|---|---|
-| `client.agents` | `AgentsClient` | `AsyncAgentsClient` | Start, stop, list, update agents |
-| `client.agent_management` | `AgentManagementClient` | `AsyncAgentManagementClient` | Inject instructions into a running agent (`think`) |
-| `client.telephony` | `TelephonyClient` | `AsyncTelephonyClient` | Telephony operations |
-| `client.phone_numbers` | `PhoneNumbersClient` | `AsyncPhoneNumbersClient` | Phone number management |
-
-Sub-clients are lazily initialized on first access. For most use cases, prefer the [`AgentSession`](#agentsession-asyncagentsession) API over calling `client.agents` directly.
-
-For full method signatures and request parameters, see the [REST API reference](/en/api-reference/api-ref/conversational-ai/join).
-
-## Agent
-
-`Agent` is an immutable configuration object. Each builder method returns a new `Agent` instance — the original is never modified. Define one `Agent` at startup and call `create_session()` on it for each user conversation.
-
-```python
-from agora_agent import Agent
-```
-
-### Constructor
-
-```python
-Agent(
-    client: Agora | AsyncAgora,
-    instructions: Optional[str] = None,
-    turn_detection: Optional[TurnDetectionConfig | dict] = None,
-    interruption: Optional[InterruptionConfig] = None,
-    advanced_features: Optional[Dict[str, Any]] = None,
-    parameters: Optional[SessionParams | dict] = None,
-    greeting: Optional[str] = None,
-    failure_message: Optional[str] = None,
-    max_history: Optional[int] = None,
-    geofence: Optional[GeofenceConfig] = None,
-    labels: Optional[Dict[str, str]] = None,
-    rtc: Optional[RtcConfig] = None,
-    filler_words: Optional[FillerWordsConfig] = None,
-    greeting_configs: Optional[Dict[str, Any]] = None,
-    pipeline_id: Optional[str] = None,
-)
-```
-
-`client` is required. Omitting it raises `TypeError`. All other parameters are optional. Use the [builder methods](#builder-methods-1) to set vendor configuration after construction.
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `client` | `Agora` or `AsyncAgora` | — | Authenticated client used by sessions |
-| `pipeline_id` | `Optional[str]` | `None` | Published AI Studio pipeline ID used as the base configuration |
-| `instructions` | `Optional[str]` | `None` | Deprecated. Set `system_messages` on the LLM vendor instead |
-| `turn_detection` | `Optional[TurnDetectionConfig]` | `None` | Voice activity detection settings |
-| `interruption` | `Optional[InterruptionConfig]` | `None` | Unified interruption control configuration |
-| `advanced_features` | `Optional[Dict[str, Any]]` | `None` | Advanced features, for example `{'enable_rtm': True}` |
-| `parameters` | `Optional[SessionParams]` | `None` | Additional session parameters |
-| `greeting` | `Optional[str]` | `None` | Deprecated. Set `greeting_message` on the LLM or MLLM vendor instead |
-| `failure_message` | `Optional[str]` | `None` | Deprecated. Set `failure_message` on the LLM or MLLM vendor instead |
-| `max_history` | `Optional[int]` | `None` | Deprecated. Set `max_history` on the LLM vendor instead |
-| `greeting_configs` | `Optional[Dict[str, Any]]` | `None` | Deprecated. Set `greeting_configs` on the LLM vendor instead |
-| `geofence` | `Optional[GeofenceConfig]` | `None` | Regional access restriction |
-| `labels` | `Optional[Dict[str, str]]` | `None` | Custom key-value labels returned in notification callbacks |
-| `rtc` | `Optional[RtcConfig]` | `None` | RTC media encryption |
-| `filler_words` | `Optional[FillerWordsConfig]` | `None` | Filler words played while waiting for the LLM response |
-
-### Builder methods
-
-All builder methods return a **new** `Agent` instance. The original is never modified.
-
-#### `with_llm(vendor)`
-
-Sets the LLM vendor for the cascading flow. Pass an instance of [`OpenAI`](#openai-1), [`AzureOpenAI`](#azureopenai-1), [`Anthropic`](#anthropic-1), or [`Gemini`](#gemini-1).
-
-```python
-with_llm(vendor: BaseLLM) -> Agent
-```
-
-#### `with_tts(vendor)`
-
-Sets the TTS vendor. Records the vendor's `sample_rate` for [avatar](#avatar-vendors-1) validation. Raises `ValueError` if an avatar is already set and its required sample rate differs.
-
-```python
-with_tts(vendor: BaseTTS) -> Agent
-```
-
-#### `with_stt(vendor)`
-
-Sets the STT vendor. Pass an instance of any [STT vendor class](#stt-vendors-1).
-
-```python
-with_stt(vendor: BaseSTT) -> Agent
-```
-
-#### `with_mllm(vendor)`
-
-Sets the MLLM vendor for multimodal flow. Pass an instance of any MLLM vendor class, including [`OpenAIGPTLive`](#openaigptlive). Calling `with_mllm()` automatically sets `mllm.enable = True`. MLLM sessions do not require TTS, STT, or LLM vendors.
-
-```python
-with_mllm(vendor: BaseMLLM) -> Agent
-```
-
-#### `with_avatar(vendor)`
-
-Sets the avatar vendor. Raises `ValueError` if the TTS sample rate does not match the avatar's required rate.
-
-```python
-with_avatar(vendor: BaseAvatar) -> Agent
-```
-
-**Raises:** `ValueError` — if TTS sample rate does not match the avatar's `required_sample_rate`.
-
-#### `with_turn_detection(config)`
-
-Configures cascading-flow SOS/EOS voice activity detection. Use `config.start_of_speech` and `config.end_of_speech` for SOS/EOS detection. Use `with_interruption()` for interruption behavior and MLLM vendor `turn_detection` for MLLM turn detection.
-
-```python
-with_turn_detection(config: TurnDetectionConfig | TurnDetectionDict | SemanticTurnDetectionDict) -> Agent
-```
-
-`language` sets the language of the conversation and is also sent as `asr.language`. It defaults to `en-US`. For a multi-language session, pass a list, such as `['en-US', 'es-ES']`. The SDK sends the list as one comma-separated string, without duplicates. If the list has more than one language and you don't set `config.end_of_speech.mode`, the SDK sets it to `vad`.
-
-Semantic end of speech (`config.end_of_speech.mode` set to `semantic`) works only when `language` is `en-US`, `en-IN`, `zh-CN`, `zh-HK`, or `zh-TW`. If you combine `semantic` with a list or another language, the SDK raises `ValueError` when it builds the request. Type checkers such as mypy and pyright also report the dict form of this configuration as an error.
-
-```python
-agent = agent.with_turn_detection({
-    'language': ['en-US', 'es-ES'],
-})
-```
-
-#### `with_interruption(config)`
-
-Configures unified interruption behavior using the top-level `interruption` object. Use this for `start_of_speech` and `keywords` interruption modes.
-
-```python
-with_interruption(config: InterruptionConfig) -> Agent
-```
-
-#### `with_instructions(instructions)`
-
-Overrides the LLM system prompt on a new `Agent` instance. Deprecated. Set `system_messages` on the LLM vendor instead.
-
-```python
-with_instructions(instructions: str) -> Agent
-```
-
-#### `with_greeting(greeting)`
-
-Overrides the greeting message on a new `Agent` instance. Deprecated. Set `greeting_message` on the LLM or MLLM vendor instead.
-
-```python
-with_greeting(greeting: str) -> Agent
-```
-
-#### Other builder methods
-
-The following methods follow the same pattern — each returns a new `Agent` instance with the updated configuration.
-
-| Method | Parameter type | Description |
-|---|---|---|
-| `with_advanced_features(features)` | `Dict[str, Any]` | Set advanced features |
-| `with_tools(enabled=True)` | `bool` | Enable or disable MCP tool and custom tool invocation |
-| `with_parameters(parameters)` | `SessionParams` or `dict` | Set session parameters |
-| `with_audio_scenario(audio_scenario)` | `str` | Set the RTC audio scenario (`parameters.audio_scenario`) |
-| `with_failure_message(message)` | `str` | Deprecated. Set `failure_message` on the LLM or MLLM vendor instead |
-| `with_max_history(max_history)` | `int` | Deprecated. Set `max_history` on the LLM vendor instead |
-| `with_greeting_configs(configs)` | `Dict[str, Any]` | Deprecated. Set `greeting_configs` on the LLM vendor instead |
-| `with_geofence(geofence)` | `GeofenceConfig` | Set geofence configuration |
-| `with_labels(labels)` | `Dict[str, str]` | Set custom labels |
-| `with_rtc(rtc)` | `RtcConfig` | Set RTC configuration |
-| `with_filler_words(filler_words)` | `FillerWordsConfig` | Set filler words configuration |
-
-### `create_session()`
-
-Creates a sync [`AgentSession`](#agentsession-asyncagentsession) using the client bound to this `Agent`. Doesn't start the agent. Call [`session.start()`](#start-1) to join the channel.
-
-```python
-create_session(
-    channel: str,
-    agent_uid: str,
-    remote_uids: List[str],
-    name: Optional[str] = None,
-    token: Optional[str] = None,
-    idle_timeout: Optional[int] = None,
-    enable_string_uid: Optional[bool] = None,
-    preset: Optional[str | Sequence[str]] = None,
-    pipeline_id: Optional[str] = None,
-    expires_in: Optional[int] = None,
-    debug: Optional[bool] = None,
-    warn: Optional[Callable[[str], None]] = None,
-) -> AgentSession
-```
-
-`create_session()` fields:
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `channel` | `str` | Yes | Channel name to join |
-| `agent_uid` | `str` | Yes | The agent's RTC UID. Must be a numeric string when the token is auto-generated |
-| `remote_uids` | `List[str]` | Yes | Remote user UIDs the agent listens and responds to |
-| `name` | `Optional[str]` | No | Agent instance name. `Agent` has no name option, so set it here. Defaults to `agent-{timestamp}` |
-| `token` | `Optional[str]` | No | Pre-built RTC+RTM token. Omit to auto-generate from app credentials |
-| `expires_in` | `Optional[int]` | No | Token lifetime in seconds. Only applies when the token is auto-generated. Valid range: 1–86400. Use [`expires_in_hours()`](#expires_in_hours-expires_in_minutes) for clarity |
-| `idle_timeout` | `Optional[int]` | No | Seconds before the agent auto-exits when no audio is detected |
-| `enable_string_uid` | `Optional[bool]` | No | Use string UIDs instead of numeric UIDs |
-| `preset` | `Optional[str \| Sequence[str]]` | No | Advanced project-specific presets. Most applications should not set this |
-| `pipeline_id` | `Optional[str]` | No | Published AI Studio pipeline ID. Overrides the agent-level value |
-| `debug` | `Optional[bool]` | No | Print the redacted start request |
-| `warn` | `Optional[Callable[[str], None]]` | No | Callback that receives SDK warning messages |
-
-### `create_async_session()`
-
-Takes the same parameters as [`create_session()`](#create_session) and returns an [`AsyncAgentSession`](#agentsession-asyncagentsession). Use it with an `Agent` bound to an `AsyncAgora` client.
-
-```python
-create_async_session(...) -> AsyncAgentSession
-```
-
-### `to_properties()`
-
-Converts the agent configuration into a `StartAgentsRequestProperties` object for the Agora API. Called internally by `AgentSession.start()`.
-
-```python
-to_properties(
-    channel: str,
-    agent_uid: str,
-    remote_uids: List[str],
-    idle_timeout: Optional[int] = None,
-    enable_string_uid: Optional[bool] = None,
-    token: Optional[str] = None,
-    app_id: Optional[str] = None,
-    app_certificate: Optional[str] = None,
-    expires_in: Optional[int] = None,
-    skip_vendor_validation: bool = False,
-    skip_vendor_validation_categories: Optional[AbstractSet[str]] = None,
-    allow_missing_vendor_categories: Optional[AbstractSet[str]] = None,
-) -> StartAgentsRequestProperties
-```
-
-`skip_vendor_validation` is deprecated. Use `skip_vendor_validation_categories` and `allow_missing_vendor_categories` instead.
-
-**Raises:** `ValueError` if neither `token` nor `app_id`+`app_certificate` is provided, if required vendors (LLM, TTS) are missing in cascading mode, if an enabled avatar is combined with MLLM, or if `agent_uid` isn't numeric when the SDK generates a token.
-
-### Properties
-
-Read-only properties available on any `Agent` instance.
-
-| Property | Type | Description |
-|---|---|---|
-| `pipeline_id` | `Optional[str]` | AI Studio pipeline ID |
-| `tts_sample_rate` | `Optional[int]` | TTS sample rate |
-| `greeting_configs` | `Optional[Dict[str, Any]]` | Greeting playback configuration |
-| `instructions` | `Optional[str]` | LLM system prompt |
-| `greeting` | `Optional[str]` | Greeting message |
-| `failure_message` | `Optional[str]` | Message spoken when LLM fails |
-| `max_history` | `Optional[int]` | Maximum conversation history length |
-| `llm` | `Optional[Dict[str, Any]]` | LLM config dict (from `to_config()`) |
-| `tts` | `Optional[Dict[str, Any]]` | TTS config dict |
-| `stt` | `Optional[Dict[str, Any]]` | STT config dict |
-| `mllm` | `Optional[Dict[str, Any]]` | MLLM config dict |
-| `avatar` | `Optional[Dict[str, Any]]` | Avatar config dict |
-| `turn_detection` | `Optional[TurnDetectionConfig]` | Turn detection configuration |
-| `interruption` | `Optional[InterruptionConfig]` | Unified interruption control configuration |
-| `advanced_features` | `Optional[Dict[str, Any]]` | Advanced features |
-| `parameters` | `Optional[SessionParams]` | Session parameters |
-| `geofence` | `Optional[GeofenceConfig]` | Geofence configuration |
-| `labels` | `Optional[Dict[str, str]]` | Custom labels |
-| `rtc` | `Optional[RtcConfig]` | RTC configuration |
-| `filler_words` | `Optional[FillerWordsConfig]` | Filler words configuration |
-| `config` | `Dict[str, Any]` | Full configuration snapshot |
-
-### Type aliases
-
-Public aliases over Fern-generated types: `LlmConfig`, `SttConfig`, `AsrConfig` (= `SttConfig`), `MllmConfig`, `AvatarConfig`, session/conversation types, and think types (`ThinkOnListeningAction`, etc.).
-
-Think value constants: `ThinkOnListeningActionInject`, `ThinkOnListeningActionInterrupt`, `ThinkOnListeningActionIgnore`, `ThinkOnThinkingActionInterrupt`, `ThinkOnThinkingActionIgnore`, `ThinkOnSpeakingActionInterrupt`, `ThinkOnSpeakingActionIgnore`. The think action parameters also accept the string `append`, which has no convenience constant.
-
-`FillerWordsConfig` supports static and generated filler words. In generated mode, `generated_config`, `prompt`, and the static fallback phrases are optional. If you omit `generated_config`, the service uses its default generation settings. Agora hosts the generation service, so you can't configure its model endpoint, API key, or model parameters. The only supported fallback strategy is `static`. For the field structure, see [Configure generated filler words](/en/ai/build/shape-the-conversation/filler-words#configure-generated-filler-words).
-
-Public aliases also include `FillerWordsContentGeneratedConfig` and the custom tool types `LlmToolConfig`, `LlmToolFunctionConfig`, `LlmToolFunctionParametersConfig`, `LlmToolExecutionConfig`, and `LlmToolServerConfig`.
-
-`FillerWordsContentGeneratedConfig` sets the conversation context for generated filler words. Use `context_message_limit` (`1` to `6`, defaults to `1`) to set how many of the most recent conversation messages to use, counting the current turn's message, and `history_character_limit` (`0` to `10000`, defaults to `1000`) to cap the combined characters of the earlier messages. For details, see [Talking while waiting](/en/ai/build/shape-the-conversation/filler-words#widen-the-conversation-window).
-
-
-## AgentSession / AsyncAgentSession
-
-`AgentSession` (sync) and `AsyncAgentSession` (async) manage the full lifecycle of a running agent. Obtain a session with [`agent.create_session()`](#create_session) (sync) or [`agent.create_async_session()`](#create_async_session) (async). Direct construction is available for advanced use cases.
-
-```python
-from agora_agent.agentkit import AgentSession, AsyncAgentSession
-```
-
-### Constructor
-
-Sessions are normally created via `Agent.create_session()`. Direct construction is available for advanced use:
-
-```python
-AgentSession(
-    client: Any,
-    agent: Agent,
-    app_id: str,
-    name: str,
-    channel: str,
-    agent_uid: str,
-    remote_uids: List[str],
-    app_certificate: Optional[str] = None,
-    token: Optional[str] = None,
-    idle_timeout: Optional[int] = None,
-    enable_string_uid: Optional[bool] = None,
-    preset: Optional[str | Sequence[str]] = None,
-    pipeline_id: Optional[str] = None,
-    expires_in: Optional[int] = None,
-    debug: Optional[bool] = None,
-    warn: Optional[Callable[[str], None]] = None,
-)
-```
-
-`AsyncAgentSession` has the same constructor signature.
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `client` | `Agora` or `AsyncAgora` | Yes | Authenticated client |
-| `agent` | `Agent` | Yes | Agent configuration |
-| `app_id` | `str` | Yes | Agora App ID |
-| `name` | `str` | Yes | Session name |
-| `channel` | `str` | Yes | Channel name |
-| `agent_uid` | `str` | Yes | UID for the agent |
-| `remote_uids` | `List[str]` | Yes | UIDs of remote participants |
-| `app_certificate` | `Optional[str]` | No | App Certificate (for auto token generation) |
-| `token` | `Optional[str]` | No | Pre-built RTC+RTM token |
-| `idle_timeout` | `Optional[int]` | No | Idle timeout in seconds |
-| `enable_string_uid` | `Optional[bool]` | No | Enable string UIDs |
-| `preset` | `Optional[str \| Sequence[str]]` | No | Advanced project-specific presets |
-| `pipeline_id` | `Optional[str]` | No | Published AI Studio pipeline ID |
-| `expires_in` | `Optional[int]` | No | Auto-generated token lifetime in seconds |
-| `debug` | `Optional[bool]` | No | Print the redacted start request |
-| `warn` | `Optional[Callable[[str], None]]` | No | Callback that receives SDK warning messages |
-
-### Methods
-
-The following methods are available on both `AgentSession` and `AsyncAgentSession`. Methods that make API calls require `await` on `AsyncAgentSession`.
-
-#### `start()`
-
-Starts the agent session. Generates an RTC token if not provided, validates avatar/TTS config for cascading sessions, and calls the Agora API. MLLM sessions do not require TTS; an enabled avatar is rejected when MLLM is configured (a disabled avatar is allowed).
-
-| | Sync (`AgentSession`) | Async (`AsyncAgentSession`) |
-|---|---|---|
-| **Signature** | `start() -> str` | `async start() -> str` |
-| **Returns** | Agent ID | Agent ID |
-| **Raises** | `RuntimeError` if not in `idle`, `stopped`, or `error` state | Same |
-| **Raises** | `ValueError` if the avatar and TTS sample rates don't match, an enabled avatar is used with MLLM, or `agent_uid` isn't a numeric string when auto-generating a token | Same |
-| **Raises** | `ApiError` on API failure | Same |
-
-```python
-# Sync
-agent_id = session.start()
-
-# Async
-agent_id = await session.start()
-```
-
-#### `stop()`
-
-Stops the agent session and removes the agent from the channel. If the agent has already stopped (404 from API), transitions to `stopped` without raising.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `stop() -> None` | `async stop() -> None` |
-| **Raises** | `RuntimeError` if not in `running` state | Same |
-
-```python
-# Sync
-session.stop()
-
-# Async
-await session.stop()
-```
-
-#### `say(text, priority=None, interruptable=None)`
-
-Instructs the agent to speak the given text.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `say(text: str, priority: Optional[str] = None, interruptable: Optional[bool] = None, *, options: Optional[SayOptions] = None) -> None` | Same with `async` |
-| **Raises** | `RuntimeError` if not in `running` state | Same |
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `text` | `str` | Yes | Text to speak |
-| `priority` | `str` | No | `INTERRUPT`, `APPEND`, or `IGNORE` |
-| `interruptable` | `bool` | No | Whether the message can be interrupted |
-
-```python
-# Sync
-session.say('One moment while I look that up.', priority='INTERRUPT', interruptable=False)
-
-# Async
-await session.say('One moment while I look that up.', priority='INTERRUPT', interruptable=False)
-```
-
-#### `interrupt()`
-
-Interrupts the agent while speaking or thinking.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `interrupt() -> None` | `async interrupt() -> None` |
-| **Raises** | `RuntimeError` if not in `running` state | Same |
-
-```python
-# Sync
-session.interrupt()
-
-# Async
-await session.interrupt()
-```
-
-#### `update(properties)`
-
-Updates the agent configuration mid-session without restarting. Accepts a partial properties object in REST API format.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `update(properties: Any) -> None` | `async update(properties: Any) -> None` |
-| **Raises** | `RuntimeError` if not in `running` state | Same |
-
-```python
-from agora_agent.agentkit import AgentConfigUpdate
-
-# Sync
-session.update(properties)
-
-# Async
-await session.update(properties)
-```
-
-#### `think(text, ...)`
-
-Injects a custom text instruction into the running agent.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `think(text: str, *, on_listening_action=None, on_thinking_action=None, on_speaking_action=None, interruptable: Optional[bool] = None, metadata: Optional[Dict[str, str]] = None, options: Optional[ThinkOptions] = None) -> ThinkResponse` | Same with `async` |
-| **Raises** | `RuntimeError` if not in `running` state | Same |
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `text` | `str` | Yes | The instruction text |
-| `on_listening_action` | `str` | No | Action when the agent is listening: `inject`, `interrupt`, `ignore`, or `append` |
-| `on_thinking_action` | `str` | No | Action when the agent is thinking: `interrupt`, `ignore`, or `append` |
-| `on_speaking_action` | `str` | No | Action when the agent is speaking: `interrupt`, `ignore`, or `append` |
-| `interruptable` | `bool` | No | Whether the user can interrupt the resulting response |
-| `metadata` | `Dict[str, str]` | No | Custom key-value metadata |
-
-In API v2.7, omitting `on_listening_action` uses the server default `interrupt`. Pass `on_listening_action='inject'` explicitly to preserve the pre-v2.7 behavior.
-
-`on_listening_action`, `on_thinking_action`, and `on_speaking_action` all accept `append`. With `append`, the instruction doesn't interrupt the current interaction. The agent waits for the current user turn, LLM inference, or TTS playback to finish, then appends the instruction to the context as a separate user message and starts a new turn.
-
-```python
-session.think(
-    'Summarize the last answer',
-    on_listening_action='append',
-    on_thinking_action='append',
-    on_speaking_action='append',
-)
-```
-
-#### `get_history()`
-
-Fetches the conversation history for this session. Requires a valid agent ID — `start()` must have been called successfully.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `get_history() -> Any` | `async get_history() -> Any` |
-| **Raises** | `RuntimeError` if no agent ID | Same |
-
-```python
-# Sync
-history = session.get_history()
-
-# Async
-history = await session.get_history()
-```
-
-#### `get_turns(*, page_index=None, page_size=None)`
-
-Retrieves paginated turn analytics for a completed or running session. Parameters are keyword-only. Raises `RuntimeError` if there's no agent ID. Requires `await` on `AsyncAgentSession`. In v2.7, the API defaults to page 1 and up to 50 turns per page. Responses include `agent_id`, `name`, `channel`, `total_turn_count`, `pagination`, and `turns`.
-
-```python
-page = session.get_turns(page_index=1, page_size=50)
-```
-
-#### `get_all_turns(*, page_size=None)`
-
-Fetches all turn pages and returns a single `GetTurnsAgentsResponse` with the combined `turns` list.
-
-```python
-all_turns = session.get_all_turns(page_size=50)
-```
-
-#### `get_info()`
-
-Fetches current agent metadata from the API. Requires a valid agent ID.
-
-| | Sync | Async |
-|---|---|---|
-| **Signature** | `get_info() -> Any` | `async get_info() -> Any` |
-| **Raises** | `RuntimeError` if no agent ID | Same |
-
-```python
-# Sync
-info = session.get_info()
-
-# Async
-info = await session.get_info()
-```
-
-#### `on(event, handler)`
-
-Registers an event handler. Synchronous on both `AgentSession` and `AsyncAgentSession`. Register handlers **before** calling `start()` to avoid missing the `started` event.
-
-```python
-session.on('started', lambda data: print(f'Started: {data}'))
-```
+## Agora
+
+Create a client with one of the following authentication methods. To choose one, see [Choose an authentication method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method). The SDK requires Basic HTTP authentication for phone numbers, outbound calls, and campaigns.
+
+- **Token authentication**: Pass your App ID and App Certificate. The SDK generates a ConvoAI token for each Platform request.
+
+    ```python
+    import os
+    from agora_agent import Agora, Area
+
+    client = Agora(
+        area=Area.US,
+        app_id=os.environ["AGORA_APP_ID"],
+        app_certificate=os.environ["AGORA_APP_CERTIFICATE"],
+    )
+    ```
+
+- **Basic HTTP authentication**: Pass your App ID, customer ID, and customer secret. The SDK sends `Authorization: Basic <base64_credentials>` with each request.
+
+    ```python
+    import os
+    from agora_agent import Agora, Area
+
+    client = Agora(
+        area=Area.US,
+        app_id=os.environ["AGORA_APP_ID"],
+        customer_id=os.environ["AGORA_CUSTOMER_ID"],
+        customer_secret=os.environ["AGORA_CUSTOMER_SECRET"],
+    )
+    ```
 
 | Parameter | Type | Description |
 |---|---|---|
-| `event` | `str` | Event type: `started`, `stopped`, or `error` |
-| `handler` | `Callable[..., None]` | Callback function |
+| `area` | `Area` | Required. The region for Voice Agent API routing. Platform requests use the Platform origin. |
+| `app_id` | `str` | Required. Your Agora App ID. |
+| `app_certificate` | `str` | Your App Certificate. With token authentication, the SDK uses it to generate a token for each request. With Basic authentication, it's optional, and the SDK uses it only to generate the agent's RTC token. |
+| `auth_token` | `str` | A token you generated yourself, instead of `app_certificate`. The SDK sends `Authorization: agora token=<auth_token>`. The token must include the ConvoAI service. |
+| `customer_id` | `str` | Your customer ID, for Basic authentication. Set it with `customer_secret`. Don't combine it with `auth_token`. |
+| `customer_secret` | `str` | Your customer secret, for Basic authentication. |
+| `v3` | `V3Options` | Platform request settings: `V3Options(base_url=None, headers={})`. `base_url` overrides the Platform origin, which defaults to `https://preview.ai.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |
 
-#### `off(event, handler)`
+Without an App Certificate, the SDK can't generate the agent's RTC token. To start an RTC session with a Basic client and no App Certificate, pass the RTC token when you create the session.
 
-Removes a previously registered event handler. Synchronous on both `AgentSession` and `AsyncAgentSession`.
+For `asyncio` applications, use `AsyncAgora`. It takes the same parameters, and its methods are awaitable.
 
-```python
-session.off('started', my_handler)
-```
+The client exposes the following Platform resources:
 
-### Properties
-
-The following read-only properties are available on both `AgentSession` and `AsyncAgentSession` instances.
-
-| Property | Type | Description |
-|---|---|---|
-| `id` | `Optional[str]` | Agent ID, populated after `start()` resolves |
-| `status` | `str` | Current session state: `'idle'`, `'starting'`, `'running'`, `'stopping'`, `'stopped'`, `'error'` |
-| `agent` | `Agent` | The agent configuration this session was created from |
-| `app_id` | `str` | The Agora App ID for this session |
-| `raw` | `AgentsClient` or `AsyncAgentsClient` | Direct access to the Fern-generated agents client for advanced operations |
-| `raw_agent_management` | `AgentManagementClient` or `AsyncAgentManagementClient` | Direct access to the Fern-generated agent management client |
-
-### State transitions
-
-| Current state | Allowed actions |
+| Attribute | Description |
 |---|---|
-| `idle` | `start()` |
-| `starting` | (waiting for API) |
-| `running` | `stop()`, `say()`, `interrupt()`, `update()`, `think()` |
-| `stopping` | (waiting for API) |
-| `stopped` | `start()` (restart) |
-| `error` | `start()` (retry) |
+| `client.agents`, `client.sessions`, `client.secrets`, `client.numbers`, `client.campaigns` | The low-level Platform resources. See [Low-level API](#low-level-api). |
 
-`get_history()`, `get_info()`, `get_turns()`, and `get_all_turns()` work in any state after `start()` has returned an agent ID.
+## Agent
 
-## Vendors
-
-Vendor classes are exported from both `agora_agent` and `agora_agent.agentkit.vendors`.
+`Agent` is an immutable builder. Each builder method returns a new `Agent`. To save a configuration on the Platform, build it with the vendor classes and call `save()`.
 
 ```python
-from agora_agent import OpenAI, ElevenLabsTTS, DeepgramTTS, DeepgramSTT, OpenAIRealtime, XaiGrok, GenericAvatar
-```
+from agora_agent import Agent, DeepgramSTT, OpenAI, OpenAITTS
 
-### LLM vendors
-
-Use with [`with_llm()`](#with_llmvendor).
-
-:::info
-`greeting_configs` accepts either a dict or `LlmGreetingConfigs`. In v2.7, `greeting_configs.interruptable=False` makes the greeting uninterruptible; `True` follows the global `interruption` settings.
-:::
-
-#### OpenAI
-
-```python
-from agora_agent import OpenAI
-
-llm = OpenAI(
-    api_key='your-key',
-    base_url='https://api.openai.com/v1/chat/completions',
-    model='gpt-4o-mini',
-    temperature=0.7,
+agent = (
+    Agent(client=client)
+    .with_stt(DeepgramSTT(model="nova-3", language="en-US"))
+    .with_llm(OpenAI(model="gpt-4.1-mini"))
+    .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
+    .with_tts(OpenAITTS(model="tts-1", voice="alloy"))
+    .with_variable("customer_name", type="str", required=True)
 )
+
+saved_agent = agent.save(name="Support agent")
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | No | `None` | OpenAI API key. Omit to use Agora-managed credentials for `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano`, or `gpt-5-mini` |
-| `model` | `str` | Yes | — | Model name |
-| `base_url` | `str` | Conditional | `None` | API endpoint URL. Required when `api_key` is set; not allowed without it |
-| `temperature` | `float` | No | `None` | Sampling temperature (0.0–2.0) |
-| `top_p` | `float` | No | `None` | Nucleus sampling (0.0–1.0) |
-| `max_tokens` | `int` | No | `None` | Maximum tokens to generate |
-| `system_messages` | `List[Dict]` | No | `None` | Additional system messages |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message spoken when the LLM call fails |
-| `max_history` | `int` | No | `None` | Maximum number of conversation history messages to cache |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `greeting_configs` | `Dict[str, Any]` | No | `None` | Greeting configuration |
-| `template_variables` | `Dict[str, str]` | No | `None` | Template variables for system prompt interpolation. Serialized to `llm.template_variables`, where custom tools can reference them with `{{template_variables.<name>}}` |
-| `headers` | `Dict[str, str]` | No | `None` | Custom HTTP headers forwarded to the LLM provider |
-| `params` | `Dict[str, Any]` | No | `None` | Additional model parameters |
-| `vendor` | `str` | No | `None` | Vendor override |
-| `mcp_servers` | `List[Dict]` | No | `None` | MCP server connections |
-| `tools` | `List[Dict[str, Any]]` | No | `None` | Synchronous custom tool definitions the LLM can call. Accepts dictionaries or `LlmToolConfig` objects. Requires `with_tools(True)` |
-
-#### AzureOpenAI
+### Variables
 
 ```python
-from agora_agent import AzureOpenAI
-
-llm = AzureOpenAI(
-    api_key='your-azure-key',
-    model='gpt-4o-mini',
-    endpoint='https://your-resource.openai.azure.com',
-    deployment_name='gpt-4o-mini',
-)
+with_variable(name, definition=None, **fields) -> Agent
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Azure OpenAI API key |
-| `model` | `str` | Yes | — | Azure deployment model name |
-| `endpoint` | `str` | Yes | — | Azure endpoint URL |
-| `deployment_name` | `str` | Yes | — | Azure deployment name |
-| `api_version` | `str` | No | `'2024-08-01-preview'` | Azure API version |
-| `temperature` | `float` | No | `None` | Sampling temperature (0.0–2.0) |
-| `top_p` | `float` | No | `None` | Nucleus sampling (0.0–1.0) |
-| `max_tokens` | `int` | No | `None` | Maximum tokens to generate |
-| `system_messages` | `List[Dict]` | No | `None` | Additional system messages |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message spoken when the LLM call fails |
-| `max_history` | `int` | No | `None` | Maximum number of conversation history messages to cache |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `params` | `Dict[str, Any]` | No | `None` | Additional model parameters |
-| `headers` | `Dict[str, str]` | No | `None` | Custom HTTP headers forwarded to the LLM provider |
-| `greeting_configs` | `Dict[str, Any]` | No | `None` | Greeting configuration |
-| `template_variables` | `Dict[str, str]` | No | `None` | Template variables for system prompt interpolation. Serialized to `llm.template_variables`, where custom tools can reference them with `{{template_variables.<name>}}` |
-| `vendor` | `str` | No | `None` | Vendor override |
-| `mcp_servers` | `List[Dict]` | No | `None` | MCP server connections |
-| `tools` | `List[Dict[str, Any]]` | No | `None` | Synchronous custom tool definitions the LLM can call. Accepts dictionaries or `LlmToolConfig` objects. Requires `with_tools(True)` |
+Declares a [variable](/en/ai/build/shape-the-conversation/personalize-conversations) and returns a new `Agent`. Pass the fields as keyword arguments, or as a dictionary in `definition`. The definition is validated locally.
 
-#### Anthropic
+| Field | Type | Description |
+|---|---|---|
+| `type` | `str` | Required. The data type: `"str"`, `"int"`, `"float"`, `"bool"`, `"date"`, or `"datetime"`. |
+| `required` | `bool` | Whether every session must pass a value. |
+| `options` | `list` | The allowed values, 1 to 100 unique items. |
+| `extract` | `bool` | Whether to extract the value after the session ends. Requires `description`. |
+| `description` | `str` | Up to 2,000 characters. Required when `extract` is `True`. |
+
+A variable name starts with a lowercase letter and contains up to 64 lowercase letters, digits, and underscores.
+
+### Instructions, messages, and greeting
 
 ```python
-from agora_agent import Anthropic
-
-llm = Anthropic(
-    api_key='your-anthropic-key',
-    url='https://api.anthropic.com/v1/messages',
-    model='claude-opus-4-8',
-    max_tokens=1024,
-    headers={'anthropic-version': '2023-06-01'},
-)
+with_instructions(instructions: str) -> Agent
+with_messages(messages: list[AgentMessage]) -> Agent
+with_greeting(text: str, *, on=None, delay_ms=None) -> Agent
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Anthropic API key |
-| `model` | `str` | Yes | — | Model name |
-| `url` | `str` | Yes | — | Anthropic messages endpoint URL |
-| `max_tokens` | `int` | Yes | — | Maximum tokens to generate |
-| `headers` | `Dict[str, str]` | Yes | — | Request headers, including `anthropic-version` |
-| `temperature` | `float` | No | `None` | Sampling temperature (0.0–1.0) |
-| `top_p` | `float` | No | `None` | Nucleus sampling (0.0–1.0) |
-| `system_messages` | `List[Dict]` | No | `None` | Additional system messages |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message spoken when the LLM call fails |
-| `max_history` | `int` | No | `None` | Maximum number of conversation history messages to cache |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `params` | `Dict[str, Any]` | No | `None` | Additional model parameters |
-| `greeting_configs` | `Dict[str, Any]` | No | `None` | Greeting configuration |
-| `template_variables` | `Dict[str, str]` | No | `None` | Template variables for system prompt interpolation. Serialized to `llm.template_variables`, where custom tools can reference them with `{{template_variables.<name>}}` |
-| `vendor` | `str` | No | `None` | Vendor override |
-| `mcp_servers` | `List[Dict]` | No | `None` | MCP server connections |
-| `tools` | `List[Dict[str, Any]]` | No | `None` | Synchronous custom tool definitions the LLM can call. Accepts dictionaries or `LlmToolConfig` objects. Requires `with_tools(True)` |
+Each method returns a new `Agent`:
 
-#### Gemini
+- `with_instructions()` sets the agent's instructions for the LLM.
+- `with_messages()` replaces the messages that each conversation starts with. Each message is a dictionary with `role`, `"user"` or `"assistant"`, and `content`. An empty list clears the messages. For details, see [Seed the conversation with messages](/en/ai/build/shape-the-conversation/short-term-memory#seed-the-conversation-with-messages).
+- `with_greeting()` sets what the agent says when a participant joins. `on` is `"each_join"`, the default, or `"first_join"`. `delay_ms` delays the greeting by 0 to 5000 milliseconds.
+
+### Save an agent
 
 ```python
-from agora_agent import Gemini
-
-llm = Gemini(api_key='your-google-key', model='gemini-2.0-flash-exp')
+save(*, name=None, agent_id=None) -> SavedAgent
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Google AI API key |
-| `model` | `str` | Yes | — | Model name |
-| `url` | `str` | No | `None` | Custom API endpoint URL |
-| `temperature` | `float` | No | `None` | Sampling temperature (0.0–2.0) |
-| `top_p` | `float` | No | `None` | Nucleus sampling (0.0–1.0) |
-| `top_k` | `int` | No | `None` | Top-k sampling |
-| `max_output_tokens` | `int` | No | `None` | Maximum output tokens |
-| `system_messages` | `List[Dict]` | No | `None` | Additional system messages |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message spoken when the LLM call fails |
-| `max_history` | `int` | No | `None` | Maximum number of conversation history messages to cache |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `params` | `Dict[str, Any]` | No | `None` | Additional model parameters |
-| `headers` | `Dict[str, str]` | No | `None` | Custom HTTP headers forwarded to the LLM provider |
-| `greeting_configs` | `Dict[str, Any]` | No | `None` | Greeting configuration |
-| `template_variables` | `Dict[str, str]` | No | `None` | Template variables for system prompt interpolation. Serialized to `llm.template_variables`, where custom tools can reference them with `{{template_variables.<name>}}` |
-| `vendor` | `str` | No | `None` | Vendor override |
-| `mcp_servers` | `List[Dict]` | No | `None` | MCP server connections |
-| `tools` | `List[Dict[str, Any]]` | No | `None` | Synchronous custom tool definitions the LLM can call. Accepts dictionaries or `LlmToolConfig` objects. Requires `with_tools(True)` |
+Saves the configuration and returns a [`SavedAgent`](#savedagent). Without `agent_id`, it creates a new agent. Names aren't unique, so saving twice creates two agents. To update a saved agent, prefer [`saved_agent.update()`](#savedagent). With `AsyncAgora`, use `await agent.save_async(...)`.
 
-#### Other LLM vendors
-The SDK also includes named helpers for the remaining Agora-supported LLM providers. These helpers choose the correct request format internally.
-
-| Class | Provider | Key parameters |
-|----|----|----|
-| `Groq` | Groq | `api_key`, `model`, `base_url` |
-| `VertexAILLM` | Google Vertex AI | `api_key`, `model`, `project_id`, `location`, `url?` |
-| `AmazonBedrock` | Amazon Bedrock | `access_key`, `secret_key`, `region`, `model`, `url?` |
-| `Dify` | Dify | `api_key`, `url`, `model`, `user?`, `conversation_id?` |
-| `CustomLLM` | OpenAI-compatible LLM | `api_key`, `base_url`, `model` |
-
-These helpers also accept common LLM fields, such as `system_messages`, `greeting_message`, `failure_message`, `max_history`, `params`, and `headers`. `Groq` and `CustomLLM` use the OpenAI request style, and `VertexAILLM` uses the Gemini request style.
-
-The LLM vendor `template_variables` parameter declares fixed string values known when you create the agent. Custom tools can reference these values in `server.url`, `server.headers`, or `server.body` with `{{template_variables.<name>}}`. The model and engine supply `{{args.<name>}}` and `{{tool_call_id}}` at runtime, so you don't need to declare them in `template_variables`.
-
-The LLM vendor `tools` parameter declares synchronous custom tools. Each tool includes a function definition and the server request configuration. The SDK enables tool calling for `tools` and `mcp_servers` only after you call `with_tools()` or `with_tools(True)`. For more information, see [Call custom tools](/en/ai/build/tools/custom-tools).
-
-### TTS vendors
-
-Use with [`with_tts()`](#with_ttsvendor). The `sample_rate` option determines avatar compatibility — see [`with_avatar()`](#with_avatarvendor).
-
-#### ElevenLabsTTS
+### Start a session without saving
 
 ```python
-from agora_agent.agentkit.vendors import ElevenLabsTTS
+create_session(*, channel, agent_uid=None, remote_uids=None, ...) -> AgentSession
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | ElevenLabs API key |
-| `model_id` | `str` | Yes | — | Model ID, for example `'eleven_flash_v2_5'` |
-| `voice_id` | `str` | Yes | — | Voice ID |
-| `base_url` | `str` | Yes | — | WebSocket base URL |
-| `sample_rate` | `int` | No | `None` | Sample rate in Hz: 16000, 22050, 24000, or 44100 |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-| `optimize_streaming_latency` | `int` | No | `None` | Latency optimization level (0–4) |
-| `stability` | `float` | No | `None` | Voice stability (0.0–1.0) |
-| `similarity_boost` | `float` | No | `None` | Similarity boost (0.0–1.0) |
-| `style` | `float` | No | `None` | Style exaggeration (0.0–1.0) |
-| `use_speaker_boost` | `bool` | No | `None` | Enable speaker boost |
+Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same parameters as `saved_agent.create_session()`. See [Session parameters](#session-parameters). With `AsyncAgora`, use `create_async_session()`.
 
-#### MicrosoftTTS
+### How the builder maps to the Platform
+
+- **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use a [`secret_ref()`](#secret-references) as the key. An ephemeral session also accepts a key value.
+- **Instructions, messages, and greeting**: `with_instructions()`, `with_messages()`, and `with_greeting()` set the agent's `instructions`, `messages`, and `greeting`.
+- **Pipeline**: `with_stt()`, `with_llm()`, and `with_tts()` build a `cascaded` pipeline. `with_mllm()` with one [realtime model](/en/ai/models/mllm/openai) builds a `realtime` pipeline, and the SDK puts realtime turn detection and silence settings directly on `pipeline`, next to `mllm`. A realtime agent can't also have ASR, LLM, or TTS models.
+- **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `save()` raise an `UnsupportedFieldError` that lists them.
+
+## Secret references
 
 ```python
-from agora_agent.agentkit.vendors import MicrosoftTTS
+secret_ref(secret_set: str, key: str) -> SecretRef
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Azure subscription key |
-| `region` | `str` | Yes | — | Azure region, for example `'eastus'` |
-| `voice_name` | `str` | Yes | — | Voice name, for example `'en-US-JennyNeural'` |
-| `sample_rate` | `int` | No | `None` | Sample rate in Hz: 8000, 16000, 24000, or 48000 |
-| `speed` | `float` | No | `None` | Speaking rate multiplier |
-| `volume` | `float` | No | `None` | Audio volume |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Microsoft TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
+Returns the reference `$secrets.<set>.<key>` for a key in a [secret set](/en/ai/build/use-your-own-keys). It validates both names locally and makes no request. Each name contains 1 to 64 letters, digits, and underscores.
 
-#### OpenAITTS
+## Tokens
 
-Fixed sample rate: 24000 Hz.
+The SDK builds AccessToken2 tokens from your App ID and App Certificate. Generate tokens on your server, and never send your App Certificate to a client.
 
 ```python
-from agora_agent.agentkit.vendors import OpenAITTS
+generate_client_token(app_id, app_certificate, channel_name, uid, token_expire=86400, privilege_expire=0) -> str
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | No | `None` | OpenAI API key. Omit to use Agora-managed credentials for [supported models](/en/ai/models) |
-| `voice` | `str` | Yes | — | Voice name: `'alloy'`, `'echo'`, `'fable'`, `'onyx'`, `'nova'`, or `'shimmer'` |
-| `model` | `str` | No | `None` | Model name. Required (with `api_key` and `base_url`) for BYOK |
-| `base_url` | `str` | No | `None` | Endpoint URL. Required (with `api_key` and `model`) for BYOK |
-| `instructions` | `str` | No | `None` | Custom voice instructions |
-| `speed` | `float` | No | `None` | Speech speed multiplier |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### CartesiaTTS
+Builds an RTC and RTM token for your app's client, for example in a token route that your front end calls. The token lets the user join the RTC channel and log in to Signaling, which carries the agent's transcripts and state. It doesn't include the ConvoAI service and can't authenticate Platform requests. Import it from `agora_agent`.
 
 ```python
-from agora_agent.agentkit.vendors import CartesiaTTS
+generate_convo_ai_token(app_id, app_certificate, channel_name, uid, token_expire=86400, privilege_expire=0) -> str
 ```
 
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Cartesia API key |
-| `voice_id` | `str` | Yes | — | Voice ID (serialized to the `voice` `{mode, id}` object) |
-| `model_id` | `str` | Yes | — | Model ID |
-| `base_url` | `str` | No | `None` | WebSocket URL |
-| `language` | `str` | No | `None` | Target language |
-| `sample_rate` | `int` | No | `None` | Sample rate in Hz: 8000, 16000, 22050, 24000, 44100, or 48000 |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
+Builds an RTC, RTM, and ConvoAI token. Use it as a token you pass in `auth_token`, or as an agent's RTC token. Import it from `agora_agent.agentkit`.
 
-#### GoogleTTS
-
-```python
-from agora_agent.agentkit.vendors import GoogleTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Google Cloud service account credentials JSON string (serialized to `credentials`) |
-| `voice_name` | `str` | Yes | — | Voice name |
-| `language_code` | `str` | No | `None` | Language code, for example `'en-US'` |
-| `sample_rate_hertz` | `int` | No | `None` | Sample rate in Hz |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### AmazonTTS
+| Parameter | Type | Description |
+|---|---|---|
+| `app_id` | `str` | Your Agora App ID. |
+| `app_certificate` | `str` | Your App Certificate. |
+| `channel_name` | `str` | The RTC channel. |
+| `uid` | `int` or `str` | The UID. `generate_client_token()` also accepts a string user account. The UID is also the Signaling user ID and can't be `0` or empty. `generate_convo_ai_token()` takes a numeric UID. |
+| `token_expire` | `int` | Seconds until the token expires. The default is `86400`. |
+| `privilege_expire` | `int` | Seconds until the RTC privileges expire. `0`, the default, means the same as `token_expire`. |
 
 ```python
-from agora_agent.agentkit.vendors import AmazonTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `access_key` | `str` | Yes | — | AWS access key |
-| `secret_key` | `str` | Yes | — | AWS secret key |
-| `region` | `str` | Yes | — | AWS region, for example `'us-east-1'` |
-| `voice_id` | `str` | Yes | — | Amazon Polly voice ID |
-| `engine` | `str` | Yes | — | Polly engine: `standard`, `neural`, `long-form`, or `generative` |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### RimeTTS
-
-```python
-from agora_agent.agentkit.vendors import RimeTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `credential_mode` | `str` | No | `None` | `managed` or `byok` |
-| `key` | `str` | No | `None` | Rime API key |
-| `speaker` | `str` | No | `None` | Speaker ID |
-| `model_id` | `str` | No | `None` | Model ID |
-| `base_url` | `str` | No | `None` | WebSocket URL |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-In `byok` mode (default), `key`, `speaker`, and `model_id` are required. In `managed` mode, `base_url` and `model_id` are required.
-
-#### FishAudioTTS
-
-```python
-from agora_agent.agentkit.vendors import FishAudioTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Fish Audio API key |
-| `reference_id` | `str` | Yes | — | Reference ID |
-| `backend` | `str` | Yes | — | Backend model version, for example `'speech-1.5'` |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### MiniMaxTTS
-
-```python
-from agora_agent.agentkit.vendors import MiniMaxTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `model` | `str` | Yes | — | Model name, for example `'speech-02-turbo'` |
-| `key` | `str` | No | `None` | MiniMax API key. Required for BYOK; omit for preset-backed models |
-| `group_id` | `str` | No | `None` | MiniMax group ID. Required for BYOK |
-| `voice_id` | `str` | No | `None` | Voice style identifier (provide `voice_id` or `timber_weights`) |
-| `url` | `str` | No | `None` | WebSocket endpoint (BYOK) |
-| `speed` | `float` | No | `None` | Speaking speed |
-| `vol` | `float` | No | `None` | Volume gain |
-| `pitch` | `float` | No | `None` | Pitch adjustment |
-| `emotion` | `str` | No | `None` | Emotion style |
-| `sample_rate` | `int` | No | `None` | Output sample rate in Hz |
-| `language_boost` | `str` | No | `None` | Language boost strategy |
-| `timber_weights` | `List[Dict]` | No | `None` | Alternative timbre mix config |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional MiniMax TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### DeepgramTTS
-
-```python
-from agora_agent.agentkit.vendors import DeepgramTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Deepgram API key |
-| `model` | `str` | Yes | — | Model name, for example `'aura-2-thalia-en'` |
-| `base_url` | `str` | No | `None` | WebSocket endpoint. Defaults server-side to `wss://api.deepgram.com/v1/speak` |
-| `sample_rate` | `int` | No | `None` | Sample rate in Hz |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Deepgram TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### MurfTTS
-
-```python
-from agora_agent.agentkit.vendors import MurfTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Murf API key |
-| `voice_id` | `str` | No | `None` | Voice ID, for example `'Ariana'` or `'Natalie'` |
-| `base_url` | `str` | No | `None` | WebSocket endpoint |
-| `locale` | `str` | No | `None` | Voice locale |
-| `rate` | `float` | No | `None` | Speech rate |
-| `pitch` | `float` | No | `None` | Pitch adjustment |
-| `model` | `str` | No | `None` | TTS model |
-| `sample_rate` | `int` | No | `None` | Audio sample rate |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### SarvamTTS
-
-```python
-from agora_agent.agentkit.vendors import SarvamTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Sarvam API key |
-| `speaker` | `str` | Yes | — | Speaker name |
-| `target_language_code` | `str` | Yes | — | Target language code |
-| `pitch` | `float` | No | `None` | Pitch adjustment. `bulbul:v2` only. |
-| `pace` | `float` | No | `None` | Speed of speech |
-| `loudness` | `float` | No | `None` | Volume level. `bulbul:v2` only. |
-| `model` | `str` | No | `None` | TTS model. The service defaults to `bulbul:v3`. |
-| `speech_sample_rate` | `int` | No | `None` | Output sample rate in Hz. The service defaults to `24000`. |
-| `enable_preprocessing` | `bool` | No | `None` | Normalize English words and numeric entities before synthesis |
-| `sample_rate` | `int` | No | `None` | Deprecated. Use `speech_sample_rate`. Set only one of the two. |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters. Explicit parameters take precedence over matching keys. |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### TypecastTTS
-
-```python
-from agora_agent.agentkit.vendors import TypecastTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Typecast API key |
-| `voice_id` | `str` | Yes | — | Typecast voice identifier |
-| `model` | `str` | Yes | — | Typecast TTS model name, for example `'ssfm-v30'` |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Typecast parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### GradiumTTS
-
-```python
-from agora_agent.agentkit.vendors import GradiumTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Gradium API key |
-| `url` | `str` | No | `None` | WebSocket endpoint for streaming TTS output |
-| `model_name` | `str` | No | `None` | Gradium TTS model name |
-| `voice_id` | `str` | No | `None` | Gradium voice identifier |
-| `sample_rate` | `int` | No | `None` | Audio sample rate in Hz |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Gradium TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### MistralTTS
-
-```python
-from agora_agent.agentkit.vendors import MistralTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Mistral API key |
-| `model` | `str` | No | `None` | Mistral TTS model name |
-| `voice` | `str` | No | `None` | Mistral voice identifier |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Mistral TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### GenericTTS
-
-Custom OpenAI-compatible HTTP TTS. `url` is required and must be an HTTP or HTTPS endpoint that includes a host. An invalid URL format, or a non-HTTP(S) scheme such as `ws` or `wss`, raises a `ValueError`. A valid URL is serialized as `tts.vendor = "generic_http"`.
-
-```python
-from agora_agent import GenericTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `url` | `str` | Yes | — | The HTTP(S) endpoint of your custom TTS service |
-| `headers` | `Dict[str, str]` | No | `None` | Custom HTTP headers to forward to the TTS service. Omitted from the request if not set |
-| `api_key` | `str` | No | `None` | The API key used to authenticate with the TTS service |
-| `model` | `str` | No | `None` | The TTS model name |
-| `voice` | `str` | No | `None` | The voice name |
-| `speed` | `float` | No | `None` | The speech rate |
-| `sample_rate` | `int` | No | `None` | The sample rate, in Hz, of the output audio. If your TTS service doesn't support multiple sample rates, make sure the returned audio's sample rate matches this value |
-| `response_format` | `str` | No | `None` | The output audio format. Conversational AI Engine currently supports `pcm` |
-| `instruction` | `str` | No | `None` | Instructions for voice style, emotion, or other playback directives |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters passed through to the TTS service. Explicit fields with the same name take precedence |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### XaiTTS
-
-```python
-from agora_agent.agentkit.vendors import XaiTTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | xAI API key |
-| `language` | `str` | Yes | — | BCP-47 language code for speech synthesis |
-| `voice_id` | `str` | No | `None` | xAI voice identifier |
-| `sample_rate` | `int` | No | `None` | Audio sample rate in Hz |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional xAI TTS parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-#### SmallestAITTS
-
-```python
-from agora_agent.agentkit.vendors import SmallestAITTS
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Smallest AI API key |
-| `url` | `str` | No | `None` | Streaming TTS endpoint |
-| `model` | `str` | No | `None` | TTS model name, for example `'lightning_v3.1_pro'` |
-| `voice_id` | `str` | No | `None` | Voice identifier, for example `'hazel'` |
-| `sample_rate` | `int` | No | `None` | Output audio sample rate in Hz |
-| `speed` | `float` | No | `None` | Speech rate multiplier |
-| `language` | `str` | No | `None` | Language code for speech synthesis |
-| `number_pronunciation_language` | `str` | No | `None` | Language code used when reading numbers aloud |
-| `math_notation` | `bool` | No | `None` | Read mathematical notation as spoken mathematics |
-| `pronunciation_dicts` | `List[str]` | No | `None` | Pronunciation dictionaries to apply |
-| `session_id` | `str` | No | `None` | Caller-supplied session identifier |
-| `request_id` | `str` | No | `None` | Caller-supplied request identifier |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Smallest AI parameters |
-| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
-
-Voice identifiers are model-specific, so `voice_id` must belong to the model set in `model`. For details, see [Smallest AI](/en/ai/models/tts/smallest-ai).
-
-### STT vendors
-
-Use with [`with_stt()`](#with_sttvendor).
-
-#### DeepgramSTT
-
-`api_key` is required unless `model` is an Agora-managed model (`nova-2` or `nova-3`).
-
-```python
-from agora_agent.agentkit.vendors import DeepgramSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | No | `None` | Deepgram API key. Omit to use Agora-managed credentials for [supported models](/en/ai/models) |
-| `model` | `str` | No | `None` | Model name, for example `'nova-2'` |
-| `language` | `str` | No | `None` | Language code, for example `'en-US'` |
-| `keyterm` | `str` | No | `None` | Boost specialized terms and brands |
-| `smart_format` | `bool` | No | `None` | Enable smart formatting |
-| `punctuation` | `bool` | No | `None` | Enable punctuation |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters |
-
-#### SpeechmaticsSTT
-
-```python
-from agora_agent.agentkit.vendors import SpeechmaticsSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Speechmatics API key. `api_key` is a deprecated alias |
-| `language` | `str` | Yes | — | Language code, for example `'en'` |
-| `model` | `str` | No | `None` | Model name |
-| `uri` | `str` | No | `None` | Speechmatics streaming WebSocket URL |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### MicrosoftSTT
-
-```python
-from agora_agent.agentkit.vendors import MicrosoftSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `key` | `str` | Yes | — | Azure subscription key |
-| `region` | `str` | Yes | — | Azure region, for example `'eastus'` |
-| `language` | `str` | Yes | — | Language code, for example `'en-US'` |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### OpenAISTT
-
-```python
-from agora_agent.agentkit.vendors import OpenAISTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | OpenAI API key |
-| `model` | `str` | No | `None` | Transcription model. Default: `'gpt-4o-mini-transcribe'` |
-| `language` | `str` | No | `None` | Language code |
-| `prompt` | `str` | No | `None` | Prompt that guides transcription |
-| `input_audio_transcription` | `Dict[str, Any]` | No | `None` | OpenAI transcription settings (`model`, `prompt`, `language`) |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-The serialized configuration requires a transcription `prompt` and `language` — provide them through the `prompt` and `language` parameters or within `input_audio_transcription`. `model` defaults to `gpt-4o-mini-transcribe`.
-
-#### GoogleSTT
-
-```python
-from agora_agent.agentkit.vendors import GoogleSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `project_id` | `str` | Yes | — | Google Cloud project ID |
-| `location` | `str` | Yes | — | Google Cloud region |
-| `adc_credentials_string` | `str` | Yes | — | Google service account credentials JSON string |
-| `language` | `str` | Yes | — | Language code, for example `'en-US'` |
-| `model` | `str` | No | `None` | Recognition model |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### AmazonSTT
-
-```python
-from agora_agent.agentkit.vendors import AmazonSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `access_key` | `str` | Yes | — | AWS access key ID |
-| `secret_key` | `str` | Yes | — | AWS secret access key |
-| `region` | `str` | Yes | — | AWS region, for example `'us-east-1'` |
-| `language` | `str` | Yes | — | Language code |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### AssemblyAISTT
-
-```python
-from agora_agent.agentkit.vendors import AssemblyAISTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | AssemblyAI API key |
-| `language` | `str` | Yes | — | Language code |
-| `ws_url` | `str` | No | `None` | AssemblyAI streaming WebSocket URL |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### AresSTT
-
-```python
-from agora_agent.agentkit.vendors import AresSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `keywords` | `List[str]` | No | `None` | Keywords that improve ASR accuracy |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters. Must not contain `keywords` |
-
-#### GeminiSTT
-
-```python
-from agora_agent.agentkit.vendors import GeminiSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Google API key |
-| `model` | `str` | No | `None` | Transcription model. Defaults to `gemini-3.5-transcribe-live` |
-| `language` | `str` | No | `None` | Recognition language |
-| `language_hints` | `List[str]` | No | `None` | Candidate transcription languages. `language_codes` is a deprecated alias |
-| `custom_vocabulary` | `List[str]` | No | `None` | Words and phrases to bias recognition toward |
-| `word_timestamp` | `bool` | No | `None` | Enable word-level timestamps |
-| `mode` | `str` | No | `None` | Transcript formatting mode: `SMART` or `VERBATIM` |
-| `diarization` | `bool` | No | `None` | Enable speaker labels |
-| `sample_rate` | `int` | No | `None` | Audio sample rate in Hz. Defaults to `16000` |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### XaiSTT
-
-```python
-from agora_agent.agentkit.vendors import XaiSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | xAI API key |
-| `base_url` | `str` | No | `None` | API endpoint URL |
-| `language` | `str` | No | `None` | Language code |
-| `sample_rate` | `int` | No | `None` | Audio sample rate in Hz |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### SarvamSTT
-
-```python
-from agora_agent.agentkit.vendors import SarvamSTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Sarvam API key |
-| `language` | `str` | Yes | — | Language code, for example `'en'` or `'hi'` |
-| `model` | `str` | No | `None` | Model name |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-
-#### SmallestAISTT
-
-```python
-from agora_agent.agentkit.vendors import SmallestAISTT
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Smallest AI API key |
-| `language` | `str` | No | `None` | Language code for speech recognition |
-| `url` | `str` | No | `None` | Streaming ASR WebSocket endpoint |
-| `sample_rate` | `int` | No | `None` | Input audio sample rate in Hz |
-| `encoding` | `str` | No | `None` | Input audio encoding, for example `'linear16'` |
-| `word_timestamps` | `bool` | No | `None` | Include word-level timestamps |
-| `sentence_timestamps` | `bool` | No | `None` | Include sentence-level timestamps |
-| `diarize` | `bool` | No | `None` | Enable speaker diarization |
-| `vad_events` | `bool` | No | `None` | Emit voice activity detection events |
-| `endpointing` | `bool` | No | `None` | Enable automatic end-of-utterance detection |
-| `eou_timeout_ms` | `int` | No | `None` | End-of-utterance timeout in milliseconds |
-| `format` | `bool` | No | `None` | Enable Smallest AI's transcript formatting |
-| `finalize_on_words` | `bool` | No | `None` | Finalize results based on word count |
-| `max_words` | `str` | No | `None` | Maximum words per result, as a string |
-| `punctuate` | `bool` | No | `None` | Add punctuation to results |
-| `capitalize` | `bool` | No | `None` | Apply capitalization to results |
-| `itn_normalize` | `bool` | No | `None` | Apply inverse text normalization |
-| `full_transcript` | `bool` | No | `None` | Return the full accumulated transcript |
-| `keywords` | `str` | No | `None` | Keyword boosts, comma-separated in `keyword:weight` format |
-| `redact_pii` | `bool` | No | `None` | Redact personally identifiable information |
-| `redact_pci` | `bool` | No | `None` | Redact payment card information |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Smallest AI parameters |
-
-Boolean options are serialized as the strings `"true"` or `"false"` for the Smallest AI wire protocol. For details, see [Smallest AI](/en/ai/models/asr/smallest-ai).
-
-### MLLM vendors
-
-Use with [`with_mllm()`](#with_mllmvendor) for multimodal end-to-end audio processing without separate STT or TTS steps. Calling `with_mllm()` automatically enables the MLLM module (sets `mllm.enable=true`); the older `advanced_features.enable_mllm` flag is deprecated.
-
-#### OpenAIRealtime
-
-```python
-from agora_agent.agentkit.vendors import OpenAIRealtime
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | OpenAI API key |
-| `model` | `str` | No | `None` | Model name, for example `'gpt-4o-realtime-preview'` |
-| `voice` | `str` | No | `None` | Voice identifier |
-| `instructions` | `str` | No | `None` | System instructions |
-| `input_audio_transcription` | `Dict[str, Any]` | No | `None` | Audio transcription settings |
-| `url` | `str` | No | `'wss://api.openai.com/v1/realtime'` | Custom WebSocket URL |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities, for example `['audio']` |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities, for example `['text', 'audio']` |
-| `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
-| `params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
-
-#### AzureOpenAIRealtime
-
-```python
-from agora_agent.agentkit.vendors import AzureOpenAIRealtime
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Azure OpenAI API key |
-| `url` | `str` | Yes | — | Azure OpenAI Realtime WebSocket URL |
-| `turn_detection` | `MllmTurnDetectionConfig` | Yes | — | MLLM turn detection configuration; overrides top-level `turn_detection` |
-| `model` | `str` | No | `None` | Azure OpenAI Realtime model or deployment name |
-| `voice` | `str` | No | `None` | Voice identifier |
-| `instructions` | `str` | No | `None` | System instructions |
-| `input_audio_transcription` | `Dict[str, Any]` | No | `None` | Audio transcription settings |
-| `max_history` | `int` | No | `None` | Number of conversation history messages to cache |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities, for example `['text', 'audio']` |
-| `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
-| `params` | `Dict[str, Any]` | No | `None` | Additional Azure OpenAI parameters |
-
-#### GeminiLive
-
-```python
-from agora_agent.agentkit.vendors import GeminiLive
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Google Gemini API key |
-| `model` | `str` | Yes | — | Gemini Live model name |
-| `thinking_level` | `str` | No | `None` | Reasoning budget (`'low'`, `'medium'`, or `'high'`), supported by `'models/gemini-3.8-live-extended-thinking'` and `'gemini-4-live'` |
-| `translate_to` | `str` | No | `None` | Target language code for `'gemini-4-live-translate'`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
-| `echo_target_language` | `bool` | No | `None` | Whether `'gemini-4-live-translate'` repeats speech already in the target language |
-| `url` | `str` | No | `None` | Custom WebSocket URL |
-| `instructions` | `str` | No | `None` | System instructions |
-| `voice` | `str` | No | `None` | Voice name |
-| `affective_dialog` | `bool` | No | `None` | Enable affective dialog |
-| `proactive_audio` | `bool` | No | `None` | Enable proactive audio |
-| `transcribe_agent` | `bool` | No | `None` | Transcribe agent speech |
-| `transcribe_user` | `bool` | No | `None` | Transcribe user speech |
-| `http_options` | `Dict[str, Any]` | No | `None` | HTTP options |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
-
-#### VertexAI
-
-```python
-from agora_agent.agentkit.vendors import VertexAI
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `model` | `str` | Yes | — | Model name, for example `'gemini-2.0-flash-exp'` |
-| `project_id` | `str` | Yes | — | Google Cloud project ID |
-| `location` | `str` | Yes | — | Google Cloud location, for example `'us-central1'` |
-| `adc_credentials_string` | `str` | Yes | — | Application Default Credentials JSON string |
-| `url` | `str` | No | `None` | Custom WebSocket URL |
-| `instructions` | `str` | No | `None` | System instructions for the model |
-| `voice` | `str` | No | `None` | Voice name, for example `'Aoede'` or `'Charon'` |
-| `affective_dialog` | `bool` | No | `None` | Enable affective dialog |
-| `proactive_audio` | `bool` | No | `None` | Enable proactive audio |
-| `transcribe_agent` | `bool` | No | `None` | Transcribe agent speech |
-| `transcribe_user` | `bool` | No | `None` | Transcribe user speech |
-| `http_options` | `Dict[str, Any]` | No | `None` | HTTP options |
-| `greeting_message` | `str` | No | `None` | Agent greeting message |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `messages` | `List[Dict]` | No | `None` | Conversation messages for short-term memory |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional parameters |
-| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | MLLM turn detection configuration; overrides top-level `turn_detection` |
-
-#### XaiGrok
-
-[xAI Grok](/en/ai/models/mllm/xai) MLLM vendor (`mllm.vendor`: `"xai"`).
-
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | xAI API key |
-| `url` | `str` | No | `wss://api.x.ai/v1/realtime` | xAI Realtime WebSocket URL |
-| `voice` | `str` | No | `None` | Voice identifier, for example `eve` or `rex` |
-| `language` | `str` | No | `None` | Language code, for example `en` |
-| `sample_rate` | `int` | No | `None` | Audio sample rate in Hz |
-| `greeting_message` | `str` | No | `None` | Greeting message |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `messages` | `List[Dict]` | No | `None` | Conversation messages |
-| `params` | `Dict[str, Any]` | No | `None` | Additional xAI parameters |
-| `turn_detection` | `MllmTurnDetectionConfig` | No | `None` | Supports `agora_vad` and `server_vad` for xAI |
-
-#### OpenAIGPTLive
-
-[OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). `with_mllm()` raises `ValueError` if `url` isn't a full `ws://` or `wss://` endpoint, `headers` isn't a JSON object string, `delegation` isn't `client` or `responses`, or `session_params` overrides a protected field.
-
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
-
-```python
-from agora_agent import OpenAIGPTLive
-
-mllm = OpenAIGPTLive(
-    api_key='your-openai-key',
-    greeting="Hello! I'm GPT-live. How can I help you today?",
-    model='gpt-live-1',
-    voice='marin',
-    prompt='your-system-prompt',
-)
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | OpenAI API key |
-| `model` | `str` | No | `None` | Model name. Defaults to `gpt-live-1` |
-| `voice` | `str` | No | `None` | Output voice. Provider default: `marin` |
-| `prompt` | `str` | No | `None` | Session instructions that define the assistant's behavior |
-| `greeting` | `str` | No | `None` | Greeting the agent speaks when a user joins. Serialized as `greeting_message` |
-| `failure_message` | `str` | No | `None` | Message played when the model call fails |
-| `url` | `str` | No | `None` | Full `ws://` or `wss://` endpoint. Defaults to `wss://api.openai.com/v1/live/sessions` |
-| `base_url` | `str` | No | `None` | Host used when `url` is omitted. Defaults to `wss://api.openai.com` |
-| `path` | `str` | No | `None` | WebSocket path used when `url` is omitted. Defaults to `/v1/live/sessions` |
-| `input_modalities` | `List[str]` | No | `None` | Input modalities |
-| `output_modalities` | `List[str]` | No | `None` | Output modalities |
-| `messages` | `List[Dict[str, Any]]` | No | `None` | Conversation history passed to the model as context |
-| `mcp_servers` | `List[Dict[str, Any]]` | No | `None` | MCP servers whose tools GPT-Live can call. Requires `with_tools(True)` |
-| `tool_enabled` | `bool` | No | `None` | Advertise the agent's tools to GPT-Live. Provider default: `false` |
-| `delegation` | `str` | No | `None` | Tool delegation mode: `client` or `responses`. Provider default: `responses`. Can't be changed during the session |
-| `responses_model` | `str` | No | `None` | Model used for delegated tool calls |
-| `interrupt_on_user_turn` | `bool` | No | `None` | Interrupt playback when the user speaks. Provider default: `false` |
-| `output_idle_end_ms` | `int` | No | `None` | Agent silence boundary in milliseconds. Provider default: `600`. `0` disables inference |
-| `input_idle_end_ms` | `int` | No | `None` | User silence boundary in milliseconds. Provider default: `1500` |
-| `output_silence_peak` | `int` | No | `None` | Speech amplitude threshold on the 16-bit scale. Provider default: `50` |
-| `output_sample_rate` | `int` | No | `None` | Output PCM sample rate in Hz. Provider default: `24000` |
-| `output_buffer_ms` | `int` | No | `None` | Initial audio cushion in milliseconds. Provider default: `0`. A negative value disables pacing |
-| `input_batch_ms` | `int` | No | `None` | Microphone audio batching interval in milliseconds |
-| `alpha_selector` | `str` | No | `None` | OpenAI-Alpha selector for preview contracts. Omitted when not set |
-| `headers` | `str` | No | `None` | Extra provider request headers, as a JSON object string |
-| `session_params` | `Dict[str, Any]` | No | `None` | Additional session fields. Can't override `model`, `delegation`, `audio`, `instructions`, or `input` |
-| `params` | `Dict[str, Any]` | No | `None` | Additional provider parameters. Explicit options take precedence |
-| `instructions` | `str` | No | `None` | Deprecated. Use `prompt` instead |
-
-`input_audio_transcription` and `turn_detection` are deprecated and accepted only for compatibility. GPT-Live doesn't support them: setting `input_audio_transcription` raises `ValueError`, and the SDK ignores `turn_detection` and logs a warning.
-
-### Avatar vendors
-
-Use with [`with_avatar()`](#with_avatarvendor). Some avatar vendors require a specific TTS sample rate, enforced at runtime.
-
-#### HeyGenAvatar
-
-**Deprecated — renamed to [`LiveAvatarAvatar`](#liveavataravatar).** `HeyGenAvatar` still works (serializes `vendor: "heygen"`) but emits a deprecation warning. Use `LiveAvatarAvatar` for new code.
-
-Requires TTS at **24,000 Hz**.
-
-```python
-from agora_agent.agentkit.vendors import HeyGenAvatar
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | HeyGen API key |
-| `quality` | `str` | Yes | — | Video quality: `'low'`, `'medium'`, or `'high'` |
-| `agora_uid` | `str` | Yes | — | Agora UID for the avatar video stream |
-| `agora_token` | `str` | No | `None` | Avatar token. When omitted, `AgentSession.start()` generates one for `agora_uid` using the same token path as the agent. |
-| `avatar_id` | `str` | No | `None` | HeyGen avatar ID |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-| `disable_idle_timeout` | `bool` | No | `None` | Disable the idle timeout |
-| `activity_idle_timeout` | `int` | No | `None` | Idle timeout in seconds. Default: 120 |
-
-#### AkoolAvatar
-
-Requires TTS at **16,000 Hz**.
-
-```python
-from agora_agent.agentkit.vendors import AkoolAvatar
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Akool API key |
-| `avatar_id` | `str` | No | `None` | Avatar ID |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-
-#### LiveAvatarAvatar
-
-Required TTS sample rate: **24000 Hz**
-
-Same options as [`HeyGenAvatar`](#heygenavatar), but serializes `vendor: "liveavatar"`. `agora_token` is optional and generated by `AgentSession.start()` when omitted.
-
-#### AnamAvatar
-
-```python
-from agora_agent.agentkit.vendors import AnamAvatar
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Anam API key |
-| `avatar_id` | `str` | Yes | — | Anam avatar ID |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-
-#### GenericAvatar
-
-```python
-from agora_agent.agentkit.vendors import GenericAvatar
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Generic avatar provider API key |
-| `agora_uid` | `str` | Yes | — | Avatar RTC UID. Must differ from the agent UID. |
-| `api_base_url` | `str` | Yes | — | Avatar provider API base URL |
-| `avatar_id` | `str` | Yes | — | Avatar ID |
-| `agora_token` | `str` | No | `None` | Optional avatar token. Generated by `AgentSession.start()` when omitted. |
-| `agora_appid` | `str` | No | `None` | Optional; filled from the session App ID when omitted. |
-| `agora_channel` | `str` | No | `None` | Optional; filled from the session channel when omitted. |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters. Explicit parameters take precedence over matching keys. |
-
-Avatar tokens are separate from the agent join token but generated with the same `generate_convo_ai_token` path, using the avatar's `agora_uid` as `uid`.
-
-#### Tavus
-
-```python
-from agora_agent.agentkit.vendors import Tavus
-```
-
-Serializes `vendor: "generic"`. For a full example, see [Tavus](/en/ai/models/avatar/tavus).
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Tavus API key |
-| `agora_uid` | `str` | Yes | — | Avatar RTC UID. Must differ from the agent UID. |
-| `api_base_url` | `str` | No | `"https://tavusapi.com/v2/conversations/agora"` | Tavus API base URL. Set only to override the default endpoint. |
-| `avatar_id` | `str` | Yes | — | Tavus avatar ID |
-| `agora_token` | `str` | No | `None` | Optional avatar token. Generated by `AgentSession.start()` when omitted. |
-| `agora_appid` | `str` | No | `None` | Optional; filled from the session App ID when omitted. |
-| `agora_channel` | `str` | No | `None` | Optional; filled from the session channel when omitted. |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters. Explicit parameters take precedence over matching keys. |
-
-#### Protoface
-
-```python
-from agora_agent.agentkit.vendors import Protoface
-```
-
-Serializes `vendor: "generic"`. For a full example, see [Protoface](/en/ai/models/avatar/protoface).
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | Protoface API key |
-| `agora_uid` | `str` | Yes | — | Avatar RTC UID. Must differ from the agent UID. |
-| `api_base_url` | `str` | No | `"https://api.protoface.com/v1/agora"` | Protoface API base URL. Set only to override the default endpoint. |
-| `avatar_id` | `str` | Yes | — | Protoface avatar ID |
-| `agora_token` | `str` | No | `None` | Optional avatar token. Generated by `AgentSession.start()` when omitted. |
-| `agora_appid` | `str` | No | `None` | Optional; filled from the session App ID when omitted. |
-| `agora_channel` | `str` | No | `None` | Optional; filled from the session channel when omitted. |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters. Explicit parameters take precedence over matching keys. |
-
-#### LemonSlice
-
-```python
-from agora_agent.agentkit.vendors import LemonSlice
-```
-
-Serializes `vendor: "generic"`. For a full example, see [LemonSlice](/en/ai/models/avatar/lemonslice).
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `api_key` | `str` | Yes | — | LemonSlice API key |
-| `agora_uid` | `str` | Yes | — | Avatar RTC UID. Must differ from the agent UID. |
-| `api_base_url` | `str` | No | `"https://lemonslice.com/api/liveai/agora"` | LemonSlice API base URL. Set only to override the default endpoint. |
-| `avatar_id` | `str` | No | `"lemonslice"` | Always `lemonslice` |
-| `agora_token` | `str` | No | `None` | Optional avatar token. Generated by `AgentSession.start()` when omitted. |
-| `agora_appid` | `str` | No | `None` | Optional; filled from the session App ID when omitted. |
-| `agora_channel` | `str` | No | `None` | Optional; filled from the session channel when omitted. |
-| `enable` | `bool` | No | `True` | Enable or disable the avatar |
-| `additional_params` | `Dict[str, Any]` | No | `None` | Additional vendor parameters. Explicit parameters take precedence over matching keys. |
-
-## Token utilities
-
-Helper functions for generating and managing tokens. Use these when you need control over token lifetime or when generating tokens outside of a session.
-
-```python
-from agora_agent.agentkit.token import generate_client_token, generate_convo_ai_token, generate_rtc_token
-from agora_agent.agentkit import expires_in_hours, expires_in_minutes
-```
-
-### `generate_convo_ai_token()`
-
-Generates a Conversational AI token combining RTC and RTM privileges. This is the same token the SDK generates automatically in app-credentials mode. Use this when passing a pre-built token to [`create_session()`](#create_session).
-
-```python
-generate_convo_ai_token(
-    app_id: str,
-    app_certificate: str,
-    channel_name: str,
-    uid: int,
-    token_expire: int = 86400,
-    privilege_expire: int = 0,
-) -> str
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `app_id` | `str` | Yes | — | Agora App ID |
-| `app_certificate` | `str` | Yes | — | Agora App Certificate |
-| `channel_name` | `str` | Yes | — | The channel the token grants access to |
-| `uid` | `int` | Yes | — | Numeric RTC UID the token is issued for |
-| `token_expire` | `int` | No | `86400` | Token lifetime in seconds. Valid range: 1–86400 |
-| `privilege_expire` | `int` | No | `0` | Seconds until privileges expire. `0` means same as `token_expire` |
-
-**Returns:** `str` — the generated token.
-
-**Raises:** `ValueError` if `app_id` or `app_certificate` isn't exactly 32 characters. `TypeError` if `uid` isn't an `int`.
-
-```python
-from agora_agent.agentkit.token import generate_convo_ai_token
-from agora_agent.agentkit import expires_in_hours
-
-token = generate_convo_ai_token(
-    app_id='your-app-id',
-    app_certificate='your-app-certificate',
-    channel_name='support-room-123',
-    uid=1,
-    token_expire=expires_in_hours(12),
-)
-```
-
-### `generate_client_token()`
-
-Generates an RTC and RTM token for your app's client, for example in a token route that your front end calls. The token lets the user join the RTC channel and log in to Signaling, which carries the agent's transcripts and state. It doesn't include the ConvoAI service, so it can't authenticate Conversational AI REST requests. Generate client tokens on your server, and never send your App Certificate to a client.
-
-```python
-generate_client_token(
-    app_id: str,
-    app_certificate: str,
-    channel_name: str,
-    uid: int | str,
-    token_expire: int = 86400,
-    privilege_expire: int = 0,
-) -> str
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `app_id` | `str` | Yes | — | Agora App ID |
-| `app_certificate` | `str` | Yes | — | Agora App Certificate |
-| `channel_name` | `str` | Yes | — | The channel the client joins |
-| `uid` | `int` or `str` | Yes | — | The client's numeric RTC UID or string user account. The UID is also the Signaling user ID, so it can't be `0` or empty. |
-| `token_expire` | `int` | No | `86400` | Token lifetime in seconds. Valid range: 1–86400 |
-| `privilege_expire` | `int` | No | `0` | Seconds until RTC privileges expire. `0` means same as `token_expire` |
-
-**Returns:** `str` — the generated token.
-
-**Raises:** `ValueError` if `app_id` or `app_certificate` isn't exactly 32 characters, or if `uid` is `0` or empty.
-
-```python
-import os
 from agora_agent import generate_client_token
 
 token = generate_client_token(
-    app_id=os.environ['AGORA_APP_ID'],
-    app_certificate=os.environ['AGORA_APP_CERTIFICATE'],
-    channel_name='support-room-123',
-    uid=100,
+    app_id=os.environ["AGORA_APP_ID"],
+    app_certificate=os.environ["AGORA_APP_CERTIFICATE"],
+    channel_name=channel,
+    uid=user_uid,
 )
 ```
 
-### `generate_rtc_token()`
+## SavedAgent
 
-Generates an RTC-only token for channel join. Use `generate_convo_ai_token()` instead for most Conversational AI use cases.
+A handle to an agent saved on the Platform. With `AsyncAgora`, the handle is `AsyncSavedAgent`, and its methods are awaitable.
 
-```python
-generate_rtc_token(
-    app_id: str,
-    app_certificate: str,
-    channel: str,
-    uid: int,
-    role: int = 1,
-    expiry_seconds: int = 86400,
-) -> str
-```
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `app_id` | `str` | Yes | — | Agora App ID |
-| `app_certificate` | `str` | Yes | — | Agora App Certificate |
-| `channel` | `str` | Yes | — | Channel name |
-| `uid` | `int` | Yes | — | User ID. Use `0` for any user |
-| `role` | `int` | No | `1` | RTC role: `1` for publisher, `2` for subscriber |
-| `expiry_seconds` | `int` | No | `86400` | Token lifetime in seconds. Valid range: 1–86400 |
-
-**Returns:** `str` — the generated token.
-
-**Raises:** `ValueError` if `app_id` or `app_certificate` isn't exactly 32 characters.
-
-### `expires_in_hours()` / `expires_in_minutes()`
-
-Helper functions for specifying token lifetimes. Use with [`create_session()`](#create_session) or token generation functions. Values are validated and capped at the Agora maximum of 86400 seconds (24 hours).
-
-```python
-expires_in_hours(hours: float) -> int
-expires_in_minutes(minutes: float) -> int
-```
-
-| Function | Returns | Behavior |
-|---|---|---|
-| `expires_in_hours(n)` | `int` — seconds | Raises `ValueError` if `n` ≤ 0. Warns and caps at 86400 if result exceeds 24 h |
-| `expires_in_minutes(n)` | `int` — seconds | Raises `ValueError` if `n` ≤ 0. Warns and caps at 86400 if result exceeds 24 h |
-
-```python
-from agora_agent.agentkit import expires_in_hours, expires_in_minutes
-
-session = agent.create_session(
-    channel='support-room-123',
-    agent_uid='1',
-    remote_uids=['100'],
-    expires_in=expires_in_hours(12),
-)
-```
-
-## Types and enums
-
-Shared types and enums used across `Agora`, `AsyncAgora`, `Agent`, `AgentSession`, and vendor classes.
-
-### `Area`
-
-Region used for API routing. Pass to `Agora` or `AsyncAgora` via the `area` parameter.
-
-```python
-from agora_agent import Area
-```
-
-| Value | Region |
+| Member | Description |
 |---|---|
-| `Area.US` | United States |
-| `Area.EU` | Europe |
-| `Area.AP` | Asia-Pacific |
-| `Area.CN` | China mainland |
+| `id` | The agent ID. |
+| `name` | The agent name. |
+| `etag` | The agent's ETag when the handle was loaded or saved. |
+| `data` | The saved configuration, as returned by the Platform. |
+| `raw` | The `client.agents` resource. |
+| `SavedAgent.get(client, agent_id)` | Class method. Loads a saved agent. |
+| `create_session(...)` | Creates a session that runs this agent. Returns an [`AgentSession`](#agentsession). See [Session parameters](#session-parameters). |
+| `call(*, from_number, to, call_policy=None, ...)` | Creates a phone session that runs this agent. `from_number` is the ID of your number to call from, and `to` is the number to call, in E.164 format. `call_policy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). It also takes session parameters such as `values` and `labels`, but not the RTC ones. Returns an [`AgentSession`](#agentsession). Call `start()` to place the call. |
+| `update(config, *, name=None)` | Saves a revised `Agent` to this agent ID, and keeps its name unless you pass `name`. The `Agent` must use the same client. Returns a new `SavedAgent`. |
+| `delete()` | Deletes the agent. |
+| `assign_number(number, *, max_call_duration_ms=None, max_call_duration_seconds=None, max_silence_duration_ms=None, call_policy=None)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is an E.164 string, a number ID, or a number dictionary. `call_policy` is the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls), including `end_call`, `transfer_enabled`, and `transfer`. `max_call_duration_ms` is 1,000 to 259,200,000 milliseconds. `max_call_duration_seconds` is converted to `max_call_duration_ms`; pass only one of them. The duration parameters take precedence over the same fields in `call_policy`. Returns the updated number. |
+| `unassign_number(number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. If the number routes to a different agent, raises `PreconditionFailedError` and leaves the routing unchanged. |
+| `list_numbers()` | Returns the numbers assigned to this agent. Scans all project numbers. |
 
-### Session events
+A handle is a snapshot. If another process changes the agent, load it again with `SavedAgent.get()`.
 
-Event names for `session.on()` and `session.off()` are plain strings: `'started'`, `'stopped'`, and `'error'`.
+## Session parameters
 
-| Value | Payload | Description |
+`saved_agent.create_session()` and `agent.create_session()` take keyword arguments. The following apply to Platform sessions:
+
+| Parameter | Type | Description |
 |---|---|---|
-| `'started'` | `dict` with `agent_id: str` | Agent successfully joined the channel |
-| `'stopped'` | `dict` with `agent_id: str` | Agent left the channel |
-| `'error'` | `Exception` | An unrecoverable error occurred |
+| `channel` | `str` | Required. The RTC channel, 1 to 64 UTF-8 bytes. |
+| `token` | `str` | The RTC token for the agent's UID. If you omit it, the SDK generates one with your App Certificate. Pass it when the client has no App Certificate. |
+| `agent_uid` | `str` or `int` | The agent's UID in the channel: a string of up to 255 characters, or an integer from `0` to `2147483647`. Omit it, or pass `0`, to have the Platform assign one. |
+| `remote_uids` | `list[str]` or `list[int]` | Required. The UID of the user the agent talks to, of the same type as `agent_uid`. Pass exactly one. |
+| `values` | `dict` | Values for the agent's variables. |
+| `labels` | `dict[str, str]` | Labels returned in notification events. |
+| `idle_timeout` | `int` | Seconds without a user before the session ends, `0` to `259200` (72 hours). |
+| `max_duration` | `int` | The maximum session length in seconds, `1` to `259200` (72 hours). |
+| `graceful_stop` | `dict` | Lets the agent finish speaking before it stops: `{"enabled": True, "timeout_ms": 10000}`. `timeout_ms` is `0` to `120000`. |
+| `data_policy` | `dict` | Whether Agora retains the session's conversation data: `{"retention": "30_days"}` or `{"retention": "none"}`. |
+| `encryption` | `dict` | RTC media encryption settings. |
+| `audio_scenario` | `str` | The RTC audio scenario, such as `"aiserver"`. |
+| `geofence` | `dict` | Restricts the regions the session connects through: `{"area": ..., "exclude_area": ...}`. |
+| `idempotency_key` | `str` | An `Idempotency-Key` for the start request. Retry an uncertain start with the same key: if the first attempt started the session, the retry fails with `409 IdempotencyKeyConflict` instead of starting another. Use a new key for a new session. |
 
-### `SpeakPriority`
+## AgentSession
 
-Controls how the agent handles a [`say()`](#saytext-prioritynone-interruptablenone) call relative to its current activity. Pass as a string to `session.say()`.
+A session handle. On the Platform, the following methods are available:
 
-| Value | Description |
+| Method | Description |
 |---|---|
-| `'INTERRUPT'` | Agent immediately stops current speech and delivers the message |
-| `'APPEND'` | Message is queued and delivered after current speech ends |
-| `'IGNORE'` | Message is discarded if the agent is currently speaking |
+| `start()` | Starts the session. Returns the session ID. |
+| `get_info()` | Retrieves the session. The result includes `status`: `idle`, `starting`, `running`, `stopping`, `stopped`, or `failed`. |
+| `update(properties)` | Updates a running session. Accepts only the RTC `token`, the conversation messages, and the LLM or MLLM `params`. A `params` object replaces the current one. |
+| `speak(text, *, if_busy=None, interruption=None)` | Makes the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) without calling the LLM. `text` is 1 to 512 UTF-8 bytes. `if_busy` is `"interrupt"`, `"queue"`, or `"drop"`. `interruption` is `"inherit"` or `"off"`. Not supported for realtime pipelines. Returns a `SessionActionReceipt`. |
+| `say(text, priority=None, interruptable=None, *, if_busy=None, interruption=None)` | Same as `speak()`. The Voice Agent API arguments map to the Platform ones: `priority` `"INTERRUPT"`, `"APPEND"`, or `"IGNORE"` to `if_busy` `"interrupt"`, `"queue"`, or `"drop"`, and `interruptable=False` to `interruption="off"`. |
+| `inject(messages, *, if_busy=None, interruption=None)` | Sends one user message, such as `[{"role": "user", "content": "..."}]`, for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). Returns a `SessionActionReceipt`. |
+| `interrupt()` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns a `SessionActionReceipt`. |
+| `history()` | [Reads the conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history): the user and assistant messages, oldest first. Returns a `SessionHistory` dictionary with `agent_session_id`, `status`, `start_ts`, and `items`. The SDK checks only that the session has started; the server returns `403 HistoryDisabled`, `404 TaskNotFound`, or `409 TaskNotRunning`, which raise `V3ApiError`. With the async client, use `await session.history()`. |
+| `stop()` | Stops the session. |
 
-### `ApiError`
+The session must be `running` for `speak()`, `say()`, `inject()`, and `interrupt()`. `think()`, `get_history()`, and `get_turns()` raise `NotImplementedError` on Platform sessions. Use `inject()` instead of `think()`, and `history()` instead of `get_history()`.
 
-Raised when the API returns a 4xx or 5xx response. Catch this to inspect the status code and response body.
+To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.sessions.get(agent_session_id=...)` and `client.sessions.stop(agent_session_id=...)`.
+
+## Low-level API
+
+The client has one resource for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). All arguments are keyword-only, and body fields use the REST API names, such as `agent_name`. Each method returns the parsed response as a dictionary.
+
+To read response headers, such as `ETag`, call the method through `with_raw_response`. The result has `.data`, `.headers`, `.etag`, and `.status_code`.
 
 ```python
-from agora_agent.core.api_error import ApiError
+raw = client.agents.with_raw_response.get(agent_id=agent_id)
+etag = raw.etag
+```
+
+### Agents
+
+| Method | REST API |
+|---|---|
+| `agents.create(agent_name, ...)` | [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) |
+| `agents.list(limit=None, cursor=None, order=None)` | [List agents](/en/api-reference/api-ref/conversational-ai/list-agents) |
+| `agents.get(agent_id)` | [Retrieve an agent](/en/api-reference/api-ref/conversational-ai/retrieve-agent) |
+| `agents.update(agent_id, if_match, ...)` | [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent) |
+| `agents.delete(agent_id)` | [Delete an agent](/en/api-reference/api-ref/conversational-ai/delete-agent) |
+
+### Sessions
+
+| Method | REST API |
+|---|---|
+| `sessions.start(agent_id, transport, ...)` | [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) |
+| `sessions.start_ephemeral(agent, transport, ...)` | [Start an ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session) |
+| `sessions.list(channel=None, status=None, started_after=None, started_before=None, limit=None, cursor=None)` | [List sessions](/en/api-reference/api-ref/conversational-ai/list-sessions) |
+| `sessions.get(agent_session_id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
+| `sessions.update(agent_session_id, transport=..., agent=...)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
+| `sessions.speak(agent_session_id, text, if_busy=..., interruption=...)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
+| `sessions.inject(agent_session_id, messages, if_busy=..., interruption=...)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
+| `sessions.interrupt(agent_session_id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
+| `sessions.history(agent_session_id)` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
+| `sessions.stop(agent_session_id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
+
+
+### Secrets
+
+| Method | REST API |
+|---|---|
+| `secrets.create(name, secrets, idempotency_key=None)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
+| `secrets.list(limit=None, cursor=None, order=None)` | [List secret sets](/en/api-reference/api-ref/conversational-ai/list-secret-sets) |
+| `secrets.get(name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
+| `secrets.update(name, secrets, if_match=None)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
+| `secrets.replace(name, if_match, secrets)` | [Replace a secret set](/en/api-reference/api-ref/conversational-ai/replace-secret-set) |
+| `secrets.delete(name, if_match)` | [Delete a secret set](/en/api-reference/api-ref/conversational-ai/delete-secret-set) |
+| `secrets.set_key(name, key, value, if_match=None, if_none_match=None)` | [Set a secret key](/en/api-reference/api-ref/conversational-ai/set-secret-key) |
+| `secrets.delete_key(name, key, if_match=None)` | [Delete a secret key](/en/api-reference/api-ref/conversational-ai/delete-secret-key) |
+
+### Phone numbers
+
+| Method | REST API |
+|---|---|
+| `numbers.create(number, sip_trunk, description=..., inbound=...)` | [Create a phone number](/en/api-reference/api-ref/conversational-ai/create-number) |
+| `numbers.list(limit=None, cursor=None, order=None)` | [List phone numbers](/en/api-reference/api-ref/conversational-ai/list-numbers) |
+| `numbers.get(number_id)` | [Retrieve a phone number](/en/api-reference/api-ref/conversational-ai/retrieve-number) |
+| `numbers.update(number_id, if_match, ...)` | [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number) |
+| `numbers.delete(number_id)` | [Delete a phone number](/en/api-reference/api-ref/conversational-ai/delete-number) |
+
+### Campaigns
+
+| Method | REST API |
+|---|---|
+| `campaigns.create(name, agent_id, transport, contacts, schedule, ...)` | [Create a campaign](/en/api-reference/api-ref/conversational-ai/create-campaign) |
+| `campaigns.list(status=None, limit=None, cursor=None, order=None)` | [List campaigns](/en/api-reference/api-ref/conversational-ai/list-campaigns) |
+| `campaigns.get(campaign_id)` | [Retrieve a campaign](/en/api-reference/api-ref/conversational-ai/retrieve-campaign) |
+| `campaigns.update(campaign_id, if_match, ...)` | [Update a campaign](/en/api-reference/api-ref/conversational-ai/update-campaign) |
+| `campaigns.delete(campaign_id)` | [Delete a campaign](/en/api-reference/api-ref/conversational-ai/delete-campaign) |
+| `campaigns.pause(campaign_id, idempotency_key=None)` | [Pause a campaign](/en/api-reference/api-ref/conversational-ai/pause-campaign) |
+| `campaigns.resume(campaign_id, idempotency_key=None)` | [Resume a campaign](/en/api-reference/api-ref/conversational-ai/resume-campaign) |
+| `campaigns.cancel(campaign_id, idempotency_key=None)` | [Cancel a campaign](/en/api-reference/api-ref/conversational-ai/cancel-campaign) |
+
+### Pagination
+
+Each `list()` method returns one page: `{"data": {"count", "list"}, "has_more", "next_cursor"}`. To continue, pass `next_cursor` as `cursor`. Each resource also has `iter_pages(...)` and `iter_all(...)`, which follow the cursors for you.
+
+```python
+for session in client.sessions.iter_all(status="stopped", limit=100):
+    print(session["agent_session_id"])
+```
+
+`sessions.list()` returns `running` sessions by default. To list others, pass `status` as a comma-separated string, such as `"stopped,failed"`, or a list, such as `["stopped", "failed"]`. `limit` is 1 to 200, and the default is 50.
+
+### Conditional writes and retries
+
+Updates to agents, numbers, and campaigns, and deletes and replacements of secret sets, require the resource's current `ETag` in `if_match`. Get it from a raw response. If the resource changed since you read it, the request raises a `PreconditionFailedError`. Call `error.latest()` to reload the resource. It doesn't retry the write.
+
+The SDK can retry `GET` requests. It never retries writes. To retry a session start safely, pass the same `idempotency_key`: if the first attempt started the session, the retry fails with `409 IdempotencyKeyConflict`. To retry a secret set creation safely, pass the same `idempotency_key` and body: the retry returns the original set. Campaign creation and the campaign actions also accept `idempotency_key`. Agent and number creation don't.
+
+## Errors
+
+Every error from the low-level resources and from the saved agent, session, and number methods is an `AgoraV3Error`, in one of the following categories. Import the errors from `agora_agent`.
+
+| Error | Raised when |
+|---|---|
+| `V3ValidationError` | The SDK rejects the input before it sends a request. Also a `ValueError`. |
+| `V3ConfigurationError` | The client setup is invalid, for example the base URL, headers, or credentials. Also a `ValueError`. |
+| `V3ConnectionError` | The request can't complete, for example because of a network failure. Also a `ConnectionError`. The original exception is `error.__cause__`. |
+| `V3TimeoutError` | The request times out. Subclass of `V3ConnectionError`, and also a `TimeoutError`. |
+| `V3ApiError` | The Platform returns an error, or a successful response that the SDK can't use. It has `status_code`, `headers`, `body`, `reason`, `detail`, and `request_id`. For a successful response, `violation` describes the problem. Also an `ApiError`. For the reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/status-codes). |
+
+The following errors are more specific:
+
+| Error | Raised when |
+|---|---|
+| `PreconditionFailedError` | A conditional write fails with `412`. Subclass of `V3ApiError`. |
+| `UnsupportedFieldError` | The builder has settings with no Platform equivalent. `fields` lists them. Subclass of `V3ValidationError`. |
+| `SecretRefNotSupportedError` | A secret reference is used on the Voice Agent API. Subclass of `V3ValidationError`. |
+| `NumberNotFoundError` | `assign_number()` or `unassign_number()` can't find the number in the project. Subclass of `V3ValidationError`. |
+
+```python
+from agora_agent import V3ApiError, V3ConnectionError
 
 try:
-    agent_id = session.start()
-except ApiError as e:
-    print(e.status_code)
-    print(e.body)
+    session.start()
+except V3ApiError as error:
+    print(error.status_code, error.reason, error.request_id)
+except V3ConnectionError as error:
+    print("Request failed:", error)
 ```
-
-| Property | Type | Description |
-|---|---|---|
-| `status_code` | `Optional[int]` | HTTP status code returned by the API |
-| `headers` | `Optional[Dict[str, str]]` | Response headers |
-| `body` | `Any` | Raw response body from the API |
-
-## Sync vs. Async
-
-The Python SDK provides two parallel client and session hierarchies — synchronous and asynchronous. Choose based on your application's runtime model.
-
-| | Sync | Async |
-|---|---|---|
-| Client | `Agora` | `AsyncAgora` |
-| Session | `AgentSession` | `AsyncAgentSession` |
-| HTTP backend | `httpx.Client` | `httpx.AsyncClient` |
-
-**Use `Agora` (sync) when:**
-- You are writing scripts, CLI tools, or batch jobs
-- Your web framework is synchronous, for example Flask or Django without async views
-- You want the simplest possible code
-
-**Use `AsyncAgora` (async) when:**
-- Your application uses `asyncio`, for example FastAPI, Starlette, or aiohttp
-- You need to manage multiple concurrent agent sessions efficiently
-- You want non-blocking I/O
-
-The `Agent` builder class is the same for both. It doesn't make HTTP calls, so it has no async variant. Construct `Agent(client=AsyncAgora(...))` and call `agent.create_async_session()` to receive an `AsyncAgentSession`.

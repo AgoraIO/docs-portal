@@ -1,14 +1,18 @@
 ---
 title: Fish Audio
 description: >
- Integrate Fish Audio TTS with the Conversational AI Engine.
+ Use Fish Audio for text-to-speech (TTS) in a Conversational AI Platform agent.
 ---
+
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/tts/fish-audio.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
 Fish Audio provides text-to-speech (TTS) with flexible models and high-quality synthetic voices.
 
-### Sample configuration
+## Sample configuration
 
-The following examples show how to configure Fish Audio TTS when starting a conversational AI agent.
+The following example shows how to configure Fish Audio as the agent's TTS when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Fish Audio supports managed mode and BYOK. In managed mode, Agora provides access to Fish Audio, and you don't need a Fish Audio account. For BYOK, store your Fish Audio API key in a secret set, and refer to it from the agent. The following examples use BYOK. For details, see [Use managed mode](/en/ai/build/managed-mode) and [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,118 +21,123 @@ The following examples show how to configure Fish Audio TTS when starting a conv
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent
-from agora_agent.agentkit.vendors import FishAudioTTS
+from agora_agent import Agent, FishAudioTTS, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(...)  # configure your STT vendor
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
     .with_llm(...)  # configure your LLM vendor
-    .with_tts(FishAudioTTS(
-        key='your-fishaudio-key',  # omit key and set credential_mode='managed' to use Agora-managed mode
-        reference_id='<voice_model_id>',
-        backend='speech-1.5',
-    ))
+    .with_tts(
+        FishAudioTTS(
+            key=secret_ref("support_prod", "fishaudio"),
+            reference_id="<voice_model_id>",
+            backend="speech-1.5",
+        )
+    )
 )
 ```
+
+To use managed mode, set `credential_mode="managed"`, and leave out `key`.
 
 </TabsContent>
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, FishAudioTTS } from 'agora-agents';
+```ts
+import { Agent, FishAudioTTS, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(/* configure your STT vendor */)
+  .withStt(/* configure your ASR vendor */)
   .withLlm(/* configure your LLM vendor */)
-  .withTts(new FishAudioTTS({
-    key: 'your-fishaudio-key', // omit key and set credentialMode: CredentialMode.Managed to use Agora-managed mode
-    referenceId: '<voice_model_id>',
-    backend: 'speech-1.5',
-  }));
+  .withTts(
+    new FishAudioTTS({
+      key: secretRef('support_prod', 'fishaudio'),
+      referenceId: '<voice_model_id>',
+      backend: 'speech-1.5',
+    }),
+  );
 ```
+
+To use managed mode, set `credentialMode: 'managed'`, and leave out `key`.
 
 </TabsContent>
 
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(/* configure your STT vendor */).
-  WithLlm(/* configure your LLM vendor */).
-  WithTts(
-    vendors.NewFishAudioTTS(vendors.FishAudioTTSOptions{
-        Key:         "your-fishaudio-key", // omit Key and set CredentialMode: agentkit.CredentialModeManaged to use Agora-managed mode
-        ReferenceID: "<voice_model_id>",
-        Backend:     "speech-1.5",
-    }),
-)
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts(vendors.NewFishAudioTTS(vendors.FishAudioTTSOptions{
+		Key:         agentkit.SecretRef("support_prod", "fishaudio"),
+		ReferenceID: "<voice_model_id>",
+		Backend:     "speech-1.5",
+	}))
 ```
+
+To use managed mode, set `CredentialMode: agentkit.CredentialModeManaged`, and leave out `Key`.
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-- **Managed mode**
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your Fish Audio API key. In the following example, the key is stored as `fishaudio` in the `support_prod` set:
 
-  To use Fish Audio TTS with Agora-managed credentials, set `credential_mode` to `"managed"` in the `tts` block. When using managed mode, `params.api_key` is not required. Set `params.backend` to `s2.1-pro`. For more information, see [Use managed mode](/en/ai/build/managed-mode).
-
-  ```json
-  "tts": {
-    "credential_mode": "managed",
-    "vendor": "fishaudio",
-    "params": {
-      "reference_id": "<voice_model_id>",
-      "backend": "s2.1-pro"
+```json
+"tts": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.fishaudio"
     }
+  },
+  "vendor": "fishaudio",
+  "params": {
+    "reference_id": "<voice_model_id>",
+    "backend": "speech-1.5"
   }
-  ```
+}
+```
 
-- **BYOK**
-
-  ```json
-  "tts": {
-    "vendor": "fishaudio",
-    "params": {
-      "api_key": "<fishaudio_key>",
-      "reference_id": "<voice_model_id>",
-      "backend": "speech-1.5"
-    }
-  }
-  ```
+To use managed mode, set `credential.mode` to `managed`, and leave out `credential.fields`.
 
 </TabsContent>
 </Tabs>
 
-### Key parameters
+{/* TODO(platform-confirm): In pre-release testing (2026-10-28), the Python, TypeScript, and Go examples saved as written, and the stored `tts` block matched the REST example. */}
 
-The following parameters are required when using your own API key (BYOK). When using managed mode, `api_key` is not required. For more information, see [Use managed mode](/en/ai/build/managed-mode).
+## Key parameters
 
-<ParameterList title="params" required={true}>
-  <Parameter name="api_key" type="string" required={false}>
-    The Fish Audio API key used to authenticate requests. Required when using your own API key (BYOK).
+The `tts` block takes the following fields. In the SDKs, `FishAudioTTS` sets them from its options.
+
+<ParameterList title="tts">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `fishaudio`.
   </Parameter>
-  <Parameter name="reference_id" type="string" required={true}>
-    The identifier of the voice model to use for speech synthesis.
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `managed` to use Agora-managed credentials, or set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Fish Audio API key.
   </Parameter>
-  <Parameter name="backend" type="string" required={true}>
-    The backend model version to use. For example, `speech-1.5`. For managed mode, use `s2.1-pro`.
+  <Parameter name="params" type="object" required={true}>
+    <Parameter name="reference_id" type="string" required={true}>
+      The identifier of the voice model to use for speech synthesis.
+    </Parameter>
+    <Parameter name="backend" type="string" required={true}>
+      The backend model version to use. For example, `speech-1.5`.
+    </Parameter>
   </Parameter>
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Fish Audio documentation](https://docs.fish.audio/sdk-reference/python/api-reference).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Fish Audio without validation. For a full list of supported options, refer to the [Fish Audio documentation](https://docs.fish.audio/sdk-reference/python/api-reference).
 :::
 
-This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+This integration is fully supported for use with the Conversational AI Platform. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+
+{/* TODO(platform-confirm): The support note is carried over from the Voice Agent page. Confirm that it applies to the Platform. */}

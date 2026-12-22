@@ -29,7 +29,7 @@ describe('docs search acceptance coverage', () => {
     expect(findMatches(pages, 'voice agent quickstart')).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          url: '/en/ai/get-started/quickstart',
+          url: '/en/ai/v2/get-started/quickstart',
         }),
       ]),
     );
