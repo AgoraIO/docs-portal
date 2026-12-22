@@ -15,8 +15,7 @@ The following table lists the support of Agora products for the two solutions:
 |On-Premise Recording SDK | ✘ |✔| 
 
 - When using the firewall whitelist, add the domains and ports to the firewall whitelist, and do not set restrictions on IP addresses.
-- For the RTC SDK, see [Cloud Proxy](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy).
-- To enable Cloud Proxy in Signaling 2.x, follow the steps for your platform in [Client configuration](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration).
+- When using Agora Cloud Proxy, follow the setup instructions for the [RTC SDK](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy) or [Signaling 2.x](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration).
 
 ###  RTC SDK (Web)
 
