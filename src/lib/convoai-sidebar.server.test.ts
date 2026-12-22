@@ -14,22 +14,28 @@ function sidebarUrls(nodes: DocsSidebarNode[]): string[] {
 }
 
 describe('real ConvoAI edition sidebars', () => {
-  it.each(['asr', 'llm', 'tts'])(
-    'uses a short sidebar label and a distinct OpenAI %s page title',
-    async (stage) => {
-      const payload = await loadDocsPagePayload('en', 'ai', [
-        'v2',
-        'models',
-        stage,
-        'openai',
-      ]);
-      if (!payload || 'redirectUrl' in payload)
-        throw new Error('Expected an OpenAI model guide');
-      expect(payload.title).toBe(`OpenAI ${stage.toUpperCase()}`);
-      const trail = getSidebarBreadcrumb(payload.sidebar, payload.activePath);
-      expect(trail.at(-1)?.title).toBe('OpenAI');
-    },
-  );
+  describe.each([
+    { prefix: [], product: 'Agora Conversational AI Platform' },
+    { prefix: ['v2'], product: 'Agora Voice Agent API (v2 Engine)' },
+  ])('$product', ({ prefix, product }) => {
+    it.each(['asr', 'llm', 'tts'])(
+      'identifies the edition and role of OpenAI %s with a short sidebar label',
+      async (stage) => {
+        const payload = await loadDocsPagePayload('en', 'ai', [
+          ...prefix,
+          'models',
+          stage,
+          'openai',
+        ]);
+        if (!payload || 'redirectUrl' in payload)
+          throw new Error('Expected an OpenAI model guide');
+        expect(payload.title).toBe(`OpenAI ${stage.toUpperCase()}`);
+        expect(payload.description).toContain(product);
+        const trail = getSidebarBreadcrumb(payload.sidebar, payload.activePath);
+        expect(trail.at(-1)?.title).toBe('OpenAI');
+      },
+    );
+  });
 
   it.each([[], ['api-ref', 'server-sdk', 'go']])(
     'has a version-aware Voice Agents catalog for %s',
