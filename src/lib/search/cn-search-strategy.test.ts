@@ -132,6 +132,7 @@ describe('CN guide heading relevance', () => {
     expect(seq(['agora-analytics'])).toBe(10);
     expect(seq(['art-class'])).toBe(24);
     expect(seq(['online-art-teaching'])).toBe(24);
+    expect(seq(['smart-hardware'])).toBe(29);
     expect(seq(['unknown-product'])).toBe(1000);
   });
   it('indexes authored alternate titles as titles of the guide page entry', () => {

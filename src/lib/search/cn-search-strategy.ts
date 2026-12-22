@@ -55,7 +55,6 @@ const productOrder = [
   'meta-world',
   'game-voice',
   'rtsa',
-  'smart-hardware',
   'smart-doorbell',
   'smart-watch',
   'smart-camera',
@@ -66,6 +65,7 @@ const productOrder = [
   'small-classroom',
   'breakout-classroom',
   'digital-learning',
+  'smart-hardware',
 ];
 const platformOrder = [
   'android',
