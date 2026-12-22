@@ -303,10 +303,8 @@ This agent uses managed mode for its ASR, LLM, and TTS models. Agora provides ac
 
 When the user selects **Join**, choose a channel name for this conversation and replace `<your_channel_name>` below. Both participants use the same App ID and channel. Each needs a token for its own UID.
 
-| Participant | UID | How to use the token |
-|---|---|---|
-| User | `1001` | Send the user's token to the RTC client so it can join and publish audio. |
-| Agent | `1002` | Keep the agent's token on the server. The agent subscribes to UID `1001`. |
+- The **user** (UID `1001`) joins from the RTC client and publishes microphone audio. Send the user's token to the client.
+- The **agent** (UID `1002`) subscribes to UID `1001`. Keep the agent's token on the server.
 
 With the App Certificate you configured earlier, the SDK generates the agent's token when you start the session. The SDK examples below generate a separate 10-minute token for the user.
 
