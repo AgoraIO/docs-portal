@@ -307,11 +307,11 @@ await client.secrets.setKey({
 
 <TabsContent value="go">
 
-This example also imports `github.com/AgoraIO/agora-agents-go/v2/v3`.
+This example also imports `github.com/AgoraIO/agora-agents-go/v3/platform`.
 
 ```go
 secretKey, err := client.Secrets.SetKey(ctx, "support_prod", "llm",
-	v3.SecretKeyWrite{Value: "<your_new_openai_api_key>"}, v3.SecretKeyOptions{})
+	platform.SecretKeyWrite{Value: "<your_new_openai_api_key>"}, platform.SecretKeyOptions{})
 if err != nil {
 	log.Fatal(err)
 }

@@ -5,21 +5,19 @@ description: API reference for the Conversational AI Platform features of the Ag
 
 {/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-ts preview branch (feat/v3-api-preview, commit 739feba) and its docs/reference/v3.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-The `agora-agents` TypeScript SDK supports the Conversational AI Platform alongside the Voice Agent API. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform resources.
+Version 3 of the `agora-agents` TypeScript SDK supports the Conversational AI Platform. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform resources.
 
-The vendor classes, such as `OpenAI` and `DeepgramSTT`, and the builder methods, such as `withLlm()`, are shared with the Voice Agent API. For those, see the [TypeScript SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/typescript).
+For the Voice Agent API, use version 2 of the SDK. See the [TypeScript SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/typescript). For the vendor classes, such as `OpenAI` and `DeepgramSTT`, see the page for each model, for example [OpenAI](/en/ai/models/llm/openai).
 
 ## Install
 
-{/* TODO(platform-ga): Update to the GA SDK release that supports the Platform API, and confirm that its default base URL is the GA host (https://agents.api.agora.io). On 2026-12-18 the newest Platform builds were still prereleases (TypeScript 3.0.0-alpha.4, Python 3.0.0a4, Go pseudo-version on release/v3-platform); the stable line is 2.21.0. */}
-
-You need Node.js 18 or later. Install the SDK from GitHub in your project:
+You need Node.js 18 or later. Install version 3 in your project. Include `@3`, because `npm install agora-agents` installs version 2:
 
 ```bash
-npm install github:AgoraIO/agora-agents-ts#35d571407bdd61097c2f928740c2ab6a08cae610
+npm install agora-agents@3
 ```
 
-{/* TODO(platform-ga): Pinned to commit 35d5714 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151) because the published 3.0.0-alpha.4 on npm (2026-11-06) predates the GA Platform API. Update the install command when the SDK team publishes the GA release to npm. */}
+Version 3 supports global regions only. If you use the Chinese mainland region (`Area.CN`) or its vendors, keep using version 2 of the SDK with the Voice Agent API.
 
 Import the classes you use, for example:
 
@@ -54,13 +52,13 @@ Create a client with one of the following authentication methods. To choose one,
 
 | Option | Type | Description |
 |---|---|---|
-| `area` | `Area` | Required. The region for Voice Agent API routing. Platform requests use the Platform origin. |
+| `area` | `Area` | The client's region. Defaults to `Area.US`. `Area.US`, `Area.EU`, and `Area.AP` all send Platform requests to the global origin. Version 3 doesn't support `Area.CN`. |
 | `appId` | `string` | Required. Your Agora App ID. |
 | `appCertificate` | `string` | Your App Certificate. With token authentication, the SDK uses it to generate a token for each request. With Basic authentication, it's optional, and the SDK uses it only to generate the agent's RTC token. |
 | `authToken` | `string` | A token you generated yourself. The SDK sends it as `Authorization: agora token=<authToken>` instead of generating one. The token must include the ConvoAI service. |
 | `customerId` | `string` | Your customer ID, for Basic authentication. Set it with `customerSecret`. Don't combine it with `authToken`. |
 | `customerSecret` | `string` | Your customer secret, for Basic authentication. |
-| `v3` | `{ baseUrl?: string; headers?: Record<string, string> }` | Platform request settings. `baseUrl` overrides the Platform origin, which defaults to `https://preview.ai.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |
+| `v3` | `{ baseUrl?: string; headers?: Record<string, string> }` | Platform request settings. `baseUrl` overrides the Platform origin, which defaults to `https://agents.api.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |
 
 Without an App Certificate, the SDK can't generate the agent's RTC token. To start an RTC session with a Basic client and no App Certificate, pass the RTC token when you create the session.
 
@@ -230,7 +228,7 @@ A handle is a snapshot. If another process changes the agent, load it again with
 | `dataPolicy` | `{ retention: '30_days' \| 'none' }` | Whether Agora retains the session's conversation data. |
 | `encryption` | `object` | RTC media encryption settings. |
 | `audioScenario` | `string` | The RTC audio scenario, such as `'aiserver'`. |
-| `geofence` | `{ area: string; exclude_area?: string }` | Restricts the regions the session connects through. |
+| `geofence` | `{ area: string; exclude_area?: string }` | Restricts the regions the session connects through. The Platform doesn't support geofencing yet: a session that sets it fails to start. To use geofencing, use the Voice Agent API. |
 | `idempotencyKey` | `string` | An `Idempotency-Key` for the start request. Retry an uncertain start with the same key: if the first attempt started the session, the retry fails with `409 IdempotencyKeyConflict` instead of starting another. Use a new key for a new session. |
 
 ## AgentSession

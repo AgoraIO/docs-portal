@@ -35,8 +35,6 @@ You also need:
 - An [RTC token](/en/realtime-media/rtc/build/authenticate-users/integrate-token-generation) for the agent's UID in the channel.
 - A client app that can join an Agora RTC channel, such as the [Voice Calling](/en/realtime-media/rtc/voice-quickstart) or [Video Calling](/en/realtime-media/rtc/get-started-sdk) quickstart.
 
-{/* TODO(platform-ga): Update the SDK install steps to the GA SDK release that supports the Platform API. On 2026-12-18 the newest Platform builds were still prereleases. */}
-
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
   <TabsTrigger value="python">Python SDK</TabsTrigger>
@@ -47,13 +45,11 @@ You also need:
 
 <TabsContent value="python">
 
-Install the SDK from GitHub in your project's virtual environment. You need Python 3.8 or later.
+Install version 3 of the SDK in your project's virtual environment. You need Python 3.8 or later. Version 3 is a beta release, so specify the version:
 
 ```bash
-pip install "agora-agents @ git+https://github.com/AgoraIO/agora-agents-python.git@6adc6b52e95a5be209c514cfca080880af1ee219"
+pip install "agora-agents==3.0.0b1"
 ```
-
-{/* TODO(platform-ga): Pinned to commit 6adc6b5 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #142) because the published 3.0.0a4 on PyPI (2026-11-06) predates the GA Platform API. Replace with the published PyPI package when the SDK team cuts the GA release. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Python examples on this page use this `client`:
 
@@ -72,14 +68,12 @@ client = Agora(
 
 <TabsContent value="typescript">
 
-Install the SDK from GitHub in your project. You need Node.js 18 or later.
+Install version 3 of the SDK in your project. You need Node.js 18 or later. Include `@3`, because `npm install agora-agents` installs version 2:
 
 ```bash
 cd <your_project_folder>
-npm install github:AgoraIO/agora-agents-ts#35d571407bdd61097c2f928740c2ab6a08cae610
+npm install agora-agents@3
 ```
-
-{/* TODO(platform-ga): Pinned to commit 35d5714 on the GA alignment branch (feat/v3-clause-ga-alignment, PR #151) because the published 3.0.0-alpha.4 on npm (2026-11-06) predates the GA Platform API. Replace with the published npm package when the SDK team cuts the GA release. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The TypeScript examples on this page use this `client`:
 
@@ -97,15 +91,13 @@ const client = new AgoraClient({
 
 <TabsContent value="go">
 
-Add the SDK preview to your Go module. You need Go 1.21 or later.
+Add version 3 of the SDK to your Go module. You need Go 1.21 or later.
 
 ```bash
 cd <your_project_folder>
-go get github.com/AgoraIO/agora-agents-go/v2@v2.21.1-0.20261221144905-5c19bb83bfc1
+go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
 go mod tidy
 ```
-
-{/* TODO(platform-confirm): Pinned to the pseudo-version of commit 5c19bb8 on the Go GA alignment branch (feat/v3-clause-ga-alignment, PR #146). The SDK team doesn't tag Go previews, because a tag would affect the live v2 tags. Replace the pin when a tagged release is available. */}
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Go examples on this page use this `client` and `ctx`, and these imports:
 
@@ -116,9 +108,9 @@ import (
 	"log"
 	"os"
 
-	"github.com/AgoraIO/agora-agents-go/v2/agentkit"
-	"github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-	"github.com/AgoraIO/agora-agents-go/v2/option"
+	"github.com/AgoraIO/agora-agents-go/v3/agentkit"
+	"github.com/AgoraIO/agora-agents-go/v3/agentkit/vendors"
+	"github.com/AgoraIO/agora-agents-go/v3/option"
 )
 
 ctx := context.Background()
@@ -260,13 +252,10 @@ curl --request POST \
     },
     "tts": {
       "credential": { "mode": "managed" },
-      "vendor": "minimax",
+      "vendor": "openai",
       "params": {
-        "model": "speech-2.6-turbo",
-        "voice_setting": {
-          "voice_id": "English_captivating_female1",
-          "speed": 1
-        }
+        "model": "tts-1",
+        "voice": "alloy"
       }
     }
   }
@@ -741,8 +730,8 @@ curl --request POST \
       "llm": { "credential": { "mode": "managed" }, "vendor": "openai", "style": "openai", "model": "gpt-4.1-mini" },
       "tts": {
         "credential": { "mode": "managed" },
-        "vendor": "minimax",
-        "params": { "model": "speech-2.6-turbo", "voice_setting": { "voice_id": "English_captivating_female1", "speed": 1 } }
+        "vendor": "openai",
+        "params": { "model": "tts-1", "voice": "alloy" }
       }
     }
   },
