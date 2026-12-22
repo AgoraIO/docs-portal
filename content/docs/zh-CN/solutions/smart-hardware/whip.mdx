@@ -1,0 +1,73 @@
+---
+title: 通过双向 WHIP 接入语音对话
+description: 复用设备的 WebRTC 音频能力，在同一条连接上发送麦克风音频并播放云端智能体的回答。
+---
+
+[标准 WHIP](https://www.rfc-editor.org/rfc/rfc9725.html#section-4.2) 用于单向推流。要在同一条 WebRTC 连接上听到回答，设备和接入点都要支持双向音频。以下流程采用 [Agora AIUI SDK](https://github.com/yodaos-project/agora-aiui-sdk) 的字符串账号示例，适用于已确认开通双向 WHIP 的项目。
+
+## 检查接入条件
+
+- 在设备上确认能访问麦克风、播放远端音轨、将音频收发器设为 `sendrecv`，并自定义 HTTPS 请求地址和鉴权头。
+- [开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)，向[技术支持](https://ticket.shengwang.cn/)确认项目权限、可用区域、双向接入地址、支持的音频编码和[用量计费方式](/zh-CN/solutions/smart-hardware/services)。[RTMP 网关地址和推流码](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)只用于上行推流。
+
+## 1. 业务服务端分配身份并签发凭证
+
+设备通过业务登录凭证请求通话。服务端验证身份后，为这次通话分配频道名和两个不同的字符串账号。
+
+| 示例值 | 设备连接参数 | 创建智能体时的配置 |
+| --- | --- | --- |
+| `voice-001` | 请求路径中的频道名和 WHIP JWT 的 `streamID` | `channel` |
+| `device-001` | `stringuid` | `remote_rtc_uids` 中的设备账号 |
+| `agent-001` | 由服务端保留 | `agent_rtc_uid` |
+
+服务端按[示例签发函数](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/token.js)生成短期 WHIP JWT，向设备返回双向接入地址、频道名、设备账号、JWT 和过期时间。App 证书和模型密钥仅保存在服务端。
+
+## 2. 设备建立双向音频连接
+
+1. 采集麦克风音频，添加 `sendrecv` 音频收发器，注册远端音轨的播放回调。
+2. 创建 SDP Offer 并设置本地描述。按[示例连接配置](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/src/agora.js)拼接请求地址，分别对频道名和设备账号做 URL 编码。将以下占位符替换为实际值。
+
+   ```http
+   POST /pub/voice-001?stringuid=device-001&duplex=true HTTP/1.1
+   Host: <项目的双向 WHIP 域名>
+   Authorization: Bearer <短期 WHIP JWT>
+   Content-Type: application/sdp
+
+   <本地 SDP Offer>
+   ```
+
+3. 将响应中的 SDP Answer 设为远端描述，等待 ICE 选定候选地址对并确认 WebRTC 已连接。保存响应返回的会话地址，供挂断时使用。
+
+使用 Rokid Ink 时，可通过 `WHIPSession` 的 `mediaMode: 'duplex'` 完成协商。音轨和连接状态处理见[示例会话代码](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/src/session.js)。
+
+## 3. 服务端启动智能体
+
+设备建连后通知业务服务端。使用 [RESTful API](/zh-CN/ai/get-started/quick-start) 或 [Agents SDK](/zh-CN/ai/get-started/quick-start-agent) 启动智能体。按[示例后端](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/agora.js)设置以下 `properties` 字段，并用智能体的字符串账号生成入会 Token。设备的 WHIP JWT 仅用于步骤 2。
+
+```json
+{
+  "channel": "voice-001",
+  "enable_string_uid": true,
+  "agent_rtc_uid": "agent-001",
+  "remote_rtc_uids": ["device-001"]
+}
+```
+
+示例后端使用 `agora-agents` 2.12.0。该版本的 `AgentSession` 自动生成 Token 时要求数字 UID。使用上述字符串账号时，按[凭证说明](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/backend.md#身份与凭证)显式生成 Token 并传给 `client.agents.start`。
+
+保存返回的 `agent_id`。对着设备提问，确认能听到与问题相关的回答。启用打断时，使用耳机或具备回声消除能力的设备，在回答期间追问，检查智能体是否停止原回答并响应新问题。
+
+## 4. 结束通话
+
+用户挂断时，服务端使用 `agent_id` 停止智能体。设备停止采集和播放，关闭 WebRTC 连接。如果自行实现 WHIP 客户端，向建连时 `Location` 返回的会话地址发送 `DELETE`。设备异常离线时，可参考[示例后端](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/sessions.js)在设备停止续约后回收会话。
+
+## 排查连接和声音问题
+
+| 现象 | 检查方法 |
+| --- | --- |
+| 返回 401 或 403 | 核对项目、接入域名、频道名、设备时钟和 JWT 有效期。 |
+| 收到 Answer 后仍无法连接 | 检查协商的音频编码、ICE 状态和网络连通性。 |
+| 智能体已启动却听不到回答 | 确认两端频道和账号匹配、协商方向为双向。检查下行包计数。若计数增长，检查解码、播放权限和扬声器。 |
+| 能听到回答但没有字幕 | 检查 [RTM 登录与订阅](/zh-CN/realtime-media/rtm/get-started/quick-start)，确保在智能体启动前订阅对应频道。 |
+
+要运行完整示例，参见[在 Rokid 智能眼镜上接入声网](/zh-CN/solutions/smart-hardware/rokid)。

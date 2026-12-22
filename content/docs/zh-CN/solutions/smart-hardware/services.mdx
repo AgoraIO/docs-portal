@@ -1,0 +1,23 @@
+---
+title: 服务开通与计费
+description: 按接入方式确认项目权限、服务状态、用量和计费项。
+---
+
+在[声网控制台](https://console.shengwang.cn/)左上角选择设备实际使用的项目，核对 App ID。先确认媒体接入权限，再按应用需要开通对话式 AI 引擎和实时消息。
+
+## 媒体接入
+
+| 接入方式 | 开通与状态检查 | 用量与费用 |
+| --- | --- | --- |
+| 单向 WHIP | [开通 RTMP 网关](/zh-CN/realtime-media/rtmp-gateway/build/enable-service)。在**功能配置**中检查网关状态，并确认项目具备 WHIP 权限。 | 开通后点击**前往查看**查询使用情况。按推流时长、音视频类型和转码配置核对[网关费用](/zh-CN/realtime-media/rtmp-gateway/reference/billing)。 |
+| 双向 WHIP | 向[技术支持](https://ticket.shengwang.cn/)提供项目 App ID、目标区域和设备收发需求，确认权限、状态查询方式及双向接入地址。 | 单独确认项目的用量查询入口、计费归属和适用价格。网关的单向推流价格只适用于上行推流场景。 |
+| RTSA SDK | [准备项目和 Token](/zh-CN/realtime-media/rtsa/build/project-preparation/enable-service)，检查平台包和 License。[Linux 示例](/zh-CN/realtime-media/rtsa/get-started/run-example)附带测试 License，上线前申请商业授权。 | 按参与者的音频和各档视频时长核对 [RTSA 账单](/zh-CN/realtime-media/rtsa/reference/billing)。 |
+| RTC SDK | [开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，用测试 Token 验证两端入会和订阅。 | 根据项目计费模型和订阅的媒体类型核对 [RTC 用量及费用](/zh-CN/realtime-media/rtc/reference/billing-strategy)。 |
+
+## 智能体、字幕和图片
+
+1. [开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)。在**全部产品 → 对话式 AI 引擎 → 功能配置**检查**服务开通状态**。使用 R1 时，按[开发套件开通指南](/zh-CN/ai/device-kit/reference/enable-services)准备服务端凭证。
+2. 在**对话式 AI 引擎 → 用量统计**选择时间段，查看当前项目明细。按[计费说明](/zh-CN/ai/reference/pricing#用量查看)核对智能体和 RTC 通话用量。使用自有模型密钥时，还需向模型供应商查询费用。
+3. 示例依赖实时文字或拍照问答时，在同一项目[开通 RTM](/zh-CN/realtime-media/rtm/build/rtm-initialization/enable-service)。确认 Message Channel 可用，验证设备能登录、订阅和收到消息。在控制台查看或导出用量，按 [RTM 套餐配额和超额规则](/zh-CN/realtime-media/rtm/reference/billing/billing-strategy)核对费用。
+
+使用国际站示例时，在 [Agora Console](https://console.agora.io/) 中核对对应项目。按[示例的站点要求](/zh-CN/solutions/smart-hardware/rokid#用首尔向导验证字幕和拍照问答)配套使用账号、区域、证书、模型服务和接入点。

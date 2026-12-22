@@ -6,6 +6,8 @@ Convo AI Device Kit R1 is a device-oriented product built on top of Agora's IoT 
 
 Use this product space when you need a hardware-first developer workflow instead of the general Conversational AI build path.
 
+To compare R1 with smart glasses and other development boards, see [Devices and development kits](/en/ai/v2/hardware/devices).
+
 ## Start here
 
 - [Quickstart](start-here/quickstart)

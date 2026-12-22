@@ -1,0 +1,47 @@
+---
+title: Connect a voice agent over duplex WHIP
+description: Set up bidirectional WebRTC audio between a device and a voice agent using the string accounts in the AIUI example.
+---
+
+[WHIP](https://www.rfc-editor.org/rfc/rfc9725.html#section-4.2) normally sends media to an ingestion endpoint. To receive speech on the same connection, the [AIUI example](https://github.com/yodaos-project/agora-aiui-sdk) uses a duplex extension. Confirm [project access, region, codecs and charges](/en/ai/v2/hardware/services) before you start. A Media Gateway streaming key only authorizes ingestion.
+
+## Reserve a session on your server
+
+Authenticate the device and assign a channel and two unique string accounts. Keep the App Certificate on your server. Use the [sample token helper](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/token.js) to issue a short-lived WHIP JWT. Return the endpoint, channel, device UID, JWT and expiration time to the device.
+
+| Example | WHIP request | Voice Agent API |
+| --- | --- | --- |
+| `voice-001` | Path and JWT `streamID` | `channel` |
+| `device-001` | `stringuid` | Entry in `remote_rtc_uids` |
+| `agent-001` | Reserved for the agent | `agent_rtc_uid` |
+
+## Connect the device
+
+1. Capture microphone audio, configure a `sendrecv` audio transceiver and attach a playback handler for remote tracks.
+2. Create an SDP offer and set it as the local description. The [sample client](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/src/agora.js) URL-encodes the channel and device UID separately. Substitute the host, JWT and offer in this request.
+
+   ```http
+   POST /pub/voice-001?stringuid=device-001&duplex=true HTTP/1.1
+   Host: <your duplex WHIP host>
+   Authorization: Bearer <short-lived WHIP JWT>
+   Content-Type: application/sdp
+
+   <local SDP offer>
+   ```
+
+3. Apply the SDP answer as the remote description. Save the session URL if the response includes `Location`. Wait for ICE to select a candidate pair and for WebRTC to connect.
+
+## Start and stop the agent
+
+After the device connects, [start the agent](/en/ai/v2/build/start-stop-agent) with the identities above. Set `enable_string_uid` to `true` and generate the agent token for its own account. See the [server SDK implementation](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/agora.js). In `agora-agents` 2.12.0, automatic token generation in `AgentSession` expects a numeric UID. For string accounts, the sample explicitly supplies the token to `client.agents.start`. Save the returned `agent_id`.
+
+Ask a question. Listen for a relevant reply and, with interruption enabled and headphones or echo cancellation, ask a follow-up while the agent speaks.
+
+On hangup, stop the agent by ID and release the microphone, playback and peer connection. If you implement the WHIP client yourself, send `DELETE` to the session URL returned in `Location`. Use a [server-side lease](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/sessions.js) to stop abandoned sessions after a disconnect.
+
+## Troubleshoot by stage
+
+- **401 or 403**. Check the endpoint, App ID, channel, clock and JWT expiry.
+- **SDP answer received, connection pending**. Check codec negotiation, ICE connectivity and UDP reachability.
+- **Connected but silent**. Check the negotiated media directions, channel and subscribed UID. If inbound packet counts rise while the agent speaks, inspect the decoder and playback device.
+- **Audio works but captions are missing**. Check [Signaling login and subscription](/en/realtime-media/rtm/quickstart) before starting the agent.

@@ -1,0 +1,23 @@
+---
+title: Service access and billing for hardware
+description: Confirm the services your device example uses and find the applicable usage and billing information.
+---
+
+Select the project in [Agora Console](https://console.agora.io/) and match its App ID to your backend. Use the endpoint and credentials for that deployment.
+
+| Service | Check before testing | Usage and charges |
+| --- | --- | --- |
+| One-way WHIP | [Enable Media Gateway](/en/realtime-media/rtmp-gateway/build/enable-media-gateway) under **RTC Services**. Check the toggle, region and streaming key. | Check streaming duration and transcoding against [Media Gateway pricing](/en/realtime-media/rtmp-gateway/reference/pricing). |
+| Duplex WHIP | Ask [Agora support](mailto:support@agora.io) to confirm availability, status, codecs and the duplex endpoint for your project and region. | Confirm how to view usage and which rates apply to your deployment separately from Media Gateway ingestion. |
+| Embedded or app client | Check the [IoT SDK license](/en/realtime-media/iot/build/authenticate-and-secure-channels/license) or [test the RTC client](/en/realtime-media/rtc/voice-quickstart) with the project credentials. | Review [IoT SDK](/en/realtime-media/iot/reference/pricing) or [RTC pricing](/en/realtime-media/rtc/reference/pricing). |
+| Voice Agent API (v2 Engine) | Verify Conversational AI access for the project and [test a session](/en/ai/v2/get-started/quickstart). For R1, check [Device Kit services](/en/ai/device-kit/reference/enable-services). | Review [engine usage and pricing](/en/ai/v2/reference/pricing) and any charges from model providers. |
+| Captions or pictures | [Enable Signaling](/en/realtime-media/rtm/enable-signaling) for the same project. Verify login and channel subscription. | Check usage against the [Signaling plan](/en/realtime-media/rtm/reference/pricing). |
+
+Review invoices and transactions under **Billing** in Agora Console. See [account billing](/en/introduction/billing).
+
+## Developer resources
+
+- **WebRTC**. [WHIP specification](https://www.rfc-editor.org/rfc/rfc9725.html), [streaming guide](/en/realtime-media/rtmp-gateway/build/push-streams/whip-streaming) and [duplex voice example](/en/ai/v2/hardware/whip).
+- **Rokid**. [AIUI SDK](https://github.com/yodaos-project/agora-aiui-sdk), [backend contract](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/backend.md), [device debugging](https://open.rokid.com/aiui/guide/debug/real_device_debug?lang=en-US&version=latest) and [Seoul Guide source](https://github.com/shczhen/rokid-agora-seoul-guide).
+- **Embedded devices**. [IoT SDK resources](/en/realtime-media/iot/reference/resources) and [board examples](/en/ai/v2/hardware/devices).
+- **Server integration**. [REST API workflow](/en/ai/v2/build/start-stop-agent) and [server SDK workflow](/en/ai/v2/build/build-server-client).

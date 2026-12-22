@@ -5,6 +5,8 @@ description: 配置 OBS 或 FFmpeg，通过 WHIP 将 WebRTC 媒体流推送到�
 
 本文介绍如何使用 OBS 或 FFmpeg，通过 WHIP（WebRTC-HTTP Ingestion Protocol）将媒体流推送到声网频道。WHIP 通过 HTTP 协商建立 WebRTC 推流连接。
 
+本文的推流地址用于单向上传。如果智能硬件还需要播放云端智能体的回答，请查看[双向 WHIP 接入条件](/zh-CN/solutions/smart-hardware/whip)。
+
 WHIP 输入支持 H.264、H.265、AV1 视频和 Opus 音频。默认情况下，网关对音频和视频均透传。
 
 客户端支持的编码可能与网关不同。使用 FFmpeg 9.0.1 时，WHIP 输出仅支持 H.264 视频和 Opus 音频，具体配置见[使用 FFmpeg 推流](#使用-ffmpeg-推流)。
@@ -14,6 +16,8 @@ WHIP 输入支持 H.264、H.265、AV1 视频和 Opus 音频。默认情况下，
 - 已[开通 RTMP 网关服务](./enable-service)，并确认项目可使用 WHIP 接入。
 - 已[获取推流码](../get-started/use-gateway#获取推流码)。WHIP 的 Bearer Token 使用该推流码。
 - 如使用自定义域名，已联系[技术支持](https://ticket.shengwang.cn)完成绑定。
+
+在控制台的**RTMP 网关 → 功能配置**中检查服务状态。开通后点击**前往查看**查询使用情况，按推流时长、媒体类型和转码配置核对[计费说明](../reference/billing)。
 
 ## 使用 OBS 推流
 

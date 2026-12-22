@@ -55,6 +55,7 @@ const productOrder = [
   'meta-world',
   'game-voice',
   'rtsa',
+  'smart-hardware',
   'smart-doorbell',
   'smart-watch',
   'smart-camera',

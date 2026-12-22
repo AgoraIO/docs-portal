@@ -1,0 +1,73 @@
+---
+title: 在 Rokid 智能眼镜上接入声网
+description: 在 Ink 上运行 Agora AIUI SDK 示例，接入已有眼镜应用，再用首尔向导验证字幕和拍照问答。
+---
+
+眼镜上的 AIUI 应用通过[双向 WHIP](/zh-CN/solutions/smart-hardware/whip)发送麦克风音频、播放回答。你的 Node.js 后端签发临时凭证并管理云端智能体。已有应用可直接查看[集成步骤](#集成到已有-aiui-应用)，要体验完整应用可跳到[首尔向导](#用首尔向导验证字幕和拍照问答)。
+
+## 在电脑上完成第一次对话
+
+准备 Git、Node.js 22 或更高版本，以及支持 `WHIPSession`、WebRTC、Web Audio、麦克风和 Worker WebSocket 的 [Ink](https://github.com/jsar-project/ink/releases)。将 `ink-open` 加入 PATH。
+
+1. 按[服务开通与计费](/zh-CN/solutions/smart-hardware/services)确认同一声网项目的双向 WHIP、对话式 AI 引擎和 RTM 权限。在 AI Studio 中配置语音识别、大模型和语音合成，试听回答并发布智能体，复制发布后的 Pipeline ID。
+2. 获取 [Agora AIUI SDK](https://github.com/yodaos-project/agora-aiui-sdk)，构建示例的 RTM Worker 并创建中国站后端配置文件。
+
+   ```bash
+   git clone https://github.com/yodaos-project/agora-aiui-sdk.git
+   cd agora-aiui-sdk
+   npm ci
+   npm run example:prepare
+   cp examples/server/.env.example examples/server/.env.shengwang
+   ```
+
+3. 编辑 `examples/server/.env.shengwang`。将 `AGORA_APP_ID`、`AGORA_APP_CERTIFICATE` 和 `AGORA_PIPELINE_ID` 设为同一项目的值。按下表配置后端。
+
+   | 字段 | 中国站示例配置 |
+   | --- | --- |
+   | `AGORA_AREA` | `CN` |
+   | `AGORA_AGENTS_API_BASE_URL` | `https://api.sd-rtn.com` |
+   | `AGORA_WHIP_BASE_URL` | 项目已开通的双向 WHIP 地址 |
+   | `BACKEND_API_TOKEN` | 自行生成的至少 24 个字符的随机测试口令 |
+
+4. 在仓库根目录运行 `npm run example:server:cn`，保持后端运行。编辑 `examples/agent/configuration.js`，设置 `provider: 'shengwang'`、`backendURL: 'http://127.0.0.1:8787'` 和 `localTools: false`。让 `authorization()` 返回 `Bearer <测试口令>`，把占位符替换为上一步的口令。`provider` 控制界面语言，服务区域由后端配置决定。
+5. 在另一个终端的仓库根目录运行以下命令。
+
+   ```bash
+   ink-open examples/agent --networking-transport native --permission-checks
+   ```
+
+6. 点击**开始聊天**并允许录音。看到**正在聆听**后提问，确认能听到完整回答，再点击**结束**。示例显示用户说话的实时文字。若音频正常但文字缺失，检查 Worker 联网能力和 RTM 订阅。
+
+使用 Agora 国际站项目时，按 [SDK 入门指南](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/getting-started.md)配置 `examples/server/.env`，运行 `npm run example:server`。使用对应站点发布的 Pipeline ID 和项目可用的接入地址。
+
+## 集成到已有 AIUI 应用
+
+1. 在 AIUI 应用目录运行 `npm install github:yodaos-project/agora-aiui-sdk`。在 `app.json` 的 `permissions` 中声明 `RECORD_AUDIO`。
+2. 按[页面集成示例](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/integration.md)从 `@yodaos-pkg/agora-aiui-sdk/voice` 导入 `createHttpVoiceBackend` 和 `createAgoraVoiceSession`。用业务后端地址和用户登录凭证创建后端对象。
+3. 用户点击连接时，为本次通话创建一个会话并调用 `start()`。监听 `statechange`，分别检查媒体连接、智能体启动和音频播放状态。前台恢复后若播放暂停，由用户点击按钮调用 `resumeAudio()`。
+4. 用户挂断或页面卸载时调用 `stop()`。如果改用自有后端签发的临时凭证直接连接，由业务服务端负责启动和停止智能体。参见[后端接口与会话回收](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/backend.md)。
+
+## 同步到眼镜
+
+把 `backendURL` 换成眼镜可以访问的 HTTPS 地址。眼镜上的 `127.0.0.1` 指向眼镜自身。共享口令仅用于私下测试，发布前改用业务登录凭证，App 证书和模型密钥只放在服务端。
+
+1. 在 Rokid AIUI Studio 中打开项目，进入**构建与提审**，完成 AIX 打包并保存版本。
+2. 用同一账号在 Rokid AI App 中连接眼镜，进入**设置 → 开发者选项 → AIUI**，点击**更新眼镜资源包**。
+3. 等待下载成功，语音打开应用。验证首屏版本、麦克风、回答播放、插话和挂断。再退出应用，检查后端是否回收会话。
+
+[厂商真机调试指南](https://open.rokid.com/aiui/guide/debug/real_device_debug?lang=zh-CN&version=latest)介绍了同步和排查步骤。[SDK 验证记录](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/validation.md)列出了桌面环境的结果，眼镜端需按目标机型和 Ink 版本单独验证。
+
+## 用首尔向导验证字幕和拍照问答
+
+首尔向导是独立应用。请在[首尔向导源码仓库](https://github.com/shczhen/rokid-agora-seoul-guide)中操作，选用与账号匹配的配置。
+
+| 项目 | 开发与同步方式 |
+| --- | --- |
+| [声网项目和 Rokid 国内账号](https://github.com/shczhen/rokid-agora-seoul-guide/blob/main/README.zh-CN.md#国内版使用声网和-rokid-国内账号) | 在 `shengwang/server/.env` 配置国内模型凭证，使用 `shengwang/agent/configuration.local.js` 和 `npm run example:pack:cn`，通过国内版 Studio 和 Rokid AI 同步。 |
+| [Agora 和 Rokid 国际站账号](https://recipes.agora.io/zh-Hans/recipes/rokid-agora-seoul-guide) | 使用 `examples/server/.env`、`examples/agent/configuration.local.js` 和 `npm run example:pack`，通过国际版 Studio 和 Hi Rokid 同步。 |
+
+1. 开始聊天，提问并在回答时插话，检查回答是否随追问变化。
+2. 打开字幕，查看历史对话后返回实时显示。首尔向导通过 RTM 传递字幕和照片。开发自己的应用时，先登录 RTM 并订阅频道，再启动智能体。
+3. 对准菜单拍照，收到图片回执后询问菜名和价格，核对回答与照片。大模型需要支持图片输入。
+
+[国内版真机记录](https://github.com/shczhen/rokid-agora-seoul-guide/pull/1)覆盖通话、字幕和拍照问答。步行导航是模拟路线演示。客户端消息处理可参考[实时字幕](/zh-CN/ai/build/transcripts)和[发送图片消息](/zh-CN/ai/build/send-multimodal-messages)。

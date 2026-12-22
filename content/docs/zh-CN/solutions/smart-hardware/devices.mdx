@@ -1,0 +1,91 @@
+---
+title: 设备与开发套件
+description: 按型号、芯片或接入方式筛选智能眼镜和开发板的示例。
+---
+
+<RecipesCatalog
+  searchPlaceholder="搜索型号、芯片、接入方式或服务"
+  allProductsLabel="全部"
+  productFilterLabel="设备"
+  allStacksLabel="全部"
+  stackFilterLabel="接入方式"
+  allCategoriesLabel="全部"
+  categoryFilterLabel="厂商"
+  showCategoryFilter={false}
+  showTags={false}
+  clearFiltersLabel="清除筛选"
+  emptyMessage="没有匹配的设备，请更换关键词或清除筛选。"
+  items={[
+    {
+      title: 'Rokid Glasses',
+      product: '智能眼镜',
+      category: 'Rokid',
+      stack: '双向 WHIP',
+      description: '使用 Ink 和 Node.js 接入语音。首尔向导国内版有通话、字幕和拍照问答的真机记录。',
+      tags: ['AIUI', 'RTM', '对话式 AI'],
+      links: [
+        {
+          label: '集成指南',
+          href: '/solutions/smart-hardware/rokid',
+        },
+        {
+          label: 'SDK 验证记录',
+          href: 'https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/validation.md',
+        },
+      ],
+    },
+    {
+      title: 'R1 开发套件',
+      product: '开发板',
+      category: '声网 × 博通集成',
+      stack: 'RTSA Lite',
+      description: '声网与博通集成的 BK7258 示例。使用 Android App 配网，连接 Python 服务端验证语音对话。',
+      tags: ['对话式 AI', '玩具'],
+      links: [
+        {
+          label: '运行示例',
+          href: '/ai/device-kit/build/run-r1-demo',
+        },
+        {
+          label: '三端源码',
+          href: 'https://github.com/Shengwang-Community/Conversational-AI-IOT-Sample/tree/bk7258/v2.0.1',
+        },
+      ],
+    },
+    {
+      title: 'ESP32-S3-Korvo V2',
+      product: '开发板',
+      category: '乐鑫',
+      stack: '双向 WHIP',
+      description: '乐鑫开发板。需要 ESP-IDF 5.4.4 或更高版本、2.4 GHz Wi-Fi 和可访问的 Agora Bot Station 部署及控制台。',
+      tags: ['Espressif', 'Opus'],
+      links: [
+        {
+          label: '固件与配对步骤',
+          href: 'https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo',
+        },
+      ],
+    },
+    {
+      title: 'M5StickS3',
+      product: '开发板',
+      category: 'M5Stack',
+      stack: 'RTSA Lite',
+      description: 'M5Stack ESP32-S3，使用 ESP-IDF 6.0.3 和 FastAPI。半双工示例支持轮流对话，提供中国站和国际站配置。',
+      tags: ['Python', '对话式 AI'],
+      links: [
+        {
+          label: '实践教程',
+          href: 'https://recipes.agora.io/recipes/m5-sticks3-voice-agent',
+        },
+      ],
+    },
+  ]}
+/>
+
+## 如何选择示例
+
+- **已有眼镜或玩具项目**。用 [Rokid Glasses](/zh-CN/solutions/smart-hardware/rokid) 验证双向 WHIP，用 [R1 开发套件](/zh-CN/ai/device-kit/overview/product-overview)验证 BK7258 上的 RTSA 接入。
+- **同样使用 ESP32-S3**。已有 Bot Station 环境可选择乐鑫 Korvo V2。需要自建轻量控制服务可选择 M5StickS3。移植到其他板卡前，核对音频引脚、驱动和显示配置。
+
+各工程的验证步骤见[场景与示例](/zh-CN/solutions/smart-hardware/examples)。如果使用其他型号，可按[设备能力选型](/zh-CN/solutions/smart-hardware/choose)。
