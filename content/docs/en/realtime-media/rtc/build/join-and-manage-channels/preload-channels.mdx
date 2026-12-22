@@ -1,134 +1,232 @@
 ---
 title: 'Reduce first-frame rendering time'
-description: 'Receive and play remote video, and migrate existing channel-preloading code.'
+description: 'Use connection optimization and pre-subscription to reduce the wait for remote video when entering or switching channels.'
 excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
+Use connection optimization and pre-subscription to reduce the time an audience member waits for the first remote video frame when entering or switching channels.
+
 :::note[SDK version]
-Use Web SDK v4.25.0 or later. You do not need to call `preload` to request channel information before joining.
+Use Web SDK v4.25.0 or later. You do not need to call `preload` before joining. The method is deprecated as of v4.25.0 and remains available for compatibility.
 
 For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
 :::
 
+<a id="understand-the-connection-flow"></a>
+
+## How it works
+
+- **Connection optimization:** In supported environments, the SDK automatically uses the updated channel connection flow. No application code changes are required for this optimization. Otherwise, it falls back to the existing flow.
+- **Pre-subscription and early playback:** Pass the remote host and video element in `preSubOptions` when calling `join`. If pre-subscription takes effect and the host has published media, the SDK can receive media and try playing it before the application subscribes in `user-published`.
+
+Keep the `subscribe` and `play` calls in `user-published` to obtain remote tracks and support browsers without pre-subscription. Use the same video element and playback configuration as `preSubOptions` to retain early playback.
+
 ## Prerequisites
 
-- Complete SDK integration and obtain an App ID, channel name, user ID, and valid Token. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
+- Use the default Web SDK package, v4.25.0 or later. The `agora-rtc-sdk-ng/min` package does not support the updated fast connection flow.
+- Complete SDK integration and obtain an App ID, channel name, audience user ID, and valid Token. See the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web).
 - Open the page over HTTPS or localhost.
 - Ensure that a host is publishing video in the channel. To receive audio, the host must also publish audio.
-
-<a id="understand-the-connection-flow"></a>
 
 <a id="project-setup"></a>
 
 ## Implementation
 
-The following example shows an audience client receiving audio and video from one host. Run the JavaScript in a module that imports `AgoraRTC`.
+The following example receives audio and video from one specified host. Run the JavaScript snippets in order in a module that imports `AgoraRTC`. The application's `room` object contains the channel name (`channel`), the audience Token for that channel (`token`), and the remote host's user ID (`hostUid`).
 
 ### 1. Prepare a video container and create a client
 
-Add a video container to the page:
+Add a video container and mount it before calling `join`:
 
 ```html
 <div id="remote-video" style="width: 640px; height: 360px;"></div>
 ```
 
-Create a client with the audience role:
+Replace `APP_ID` and `VIEWER_UID` with your configuration. `VIEWER_UID` identifies the local audience member, must be unique in the channel, and must match the user ID authorized by the server-issued Token. The remote host's `room.hostUid` is a different user ID.
+
+Create an audience client and register the publication handler before joining. The state below prevents an old channel's asynchronous subscription from playing media in the current channel's element.
 
 ```javascript
+const APP_ID = "YOUR_APP_ID";
+const VIEWER_UID = 12345;
+const VIDEO_CONFIG = { fit: "contain" };
 const client = AgoraRTC.createClient({
   mode: "live",
   codec: "vp8",
   role: "audience",
 });
-```
 
-### 2. Register the media publication handler
+let selection = 0;
+let activeRoom = null;
+let pending = Promise.resolve();
 
-Register `user-published` before calling `join` to receive notifications about existing and newly published media. When an event arrives, call `subscribe`, then play the track after the subscription succeeds.
-
-```javascript
 client.on("user-published", async (user, mediaType) => {
+  const playback = activeRoom;
+  if (
+    !playback || playback.selection !== selection ||
+    user.uid !== playback.hostUid ||
+    (mediaType !== "video" && mediaType !== "audio")
+  ) return;
+
   try {
     await client.subscribe(user, mediaType);
+    if (activeRoom !== playback || playback.selection !== selection) return;
     if (mediaType === "video") {
-      user.videoTrack.play("remote-video");
-    } else if (mediaType === "audio") {
+      user.videoTrack.play(playback.element, VIDEO_CONFIG);
+    } else {
       user.audioTrack.play();
     }
   } catch (error) {
-    console.error("Failed to subscribe to or play remote media:", error);
+    if (activeRoom === playback && playback.selection === selection) {
+      console.error("Failed to subscribe or play:", error);
+    }
   }
 });
 ```
 
-To display multiple remote users, create a separate video container for each user.
+### 2. Join with pre-subscription settings
 
-### 3. Join the channel
+Call `selectRoom` when the audience member selects a channel. Joining can run alongside a page transition, but the video container must already exist. Do not wait for the animation to finish before joining.
 
-Replace the following parameters with your project values. The user ID must be unique in the channel, and the Token must authorize that user ID and channel.
+`selectRoom` serializes leave and join operations. If the audience member selects several channels rapidly, outdated operations that have not started are skipped. After an operation already in progress completes, the latest selection is handled. Pass `null` to leave.
 
 ```javascript
-const APP_ID = "YOUR_APP_ID";
-const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
-const UID = 12345; // Must match the user ID used to generate the Token.
-const TOKEN = "YOUR_TOKEN";
+function selectRoom(room, videoElement) {
+  if (room && !videoElement) {
+    return Promise.reject(new Error("The video container does not exist."));
+  }
+  const request = ++selection;
+  activeRoom = null;
 
-try {
-  await client.join(APP_ID, CHANNEL_NAME, TOKEN, UID);
-} catch (error) {
-  console.error("Failed to join the channel:", error);
+  const operation = pending.then(async () => {
+    if (request !== selection) return;
+    await client.leave();
+    if (request !== selection || !room) return;
+
+    const playback = {
+      selection: request,
+      hostUid: room.hostUid,
+      element: videoElement,
+    };
+    activeRoom = playback;
+    try {
+      await client.join(APP_ID, room.channel, room.token, VIEWER_UID, {
+        preSubOptions: [{
+          uid: room.hostUid,
+          element: videoElement,
+          playAudio: true,
+          config: VIDEO_CONFIG,
+        }],
+      });
+    } catch (error) {
+      if (activeRoom === playback) activeRoom = null;
+      throw error;
+    }
+  });
+
+  pending = operation.catch(() => {});
+  return operation;
 }
+
+const room = {
+  channel: "YOUR_CHANNEL_NAME",
+  token: "TOKEN_FOR_VIEWER_UID",
+  hostUid: 67890,
+};
+
+selectRoom(room, document.getElementById("remote-video"))
+  .catch((error) => console.error("Failed to join the channel:", error));
 ```
+
+Replace the example `room` values with data from your application server. Each channel's Token must authorize `VIEWER_UID` for that channel. Handle rejections from the returned Promise. The stored `pending` Promise only keeps later selections running after an earlier operation fails.
 
 :::note[Assign a user ID automatically]
-With a Token that permits wildcard user IDs, you can set `UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching user ID.
+With a Token that permits wildcard user IDs, you can set `VIEWER_UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching ID. Use the same user ID type throughout the channel; the example uses integers.
 :::
 
-### 4. Leave or switch channels
+Each entry in `preSubOptions` represents one remote user. Common fields are listed below. See [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) for the complete type.
 
-Call `leave` to exit the current channel. To switch channels, wait for it to complete before calling `join` with the target channel's name and Token. That Token must authorize the user ID used for this join:
+| Field | Description |
+| --- | --- |
+| `uid` | Remote user ID. For a single valid entry, omit it to let the SDK select one remote user. Each of multiple valid entries must specify a `uid`. |
+| `element` | HTML element or element ID for early video playback. Provide it to play video early, and create the element before calling `join`. |
+| `playAudio` | Whether to try playing audio early. Defaults to `false`. Browser autoplay policies still apply. |
+| `config` | Video playback settings, such as `fit` and `mirror`. Use the same settings in the subsequent `videoTrack.play` call. |
+
+Provide `uid`, provide `element`, or set `playAudio: true` to create a valid entry. Empty entries and entries containing only `config` are ignored. Valid entries take precedence over `autoSubscribe` and `autoReceiveAndPlayAudio`.
+
+:::warning[Billing]
+When pre-subscription takes effect, billing starts when the server starts sending media, rather than when `user-published` fires or the application subscribes manually. Setting `playAudio: false` does not stop media reception. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy).
+:::
+
+### 3. Switch or leave channels
+
+Use the same `selectRoom` function with the target channel's information and an existing video container:
 
 ```javascript
-const NEXT_CHANNEL_NAME = "YOUR_NEXT_CHANNEL_NAME";
-const NEXT_TOKEN = "YOUR_NEXT_CHANNEL_TOKEN";
+const nextRoom = {
+  channel: "NEXT_CHANNEL_NAME",
+  token: "NEXT_TOKEN_FOR_VIEWER_UID",
+  hostUid: 78901,
+};
 
-await client.leave();
-await client.join(APP_ID, NEXT_CHANNEL_NAME, NEXT_TOKEN, UID);
+selectRoom(nextRoom, document.getElementById("remote-video"))
+  .catch((error) => console.error("Failed to switch channels:", error));
 ```
+
+Use the same queue to leave and invalidate pending join requests:
+
+```javascript
+await selectRoom(null, null);
+```
+
+Wait for cleanup before unmounting the page component. This example manages one client and one specified host. For multiple hosts, maintain a separate video container for each user.
 
 <a id="recommended-flow-for-v4250-and-later"></a>
 <a id="legacy-preload-flow-for-v42410-and-earlier"></a>
 <a id="preload-channel-list"></a>
 <a id="pre-join-individual-channels"></a>
+<a id="2-register-the-media-publication-handler"></a>
+<a id="3-join-the-channel"></a>
+<a id="4-leave-or-switch-channels"></a>
 
 ## Migrate from channel preloading
 
-`preload` is deprecated as of v4.25.0 and remains available for compatibility with existing applications. After upgrading the SDK, remove the following preload-related logic and retain channel authentication, subscription, and playback.
+After upgrading, remove logic used only for preloading. Retain channel authentication, subscription, and playback. Add `preSubOptions` as shown above if you need early playback.
 
 | Earlier implementation | Change after upgrading |
 | --- | --- |
 | Call `preload` when the channel list loads, scrolls, or receives a hover event | Remove these preload calls |
 | Refresh preload results or maintain a queue of channels to preload | Remove timers and scheduling used only for `preload` |
 | Wait for preloading before calling `join` | Call `join` directly |
+| Subscribe and play in `user-published` | Keep this logic and use the same video element and configuration as pre-subscription |
+
+Do not rely on a successful `preload` result to validate a Token. Use the result of `join` for parameter validation and authentication.
 
 ## Verify the integration
 
-1. After joining, confirm that the client receives a remote video publication event, subscribes successfully, and displays the video.
-2. If the host publishes audio, confirm that the client plays it.
-3. Switch channels and confirm that the client subscribes to and plays media from the target channel.
-4. For a migrated app, confirm that channel-list and channel-entry code no longer calls or schedules `preload`.
+1. Confirm that joining displays the target host's video and plays audio if the host publishes it.
+2. Confirm that the `user-published` handler still subscribes and obtains remote tracks.
+3. Switch rapidly and confirm that the final selected channel plays, without old subscriptions overwriting the current element.
+4. Leave and confirm that pending join requests are invalidated and client cleanup completes.
+5. In an environment without pre-subscription, confirm that subscription and playback in the event handler still work.
+6. For a migrated app, confirm that it no longer calls or schedules `preload`.
 
-To evaluate first-frame timing, compare the time from calling `join` to displaying the first remote video frame before and after upgrading, using the same browser, device, and network conditions. Completion of `join` means that the client has joined the channel; it does not indicate that a video frame is displayed.
+To evaluate first-frame timing, compare the time from calling `join` to displaying the first remote video frame before and after upgrading, using the same browser, device, and network conditions. Completion of `join` only means that the client joined. With early playback, a frame can appear before `first-frame-decoded`, so do not use that event directly as the display time of the early frame.
 
 <a id="precautions"></a>
 
 ## Considerations
 
-- Browser autoplay policies still apply to audio. See [`onAutoplayFailed`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#onautoplayfailed).
-- Call `join` when the user enters the target channel. Joining early and receiving media incurs the corresponding charges. See [Pricing](/en/realtime-media/rtc/reference/pricing-legacy).
+- Firefox and Chrome versions earlier than 87 do not support pre-subscription. Retain subscription and playback in the event handler.
+- Cloud proxy, private deployment access points, and the min package do not use the updated fast connection flow. Connection optimization and pre-subscription have different support conditions; support for one does not establish support for the other.
+- Audio remains subject to browser autoplay policies. Even after an audience member clicks a channel entry, handle playback failures and provide a manual recovery control. See [`onAutoplayFailed`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#onautoplayfailed).
+- Fetch Tokens ahead of time to reduce application-request latency after a selection. Evaluate the cross-channel authorization scope before using a [wildcard Token](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow).
+- Hover previews are optional application behavior. Joining early and receiving media incurs corresponding charges. Normal click-to-enter flows do not require joining adjacent channels in advance.
 
 ## Related APIs
 
 - [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join)
+- [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions)
 - [`subscribe`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#subscribe)
 - [`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload)

@@ -6561,6 +6561,10 @@ Release date to be confirmed.
 
 #### New features
 
+**Pre-subscription when joining a channel**
+
+The new [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) specifies remote users, video elements, and playback settings when joining. When pre-subscription takes effect, the SDK can receive media and try playing it early to reduce the wait for remote audio and video. Keep subscription and playback in `user-published` for environments without pre-subscription. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for integration and billing considerations.
+
 **Request a video codec change during a session**
 
 The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) method lets you request exclusion of a video codec that a device cannot decode correctly. The channel negotiates an available codec without requiring the client to leave and rejoin. The request can affect codec selection for other channel users.
@@ -6588,6 +6592,7 @@ Eleven additional quality metrics provide information about available uplink ban
 
 **Added**
 
+- `IJoinOptions.preSubOptions` and [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html).
 - `IAgoraRTCClient.downgradeCodec`.
 - The optional `domainSuffix` field in the region configuration object for `setArea`, using the `AreaOptions` type. Contact Agora technical support to register the regional domains before using a suffix.
 - `LocalAudioTrackStats.retransmittedBytesSent`.
