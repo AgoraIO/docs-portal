@@ -129,7 +129,7 @@ For TypeScript, the backend and frontend live in the same Next.js app.
 2. Write your Agora credentials to `.env.local`:
 
    ```bash
-   eval "$(agora project env --shell)"
+   eval "$(agora project env --shell --with-secrets)"
    cat > .env.local <<EOF
    NEXT_PUBLIC_AGORA_APP_ID=$AGORA_APP_ID
    NEXT_AGORA_APP_CERTIFICATE=$AGORA_APP_CERTIFICATE
@@ -172,7 +172,7 @@ For Python, the backend and frontend are separate apps in a single monorepo.
 2. Write your Agora credentials to the backend and frontend environment files:
 
    ```bash
-   eval "$(agora project env --shell)"
+   eval "$(agora project env --shell --with-secrets)"
 
    # Backend environment
    cat > server-python/.env <<EOF
