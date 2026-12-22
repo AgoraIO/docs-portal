@@ -22,6 +22,27 @@ renderer choices, source fidelity, cross-locale changes and release acceptance.
 - Declare the source language on code fences. Shared grammars and aliases are
   configured in `src/lib/code/languages.ts`; use `text` for plain output.
 
+## English Voice Agent model guides
+
+For model pages under `content/docs/en/ai/models/` and `content/docs/en/ai/v2/models/`:
+
+- Give each integration a distinct title within its edition. Include the role
+  when needed, such as `OpenAI ASR` or `OpenAI TTS`. Use the same product name
+  in the title and description, including `Gemini Live`,
+  `Google Cloud Speech-to-Text`, and `Google Cloud Text-to-Speech`.
+- Write one short imperative sentence for the subtitle. Name the edition,
+  for example, “Use Deepgram ASR with Agora Conversational AI Platform.” or
+  “Use Deepgram ASR with Agora Voice Agent API (v2 Engine).”
+- For ASR, LLM, TTS, and avatar pages, use a short provider or product label
+  unique within the category. When the title needs shortening, add the full
+  page path to `sidebarLabels` in the edition's `ai/meta.json` or
+  `ai/v2/meta.json`. For example, map `/en/ai/models/asr/openai` to `OpenAI`.
+  Pages with concise titles such as `Amazon Polly` use the title directly.
+- Realtime (`mllm`) entries use full product titles so readers can distinguish
+  integrations such as `OpenAI Realtime API` and `OpenAI GPT-Live`.
+  Run `bun run test src/lib/convoai-sidebar.server.test.ts` after adding or
+  renaming a model guide.
+
 ## Repository Cards
 
 Use `RepositoryCardTitle` inside a Card's `title` to place a repository host icon
