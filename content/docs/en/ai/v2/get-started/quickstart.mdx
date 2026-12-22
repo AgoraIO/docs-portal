@@ -18,7 +18,7 @@ npx skills add AgoraIO/skills
 Paste the following prompt into your assistant's chat. You can replace Python with TypeScript or Go depending on your language preference:
 
 ```text
-Set up and run the Agora Conversational AI Python starter project locally.
+Set up and run the Agora Conversational AI V2 Python starter locally. Use the v2 branch.
 ```
 
 Your assistant installs the CLI, signs you in, scaffolds the official starter, and guides you through the remaining steps. Follow the manual CLI steps below if you prefer to run each command yourself.
@@ -71,8 +71,12 @@ Sign in with the Agora CLI, clone the starter project, and configure it for your
     agora login
     ```
 
-2. Use `agora init` to clone the official starter for your chosen template, bind it to your
-Agora project, and write the runtime-specific environment file.
+2. Choose a starter below. Keep `--ref v2` to download the V2 branch even if your CLI defaults to V3.
+   Replace `my-agent-demo` with your Agora project name or ID. To create a new project first, run
+   `agora project create my-agent-demo --feature rtc --feature convoai`.
+
+   If the CLI reports that setup is incomplete or unsupported in your project's Console region,
+   follow its instructions before starting the app.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -84,7 +88,7 @@ Agora project, and write the runtime-specific environment file.
 <TabsContent value="python">
 
 ```bash
-agora init my-python-demo --template python
+agora quickstart create my-python-demo --template python --ref v2 --project my-agent-demo
 cd my-python-demo
 # Set up the web client and Python backend.
 bun run setup
@@ -97,7 +101,7 @@ bun run dev
 <TabsContent value="typescript">
 
 ```bash
-agora init my-nextjs-demo --template nextjs
+agora quickstart create my-nextjs-demo --template nextjs --ref v2 --project my-agent-demo
 cd my-nextjs-demo
 pnpm install
 pnpm dev
@@ -108,7 +112,7 @@ pnpm dev
 <TabsContent value="go">
 
 ```bash
-agora init my-go-demo --template go
+agora quickstart create my-go-demo --template go --ref v2 --project my-agent-demo
 cd my-go-demo
 make setup
 make dev
