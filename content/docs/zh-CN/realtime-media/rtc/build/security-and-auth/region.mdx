@@ -366,9 +366,13 @@ func initializeAgoraEngine() {
 - 由于指定区域与 App 用户所在区域之间需要经过跨区域公共互联网，若公网网络质量较差，音视频体验会受到影响。
 :::
 
+## 前提条件
+
+在进行操作之前，请确保你已经在项目中实现了基本的实时音视频功能。详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)。
+
 ## 实现方法
 
-你可以调用 `AgoraRTC.setArea` 方法来指定访问区域。默认情况下，SDK 会就近选择声网服务器进行连接。设置访问区域之后，SDK 只会连接到指定区域内的声网服务器。
+你需要在调用 `join` 加入频道之前，通过 [`AgoraRTC.setArea`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#setarea) 方法指定访问区域。默认情况下，SDK 会就近选择声网服务器进行连接。设置访问区域之后，SDK 只会连接到指定区域内的声网服务器。
 
 通过访问区域数组指定 SDK 的访问范围。可用区域如下：
 
@@ -380,11 +384,28 @@ func initializeAgoraEngine() {
 - `JAPAN`: 日本。
 - `NORTH_AMERICA`: 北美区域。
 
-参考以下示例代码：
+### 指定区域
+
+如果要指定仅访问一个区域的服务器（如北美），在加入频道之前调用 `setArea`，传入对应的区域数组：
 
 ```javascript
-AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
+// 指定仅访问北美的服务器。
+AgoraRTC.setArea([AgoraRTC.AREAS.NORTH_AMERICA]);
 ```
+
+### 排除区域
+
+如果要从全球访问范围中排除一个区域（如中国大陆），将 `areaCode` 设为 `[AgoraRTC.AREAS.GLOBAL]`，并通过 `excludedArea` 指定要排除的区域：
+
+```javascript
+// 在全球访问范围内排除中国大陆。
+AgoraRTC.setArea({
+  areaCode: [AgoraRTC.AREAS.GLOBAL],
+  excludedArea: AgoraRTC.AREAS.CHINA,
+});
+```
+
+`excludedArea` 仅支持从 `GLOBAL` 范围中排除指定区域。
 
 ### 使用区域域名后缀
 
@@ -408,6 +429,14 @@ AgoraRTC.setArea({
 ## 开发注意事项
 
 如果你的网络环境部署了防火墙，使用该功能还需要根据[应用企业防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall?platform=web)将对应的域名添加到防火墙白名单，不对 IP 地址设限，且开放相应端口。
+
+## 参考信息
+
+### API 参考
+
+- [`setArea`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#setarea)
+- [`AREAS`](/zh-CN/api-reference/rtc/web/enums/areas)
+- [`AreaOptions`](/zh-CN/api-reference/rtc/web/interfaces/areaoptions)
 
 </PlatformStructured>
 
