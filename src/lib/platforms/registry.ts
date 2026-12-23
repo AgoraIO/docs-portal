@@ -1,4 +1,7 @@
 import type { AppLocale } from '@/lib/i18n/i18n-config';
+import legacyReactJsPages from './legacy-react-js-pages.json' with {
+  type: 'json',
+};
 
 export const PLATFORM_PREFERENCE_STORAGE_KEY = 'docs-portal:platform:v1';
 
@@ -58,6 +61,13 @@ export const platformRegistry = {
       'zh-CN': 'React Native',
     },
     order: 50,
+  },
+  'react-js': {
+    label: {
+      en: 'React.js',
+      'zh-CN': 'React.js',
+    },
+    order: 51,
   },
   windows: {
     label: {
@@ -251,7 +261,6 @@ export type PlatformKey = keyof typeof platformRegistry;
 const platformAliases = {
   cscrip: 'csharp',
   cscript: 'csharp',
-  'react-js': 'javascript',
 } as const;
 
 export type PlatformAlias = keyof typeof platformAliases;
@@ -261,12 +270,21 @@ export const PLATFORM_CANONICAL_PRIORITY: PlatformKey[] = [
   'android',
   'ios',
   'javascript',
+  'react-js',
   'flutter',
   'react-native',
 ];
 
 export function normalizePlatformKey(value: string): string {
   return platformAliases[value as PlatformAlias] ?? value;
+}
+
+// English RTC guides previously published React.js under JavaScript.
+export function normalizePlatformForPath(value: string, canonicalPath: string) {
+  if (value === 'javascript' && legacyReactJsPages.includes(canonicalPath)) {
+    return 'react-js';
+  }
+  return normalizePlatformKey(value);
 }
 
 export function isKnownPlatform(value: string): value is PlatformKey {

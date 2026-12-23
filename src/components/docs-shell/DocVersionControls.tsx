@@ -207,18 +207,24 @@ export function DocVersionNotice({ activePath }: DocVersionProps) {
     'versionFallback',
   );
   const currentHref = `${activePath}${location.hash ? `#${location.hash.replace(/^#/, '')}` : ''}`;
-  const previousVersion = scope.previousVersion;
-  const previous = scope.versions.find((item) => item.id === previousVersion);
-  const returnTarget =
-    previousVersion && previousVersion !== version.id
-      ? getDocVersionTarget(currentHref, previousVersion)
+  const noticeVersion = scope.noticeVersion;
+  const noticeTargetVersion = scope.versions.find(
+    (item) => item.id === noticeVersion,
+  );
+  const noticeTarget =
+    noticeVersion && noticeVersion !== version.id
+      ? getDocVersionTarget(currentHref, noticeVersion)
       : undefined;
+  const noticeTitle =
+    version.status === 'legacy'
+      ? 'Legacy documentation'
+      : 'Preview documentation';
 
   return (
     <>
-      {version.status === 'preview' ? (
+      {version.status ? (
         <Callout
-          aria-label="Preview documentation"
+          aria-label={noticeTitle}
           className="doc-version-callout"
           icon={
             <InfoIcon
@@ -227,20 +233,21 @@ export function DocVersionNotice({ activePath }: DocVersionProps) {
             />
           }
           role="note"
-          title="Preview documentation"
+          title={noticeTitle}
           type="info"
         >
-          {scope.previewMessage ??
-            `You’re reading the new ${scope.label} docs.`}{' '}
-          {returnTarget && previousVersion ? (
+          {scope.statusMessage ??
+            (version.status === 'legacy'
+              ? `You’re reading the legacy ${scope.label} docs.`
+              : `You’re reading the new ${scope.label} docs.`)}{' '}
+          {noticeTarget && noticeVersion ? (
             <Link
               className="rounded-sm text-[color:var(--docs-info)] underline decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onClick={(event) =>
-                saveSelection(event, scope.id, previousVersion)
-              }
-              to={returnTarget.href}
+              onClick={(event) => saveSelection(event, scope.id, noticeVersion)}
+              to={noticeTarget.href}
             >
-              Switch to {previous?.label}.
+              Switch to{' '}
+              {noticeTargetVersion?.description ?? noticeTargetVersion?.label}.
             </Link>
           ) : null}
         </Callout>

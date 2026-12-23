@@ -241,14 +241,13 @@ export function DocsShell({
   const sidebarResetKey = getDocsSidebarResetKey(activeTab, sidebarHeader);
   const branding = getAppBranding(currentLocale);
   const homeHref = buildDocPath(currentLocale, 'introduction');
-  const legacyDocsHref = legacyDocsBannerConfig.hrefs[currentLocale];
   const dismissLegacyDocsBannerLabel = t('docs.dismissLegacyDocsBanner');
 
   useEffect(() => {
-    if (isLegacyDocsBannerDismissed()) {
+    if (currentLocale === 'zh-CN' && isLegacyDocsBannerDismissed()) {
       setIsLegacyDocsBannerVisible(false);
     }
-  }, []);
+  }, [currentLocale]);
 
   useLayoutEffect(() => {
     const node = headerRef.current;
@@ -437,12 +436,12 @@ export function DocsShell({
               ))}
             </nav>
           ) : null}
-          {isLegacyDocsBannerVisible ? (
+          {currentLocale === 'zh-CN' && isLegacyDocsBannerVisible ? (
             <div className="flex w-full items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--accent-brand)_22%,transparent)] bg-[color:var(--accent-brand-soft)] px-2 py-1.5 sm:px-4">
               <a
                 className="min-w-0 flex-1 whitespace-normal break-words px-2 py-0.5 text-center text-sm font-medium leading-5 text-[color:var(--accent-brand)] underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 data-testid="legacy-docs-banner"
-                href={legacyDocsHref}
+                href={legacyDocsBannerConfig.hrefs[currentLocale]}
                 rel="noreferrer"
                 target="_blank"
               >

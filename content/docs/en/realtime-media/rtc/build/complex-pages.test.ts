@@ -26,7 +26,7 @@ describe('video complex build pages', () => {
 
       expect(content).toContain('<PlatformStructured');
       expect(content).not.toContain('<Tabs defaultValue="tab1">\n<Tabs defaultValue="tab1">');
-      expect(content).not.toContain('platform="react-js"');
+      expect(content).not.toContain('platform="javascript"');
     });
   }
 

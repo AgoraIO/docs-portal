@@ -18,11 +18,11 @@ describe('openapi markdown serializer', () => {
       operation,
       publicSourceUrl: OPENAPI_LANES[0].publicSourceUrl.en,
       title: 'Start a conversational AI agent',
-      url: '/en/api-reference/api-ref/conversational-ai/join',
+      url: '/en/api-reference/api-ref/conversational-ai/v2/join',
     });
 
     expect(markdown).toContain(
-      '# Start a conversational AI agent (/en/api-reference/api-ref/conversational-ai/join)',
+      '# Start a conversational AI agent (/en/api-reference/api-ref/conversational-ai/v2/join)',
     );
     expect(markdown).toContain(
       '- OpenAPI: /openapi/conversational-ai/rest-api.en.yaml',
@@ -82,7 +82,7 @@ describe('openapi markdown serializer', () => {
       operation,
       publicSourceUrl: lane.publicSourceUrl.en,
       title: 'Start a conversational AI agent',
-      url: '/en/api-reference/api-ref/conversational-ai/join',
+      url: '/en/api-reference/api-ref/conversational-ai/v2/join',
     });
 
     expect(markdown).toContain('## Request examples');
@@ -329,11 +329,11 @@ describe('openapi markdown serializer', () => {
 
   it('resolves published openapi markdown content paths that end in .md', async () => {
     const markdown = await getOpenApiMarkdownByContentPath(
-      'en/api-reference/api-ref/conversational-ai/join.md',
+      'en/api-reference/api-ref/conversational-ai/v2/join.md',
     );
 
     expect(markdown).toContain(
-      '# Start a conversational AI agent (/en/api-reference/api-ref/conversational-ai/join)',
+      '# Start a conversational AI agent (/en/api-reference/api-ref/conversational-ai/v2/join)',
     );
   });
 

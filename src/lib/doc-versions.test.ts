@@ -64,12 +64,12 @@ describe('documentation releases', () => {
     expect(
       getDocVersionSelections(root, { 'convoai-v3': 'v1' })['test-api'],
     ).toBe('v1');
-    expect(DOC_VERSION_SCOPES[0].previousVersion).toBe('v1');
+    expect(DOC_VERSION_SCOPES[0].noticeVersion).toBe('v1');
     expect(() =>
       validateDocVersionScopes([
-        { ...DOC_VERSION_SCOPES[0], previousVersion: 'removed' },
+        { ...DOC_VERSION_SCOPES[0], noticeVersion: 'removed' },
       ]),
-    ).toThrow('Missing previous documentation release: test-api/removed');
+    ).toThrow('Missing notice documentation release: test-api/removed');
   });
   it('rejects an unpublished default before the site can publish invalid entry links', () => {
     expect(() =>
@@ -265,17 +265,17 @@ describe('documentation releases', () => {
   });
 
   it('gives Markdown and discovery indexes a fixed version identity', () => {
-    const url = '/en/ai/platform/build/managed-mode';
+    const url = '/en/ai/build/managed-mode';
     const markdown = withDocVersionMetadata(
       '# List widgets\n\nMock payload.',
       url,
     );
-    expect(markdown).toContain('Documentation version: Preview');
+    expect(markdown).toContain('Documentation version: Platform');
     expect(markdown).toContain('/llms/doc-versions-convoai-guides-v2.txt');
     expect(withDocVersionMetadata('# Ordinary docs', '/en/introduction')).toBe(
       '# Ordinary docs',
     );
-    const urls = ['/en/ai/build/managed-mode', url];
+    const urls = ['/en/ai/v2/build/managed-mode', url];
     const files = createMachineReadableDocsIndexes({
       baseUrl: 'https://docs.example',
       locale: 'en',
@@ -291,7 +291,7 @@ describe('documentation releases', () => {
     );
     expect(newIndex?.content).toContain(`${url}.md`);
     expect(newIndex?.content).not.toContain(
-      'https://docs.example/en/ai/build/managed-mode.md',
+      'https://docs.example/en/ai/v2/build/managed-mode.md',
     );
     expect(newIndex?.content).toContain(
       'doc-versions-convoai-guides-v2-full.txt',

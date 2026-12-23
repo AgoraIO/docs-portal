@@ -17,6 +17,7 @@ import {
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { DOC_VERSION_STORAGE_KEY } from '@/lib/doc-version-preference';
 import { DOCS_MAIN_SCROLL_RESTORATION_ID } from '@/lib/docs-scroll-restoration';
 import type { DocsSidebarNode, TabSummary } from '@/lib/docs-tree';
 import { i18n } from '@/lib/i18n/i18n';
@@ -325,7 +326,7 @@ function ShellWithTabSwitcher() {
                   id: 'ai-intro',
                   title: 'AI Intro',
                   type: 'page' as const,
-                  url: '/en/ai/get-started/quickstart',
+                  url: '/en/ai/v2/get-started/quickstart',
                 },
               ]
         }
@@ -381,6 +382,7 @@ describe('DocsShell', () => {
     vi.useRealTimers();
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY);
+    window.localStorage.removeItem(DOC_VERSION_STORAGE_KEY);
     await i18n.changeLanguage('en');
     vi.restoreAllMocks();
   });
@@ -511,7 +513,7 @@ describe('DocsShell', () => {
 
   it('uses shared sidebar normalization and disclosure behavior on mobile', async () => {
     renderDocsShell({
-      activePath: '/en/ai/overview',
+      activePath: '/en/ai/v2/overview',
       activeTab: 'ai',
       sidebar: [
         {
@@ -520,7 +522,7 @@ describe('DocsShell', () => {
               id: 'enable-service',
               title: 'Enable service',
               type: 'page',
-              url: '/en/ai/enable-service',
+              url: '/en/ai/v2/enable-service',
             },
           ],
           id: 'getting-started',
@@ -533,7 +535,7 @@ describe('DocsShell', () => {
               id: 'rest-quickstart',
               title: 'REST quickstart',
               type: 'page',
-              url: '/en/ai/quick-start',
+              url: '/en/ai/v2/quick-start',
             },
           ],
           collapsible: true,
@@ -565,9 +567,9 @@ describe('DocsShell', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps documentation preview controls out of the global navigation', async () => {
+  it('keeps documentation version controls out of the global navigation', async () => {
     renderDocsShell({
-      activePath: '/en/api-reference/api-ref/conversational-ai/authentication',
+      activePath: '/en/api-reference/api-ref/conversational-ai/v2/authentication',
       activeTab: 'api-reference',
     });
     const strip = await screen.findByTestId('docs-tabs-strip');
@@ -576,13 +578,13 @@ describe('DocsShell', () => {
     ).not.toBeInTheDocument();
     expect(
       within(screen.getByTestId('docs-sidebar')).getByRole('button', {
-        name: 'Documentation: Main',
+        name: 'Documentation: Legacy',
       }),
     ).toBeInTheDocument();
   });
 
   it('switches ordinary documentation from the collapsed mobile sidebar and closes it after selection', async () => {
-    const currentPath = '/en/ai/platform/get-started/start-stop-agent';
+    const currentPath = '/en/ai/get-started/start-stop-agent';
     const { router } = renderDocsShell(
       { activePath: currentPath, activeTab: 'ai' },
       currentPath,
@@ -592,20 +594,20 @@ describe('DocsShell', () => {
     );
     const dialog = await screen.findByRole('dialog');
     const selector = within(dialog).getByRole('button', {
-      name: 'Documentation: Preview',
+      name: 'Documentation: Platform',
     });
     expect(
       within(dialog).getByText('Documentation version'),
     ).toBeInTheDocument();
     fireEvent.keyDown(selector, { key: 'ArrowDown' });
     const previous = await screen.findByRole('menuitem', {
-      name: 'Main',
+      name: 'Legacy',
     });
-    expect(previous).toHaveAttribute('href', '/en/ai/build/start-stop-agent');
+    expect(previous).toHaveAttribute('href', '/en/ai/v2/build/start-stop-agent');
     fireEvent.click(previous);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(
-        '/en/ai/build/start-stop-agent',
+        '/en/ai/v2/build/start-stop-agent',
       ),
     );
     await waitFor(() =>
@@ -708,52 +710,44 @@ describe('DocsShell', () => {
     expect(screen.getByText('On this page')).toBeInTheDocument();
   });
 
-  it('renders a configurable legacy docs banner in the sticky docs header', async () => {
-    renderDocsShell();
+  it.each([null, 'true'])(
+    'keeps Legacy Docs in both English footers with dismissal %s and no header row',
+    async (dismissal) => {
+      if (dismissal) {
+        window.localStorage.setItem(
+          LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY,
+          dismissal,
+        );
+      }
+      renderDocsShell();
 
-    const banner = await screen.findByTestId('legacy-docs-banner');
-
-    expect(banner).toHaveTextContent(
-      'Looking for the previous docs site? Visit the legacy docs homepage.',
-    );
-    expect(legacyDocsBannerConfig.hrefs.en).toBe(
-      'https://docs-legacy.agora.io/en',
-    );
-    expect(banner).toHaveAttribute('href', legacyDocsBannerConfig.hrefs.en);
-    expect(banner).toHaveAttribute('target', '_blank');
-    expect(banner).toHaveAttribute('rel', 'noreferrer');
-    expect(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).toBeVisible();
-    expect(screen.getByRole('banner')).toContainElement(banner);
-  });
-
-  it('dismisses the legacy docs banner immediately and persists the dismissal', async () => {
-    const { unmount } = renderDocsShell();
-
-    await screen.findByTestId('legacy-docs-banner');
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Dismiss legacy docs banner' }),
-    );
-
-    expect(screen.queryByTestId('legacy-docs-banner')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
-    ).not.toBeInTheDocument();
-    expect(
-      window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
-    ).toBe('true');
-
-    unmount();
-    renderDocsShell();
-
-    await waitFor(() => {
+      const header = await screen.findByTestId('docs-shell-header');
+      expect(header.querySelector(':scope > div')).toBe(
+        screen.getByTestId('docs-main-header-row'),
+      );
       expect(
         screen.queryByTestId('legacy-docs-banner'),
       ).not.toBeInTheDocument();
-    });
-  });
+      expect(
+        screen.queryByRole('button', { name: 'Dismiss legacy docs banner' }),
+      ).not.toBeInTheDocument();
+      const footers = screen.getAllByTestId('docs-site-footer');
+      expect(footers).toHaveLength(2);
+      for (const footer of footers) {
+        const link = within(footer).getByRole('link', { name: 'Legacy Docs' });
+        expect(link).toHaveAttribute(
+          'href',
+          'https://docs-legacy.agora.io/en/',
+        );
+        expect(link.closest('ul')).toContainElement(
+          within(footer).getByRole('link', { name: 'Documentation' }),
+        );
+      }
+      expect(
+        window.localStorage.getItem(LEGACY_DOCS_BANNER_DISMISSED_STORAGE_KEY),
+      ).toBe(dismissal);
+    },
+  );
 
   it('localizes the legacy docs banner copy for Chinese docs chrome', async () => {
     renderDocsShell(
@@ -773,6 +767,9 @@ describe('DocsShell', () => {
 
     const banner = await screen.findByTestId('legacy-docs-banner');
 
+    expect(
+      screen.queryByRole('link', { name: 'Legacy Docs' }),
+    ).not.toBeInTheDocument();
     expect(banner).toHaveTextContent(
       '需要访问旧版文档站？前往旧版文档官网首页。',
     );
@@ -1044,6 +1041,12 @@ describe('DocsShell', () => {
       within(siteFooter).getByRole('link', { name: 'Privacy Policy' }),
     ).toHaveAttribute('href', 'https://www.agora.io/en/privacy-policy/');
     expect(
+      within(siteFooter).getByRole('link', { name: 'Cookie Policy' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/cookie-policy/');
+    expect(
+      within(siteFooter).getByRole('link', { name: 'Terms of Service' }),
+    ).toHaveAttribute('href', 'https://www.agora.io/en/terms-of-service/');
+    expect(
       within(siteFooter).getByRole('link', { name: 'Manage My Cookies' }),
     ).toHaveAttribute('href', '#');
     expect(
@@ -1055,6 +1058,26 @@ describe('DocsShell', () => {
     expect(
       within(siteFooter).getByText('All rights reserved'),
     ).toBeInTheDocument();
+  });
+
+  it('distinguishes registration and sign-in in both English footers', async () => {
+    renderDocsShell();
+    const footers = await screen.findAllByTestId('docs-site-footer');
+    expect(footers).toHaveLength(2);
+    for (const footer of footers) {
+      const accounts = within(footer).getByRole('navigation', {
+        name: 'Get Started',
+      });
+      expect(
+        within(accounts).getByRole('heading', { name: 'Get Started' }),
+      ).toBeInTheDocument();
+      expect(
+        within(accounts).getByRole('link', { name: 'Start Building' }),
+      ).toHaveAttribute('href', 'https://sso.agora.io/en/signup');
+      expect(
+        within(accounts).getByRole('link', { name: 'Sign in' }),
+      ).toHaveAttribute('href', 'https://console.agora.io/');
+    }
   });
 
   it('keeps the shell footer responsive on mobile', async () => {
@@ -1453,11 +1476,11 @@ describe('DocsShell', () => {
 
   it('offers cross-site switching without local alternate zh-CN routes in desktop chrome', async () => {
     renderDocsShell({
-      activePath: '/en/ai/get-started/quickstart',
+      activePath: '/en/ai/v2/get-started/quickstart',
       activeTab: 'ai',
       localeLinks: [
         {
-          href: '/en/ai/get-started/quickstart',
+          href: '/en/ai/v2/get-started/quickstart',
           isActive: true,
           locale: 'en',
         },
@@ -1498,11 +1521,11 @@ describe('DocsShell', () => {
 
   it('does not render alternate-language chrome when only one UI locale is enabled', async () => {
     renderDocsShell({
-      activePath: '/en/ai/get-started/quickstart',
+      activePath: '/en/ai/v2/get-started/quickstart',
       activeTab: 'ai',
       localeLinks: [
         {
-          href: '/en/ai/get-started/quickstart',
+          href: '/en/ai/v2/get-started/quickstart',
           isActive: true,
           locale: 'en',
         },

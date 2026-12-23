@@ -3,6 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { getMDXComponents } from './mdx';
 
 describe('documentation image request policy', () => {
+  it.each(['en', 'zh-CN'] as const)(
+    'gives SVG previews a definite width for viewBox-only diagrams in %s',
+    async (locale) => {
+      const Image = getMDXComponents(undefined, { locale }).img;
+      render(<Image alt="Architecture" src="/diagram.svg?v=1" />);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Zoom image: Architecture' }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('img')).toHaveClass(
+        'w-[calc(100vw-4rem)]',
+        'object-contain',
+      );
+    },
+  );
+
   it('loads the thumbnail and enlarged image without sending the reading URL', async () => {
     const Image = getMDXComponents().img;
     render(
@@ -18,6 +34,9 @@ describe('documentation image request policy', () => {
       screen.getByRole('button', { name: 'Zoom image: API diagram' }),
     );
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('img')).not.toHaveClass(
+      'w-[calc(100vw-4rem)]',
+    );
     expect(
       within(dialog).getByRole('img', { name: 'API diagram' }),
     ).toHaveAttribute('referrerpolicy', 'no-referrer');

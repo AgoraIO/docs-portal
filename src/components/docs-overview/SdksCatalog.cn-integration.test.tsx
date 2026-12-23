@@ -176,8 +176,9 @@ describe('SdksCatalog', () => {
       const card = within(product).getByRole('article', {
         name: `${label} 实时消息 SDK`,
       });
-      expect(card.querySelector('img')?.getAttribute('src')).toMatch(
-        new RegExp(`/${icon.replace('.', '\\.')}$`),
+      expect(card.querySelector('img')).toHaveAttribute(
+        'src',
+        `https://web-cdn.agora.io/docs-portal/img/platforms/${icon}`,
       );
       expect(
         within(card)

@@ -1,6 +1,6 @@
 const PLATFORM_ALIASES: Readonly<Record<string, string>> = {
   'unreal-engine': 'unreal',
-  reactjs: 'javascript',
+  reactjs: 'react-js',
 };
 
 export function stripSearchMarks(value: string) {

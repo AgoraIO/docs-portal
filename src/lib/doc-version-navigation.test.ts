@@ -13,17 +13,18 @@ const sdkRoot = '/en/api-reference/api-ref/server-sdk';
 describe('documentation version navigation', () => {
   it('links navigation entries directly to the preferred overview', () => {
     const preview = getDocVersionSelections('', { convoai: 'v2' });
+    const legacy = getDocVersionSelections('', { convoai: 'v1' });
     expect(getDocVersionEntryHref('/en/ai', {})).toBe('/en/ai');
-    expect(getDocVersionEntryHref('/en/ai', preview)).toBe('/en/ai/platform');
+    expect(getDocVersionEntryHref('/en/ai', legacy)).toBe('/en/ai/v2');
+    expect(getDocVersionEntryHref('/en/ai', preview)).toBe('/en/ai');
     expect(
-      getDocVersionEntryHref('/en/ai/documentation-versions', preview),
-    ).toBe('/en/ai/platform');
-    expect(getDocVersionEntryHref(apiRoot, preview)).toBe(
-      `${apiRoot}/platform`,
-    );
+      getDocVersionEntryHref('/en/ai/documentation-versions', legacy),
+    ).toBe('/en/ai/v2');
+    expect(getDocVersionEntryHref(apiRoot, preview)).toBe(apiRoot);
+    expect(getDocVersionEntryHref(apiRoot, legacy)).toBe(`${apiRoot}/v2`);
     for (const href of [
-      '/en/ai/platform',
-      '/en/ai/build/managed-mode',
+      '/en/ai/v2',
+      '/en/ai/v2/build/managed-mode',
       '/zh-CN/ai',
       '/en/realtime-media',
     ]) {
@@ -51,13 +52,13 @@ describe('documentation version navigation', () => {
       title: url,
     }));
     expect(
-      getDocVersionCatalogPages(nodes, scope, 'v2').map(
+      getDocVersionCatalogPages(nodes, scope, 'v1').map(
         (node) => node.type === 'page' && node.url,
       ),
     ).toEqual([
-      `${apiRoot}/platform`,
+      `${apiRoot}/v2`,
       ...['python', 'typescript', 'go'].map(
-        (language) => `${sdkRoot}/platform/${language}`,
+        (language) => `${sdkRoot}/v2/${language}`,
       ),
       '/en/api-reference/api-ref/rtc',
     ]);
@@ -75,18 +76,18 @@ describe('documentation version navigation', () => {
   it.each(['python', 'typescript', 'go'])(
     'maps %s SDK pages in both directions',
     (language) => {
-      expect(getDocVersionTarget(`${sdkRoot}/${language}`, 'v2')?.href).toBe(
-        `${sdkRoot}/platform/${language}`,
+      expect(getDocVersionTarget(`${sdkRoot}/v2/${language}`, 'v2')?.href).toBe(
+        `${sdkRoot}/${language}`,
       );
-      expect(
-        getDocVersionTarget(`${sdkRoot}/platform/${language}`, 'v1')?.href,
-      ).toBe(`${sdkRoot}/${language}`);
+      expect(getDocVersionTarget(`${sdkRoot}/${language}`, 'v1')?.href).toBe(
+        `${sdkRoot}/v2/${language}`,
+      );
     },
   );
 
   it('keeps the visible rollout consistent with a shared SDK URL without changing stored intent', () => {
     const saved = { convoai: 'v1' };
-    const selections = getDocVersionSelections(`${sdkRoot}/platform/go`, saved);
+    const selections = getDocVersionSelections(`${sdkRoot}/go`, saved);
     expect(selections).toMatchObject({
       'convoai-guides': 'v2',
       'convoai-api': 'v2',
@@ -98,6 +99,6 @@ describe('documentation version navigation', () => {
     ).toBe('v1');
     expect(
       getDocVersionTarget(`${sdkRoot}/documentation-versions`, 'v2')?.href,
-    ).toBe(`${sdkRoot}/platform/python`);
+    ).toBe(`${sdkRoot}/python`);
   });
 });

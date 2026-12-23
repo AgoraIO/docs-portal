@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isRetiredCnClientRtmpPage } from '../../../src/lib/retired-cn-client-rtmp.mjs';
 import {
   API_CENTER_GENERATOR_CONVERSION_OPTIONS,
   apiCenterHtmlConversionProfile,
@@ -107,6 +108,7 @@ async function collectGeneratedFragmentRequests({
   const candidates = manifest.pageEvidence.filter(
     (page) =>
       !page.aliasOf &&
+      !isRetiredCnClientRtmpPage(page.sourceResolution.targetPath ?? '') &&
       page.sourceResolution.status === 'resolved' &&
       page.sourceResolution.type === 'generated-html' &&
       page.sourceResolution.targetPath.startsWith(ZH_CN_API_REFERENCE_ROOT),
@@ -315,6 +317,10 @@ export async function runHtmlGenerators({
 
   for (const page of manifest.pageEvidence.filter((page) => !page.aliasOf)) {
     const resolution = page.sourceResolution;
+    if (isRetiredCnClientRtmpPage(resolution.targetPath ?? '')) {
+      run.recordPageResult({ page, status: 'excluded' });
+      continue;
+    }
     if (resolution.status === 'excluded') {
       run.recordPageResult({
         page,

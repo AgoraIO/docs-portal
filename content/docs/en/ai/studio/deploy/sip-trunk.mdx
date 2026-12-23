@@ -1,26 +1,32 @@
 ---
-title: Set up SIP trunk
-description: Configure an Elastic SIP Trunk for inbound and outbound calling.
+analyticsPageType: task-guide
+title: Set up a SIP trunk
+description: Configure an Elastic SIP Trunk for inbound and outbound calling in Agent Studio.
 ---
+
 This guide walks you through configuring an Elastic SIP Trunk for both inbound calls (customers call your AI agent) and outbound calls (your AI agent calls customers).
+
+The Agora SIP addresses in this guide are in the United States, and support phone numbers with the +1 (United States) country code.
+
+{/* TODO(platform-confirm): The US direct-link SBCs replace the regional Viblinx SBCs that the v2 guide lists for other country codes. Confirm whether Platform GA supports numbers outside +1, and whether the `us-west-1-preview-sbc0x.ai.agora.io` hostnames are the permanent GA names. */}
 
 ## Prerequisites
 
-Before you begin, ensure that you have:
+Before you begin, make sure that you have:
 
 - An active SIP trunk account.
-- A phone number that supports SIP Trunking.
+- A phone number that supports SIP trunking.
 
 ## Understand the setup
 
-Both inbound and outbound calls are supported through Elastic SIP Trunk, but each direction requires different configuration in your SIP trunk and in Agora Console. The table below summarizes the key differences.
+Both inbound and outbound calls are supported through Elastic SIP Trunk, but each direction requires different configuration in your SIP trunk and in Agora Console. The following table summarizes the key differences:
 
-|        | Inbound | Outbound |
-|--------|---------|----------|
+| | Inbound | Outbound |
+| --- | --- | --- |
 | **Use case** | Customer support hotline, IVR replacement, appointment booking | Outbound campaigns, appointment reminders, follow-up calls |
-| **Call direction** | External caller dials your SIP trunk number → SIP trunk routes to Agora → AI Agent answers | Agora initiates call via SIP trunk → SIP trunk connects to external number → AI Agent speaks |
-| **SIP trunk config** | Origination URI (SIP trunk sends calls to Agora) | Termination URI + IP ACL (Agora sends calls to SIP trunk) |
-| **Console config** | Import number → assign to Inbound agent | Import number → use in Campaign or Outbound agent |
+| **Call direction** | External caller dials your SIP trunk number → SIP trunk routes to Agora → agent answers | Agora initiates call through SIP trunk → SIP trunk connects to external number → agent speaks |
+| **SIP trunk config** | Origination URIs (SIP trunk sends calls to Agora) + Termination URI (for **SIP host**) | Termination URI + IP ACL (Agora sends calls to SIP trunk) |
+| **Console config** | Import number (with carrier **Allowed IPs**) → connect to an Inbound agent | Import number → use as the caller ID of an Outbound agent or campaign |
 
 ## Basic setup
 
@@ -30,10 +36,10 @@ The following steps are required for both inbound and outbound calling.
 
 To confirm your phone number is ready for SIP trunk configuration:
 
-1. Log in to [Twilio Console](https://console.twilio.com/).
-2. Navigate to **Phone Numbers → Manage → Active Numbers**.
-3. Check that the number you want to use is active and supports SIP Trunking.
-4. If you do not have a number, select **Buy a number** and choose a number from the list.
+1. Sign in to [Twilio Console](https://console.twilio.com/).
+2. Go to **Phone Numbers → Manage → Active Numbers**.
+3. Check that the number you want to use is active and supports SIP trunking.
+4. If you don't have a number, select **Buy a number** and choose a number from the list.
 
 ### Create or select an Elastic SIP Trunk
 
@@ -43,7 +49,7 @@ To set up a trunk that handles inbound and outbound calls:
 2. Select **Create a new SIP Trunk** (or select an existing one).
 3. Give it a descriptive name. For example, `Production Trunk`.
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/select-sip-trunk.png)
+   ![Create or select an Elastic SIP Trunk in Twilio Console](https://assets-docs.agora.io/images/conversational-ai/twilio/select-sip-trunk.png)
 
 :::info[Info]
 You can use the same trunk for both inbound and outbound calling or create separate trunks for easier management. Agora recommends using separate trunks if you have different security requirements for inbound and outbound.
@@ -55,24 +61,25 @@ To link your phone number with the SIP trunk:
 
 1. Go to **Phone Numbers → Manage → Active Numbers**.
 2. Select the phone number.
-3. Under **Voice Calling** settings, set the number to use your Elastic SIP Trunk.
-4. Save changes.
+3. Under **Voice Configuration → Configure with**, select **SIP Trunk**.
+4. Choose the trunk you created in [Create or select an Elastic SIP Trunk](#create-or-select-an-elastic-sip-trunk).
+5. Select **Save configuration**.
 
-### Check secure trunking setting
+### Check the Secure Trunking setting
 
-To determine which transport protocol to use when you import your number:
+To determine which transport protocol and port to use when you import your number:
 
 1. Open **SIP Trunk → General Settings**.
 2. Locate **Secure Trunking**.
-3. Check whether it is enabled or disabled:
-    - **Enabled**: Choose **TLS** for the Transport Protocol.
-    - **Disabled**: Choose **TCP** or **UDP** for the Transport Protocol.
+3. Check whether it's enabled or disabled:
+   - **Enabled**: Choose **TLS** for **SIP protocol** and port `5061` for **SIP port**.
+   - **Disabled**: Choose **TCP** or **UDP** for **SIP protocol** and port `5060` for **SIP port**.
 4. Save any changes.
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/general-settings.png)
+   ![Secure Trunking setting in Twilio SIP Trunk General Settings](https://assets-docs.agora.io/images/conversational-ai/twilio/general-settings.png)
 
-:::caution[Caution]
-The Transport Protocol setting you choose when importing your number must match your SIP trunk's Secure Trunking setting. A mismatch causes calls to fail silently.
+:::warning
+The **SIP protocol** setting you choose when you import your number must match your SIP trunk's Secure Trunking setting. A mismatch causes calls to fail silently.
 :::
 
 ## Outbound calling setup
@@ -81,93 +88,52 @@ Complete the following steps to enable your agent to make outbound calls through
 
 ### Configure the Termination URI
 
-To set up the domain that Agora will use to reach your SIP trunk:
+To set up the domain that Agora uses to reach your SIP trunk:
 
 1. In your SIP trunk, go to **Termination**.
 2. Set a custom **Termination SIP URI**. For example: `yourcompany.pstn.twilio.com`.
-3. This domain is required later as the **SIP Trunk Address** when you import the number.
+3. This domain is required later as the **SIP host** when you import the number.
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/termination-uri.png)
+   ![Termination SIP URI configuration in Twilio Console](https://assets-docs.agora.io/images/conversational-ai/twilio/termination-uri.png)
 
-### Create an IP Access Control List (Whitelist)
+### Create an IP Access Control List
 
-Without correct IP whitelisting, your SIP trunk blocks Agora traffic. To allow Agora's traffic through Twilio, create an Access Control List (ACL) containing the Agora SIP outgoing IPs for your phone number's country code:
+Without Agora's IP addresses in an allowlist, your SIP trunk blocks outbound calls from Agora. Create an Access Control List (ACL) that contains the following Agora SIP outgoing IP addresses. Add each one as a `/32` entry:
 
-<Accordions>
-<Accordion title="+1 (United States)">
-
+```text
+32.191.115.179
+52.26.212.252
+16.146.133.205
 ```
-49.51.250.59
-49.51.250.76
-```
-
-</Accordion>
-<Accordion title="+52 (Mexico), +54 (Argentina), +55 (Brazil), +56 (Chile), +51 (Peru), +44 (United Kingdom), +33 (France), +49 (Germany), +39 (Italy), +34 (Spain), +61 (Australia), +64 (New Zealand)">
-
-```
-43.157.157.7
-43.157.180.46
-43.157.154.150
-43.157.147.39
-43.157.160.149
-43.157.170.160
-43.157.176.50
-43.157.182.24
-43.157.150.207
-43.157.146.198
-43.157.186.243
-43.157.149.172
-```
-
-</Accordion>
-<Accordion title="+82 (South Korea), +65 (Singapore), +81 (Japan), +91 (India), +886 (Taiwan), +27 (South Africa), +20 (Egypt), +254 (Kenya)">
-
-```
-3.111.249.176
-15.207.132.164
-13.205.109.117
-13.127.230.35
-13.200.127.200
-13.205.242.117
-13.232.246.98
-13.235.159.216
-43.204.61.200
-52.66.173.52
-65.1.195.82
-65.1.38.21
-```
-
-</Accordion>
-</Accordions>
 
 To create the ACL:
 
 1. Go to **Elastic SIP Trunking → Manage → IP Access Control Lists**.
 2. Select **+ Create new Access Control List**.
 3. Give your ACL a descriptive name.
-4. Add the Agora SIP outgoing IPs for your country code, listed above.
+4. Add each Agora SIP outgoing IP address from [Create an IP Access Control List](#create-an-ip-access-control-list) with a `/32` CIDR suffix.
 5. Save the Access Control List.
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/access-control-list.png)
+   ![IP Access Control Lists page in Twilio Console](https://assets-docs.agora.io/images/conversational-ai/twilio/access-control-list.png)
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/access-list-configuration.png)
+   ![Access Control List IP address entries in Twilio Console](https://assets-docs.agora.io/images/conversational-ai/twilio/access-list-configuration.png)
 
 ### Add IP Access Control List
 
 1. In your SIP trunk, go to **Termination → Authentication**.
-2. Under **IP Access Control Lists**, select the authentication list you just created. If you do not see the list you created, access it by selecting **View all Authentication lists**.
+2. Under **IP Access Control Lists**, select the authentication list you just created. If you don't see the list you created, access it by selecting **View all Authentication lists**.
 3. Select **Save**.
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/ip-access-control-list.png)
+   ![Select IP Access Control List in Twilio Termination settings](https://assets-docs.agora.io/images/conversational-ai/twilio/ip-access-control-list.png)
 
-    ![](https://assets-docs.agora.io/images/conversational-ai/twilio/authentication.png)
+   ![Authentication settings for Twilio Termination](https://assets-docs.agora.io/images/conversational-ai/twilio/authentication.png)
 
-### Credential Lists (Optional)
+### Credential lists (optional)
 
 You can create username and password authentication if required.
 
-- If you do not specify a credential list, you can leave the **SIP Trunk Username** and **SIP Trunk Password** fields blank when you import the number.
-- If you configure a credential list, you must specify the same username and password in the **SIP Trunk Username** and **SIP Trunk Password** fields when you import the number.
+- If you don't specify a credential list, you can leave the **Username** and **Password** fields blank when you import the number.
+- If you configure a credential list, you must specify the same username and password in the **Username** and **Password** fields when you import the number.
 
 To set up a credential list:
 
@@ -179,7 +145,7 @@ To set up a credential list:
 
 ### Import the outbound number
 
-Once your SIP trunk is configured, import the number. See [Import a phone number](import) for step-by-step instructions. Use your Termination URI as the SIP Trunk Address and match the Transport Protocol to your Secure Trunking setting.
+After you configure your SIP trunk, import the number. See [Import a phone number](/en/ai/studio/deploy/import) for step-by-step instructions. Use your Termination URI as the **SIP host**, match the **SIP protocol** to your Secure Trunking setting, and set **SIP port** to `5061` for TLS or `5060` for TCP or UDP.
 
 ## Inbound calling setup
 
@@ -187,85 +153,70 @@ Complete the following steps to enable customers to call your agent through your
 
 ### Configure Origination URI
 
+Add both Agora SIP Origination URIs for your chosen transport protocol so your SIP trunk can fail over between Agora SBCs. Choose the transport that matches your Secure Trunking setting:
+
+| Transport | Origination URI |
+| --- | --- |
+| TLS (Secure Trunking enabled) | `sip:us-west-1-preview-sbc01.ai.agora.io:5061;transport=tls` |
+| TLS (Secure Trunking enabled) | `sip:us-west-1-preview-sbc02.ai.agora.io:5061;transport=tls` |
+| TCP (Secure Trunking disabled) | `sip:us-west-1-preview-sbc01.ai.agora.io:5060;transport=tcp` |
+| TCP (Secure Trunking disabled) | `sip:us-west-1-preview-sbc02.ai.agora.io:5060;transport=tcp` |
+| UDP (Secure Trunking disabled) | `sip:us-west-1-preview-sbc01.ai.agora.io:5060` |
+| UDP (Secure Trunking disabled) | `sip:us-west-1-preview-sbc02.ai.agora.io:5060` |
+
+To configure origination in Twilio:
+
 1. In your SIP trunk, go to **Origination**.
 2. Select **Add new Origination URI**.
-3. Enter the Agora SIP Origination URI for your region:
-
-    The Origination URI depends on the country code of your phone number. Select the URI for your region and enter it in your SIP trunk.
-
-    - **United States**
-
-        | Transport | URI |
-        |-----------|-----|
-        | TLS | `sip:sbc-us-west-1.viblinx.com:5061` |
-        | TCP/UDP | `sip:sbc-us-west-1.viblinx.com:5060` |
-
-        **Supported country codes**: +1 (United States)
-
-    - **Americas, Europe, Oceania, and Brazil**
-
-        | Transport | URI |
-        |-----------|-----|
-        | TLS | `sip:sbc-sa-east-1.viblinx.com:5061` |
-        | TCP/UDP | `sip:sbc-sa-east-1.viblinx.com:5060` |
-
-        **Supported country codes**: +52 (Mexico), +54 (Argentina), +55 (Brazil), +56 (Chile), +51 (Peru), +44 (United Kingdom), +33 (France), +49 (Germany), +39 (Italy), +34 (Spain), +61 (Australia), +64 (New Zealand)
-
-    - **Asia-Pacific, India, and Africa**
-
-        | Transport | URI |
-        |-----------|-----|
-        | TLS | `sip:sbc-ap-south.viblinx.com:5061` |
-        | TCP/UDP | `sip:sbc-ap-south.viblinx.com:5060` |
-
-        **Supported country codes**: +82 (South Korea), +65 (Singapore), +81 (Japan), +91 (India), +886 (Taiwan), +27 (South Africa), +20 (Egypt), +254 (Kenya)
-
-4. Set Priority to `10` and Weight to `10` (default).
+3. Enter the first Origination URI for your transport protocol from [Configure Origination URI](#configure-origination-uri).
+4. Set **Priority** to `10` and **Weight** to `10`.
 5. Select **Add**.
+6. Repeat steps 2–5 to add the second Origination URI (`us-west-1-preview-sbc02.ai.agora.io`).
 
-### Configure number routing
-
-1. Go to **Phone Numbers → Manage → Active numbers**.
-2. Select the number you want to use for inbound calling.
-3. Under **Voice Configuration → Configure with**, select **SIP Trunk**.
-4. Choose the trunk you created in [Basic setup](#basic-setup).
-5. Select **Save configuration**.
+Make sure your phone number is assigned to this SIP trunk as described in [Assign the phone number to the Elastic SIP Trunk](#assign-the-phone-number-to-the-elastic-sip-trunk).
 
 ### Import the inbound number
 
-Once SIP trunk origination and routing is configured, import the number and associate it with an agent to answer inbound calls. See [Handle inbound calls](inbound) for step-by-step instructions.
+After you configure SIP trunk origination and routing, import the number and connect it to an agent to answer inbound calls. See [Import a phone number](/en/ai/studio/deploy/import) and [Deploy an inbound agent](/en/ai/studio/deploy/deploy-inbound) for step-by-step instructions.
+
+When you import the number in Agent Studio:
+
+- **SIP host**: Required even for inbound-only numbers. Enter your trunk's Termination SIP URI (see [Configure the Termination URI](#configure-the-termination-uri)).
+- **SIP protocol** and **SIP port**: Match your trunk's Secure Trunking setting (**TLS** on `5061`, or **TCP** or **UDP** on `5060`).
+- **Allowed IPs**: Enter your carrier's inbound SIP signaling IPv4 addresses or CIDR ranges. For Twilio, see [Twilio's Elastic SIP Trunking signaling IP gateways](https://www.twilio.com/docs/sip-trunking/ip-addresses#regional-signaling-ip-gateways). If you leave **Allowed IPs** blank or enter `*`, Agora accepts inbound SIP traffic from any IPv4 address.
 
 ## Configuration checklist
 
-Before testing inbound and outbound calls, make sure you address each item in the checklist:
+Before testing inbound and outbound calls, make sure that you address each item in the checklist:
 
 | Item | Inbound | Outbound |
-|------|---------|----------|
+| --- | --- | --- |
 | Assign phone number to SIP trunk | Required | Required |
-| SIP Trunk Address | Required | Required |
-| Configure Origination URI (SIP trunk → Agora) | Required | Not needed |
-| IP Access Control List | Not needed | Required |
+| Termination SIP URI (**SIP host**) | Required | Required |
+| Configure Origination URIs (SIP trunk → Agora) | Required (both SBCs) | Not needed |
+| IP Access Control List (Agora → SIP trunk) | Not needed | Required |
+| **Allowed IPs** in Agent Studio (carrier → Agora) | Recommended | Not needed |
 | Credential List | Not needed | Optional |
-| Secure Trunking setting matches Transport Protocol | Required | Required |
+| Secure Trunking setting matches **SIP protocol** and **SIP port** | Required | Required |
 | Import number | Required | Required |
-| Assign number | Assign to an agent | Assign to a campaign |
+| Connect number | Connect to an Inbound agent | Use as a caller ID |
 
 ## Troubleshooting
 
 If you encounter issues with your SIP trunk setup, use the following table to identify and resolve common problems.
 
 | Symptom | Cause | Solution |
-|---------|-------|----------|
-| Inbound calls don't reach agent | Origination URI not set or incorrect | Verify the Origination URI in your SIP trunk matches what's shown during import |
-| Outbound calls rejected by SIP trunk | IP ACL missing or incomplete | Add all Agora SIP IPs to the SIP trunk IP Access Control List |
-| Calls connect but no audio | Transport mismatch (TLS vs TCP/UDP) | Match the Secure Trunking setting in your SIP trunk with the Transport Protocol setting |
-| One-way audio | Firewall or NAT issue | Ensure Agora SIP IPs are whitelisted on both sides |
+| --- | --- | --- |
+| Inbound calls don't reach the agent | Origination URI missing or incorrect, or carrier IPs blocked by **Allowed IPs** | Verify both Origination URIs (including port and transport) in your SIP trunk and check **Allowed IPs** on the imported number |
+| Outbound calls rejected by SIP trunk | IP ACL missing or incomplete | Add all Agora SIP outgoing IPs (`/32`) to the SIP trunk IP Access Control List |
+| Calls connect but no audio | Transport mismatch between TLS and TCP or UDP | Match the Secure Trunking setting in your SIP trunk with the **SIP protocol** and **SIP port** settings |
+| One-way audio | Firewall or NAT issue | Make sure your SIP trunk allows Agora's outgoing SIP IPs and your firewall allows your carrier's RTP media ranges |
 | "403 Forbidden" in SIP trunk logs | Authentication failed | Check Credential List or IP ACL configuration |
-| Call drops after ~30 seconds | SIP session timer timeout | Check SIP trunk timeout settings |
+| Call drops after about 30 seconds | SIP session timer timeout | Check SIP trunk timeout settings |
 
 ## Next steps
 
-- [Import a phone number](import): Import your configured SIP trunk number
-- [Set up a campaign](campaign): Use your imported number to create an outbound calling campaign
-- [Handle inbound calls](inbound): Associate a number with an agent to answer inbound calls
-- [Publish your agent](deploy-agent): Publish an agent to use with your imported number
+- [Import a phone number](/en/ai/studio/deploy/import): Import your configured SIP trunk number.
+- [Set up a campaign](/en/ai/studio/deploy/campaign): Use your imported number to create an outbound calling campaign.
+- [Deploy an inbound agent](/en/ai/studio/deploy/deploy-inbound): Connect a number to an agent to answer inbound calls.
+- [Deploy an outbound agent](/en/ai/studio/deploy/deploy-outbound): Use your imported number as the agent's caller ID.

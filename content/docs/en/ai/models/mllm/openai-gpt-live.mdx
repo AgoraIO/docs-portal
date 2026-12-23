@@ -1,14 +1,19 @@
 ---
 title: OpenAI GPT-Live
-description: >
- Integrate OpenAI GPT-Live into Conversational AI Engine.
+description: Use OpenAI GPT-Live with Agora Conversational AI Platform.
 ---
 
-OpenAI GPT-Live provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate ASR/TTS components. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/openai-gpt-live.mdx. Not tested against the API: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. On 2026-12-21, the Python, TypeScript, and Go examples produced the REST `pipeline` and `turn_detection` blocks in offline builds of the GA alignment branches (feat/v3-clause-ga-alignment). */}
 
-### Sample configuration
+OpenAI GPT-Live provides a speech-to-speech model that hears the user and replies with speech in one step.
 
-The following examples show how to configure OpenAI GPT-Live MLLM when starting a conversational AI agent.
+A realtime agent uses one model in place of separate ASR, LLM, and TTS models. To use OpenAI GPT-Live, set the agent's `pipeline.mode` to `realtime`, and configure the model in `pipeline.mllm`. The agent's `instructions` set the prompt, as for any other agent.
+
+## Sample configuration
+
+The following example shows how to configure OpenAI GPT-Live as the agent's realtime model when you create or update an agent. For a complete example of creating an agent and starting a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+OpenAI GPT-Live supports BYOK only. It isn't available in managed mode. Store your OpenAI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,21 +22,23 @@ The following examples show how to configure OpenAI GPT-Live MLLM when starting 
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent, OpenAIGPTLive
+from agora_agent import Agent, OpenAIGPTLive, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_mllm(OpenAIGPTLive(
-        api_key='your-openai-key',
-        greeting="Hello! I'm GPT-live. How can I help you today?",
-        model='gpt-live-1',
-        voice='marin',
-        prompt='your-system-prompt',
-    ))
+    Agent(client=client)
+    .with_instructions("You are a friendly support agent. Keep your answers short.")
+    .with_mllm(
+        OpenAIGPTLive(
+            api_key=secret_ref("support_prod", "openai"),
+            model="gpt-live-1",
+            voice="marin",
+        )
+    )
 )
 ```
 
@@ -39,72 +46,78 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, OpenAIGPTLive } from 'agora-agents';
+```ts
+import { Agent, OpenAIGPTLive, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withMllm(new OpenAIGPTLive({
-    apiKey: 'your-openai-key',
-    greeting: "Hello! I'm GPT-live. How can I help you today?",
-    model: 'gpt-live-1',
-    voice: 'marin',
-    prompt: 'your-system-prompt',
-  }));
+  .withInstructions('You are a friendly support agent. Keep your answers short.')
+  .withMllm(
+    new OpenAIGPTLive({
+      apiKey: secretRef('support_prod', 'openai'),
+      model: 'gpt-live-1',
+      voice: 'marin',
+    }),
+  );
 ```
+
 
 </TabsContent>
 
 <TabsContent value="go">
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithMllm(
-    vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
-        APIKey:          "your-openai-key",
-        GreetingMessage: "Hello! I'm GPT-live. How can I help you today?",
-        Model:           "gpt-live-1",
-        Voice:           "marin",
-        Prompt:          "your-system-prompt",
-    }),
-)
+agent := agentkit.NewAgent(client).
+	WithInstructions("You are a friendly support agent. Keep your answers short.").
+	WithMllm(vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
+		APIKey: agentkit.SecretRef("support_prod", "openai"),
+		Model:  "gpt-live-1",
+		Voice:  "marin",
+	}))
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `mllm` configuration in your request:
-
 ```json
-"mllm": {
-  "enable": true,
-  "vendor": "openai_gpt_live",
-  "api_key": "<openai_api_key>",
-  "url": "wss://api.openai.com/v1/live/sessions",
-  "greeting_message": "Hello! I'm GPT-live. How can I help you today?",
-  "params": {
+"pipeline": {
+  "mode": "realtime",
+  "mllm": {
+    "vendor": "openai_gpt_live",
+    "credential": {
+      "mode": "byok",
+      "fields": {
+        "api_key": "$secrets.support_prod.openai"
+      }
+    },
     "model": "gpt-live-1",
-    "voice": "marin",
-    "prompt": "<system_prompt>"
+    "params": {
+      "voice": "marin"
+    }
   }
 }
 ```
 
+Where `support_prod` is the name of your secret set, and `openai` is the key that stores your OpenAI API key.
+
 </TabsContent>
 </Tabs>
 
-### Tool calling
+{/* TODO(platform-ga): The TypeScript example and the TypeScript tool calling option follow the unreleased GA alignment PRs (Python #142, TypeScript #151, Go #146, branch feat/v3-clause-ga-alignment, checked on 2026-12-21). Check the examples again against the released SDKs before publishing. */}
 
-GPT-Live can call tools defined directly on the MLLM configuration. Set `mllm.mcp_servers`, enable `advanced_features.enable_tools`, and set `params.tool_enabled` to `true` to advertise those tools to GPT-Live:
+## Turn detection
+
+OpenAI GPT-Live detects the user's turns itself. Leave `pipeline.turn_detection` out of the agent.
+
+## Tool calling
+
+GPT-Live can call the function tools in `mllm.tools` and the tools on the MCP servers in `mllm.mcp_servers`. To make these tools available to GPT-Live, also set `params.tool_enabled` to `true`. In the SDKs, set the `tool_enabled` option in Python, `toolEnabled` in TypeScript, or `ToolEnabled` in Go. For example:
 
 ```json
 "mllm": {
+  "vendor": "openai_gpt_live",
   "mcp_servers": [
     {
       "name": "lookup",
@@ -115,73 +128,61 @@ GPT-Live can call tools defined directly on the MLLM configuration. Set `mllm.mc
   "params": {
     "tool_enabled": true
   }
-},
-"advanced_features": {
-  "enable_tools": true
 }
 ```
 
-### Key parameters
+{/* TODO(platform-confirm): On the Voice Agent API, GPT-Live tool calling also needs `advanced_features.enable_tools`, which the Platform has no equivalent for. Confirm that `params.tool_enabled` alone turns on tool calling on the Platform. */}
 
-<ParameterList title="mllm" required={true}>
-  <Parameter name="enable" type="boolean" required={false}>
-    Enables the MLLM module. Replaces the deprecated `advanced_features.enable_mllm`.
-  </Parameter>
+## Key parameters
+
+The `mllm` block takes the following fields. In the SDKs, `OpenAIGPTLive` sets them from its options.
+
+<ParameterList title="mllm">
   <Parameter name="vendor" type="string" required={true}>
-    MLLM provider identifier. Set to `openai_gpt_live` for OpenAI GPT-Live.
+    Set to `openai_gpt_live`.
   </Parameter>
-  <Parameter name="api_key" type="string" required={true}>
-    The OpenAI API key used for authentication.
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your OpenAI API key. You can create an API key in the [OpenAI dashboard](https://platform.openai.com/api-keys).
   </Parameter>
-  <Parameter name="url" type="string" required={false} defaultValue="wss://api.openai.com/v1/live/sessions">
-    The WebSocket URL for OpenAI GPT-Live.
+  <Parameter name="model" type="string" required={false}>
+    The GPT-Live model. For example, `gpt-live-1`.
   </Parameter>
-  <Parameter name="messages" type="array[object]" required={false}>
-    An array of conversation history items passed to the model as context. Each item represents a single message in the conversation history.
-
-    <Parameter name="role" type="string" required={true}>
-      The role of the message author. For example, `system` or `user`.
-    </Parameter>
-    <Parameter name="content" type="string" required={true}>
-      The content of the message.
-    </Parameter>
-  </Parameter>
-  <Parameter name="input_modalities" type="array[string]" defaultValue='["audio"]' required={false}>
-    MLLM input modalities:
-    - `["audio"]`: Audio only
-    - `["audio", "text"]`: Audio plus text
-  </Parameter>
-  <Parameter name="output_modalities" type="array[string]" defaultValue='["text", "audio"]' required={false}>
-    Output format options: `["text", "audio"]` for both text and voice responses.
-  </Parameter>
-  <Parameter name="greeting_message" type="string" required={false}>
-    Initial message the agent speaks when a user joins the channel.
-  </Parameter>
-  <Parameter name="failure_message" type="string" required={false}>
-    The message the agent speaks when an error occurs.
-  </Parameter>
-  <Parameter name="mcp_servers" type="array[object]" required={false}>
-    MCP servers whose tools GPT-Live can call. See [Tool calling](#tool-calling).
+  <Parameter name="url" type="string" required={false}>
+    A custom `wss://` endpoint on port 443. If you leave it out, the agent uses the OpenAI default endpoint.
   </Parameter>
   <Parameter name="params" type="object" required={false}>
-    Additional MLLM configuration parameters.
-    <Parameter name="model" type="string" required={false} defaultValue="gpt-live-1">
-    The model identifier. Specify another supported model to override the default.
+    Provider settings for the model. Use only the options that the model supports. Set the prompt in the agent's `instructions`, not here.
+
+    <Parameter name="voice" type="string" required={false}>
+      The voice that the model speaks with. For example, `marin`.
     </Parameter>
-    <Parameter name="voice" type="string" required={false} defaultValue="marin">
-    The voice identifier for audio output.
+    <Parameter name="tool_enabled" type="boolean" required={false}>
+      Whether to make the tools in `tools` and `mcp_servers` available to GPT-Live. Defaults to `false`. See [Tool calling](#tool-calling).
     </Parameter>
-    <Parameter name="prompt" type="string" required={false}>
-    Session instructions that define the assistant's behavior and personality.
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, within the model's supported range.
     </Parameter>
-    <Parameter name="tool_enabled" type="boolean" required={false} defaultValue="false">
-    Advertises the agent's graph tools to GPT-Live for tool calling. See [Tool calling](#tool-calling). Does not control delegate built-in tools.
-    </Parameter>
+  </Parameter>
+  <Parameter name="input_modalities" type="array[string]" required={false}>
+    The input types sent to the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="output_modalities" type="array[string]" required={false}>
+    The output types requested from the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="max_history" type="integer" required={false}>
+    The maximum number of conversation turns kept in context, from 1 to 1024.
+  </Parameter>
+  <Parameter name="tools" type="array[object]" required={false}>
+    Custom function tools that the model can call, up to 32.
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers that the model can call.
+  </Parameter>
+  <Parameter name="headers" type="object" required={false}>
+    Non-sensitive WebSocket metadata sent to the provider. Don't include credentials or secret references. Write-only, and never returned.
   </Parameter>
 </ParameterList>
 
-:::caution[Limitations]
-GPT-Live doesn't support turn detection or input audio transcription.
-
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Additional parameters are passed through directly to the underlying vendor without validation.
+:::caution[Caution]
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to OpenAI without validation. For a full list of supported options, refer to the [OpenAI documentation](https://platform.openai.com/docs).
 :::

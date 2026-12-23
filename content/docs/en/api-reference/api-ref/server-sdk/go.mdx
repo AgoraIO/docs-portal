@@ -1,2143 +1,402 @@
 ---
-title: Go
-description: Full API reference for the Agora Agent Go SDK.
+title: Go SDK
+description: API reference for the Conversational AI Platform features of the Agora agents Go SDK, including saved agents, sessions, secrets, numbers, and campaigns.
 ---
 
-Full API reference for the Agora Conversational AI Go SDK.
+{/* PLATFORM-NEW: new page for the Platform SDK reference. Status: drafted on 2026-10-28 from the agora-agents-go preview branch (feat/v3-api-preview, commit 72032cd) and its docs/guides/v3-preview.md, pending review. Signatures were checked against the SDK source; the examples on the Platform guide pages were run in pre-release testing. */}
 
-## client.NewClient
+Version 3 of the Agora agents Go SDK, `github.com/AgoraIO/agora-agents-go/v3`, supports the Conversational AI Platform. This page covers the Platform features: saved agents, Platform sessions, secret sets, phone numbers, campaigns, and the low-level Platform clients.
 
-The entry point for the SDK. Creates a new API client with the given request options. All sub-clients share the same configuration.
+For the Voice Agent API, use version 2 of the SDK. See the [Go SDK reference for Voice Agents](/en/api-reference/api-ref/server-sdk/v2/go). For the vendor constructors, such as `vendors.NewOpenAI()` and `vendors.NewDeepgramSTT()`, see the page for each model, for example [OpenAI](/en/ai/models/llm/openai).
+
+## Install
+
+You need Go 1.21 or later. Add version 3 to your Go module:
+
+```bash
+go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
+go mod tidy
+```
+
+Version 3 supports global regions only. If you use the Chinese mainland region (`option.AreaCN`) or its vendors, keep using version 2 of the SDK with the Voice Agent API.
+
+Import the packages you use:
 
 ```go
 import (
-    "github.com/AgoraIO/agora-agents-go/v2/client"
-    "github.com/AgoraIO/agora-agents-go/v2/option"
+	"github.com/AgoraIO/agora-agents-go/v3/agentkit"
+	"github.com/AgoraIO/agora-agents-go/v3/agentkit/vendors"
+	"github.com/AgoraIO/agora-agents-go/v3/option"
+	"github.com/AgoraIO/agora-agents-go/v3/platform"
 )
 ```
 
-### Constructor
+The `platform` package holds the low-level Platform types, such as `platform.ListOptions`. Import it when you use them.
 
-```go
-func NewClient(opts ...option.RequestOption) *Client
-```
+## AgoraClient
 
-Creates a new API client. All sub-clients share the same configuration. For AgentKit integrations, use [`agentkit.NewAgoraClient`](#agentkitnewagoraclient) instead.
+Create a client with one of the following authentication methods. To choose one, see [Choose an authentication method](/en/api-reference/api-ref/conversational-ai/authentication#choose-an-authentication-method). The SDK requires Basic HTTP authentication for phone numbers, outbound calls, and campaigns.
 
-### Request options
+- **Token authentication**: Pass your App ID and App Certificate. The SDK generates a ConvoAI token for each Platform request.
 
-Request options configure transport, retries, and advanced authentication behavior. For session integrations, prefer [`agentkit.NewAgoraClient`](#agentkitnewagoraclient) with `AppID` and `AppCertificate`. AgentKit generates Conversational AI REST authentication and RTC join tokens when session methods run.
+    ```go
+    client := agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
+    	Area:           option.AreaUS,
+    	AppID:          os.Getenv("AGORA_APP_ID"),
+    	AppCertificate: os.Getenv("AGORA_APP_CERTIFICATE"),
+    })
+    ```
 
-#### `option.WithArea`
+- **Basic HTTP authentication**: Pass your App ID, customer ID, and customer secret. The SDK sends `Authorization: Basic <base64_credentials>` with each request.
 
-```go
-func WithArea(area core.Area) *core.AreaRequestOption
-```
-
-Enables regional routing with automatic DNS-based domain selection. 
-
-```go
-c := client.NewClient(
-    option.WithArea(option.AreaUS),
-)
-```
-
-#### `option.WithBaseURL`
-
-```go
-func WithBaseURL(baseURL string) *core.BaseURLOption
-```
-
-Overrides the default API endpoint. Useful for testing.
-
-```go
-import Agora "github.com/AgoraIO/agora-agents-go/v2"
-
-c := client.NewClient(
-    option.WithBaseURL(Agora.Environments.Default),
-)
-```
-
-#### `option.WithHTTPClient`
-
-```go
-func WithHTTPClient(httpClient core.HTTPClient) *core.HTTPClientOption
-```
-
-Provides a custom `*http.Client`. Recommended for production to set timeouts.
-
-```go
-c := client.NewClient(
-    option.WithHTTPClient(&http.Client{
-        Timeout: 10 * time.Second,
-    }),
-)
-```
-
-#### `option.WithMaxAttempts`
-
-```go
-func WithMaxAttempts(attempts uint) *core.MaxAttemptsOption
-```
-
-Sets the maximum number of retry attempts. Default: `2`. Retries use exponential backoff for status codes 408, 429, and 5xx.
-
-```go
-c := client.NewClient(
-    option.WithMaxAttempts(3),
-)
-```
-
-#### `option.WithHTTPHeader`
-
-```go
-func WithHTTPHeader(httpHeader http.Header) *core.HTTPHeaderOption
-```
-
-Adds custom HTTP headers to every request.
-
-#### `option.WithBodyProperties`
-
-```go
-func WithBodyProperties(bodyProperties map[string]interface{}) *core.BodyPropertiesOption
-```
-
-Adds extra properties to the JSON request body.
-
-#### `option.WithQueryParameters`
-
-```go
-func WithQueryParameters(queryParameters url.Values) *core.QueryParametersOption
-```
-
-Adds query parameters to the request URL.
-
-#### `option.WithPool`
-
-```go
-func WithPool(pool *core.Pool) *core.AreaRequestOption
-```
-
-Uses a pre-configured `Pool` for regional routing. 
-
-### Sub-clients
-
-`client.NewClient` exposes Fern-generated sub-clients for direct REST API access. You typically do not need these when using the [agentkit layer](#agentkitnewagent).
+    ```go
+    client := agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
+    	Area:           option.AreaUS,
+    	AppID:          os.Getenv("AGORA_APP_ID"),
+    	CustomerID:     os.Getenv("AGORA_CUSTOMER_ID"),
+    	CustomerSecret: os.Getenv("AGORA_CUSTOMER_SECRET"),
+    })
+    ```
 
 | Field | Type | Description |
 |---|---|---|
-| `c.Agents` | `*agents.Client` | Agent lifecycle (start, list, stop, speak, interrupt, update, get, getHistory, getTurns) |
-| `c.AgentManagement` | `*agentmanagement.Client` | Management actions: `agent-think` |
-| `c.Telephony` | `*telephony.Client` | Telephony operations (call, hangup) |
-| `c.PhoneNumbers` | `*phonenumbers.Client` | Phone number management |
+| `Area` | `option.Area` | The client's region. Defaults to `option.AreaUS`. `option.AreaUS`, `option.AreaEU`, and `option.AreaAP` all send Platform requests to the global origin. Version 3 doesn't support `option.AreaCN`. |
+| `AppID` | `string` | Required. Your Agora App ID. |
+| `AppCertificate` | `string` | Your App Certificate. With token authentication, the SDK uses it to generate a token for each request. With Basic authentication, it's optional, and the SDK uses it only to generate the agent's RTC token. |
+| `Token` | `string` | A token you generated yourself, instead of `AppCertificate`. The token must include the ConvoAI service. |
+| `CustomerID` | `string` | Your customer ID, for Basic authentication. Set it with `CustomerSecret`. Don't combine it with `Token`. |
+| `CustomerSecret` | `string` | Your customer secret, for Basic authentication. |
+| `V3` | `*agentkit.V3Options` | Platform request settings. `BaseURL` overrides the Platform origin, which defaults to `https://agents.api.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |
 
-All sub-client methods take `context.Context` as their first argument. See the [generated reference](https://github.com/AgoraIO/agora-agents-go/blob/HEAD/./reference.md) for full method signatures.
+Without an App Certificate, the SDK can't generate the agent's RTC token. To start an RTC session with a Basic client and no App Certificate, pass the RTC token when you create the session.
 
-### Environments
+The client exposes the following Platform resources:
 
-The root `Agora` package exposes the default API endpoint:
+| Field | Description |
+|---|---|
+| `client.Agents`, `client.Sessions`, `client.Secrets`, `client.Numbers`, `client.Campaigns` | The low-level Platform clients. See [Low-level API](#low-level-api). |
 
-```go
-import Agora "github.com/AgoraIO/agora-agents-go/v2"
+## Agent
 
-Agora.Environments.Default
-// "https://api.agora.io/api/conversational-ai-agent"
-```
-
-### Pointer helpers
-
-The root `Agora` package provides helper functions for creating pointers to literal values. These are required for optional fields in Fern-generated request structs, which use pointer types to distinguish between "not set" and "set to zero value".
+`*agentkit.Agent` is an immutable builder. Each builder method returns a new `*Agent`. To save a configuration on the Platform, build it with the vendor constructors and call `Save()`.
 
 ```go
-import Agora "github.com/AgoraIO/agora-agents-go/v2"
+agent := agentkit.NewAgent(client).
+	WithStt(vendors.NewDeepgramSTT(vendors.DeepgramSTTOptions{Model: "nova-3", Language: "en-US"})).
+	WithLlm(vendors.NewOpenAI(vendors.OpenAIOptions{Model: "gpt-4.1-mini"})).
+	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
+	WithTts(vendors.NewOpenAITTS(vendors.OpenAITTSOptions{Model: "tts-1", Voice: "alloy"})).
+	WithVariable("customer_name", agentkit.VariableDefinition{Type: "str", Required: true})
+
+savedAgent, err := agent.Save(ctx, agentkit.SaveOptions{Name: "Support agent"})
 ```
 
-| Function | Signature | Example |
+The vendor constructors and `WithVariable()` panic on invalid input, because they don't return an error.
+
+### Variables
+
+```go
+func (a *Agent) WithVariable(name string, def VariableDefinition) *Agent
+```
+
+Declares a [variable](/en/ai/build/shape-the-conversation/personalize-conversations) and returns a new `*Agent`. `def` is an `agentkit.VariableDefinition`:
+
+| Field | Type | Description |
 |---|---|---|
-| `Agora.Bool` | `func(bool) *bool` | `Enable: Agora.Bool(true)` |
-| `Agora.Int` | `func(int) *int` | `IdleTimeout: Agora.Int(120)` |
-| `Agora.String` | `func(string) *string` | `APIKey: Agora.String("<key>")` |
-| `Agora.Float64` | `func(float64) *float64` | `Threshold: Agora.Float64(0.5)` |
-| `Agora.Float32` | `func(float32) *float32` | — |
-| `Agora.Int8/16/32/64` | `func(intN) *intN` | — |
-| `Agora.Uint/8/16/32/64` | `func(uintN) *uintN` | — |
-| `Agora.UUID` | `func(uuid.UUID) *uuid.UUID` | — |
-| `Agora.Time` | `func(time.Time) *time.Time` | — |
+| `Type` | `string` | Required. The data type: `"str"`, `"int"`, `"float"`, `"bool"`, `"date"`, or `"datetime"`. |
+| `Required` | `bool` | Whether every session must pass a value. |
+| `Options` | `[]any` | The allowed values, 1 to 100 unique items. |
+| `Extract` | `bool` | Whether to extract the value after the session ends. Requires `Description`. |
+| `Description` | `string` | Up to 2,000 characters. Required when `Extract` is `true`. |
 
+A variable name starts with a lowercase letter and contains up to 64 lowercase letters, digits, and underscores.
 
-## agentkit.NewAgoraClient
-
-The AgentKit client. [`NewAgent`](#agentkitnewagent) requires it, and sessions created from the agent inherit the client's App ID, App Certificate, and REST authentication mode.
+### Instructions, messages, and greeting
 
 ```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/option"
-)
+func (a *Agent) WithInstructions(instructions string) *Agent
+func (a *Agent) WithMessages(messages []Message) *Agent
+func (a *Agent) WithGreeting(text string, options ...GreetingOptions) *Agent
 ```
 
-### Constructor
+Each method returns a new `*Agent`:
+
+- `WithInstructions()` sets the agent's instructions for the LLM.
+- `WithMessages()` replaces the messages that each conversation starts with. Each `agentkit.Message` has `Role`, `"user"` or `"assistant"`, and `Content`. An empty slice clears the messages. For details, see [Seed the conversation with messages](/en/ai/build/shape-the-conversation/short-term-memory#seed-the-conversation-with-messages).
+- `WithGreeting()` sets what the agent says when a participant joins. In `agentkit.GreetingOptions`, `On` is `"each_join"`, the default, or `"first_join"`. `DelayMs` delays the greeting by 0 to 5000 milliseconds.
+
+### Save an agent
 
 ```go
-func NewAgoraClient(opts AgoraClientOptions) *AgoraClient
+func (a *Agent) Save(ctx context.Context, opts SaveOptions) (*SavedAgent, error)
 ```
 
-Creates an AgentKit client with the given options.
+Saves the configuration and returns a [`*SavedAgent`](#savedagent). `opts` is an `agentkit.SaveOptions` with `Name` and `AgentID`. Without `AgentID`, it creates a new agent. Names aren't unique, so saving twice creates two agents. To update a saved agent, prefer [`savedAgent.Update()`](#savedagent).
 
-```go
-c := agentkit.NewAgoraClient(agentkit.AgoraClientOptions{
-    Area:           option.AreaUS,
-    AppID:          "your-app-id",
-    AppCertificate: "your-app-certificate",
-})
-```
-
-#### AgoraClientOptions
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Area` | `option.Area` | Yes | Geographic region for regional routing, for example `option.AreaUS`. Panics if not set |
-| `AppID` | `string` | Yes | Agora App ID, used as the REST API path parameter and for token generation |
-| `AppCertificate` | `string` | Conditional | Used to sign tokens. Required for App credentials mode. Keep this value secret |
-| `CustomerID` | `string` | No | Customer ID for Basic authentication. Use with `CustomerSecret` |
-| `CustomerSecret` | `string` | No | Customer secret for Basic authentication |
-| `Token` | `string` | No | Token for token authentication. Can't be combined with `CustomerID` or `CustomerSecret` |
-| `HTTPClient` | `core.HTTPClient` | No | Custom HTTP transport |
-
-The authentication mode is `AuthModeAppCredentials` by default, `AuthModeBasic` when `CustomerID` is set, or `AuthModeToken` when `Token` is set.
-
-### Methods and fields
-
-Methods and fields available on any `*AgoraClient` instance.
-
-| Member | Type | Description |
-|---|---|---|
-| `StopAgent(ctx, agentID)` | `error` | Stops an agent by ID. Treats a `404` response as success |
-| `AppID()` | `string` | The configured App ID |
-| `AppCertificate()` | `string` | The configured App Certificate |
-| `IsAppCredentialsMode()` | `bool` | Whether the client uses App credentials mode |
-| `HTTPClient()` | `core.HTTPClient` | The configured HTTP transport |
-| `AgentsClient()` | `*agents.Client` | The agents sub-client |
-| `AgentManagementClient()` | `*agentmanagement.Client` | The agent management sub-client |
-| `Agents`, `AgentManagement`, `Telephony`, `PhoneNumbers` | Sub-clients | Direct REST API access. See [Sub-clients](#sub-clients) |
-
-
-## agentkit.NewAgent
-
-`Agent` is an immutable configuration object. Each vendor chaining method returns a new `*Agent` — the original is never modified. Define one agent at startup and create sessions from it for each user conversation.
-
-```go
-import (
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-```
-
-### Constructor
-
-```go
-func NewAgent(client *AgoraClient, opts ...AgentOption) *Agent
-```
-
-Pass an [`AgoraClient`](#agentkitnewagoraclient) and `AgentOption` functions to configure the agent's instructions, greeting, and other properties. Panics with `NewAgent requires AgoraClient` if `client` is `nil`. To name an agent instance, set `Name` in [`CreateSessionOptions`](#createsessionoptions).
-
-```go
-agent := agentkit.NewAgent(c,
-    agentkit.WithInstructions("You are a helpful voice assistant."), // LLM system prompt
-    agentkit.WithGreeting("Hello! How can I help you today?"),       // first words spoken on session start
-    agentkit.WithMaxHistory(10),
-)
-```
-
-### AgentOption functions
-
-`AgentOption` functions are passed to `NewAgent`. `AgentOption` is `func(*core.BaseAgent)`.
-
-| Function | Parameter type | Description |
-|---|---|---|
-| `WithPipelineID(pipelineID)` | `string` | Published pipeline ID |
-| `WithInstructions(instructions)` | `string` | LLM system prompt |
-| `WithGreeting(greeting)` | `string` | First message the agent speaks |
-| `WithFailureMessage(msg)` | `string` | Message spoken when the LLM fails |
-| `WithMaxHistory(n)` | `int` | Maximum conversation turns to retain |
-| `WithTurnDetectionConfig(td)` | `*TurnDetectionConfig` | Cascading-flow turn detection configuration. Use `Config.StartOfSpeech` and `Config.EndOfSpeech` for SOS/EOS detection. Use interruption config for interruption behavior and MLLM vendor `TurnDetection` for MLLM turn detection |
-| `WithInterruptionConfig(interruption)` | `*InterruptionConfig` | Unified interruption control using the top-level `interruption` object |
-| `WithGreetingConfigs(configs)` | `*LlmGreetingConfigs` | Sets `llm.greeting_configs`, including v2.7 `interruptable` |
-| `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | Advanced feature flags, for example `EnableMllm`, `EnableAivad` |
-| `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
-| `WithParameters(params)` | `*SessionParams` | Additional session parameters |
-| `WithAudioScenario(audioScenario)` | `ParametersAudioScenario` | Sets `parameters.audio_scenario` (`default`, `chorus`, or `aiserver`) |
-| `WithGeofence(gf)` | `*GeofenceConfig` | Regional access restriction |
-| `WithLabels(labels)` | `map[string]string` | Custom key-value labels returned in notification callbacks |
-| `WithRtc(rtc)` | `*RtcConfig` | RTC media encryption |
-| `WithFillerWords(fw)` | `*FillerWordsConfig` | Filler words played while waiting for the LLM response |
-| `WithGreetingAudioURL(url)` | `string` | Sets `llm.greeting_audio_url` |
-| `WithSessionOptOut(optOut)` | `bool` | Sets `parameters.opt_out` |
-
-### Vendor chaining methods
-
-Vendor methods are called on the `*Agent` returned by `NewAgent`. Each method returns a **new** `*Agent` — the original is never modified.
-
-#### `WithLlm(vendor)`
-
-Sets the LLM vendor. Pass an instance of [`NewOpenAI`](#newopenai), [`NewAzureOpenAI`](#newazureopenai), [`NewAnthropic`](#newanthropic), [`NewGemini`](#newgemini), or any other [LLM vendor](#other-llm-vendors).
-
-```go
-func (a *Agent) WithLlm(vendor vendors.LLM) *Agent
-```
-
-#### `WithTts(vendor)`
-
-Sets the TTS vendor. Captures the vendor's sample rate for [avatar](#avatar-vendors) validation. **Panics** if an avatar is already configured and its required sample rate differs from the TTS sample rate.
-
-```go
-func (a *Agent) WithTts(vendor vendors.TTS) *Agent
-```
-
-#### `WithStt(vendor)`
-
-Sets the STT vendor. Pass an instance of any [STT vendor constructor](#stt-vendors).
-
-```go
-func (a *Agent) WithStt(vendor vendors.STT) *Agent
-```
-
-#### `WithMllm(vendor)`
-
-Sets the MLLM vendor for multimodal mode. Pass [`NewOpenAIRealtime`](#newopenairealtime), [`NewAzureOpenAIRealtime`](#newazureopenairealtime), [`NewGeminiLive`](#newgeminilive), [`NewVertexAI`](#newvertexai), [`NewXaiGrok`](#newxaigrok), or [`NewOpenAIGPTLive`](#newopenaigptlive). Automatically sets `mllm.enable = true`.
-
-```go
-func (a *Agent) WithMllm(vendor vendors.MLLM) *Agent
-```
-
-#### `WithAvatar(vendor)`
-
-Sets the avatar vendor. For LiveAvatar and HeyGen avatars, **panics** if TTS is already configured with a sample rate that doesn't match the avatar's required rate. For other avatars, a mismatch causes `WithTts()` to panic or `Start()` to return an error.
-
-```go
-func (a *Agent) WithAvatar(vendor vendors.Avatar) *Agent
-```
-
-#### `WithTurnDetection(config)`
-
-Configures cascading-flow turn detection. Use `Config.StartOfSpeech` and `Config.EndOfSpeech` for SOS/EOS detection. Use interruption config for interruption behavior and MLLM vendor `TurnDetection` for MLLM turn detection.
-
-```go
-func (a *Agent) WithTurnDetection(td *TurnDetectionConfig) *Agent
-```
-
-`Language` sets the language of the conversation and is also sent as `asr.language`. It defaults to `en-US`. For a multi-language session, set `Languages` instead, for example `[]Agora.AsrLanguage{Agora.AsrLanguageEnUs, Agora.AsrLanguageEsEs}`. The SDK sends the list as one comma-separated string, without duplicates. If the list has more than one language and you don't set `Config.EndOfSpeech.Mode`, the SDK sets it to `vad`. Setting both `Language` and `Languages` is an error.
-
-Semantic end of speech (`Config.EndOfSpeech.Mode` set to `semantic`) works only when `Language` is `en-US`, `en-IN`, `zh-CN`, `zh-HK`, or `zh-TW`. If you combine `semantic` with `Languages` or another language, [`ToProperties()`](#toproperties) and `Start()` return an error.
-
-```go
-agent = agent.WithTurnDetection(&agentkit.TurnDetectionConfig{
-    Languages: []Agora.AsrLanguage{Agora.AsrLanguageEnUs, Agora.AsrLanguageEsEs},
-})
-```
-
-### Other builder methods
-
-The following methods follow the same pattern — each returns a new `*Agent` with the updated configuration.
-
-| Method | Parameter type | Description |
-|---|---|---|
-| `WithInstructions(instructions)` | `string` | Override the LLM system prompt |
-| `WithGreeting(greeting)` | `string` | Override the greeting message |
-| `WithInterruption(interruption)` | `*InterruptionConfig` | Set interruption configuration |
-| `WithGreetingConfigs(configs)` | `*LlmGreetingConfigs` | Set greeting playback configuration |
-| `WithGreetingAudioURL(url)` | `string` | Set `llm.greeting_audio_url` |
-| `WithSessionOptOut(optOut)` | `bool` | Set `parameters.opt_out` |
-| `WithAudioScenario(audioScenario)` | `ParametersAudioScenario` | Set `parameters.audio_scenario` |
-| `WithAdvancedFeatures(af)` | `*AdvancedFeatures` | Set advanced features |
-| `WithTools(enabled)` | `bool` | Enable or disable MCP tool and custom tool invocation |
-| `WithParameters(params)` | `*SessionParams` | Set session parameters |
-| `WithFailureMessage(msg)` | `string` | Set the failure message |
-| `WithMaxHistory(n)` | `int` | Set the maximum conversation history length |
-| `WithGeofence(gf)` | `*GeofenceConfig` | Set geofence configuration |
-| `WithLabels(labels)` | `map[string]string` | Set custom labels |
-| `WithRtc(rtc)` | `*RtcConfig` | Set RTC configuration |
-| `WithFillerWords(fw)` | `*FillerWordsConfig` | Set filler words configuration |
-
-### `ToProperties()`
-
-Converts the agent configuration to a `*Agora.StartAgentsRequestProperties` for direct use with the low-level client. Called internally by `AgentSession.Start()`. Use this directly when building custom request bodies.
-
-```go
-func (a *Agent) ToProperties(opts ToPropertiesOptions) (*Agora.StartAgentsRequestProperties, error)
-```
-
-**Returns an error if:**
-- Neither `Token` nor `AppID` + `AppCertificate` is provided
-- `AgentUID` isn't numeric when a token must be generated
-- `RemoteUIDs` is empty
-- `ExpiresIn` is invalid
-- MLLM is combined with an enabled avatar
-- In cascading mode: LLM or TTS isn't configured
-- Config marshaling fails
-
-#### ToPropertiesOptions
-
-```go
-type ToPropertiesOptions struct {
-    Channel         string
-    AgentUID        string
-    RemoteUIDs      []string
-    Token           string
-    AppID           string
-    AppCertificate  string
-    ExpiresIn       int
-    IdleTimeout     *int
-    EnableStringUID *bool
-    SkipVendorValidation           bool
-    SkipVendorValidationCategories []string
-    AllowMissingVendorCategories   []string
-    Warn            func(string)
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Channel` | `string` | Yes | Agora channel name |
-| `AgentUID` | `string` | Yes | Agent's UID in the channel |
-| `RemoteUIDs` | `[]string` | Yes | Remote participant UIDs |
-| `Token` | `string` | Conditional | Pre-generated RTC+RTM token. Skips generation if set |
-| `AppID` | `string` | Conditional | Agora App ID. Required if `Token` is not set |
-| `AppCertificate` | `string` | Conditional | Agora App Certificate. Required if `Token` is not set |
-| `ExpiresIn` | `int` | No | Token lifetime in seconds. Default: `86400`. Valid range: 1–86400 |
-| `IdleTimeout` | `*int` | No | Session idle timeout in seconds |
-| `EnableStringUID` | `*bool` | No | Enable string UID mode |
-| `SkipVendorValidation` | `bool` | No | Advanced option for pipeline-backed starts without explicit LLM/TTS |
-| `SkipVendorValidationCategories` | `[]string` | No | Skip request-shape validation for the listed vendor categories (`asr`, `llm`, `tts`) |
-| `AllowMissingVendorCategories` | `[]string` | No | Allow the listed vendor categories to be omitted from properties |
-| `Warn` | `func(string)` | No | Warning sink for recoverable config issues |
-
-### Getters
-
-Read-only methods available on any `*Agent` instance.
-
-| Method | Return type | Description |
-|---|---|---|
-| `PipelineID()` | `string` | Published pipeline ID |
-| `Instructions()` | `string` | LLM system prompt |
-| `Greeting()` | `string` | Greeting message |
-| `FailureMessage()` | `string` | Message spoken when LLM fails |
-| `MaxHistory()` | `*int` | Maximum conversation history length |
-| `LlmConfig()` | `map[string]interface{}` | LLM configuration |
-| `TtsConfig()` | `map[string]interface{}` | TTS configuration |
-| `SttConfig()` | `map[string]interface{}` | STT configuration |
-| `MllmConfig()` | `map[string]interface{}` | MLLM configuration |
-| `TtsSampleRate()` | `*vendors.SampleRate` | TTS sample rate |
-| `AvatarRequiredSampleRate()` | `*vendors.SampleRate` | Avatar required sample rate |
-| `Avatar()` | `map[string]interface{}` | Avatar configuration |
-| `TurnDetection()` | `*TurnDetectionConfig` | Turn detection configuration |
-| `Interruption()` | `*InterruptionConfig` | Interruption configuration |
-| `GreetingConfigs()` | `*LlmGreetingConfigs` | Greeting playback configuration |
-| `AdvancedFeatures()` | `*AdvancedFeatures` | Advanced features |
-| `Parameters()` | `*SessionParams` | Session parameters |
-| `Geofence()` | `*GeofenceConfig` | Geofence configuration |
-| `Labels()` | `map[string]string` | Custom labels |
-| `Rtc()` | `*RtcConfig` | RTC configuration |
-| `FillerWords()` | `*FillerWordsConfig` | Filler words configuration |
-
-### `agent.CreateSession`
-
-Creates an [`AgentSession`](#agentkitnewagentsession) from the agent configuration. This is the recommended way to create a session. The session's REST client, App ID, App Certificate, and REST authentication mode come from the agent's [`AgoraClient`](#agentkitnewagoraclient). Call `Start()` on the returned session to join the agent to the channel.
+### Start a session without saving
 
 ```go
 func (a *Agent) CreateSession(opts CreateSessionOptions) *AgentSession
 ```
 
-```go
-session := agent.CreateSession(agentkit.CreateSessionOptions{
-    Name:       "support-assistant",
-    Channel:    "support-room-123",
-    AgentUID:   "1",
-    RemoteUIDs: []string{"100"},
-})
-```
-
-#### CreateSessionOptions
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Name` | `string` | No | Agent instance identifier, sent as the top-level `/join` field `name`. Auto-generated when empty |
-| `Channel` | `string` | Yes | Agora channel name |
-| `Token` | `string` | Conditional | Pre-generated RTC+RTM token. Skips auto-generation if set |
-| `AgentUID` | `string` | Yes | Agent's UID in the channel |
-| `RemoteUIDs` | `[]string` | Yes | Remote participant UIDs |
-| `IdleTimeout` | `*int` | No | Idle timeout in seconds |
-| `EnableStringUID` | `*bool` | No | Enable string UID mode |
-| `ExpiresIn` | `int` | No | Auto-generated token lifetime in seconds |
-| `Preset` | `[]string` | No | Advanced preset value for project-specific routing. Don't set for standard AgentKit usage |
-| `PipelineID` | `string` | No | Published pipeline ID to send on session start |
-| `Debug` | `bool` | No | Enable debug logging of the start request |
-| `Warn` | `func(string)` | No | Custom warning sink; defaults to logger |
-
-## agentkit.NewAgentSession
-
-`AgentSession` manages the full lifecycle of a running agent. In most cases, use [`agent.CreateSession`](#agentcreatesession). Use `NewAgentSession` only when you need to supply the session's clients and agent yourself, then call `Start()` to join the agent to the channel.
-
-```go
-import "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-```
-
-### Constructor
-
-```go
-func NewAgentSession(opts AgentSessionOptions) *AgentSession
-```
-
-If `Name` is empty, defaults to `agent-<unix_timestamp_ms>`. The session starts in `AgentSessionLifecycleIdle`.
-
-#### AgentSessionOptions
-
-```go
-type AgentSessionOptions struct {
-    Client                *agents.Client
-    HTTPClient            core.HTTPClient
-    AgentManagementClient *agentmanagement.Client
-    Agent                 agentcore.AgentRuntime
-    AppID           string
-    AppCertificate  string
-    Name            string
-    Channel         string
-    Token           string
-    AgentUID        string
-    RemoteUIDs      []string
-    IdleTimeout     *int
-    EnableStringUID *bool
-    ExpiresIn       int
-    UseAppCredentialsForREST bool
-    Preset          []string
-    PipelineID      string
-    Debug           bool
-    Warn            func(string)
-}
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Client` | `*agents.Client` | Yes | Fern-generated agents sub-client (from `c.Agents`) |
-| `HTTPClient` | `core.HTTPClient` | No | Custom HTTP transport |
-| `AgentManagementClient` | `*agentmanagement.Client` | Conditional | Agent management sub-client (from `c.AgentManagement`). Required for `Think()` |
-| `Agent` | `agentcore.AgentRuntime` | Yes | Agent configuration. A `*Agent` built with `NewAgent` satisfies this interface |
-| `AppID` | `string` | Yes | Agora App ID |
-| `AppCertificate` | `string` | Conditional | Required if `Token` is not set or `UseAppCredentialsForREST` is `true` |
-| `Name` | `string` | No | Agent instance identifier. Default: `agent-<unix_timestamp_ms>` |
-| `Channel` | `string` | Yes | Agora channel name |
-| `Token` | `string` | Conditional | Pre-generated RTC+RTM token. Skips auto-generation if set |
-| `AgentUID` | `string` | Yes | Agent's UID in the channel |
-| `RemoteUIDs` | `[]string` | Yes | Remote participant UIDs |
-| `IdleTimeout` | `*int` | No | Idle timeout in seconds |
-| `EnableStringUID` | `*bool` | No | Enable string UID mode |
-| `ExpiresIn` | `int` | No | Auto-generated token lifetime in seconds |
-| `UseAppCredentialsForREST` | `bool` | No | Generate ConvoAI REST auth headers per request |
-| `Preset` | `[]string` | No | Advanced preset value for project-specific routing. Do not set for normal builder usage. |
-| `PipelineID` | `string` | No | Published pipeline ID to send on session start |
-| `Debug` | `bool` | No | Enable debug logging of the start request |
-| `Warn` | `func(string)` | No | Custom warning sink; defaults to logger |
-
-`PipelineID` is sent as the top-level `/join` field `pipeline_id`, not inside `properties`. If not set, `AgentSession.Start()` uses the agent-level value from `WithPipelineID`.
-
-### State machine
-
-A session progresses through the following states:
-
-```text
-         Start()           API success
-  ┌──────┐      ┌──────────┐      ┌─────────┐
-  │ idle │─────>│ starting │─────>│ running │
-  └──┬───┘      └────┬─────┘      └────┬────┘
-     │               │                  │
-     │               │ error            │ Stop()
-     │               ▼                  ▼
-     │          ┌─────────┐      ┌──────────┐
-     │          │  error  │      │ stopping │
-     │          └────┬────┘      └────┬─────┘
-     │               │                │
-     │               │                │ success
-     │               ▼                ▼
-     │          ┌──────────┐     ┌─────────┐
-     └─────────>│ (restart)│     │ stopped │
-                └──────────┘     └─────────┘
-```
-
-| Transition | Trigger |
-|---|---|
-| `idle → starting` | `Start()` called |
-| `starting → running` | API responds with agent ID |
-| `starting → error` | API request fails |
-| `running → stopping` | `Stop()` called |
-| `stopping → stopped` | API confirms agent stopped |
-| `stopping → error` | Stop request fails and agent was not already stopped |
-
-`Start()` can also be called from `stopped` or `error` state to restart the session. If you call `Start()` from an invalid state, or if it fails avatar validation, it returns an error without changing the status or emitting the `error` event. If `Say()`, `Interrupt()`, `Update()`, or `Think()` fails, it returns an error but doesn't change the session status.
-
-### Methods
-
-All methods take `context.Context` as the first argument. Register event handlers **before** calling `Start()` to avoid missing the `started` event.
-
-#### `Start(ctx)`
-
-Starts the agent session. Validates avatar/TTS configuration, generates a token if not provided, and calls the Agora API. Returns the agent ID.
-
-```go
-func (s *AgentSession) Start(ctx context.Context) (string, error)
-```
-
-- Valid from: `idle`, `stopped`, `error`
-- Transitions to: `starting` → `running` on success, `error` on failure
-- Emits: `"started"` on success, `"error"` on failure
-- Validates avatar config and avatar/TTS sample rate match before making the API call
-
-```go
-agentID, err := session.Start(ctx)
-if err != nil {
-    log.Fatalf("Failed to start session: %v", err)
-}
-```
-
-#### `Stop(ctx)`
-
-Stops the running agent and removes it from the channel.
-
-```go
-func (s *AgentSession) Stop(ctx context.Context) error
-```
-
-- Valid from: `running`
-- Transitions to: `stopping` → `stopped` on success, `error` on failure
-- Emits: `"stopped"` on success, `"error"` on failure
-
-```go
-err := session.Stop(ctx)
-if err != nil {
-    log.Fatalf("Failed to stop session: %v", err)
-}
-```
-
-#### `Say(ctx, text, priority, interruptable)`
-
-Instructs the agent to speak the given text.
-
-```go
-func (s *AgentSession) Say(ctx context.Context, text string, priority *Agora.SpeakAgentsRequestPriority, interruptable *bool) error
-```
-
-- Valid from: `running`
-- Pass `nil` for `priority` or `interruptable` to use defaults
-
-| Parameter | Type | Description |
-|---|---|---|
-| `text` | `string` | The text for the agent to speak |
-| `priority` | `*Agora.SpeakAgentsRequestPriority` | Optional priority level. Pass `nil` for default. Use `agentkit.SpeakPriorityInterrupt.Ptr()`, `agentkit.SpeakPriorityAppend.Ptr()`, or `agentkit.SpeakPriorityIgnore.Ptr()` convenience constants instead of the raw generated enum |
-| `interruptable` | `*bool` | Whether this message can be interrupted. Pass `nil` for default |
-
-```go
-err := session.Say(ctx, "One moment while I look that up.", nil, nil)
-```
-
-#### `Interrupt(ctx)`
-
-Interrupts the agent's current speech.
-
-```go
-func (s *AgentSession) Interrupt(ctx context.Context) error
-```
-
-- Valid from: `running`
-
-#### `Update(ctx, properties)`
-
-Updates the agent's properties mid-session without restarting. Accepts a typed properties struct in REST API format.
-
-```go
-func (s *AgentSession) Update(ctx context.Context, properties *Agora.UpdateAgentsRequestProperties) error
-```
-
-- Valid from: `running`
-
-#### `GetHistory(ctx)`
-
-Retrieves the conversation history. Requires a valid agent ID — `Start()` must have been called successfully.
-
-```go
-func (s *AgentSession) GetHistory(ctx context.Context) (*Agora.GetHistoryAgentsResponse, error)
-```
-
-#### `GetTurns(ctx)` / `GetAllTurns(ctx)`
-
-Retrieves turn-by-turn analytics for the session. Requires a valid agent ID — `Start()` must have been called successfully.
-
-```go
-func (s *AgentSession) GetTurns(ctx context.Context, opts ...GetTurnsOptions) (*Agora.GetTurnsAgentsResponse, error)
-func (s *AgentSession) GetAllTurns(ctx context.Context, opts ...GetAllTurnsOptions) (*Agora.GetTurnsAgentsResponse, error)
-
-type GetTurnsOptions struct {
-    PageIndex *int
-    PageSize  *int
-}
-
-type GetAllTurnsOptions struct {
-    PageSize *int
-}
-```
-
-`PageIndex` starts at 1. Use `GetAllTurns` to iterate through every page with a default page size of 50 and return the final response with aggregated `Turns`.
-
-- **Requires:** Valid agent ID
-
-When you consume server notifications, event `112` means all turns for the session have finished and are ready to query.
-
-#### `GetInfo(ctx)`
-
-Gets the current agent status from the API. Requires a valid agent ID.
-
-```go
-func (s *AgentSession) GetInfo(ctx context.Context) (*Agora.GetAgentsResponse, error)
-```
-
-#### `Think(ctx)`
-
-Injects a thought or instruction into a running agent. In v2.7, omitting `on_listening_action` uses the server default `interrupt`. Set `agentkit.ThinkOnListeningActionInject.Ptr()` if you need legacy inject behavior. AgentKit also exposes `ThinkOnListeningActionInterrupt`, `ThinkOnListeningActionIgnore`, `ThinkOnThinkingActionInterrupt`, `ThinkOnThinkingActionIgnore`, `ThinkOnSpeakingActionInterrupt`, and `ThinkOnSpeakingActionIgnore` convenience constants.
-
-All three state actions also accept `append`. Pass `Agora.AgentThinkAgentManagementRequestOnListeningActionAppend.Ptr()`, `Agora.AgentThinkAgentManagementRequestOnThinkingActionAppend.Ptr()`, or `Agora.AgentThinkAgentManagementRequestOnSpeakingActionAppend.Ptr()`. With `append`, the instruction doesn't interrupt the current interaction. The agent waits for the current user turn, LLM inference, or TTS playback to finish, then appends the instruction to the context as a separate user message and starts a new turn.
-
-```go
-func (s *AgentSession) Think(ctx context.Context, text string, onListeningAction *Agora.AgentThinkAgentManagementRequestOnListeningAction, onThinkingAction *Agora.AgentThinkAgentManagementRequestOnThinkingAction, onSpeakingAction *Agora.AgentThinkAgentManagementRequestOnSpeakingAction, interruptable *bool, metadata map[string]string) (*Agora.AgentThinkAgentManagementResponse, error)
-func (s *AgentSession) ThinkWithOptions(ctx context.Context, text string, opts *ThinkOptions) (*Agora.AgentThinkAgentManagementResponse, error)
-```
-
-- **Valid from:** `running`
-
-#### `On(event, handler)`
-
-Registers an event handler. Multiple handlers can be registered for the same event. Handlers run synchronously; panics in handlers are recovered and reported through the session warning sink.
-
-```go
-func (s *AgentSession) On(event string, handler EventHandler)
-```
-
-```go
-session.On("started", func(data interface{}) {
-    info := data.(map[string]string)
-    fmt.Println("Agent is live:", info["agent_id"])
-})
-session.On("stopped", func(data interface{}) {
-    fmt.Println("Agent has left")
-})
-session.On("error", func(data interface{}) {
-    log.Println("Session error:", data)
-})
-```
-
-#### `Off(event, handler)`
-
-Unregisters a previously registered event handler.
-
-```go
-func (s *AgentSession) Off(event string, handler EventHandler)
-```
-
-### Events
-
-| Event | Data type | Description |
-|---|---|---|
-| `"started"` | `map[string]string{"agent_id": "..."}` | Agent successfully joined the channel |
-| `"stopped"` | `map[string]string{"agent_id": "..."}` | Agent left the channel |
-| `"error"` | `error` | An unrecoverable error occurred |
-
-### Getters
-
-Read-only methods available on any `*AgentSession` instance.
-
-| Method | Return type | Description |
-|---|---|---|
-| `ID()` | `string` | Agent ID. Empty string before `Start()` succeeds |
-| `Status()` | `AgentSessionLifecycle` | Current session state |
-| `Agent()` | `AgentRuntime` | The agent configuration |
-| `AppID()` | `string` | The Agora App ID |
-| `Raw()` | `*agents.Client` | Direct access to the Fern-generated agents client for advanced operations |
-| `RawAgentManagement()` | `*agentmanagement.Client` | Direct access to the Fern-generated agent management client |
-
-#### Using `session.Raw()`
-
-Use `session.Raw()` to call REST API endpoints not yet exposed by the agentkit layer.
-
-```go
-response, err := session.Raw().List(ctx, &Agora.ListAgentsRequest{
-    Appid: session.AppID(),
-})
-```
-
-### Thread safety
-
-All state access is protected by `sync.RWMutex`. The session is safe for concurrent use across go routines.
-
-## Vendors
-
-All vendor constructors are in the `agentkit/vendors` package. **Constructors panic if required fields are empty** — this is Go-idiomatic behavior for programmer configuration errors.
-
-```go
-import "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-```
-
-### Interfaces
-
-```go
-type LLM interface {
-    ToConfig() map[string]interface{}
-}
-
-type TTS interface {
-    ToConfig() map[string]interface{}
-    GetSampleRate() *SampleRate
-}
-
-type STT interface {
-    ToConfig() map[string]interface{}
-}
-
-type MLLM interface {
-    ToConfig() map[string]interface{}
-}
-
-type Avatar interface {
-    ToConfig() map[string]interface{}
-    RequiredSampleRate() SampleRate
-}
-```
-
-### LLM vendors
-
-Use with [`WithLlm()`](#withllmvendor).
-
-#### `NewOpenAI`
-
-```go
-func NewOpenAI(opts OpenAIOptions) *OpenAI
-```
-
-Panics if `Model` is empty. Panics if `APIKey` is empty unless `Model` is one of the supported Agora-managed OpenAI models (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano`, `gpt-5-mini`) and `BaseURL` / `Vendor` are not set.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | BYOK only | — | OpenAI API key. Optional for supported Agora-managed OpenAI models. |
-| `Model` | `string` | Yes | — | Model identifier |
-| `BaseURL` | `string` | BYOK only | — | API endpoint. Required when `APIKey` is set. |
-| `Temperature` | `*float64` | No | — | Sampling temperature |
-| `TopP` | `*float64` | No | — | Nucleus sampling |
-| `MaxTokens` | `*int` | No | — | Maximum tokens in response |
-| `SystemMessages` | `[]map[string]interface{}` | No | — | System messages |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message spoken when LLM fails |
-| `InputModalities` | `[]string` | No | `["text"]` | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Params` | `map[string]interface{}` | No | — | Additional model parameters |
-| `Headers` | `map[string]string` | No | — | Custom HTTP headers forwarded to the LLM provider |
-| `GreetingConfigs` | `map[string]interface{}` | No | — | Greeting playback configuration |
-| `TemplateVariables` | `map[string]string` | No | — | Template variables for messages. Custom tools can reference them with `{{template_variables.<name>}}` |
-| `MaxHistory` | `*int` | No | — | Maximum number of conversation history messages to cache |
-| `Vendor` | `string` | No | — | Vendor override |
-| `McpServers` | `[]map[string]interface{}` | No | — | MCP server connections |
-| `Tools` | `[]*Agora.LlmTool` | No | — | Synchronous custom tool definitions the LLM can call. Requires `WithTools(true)` |
-
-#### `NewAzureOpenAI`
-
-```go
-func NewAzureOpenAI(opts AzureOpenAIOptions) *AzureOpenAI
-```
-
-Panics if `APIKey`, `Model`, `Endpoint`, or `DeploymentName` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | Azure OpenAI API key |
-| `Endpoint` | `string` | Yes | — | Azure endpoint URL |
-| `DeploymentName` | `string` | Yes | — | Azure deployment name |
-| `Model` | `string` | Yes | — | Deployment's base model name (e.g., `"gpt-4o"`). Emitted as `params.model` for parity with the TypeScript SDK. |
-| `APIVersion` | `string` | No | `"2024-08-01-preview"` | API version |
-| `Temperature` | `*float64` | No | — | Sampling temperature |
-| `TopP` | `*float64` | No | — | Nucleus sampling |
-| `MaxTokens` | `*int` | No | — | Maximum tokens |
-| `SystemMessages` | `[]map[string]interface{}` | No | — | System messages |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message spoken when LLM fails |
-| `InputModalities` | `[]string` | No | `["text"]` | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Params` | `map[string]interface{}` | No | — | Additional model parameters |
-| `Headers` | `map[string]string` | No | — | Custom HTTP headers forwarded to the LLM provider |
-| `GreetingConfigs` | `map[string]interface{}` | No | — | Greeting playback configuration |
-| `TemplateVariables` | `map[string]string` | No | — | Template variables for messages. Custom tools can reference them with `{{template_variables.<name>}}` |
-| `MaxHistory` | `*int` | No | — | Maximum number of conversation history messages to cache |
-| `Vendor` | `string` | No | — | Vendor override |
-| `McpServers` | `[]map[string]interface{}` | No | — | MCP server connections |
-| `Tools` | `[]*Agora.LlmTool` | No | — | Synchronous custom tool definitions the LLM can call. Requires `WithTools(true)` |
-
-#### `NewAnthropic`
-
-```go
-func NewAnthropic(opts AnthropicOptions) *Anthropic
-```
-
-Panics if `APIKey`, `Model`, `URL`, `Headers`, or `MaxTokens` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | Anthropic API key |
-| `Model` | `string` | Yes | — | Model identifier |
-| `URL` | `string` | Yes | — | Anthropic messages endpoint URL |
-| `Headers` | `map[string]string` | Yes | — | Request headers, including Anthropic API version |
-| `MaxTokens` | `*int` | Yes | — | Max tokens |
-| `Temperature` | `*float64` | No | — | Sampling temperature |
-| `TopP` | `*float64` | No | — | Nucleus sampling |
-| `SystemMessages` | `[]map[string]interface{}` | No | — | System messages |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message spoken when LLM fails |
-| `InputModalities` | `[]string` | No | `["text"]` | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Params` | `map[string]interface{}` | No | — | Additional model parameters |
-| `GreetingConfigs` | `map[string]interface{}` | No | — | Greeting playback configuration |
-| `TemplateVariables` | `map[string]string` | No | — | Template variables for messages. Custom tools can reference them with `{{template_variables.<name>}}` |
-| `MaxHistory` | `*int` | No | — | Maximum number of conversation history messages to cache |
-| `Vendor` | `string` | No | — | Vendor override |
-| `McpServers` | `[]map[string]interface{}` | No | — | MCP server connections |
-| `Tools` | `[]*Agora.LlmTool` | No | — | Synchronous custom tool definitions the LLM can call. Requires `WithTools(true)` |
-
-#### `NewGemini`
-
-```go
-func NewGemini(opts GeminiOptions) *Gemini
-```
-
-Panics if `APIKey` or `Model` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | Google AI API key |
-| `Model` | `string` | Yes | — | Model identifier |
-| `URL` | `string` | No | — | Custom API endpoint URL |
-| `Temperature` | `*float64` | No | — | Sampling temperature |
-| `TopP` | `*float64` | No | — | Nucleus sampling |
-| `TopK` | `*int` | No | — | Top-K sampling |
-| `MaxOutputTokens` | `*int` | No | — | Maximum output tokens |
-| `SystemMessages` | `[]map[string]interface{}` | No | — | System messages |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message spoken when LLM fails |
-| `InputModalities` | `[]string` | No | `["text"]` | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Params` | `map[string]interface{}` | No | — | Additional model parameters |
-| `Headers` | `map[string]string` | No | — | Custom HTTP headers forwarded to the LLM provider |
-| `GreetingConfigs` | `map[string]interface{}` | No | — | Greeting playback configuration |
-| `TemplateVariables` | `map[string]string` | No | — | Template variables for messages. Custom tools can reference them with `{{template_variables.<name>}}` |
-| `MaxHistory` | `*int` | No | — | Maximum number of conversation history messages to cache |
-| `Vendor` | `string` | No | — | Vendor override |
-| `McpServers` | `[]map[string]interface{}` | No | — | MCP server connections |
-| `Tools` | `[]*Agora.LlmTool` | No | — | Synchronous custom tool definitions the LLM can call. Requires `WithTools(true)` |
-
-### Other LLM vendors
-
-The SDK also includes named helpers for the remaining Agora-supported LLM providers. These helpers choose the correct request format internally.
-
-| Constructor | Options Struct | Required Fields |
-|---|---|---|
-| `NewGroq` | `GroqOptions` | `APIKey`, `Model`, `BaseURL` |
-| `NewVertexAILLM` | `VertexAILLMOptions` | `APIKey`, `Model`, `ProjectID`, `Location` |
-| `NewAmazonBedrock` | `AmazonBedrockOptions` | `AccessKey`, `SecretKey`, `Region`, `Model` |
-| `NewDify` | `DifyOptions` | `APIKey`, `URL`, `Model` |
-| `NewCustomLLM` | `CustomLLMOptions` | `APIKey`, `BaseURL`, `Model` |
-| `NewXaiLLM` | `XaiLLMOptions` | `APIKey`, `Model`, `BaseURL` |
-
-The `Tools` field in LLM vendor options declares custom tools the LLM can choose to call. Each tool includes a model-visible function definition and the server configuration for a synchronous `GET` or `POST` request. `WithTools(true)` applies to both `Tools` and `McpServers`. For more information, see [Call custom tools](/en/ai/build/tools/custom-tools).
-
-### TTS vendors
-
-Use with [`WithTts()`](#withttsvendor). The `SampleRate` field determines avatar compatibility — see [`WithAvatar()`](#withavatarvendor). Use [`SampleRate` constants](#samplerate) for the `SampleRate` field.
-
-#### `NewElevenLabsTTS`
-
-```go
-func NewElevenLabsTTS(opts ElevenLabsTTSOptions) *ElevenLabsTTS
-```
-
-Panics if `Key`, `ModelID`, `VoiceID`, or `BaseURL` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | ElevenLabs API key |
-| `ModelID` | `string` | Yes | Model identifier, for example `"eleven_flash_v2_5"` |
-| `VoiceID` | `string` | Yes | Voice identifier |
-| `BaseURL` | `string` | Yes | WebSocket base URL |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `OptimizeStreamingLatency` | `*int` | No | Latency optimization level (0–4) |
-| `Stability` | `*float64` | No | Voice stability (0.0–1.0) |
-| `SimilarityBoost` | `*float64` | No | Voice similarity boost (0.0–1.0) |
-| `Style` | `*float64` | No | Voice style exaggeration (0.0–1.0) |
-| `UseSpeakerBoost` | `*bool` | No | Enable speaker boost |
-| `SkipPatterns` | `[]int` | No | Patterns to skip in TTS output |
-
-#### `NewMicrosoftTTS`
-
-```go
-func NewMicrosoftTTS(opts MicrosoftTTSOptions) *MicrosoftTTS
-```
-
-Panics if `Key`, `Region`, or `VoiceName` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Azure Speech Services key |
-| `Region` | `string` | Yes | Azure region, for example `"eastus"` |
-| `VoiceName` | `string` | Yes | Voice name, for example `"en-US-JennyNeural"` |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `Speed` | `*float64` | No | Speaking rate multiplier |
-| `Volume` | `*float64` | No | Audio volume |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewOpenAITTS`
-
-Fixed sample rate: `SampleRate24kHz`.
-
-```go
-func NewOpenAITTS(opts OpenAITTSOptions) *OpenAITTS
-```
-
-Panics if `Voice` is empty. `APIKey`, `Model`, and `BaseURL` are required together for BYOK. `APIKey` is optional for the Agora-managed `tts-1` path. Always returns `SampleRate24kHz` from `GetSampleRate()`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | BYOK only | OpenAI API key. Optional for the Agora-managed `tts-1` path. |
-| `Voice` | `string` | Yes | Voice name: `"alloy"`, `"echo"`, `"fable"`, `"onyx"`, `"nova"`, or `"shimmer"` |
-| `Model` | `string` | BYOK only | Model identifier |
-| `BaseURL` | `string` | BYOK only | OpenAI TTS endpoint URL |
-| `Instructions` | `string` | No | Custom instructions for voice style, accent, pace, and tone |
-| `Speed` | `*float64` | No | Speech speed multiplier |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewCartesiaTTS`
-
-```go
-func NewCartesiaTTS(opts CartesiaTTSOptions) *CartesiaTTS
-```
-
-Panics if `APIKey`, `VoiceID`, or `ModelID` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Cartesia API key |
-| `VoiceID` | `string` | Yes | Voice identifier (serialized as `{"mode":"id","id":"..."}`) |
-| `ModelID` | `string` | Yes | Model identifier |
-| `BaseURL` | `string` | No | WebSocket URL for the Cartesia streaming API |
-| `Language` | `string` | No | Target language for speech synthesis |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewGoogleTTS`
-
-```go
-func NewGoogleTTS(opts GoogleTTSOptions) *GoogleTTS
-```
-
-Panics if `Key` or `VoiceName` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Google Cloud API key |
-| `VoiceName` | `string` | Yes | Voice name |
-| `LanguageCode` | `string` | No | Language code |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewAmazonTTS`
-
-```go
-func NewAmazonTTS(opts AmazonTTSOptions) *AmazonTTS
-```
-
-Panics if `AccessKey`, `SecretKey`, `Region`, `VoiceID`, or `Engine` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AccessKey` | `string` | Yes | AWS access key |
-| `SecretKey` | `string` | Yes | AWS secret key |
-| `Region` | `string` | Yes | AWS region |
-| `VoiceID` | `string` | Yes | Amazon Polly voice ID |
-| `Engine` | `string` | Yes | Polly engine type |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewDeepgramTTS`
-
-```go
-func NewDeepgramTTS(opts DeepgramTTSOptions) *DeepgramTTS
-```
-
-Panics if `APIKey` or `Model` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Deepgram API key |
-| `Model` | `string` | Yes | Deepgram TTS model, for example `"aura-2-thalia-en"` |
-| `BaseURL` | `string` | No | WebSocket endpoint. Defaults server-side to `wss://api.deepgram.com/v1/speak` |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Deepgram TTS parameters, flattened into `params` |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewRimeTTS`
-
-```go
-func NewRimeTTS(opts RimeTTSOptions) *RimeTTS
-```
-
-In BYOK mode (default), panics if `Key`, `Speaker`, or `ModelID` is empty. In managed mode, panics if `BaseURL` or `ModelID` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `CredentialMode` | `CredentialMode` | No | `"managed"` or `"byok"`. Defaults to BYOK |
-| `Key` | `string` | BYOK only | Rime API key |
-| `Speaker` | `string` | BYOK only | Speaker identifier |
-| `ModelID` | `string` | Yes | Model identifier |
-| `BaseURL` | `string` | Managed only | WebSocket URL |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewFishAudioTTS`
-
-```go
-func NewFishAudioTTS(opts FishAudioTTSOptions) *FishAudioTTS
-```
-
-Panics if `Key`, `ReferenceID`, or `Backend` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Fish Audio API key |
-| `ReferenceID` | `string` | Yes | Reference audio ID |
-| `Backend` | `string` | Yes | Backend model version |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewMiniMaxTTS`
-
-```go
-func NewMiniMaxTTS(opts MiniMaxTTSOptions) *MiniMaxTTS
-```
-
-Panics if `Model` is empty. `Key` is optional for supported preset-backed MiniMax models (`speech-2.6-turbo`, `speech_2_6_turbo`, `speech-2.8-turbo`, `speech_2_8_turbo`). In BYOK mode (`Key` set), `GroupID` and `URL` are also required. In preset-backed mode, don't set `GroupID`, `VoiceID`, or `URL`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | No | MiniMax API key. Optional for supported preset-backed MiniMax models |
-| `GroupID` | `string` | BYOK only | MiniMax group ID |
-| `Model` | `string` | Yes | Model name, for example `"speech-02-turbo"` |
-| `VoiceID` | `string` | No | Voice style identifier. BYOK only |
-| `URL` | `string` | BYOK only | WebSocket endpoint |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional MiniMax parameters, flattened into `params` |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewMurfTTS`
-
-```go
-func NewMurfTTS(opts MurfTTSOptions) *MurfTTS
-```
-
-Panics if `Key` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Murf API key |
-| `VoiceID` | `string` | No | Voice ID, for example `"Ariana"` or `"Natalie"` |
-| `BaseURL` | `string` | No | WebSocket endpoint |
-| `Locale` | `string` | No | Voice locale |
-| `Rate` | `*float64` | No | Speech rate |
-| `Pitch` | `*float64` | No | Pitch adjustment |
-| `Model` | `string` | No | TTS model |
-| `SampleRate` | `*int` | No | Audio sample rate |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewSarvamTTS`
-
-```go
-func NewSarvamTTS(opts SarvamTTSOptions) *SarvamTTS
-```
-
-Panics if `Key`, `Speaker`, or `TargetLanguageCode` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Sarvam API key |
-| `Speaker` | `string` | Yes | Speaker name |
-| `TargetLanguageCode` | `SarvamTTSLanguage` | Yes | Target language code |
-| `Pitch` | `*float64` | No | Pitch adjustment. `bulbul:v2` only. |
-| `Pace` | `*float64` | No | Speed of speech |
-| `Loudness` | `*float64` | No | Volume level. `bulbul:v2` only. |
-| `Model` | `string` | No | TTS model. The service defaults to `bulbul:v3`. |
-| `SpeechSampleRate` | `*int` | No | Output sample rate in Hz. The service defaults to `24000`. |
-| `EnablePreprocessing` | `*bool` | No | Normalize English words and numeric entities before synthesis |
-| `SampleRate` | `*int` | No | Deprecated. Use `SpeechSampleRate`, which takes precedence. |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params. Explicit options take precedence. |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewTypecastTTS`
-
-```go
-func NewTypecastTTS(opts TypecastTTSOptions) *TypecastTTS
-```
-
-Panics if `APIKey`, `VoiceID`, or `Model` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Typecast API key |
-| `VoiceID` | `string` | Yes | Typecast voice identifier |
-| `Model` | `string` | Yes | Typecast TTS model name, for example `"ssfm-v30"` |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Typecast parameters |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewGradiumTTS`
-
-```go
-func NewGradiumTTS(opts GradiumTTSOptions) *GradiumTTS
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Gradium API key |
-| `URL` | `string` | No | WebSocket endpoint for streaming TTS output |
-| `ModelName` | `string` | No | Gradium TTS model name |
-| `VoiceID` | `string` | No | Gradium voice identifier |
-| `SampleRate` | `*SampleRate` | No | Output sample rate |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Gradium TTS parameters, flattened into `params` |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewMistralTTS`
-
-```go
-func NewMistralTTS(opts MistralTTSOptions) *MistralTTS
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Mistral API key |
-| `Model` | `string` | No | Mistral TTS model name |
-| `Voice` | `string` | No | Mistral voice identifier |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Mistral TTS parameters, flattened into `params` |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewGenericTTS`
-
-```go
-func NewGenericTTS(opts GenericTTSOptions) *GenericTTS
-```
-
-Custom OpenAI-compatible HTTP TTS. `URL` is required and must be an absolute HTTP or HTTPS address that includes a host — this panics if `URL` is missing, badly formatted, or uses a non-HTTP(S) scheme such as `ws`, `wss`, or `ftp`. A valid URL is serialized as `tts.vendor = "generic_http"`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `URL` | `string` | Yes | The HTTP(S) endpoint of your custom TTS service |
-| `Headers` | `map[string]string` | No | Custom HTTP headers to forward to the TTS service. Omitted from the request if not set |
-| `APIKey` | `string` | No | The API key used to authenticate with the TTS service |
-| `Model` | `string` | No | The TTS model name |
-| `Voice` | `string` | No | The voice name |
-| `Speed` | `*float64` | No | The speech rate |
-| `SampleRate` | `*SampleRate` | No | The sample rate, in Hz, of the output audio. If your TTS service doesn't support multiple sample rates, make sure the returned audio's sample rate matches this value |
-| `ResponseFormat` | `string` | No | The output audio format. Conversational AI Engine currently supports `pcm` |
-| `Instruction` | `string` | No | Instructions for voice style, emotion, or other playback directives |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional parameters passed through to the TTS service. Explicit fields with the same name take precedence |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewXaiTTS`
-
-```go
-func NewXaiTTS(opts XaiTTSOptions) *XaiTTS
-```
-
-Panics if `APIKey` or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | xAI API key |
-| `Language` | `string` | Yes | BCP-47 language code for speech synthesis |
-| `VoiceID` | `string` | No | xAI voice identifier |
-| `SampleRate` | `*SampleRate` | No | Audio sample rate |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-
-#### `NewSmallestAITTS`
-
-```go
-func NewSmallestAITTS(opts SmallestAITTSOptions) *SmallestAITTS
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Smallest AI API key |
-| `URL` | `string` | No | Streaming TTS endpoint |
-| `Model` | `string` | No | TTS model name, for example `"lightning_v3.1_pro"` |
-| `VoiceID` | `string` | No | Voice identifier, for example `"hazel"` |
-| `SampleRate` | `*int` | No | Output audio sample rate in Hz |
-| `Speed` | `*float64` | No | Speech rate multiplier |
-| `Language` | `string` | No | Language code for speech synthesis |
-| `NumberPronunciationLanguage` | `string` | No | Language code used when reading numbers aloud |
-| `MathNotation` | `*bool` | No | Read mathematical notation as spoken mathematics |
-| `PronunciationDicts` | `[]string` | No | Pronunciation dictionaries to apply |
-| `SessionID` | `string` | No | Caller-supplied session identifier |
-| `RequestID` | `string` | No | Caller-supplied request identifier |
-| `SkipPatterns` | `[]int` | No | Patterns to skip |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Smallest AI parameters |
-
-Voice identifiers are model-specific, so `VoiceID` must belong to the model set in `Model`. For details, see [Smallest AI](/en/ai/models/tts/smallest-ai).
-
-### STT vendors
-
-Use with [`WithStt()`](#withsttvendor).
-
-#### `NewDeepgramSTT`
-
-```go
-func NewDeepgramSTT(opts DeepgramSTTOptions) *DeepgramSTT
-```
-
-Panics if `APIKey` is empty unless `Model` is one of the supported Agora-managed Deepgram models (`nova-2`, `nova-3`).
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | BYOK only | Deepgram API key. Optional only for Agora-managed `nova-2` and `nova-3`. |
-| `Model` | `string` | No | Model, for example `"nova-2"` |
-| `Language` | `string` | No | Language code, for example `"en-US"` |
-| `Keyterm` | `string` | No | Key term to boost recognition (serialized as `keyterm`) |
-| `SmartFormat` | `*bool` | No | Enable smart formatting |
-| `Punctuation` | `*bool` | No | Enable punctuation |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor parameters |
-
-#### `NewSpeechmaticsSTT`
-
-```go
-func NewSpeechmaticsSTT(opts SpeechmaticsSTTOptions) *SpeechmaticsSTT
-```
-
-Panics if `Key` or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Speechmatics API key. `APIKey` is a deprecated alias |
-| `Language` | `string` | Yes | Language code |
-| `URI` | `string` | No | Speechmatics streaming WebSocket URL |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-| `Model` | `string` | No | Model identifier |
-
-#### `NewMicrosoftSTT`
-
-```go
-func NewMicrosoftSTT(opts MicrosoftSTTOptions) *MicrosoftSTT
-```
-
-Panics if `Key`, `Region`, or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Key` | `string` | Yes | Azure Speech Services key |
-| `Region` | `string` | Yes | Azure region |
-| `Language` | `string` | Yes | Language code |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewOpenAISTT`
-
-```go
-func NewOpenAISTT(opts OpenAISTTOptions) *OpenAISTT
-```
-
-Panics if `APIKey` is empty. `WithStt()` also panics if the transcription `prompt` or `language` isn't set through the `Prompt` and `Language` fields or within `InputAudioTranscription`. `model` defaults to `gpt-4o-mini-transcribe`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | OpenAI API key |
-| `Model` | `string` | No | Transcription model. Defaults to `gpt-4o-mini-transcribe`. |
-| `Language` | `string` | No | Language code |
-| `Prompt` | `string` | No | Prompt for OpenAI transcription |
-| `InputAudioTranscription` | `map[string]interface{}` | No | OpenAI transcription settings |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewGoogleSTT`
-
-```go
-func NewGoogleSTT(opts GoogleSTTOptions) *GoogleSTT
-```
-
-Panics if `ProjectID`, `Location`, `ADCCredentialsString`, or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `ProjectID` | `string` | Yes | Google Cloud project ID |
-| `Location` | `string` | Yes | Google Cloud region |
-| `ADCCredentialsString` | `string` | Yes | Google service account credentials JSON string |
-| `Language` | `string` | Yes | Google recognition language |
-| `Model` | `string` | No | Model identifier |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewAmazonSTT`
-
-```go
-func NewAmazonSTT(opts AmazonSTTOptions) *AmazonSTT
-```
-
-Panics if `AccessKey`, `SecretKey`, `Region`, or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AccessKey` | `string` | Yes | AWS access key |
-| `SecretKey` | `string` | Yes | AWS secret key |
-| `Region` | `string` | Yes | AWS region |
-| `Language` | `string` | Yes | Language code |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewAssemblyAISTT`
-
-```go
-func NewAssemblyAISTT(opts AssemblyAISTTOptions) *AssemblyAISTT
-```
-
-Panics if `APIKey` or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | AssemblyAI API key |
-| `Language` | `string` | Yes | AssemblyAI language code |
-| `WsURL` | `string` | No | AssemblyAI streaming WebSocket URL, serialized as `ws_url` |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewGeminiSTT`
-
-```go
-func NewGeminiSTT(opts GeminiSTTOptions) *GeminiSTT
-```
-
-Panics if `APIKey` is empty, if `Mode` is set to a value other than `SMART` or `VERBATIM`, if `CustomVocabulary` is combined with `WordTimestamp`, or if `SMART` mode is combined with `WordTimestamp` or `Diarization`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Google AI API key |
-| `Model` | `string` | No | Transcription model |
-| `Language` | `string` | No | Recognition language |
-| `LanguageHints` | `[]string` | No | Candidate transcription languages. `LanguageCodes` is a deprecated alias |
-| `CustomVocabulary` | `[]string` | No | Words and phrases to bias recognition toward |
-| `SampleRate` | `int` | No | Audio sample rate in Hz. Defaults to `16000` |
-| `WordTimestamp` | `*bool` | No | Enable word-level timestamps |
-| `Mode` | `GeminiTranscriptionMode` | No | Transcript formatting mode: `SMART` or `VERBATIM`. Service default: `VERBATIM` |
-| `Diarization` | `*bool` | No | Enable speaker labels |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewXaiSTT`
-
-```go
-func NewXaiSTT(opts XaiSTTOptions) *XaiSTT
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | xAI API key |
-| `BaseURL` | `string` | No | API endpoint URL |
-| `Language` | `string` | No | Language code |
-| `SampleRate` | `*SampleRate` | No | Audio sample rate |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewAresSTT`
-
-```go
-func NewAresSTT(options ...AresSTTOptions) *AresSTT
-```
-
-Agora-managed global ASR provider. `options` is variadic so callers can select Ares without configuring keyword hints; panics if more than one options value is passed.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `Keywords` | `[]string` | No | Keywords that improve ASR accuracy |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewSarvamSTT`
-
-```go
-func NewSarvamSTT(opts SarvamSTTOptions) *SarvamSTT
-```
-
-Panics if `APIKey` or `Language` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Sarvam API key |
-| `Language` | `string` | Yes | Language code |
-| `Model` | `string` | No | Model identifier |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewSmallestAISTT`
-
-```go
-func NewSmallestAISTT(opts SmallestAISTTOptions) *SmallestAISTT
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Smallest AI API key |
-| `URL` | `string` | No | Streaming ASR WebSocket endpoint |
-| `Language` | `string` | No | Language code for speech recognition |
-| `SampleRate` | `*int` | No | Input audio sample rate in Hz |
-| `Encoding` | `string` | No | Input audio encoding, for example `"linear16"` |
-| `WordTimestamps` | `bool` | No | Include word-level timestamps |
-| `SentenceTimestamps` | `bool` | No | Include sentence-level timestamps |
-| `Diarize` | `bool` | No | Enable speaker diarization |
-| `VADEvents` | `bool` | No | Emit voice activity detection events |
-| `Endpointing` | `bool` | No | Enable automatic end-of-utterance detection |
-| `EOUTimeoutMs` | `*int` | No | End-of-utterance timeout in milliseconds |
-| `Format` | `bool` | No | Enable Smallest AI's transcript formatting |
-| `FinalizeOnWords` | `bool` | No | Finalize results based on word count |
-| `MaxWords` | `string` | No | Maximum words per result, as a string |
-| `Punctuate` | `bool` | No | Add punctuation to results |
-| `Capitalize` | `bool` | No | Apply capitalization to results |
-| `ITNNormalize` | `bool` | No | Apply inverse text normalization |
-| `FullTranscript` | `bool` | No | Return the full accumulated transcript |
-| `Keywords` | `string` | No | Keyword boosts, comma-separated in `keyword:weight` format |
-| `RedactPII` | `bool` | No | Redact personally identifiable information |
-| `RedactPCI` | `bool` | No | Redact payment card information |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional Smallest AI parameters |
-
-Boolean options are serialized as the strings `"true"` or `"false"` for the Smallest AI wire protocol. Unlike the other SDKs, these fields are plain `bool` rather than pointers, so every one of
-them is sent on each request. For details, see [Smallest AI](/en/ai/models/asr/smallest-ai).
-
-### MLLM vendors
-
-Use with [`WithMllm()`](#withmllmvendor) for multimodal end-to-end audio processing without separate STT, LLM, or TTS steps. `WithMllm()` automatically sets `mllm.enable = true`; you do not need to set the deprecated `AdvancedFeatures.EnableMllm` flag.
-
-#### `NewOpenAIRealtime`
-
-```go
-func NewOpenAIRealtime(opts OpenAIRealtimeOptions) *OpenAIRealtime
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | OpenAI API key |
-| `Model` | `string` | No | `"gpt-4o-realtime-preview"` | Model identifier |
-| `Voice` | `string` | No | — | Voice name |
-| `Instructions` | `string` | No | — | System instructions |
-| `InputAudioTranscription` | `map[string]interface{}` | No | — | Input audio transcription settings |
-| `URL` | `string` | No | — | Custom WebSocket URL |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message played when the model call fails |
-| `InputModalities` | `[]string` | No | — | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
-| `Params` | `map[string]interface{}` | No | — | Additional parameters |
-| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
-
-#### `NewAzureOpenAIRealtime`
-
-```go
-func NewAzureOpenAIRealtime(opts AzureOpenAIRealtimeOptions) *AzureOpenAIRealtime
-```
-
-Panics if `APIKey`, `URL`, or `TurnDetection` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | Azure OpenAI API key |
-| `URL` | `string` | Yes | — | Azure OpenAI Realtime WebSocket URL |
-| `TurnDetection` | `*Agora.MllmTurnDetection` | Yes | — | MLLM turn detection configuration; overrides top-level turn detection |
-| `Model` | `string` | No | — | Azure OpenAI Realtime model or deployment name |
-| `Voice` | `string` | No | — | Voice identifier |
-| `Instructions` | `string` | No | — | System instructions |
-| `MaxHistory` | `*int` | No | — | Number of conversation history messages to cache |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
-
-#### `NewGeminiLive`
-
-```go
-func NewGeminiLive(opts GeminiLiveOptions) *GeminiLive
-```
-
-Panics if `APIKey` or `Model` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | Google AI API key |
-| `Model` | `string` | Yes | — | Gemini Live model identifier |
-| `ThinkingLevel` | `string` | No | — | Reasoning budget (`"low"`, `"medium"`, or `"high"`), supported by `"models/gemini-3.8-live-extended-thinking"` and `"gemini-4-live"` |
-| `TranslateTo` | `string` | No | — | Target language code for `"gemini-4-live-translate"`. See [Google Gemini Live Translate](/en/ai/models/mllm/gemini-live-translate) |
-| `EchoTargetLanguage` | `*bool` | No | — | Whether `"gemini-4-live-translate"` repeats speech already in the target language |
-| `URL` | `string` | No | — | Custom WebSocket URL |
-| `Instructions` | `string` | No | — | System instruction |
-| `Voice` | `string` | No | — | Voice name |
-| `AffectiveDialog` | `*bool` | No | — | Enable affective (emotion-aware) dialog |
-| `ProactiveAudio` | `*bool` | No | — | Enable proactive audio |
-| `TranscribeAgent` | `*bool` | No | — | Enable transcription of agent audio |
-| `TranscribeUser` | `*bool` | No | — | Enable transcription of user audio |
-| `HttpOptions` | `map[string]interface{}` | No | — | Custom HTTP client options |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message played when the model call fails |
-| `InputModalities` | `[]string` | No | — | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
-| `AdditionalParams` | `map[string]interface{}` | No | — | Additional parameters |
-| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
-
-#### `NewVertexAI`
-
-```go
-func NewVertexAI(opts VertexAIOptions) *VertexAI
-```
-
-Panics if `ProjectID` or `ADCredentialsString` is empty.
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `ProjectID` | `string` | Yes | — | Google Cloud project ID |
-| `ADCredentialsString` | `string` | Yes | — | Application Default Credentials JSON string |
-| `Location` | `string` | No | `"us-central1"` | Google Cloud region |
-| `Model` | `string` | No | `"gemini-2.0-flash-exp"` | Model identifier |
-| `URL` | `string` | No | — | Custom WebSocket URL |
-| `Voice` | `string` | No | — | Voice name |
-| `Instructions` | `string` | No | — | System instruction |
-| `AffectiveDialog` | `*bool` | No | — | Enable affective (emotion-aware) dialog |
-| `ProactiveAudio` | `*bool` | No | — | Enable proactive audio |
-| `TranscribeAgent` | `*bool` | No | — | Enable transcription of agent audio |
-| `TranscribeUser` | `*bool` | No | — | Enable transcription of user audio |
-| `HttpOptions` | `map[string]interface{}` | No | — | Custom HTTP client options |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message played when the model call fails |
-| `InputModalities` | `[]string` | No | — | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
-| `AdditionalParams` | `map[string]interface{}` | No | — | Additional parameters |
-| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | MLLM turn detection configuration; overrides top-level turn detection |
-
-#### `NewXaiGrok`
-
-```go
-func NewXaiGrok(opts XaiGrokOptions) *XaiGrok
-```
-
-xAI Grok MLLM vendor (`mllm.vendor`: `"xai"`). Panics if `APIKey` is empty. Defaults `URL` to `wss://api.x.ai/v1/realtime`.
-
-:::caution
-`NewXAIGrok` / `XAIGrokOptions` are deprecated aliases.
-:::
-
-##### XaiGrokOptions
-
-Same fields as `XAIGrokOptions` below.
-
-#### `NewXAIGrok` (deprecated)
-
-```go
-func NewXAIGrok(opts XAIGrokOptions) *XAIGrok
-```
-
-**Deprecated. Use `NewXaiGrok` instead.**
-
-##### XAIGrokOptions
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | xAI API key |
-| `URL` | `string` | No | `"wss://api.x.ai/v1/realtime"` | xAI Realtime WebSocket URL |
-| `Voice` | `string` | No | — | Voice identifier |
-| `Language` | `string` | No | — | Language code |
-| `SampleRate` | `*int` | No | — | Audio sample rate in Hz |
-| `GreetingMessage` | `string` | No | — | Agent greeting message |
-| `FailureMessage` | `string` | No | — | Message played when the model call fails |
-| `InputModalities` | `[]string` | No | — | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation messages for short-term memory |
-| `Params` | `map[string]interface{}` | No | — | Additional xAI parameters |
-| `TurnDetection` | `*Agora.MllmTurnDetection` | No | — | `agora_vad` / `server_vad` turn detection |
-
-#### `NewOpenAIGPTLive`
-
-```go
-func NewOpenAIGPTLive(opts OpenAIGPTLiveOptions) *OpenAIGPTLive
-```
-
-[OpenAI GPT-Live](/en/ai/models/mllm/openai-gpt-live) MLLM vendor (`mllm.vendor`: `"openai_gpt_live"`). Panics if `APIKey` is empty. `WithMllm()` also panics if `URL` isn't a full `ws://` or `wss://` endpoint, `Headers` isn't a JSON object string, `Delegation` isn't `client` or `responses`, or `SessionParams` overrides a protected field.
-
-:::caution[Early access]
-OpenAI GPT-Live is available in early access and isn't intended for production traffic. The SDK automatically routes sessions that use this vendor to the preview endpoint. GPT-Live doesn't support turn detection or input audio transcription.
-:::
-
-```go
-mllm := vendors.NewOpenAIGPTLive(vendors.OpenAIGPTLiveOptions{
-    APIKey:          "your-openai-key",
-    GreetingMessage: "Hello! I'm GPT-live. How can I help you today?",
-    Model:           "gpt-live-1",
-    Voice:           "marin",
-    Prompt:          "your-system-prompt",
-})
-```
-
-##### OpenAIGPTLiveOptions
-
-| Field | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `APIKey` | `string` | Yes | — | OpenAI API key |
-| `Model` | `string` | No | `"gpt-live-1"` | Model name |
-| `Voice` | `string` | No | — | Output voice. Provider default: `marin` |
-| `Prompt` | `string` | No | — | Session instructions that define the assistant's behavior |
-| `GreetingMessage` | `string` | No | — | Greeting the agent speaks when a user joins. Serialized as `greeting_message` |
-| `FailureMessage` | `string` | No | — | Message played when the model call fails |
-| `URL` | `string` | No | `"wss://api.openai.com/v1/live/sessions"` | Full `ws://` or `wss://` endpoint |
-| `BaseURL` | `string` | No | `"wss://api.openai.com"` | Host used when `URL` isn't set |
-| `Path` | `string` | No | `"/v1/live/sessions"` | WebSocket path used when `URL` isn't set |
-| `InputModalities` | `[]string` | No | — | Input modalities |
-| `OutputModalities` | `[]string` | No | — | Output modalities |
-| `Messages` | `[]map[string]interface{}` | No | — | Conversation history passed to the model as context |
-| `McpServers` | `[]map[string]interface{}` | No | — | MCP servers whose tools GPT-Live can call. Requires `WithTools(true)` |
-| `ToolEnabled` | `*bool` | No | — | Advertise the agent's tools to GPT-Live. Provider default: `false` |
-| `Delegation` | `string` | No | — | Tool delegation mode: `client` or `responses`. Provider default: `responses`. Can't be changed during the session |
-| `ResponsesModel` | `string` | No | — | Model used for delegated tool calls |
-| `InterruptOnUserTurn` | `*bool` | No | — | Interrupt playback when the user speaks. Provider default: `false` |
-| `OutputIdleEndMs` | `*int` | No | — | Agent silence boundary in milliseconds. Provider default: `600`. `0` disables inference |
-| `InputIdleEndMs` | `*int` | No | — | User silence boundary in milliseconds. Provider default: `1500` |
-| `OutputSilencePeak` | `*int` | No | — | Speech amplitude threshold on the 16-bit scale. Provider default: `50` |
-| `OutputSampleRate` | `*int` | No | — | Output PCM sample rate in Hz. Provider default: `24000` |
-| `OutputBufferMs` | `*int` | No | — | Initial audio cushion in milliseconds. Provider default: `0`. A negative value disables pacing |
-| `InputBatchMs` | `*int` | No | — | Microphone audio batching interval in milliseconds |
-| `AlphaSelector` | `string` | No | — | OpenAI-Alpha selector for preview contracts. Omitted when not set |
-| `Headers` | `string` | No | — | Extra provider request headers, as a JSON object string |
-| `SessionParams` | `map[string]interface{}` | No | — | Additional session fields. Can't override `model`, `delegation`, `audio`, `instructions`, or `input` |
-| `Params` | `map[string]interface{}` | No | — | Additional provider parameters. Explicit options take precedence |
-| `Instructions` | `string` | No | — | Deprecated. Use `Prompt` instead |
-
-`InputAudioTranscription` and `TurnDetection` are deprecated. GPT-Live doesn't support them: setting `InputAudioTranscription` panics, and the SDK ignores `TurnDetection` and logs a warning.
-
-### Avatar vendors
-
-Use with [`WithAvatar()`](#withavatarvendor). Some avatar vendors require a specific TTS sample rate. To learn when a mismatch panics or returns an error, see [`WithAvatar()`](#withavatarvendor).
-
-#### `NewLiveAvatarAvatar`
-
-Requires TTS at **24,000 Hz** (`SampleRate24kHz`).
+Creates an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent) on the Platform from the builder, without saving it. It takes the same options as `savedAgent.CreateSession()`. See [Session options](#session-options).
 
-```go
-func NewLiveAvatarAvatar(opts LiveAvatarAvatarOptions) *LiveAvatarAvatar
-```
-
-Panics if `APIKey` or `AgoraUID` is empty, or if `Quality` is not `"low"`, `"medium"`, or `"high"`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | LiveAvatar API key |
-| `Quality` | `string` | Yes | Video quality: `"low"`, `"medium"`, or `"high"` |
-| `AgoraUID` | `string` | Yes | UID for the avatar's video stream |
-| `AgoraToken` | `string` | No | RTC token for avatar authentication |
-| `AvatarID` | `string` | No | LiveAvatar avatar ID |
-| `Enable` | `*bool` | No | Enable or disable the avatar. Default: `true` |
-| `DisableIdleTimeout` | `*bool` | No | Disable the idle timeout |
-| `ActivityIdleTimeout` | `*int` | No | Idle timeout in seconds |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewAkoolAvatar`
-
-Requires TTS at **16,000 Hz** (`SampleRate16kHz`).
-
-```go
-func NewAkoolAvatar(opts AkoolAvatarOptions) *AkoolAvatar
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Akool API key |
-| `AvatarID` | `string` | No | Avatar ID |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor parameters |
-
-#### `NewAnamAvatar`
-
-Anam avatars do not enforce a fixed TTS sample rate.
-
-```go
-func NewAnamAvatar(opts AnamAvatarOptions) *AnamAvatar
-```
-
-Panics if `APIKey` is empty.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Anam API key |
-| `AvatarID` | `string` | No | Anam avatar identifier (serialized as `avatar_id`) |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewGenericAvatar`
-
-```go
-func NewGenericAvatar(opts GenericAvatarOptions) *GenericAvatar
-```
-
-Panics if `APIKey`, `APIBaseURL`, `AvatarID`, or `AgoraUID` is empty. `AgoraAppID`, `AgoraChannel`, and `AgoraToken` are optional; AgentKit fills them from the session on `Start()` when omitted.
-
-Generic avatars do not enforce a fixed TTS sample rate. Use the sample rate required by your avatar provider.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Generic avatar vendor API key |
-| `APIBaseURL` | `string` | Yes | Generic avatar API endpoint |
-| `AvatarID` | `string` | Yes | Avatar identifier |
-| `AgoraUID` | `string` | Yes | UID for avatar video stream; use a different UID from `AgentUID` |
-| `AgoraToken` | `string` | No | Avatar token; auto-generated with the same token format as agent tokens when omitted |
-| `AgoraAppID` | `string` | No | Overrides session App ID |
-| `AgoraChannel` | `string` | No | Overrides session channel |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewTavus`
-
-```go
-func NewTavus(opts TavusOptions) *Tavus
-```
-
-Panics if `APIKey`, `AvatarID`, or `AgoraUID` is empty. `AgoraAppID`, `AgoraChannel`, and `AgoraToken` are optional; AgentKit fills them from the session on `Start()` when omitted. Serializes `vendor: "generic"`. For a full example, see [Tavus](/en/ai/models/avatar/tavus).
-
-Tavus avatars do not enforce a fixed TTS sample rate.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Tavus API key |
-| `APIBaseURL` | `string` | No | Tavus API endpoint. Set only to override the default endpoint. Default: `"https://tavusapi.com/v2/conversations/agora"` |
-| `AvatarID` | `string` | Yes | Tavus avatar identifier |
-| `AgoraUID` | `string` | Yes | UID for avatar video stream; use a different UID from `AgentUID` |
-| `AgoraToken` | `string` | No | Avatar token; auto-generated with the same token format as agent tokens when omitted |
-| `AgoraAppID` | `string` | No | Overrides session App ID |
-| `AgoraChannel` | `string` | No | Overrides session channel |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewProtoface`
-
-```go
-func NewProtoface(opts ProtofaceOptions) *Protoface
-```
-
-Panics if `APIKey`, `AvatarID`, or `AgoraUID` is empty. `AgoraAppID`, `AgoraChannel`, and `AgoraToken` are optional; AgentKit fills them from the session on `Start()` when omitted. Serializes `vendor: "generic"`. For a full example, see [Protoface](/en/ai/models/avatar/protoface).
-
-Protoface avatars do not enforce a fixed TTS sample rate.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | Protoface API key |
-| `APIBaseURL` | `string` | No | Protoface API endpoint. Set only to override the default endpoint. Default: `"https://api.protoface.com/v1/agora"` |
-| `AvatarID` | `string` | Yes | Protoface avatar identifier |
-| `AgoraUID` | `string` | Yes | UID for avatar video stream; use a different UID from `AgentUID` |
-| `AgoraToken` | `string` | No | Avatar token; auto-generated with the same token format as agent tokens when omitted |
-| `AgoraAppID` | `string` | No | Overrides session App ID |
-| `AgoraChannel` | `string` | No | Overrides session channel |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewLemonSlice`
-
-```go
-func NewLemonSlice(opts LemonSliceOptions) *LemonSlice
-```
-
-Panics if `APIKey` or `AgoraUID` is empty. `AgoraAppID`, `AgoraChannel`, and `AgoraToken` are optional; AgentKit fills them from the session on `Start()` when omitted. Serializes `vendor: "generic"`. For a full example, see [LemonSlice](/en/ai/models/avatar/lemonslice).
-
-LemonSlice avatars do not enforce a fixed TTS sample rate.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `APIKey` | `string` | Yes | LemonSlice API key |
-| `APIBaseURL` | `string` | No | LemonSlice API endpoint. Set only to override the default endpoint. Default: `"https://lemonslice.com/api/liveai/agora"` |
-| `AvatarID` | `string` | No | Always `lemonslice`. Default: `"lemonslice"` |
-| `AgoraUID` | `string` | Yes | UID for avatar video stream; use a different UID from `AgentUID` |
-| `AgoraToken` | `string` | No | Avatar token; auto-generated with the same token format as agent tokens when omitted |
-| `AgoraAppID` | `string` | No | Overrides session App ID |
-| `AgoraChannel` | `string` | No | Overrides session channel |
-| `Enable` | `*bool` | No | Enable or disable the avatar |
-| `AdditionalParams` | `map[string]interface{}` | No | Additional vendor params |
-
-#### `NewHeyGenAvatar` (deprecated)
-
-Requires TTS at **24,000 Hz** (`SampleRate24kHz`).
-
-```go
-func NewHeyGenAvatar(opts HeyGenAvatarOptions) *HeyGenAvatar
-```
-
-:::caution
-`NewHeyGenAvatar` and `HeyGenAvatarOptions` are deprecated. Use [`NewLiveAvatarAvatar`](#newliveavataravatar) instead. `HeyGenAvatarOptions` is an alias of `LiveAvatarAvatarOptions` and the fields are identical; the emitted `vendor` remains `"heygen"`.
-:::
-
-Panics if `APIKey` or `AgoraUID` is empty, or if `Quality` is not `"low"`, `"medium"`, or `"high"`.
-
-## Token utilities
-
-Helper functions for generating and managing tokens.
-
-```go
-import "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-```
-
-```go
-func GenerateRtcToken(opts GenerateTokenOptions) (string, error)
-func GenerateRtcTokenWithAccount(opts GenerateRtcTokenWithAccountOptions) (string, error)
-func GenerateConvoAIToken(opts GenerateConvoAITokenOptions) (string, error)
-func GenerateClientToken(opts GenerateClientTokenOptions) (string, error)
-```
-
-### `GenerateConvoAIToken()`
-
-Generates a combined RTC+RTM Conversational AI token. This is the same token the SDK generates automatically when the session has an App ID and App Certificate.
-
-```go
-func GenerateConvoAIToken(opts GenerateConvoAITokenOptions) (string, error)
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AppID` | `string` | Yes | Agora App ID |
-| `AppCertificate` | `string` | Yes | Agora App Certificate |
-| `ChannelName` | `string` | Yes | The channel the token grants access to |
-| `UID` | `int` | Yes | Numeric UID this token is issued for |
-| `TokenExpire` | `int` | No | Token lifetime in seconds. Default: `86400`. Valid range: 1–86400 |
-| `PrivilegeExpire` | `int` | No | Privilege lifetime in seconds. `0` means the same as `TokenExpire` |
-
-```go
-token, err := agentkit.GenerateConvoAIToken(agentkit.GenerateConvoAITokenOptions{
-    AppID:          os.Getenv("AGORA_APP_ID"),
-    AppCertificate: os.Getenv("AGORA_APP_CERT"),
-    ChannelName:    "support-room-123",
-    UID:            1,
-    TokenExpire:    12 * 3600,
-})
-```
-
-### `GenerateClientToken()`
-
-Generates an RTC and RTM token for your app's client, for example in a token route that your front end calls. The token lets the user join the RTC channel and log in to Signaling, which carries the agent's transcripts and state. It doesn't include the ConvoAI service, so it can't authenticate Conversational AI REST requests. Generate client tokens on your server, and never send your App Certificate to a client.
-
-```go
-func GenerateClientToken(opts GenerateClientTokenOptions) (string, error)
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AppID` | `string` | Yes | Agora App ID |
-| `AppCertificate` | `string` | Yes | Agora App Certificate |
-| `ChannelName` | `string` | Yes | The channel the client joins |
-| `UID` | `string` | Yes | The client's numeric RTC UID in string form, such as `"100"`, or a string user account. The UID is also the Signaling user ID, so it can't be `0` or empty. |
-| `TokenExpire` | `int` | No | Token lifetime in seconds. Default: `86400` |
-| `PrivilegeExpire` | `int` | No | RTC privilege lifetime in seconds. `0` means the same as `TokenExpire` |
-
-Returns an error if `AppID`, `AppCertificate`, or `ChannelName` is empty, or if `UID` is `0` or empty.
-
-```go
-token, err := agentkit.GenerateClientToken(agentkit.GenerateClientTokenOptions{
-    AppID:          os.Getenv("AGORA_APP_ID"),
-    AppCertificate: os.Getenv("AGORA_APP_CERT"),
-    ChannelName:    "support-room-123",
-    UID:            "100",
-})
-```
-
-### `GenerateRtcTokenWithAccount()`
-
-Generates an RTC token for a string account (user ID). Use `GenerateConvoAIToken()` instead for most Conversational AI use cases.
-
-```go
-func GenerateRtcTokenWithAccount(opts GenerateRtcTokenWithAccountOptions) (string, error)
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AppID` | `string` | Yes | Agora App ID |
-| `AppCertificate` | `string` | Yes | Agora App Certificate |
-| `Channel` | `string` | Yes | Channel name |
-| `Account` | `string` | Yes | String user account |
-| `Role` | `int` | No | RTC role: `RolePublisher` (1) or `RoleSubscriber` (2). Default: `RolePublisher` |
-| `ExpirySeconds` | `int` | No | Token lifetime in seconds. Default: `DefaultExpirySeconds` (86400) |
-
-
-### `GenerateRtcToken()`
-
-Generates an RTC-only token. Use `GenerateConvoAIToken()` instead for most Conversational AI use cases.
-
-```go
-func GenerateRtcToken(opts GenerateTokenOptions) (string, error)
-```
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `AppID` | `string` | Yes | Agora App ID |
-| `AppCertificate` | `string` | Yes | Agora App Certificate |
-| `Channel` | `string` | Yes | Channel name |
-| `UID` | `uint32` | Yes | User ID. Use `0` for any user |
-| `Role` | `int` | No | RTC role: `RolePublisher` (1) or `RoleSubscriber` (2). Default: `RolePublisher` |
-| `ExpirySeconds` | `int` | No | Token lifetime in seconds. Default: `DefaultExpirySeconds` (86400) |
-
-### `ExpiresInHours()` / `ExpiresInMinutes()`
-
-Helper functions for specifying token lifetimes. Use with `CreateSessionOptions.ExpiresIn`, `AgentSessionOptions.ExpiresIn`, or token generation functions. Returns an error if the value is ≤ 0; warns and caps at 86400 if the result exceeds 24 hours.
-
-```go
-func ExpiresInHours(hours float64) (int, error)
-func ExpiresInMinutes(minutes float64) (int, error)
-```
-
-```go
-expiresIn, err := agentkit.ExpiresInHours(12)
-if err != nil {
-    log.Fatalf("Invalid expiry: %v", err)
-}
-
-session := agent.CreateSession(agentkit.CreateSessionOptions{
-    // ...
-    ExpiresIn: expiresIn,
-})
-```
-
-## Types and constants
-
-Shared types, constants, and enums used across the SDK.
+### How the builder maps to the Platform
 
-### `AgentSessionLifecycle`
+- **Credentials**: A model without an API key uses [managed mode](/en/ai/build/managed-mode). A model with an API key uses BYOK. A saved agent must use an [`agentkit.SecretRef()`](#secret-references) as the key. An ephemeral session also accepts a key value.
+- **Instructions, messages, and greeting**: `WithInstructions()`, `WithMessages()`, and `WithGreeting()` set the agent's `instructions`, `messages`, and `greeting`.
+- **Pipeline**: `WithStt()`, `WithLlm()`, and `WithTts()` build a `cascaded` pipeline. `WithMllm()` with one [realtime model](/en/ai/models/mllm/openai) builds a `realtime` pipeline, and the SDK puts realtime turn detection and silence settings directly on `pipeline`, next to `mllm`. A realtime agent can't also have ASR, LLM, or TTS models.
+- **Unsupported fields**: Builder settings without a Platform equivalent, such as advanced features, labels, RTC settings, and pipeline IDs, make `Save()` return an error that wraps `agentkit.ErrUnsupportedField` and lists them.
+- **Generated types**: Interruption, turn detection, and filler word settings use generated types from the root package. Where `agentkit` has a shorter alias, such as `agentkit.FillerWordsContent` or `agentkit.InterruptionModeKeywords`, use it.
 
-Typed string constants representing the session lifecycle states. Read with `session.Status()`.
+## Secret references
 
 ```go
-type AgentSessionLifecycle string
-
-const (
-    AgentSessionLifecycleIdle     AgentSessionLifecycle = "idle"
-    AgentSessionLifecycleStarting AgentSessionLifecycle = "starting"
-    AgentSessionLifecycleRunning  AgentSessionLifecycle = "running"
-    AgentSessionLifecycleStopping AgentSessionLifecycle = "stopping"
-    AgentSessionLifecycleStopped  AgentSessionLifecycle = "stopped"
-    AgentSessionLifecycleError    AgentSessionLifecycle = "error"
-)
-```
-
-`StatusIdle`, `StatusStarting`, `StatusRunning`, `StatusStopping`, `StatusStopped`, and `StatusError` are deprecated aliases of these constants. `agentkit.SessionStatus` is a different type: the agent status returned by the REST API endpoint that lists agents.
-
-### `SampleRate`
-
-Typed integer constants for audio sample rates, defined in the `vendors` package (`vendors.SampleRate`). Use with TTS vendor `SampleRate` fields and avatar sample rate validation.
-
-```go
-type SampleRate int
-
-const (
-    SampleRate8kHz  SampleRate = 8000
-    SampleRate16kHz SampleRate = 16000
-    SampleRate22kHz SampleRate = 22050
-    SampleRate24kHz SampleRate = 24000
-    SampleRate44kHz SampleRate = 44100
-    SampleRate48kHz SampleRate = 48000
-)
+func SecretRef(set, key string) string
 ```
 
-Convenience constants for avatar sample rate requirements:
+Returns the reference `$secrets.<set>.<key>` for a key in a [secret set](/en/ai/build/use-your-own-keys). It validates both names locally, makes no request, and panics on an invalid name. Each name contains 1 to 64 letters, digits, and underscores.
 
-```go
-const (
-    LiveAvatarRequiredSampleRate = SampleRate24kHz
-    AkoolRequiredSampleRate  = SampleRate16kHz  // 16000 Hz
-)
-```
+## Tokens
 
-### `EventHandler`
+The SDK builds AccessToken2 tokens from your App ID and App Certificate. Generate tokens on your server, and never send your App Certificate to a client.
 
-The function signature for session event handlers. Pass implementations to [`session.On()`](#onevent-handler).
-
 ```go
-type EventHandler func(data interface{})
+func GenerateClientToken(opts agentkit.GenerateClientTokenOptions) (string, error)
 ```
-
-| Event | `data` type | Cast example |
-|---|---|---|
-| `"started"` | `map[string]string` | `data.(map[string]string)["agent_id"]` |
-| `"stopped"` | `map[string]string` | `data.(map[string]string)["agent_id"]` |
-| `"error"` | `error` | `data.(error)` |
 
-### Area constants
+Builds an RTC and RTM token for your app's client, for example in a token route that your front end calls. The token lets the user join the RTC channel and log in to Signaling, which carries the agent's transcripts and state. It doesn't include the ConvoAI service and can't authenticate Platform requests.
 
-Used with `option.WithArea()` to select the regional API endpoint.
-
 ```go
-option.AreaUS      // United States (west + east)
-option.AreaEU      // Europe (west + central)
-option.AreaAP      // Asia-Pacific (southeast + northeast)
-option.AreaCN      // Chinese Mainland (east + north)
-option.AreaUnknown // Zero value; not a valid region
+func GenerateConvoAIToken(opts agentkit.GenerateConvoAITokenOptions) (string, error)
 ```
-
-Passing `option.AreaUnknown` to `WithArea`, or not setting `Area` in `NewAgoraClient`, causes a panic.
-
-### Type aliases
-
-The `agentkit` package defines type aliases for common Fern-generated types. Use these in place of the full `Agora.*` names when building configuration objects.
 
-`TurnDetectionConfig` isn't an alias. It's an AgentKit struct that mirrors `Agora.StartAgentsRequestPropertiesTurnDetection` and adds a `Language` field.
+Builds an RTC, RTM, and ConvoAI token. Use it as the `Token` client field, or as an agent's RTC token.
 
-| Alias | Underlying type |
-|---|---|
-| `AdvancedFeatures` | `Agora.StartAgentsRequestPropertiesAdvancedFeatures` |
-| `SessionParams` | `Agora.StartAgentsRequestPropertiesParameters` |
-| `GeofenceConfig` | `Agora.StartAgentsRequestPropertiesGeofence` |
-| `RtcConfig` | `Agora.StartAgentsRequestPropertiesRtc` |
-| `FillerWordsConfig` | `Agora.StartAgentsRequestPropertiesFillerWords` |
-| `FillerWordsContentMode` | `Agora.StartAgentsRequestPropertiesFillerWordsContentMode` |
-| `FillerWordsContentGeneratedConfig` | `Agora.StartAgentsRequestPropertiesFillerWordsContentGeneratedConfig` |
-| `LlmTool` | `Agora.LlmTool` |
-| `LlmToolFunction` | `Agora.LlmToolFunction` |
-| `LlmToolFunctionParameters` | `Agora.LlmToolFunctionParameters` |
-| `LlmToolExecution` | `Agora.LlmToolExecution` |
-| `LlmToolServer` | `Agora.LlmToolServer` |
-| `LlmConfig` | `Agora.Llm` |
-| `MllmConfig` | `Agora.Mllm` |
-| `AsrConfig` | `Agora.Asr` |
-| `TtsConfig` | `Agora.Tts` |
-| `AvatarConfig` | `Agora.StartAgentsRequestPropertiesAvatar` |
-| `SttConfig` | `AsrConfig` |
-| `LlmStyle` | `Agora.LlmStyle` |
-| `SessionInfo` | `Agora.GetAgentsResponse` |
-| `ThinkResponse` | `Agora.AgentThinkAgentManagementResponse` |
-
-Additional SOS/EOS turn detection aliases: `TurnDetectionNestedConfig`, `StartOfSpeechConfig`, `EndOfSpeechConfig`, and related sub-types. Session/conversation aliases: `SessionListResponse`, `ConversationHistory`, `ConversationTurns`, etc. Think type aliases: `ThinkOnListeningAction`, `ThinkOnThinkingAction`, `ThinkOnSpeakingAction`.
-
-`FillerWordsConfig` supports static and generated filler words. Generated mode requires static fallback phrases, while `GeneratedConfig` and `Prompt` are optional. Agora hosts the generation service, so you can't configure its model endpoint, API key, or model parameters. For the field structure, see [Configure generated filler words](/en/ai/build/shape-the-conversation/filler-words#configure-generated-filler-words).
-
-`FillerWordsContentGeneratedConfig` sets the conversation context for generated filler words. Use `ContextMessageLimit` (`*int`, `1` to `6`, defaults to `1`) to set how many of the most recent conversation messages to use, counting the current turn's message, and `HistoryCharacterLimit` (`*int`, `0` to `10000`, defaults to `1000`) to cap the combined characters of the earlier messages. For details, see [Talking while waiting](/en/ai/build/shape-the-conversation/filler-words#widen-the-conversation-window).
-
-### `core.APIError`
-
-The Fern-generated error type returned when the API responds with a 4xx or 5xx status code. Use `errors.As` to inspect the error. `apiError.Error()` returns `"<status>: <body>"`, and `apiError.Unwrap()` returns the wrapped error containing the response body.
-
-```go
-import "github.com/AgoraIO/agora-agents-go/v2/core"
-
-_, err := session.Start(ctx)
-if err != nil {
-    var apiError *core.APIError
-    if errors.As(err, &apiError) {
-        log.Printf("Status: %d", apiError.StatusCode)
-        log.Printf("Body: %v", apiError.Unwrap())
-    }
-    return err
-}
-```
+Both functions take the following fields:
 
 | Field | Type | Description |
 |---|---|---|
-| `StatusCode` | `int` | HTTP status code returned by the API |
-| `Header` | `http.Header` | Response headers from the API |
+| `AppID` | `string` | Required. Your Agora App ID. |
+| `AppCertificate` | `string` | Required. Your App Certificate. |
+| `ChannelName` | `string` | Required. The RTC channel. |
+| `UID` | `string` or `int` | Required. In `GenerateClientTokenOptions`, a `string`: the numeric UID in string form, such as `"100"`, or a user account. In `GenerateConvoAITokenOptions`, an `int`. The UID is also the Signaling user ID and can't be `0` or empty. |
+| `TokenExpire` | `int` | Seconds until the token expires. The default is `86400`. |
+| `PrivilegeExpire` | `int` | Seconds until the RTC privileges expire. `0`, the default, means the same as `TokenExpire`. |
+
+```go
+token, err := agentkit.GenerateClientToken(agentkit.GenerateClientTokenOptions{
+	AppID:          os.Getenv("AGORA_APP_ID"),
+	AppCertificate: os.Getenv("AGORA_APP_CERTIFICATE"),
+	ChannelName:    channel,
+	UID:            userUID,
+})
+if err != nil {
+	log.Fatal(err)
+}
+```
+
+## SavedAgent
+
+A handle to an agent saved on the Platform.
+
+| Member | Description |
+|---|---|
+| `ID` | The agent ID. |
+| `Name` | The agent name. |
+| `ETag` | The agent's ETag when the handle was loaded or saved. |
+| `Raw` | The `client.Agents` client. |
+| `agentkit.GetSavedAgent(ctx, client, id)` | Loads a saved agent. Returns `(*SavedAgent, error)`. |
+| `CreateSession(opts)` | Creates a session that runs this agent. Returns an [`*AgentSession`](#agentsession). See [Session options](#session-options). |
+| `Call(opts)` | Creates a phone session that runs this agent. `opts` is an `agentkit.CallOptions`: `From` is the ID of your number to call from, `To` is the number to call, in E.164 format, and `CallPolicy` sets the [call limits and behavior](/en/ai/build/phone-calls/outbound-calls-campaigns#set-call-limits-and-behavior). Set session options such as `Values` in its embedded `CreateSessionOptions`, but not the RTC ones. Returns an [`*AgentSession`](#agentsession). Call `Start(ctx)` to place the call. |
+| `Update(ctx, config)` | Saves a revised `*Agent` to this agent ID, and keeps its name. The `*Agent` must use the same client. Returns `(*SavedAgent, error)`. |
+| `Delete(ctx)` | Deletes the agent. |
+| `AssignNumber(ctx, number, opts)` | Routes inbound calls on a phone number to this agent, and sets `inbound.agent_id`. `number` is a number ID, an E.164 string, or a `platform.Number`. `opts` is an `agentkit.AssignNumberOptions` with `MaxCallDurationMS` (1,000 to 259,200,000) and `MaxSilenceDurationMs` (both `*int`), `TransferEnabled` and `Transfer`, and `CallPolicy`, the full [inbound call policy](/en/ai/build/phone-calls/route-inbound-calls#set-limits-and-behavior-for-inbound-calls) as an `*agentkit.InboundCallPolicy`, including `EndCall`. `MaxCallDurationSeconds` is deprecated: it's converted to `max_call_duration_ms`, and you can't set it with `MaxCallDurationMS`. The duration fields take precedence over the same fields in `CallPolicy`. Returns `(*platform.Number, error)`. |
+| `UnassignNumber(ctx, number)` | Removes this agent from a number's inbound routing by setting `inbound.agent_id` to `null`. If the number routes to a different agent, returns `agentkit.ErrPreconditionFailed` and leaves the routing unchanged. |
+| `ListNumbers(ctx)` | Returns the numbers assigned to this agent. Scans all project numbers. |
+
+A handle is a snapshot. If another process changes the agent, load it again with `agentkit.GetSavedAgent()`.
+
+## Session options
+
+`savedAgent.CreateSession()` and `agent.CreateSession()` take an `agentkit.CreateSessionOptions`. The following fields apply to Platform sessions:
+
+| Field | Type | Description |
+|---|---|---|
+| `Channel` | `string` | Required. The RTC channel, 1 to 64 UTF-8 bytes. |
+| `Token` | `string` | The RTC token for the agent's UID. If you omit it, the SDK generates one with your App Certificate. Pass it when the client has no App Certificate. |
+| `AgentUID` | `string` | The agent's UID in the channel. Omit it to have the Platform assign one. |
+| `RemoteUIDs` | `[]string` | Required. The UID of the user the agent talks to. Pass exactly one. |
+| `Values` | `map[string]any` | Values for the agent's variables. |
+| `Labels` | `map[string]string` | Labels returned in notification events. |
+| `IdleTimeout` | `*int` | Seconds without a user before the session ends, `0` to `259200` (72 hours). |
+| `MaxDuration` | `*int` | The maximum session length in seconds, `1` to `259200` (72 hours). |
+| `GracefulStop` | `*agentkit.GracefulStopOptions` | Lets the agent finish speaking before it stops. `TimeoutMS` is `0` to `120000`. |
+| `DataPolicy` | `*agentkit.SessionDataPolicy` | Whether Agora retains the session's conversation data. Set `Retention` to `"30_days"` or `"none"`. |
+| `Encryption` | `*agentkit.RTCEncryption` | RTC media encryption settings. |
+| `AudioScenario` | `string` | The RTC audio scenario, such as `"aiserver"`. |
+| `Geofence` | `*agentkit.SessionGeofence` | Restricts the regions the session connects through. The Platform doesn't support geofencing yet: a session that sets it fails to start. To use geofencing, use the Voice Agent API. |
+| `IdempotencyKey` | `string` | An `Idempotency-Key` for the start request. Retry an uncertain start with the same key: if the first attempt started the session, the retry fails with `409 IdempotencyKeyConflict` instead of starting another. Use a new key for a new session. |
+
+## AgentSession
+
+A session handle. On the Platform, the following methods are available:
+
+| Method | Description |
+|---|---|
+| `Start(ctx)` | Starts the session. Returns `(string, error)`, the session ID. |
+| `GetInfo(ctx)` | Retrieves the session. The result includes `Status`: `idle`, `starting`, `running`, `stopping`, `stopped`, or `failed`. |
+| `Update(ctx, properties)` | Updates a running session. Accepts only the RTC token, the conversation messages, and the LLM or MLLM params. A params object replaces the current one. |
+| `Speak(ctx, platform.SpeakActionRequest)` | Makes the agent [speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) without calling the LLM. `Text` is 1 to 512 UTF-8 bytes. `IfBusy` is `"interrupt"`, `"queue"`, or `"drop"`, and `Interruption` is `"inherit"` or `"off"`. Not supported for realtime pipelines. Returns `(*platform.SessionActionReceipt, error)`. |
+| `Inject(ctx, platform.InjectActionRequest)` | Sends one user message in `Messages`, with `Role` set to `"user"`, for the agent to [reply to](/en/api-reference/api-ref/conversational-ai/inject-session). Returns `(*platform.SessionActionReceipt, error)`. |
+| `InterruptWithReceipt(ctx)` | [Stops the agent's current speech or reply](/en/api-reference/api-ref/conversational-ai/interrupt-session) without ending the session. Returns `(*platform.SessionActionReceipt, error)`. |
+| `History(ctx)` | [Reads the conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history): the user and assistant messages, oldest first. Returns `(*platform.SessionHistory, error)` with `AgentSessionID`, `Status`, `StartTS`, and `Items`. The SDK checks only that the session has started; the server returns `403 HistoryDisabled`, `404 TaskNotFound`, or `409 TaskNotRunning` as a `*platform.APIError`. To detect `HistoryDisabled`, call `apiErr.IsHistoryDisabled()`. |
+| `Stop(ctx)` | Stops the session. |
+
+The session must be `running` for `Speak()`, `Inject()`, and `InterruptWithReceipt()`. The Voice Agent API methods `Say()`, `SayWithOptions()`, and `Interrupt()` also work on Platform sessions, and return only an error. `Think()`, `GetHistory()`, and `GetTurns()` return `agentkit.ErrUnsupportedSessionOperation` on Platform sessions. Use `Inject()` instead of `Think()`, and `History()` instead of `GetHistory()`.
+
+To read, steer, or stop a session by ID without a handle, use the [low-level sessions methods](#sessions), such as `client.Sessions.Get(ctx, id)` and `client.Sessions.Stop(ctx, id)`.
+
+## Low-level API
+
+The client has one low-level client for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). Every method takes `ctx` first and returns `(*platform.Response[T], error)`. A `platform.Response` has `Body` (the parsed response), `Header`, `ETag`, `RequestID`, and `StatusCode`.
+
+Pass `""` for an optional string argument, such as an `ifMatch` or an idempotency key, to leave it out.
+
+```go
+current, err := client.Agents.Get(ctx, agentID)
+if err != nil {
+	log.Fatal(err)
+}
+etag := current.ETag
+```
+
+### Agents
+
+| Method | REST API |
+|---|---|
+| `Agents.Create(ctx, body)` | [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) |
+| `Agents.List(ctx, platform.ListOptions)` | [List agents](/en/api-reference/api-ref/conversational-ai/list-agents) |
+| `Agents.Get(ctx, id)` | [Retrieve an agent](/en/api-reference/api-ref/conversational-ai/retrieve-agent) |
+| `Agents.Update(ctx, id, ifMatch, patch)` | [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent) |
+| `Agents.Delete(ctx, id)` | [Delete an agent](/en/api-reference/api-ref/conversational-ai/delete-agent) |
+
+### Sessions
+
+| Method | REST API |
+|---|---|
+| `Sessions.Start(ctx, body, opts...)` | [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) |
+| `Sessions.StartEphemeral(ctx, body, opts...)` | [Start an ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session) |
+| `Sessions.List(ctx, platform.SessionListOptions)` | [List sessions](/en/api-reference/api-ref/conversational-ai/list-sessions) |
+| `Sessions.Get(ctx, id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
+| `Sessions.Update(ctx, id, patch)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
+| `Sessions.Speak(ctx, id, platform.SpeakActionRequest)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
+| `Sessions.Inject(ctx, id, platform.InjectActionRequest)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
+| `Sessions.Interrupt(ctx, id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
+| `Sessions.History(ctx, id)` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
+| `Sessions.Stop(ctx, id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
+
+
+### Secrets
+
+| Method | REST API |
+|---|---|
+| `Secrets.Create(ctx, body, idempotencyKey)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
+| `Secrets.List(ctx, platform.ListOptions)` | [List secret sets](/en/api-reference/api-ref/conversational-ai/list-secret-sets) |
+| `Secrets.Get(ctx, name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
+| `Secrets.Update(ctx, name, ifMatch, body)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
+| `Secrets.Replace(ctx, name, ifMatch, body)` | [Replace a secret set](/en/api-reference/api-ref/conversational-ai/replace-secret-set) |
+| `Secrets.Delete(ctx, name, ifMatch)` | [Delete a secret set](/en/api-reference/api-ref/conversational-ai/delete-secret-set) |
+| `Secrets.SetKey(ctx, name, key, platform.SecretKeyWrite, platform.SecretKeyOptions)` | [Set a secret key](/en/api-reference/api-ref/conversational-ai/set-secret-key) |
+| `Secrets.DeleteKey(ctx, name, key, ifMatch)` | [Delete a secret key](/en/api-reference/api-ref/conversational-ai/delete-secret-key) |
+
+`Secrets.Create` takes an optional idempotency key. Pass `""` to leave it out. `Numbers.Create` takes an idempotency-key argument for compatibility only. Pass `""`, because a non-empty key returns an error.
+
+### Phone numbers
+
+| Method | REST API |
+|---|---|
+| `Numbers.Create(ctx, body, "")` | [Create a phone number](/en/api-reference/api-ref/conversational-ai/create-number) |
+| `Numbers.List(ctx, platform.ListOptions)` | [List phone numbers](/en/api-reference/api-ref/conversational-ai/list-numbers) |
+| `Numbers.Get(ctx, id)` | [Retrieve a phone number](/en/api-reference/api-ref/conversational-ai/retrieve-number) |
+| `Numbers.Update(ctx, id, ifMatch, patch)` | [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number) |
+| `Numbers.Delete(ctx, id)` | [Delete a phone number](/en/api-reference/api-ref/conversational-ai/delete-number) |
+
+### Campaigns
+
+| Method | REST API |
+|---|---|
+| `Campaigns.Create(ctx, body, opts...)` | [Create a campaign](/en/api-reference/api-ref/conversational-ai/create-campaign) |
+| `Campaigns.List(ctx, platform.CampaignListOptions)` | [List campaigns](/en/api-reference/api-ref/conversational-ai/list-campaigns) |
+| `Campaigns.Get(ctx, id)` | [Retrieve a campaign](/en/api-reference/api-ref/conversational-ai/retrieve-campaign) |
+| `Campaigns.Update(ctx, id, ifMatch, body)` | [Update a campaign](/en/api-reference/api-ref/conversational-ai/update-campaign) |
+| `Campaigns.Delete(ctx, id)` | [Delete a campaign](/en/api-reference/api-ref/conversational-ai/delete-campaign) |
+| `Campaigns.Pause(ctx, id, opts...)` | [Pause a campaign](/en/api-reference/api-ref/conversational-ai/pause-campaign) |
+| `Campaigns.Resume(ctx, id, opts...)` | [Resume a campaign](/en/api-reference/api-ref/conversational-ai/resume-campaign) |
+| `Campaigns.Cancel(ctx, id, opts...)` | [Cancel a campaign](/en/api-reference/api-ref/conversational-ai/cancel-campaign) |
+
+### Pagination
+
+Each `List` method returns one page. The page body has `Data.Count`, `Data.List`, `HasMore`, and `NextCursor`. To read every page, pass `NextCursor` as `Cursor` until `HasMore` is `false`:
+
+```go
+cursor := ""
+for {
+	page, err := client.Agents.List(ctx, platform.ListOptions{Limit: 100, Cursor: cursor})
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, item := range page.Body.Data.List {
+		fmt.Println(item.AgentID, item.AgentName)
+	}
+	if !page.Body.HasMore || page.Body.NextCursor == nil || *page.Body.NextCursor == "" {
+		break
+	}
+	cursor = *page.Body.NextCursor
+}
+```
+
+`platform.SessionListOptions` adds `Channel`, `Status`, `Statuses`, `StartedAfter`, and `StartedBefore`. Without a status, `Sessions.List` returns `running` sessions. To list others, pass a comma-separated `Status`, such as `"stopped,failed"`, or a `Statuses` slice, such as `[]string{"stopped", "failed"}`. `Limit` is 1 to 200, and the default is 50. Session lists don't accept an order.
+
+### Conditional writes and retries
+
+Updates to agents, numbers, and campaigns, and deletes and replacements of secret sets, require the resource's current ETag in `ifMatch`. Get it from `Response.ETag`. If the resource changed since you read it, the method returns a `*platform.PreconditionFailedError`. Call its `Latest(ctx)` method to reload the resource and its new ETag. It doesn't retry the write.
+
+The SDK makes one attempt for every write. To retry a session start safely, pass the same idempotency key: if the first attempt started the session, the retry returns a `*platform.APIError` whose `IsIdempotencyConflict()` method returns `true`. To retry a secret set creation safely, pass the same idempotency key and body: the retry returns the original set. Campaign creation and the campaign actions also accept an idempotency key in `platform.CampaignWriteOptions`. Agent and number creation don't.
+
+## Errors
+
+Every error from the `platform` package and from the AgentKit methods that call the Platform implements `platform.Error`, in one of the following categories. Match a category with `errors.Is` and its sentinel. To read the details, use `errors.As` with the error type.
+
+| Sentinel | Error type | Returned when |
+|---|---|---|
+| `platform.ErrValidation` | `*platform.ValidationError` | The SDK rejects the input before it sends a request. |
+| `platform.ErrConfiguration` | `*platform.ConfigurationError` | The client is misconfigured, for example the base URL, the App ID, or the credentials. |
+| `platform.ErrConnection` | `*platform.ConnectionError` | The request can't complete, for example because of a network failure or a canceled context. It unwraps to the `net` or `context` error. |
+| `platform.ErrTimeout` | `*platform.ConnectionError` | The request times out, or the context deadline expires. Also matches `platform.ErrConnection`. |
+| `platform.ErrAPI` | `*platform.APIError` | The Platform returns an error, or a successful response that the SDK can't use. `*platform.APIError` has `StatusCode`, `Header`, `Body`, `ParsedBody`, `Reason`, `Detail`, and `RequestID`. For the reasons, see [Status codes](/en/api-reference/api-ref/conversational-ai/status-codes). |
+| `platform.ErrPreconditionFailed` | `*platform.PreconditionFailedError` | A conditional write fails with `412`. Also matches `platform.ErrAPI`. |
+
+The following AgentKit errors are more specific. Match them with `errors.Is`.
+
+| Error | Returned when |
+|---|---|
+| `agentkit.ErrPreconditionFailed` | `savedAgent.Update()` fails with `412`, or `UnassignNumber()` finds the number routed to a different agent. |
+| `agentkit.ErrUnsupportedField` | The builder has settings with no Platform equivalent. Also matches `platform.ErrValidation`. |
+| `agentkit.ErrSecretRefNotSupported` | A secret reference is used on the Voice Agent API. Also matches `platform.ErrValidation`. |
+| `agentkit.ErrNumberNotFound` | `AssignNumber()` or `UnassignNumber()` can't find the number in the project. Also matches `platform.ErrValidation`. |
+| `agentkit.ErrUnsupportedSessionOperation` | A session method isn't available on Platform sessions. Also matches `platform.ErrValidation`. |
+
+```go
+if _, err := session.Start(ctx); err != nil {
+	var apiErr *platform.APIError
+	switch {
+	case errors.As(err, &apiErr):
+		log.Printf("%d %s (request ID %s)", apiErr.StatusCode, apiErr.Reason, apiErr.RequestID)
+	case errors.Is(err, platform.ErrConnection):
+		log.Printf("request failed: %v", err)
+	default:
+		log.Fatal(err)
+	}
+}
+```

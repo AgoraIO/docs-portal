@@ -1102,7 +1102,7 @@ describe('SDK API admission', () => {
       currentAndroidRenewToken,
       intent('renew token'),
     );
-    const javascript = normalizeValidApiHit(
+    const reactJs = normalizeValidApiHit(
       {
         ...webRenewToken,
         platform: 'reactjs',
@@ -1127,16 +1127,16 @@ describe('SDK API admission', () => {
       intent('renew token'),
     );
 
-    expect(javascript.platforms).toEqual(['javascript']);
+    expect(reactJs.platforms).toEqual(['react-js']);
     expect(unreal.platforms).toEqual(['unreal']);
     expect(windows.platforms).toEqual(['windows']);
-    expect(aggregateApiResults([javascript, android], 'reactjs')[0].url).toBe(
-      javascript.url,
+    expect(aggregateApiResults([reactJs, android], 'reactjs')[0].url).toBe(
+      reactJs.url,
     );
-    expect(aggregateApiResults([javascript, android])[0].url).toBe(android.url);
-    expect(aggregateApiResults([javascript, android])[0].platforms).toEqual([
+    expect(aggregateApiResults([reactJs, android])[0].url).toBe(android.url);
+    expect(aggregateApiResults([reactJs, android])[0].platforms).toEqual([
       'android',
-      'javascript',
+      'react-js',
     ]);
     expect(
       aggregateApiResults([android, unreal, windows], 'unreal-engine')[0].url,

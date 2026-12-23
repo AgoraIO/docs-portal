@@ -13,7 +13,7 @@ titlePlatforms:
 - 只需要加载你实际使用的 SDK 功能，未引入的代码会在构建过程中被移除。
 - 减少 SDK 依赖项与你的 App 依赖项之间的冗余。
 
-自 4.22.0 版本起，除了核心模块外，SDK 还提供了多个独立服务模块可供选择性引入，例如实时审核、跨频道连麦、旁路推流等，以满足不同业务场景的需求。
+自 4.22.0 版本起，除了核心模块外，SDK 还提供了多个独立服务模块可供选择性引入，例如实时审核、跨频道连麦等，以满足不同业务场景的需求。
 
 为充分利用 Tree shaking 来尽可能减小集成 SDK 后的 App 体积，请参考本文集成 SDK 并使用正确的导入 (`import`) 方式。
 
@@ -56,7 +56,6 @@ titlePlatforms:
   <TabsTrigger value="planb">兼容 Plan-B</TabsTrigger>
   <TabsTrigger value="实时审核（鉴黄）">实时审核（鉴黄）</TabsTrigger>
   <TabsTrigger value="跨频道连麦">跨频道连麦</TabsTrigger>
-  <TabsTrigger value="旁路推流">旁路推流</TabsTrigger>
 </TabsList>
 
 <TabsContent value="planb">
@@ -106,18 +105,4 @@ AgoraRTC.use(ChannelMediaRelayService);
 
 </TabsContent>
 
-<TabsContent value="旁路推流">
-
-调用 `AgoraRTC.use` 方法，传入 `LiveStreamingService`，即可集成旁路推流功能。
-
-```javascript
-// 引入核心模块
-import { AgoraRTC } from "agora-rtc-sdk-ng/esm";
-// 引入旁路推流模块
-import { LiveStreamingService } from "agora-rtc-sdk-ng/services/live-streaming";
-
-AgoraRTC.use(LiveStreamingService);
-```
-
-</TabsContent>
 </Tabs>

@@ -8,6 +8,10 @@ import {
   legacyOneToOneDocsRedirect,
 } from '../src/lib/legacy-one-to-one-docs.mjs';
 import {
+  retiredCnClientRtmpLegacyPattern,
+  retiredCnClientRtmpPublicPattern,
+} from '../src/lib/retired-cn-client-rtmp.mjs';
+import {
   isRetiredCnDocsPath,
   retiredCnLegacyDocsRoute,
   retiredGlobalLegacyDocsRoute,
@@ -71,6 +75,19 @@ const shengwangGuideRedirects = JSON.parse(
 const rtcFolderRedirects = JSON.parse(
   await readFile(rtcFolderRedirectsPath, 'utf8'),
 );
+const legacyReactJsPages = JSON.parse(
+  await readFile(
+    path.join(repoRoot, 'src/lib/platforms/legacy-react-js-pages.json'),
+    'utf8',
+  ),
+);
+const reactJsRedirects = legacyReactJsPages.flatMap((page) =>
+  ['', '.md'].map((suffix) => ({
+    source: `${page}/javascript${suffix}`,
+    destination: `${page}/react-js${suffix}`,
+    statusCode: 301,
+  })),
+);
 const artifactRules = [
   ...redirectsConfig.rules,
   ...gscObservedRedirects,
@@ -96,7 +113,11 @@ function createVercelConfig(region) {
     framework: baseConfig.framework,
     bulkRedirectsPath: 'vercel-legacy-redirects.json',
     ...createRedirectsConfig(
-      [...baseConfig.redirects, ...rtcFolderRedirects.redirects],
+      [
+        ...baseConfig.redirects,
+        ...reactJsRedirects,
+        ...rtcFolderRedirects.redirects,
+      ],
       configRedirects,
       region,
     ),
@@ -247,6 +268,21 @@ function getBulkRedirectPreserveQueryParams(pathRules) {
 }
 
 function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
+  const apiRefFallback = baseRedirects.find(
+    (rule) =>
+      rule.destination === 'https://doc.shengwang.cn/api-ref/:path*' &&
+      rule.source.includes(':path('),
+  )?.source;
+  const guardedBaseRedirects = baseRedirects.map((rule) => {
+    if (rule.destination !== 'https://doc.shengwang.cn/api-ref/:path*')
+      return rule;
+    const deny = `(?!${retiredCnClientRtmpLegacyPattern.slice('api-ref/'.length)}(?:/|\\.(?:html|mdx?)|$))`;
+    const source = (apiRefFallback ?? '/api-ref/:path(.*)?').replace(
+      ':path(',
+      `:path(${deny}`,
+    );
+    return { ...rule, source };
+  });
   // Reviewed guide moves must precede the generic Shengwang old-host fallback.
   const guideRedirects = Object.entries(shengwangGuideRedirects).flatMap(
     ([source, destination]) => {
@@ -261,10 +297,16 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
       ];
     },
   );
+  const englishRootRedirect = {
+    source: '/en{/}?',
+    destination: '/en/introduction',
+    statusCode: 301,
+  };
   const redirects = [
     ...guideRedirects,
+    ...(region === 'global' ? [englishRootRedirect] : []),
     ...(region === 'cn' ? [legacyOneToOneDocsRedirect] : []),
-    ...baseRedirects.filter(
+    ...guardedBaseRedirects.filter(
       (rule) => !Object.hasOwn(shengwangGuideRedirects, rule.source),
     ),
     ...configRedirects,
@@ -275,7 +317,15 @@ function createRedirectsConfig(baseRedirects = [], configRedirects, region) {
 
 function createRoutesConfig(region, queryRedirectRoutes, baseRoutes = []) {
   const routes = [
-    ...baseRoutes.filter((route) => route.status === 404),
+    ...baseRoutes
+      .filter((route) => route.status === 404)
+      .map((route) => ({
+        ...route,
+        src: route.src.replace(
+          '(?:zh-CN/)?(?:',
+          `(?:zh-CN/)?(?:${retiredCnClientRtmpPublicPattern}|`,
+        ),
+      })),
     region === 'cn' ? retiredCnLegacyDocsRoute : retiredGlobalLegacyDocsRoute,
     ...queryRedirectRoutes,
     ...baseRoutes.filter((route) => route.status !== 404),

@@ -26,10 +26,10 @@ export function canonicalEnglishPages(
   baseUrl = getSitemapBaseUrl('global'),
 ) {
   const origin = new URL(baseUrl).origin;
-  const mappedPreviews = scopes.flatMap((scope) =>
+  const mappedOnly = scopes.flatMap((scope) =>
     scope.versions.filter(
       (version) =>
-        version.status === 'preview' && version.restrictToMappedPages,
+        version.excludeUnmappedFromSearch && version.restrictToMappedPages,
     ),
   );
   const inRoot = (url: string, root: string) =>
@@ -49,10 +49,19 @@ export function canonicalEnglishPages(
       !publicAnswers.has(url)
     )
       return 'unlisted FAQ';
-    if (mappedPreviews.some((version) => inRoot(url, version.rootUrl))) {
-      const version = resolveDocVersion(url, scopes)?.version;
-      if (!version || !mappedPreviews.includes(version))
-        return 'unlisted preview';
+    // A page belongs to the most specific version root that contains it, so a
+    // version nested inside a mapped-only root keeps its own pages searchable.
+    const owner = scopes
+      .flatMap((scope) => scope.versions)
+      .filter((version) => inRoot(url, version.rootUrl))
+      .sort((a, b) => b.rootUrl.length - a.rootUrl.length)[0];
+    if (owner && mappedOnly.includes(owner)) {
+      const listed =
+        resolveDocVersion(url, scopes)?.version === owner ||
+        owner.navigationUrls?.some((navigationUrl) =>
+          inRoot(url, navigationUrl),
+        );
+      if (!listed) return 'unlisted release page';
     }
     return undefined;
   }

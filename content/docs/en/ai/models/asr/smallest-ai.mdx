@@ -1,14 +1,17 @@
 ---
-title: Smallest AI
-description: >
- Integrate Smallest AI ASR into Conversational AI Engine.
+title: Smallest AI ASR
+description: Use Smallest AI ASR with Agora Conversational AI Platform.
 ---
 
-Smallest AI provides real-time streaming transcription through its Pulse model. Use it as the ASR component in a cascading pipeline with any supported LLM and TTS vendor.
+{/* PLATFORM-COPY: copied from content/docs/en/ai/models/asr/smallest-ai.mdx at e0d27b674 on 2026-10-21. Status: rewritten for the Platform API on 2026-10-23, pending review. Python, TypeScript, and Go SDK tabs added on 2026-10-28. */}
 
-### Sample configuration
+Smallest AI provides real-time streaming transcription through its Pulse model. Use it as the ASR model in a cascading pipeline with any supported LLM and TTS vendor.
 
-The following example shows how to configure Smallest AI ASR when starting a conversational AI agent.
+## Sample configuration
+
+The following example shows how to configure Smallest AI as the agent's ASR when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Smallest AI supports BYOK only. It isn't available in managed mode. Store your Smallest AI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,38 +20,42 @@ The following example shows how to configure Smallest AI ASR when starting a con
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
+The SDK converts the boolean options to the `"true"` and `"false"` strings that Smallest AI expects.
+
 ```python
-from agora_agent import Agent
-from agora_agent.agentkit.vendors import SmallestAISTT
+from agora_agent import Agent, SmallestAISTT, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_stt(SmallestAISTT(
-        api_key='your-smallest-ai-key',
-        url='wss://api.us.smallest.ai/waves/v1/stt/live',
-        language='zh',
-        sample_rate=16000,
-        encoding='linear16',
-        word_timestamps=True,
-        sentence_timestamps=True,
-        diarize=True,
-        vad_events=True,
-        endpointing=True,
-        eou_timeout_ms=480,
-        format=True,
-        finalize_on_words=True,
-        max_words='100',
-        punctuate=True,
-        capitalize=True,
-        itn_normalize=True,
-        full_transcript=True,
-        keywords='Codex:2,Smallest AI:2',
-        redact_pii=False,
-        redact_pci=False,
-    ))
+    Agent(client=client)
+    .with_stt(
+        SmallestAISTT(
+            api_key=secret_ref("support_prod", "smallestai"),
+            language="zh",
+            url="wss://api.us.smallest.ai/waves/v1/stt/live",
+            sample_rate=16000,
+            encoding="linear16",
+            word_timestamps=True,
+            sentence_timestamps=True,
+            diarize=True,
+            vad_events=True,
+            endpointing=True,
+            eou_timeout_ms=480,
+            format=True,
+            finalize_on_words=True,
+            max_words="100",
+            punctuate=True,
+            capitalize=True,
+            itn_normalize=True,
+            full_transcript=True,
+            keywords="Codex:2,Smallest AI:2",
+            redact_pii=False,
+            redact_pci=False,
+        )
+    )
     .with_llm(...)  # configure your LLM vendor
     .with_tts(...)  # configure your TTS vendor
 )
@@ -58,34 +65,38 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, SmallestAISTT } from 'agora-agents';
+The SDK converts the boolean options to the `"true"` and `"false"` strings that Smallest AI expects.
+
+```ts
+import { Agent, SmallestAISTT, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withStt(new SmallestAISTT({
-    apiKey: 'your-smallest-ai-key',
-    url: 'wss://api.us.smallest.ai/waves/v1/stt/live',
-    language: 'zh',
-    sampleRate: 16000,
-    encoding: 'linear16',
-    wordTimestamps: true,
-    sentenceTimestamps: true,
-    diarize: true,
-    vadEvents: true,
-    endpointing: true,
-    eouTimeoutMs: 480,
-    format: true,
-    finalizeOnWords: true,
-    maxWords: '100',
-    punctuate: true,
-    capitalize: true,
-    itnNormalize: true,
-    fullTranscript: true,
-    keywords: 'Codex:2,Smallest AI:2',
-    redactPii: false,
-    redactPci: false,
-  }))
+  .withStt(
+    new SmallestAISTT({
+      apiKey: secretRef('support_prod', 'smallestai'),
+      language: 'zh',
+      url: 'wss://api.us.smallest.ai/waves/v1/stt/live',
+      sampleRate: 16000,
+      encoding: 'linear16',
+      wordTimestamps: true,
+      sentenceTimestamps: true,
+      diarize: true,
+      vadEvents: true,
+      endpointing: true,
+      eouTimeoutMs: 480,
+      format: true,
+      finalizeOnWords: true,
+      maxWords: '100',
+      punctuate: true,
+      capitalize: true,
+      itnNormalize: true,
+      fullTranscript: true,
+      keywords: 'Codex:2,Smallest AI:2',
+      redactPii: false,
+      redactPci: false,
+    }),
+  )
   .withLlm(/* configure your LLM vendor */)
   .withTts(/* configure your TTS vendor */);
 ```
@@ -94,56 +105,56 @@ const agent = new Agent({ client })
 
 <TabsContent value="go">
 
+The SDK converts the boolean options to the `"true"` and `"false"` strings that Smallest AI expects.
+
 ```go
-import (
-    Agora "github.com/AgoraIO/agora-agents-go/v2"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
+sampleRate, eouTimeoutMs := 16000, 480
 
 // client is your configured Agora client
-agent := agentkit.NewAgent(client).WithStt(
-    vendors.NewSmallestAISTT(vendors.SmallestAISTTOptions{
-        APIKey:             "your-smallest-ai-key",
-        URL:                "wss://api.us.smallest.ai/waves/v1/stt/live",
-        Language:           "zh",
-        SampleRate:         Agora.Int(16000),
-        Encoding:           "linear16",
-        WordTimestamps:     true,
-        SentenceTimestamps: true,
-        Diarize:            true,
-        VADEvents:          true,
-        Endpointing:        true,
-        EOUTimeoutMs:       Agora.Int(480),
-        Format:             true,
-        FinalizeOnWords:    true,
-        MaxWords:           "100",
-        Punctuate:          true,
-        Capitalize:         true,
-        ITNNormalize:       true,
-        FullTranscript:     true,
-        Keywords:           "Codex:2,Smallest AI:2",
-        RedactPII:          false,
-        RedactPCI:          false,
-    }),
-).WithLlm(/* configure your LLM vendor */).
-  WithTts(/* configure your TTS vendor */)
+agent := agentkit.NewAgent(client).
+	WithStt(vendors.NewSmallestAISTT(vendors.SmallestAISTTOptions{
+		APIKey:             agentkit.SecretRef("support_prod", "smallestai"),
+		Language:           "zh",
+		URL:                "wss://api.us.smallest.ai/waves/v1/stt/live",
+		SampleRate:         &sampleRate,
+		Encoding:           "linear16",
+		WordTimestamps:     true,
+		SentenceTimestamps: true,
+		Diarize:            true,
+		VADEvents:          true,
+		Endpointing:        true,
+		EOUTimeoutMs:       &eouTimeoutMs,
+		Format:             true,
+		FinalizeOnWords:    true,
+		MaxWords:           "100",
+		Punctuate:          true,
+		Capitalize:         true,
+		ITNNormalize:       true,
+		FullTranscript:     true,
+		Keywords:           "Codex:2,Smallest AI:2",
+	})).
+	WithLlm( /* configure your LLM vendor */ ).
+	WithTts( /* configure your TTS vendor */ )
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `asr` configuration in your request. Only `params.api_key` is required:
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your Smallest AI API key in a secret set. In the following example, the key is stored as `smallestai` in the `support_prod` set. Only `credential` and `vendor` are required:
 
 ```json
 "asr": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.smallestai"
+    }
+  },
   "vendor": "smallestai",
   "language": "zh",
+  "url": "wss://api.us.smallest.ai/waves/v1/stt/live",
   "params": {
-    "language": "zh",
-    "url": "wss://api.us.smallest.ai/waves/v1/stt/live",
-    "api_key": "<smallest_ai_api_key>",
     "sample_rate": 16000,
     "encoding": "linear16",
     "word_timestamps": "true",
@@ -170,29 +181,27 @@ Use the following `asr` configuration in your request. Only `params.api_key` is 
 </Tabs>
 
 :::info[Info]
-Smallest AI expects its boolean options as the strings `"true"` and `"false"`, as shown in the REST example. The Agora Agents SDKs accept real boolean values and convert them for you.
+Smallest AI expects its boolean options as the strings `"true"` and `"false"`, as shown in the example.
 :::
 
-### Key parameters
+## Key parameters
+
+The `asr` block takes the following fields. In the SDKs, `SmallestAISTT` sets them from its options, and passes any other Smallest AI parameters from its additional parameters option to `params`.
 
 <ParameterList title="asr" required={true}>
  <Parameter name="vendor" type="string" required={true}>
- ASR provider. Set to `smallestai` to use Smallest AI.
+ Set to `smallestai`.
+ </Parameter>
+ <Parameter name="credential" type="object" required={true}>
+ How the agent authenticates with Smallest AI. Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Smallest AI API key.
  </Parameter>
  <Parameter name="language" type="string" required={false}>
-  The language tag identifying the primary language used for agent interaction.
+  The language code for speech recognition, for example, `zh`.
  </Parameter>
- <Parameter name="params" type="object" required={true}>
-  Configuration object for the Smallest AI ASR model.
-  <Parameter name="api_key" type="string" required={true}>
-   The Smallest AI API key used to authenticate requests. You must provide a valid key for the service to function.
-  </Parameter>
-  <Parameter name="url" type="string" required={false}>
-   The Smallest AI streaming ASR WebSocket endpoint. For example, `wss://api.us.smallest.ai/waves/v1/stt/live`.
-  </Parameter>
-  <Parameter name="language" type="string" required={false}>
-   The language code for speech recognition, for example, `zh`. If set, this takes precedence over the top-level `asr.language` value.
-  </Parameter>
+ <Parameter name="url" type="string" required={false}>
+  The Smallest AI streaming ASR WebSocket endpoint, for example, `wss://api.us.smallest.ai/waves/v1/stt/live`. Omit it to use the default endpoint.
+ </Parameter>
+ <Parameter name="params" type="object" required={false}>
   <Parameter name="sample_rate" type="integer" required={false}>
    Input audio sample rate in Hz. Defaults to `16000`.
   </Parameter>
@@ -251,7 +260,9 @@ Smallest AI expects its boolean options as the strings `"true"` and `"false"`, a
 </ParameterList>
 
 :::caution[Caution]
-The parameters listed on this page are validated for use with Conversational AI Engine. Required parameters must be provided as documented. Any additional parameters are passed through directly to the underlying vendor without validation. For a full list of supported options, refer to the [Smallest AI documentation](https://docs.smallest.ai/models/documentation/speech-to-text-pulse/overview).
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Smallest AI without validation. For a full list of supported options, refer to the [Smallest AI documentation](https://docs.smallest.ai/models/documentation/speech-to-text-pulse/overview).
 :::
 
-This integration is fully supported for use with Conversational AI Engine. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+This integration is fully supported for use with the Conversational AI Platform. While it has completed functional validation, it is newer to the platform, and additional provider-specific edge cases may be identified as usage scales across a broader range of applications and workloads.
+
+{/* TODO(platform-confirm): The support note is carried over from the Voice Agent page. Confirm that it applies to the Platform. */}
