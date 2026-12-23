@@ -6,6 +6,19 @@ excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos
 
 Early playback is an optional optimization for applications that need to further reduce first-frame waiting time when entering or switching channels. Normal audio and video integration does not require pre-subscription: continue using `join`, `subscribe`, and `play`. This guide explains how to add pre-subscription and early playback to that flow.
 
+Channel entry and switching demo:
+
+{/* Reserved for the demo video. Set src and optionally poster after CDN upload.
+    Video object path: images/video-sdk/web/4.25.0/channel-fast-join-demo.mp4
+    Poster object path: images/video-sdk/web/4.25.0/channel-fast-join-demo.jpg */}
+<video
+  controls
+  playsInline
+  preload="none"
+  aria-label="Channel entry and switching demo"
+  style={{ width: '100%', aspectRatio: '16 / 9', backgroundColor: '#111827' }}
+/>
+
 :::note[SDK version]
 Use Web SDK v4.25.0 or later. You do not need to call `preload` before joining. The method is deprecated as of v4.25.0 and remains available for compatibility.
 
@@ -233,4 +246,3 @@ To evaluate first-frame timing, compare the time from calling `join` to displayi
 - [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join)
 - [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions)
 - [`subscribe`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#subscribe)
-- [`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload)
