@@ -1,13 +1,11 @@
 ---
 title: "频道秒开"
-description: "通过建连流程优化和预订阅，缩短观众进入或切换频道后等待视频首帧显示的时间。"
+description: "了解如何在实时互动 RTC 中实现频道秒开，包括实现原理、实现步骤和注意事项。"
 titlePlatforms:
   - web
 ---
 
-**秒开**是指观众进入频道时，画面能够在较短时间内加载并显示，减少可感知的加载等待。该优化有助于改善进入和切换频道时的观看体验，提升观看的连贯性与流畅度。
-
-频道秒开是按需使用的体验优化，适合需要进一步缩短进入或切换频道时首帧等待时间的场景。普通音视频接入无需额外配置预订阅，可沿用 `join`、`subscribe` 和 `play` 流程。本文介绍如何在此基础上启用预订阅和提前播放。
+**秒开**是指在观众进入频道时，画面能够在最短的时间内加载并显示出来，没有明显的加载过程。秒开功能可以优化观看体验，让观众能够更快速地进入频道并即刻看到内容，提升观看的连贯性和流畅度。
 
 点击下方视频体验频道秒开：
 
@@ -21,226 +19,193 @@ titlePlatforms:
   style={{ width: '100%', aspectRatio: '16 / 9', backgroundColor: '#111827' }}
 />
 
-:::note[版本要求]
-适用于 Web SDK v4.25.0 及以上版本。加入频道前无需调用 `preload` 预加载频道信息。`preload` 自 v4.25.0 起废弃，仍保留以兼容既有代码。
+本文介绍如何在你的 App 中实现频道秒开的效果。参考本文完成集成后，在 macOS 端的 Chrome 浏览器上，首帧出图时间最低可至 100 毫秒以内。
+
+:::info[版本要求]
+本文适用于 Web SDK v4.25.0 及以上版本。实现秒开无需再调用 `preload` 预加载频道，也无需在鼠标悬停时提前加入频道。
 :::
 
 ## 实现原理
 
-- **建连流程优化**：SDK 在支持的环境中自动使用新版进频道流程。应用无需为此修改代码；不支持时回退到原有建连流程。
-- **预订阅与提前播放**：调用 `join` 时，通过 `preSubOptions` 指定远端主播和视频容器。预订阅生效且主播已发布媒体时，SDK 可以提前接收媒体并尝试播放，无需等待应用在 `user-published` 回调中发起订阅。
+下图展示了观众从频道列表进入直播间、切换直播间和离开直播间时，App 需要调用的 SDK 方法：
 
-请保留 `user-published` 回调中的 `subscribe` 和 `play`。这部分逻辑用于获取远端轨道，也用于不支持预订阅时的正常订阅播放。视频播放时使用与 `preSubOptions` 相同的容器和配置，以沿用提前播放的画面。
+![频道秒开流程：点击后通过 join 和 preSubOptions 加入频道并直接出画面，保留 user-published 回调中的订阅播放，切换前离开当前频道。](https://assets-docs.agora.io/images/video-sdk/web/4.25.0/channel-fast-entry-flow-zh-20261223.png)
+
+实现秒开的关键有两点：
+
+- **进频道快速通道**：从 v4.25.0 起，SDK 加入频道时会尽可能走快速通道，更快建立音视频连接，无需提前预加载频道。
+- **加入频道即出画面**：观众点击直播间后，App 立即加入频道，并通过 `preSubOptions` 告诉 SDK 要看哪位主播、画面显示在哪里。声网后台在观众加入频道时就开始下发主播的媒体流，SDK 收到后直接在指定位置播放。主播画面不用等 `user-published` 回调和订阅就能出现。预订阅在部分情况下不会生效，因此原有在 `user-published` 回调中订阅并播放的逻辑仍要保留。
 
 ## 前提条件
 
-- 使用 Web SDK v4.25.0 或以上版本的默认包。精简包 `agora-rtc-sdk-ng/min` 不支持新版快速建连。
-- 已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成集成，并获取 App ID、频道名、观众用户 ID 和有效 Token。
-- 使用 HTTPS 或 localhost 打开页面。
-- 频道内已有主播发布视频。如需接收音频，主播还需发布音频。
+- 使用 Web SDK v4.25.0 或以上版本的默认包。精简包 `agora-rtc-sdk-ng/min` 不支持进频道快速通道。
+- 已[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)，观众能正常加入频道、订阅并播放主播的音视频。
 
 ## 实现步骤
 
-以下步骤仅适用于需要启用预订阅和提前播放的应用，不是普通音视频接入的必需步骤。
+按照以下流程实现秒开最佳实践。示例在已导入 `AgoraRTC` 的 JavaScript 模块中按顺序运行；`APP_ID` 是你的项目 App ID，`room` 是业务对象，包含频道名 `channel`、观众 Token `token` 和主播用户 ID `hostUid`。
 
-以下示例以观众接收单个指定主播的音视频为例。代码在已导入 `AgoraRTC` 的 JavaScript 模块中按顺序运行。`room` 是应用的业务对象，包含频道名 `channel`、该频道的观众 Token `token` 和远端主播用户 ID `hostUid`。
+<a id="1-准备视频容器并创建客户端"></a>
 
-### 1. 准备视频容器并创建客户端
+### 1. 在频道列表页面
 
-在页面中添加视频容器，并在调用 `join` 前完成挂载：
+在频道列表页面，提前做好加入频道的准备，以便观众点击直播间后可以立即加入：
 
-```html
-<div id="remote-video" style="width: 640px; height: 360px;"></div>
-```
-
-将 `APP_ID` 和 `VIEWER_UID` 替换为你的项目配置。`VIEWER_UID` 是本地观众的用户 ID，必须在频道内唯一，且与服务端签发 Token 时使用的用户 ID 一致。`room.hostUid` 是远端主播的用户 ID，与观众的用户 ID 不同。
-
-在加入频道前创建观众客户端并注册媒体发布事件。下面的状态用于隔离切房前后的异步操作，避免将旧频道的订阅结果播放到新频道的容器中。
+- 创建观众角色的 client，并监听 `user-published` 回调，在回调中订阅并播放主播的音视频。这是原有的集成逻辑，接入秒开后请保留，不要删除。
+- 为观众视野范围内的频道提前获取 Token，或使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)，避免观众点击后还要等待 Token。
 
 ```javascript
-const APP_ID = "YOUR_APP_ID";
-const VIEWER_UID = 12345;
-const VIDEO_CONFIG = { fit: "contain" };
+// 创建 client，观众角色
 const client = AgoraRTC.createClient({
   mode: "live",
   codec: "vp8",
   role: "audience",
 });
 
-let selection = 0;
-let activeRoom = null;
-let pending = Promise.resolve();
+// 显示主播画面的元素
+let hostVideo = null;
 
+// 原有的订阅和播放逻辑，接入秒开后请保留
 client.on("user-published", async (user, mediaType) => {
-  const playback = activeRoom;
-  if (
-    !playback || playback.selection !== selection ||
-    user.uid !== playback.hostUid ||
-    (mediaType !== "video" && mediaType !== "audio")
-  ) return;
-
-  try {
-    await client.subscribe(user, mediaType);
-    if (activeRoom !== playback || playback.selection !== selection) return;
-    if (mediaType === "video") {
-      user.videoTrack.play(playback.element, VIDEO_CONFIG);
-    } else {
-      user.audioTrack.play();
-    }
-  } catch (error) {
-    if (activeRoom === playback && playback.selection === selection) {
-      console.error("订阅或播放失败：", error);
-    }
+  await client.subscribe(user, mediaType);
+  if (mediaType === "video") {
+    // 播放到与 preSubOptions 相同的元素，SDK 会沿用已经出现的画面
+    user.videoTrack.play(hostVideo);
+  }
+  if (mediaType === "audio") {
+    user.audioTrack.play();
   }
 });
 ```
 
-### 2. 加入频道并设置预订阅
+### 2. 与单个频道入口交互
 
-观众选择频道后，调用 `selectRoom`。可以与页面切换动画同时执行，但视频容器必须已经存在，不要等动画结束再加入频道。
+在频道列表页面，观众通过鼠标悬停、点击等操作与某个频道的入口交互。对于不同的交互动作，你需要为秒开做的具体操作如下。
 
-`selectRoom` 将离开和加入操作串行执行。连续选择多个频道时，尚未开始的过期请求会跳过；已开始的操作结束后，再处理最新选择。传入 `null` 表示退出频道。
+#### 2.1 进入频道前
+
+观众将鼠标**悬停**到某个频道的入口时，无需提前加入频道。观众点击后再加入频道，也能很快看到主播画面，还可以避免提前加入频道产生的费用。
+
+如果你的 App 需要在悬停时用小窗预览主播画面，可以在悬停时调用[进入频道](#22-进入频道)中的 `enterRoom`，将画面元素设为预览小窗。观众移开鼠标、没有点击进入时，调用 `leave` 离开频道。
+
+<a id="2-加入频道并设置预订阅"></a>
+<a id="3-加入频道"></a>
+
+#### 2.2 进入频道
+
+观众点击频道入口后，App 界面从“频道列表页面”切换到“单个频道页面”。为减少观众等待主播画面的时间，建议操作如下：
+
+- 观众完成有效点击时，立即调用 `join` 加入频道，与页面切换动画同时进行，不要等动画结束。
+- 在 `join` 方法的 `options` 参数中设置 `preSubOptions`，指定主播的用户 ID 和显示画面的元素。该元素需要在调用 `join` 之前已经在页面上。
 
 ```javascript
-function selectRoom(room, videoElement) {
-  if (room && !videoElement) {
-    return Promise.reject(new Error("视频容器不存在。"));
-  }
-  const request = ++selection;
-  activeRoom = null;
-
-  const operation = pending.then(async () => {
-    if (request !== selection) return;
-    await client.leave();
-    if (request !== selection || !room) return;
-
-    const playback = {
-      selection: request,
-      hostUid: room.hostUid,
-      element: videoElement,
-    };
-    activeRoom = playback;
-    try {
-      await client.join(APP_ID, room.channel, room.token, VIEWER_UID, {
-        preSubOptions: [{
-          uid: room.hostUid,
-          element: videoElement,
-          playAudio: true,
-          config: VIDEO_CONFIG,
-        }],
-      });
-    } catch (error) {
-      if (activeRoom === playback) activeRoom = null;
-      throw error;
-    }
+async function enterRoom(room, videoElement) {
+  // user-published 回调会将画面播放到这个元素
+  hostVideo = videoElement;
+  await client.join(APP_ID, room.channel, room.token, null, {
+    preSubOptions: [{ uid: room.hostUid, element: videoElement, playAudio: true }],
   });
-
-  pending = operation.catch(() => {});
-  return operation;
 }
-
-const room = {
-  channel: "YOUR_CHANNEL_NAME",
-  token: "TOKEN_FOR_VIEWER_UID",
-  hostUid: 67890,
-};
-
-selectRoom(room, document.getElementById("remote-video"))
-  .catch((error) => console.error("加入频道失败：", error));
 ```
 
-将 `room` 的示例值替换为业务服务端返回的数据。Token 必须授权 `VIEWER_UID` 加入对应频道；多个频道的 Token 需分别获取。上述函数返回的 Promise 在操作失败时拒绝，调用方需要处理错误。内部保存的 `pending` 仅用于让后续选择在失败后仍能继续执行。
+示例中 `join` 的第四个参数为 `null`，由服务端自动分配整数 UID，Token 需允许该方式。如果 Token 绑定了具体的观众 UID，请将 `null` 替换为匹配的 UID；它与主播的 `room.hostUid` 不同。调用方需处理 `enterRoom` 返回的 Promise 被拒绝的情况。
 
-:::note[自动分配用户 ID]
-如果使用允许通配用户 ID 的 Token，可以将 `VIEWER_UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。同一频道的用户 ID 类型应保持一致；示例使用整数。使用字符串用户 ID 时，SDK 需要额外请求用户 ID 映射，再加入频道。
-:::
+`preSubOptions` 中每一项对应一位远端用户：
 
-`preSubOptions` 每项对应一个远端用户，常用字段如下。完整类型见 [`PreSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
-
-| 字段 | 说明 |
+| 参数 | 描述 |
 | --- | --- |
-| `uid` | 远端用户 ID。只有一个有效配置项时可以省略，由 SDK 自动选择一个远端用户。多个有效项必须分别指定 `uid`。 |
-| `element` | 提前播放视频的 HTML 元素或元素 ID。需要提前播放视频时提供，并在 `join` 前创建该元素。 |
-| `playAudio` | 是否尝试提前播放音频，默认为 `false`。音频仍受浏览器自动播放策略限制。 |
-| `config` | 视频播放配置，例如 `fit` 和 `mirror`。后续调用 `videoTrack.play` 时使用一致的配置。 |
+| `uid` | 主播的用户 ID。只预订阅一位用户时可以不填，此时会自动选择频道内的一位远端用户。连麦场景预订阅多位主播时，每一项都需要填写。 |
+| `element` | 显示画面的元素或元素 ID。 |
+| `playAudio` | 是否提前播放主播的声音，默认为 `false`。受浏览器自动播放策略影响，页面首次播放声音前用户需要与页面交互，观众点击进入直播间即可提供该交互。仍需处理自动播放失败，详见[自动播放失败](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。 |
+| `config` | 视频播放设置，支持 `fit`（填充方式）和 `mirror`（是否镜像），例如 `{ fit: "cover" }`。后续调用 `videoTrack.play` 时使用相同的设置。 |
 
-指定 `uid`、提供 `element` 或设置 `playAudio: true`，即可构成有效配置项。空项和仅包含 `config` 的项会被忽略；有效配置项优先于 `autoSubscribe` 和 `autoReceiveAndPlayAudio`。
-
-:::warning[计费]
-预订阅生效后，服务端开始下发媒体流时即开始计费，不以 `user-published` 回调或后续手动订阅的时间为准。`playAudio: false` 不表示停止接收媒体。详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy#基础服务)。
+:::caution[注意]
+设置 `preSubOptions` 后，声网后台会在预订阅生效、观众加入频道时就开始下发主播的媒体流，并开始计费。详见[计费说明](/zh-CN/realtime-media/rtc/reference/billing-strategy#基础服务)。
 :::
 
-### 3. 切换或离开频道
+下文对比设置 `preSubOptions` 前后，观众进入频道至看到主播画面的步骤：
 
-切换频道时，继续调用同一个 `selectRoom`，并传入目标频道信息和已创建的视频容器：
+| 设置前 | 设置后 |
+| --- | --- |
+| <Slot name="before-presub" /> | <Slot name="after-presub" /> |
+
+<Slot for="before-presub">
+
+1. 观众加入频道。
+2. 频道下发主播和媒体信息，触发 `user-published` 回调。
+3. 观众在回调中订阅主播的媒体流。
+4. 声网后台开始下发主播的媒体流。
+5. 观众接收并在本地渲染媒体流。
+
+</Slot>
+
+<Slot for="after-presub">
+
+1. 观众加入频道，同时指定要预订阅的主播和画面元素。
+2. 声网后台立即下发主播的媒体流。
+3. SDK 收到媒体流后，直接在指定元素中渲染，主播画面出现。
+4. 收到 `user-published` 回调后，观众订阅并播放到同一元素，画面不会重新渲染。
+
+</Slot>
+
+设置 `preSubOptions` 后，媒体流在加入频道时就开始下发，主播画面的出现不依赖 `user-published` 回调。
+
+<a id="2-注册媒体发布事件"></a>
+
+:::caution[必须保留订阅和播放逻辑]
+`preSubOptions` 是在原有集成逻辑上的补充，不能替代 `user-published` 回调中的订阅和播放。请保留这部分逻辑，不要删除，原因如下：
+
+- 预订阅在部分情况下不会生效，例如 Firefox 和 Chrome 87 以下版本。此时主播画面只能通过 `user-published` 回调中的订阅和播放出现。
+- 订阅后才能拿到 `user.videoTrack` 和 `user.audioTrack`，用于调节音量、停止播放等操作。
+
+视频需要播放到与 `preSubOptions` 相同的元素中。如果播放到其他元素，SDK 会在新元素中重新开始渲染，已经出现的画面会被替换。
+:::
+
+<a id="3-切换或离开频道"></a>
+<a id="4-离开或切换频道"></a>
+
+#### 2.3 切换频道
+
+在上下滑动切换直播间等场景中，观众切换到下一个直播间时，先调用 `leave` 离开当前频道，再按照[进入频道](#22-进入频道)的方式加入下一个频道。同一个 client 可以重复使用。
 
 ```javascript
-const nextRoom = {
-  channel: "NEXT_CHANNEL_NAME",
-  token: "NEXT_TOKEN_FOR_VIEWER_UID",
-  hostUid: 78901,
-};
-
-selectRoom(nextRoom, document.getElementById("remote-video"))
-  .catch((error) => console.error("切换频道失败：", error));
+async function switchRoom(nextRoom, nextVideoElement) {
+  await client.leave();
+  await enterRoom(nextRoom, nextVideoElement);
+}
 ```
 
-观众退出直播间时，通过同一队列离开频道，使未执行的加入请求失效：
+建议在滑动动画开始时就调用 `switchRoom`，不要等动画结束。无需提前加入相邻的直播间。同一时间只执行一次 `switchRoom`：观众连续快速滑动时，等上一次切换完成后，直接切换到观众最后停留的直播间。调用方需处理切换失败，并避免旧频道的异步订阅播放到新频道。
 
-```javascript
-await selectRoom(null, null);
-```
+:::tip[推荐]
+同一个 client 要等离开当前频道完成后，才能加入下一个频道。如果观众需要频繁切换直播间，推荐创建两个 client 轮换使用：切换时用另一个 client 加入下一个频道，当前的 client 在后台离开，无需等待离开完成，切换更快。只用两个 client 轮换即可，不要每次切换都新建 client。
+:::
 
-在页面组件卸载前等待退出完成。示例只管理一个客户端和一个指定主播；多主播场景需为每个用户维护独立的视频容器。
+<a id="23-不进入频道"></a>
 
-如需减少频繁切房时等待 `leave` 完成的时间，可以按需使用两个客户端轮换：用另一个客户端加入目标频道，同时让原客户端在后台离开。两个客户端应分别维护事件状态、视频容器、用户 ID 和 Token，并及时清理退出的频道；短暂同时加入同一频道时，用户 ID 必须不同。该方案可能产生接收媒体的重叠计费，详见[实现秒开秒切](/zh-CN/solutions/showroom/build/video-loader/integrate)。
+#### 2.4 离开频道
+
+观众退出直播间时，调用 `leave` 离开频道。
 
 <a id="v4250-及以上版本的推荐流程"></a>
 <a id="v42410-及更早版本的预加载方案"></a>
-<a id="1-在频道列表页面"></a>
-<a id="2-与单个频道入口交互"></a>
-<a id="21-进入频道前"></a>
-<a id="22-进入频道"></a>
-<a id="23-不进入频道"></a>
-<a id="4-离开或切换频道"></a>
-<a id="2-注册媒体发布事件"></a>
-<a id="3-加入频道"></a>
-
-## 从旧版预加载方案迁移
-
-如果既有应用使用了 `preload`，升级 SDK 后可删除仅用于预加载的逻辑，保留频道鉴权、订阅和播放。该迁移不要求增加 `preSubOptions`；只有需要提前播放时，再按上述示例配置。
-
-| 旧版接入逻辑 | 升级后的调整 |
-| --- | --- |
-| 在频道列表加载、滚动或悬停时调用 `preload` | 删除这些预加载调用 |
-| 定时刷新预加载结果，或维护待预加载频道队列 | 删除仅用于 `preload` 的定时任务和调度逻辑 |
-| 等待预加载完成后再调用 `join` | 直接调用 `join` |
-| 在 `user-published` 回调中订阅并播放 | 保留该逻辑，并与预订阅使用相同的视频容器和配置 |
-
-新版建连流程启用时，`preload` 可能直接返回而不发起预加载。不要依赖该方法的返回结果校验 Token，参数和鉴权结果请以 `join` 为准。
-
-## 验证接入结果
-
-1. 加入频道后能够显示目标主播的视频，主播发布音频时能够播放音频。
-2. 收到 `user-published` 后，仍能正常订阅并获取远端轨道。
-3. 连续切换频道后，最终播放最新选择频道的媒体，旧频道的异步订阅不会覆盖当前容器。
-4. 离开频道后，未执行的加入请求失效，客户端完成资源清理。
-5. 在不支持预订阅的环境中，回调内的订阅和播放仍能正常工作。
-6. 对于迁移的应用，确认已移除 `preload` 调用及其调度逻辑。
-
-如需评估首帧耗时，请在相同浏览器、设备和网络条件下，对比升级前后从调用 `join` 到首次显示远端视频的时间。`join` 完成只表示加入频道成功。预订阅提前播放的画面可能早于 `first-frame-decoded` 事件，不应直接以该事件作为提前播放首帧的显示时间。
+<a id="从旧版预加载方案迁移"></a>
 
 ## 注意事项
 
-- Firefox 和 Chrome 87 之前的版本不支持预订阅。请保留回调中的订阅播放逻辑。
-- Firefox、云代理、私有化部署接入点或精简包不使用新版快速建连。建连优化与预订阅的支持条件不同，不能用其中一项是否生效来判断另一项。
-- 音频播放仍受浏览器自动播放策略限制。即使用户已经点击频道入口，应用仍需处理自动播放失败并提供手动恢复入口，详见[自动播放失败](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
-- 应用可以提前取得 Token，以减少点击后的业务请求等待时间。使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)时，应评估其跨频道授权范围。
-- 悬停时的小窗预览是可选业务功能，需要提前加入频道并接收媒体，会产生相应费用。无需为普通点击进入流程提前加入相邻频道。
+- 通配 Token 可以省去观众点击后申请 Token 的时间，但是可能会引起未授权用户进入频道、干扰直播的“炸房”风险，请结合具体需求决定是否使用通配 Token。
+- 预订阅主播的媒体流、在悬停时提前加入频道都会增加费用，请在使用时注意。详见[基础服务](/zh-CN/realtime-media/rtc/reference/billing-strategy#基础服务)。
+- 建议使用整数 UID 加入频道。使用字符串 UID 时，SDK 需要先多发一次请求，再加入频道。
+- Firefox 和 Chrome 87 以下版本不支持预订阅，`preSubOptions` 不生效，画面在 `user-published` 回调中播放。因此请务必保留回调中的订阅和播放逻辑。
+- Firefox、开启云代理（`startProxyServer`）、设置私有化部署接入点（`setLocalAccessPointsV2`）或使用精简包时，无法走进频道快速通道，SDK 会按原有方式加入频道，观看功能不受影响。
+- 使用预订阅时，`first-frame-decoded` 事件在调用 `play` 时才触发，晚于画面实际出现的时间，不适合用来统计首帧出图时间。
+- 如果你按照旧版本文档调用了 `preload`：有了快速通道，加入频道无需再预加载，`preload` 可能直接返回，不会报错，你可以删除这些调用。
+
+<a id="验证接入结果"></a>
+
+验证时，确认进入频道后能看到主播画面、回调中仍能订阅并取得远端轨道、连续切换后播放最终停留的频道，以及退出后完成频道清理。在不支持预订阅的浏览器中，也应能通过回调正常播放。
 
 ## 相关文档
 
-- [加入和离开频道](/zh-CN/realtime-media/rtc/build/initialize-and-channel/join-leave-channel?platform=web)
-- [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)
 - [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)
-- [`subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe)
+- 当前秀场直播场景已实现秒开秒切功能，相关信息可参考[实现秒开秒切](/zh-CN/solutions/showroom/build/video-loader/integrate)。
