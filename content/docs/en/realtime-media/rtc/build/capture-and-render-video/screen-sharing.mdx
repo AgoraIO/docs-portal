@@ -1193,7 +1193,7 @@ To customize the selection interface, refer to the following steps:
 
 ##### Additional notes
 
-- In this custom interface, `desktopCapturer.getSources` runs in the main process. The preload bridge exposes only the serializable source properties listed above. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer) for the Electron API.
+- In this custom interface, `desktopCapturer.getSources` runs in the main process. The preload bridge exposes only the serializable `id`, `name`, and `thumbnail` properties of each source. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer) for the Electron API.
 - Passing in a non-Electron `sourceId` is ignored.
 
 ### Share screen and start video simultaneously
