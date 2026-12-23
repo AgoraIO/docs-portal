@@ -1016,7 +1016,7 @@ AgoraRTC.createScreenVideoTrack({
 
 :::note
 - After you call the method, the end user must check **Share Audio** in the screen sharing popup box for the setting to take effect.
-  ![Chrome Screen Share](https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-chrome.png)
+  <DocsImage alt="Chrome Screen Share" src="https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-chrome.png" displayHeight="min(480px, 60vh)" />
 - Audio availability when sharing a window depends on the browser and operating system. Where supported, `windowAudio: "system"` allows system audio capture; it does not restrict capture to sound from the selected window.
 :::
 
@@ -1103,7 +1103,7 @@ AgoraRTC.createScreenVideoTrack({
 
 The SDK provides its own default interface for end users to select a screen or window to share, as shown in the following figure:
 
-![Electron Screen Share Default Interface](https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-electron-default-interface.png)
+<DocsImage alt="Electron Screen Share Default Interface" src="https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-electron-default-interface.png" displayHeight="min(480px, 60vh)" />
 
 #### Custom interface
 
@@ -1133,7 +1133,7 @@ To customize the selection interface, refer to the following steps:
 
 1. Call `window.screenSources.getSources()` in the renderer to get information about the screens that can be shared. Each item in `sources` contains the following properties:
 
-    ![Electron Screen Share Custom Interface Source Properties](https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-custom-interface-source-properties.png)
+    <DocsImage alt="Electron Screen Share Custom Interface Source Properties" src="https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-custom-interface-source-properties.png" displayHeight="min(480px, 60vh)" />
 
    - `id`: The source identifier. Pass the selected ID as `electronScreenSourceId`.
    - `name`: The name of the screen source.
@@ -1147,7 +1147,7 @@ To customize the selection interface, refer to the following steps:
 
 2. Based on the attributes of `source`, draw a selection interface using HTML and CSS to allow the user to select the screen source to be shared. The corresponding relationship between the properties of `source` and the screen sharing selection interface is as follows:
 
-    ![Electron Screen Share Custom Interface Thumbnail Name Relationship](https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-electron-custom-interface-thumbnail-name.jpg)
+    <DocsImage alt="Electron Screen Share Custom Interface Thumbnail Name Relationship" src="https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-electron-custom-interface-thumbnail-name.jpg" displayHeight="min(480px, 60vh)" />
 
 3. Get the `sourceId` selected by the user.
 
@@ -1210,7 +1210,7 @@ Promise.all([startScreenCall(), startVideoCall()]).catch(console.error);
 
 Subscribing to your own track incurs additional charges, as illustrated in the following figure:
 
-![Electron Screen Share Subscribing Yourself Additional Charges](https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-subscribing-yourself.svg)
+<DocsImage alt="Electron Screen Share Subscribing Yourself Additional Charges" src="https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-subscribing-yourself.svg" displayHeight="min(480px, 60vh)" />
 
 - To avoid double billing, best practice is to store the `uid` returned by each client after successfully joining a channel in a list. Each time a `user-published` event is monitored, check if the track is a local track; if so, do not subscribe.
 - The client sharing the screen should not subscribe to any streams.
