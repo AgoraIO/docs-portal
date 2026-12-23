@@ -3,8 +3,6 @@ title: "Information security policy"
 description: "This section provides information security policy for Agora services."
 ---
 
-This section provides information security policy for Agora services.
-
 Agora services provide built-in encryption and customized encryption. You can use either of them to implement encryption. The following diagram describes the encrypted data transmission process:
 
 <Accordions>
@@ -15,7 +13,7 @@ Agora services provide built-in encryption and customized encryption. You can us
 </Accordion>
 </Accordions>
 
-#### Purpose
+## Purpose
 
 Agora is committed to safeguarding the confidentiality, integrity, and availability of all users' physical and electronic information assets.
 
@@ -23,11 +21,11 @@ Agora is committed to safeguarding the confidentiality, integrity, and availabil
 - Integrity against tampering and forgery
 - Availability of data transmission through the Agora SDRTN®
 
-#### Scope
+## Scope
 
 This article describes how Agora protects customer data with security controls.
 
-### Data classification
+## Data classification
 
 All customer data, in all formats or media types, is classified according to the following categories and protected accordingly.
 
@@ -44,37 +42,37 @@ All customer data, in all formats or media types, is classified according to the
 </Accordion>
 </Accordions>
 
-### Data security
+## Data security
 
 The communication between the user and the Agora server is protected by transmission protocols, such as the Agora private transmission protocol, Transport Layer Security (TLS) and Web Socket Secure (WSS). You can also use Advanced Encryption Standard (AES) or a customized encryption algorithm for the encryption of audio and video data.
 
 During data transmission, the Agora SDRTN® does not transmit any encryption key information. Call content information can only be decrypted on the terminal device (such as the client app and the customer's on-premise recording server) through the client authorization key.
 
-### Data availability
+## Data availability
 
 * Large and distributed data centers: Agora has multiple data centers providing services globally, and any attack on one data center cannot affect others.
 * Rapid recovery: When a data center is subjected to malicious attacks that are difficult to prevent, such as a distributed denial-of-service (DDoS) attack, Agora will automatically isolate the data center and avoid affecting users' services.
 * DDoS attack prevention: Agora has deployed anti-DDoS firewalls in each core cloud data center. Agora has more than two hundred distributed data centers around the world, which guarantees sufficient capabilities and resources to control the risk of DDoS attacks.
 
-### Data storage
+## Data storage
 
 Agora provides customers with the Agora On-Premise Recording SDK and Agora Cloud Recording, enabling customers to record part or all of the call contents. When using the recording services, all recorded video or audio files are stored on the storage server provided by the customer.
 
-### Access authorization
+## Access authorization
 
 End users can access the Agora SDRTN® using a dynamic key, see [Secure authentication with tokens](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow).
 
-### Electronic access controls
+## Electronic access controls
 
 Agora strictly controls the data access on all internal systems. All users have independent internal accounts and authorization systems, and must pass two-step verification. All access records are recorded.
 
 All servers involving user data are strictly audited and protected. Agora employees will only access the production server when necessary, and only by obtaining temporary authorization. Operation records are kept for the whole process.
 
-### Physical access controls
+## Physical access controls
 
 All operating servers are hosted in computer rooms that meet ISO 27001 or above information security management certification standards, and all computer rooms protect information security in accordance with the escrow agreement or the Data Protection Association (DPA). Both third-party hosting providers and Agora employees must be approved before they can access servers and equipment.
 
-### Roles and responsibilities
+## Roles and responsibilities
 
 Agora sets the responsibilities for its own staff and customers. See the following sections for more information.
 
@@ -105,15 +103,15 @@ Customers retain control of the security measures they choose to protect their p
 
 Agora recommends adding obvious prompts before accessing the users' personal information. For example, add an Enable/Disable button with which the user can agree or disagree to share personal information.
 
-### Security training
+## Security training
 
 Agora conducts information protection, security and compliance training for all new employees. Agora also ensures that all employees receive information confidentiality training at least once a year. All authorized employees (employees who have access to the production machines) will receive additional training.
 
-### Non-compliance
+## Non-compliance
 
 Employees must comply with confidentiality agreements and internal security systems. If a non-compliant situation occurs, Agora will take the corresponding measures depending on the severity of the situation, including but not limited to having conversations with the at-fault employees, strengthening training and education, dissolving labor agreements, and pursuing other legal liabilities.
 
-### Reporting potential security risks
+## Reporting potential security risks
 
 <Accordions>
 <Accordion title="How to report">
@@ -132,7 +130,7 @@ To better protect our system and customers, Agora also invites security research
 </Accordion>
 </Accordions>
 
-### Security FAQ
+## Security FAQ
 
 <Accordions>
 <Accordion title="How do I use an Agora SDK to protect my data security?">
