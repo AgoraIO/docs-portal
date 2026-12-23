@@ -43,7 +43,7 @@ describe('retained Web SDK 4.24.10 API reference', () => {
     expect(existsSync(`${retained}/overview.mdx`)).toBe(true);
   });
 
-  it('preserves all 68 published pages, allowing only version-local URL changes', () => {
+  it('preserves all 68 baseline sources, allowing only version-local URL changes', () => {
     // Frozen from main@0e9c89589bbf11215ae45519d6e019350168d891 before 4.25.0 edits.
     const pages = mdxFiles(retained);
     expect(pages).toHaveLength(68);

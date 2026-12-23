@@ -200,9 +200,11 @@ describe('reviewed Chinese image sizing', () => {
     expect(
       count(dimensions.restore.filter((fixture) => 'displayWidth' in fixture)),
     ).toBe(553);
+    // The Web billing diagram retains its reviewed width and adds the approved
+    // 480px/60vh height cap; the two legacy height-only entries remain intact.
     expect(
       count(dimensions.restore.filter((fixture) => 'displayHeight' in fixture)),
-    ).toBe(2);
+    ).toBe(3);
     expect(count(dimensions.deferred)).toBe(48);
     expect(dimensions.deferred).toHaveLength(15);
     expect(
@@ -240,7 +242,13 @@ describe('reviewed Chinese image sizing', () => {
               'width' in source && source.width === fixture.displayWidth,
           ),
         ).toBe(true);
-        expect('displayHeight' in fixture).toBe(false);
+        const cappedWebDiagram =
+          fixture.file === 'realtime-media/rtc/build/video/screen-share.mdx' &&
+          fixture.src ===
+            'https://web-cdn.agora.io/doc-cms/uploads/1727173476516-同时共享屏幕和开启视频.png';
+        expect(fixture.displayHeight).toBe(
+          cappedWebDiagram ? 'min(480px, 60vh)' : undefined,
+        );
       } else {
         expect(['300px', '320px']).toContain(fixture.displayHeight);
         expect(
