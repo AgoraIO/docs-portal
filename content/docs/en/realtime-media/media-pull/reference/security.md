@@ -2,7 +2,6 @@
 title: "Information security policy"
 description: "This section provides information security policy for Agora services."
 ---
-## Information security policy
 
 This section provides information security policy for Agora services.
 
