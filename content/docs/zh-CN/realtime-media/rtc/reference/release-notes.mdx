@@ -5908,23 +5908,32 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 #### 加入频道时预订阅音视频 [#web-v4250-presub]
 
-新增可选配置 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。如需进一步缩短进入或切换频道时的首帧等待时间，可以指定远端用户、视频容器和播放配置，使 SDK 在预订阅生效后提前接收媒体并尝试播放。普通音视频接入无需增加该配置。使用时请保留 `user-published` 回调中的订阅和播放。配置方式、适用条件和计费说明见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+新增可选配置 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)，每个预订阅项的配置类型为 [`PreSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。如需进一步缩短进入或切换频道时的首帧等待时间，可以指定远端用户、视频容器和播放配置，使 SDK 在预订阅生效后提前接收媒体并尝试播放。普通音视频接入无需增加该配置。使用时请保留 `user-published` 回调中的订阅和播放。配置方式和适用条件见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
-<a id="通话中请求调整视频编码-web-v4250-codec"></a>
+<a id="web-v4250-deprecation"></a>
 
-#### 通话中主动切换视频编码格式 [#web-v4250-codec]
-
-SDK 已能在部分解码失败场景下自动降级视频编码。该版本新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法，允许应用按业务需要主动排除指定编码，并重新协商其他可用编码，无需重新加入频道。该操作可能影响频道内其他用户的编码选择。
+[`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 自本版本起废弃，仍保留以兼容既有代码。迁移步骤见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
 #### 音视频质量统计 [#web-v4250-stats]
 
-新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题。详见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
+新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题：
+
+- [`LocalAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localaudiotrackstats) 新增 `retransmittedBytesSent`。
+- [`LocalVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localvideotrackstats) 新增 `nackCount`、`retransmittedPacketsSent`、`availableOutgoingBitrate`。
+- [`RemoteAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remoteaudiotrackstats) 新增 `retransmittedPacketsReceived`、`concealedSamples`、`concealmentEvents`。
+- [`RemoteVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remotevideotrackstats) 新增 `framesDropped`、`framesDecoded`、`totalInterFrameDelay`、`totalSquaredInterFrameDelay`。
+
+使用方式见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
+
+#### 区域域名后缀配置 [#web-v4250-region]
+
+[`setArea`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#setarea) 的区域配置对象新增可选字段 [`domainSuffix`](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix)，配置类型为 [`AreaOptions`](/zh-CN/api-reference/rtc/web/interfaces/areaoptions)。使用后缀前，请联系声网技术支持开通相应区域域名。配置方式见[限定访问区域](/zh-CN/realtime-media/rtc/build/security-and-auth/region?platform=web)。
 
 ### 改进 [#web-v4250-improvements]
 
 #### 进频道建连流程升级 [#web-v4250-join]
 
-优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。该优化在支持的环境中自动生效，应用无需修改现有接入代码。
+优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。
 
 #### 屏幕共享画质 [#web-v4250-screen]
 
@@ -5936,11 +5945,11 @@ SDK 已能在部分解码失败场景下自动降级视频编码。该版本新�
 
 #### 受限网络下的服务可用性优化 [#web-v4250-restricted-network]
 
-当部分服务地址无法访问时，SDK 会自动改用备用地址，提升受限网络下的服务可用性。
+优化 SDK 在受限网络环境下的抗封禁能力，提升服务可用性。如仍遇到封禁相关问题，请联系[声网技术支持](https://ticket.shengwang.cn/)。
 
 #### SDK 依赖优化 [#web-v4250-dependencies]
 
-调整第三方依赖的打包方式，避免通过 npm 安装时传递引入已弃用的依赖。
+优化 SDK 的第三方依赖管理，减少通过 npm 安装时的依赖弃用警告。
 
 ### 问题修复 [#web-v4250-fixes]
 
@@ -5948,24 +5957,7 @@ SDK 已能在部分解码失败场景下自动降级视频编码。该版本新�
 - 修复启用 Multiopus 后，发送普通 Opus 音频时远端偶现声音异常的问题。
 - 修复浏览器不支持首选视频编码格式时，部分场景下无法自动切换到其他编码格式的问题。
 - 修复开启双流后立即调用 `setLowStreamParameter` 时，小流帧率或码率上限偶尔不生效的问题。
-- 修复调用 `setArea` 后，部分请求未使用指定区域对应域名的问题。
 - 修复夸克浏览器中创建自定义音频轨道后，未调用 `play` 就自动播放音频的问题。
-
-### API 变更 [#web-v4250-api-changes]
-
-#### 新增 [#web-v4250-api-additions]
-
-- `IJoinOptions.preSubOptions` 和 [`PreSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
-- `IAgoraRTCClient.downgradeCodec`。
-- `setArea` 的区域配置对象新增可选字段 `domainSuffix`，配置类型为 `AreaOptions`。使用后缀前请联系声网技术支持开通相应区域域名。
-- `LocalAudioTrackStats.retransmittedBytesSent`。
-- `LocalVideoTrackStats.nackCount`、`retransmittedPacketsSent`、`availableOutgoingBitrate`。
-- `RemoteAudioTrackStats.retransmittedPacketsReceived`、`concealedSamples`、`concealmentEvents`。
-- `RemoteVideoTrackStats.framesDropped`、`framesDecoded`、`totalInterFrameDelay`、`totalSquaredInterFrameDelay`。
-
-#### 废弃 [#web-v4250-deprecation]
-
-[`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload) 自本版本起废弃，仍保留以兼容既有代码。迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
 </Accordion>
 
