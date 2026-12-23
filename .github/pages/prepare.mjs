@@ -5,6 +5,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 process.chdir('dist/client');
@@ -20,7 +21,8 @@ const shell = readFileSync('index.html', 'utf8').replace(
 // Pages has no server rewrites. Serve the same SPA entry on refresh, including
 // both the internal /zh-CN/... paths and their public, prefix-free URLs.
 function entry(path) {
-  const dir = `.${new URL(path, 'https://pages.local').pathname}`;
+  // Keep Unicode filenames intact. Pages decodes the request path.
+  const dir = `.${resolve('/', path)}`;
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/index.html`, shell);
 }
@@ -32,6 +34,21 @@ for (const path of [...routes, `/${locale}`, `/${locale}/search`]) {
 }
 if (locale === 'zh-CN') {
   writeFileSync('404.html', shell);
+}
+
+// The generator validates machine-readable links before the project is mounted.
+const site =
+  locale === 'zh-CN' ? 'https://docs.shengwang.cn/' : 'https://docs.agora.io/';
+for (const file of globSync([
+  'llms*.txt',
+  'llms/**/*.txt',
+  'sitemap.xml',
+  `${locale}/**/*.md`,
+])) {
+  const text = readFileSync(file, 'utf8');
+  if (text.includes(site)) {
+    writeFileSync(file, text.replaceAll(site, `${process.env.PAGES_URL}/`));
+  }
 }
 
 // Keep both full sets of payloads within the Pages site size limit.
