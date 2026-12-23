@@ -547,8 +547,6 @@ extension JoinChannelVideoMain: AgoraRtcEngineDelegate {
 - 远端轨道的统计数据
 - 频道内的异常事件
 
-点击[在线体验](https://webdemo.agora.io/example/advanced/displayCallStats/index.html)试用通话中质量监测功能。
-
 ## 前提条件
 
 已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成 SDK 集成并加入频道。统计查询方法在加入频道后调用；查询本地轨道前需发布该轨道，查询远端轨道前需订阅对应媒体。
@@ -609,7 +607,7 @@ const localStats = {
 
 调用 [`AgoraRTCClient.getRemoteAudioStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getremoteaudiostats) 和 [`AgoraRTCClient.getRemoteVideoStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getremotevideostats) 方法获取订阅的远端音频轨道和远端视频轨道的统计数据。其中，你可参考下图理解 `end2EndDelay`、`receiveDelay` 和 `transportDelay` 字段，其他数据说明详见 [`RemoteAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remoteaudiotrackstats) 和 [`RemoteVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remotevideotrackstats)。
 
-![延时示意图](https://web-cdn.agora.io/doc-cms/uploads/1727168872087-远端音视频轨道数据.png)
+<DocsImage alt="延时示意图" src="https://web-cdn.agora.io/doc-cms/uploads/1727168872087-远端音视频轨道数据.png" displayHeight="min(480px, 60vh)" />
 
 | 字段             | 描述                                                         |
 | :--------------- | :----------------------------------------------------------- |

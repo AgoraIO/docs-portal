@@ -1122,7 +1122,7 @@ AgoraRTC.createScreenVideoTrack({
 - 共享窗口时是否可分享音频取决于浏览器和操作系统。在支持的环境中，`windowAudio: "system"` 表示允许采集系统音频，不表示仅采集所选窗口的声音。
 :::
 
-![](https://web-cdn.agora.io/docs-files/1574070243757)
+<DocsImage alt="" src="https://web-cdn.agora.io/docs-files/1574070243757" displayHeight="min(480px, 60vh)" />
 
 ### Edge 屏幕共享
 
@@ -1207,7 +1207,7 @@ AgoraRTC.createScreenVideoTrack({
 
 调用后 SDK 会提供自带的默认界面让终端用户选择要共享的屏幕或窗口，如下图所示：
 
-![选择窗口](https://web-cdn.agora.io/docs-files/1571629977600)
+<DocsImage alt="选择窗口" src="https://web-cdn.agora.io/docs-files/1571629977600" displayHeight="min(480px, 60vh)" />
 
 **自定义界面**
 
@@ -1249,7 +1249,7 @@ contextBridge.exposeInMainWorld("screenSources", {
 
 2. 根据 `source` 的属性，用 HTML 和 CSS 绘制选择界面，让用户选择要共享的屏幕源。`source` 的属性与屏幕共享的选择界面对应关系如下：
 
-    ![source 与界面对应关系](https://web-cdn.agora.io/docs-files/1547456888707)
+    <DocsImage alt="source 与界面对应关系" src="https://web-cdn.agora.io/docs-files/1547456888707" displayHeight="min(480px, 60vh)" />
 
 3. 将用户选中的来源对象的 `id` 保存为 `sourceId`。
 
@@ -1312,7 +1312,7 @@ Promise.all([startScreenCall(), startVideoCall()]).catch(console.error);
 
 自己订阅自己，会产生额外的计费，如图：
 
-<DocsImage alt="同时共享屏幕和开启视频的订阅计费示意图" src="https://web-cdn.agora.io/doc-cms/uploads/1727173476516-同时共享屏幕和开启视频.png" displayWidth="53%" />
+<DocsImage alt="同时共享屏幕和开启视频的订阅计费示意图" src="https://web-cdn.agora.io/doc-cms/uploads/1727173476516-同时共享屏幕和开启视频.png" displayWidth="53%" displayHeight="min(480px, 60vh)" />
 
 为避免重复计费，有以下注意事项：
 
