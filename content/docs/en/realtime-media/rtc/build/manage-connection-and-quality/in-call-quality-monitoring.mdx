@@ -526,6 +526,9 @@ Complete the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=we
 | Remote audio and video | `getRemoteAudioStats()`, `getRemoteVideoStats()` | Subscribed remote tracks |
 | Abnormal events and recovery | `exception` | User identified by the event's `uid` |
 
+<a id="additional-quality-metrics-in-v4250"></a>
+<a id="monitor-audio-and-video-quality-metrics"></a>
+
 The following example assumes that `client` has joined a channel and `remoteUid` identifies a subscribed remote user:
 
 ```javascript
@@ -556,48 +559,6 @@ const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];
 console.log("Remote user video statistics:", remoteVideoStats);
 
 ```
-
-<a id="additional-quality-metrics-in-v4250"></a>
-
-### Monitor audio and video quality metrics
-
-:::note[Availability]
-The statistics fields in this section are available in Web SDK v4.25.0 and later.
-:::
-
-The statistics methods return the following optional fields to help investigate retransmissions, audio concealment, and irregular video frame intervals.
-
-| Return type | Field | Meaning and unit |
-| --- | --- | --- |
-| `LocalAudioTrackStats` | `retransmittedBytesSent` | Cumulative retransmitted audio bytes |
-| `LocalVideoTrackStats` | `nackCount` | Cumulative NACKs received by the video sender |
-| `LocalVideoTrackStats` | `retransmittedPacketsSent` | Cumulative retransmitted video packets |
-| `LocalVideoTrackStats` | `availableOutgoingBitrate` | Estimated available uplink bandwidth for the current connection, bps |
-| `RemoteAudioTrackStats` | `retransmittedPacketsReceived` | Cumulative retransmitted audio packets received |
-| `RemoteAudioTrackStats` | `concealedSamples` | Cumulative concealed audio samples |
-| `RemoteAudioTrackStats` | `concealmentEvents` | Cumulative audio concealment events; consecutive concealed samples count as one event |
-| `RemoteVideoTrackStats` | `framesDropped` | Cumulative dropped video frames at the receiver |
-| `RemoteVideoTrackStats` | `framesDecoded` | Cumulative decoded video frames at the receiver |
-| `RemoteVideoTrackStats` | `totalInterFrameDelay` | Sum of consecutive video frame intervals, seconds |
-| `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | Sum of squared video frame intervals, seconds squared |
-
-The following example reads available uplink bandwidth and cumulative dropped frames:
-
-```javascript
-const localVideoStats = client.getLocalVideoStats();
-const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];
-
-if (localVideoStats.availableOutgoingBitrate !== undefined) {
-  console.log("Estimated available uplink bandwidth (bps):", localVideoStats.availableOutgoingBitrate);
-}
-if (remoteVideoStats?.framesDropped !== undefined) {
-  console.log("Cumulative dropped frames:", remoteVideoStats.framesDropped);
-}
-```
-
-Some fields are `undefined` when the browser does not provide them. Available bandwidth and some audio concealment metrics may also be 0 when data is unavailable. Do not convert missing data to 0 and interpret it as an absence of problems. Available bandwidth is a connection-level estimate, not the sending bitrate of a single video track.
-
-For cumulative metrics, compare consecutive samples from the same media stream. If a counter decreases after reconnection or a stream replacement, establish a new baseline. Frame counts are not frame rates, and dropped frames are not lost packets.
 
 The SDK reports abnormal events in the channel through the `AgoraRTCClient.on("exception")` callback. Unusual events are not errors, but often cause call quality issues. After an abnormal event occurs, if the situation returns to normal, you receive this callback again.
 
