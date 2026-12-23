@@ -16,13 +16,13 @@ Building your agent in Agent Studio? See [Deploy an inbound agent](/en/ai/studio
 
 Before you begin, make sure that you have:
 
-- An agent to answer the calls. Use a separate agent for [outbound calls](/en/ai/build/phone-calls/outbound-calls-campaigns#make-an-outbound-call).
+- An agent to answer the calls. For details, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent).
 - A phone number in your project. For details, see [Import phone numbers](/en/ai/build/phone-calls/import-phone-numbers).
 - If you use a server SDK, a client created with your customer ID and customer secret. The SDKs require Basic HTTP authentication for phone numbers. For details, see [Import phone numbers](/en/ai/build/phone-calls/import-phone-numbers#prerequisites).
 
 ## Route a number to an agent
 
-Replace the sample IDs with your inbound agent ID and the `number_id` returned when you imported the number. A call policy is required whenever you assign an agent. For its fields, see [Set limits and behavior for inbound calls](#set-limits-and-behavior-for-inbound-calls). You can set both when you [import the number](/en/ai/build/phone-calls/import-phone-numbers#import-a-phone-number), or later by updating the number.
+Assign the agent that answers calls to the number, and set a call policy. A call policy is required whenever you assign an agent. For its fields, see [Set limits and behavior for inbound calls](#set-limits-and-behavior-for-inbound-calls). You can set both when you [import the number](/en/ai/build/phone-calls/import-phone-numbers#import-a-phone-number), or later by updating the number.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -80,9 +80,7 @@ if err != nil {
 
 <TabsContent value="rest-api">
 
-Use the `ETag` from the import response. If you need the current value, [retrieve the number](/en/api-reference/api-ref/conversational-ai/retrieve-number) with `curl -i` to display the response headers.
-
-Replace `<etag>` with the complete value, including the double quotes. For example, if the header is `ETag: "v1"`, send `If-Match: "v1"`. [Update the number](/en/api-reference/api-ref/conversational-ai/update-number) with the agent ID and call policy:
+In the number's `inbound` object, set `agent_id` to the agent ID, and set a `call_policy`. To update a number, send a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number), and pass its `ETag` from your last create or retrieve request in the `If-Match` header:
 
 ```bash
 curl --request PATCH \
@@ -147,7 +145,7 @@ if err != nil {
 
 <TabsContent value="rest-api">
 
-Retrieve the number again for its latest `ETag`. Pass that value in `If-Match` and set `inbound` to `null`:
+Set `inbound` to `null` in a request to [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number), and pass the number's `ETag` in the `If-Match` header:
 
 ```bash
 curl --request PATCH \
@@ -236,7 +234,7 @@ Set `call_policy` in the number's `inbound` object:
 
 ```json
 "inbound": {
-  "agent_id": "c8a1e5d2-6f3b-4a9c-b7e0-2d4f6a8c1e3b",
+  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
   "call_policy": {
     "max_call_duration_ms": 1800000,
     "max_silence_duration_ms": 60000,

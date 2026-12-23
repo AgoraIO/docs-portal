@@ -61,7 +61,7 @@ Create a client with one of the following authentication methods. To choose one,
 | `area` | `Area` | The client's region. Defaults to `Area.US`. `Area.US`, `Area.EU`, and `Area.AP` all send Platform requests to the global origin. Version 3 doesn't support `Area.CN`. |
 | `app_id` | `str` | Required. Your Agora App ID. |
 | `app_certificate` | `str` | Your App Certificate. With token authentication, the SDK uses it to generate a token for each request. With Basic authentication, it's optional, and the SDK uses it only to generate the agent's RTC token. |
-| `auth_token` | `str` | A token you generated yourself, instead of `app_certificate`. The SDK sends `Authorization: agora token="<auth_token>"`. The token must include the ConvoAI service. |
+| `auth_token` | `str` | A token you generated yourself, instead of `app_certificate`. The SDK sends `Authorization: agora token=<auth_token>`. The token must include the ConvoAI service. |
 | `customer_id` | `str` | Your customer ID, for Basic authentication. Set it with `customer_secret`. Don't combine it with `auth_token`. |
 | `customer_secret` | `str` | Your customer secret, for Basic authentication. |
 | `v3` | `V3Options` | Platform request settings: `V3Options(base_url=None, headers={})`. `base_url` overrides the Platform origin, which defaults to `https://agents.api.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |
@@ -259,7 +259,7 @@ To read, steer, or stop a session by ID without a handle, use the [low-level ses
 
 ## Low-level API
 
-The client has one resource for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). All arguments are keyword-only, and body fields use the REST API names, such as `agent_name`. Each method returns the parsed response as a dictionary. Call the methods below on `client`, for example, `client.agents.get(agent_id=agent_id)`. In the tables, `**fields` expands a dictionary of additional request fields. Omit it if the request needs no other fields.
+The client has one resource for each part of the [Platform REST API](/en/api-reference/api-ref/conversational-ai). All arguments are keyword-only, and body fields use the REST API names, such as `agent_name`. Each method returns the parsed response as a dictionary.
 
 To read response headers, such as `ETag`, call the method through `with_raw_response`. The result has `.data`, `.headers`, `.etag`, and `.status_code`.
 
@@ -272,63 +272,63 @@ etag = raw.etag
 
 | Method | REST API |
 |---|---|
-| `agents.create(agent_name=agent_name, **fields)` | [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) |
+| `agents.create(agent_name, ...)` | [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent) |
 | `agents.list(limit=None, cursor=None, order=None)` | [List agents](/en/api-reference/api-ref/conversational-ai/list-agents) |
-| `agents.get(agent_id=agent_id)` | [Retrieve an agent](/en/api-reference/api-ref/conversational-ai/retrieve-agent) |
-| `agents.update(agent_id=agent_id, if_match=if_match, **fields)` | [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent) |
-| `agents.delete(agent_id=agent_id)` | [Delete an agent](/en/api-reference/api-ref/conversational-ai/delete-agent) |
+| `agents.get(agent_id)` | [Retrieve an agent](/en/api-reference/api-ref/conversational-ai/retrieve-agent) |
+| `agents.update(agent_id, if_match, ...)` | [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent) |
+| `agents.delete(agent_id)` | [Delete an agent](/en/api-reference/api-ref/conversational-ai/delete-agent) |
 
 ### Sessions
 
 | Method | REST API |
 |---|---|
-| `sessions.start(agent_id=agent_id, transport=transport, **fields)` | [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) |
-| `sessions.start_ephemeral(agent=agent, transport=transport, **fields)` | [Start an ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session) |
+| `sessions.start(agent_id, transport, ...)` | [Start a session](/en/api-reference/api-ref/conversational-ai/start-session) |
+| `sessions.start_ephemeral(agent, transport, ...)` | [Start an ephemeral session](/en/api-reference/api-ref/conversational-ai/start-ephemeral-session) |
 | `sessions.list(channel=None, status=None, started_after=None, started_before=None, limit=None, cursor=None)` | [List sessions](/en/api-reference/api-ref/conversational-ai/list-sessions) |
-| `sessions.get(agent_session_id=agent_session_id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
-| `sessions.update(agent_session_id=agent_session_id, **fields)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
-| `sessions.speak(agent_session_id=agent_session_id, text=text, **fields)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
-| `sessions.inject(agent_session_id=agent_session_id, messages=messages, **fields)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
-| `sessions.interrupt(agent_session_id=agent_session_id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
-| `sessions.history(agent_session_id=agent_session_id)` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
-| `sessions.stop(agent_session_id=agent_session_id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
+| `sessions.get(agent_session_id)` | [Retrieve a session](/en/api-reference/api-ref/conversational-ai/retrieve-session) |
+| `sessions.update(agent_session_id, transport=..., agent=...)` | [Update a session](/en/api-reference/api-ref/conversational-ai/update-session) |
+| `sessions.speak(agent_session_id, text, if_busy=..., interruption=...)` | [Speak a line](/en/api-reference/api-ref/conversational-ai/speak-session) |
+| `sessions.inject(agent_session_id, messages, if_busy=..., interruption=...)` | [Inject a user message](/en/api-reference/api-ref/conversational-ai/inject-session) |
+| `sessions.interrupt(agent_session_id)` | [Interrupt the agent](/en/api-reference/api-ref/conversational-ai/interrupt-session) |
+| `sessions.history(agent_session_id)` | [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history) |
+| `sessions.stop(agent_session_id)` | [Stop a session](/en/api-reference/api-ref/conversational-ai/stop-session) |
 
 
 ### Secrets
 
 | Method | REST API |
 |---|---|
-| `secrets.create(name=name, secrets=secrets, idempotency_key=None)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
+| `secrets.create(name, secrets, idempotency_key=None)` | [Create a secret set](/en/api-reference/api-ref/conversational-ai/create-secret-set) |
 | `secrets.list(limit=None, cursor=None, order=None)` | [List secret sets](/en/api-reference/api-ref/conversational-ai/list-secret-sets) |
-| `secrets.get(name=name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
-| `secrets.update(name=name, secrets=secrets, if_match=None)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
-| `secrets.replace(name=name, if_match=if_match, secrets=secrets)` | [Replace a secret set](/en/api-reference/api-ref/conversational-ai/replace-secret-set) |
-| `secrets.delete(name=name, if_match=if_match)` | [Delete a secret set](/en/api-reference/api-ref/conversational-ai/delete-secret-set) |
-| `secrets.set_key(name=name, key=key, value=value, if_match=None, if_none_match=None)` | [Set a secret key](/en/api-reference/api-ref/conversational-ai/set-secret-key) |
-| `secrets.delete_key(name=name, key=key, if_match=None)` | [Delete a secret key](/en/api-reference/api-ref/conversational-ai/delete-secret-key) |
+| `secrets.get(name)` | [Retrieve a secret set](/en/api-reference/api-ref/conversational-ai/retrieve-secret-set) |
+| `secrets.update(name, secrets, if_match=None)` | [Update a secret set](/en/api-reference/api-ref/conversational-ai/update-secret-set) |
+| `secrets.replace(name, if_match, secrets)` | [Replace a secret set](/en/api-reference/api-ref/conversational-ai/replace-secret-set) |
+| `secrets.delete(name, if_match)` | [Delete a secret set](/en/api-reference/api-ref/conversational-ai/delete-secret-set) |
+| `secrets.set_key(name, key, value, if_match=None, if_none_match=None)` | [Set a secret key](/en/api-reference/api-ref/conversational-ai/set-secret-key) |
+| `secrets.delete_key(name, key, if_match=None)` | [Delete a secret key](/en/api-reference/api-ref/conversational-ai/delete-secret-key) |
 
 ### Phone numbers
 
 | Method | REST API |
 |---|---|
-| `numbers.create(number=number, sip_trunk=sip_trunk, **fields)` | [Create a phone number](/en/api-reference/api-ref/conversational-ai/create-number) |
+| `numbers.create(number, sip_trunk, description=..., inbound=...)` | [Create a phone number](/en/api-reference/api-ref/conversational-ai/create-number) |
 | `numbers.list(limit=None, cursor=None, order=None)` | [List phone numbers](/en/api-reference/api-ref/conversational-ai/list-numbers) |
-| `numbers.get(number_id=number_id)` | [Retrieve a phone number](/en/api-reference/api-ref/conversational-ai/retrieve-number) |
-| `numbers.update(number_id=number_id, if_match=if_match, **fields)` | [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number) |
-| `numbers.delete(number_id=number_id)` | [Delete a phone number](/en/api-reference/api-ref/conversational-ai/delete-number) |
+| `numbers.get(number_id)` | [Retrieve a phone number](/en/api-reference/api-ref/conversational-ai/retrieve-number) |
+| `numbers.update(number_id, if_match, ...)` | [Update a phone number](/en/api-reference/api-ref/conversational-ai/update-number) |
+| `numbers.delete(number_id)` | [Delete a phone number](/en/api-reference/api-ref/conversational-ai/delete-number) |
 
 ### Campaigns
 
 | Method | REST API |
 |---|---|
-| `campaigns.create(name=name, agent_id=agent_id, transport=transport, contacts=contacts, schedule=schedule, **fields)` | [Create a campaign](/en/api-reference/api-ref/conversational-ai/create-campaign) |
+| `campaigns.create(name, agent_id, transport, contacts, schedule, ...)` | [Create a campaign](/en/api-reference/api-ref/conversational-ai/create-campaign) |
 | `campaigns.list(status=None, limit=None, cursor=None, order=None)` | [List campaigns](/en/api-reference/api-ref/conversational-ai/list-campaigns) |
-| `campaigns.get(campaign_id=campaign_id)` | [Retrieve a campaign](/en/api-reference/api-ref/conversational-ai/retrieve-campaign) |
-| `campaigns.update(campaign_id=campaign_id, if_match=if_match, **fields)` | [Update a campaign](/en/api-reference/api-ref/conversational-ai/update-campaign) |
-| `campaigns.delete(campaign_id=campaign_id)` | [Delete a campaign](/en/api-reference/api-ref/conversational-ai/delete-campaign) |
-| `campaigns.pause(campaign_id=campaign_id, idempotency_key=None)` | [Pause a campaign](/en/api-reference/api-ref/conversational-ai/pause-campaign) |
-| `campaigns.resume(campaign_id=campaign_id, idempotency_key=None)` | [Resume a campaign](/en/api-reference/api-ref/conversational-ai/resume-campaign) |
-| `campaigns.cancel(campaign_id=campaign_id, idempotency_key=None)` | [Cancel a campaign](/en/api-reference/api-ref/conversational-ai/cancel-campaign) |
+| `campaigns.get(campaign_id)` | [Retrieve a campaign](/en/api-reference/api-ref/conversational-ai/retrieve-campaign) |
+| `campaigns.update(campaign_id, if_match, ...)` | [Update a campaign](/en/api-reference/api-ref/conversational-ai/update-campaign) |
+| `campaigns.delete(campaign_id)` | [Delete a campaign](/en/api-reference/api-ref/conversational-ai/delete-campaign) |
+| `campaigns.pause(campaign_id, idempotency_key=None)` | [Pause a campaign](/en/api-reference/api-ref/conversational-ai/pause-campaign) |
+| `campaigns.resume(campaign_id, idempotency_key=None)` | [Resume a campaign](/en/api-reference/api-ref/conversational-ai/resume-campaign) |
+| `campaigns.cancel(campaign_id, idempotency_key=None)` | [Cancel a campaign](/en/api-reference/api-ref/conversational-ai/cancel-campaign) |
 
 ### Pagination
 

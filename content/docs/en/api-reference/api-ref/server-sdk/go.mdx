@@ -11,7 +11,7 @@ For the Voice Agent API, use version 2 of the SDK. See the [Go SDK reference for
 
 ## Install
 
-You need Go 1.21 or later. In an empty directory, run `go mod init example.com/voice-agent` first. From your module directory, install the SDK:
+You need Go 1.21 or later. Add version 3 to your Go module:
 
 ```bash
 go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
@@ -34,7 +34,9 @@ import (
 )
 ```
 
-Run `go mod tidy` after saving the imports. Put one client example and the agent code inside `func main()`. For examples that use low-level types such as `platform.ListOptions`, also import `github.com/AgoraIO/agora-agents-go/v3/platform`.
+Save `main.go` before running `go mod tidy`. Inside `func main()`, add one of the client examples below followed by the agent code.
+
+Import `github.com/AgoraIO/agora-agents-go/v3/platform` when you use low-level types such as `platform.ListOptions`.
 
 ## AgoraClient
 

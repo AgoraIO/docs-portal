@@ -19,10 +19,10 @@ npm install agora-agents@3
 
 Version 3 supports global regions only. If you use the Chinese mainland region (`Area.CN`) or its vendors, keep using version 2 of the SDK with the Voice Agent API.
 
-Import the client and model classes used in the [Agent example](#agent). The example uses top-level `await`, so run it in an ES module.
+Import the classes you use, for example:
 
 ```ts
-import { Agent, AgoraClient, Area, DeepgramSTT, OpenAI, OpenAITTS } from 'agora-agents';
+import { Agent, AgoraClient, Area, DeepgramSTT, OpenAI, OpenAITTS, SavedAgent, secretRef } from 'agora-agents';
 ```
 
 ## AgoraClient
@@ -55,7 +55,7 @@ Create a client with one of the following authentication methods. To choose one,
 | `area` | `Area` | The client's region. Defaults to `Area.US`. `Area.US`, `Area.EU`, and `Area.AP` all send Platform requests to the global origin. Version 3 doesn't support `Area.CN`. |
 | `appId` | `string` | Required. Your Agora App ID. |
 | `appCertificate` | `string` | Your App Certificate. With token authentication, the SDK uses it to generate a token for each request. With Basic authentication, it's optional, and the SDK uses it only to generate the agent's RTC token. |
-| `authToken` | `string` | A token you generated yourself. The SDK sends it as `Authorization: agora token="<authToken>"` instead of generating one. The token must include the ConvoAI service. |
+| `authToken` | `string` | A token you generated yourself. The SDK sends it as `Authorization: agora token=<authToken>` instead of generating one. The token must include the ConvoAI service. |
 | `customerId` | `string` | Your customer ID, for Basic authentication. Set it with `customerSecret`. Don't combine it with `authToken`. |
 | `customerSecret` | `string` | Your customer secret, for Basic authentication. |
 | `v3` | `{ baseUrl?: string; headers?: Record<string, string> }` | Platform request settings. `baseUrl` overrides the Platform origin, which defaults to `https://agents.api.agora.io`. You can also set the `AGORA_AGENTS_V3_BASE_URL` environment variable. The option takes precedence. |

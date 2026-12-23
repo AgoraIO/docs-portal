@@ -23,9 +23,7 @@ Before you begin, make sure that you have created an agent and started a session
 
 ## Control how much history the LLM receives
 
-Set how many recent messages the LLM receives with each request. Each user or agent message counts separately. The agent's instructions don't count. The range is `1` to `1024`, and the default is `32`. [Reading the session history](#read-conversation-history-during-a-session) can return more messages.
-
-Use the `agent` builder from [Create an agent](/en/ai/get-started/start-stop-agent#create-an-agent). Apply the new LLM before saving the agent or starting an ephemeral session.
+Set the LLM's maximum history to the number of recent messages the LLM receives with each request. It counts messages, not pairs of user and agent messages, and the agent's instructions don't count toward it. It accepts `1` to `1024`, and the default is `32`.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -44,7 +42,6 @@ llm = OpenAI(
     model="gpt-4.1-mini",
     max_history=12,
 )
-history_agent = agent.with_llm(llm)
 ```
 
 </TabsContent>
@@ -58,7 +55,6 @@ const llm = new OpenAI({
   model: 'gpt-4.1-mini',
   maxHistory: 12,
 });
-const historyAgent = agent.withLlm(llm);
 ```
 
 </TabsContent>
@@ -73,7 +69,6 @@ llm := vendors.NewOpenAI(vendors.OpenAIOptions{
 	Model:      "gpt-4.1-mini",
 	MaxHistory: &maxHistory,
 })
-historyAgent := agent.WithLlm(llm)
 ```
 
 </TabsContent>
@@ -93,13 +88,11 @@ In the agent's `llm` block, set `max_history`:
 </TabsContent>
 </Tabs>
 
-In the SDK examples, use the returned builder (`history_agent` or `historyAgent`) to [start a test session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent).
-
 A lower value keeps each request smaller and faster, but the agent may forget earlier parts of a long conversation. A higher value preserves more context.
 
 ## Seed the conversation with messages
 
-To start each conversation with context, such as an earlier exchange or a worked example, add messages to the agent. Each message has a `role` and `content`. The messages follow the agent's instructions. The SDK examples build on the previous step. If you skipped that step, use your original `agent` in place of `history_agent` or `historyAgent`.
+To start each conversation with context, such as an earlier exchange or a worked example, add messages to the agent. Each message has a `role` and `content`. The messages follow the agent's instructions.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -115,7 +108,7 @@ Set the messages with `with_messages`. Each message has the `user` or `assistant
 
 ```python
 seeded_agent = (
-    history_agent
+    agent
     .with_instructions("You are a friendly support agent for Acme. Keep your answers short.")
     .with_messages(
         [
@@ -133,7 +126,7 @@ seeded_agent = (
 Set the messages with `withMessages`. Each message has the `user` or `assistant` role. Set the instructions separately with `withInstructions`.
 
 ```ts
-const seededAgent = historyAgent
+const seededAgent = agent
   .withInstructions('You are a friendly support agent for Acme. Keep your answers short.')
   .withMessages([
     { role: 'user', content: 'What are your opening hours?' },
@@ -148,7 +141,7 @@ const seededAgent = historyAgent
 Set the messages with `WithMessages`. Each message has the `user` or `assistant` role. Set the instructions separately with `WithInstructions`.
 
 ```go
-seededAgent := historyAgent.
+seededAgent := agent.
 	WithInstructions("You are a friendly support agent for Acme. Keep your answers short.").
 	WithMessages([]agentkit.Message{
 		{Role: "user", Content: "What are your opening hours?"},
@@ -291,7 +284,7 @@ The agent can merge messages and drop older turns, so each response is the curre
 You can't always read history:
 
 - If the session was started with `data_policy.retention` set to `none`, the request returns `403 HistoryDisabled`.
-- If the session doesn't exist in the project or was erased, the request returns `404 TaskNotFound`. You can also receive this error after a session stops.
+- If the session doesn't exist in the project, or was erased, the request returns `404 TaskNotFound`.
 - History is available only while the session is running. If the session isn't running, the request can return `409 TaskNotRunning`. To check whether a session is running, [retrieve it](/en/api-reference/api-ref/conversational-ai/retrieve-session).
 
 ## Get the conversation after a session
@@ -306,7 +299,7 @@ The agent doesn't keep memory between sessions. To give a returning user continu
 2. In the agent's instructions, refer to a variable for the earlier context, and declare the variable.
 3. When you start the user's next session, pass the saved summary as the variable's value.
 
-The following example uses the client and model imports from the [quickstart](/en/ai/get-started/start-stop-agent#create-an-agent). Run it in a separate scope from the earlier session.
+For example:
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -349,7 +342,6 @@ session = saved_agent.create_session(
         "previous_context": "The user asked about upgrading to the pro plan and wanted a callback about pricing.",
     },
 )
-session_id = session.start()
 ```
 
 </TabsContent>
@@ -385,7 +377,6 @@ const session = savedAgent.createSession({
     previous_context: "The user asked about upgrading to the pro plan and wanted a callback about pricing.",
   },
 });
-const sessionId = await session.start();
 ```
 
 </TabsContent>
@@ -422,11 +413,6 @@ session := savedAgent.CreateSession(agentkit.CreateSessionOptions{
 		"previous_context": "The user asked about upgrading to the pro plan and wanted a callback about pricing.",
 	},
 })
-sessionID, err := session.Start(ctx)
-if err != nil {
-	log.Fatal(err)
-}
-fmt.Println(sessionID)
 ```
 
 </TabsContent>
@@ -454,8 +440,6 @@ Pass the value when you start the session:
 
 </TabsContent>
 </Tabs>
-
-When the conversation ends, [stop the session](/en/ai/get-started/start-stop-agent#stop-the-session) with the returned session ID.
 
 Pass a summary rather than the full transcript when you can. It keeps the instructions short and leaves more room for the current conversation. For details about variables, see [Personalize conversations](/en/ai/build/shape-the-conversation/personalize-conversations).
 
