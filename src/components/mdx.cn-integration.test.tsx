@@ -1100,7 +1100,7 @@ describe('common MDX registry', () => {
     );
     expect(heading.querySelector('img')).toHaveAttribute(
       'src',
-      '/img/release-notes/version-feature.png',
+      'https://web-cdn.agora.io/docs-portal/img/release-notes/version-feature.png',
     );
     expect(heading.querySelector('img')).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(
@@ -1143,7 +1143,7 @@ describe('common MDX registry', () => {
       );
       expect(heading.querySelector('img')).toHaveAttribute(
         'src',
-        `/img/release-notes/version-${category}.png`,
+        `https://web-cdn.agora.io/docs-portal/img/release-notes/version-${category}.png`,
       );
       expect(heading.querySelector('img')).toHaveAttribute('alt', '');
       expect(heading.querySelector('img')).toHaveAttribute(
