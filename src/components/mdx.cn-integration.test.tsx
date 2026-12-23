@@ -1145,6 +1145,10 @@ describe('common MDX registry', () => {
         'src',
         `https://web-cdn.agora.io/docs-portal/img/release-notes/version-${category}.png`,
       );
+      expect(heading.querySelector('img')).toHaveAttribute(
+        'referrerpolicy',
+        'no-referrer',
+      );
       expect(heading.querySelector('img')).toHaveAttribute('alt', '');
       expect(heading.querySelector('img')).toHaveAttribute(
         'aria-hidden',

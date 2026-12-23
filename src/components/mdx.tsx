@@ -1380,6 +1380,7 @@ function TabAwareHeading({
           className="not-prose mr-3 inline-block h-8 w-9 align-middle"
           width={36}
           height={32}
+          referrerPolicy="no-referrer"
           src={icon}
         />
       )}
