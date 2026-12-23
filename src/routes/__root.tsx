@@ -38,23 +38,17 @@ export const rootHead = {
   ],
   links: [
     ...(DEFAULT_LOCALE === 'zh-CN'
-      ? [
-          {
-            rel: 'icon',
-            href: `${import.meta.env.BASE_URL}shengwang-favicon.svg`,
-            type: 'image/svg+xml',
-          },
-        ]
+      ? [{ rel: 'icon', href: '/shengwang-favicon.svg', type: 'image/svg+xml' }]
       : [
           {
             rel: 'icon',
-            href: `${import.meta.env.BASE_URL}favicon-32x32.png`,
+            href: '/favicon-32x32.png',
             type: 'image/png',
             sizes: '32x32',
           },
           {
             rel: 'icon',
-            href: `${import.meta.env.BASE_URL}favicon.ico`,
+            href: '/favicon.ico',
             type: 'image/png',
             sizes: '32x32',
           },
@@ -80,7 +74,7 @@ function RootComponent() {
         data-agent-docs-directive="true"
       >
         For AI agents: see the complete documentation index at{' '}
-        <a href={`${import.meta.env.BASE_URL}llms.txt`}>/llms.txt</a>.
+        <a href="/llms.txt">/llms.txt</a>.
       </p>
       <AppProviders>
         <Outlet />

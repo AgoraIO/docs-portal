@@ -15,6 +15,15 @@ jobs:
   build:
     if: github.event.repository.fork
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { region: cn, locale: zh-CN }
+          - { region: global, locale: en }
+    env:
+      VITE_DOCS_REGION: ${{ matrix.region }}
+      DOCS_DEV_SCOPE: ${{ matrix.locale }}
+      TSS_PRERENDER_PATHS: /
     permissions:
       contents: read
       pages: read
@@ -32,37 +41,54 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - name: Build the static portal
+      - name: Build the static portal for Pages
         env:
           DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          VITE_DOCS_REGION: ${{ vars.DOCS_REGION || 'global' }}
-          DOCS_DEV_SCOPE: ${{ vars.DOCS_REGION == 'cn' && 'zh-CN' || 'en' }}
-          # Use the portal's SPA fallback to keep the full route set within Pages limits.
-          TSS_PRERENDER_PATHS: /
-        run: bun run build
-      - name: Prepare direct links for Pages
-        working-directory: dist/client
+          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
+          bun run legacy-redirects:check
+          bun run convoai:mapping:check
+          bun run openapi:sync
+          bun run docs:last-updated
+          bun run docs:static-payload
+          bun run build:app:static --config .github/pages/vite.config.mjs
+          node .github/pages/prepare.mjs
+          tar -czf "$RUNNER_TEMP/$DOCS_DEV_SCOPE.tar.gz" -C dist/client .
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: portal-${{ matrix.locale }}
+          path: ${{ runner.temp }}/${{ matrix.locale }}.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  assemble:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: portal-*
+          merge-multiple: true
+      - name: Use Chinese at the root and English under /en/
+        run: |
+          mkdir site
+          tar -xzf en.tar.gz -C site
+          tar -xzf zh-CN.tar.gz -C site
+          cd site
           test -s index.html
-          test -s 404.html
-          node --input-type=module <<'JS'
-          import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-          const paths = JSON.parse(readFileSync('__static/docs-prerender-paths.json', 'utf8'));
-          // Redirects and locale-free CN routes normally rely on server rewrites.
-          for (const path of paths) {
-            const dir = '.' + path.replace(/^\/zh-CN\//, '/');
-            if (!existsSync(dir + '/index.html')) {
-              mkdirSync(dir, { recursive: true });
-              copyFileSync('index.html', dir + '/index.html');
-            }
-          }
-          JS
+          test -s en/introduction/index.html
+          test -s realtime-media/rtc/build/optimize-and-operate/preload/index.html
+          test -s __static/docs/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload.json.gz
+          test -s __static/docs-search/en.json.gz
+          test -s __static/docs-search/zh-CN.json.gz
+          du -sh .
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist/client
+          path: site
 
   deploy:
-    needs: build
+    needs: assemble
     runs-on: ubuntu-latest
     permissions:
       pages: write

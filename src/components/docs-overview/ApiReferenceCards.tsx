@@ -18,7 +18,6 @@ import {
   getApiReferenceProductSectionId,
 } from '@/lib/api-reference-navigation';
 import { cn } from '@/lib/cn';
-import { publicPath } from '@/lib/public-path';
 import {
   getPlatformIconSrc,
   isMonochromePlatformIcon,
@@ -486,7 +485,7 @@ function ApiReferenceChip({ entry }: { entry: ApiReferenceCardEntry }) {
     <a
       aria-label={`${entry.product} ${solutionLabel}${entry.platform}${entryLabel}${typeLabel}`}
       className="group inline-flex min-h-12 max-w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-2 text-sm transition-colors hover:border-foreground/20 hover:bg-muted/30"
-      href={publicPath(entry.href)}
+      href={entry.href}
     >
       <PlatformLabel entry={entry} />
     </a>

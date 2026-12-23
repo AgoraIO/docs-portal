@@ -1,5 +1,3 @@
-import { publicPath } from './public-path';
-
 type FooterLink = {
   accountAction?: boolean;
   href: string;
@@ -152,7 +150,7 @@ const enDocsFooterContent = {
           label: 'Start Building',
         },
         {
-          href: publicPath('/en/'),
+          href: '/en/',
           label: 'Documentation',
         },
         {
@@ -257,7 +255,7 @@ const zhCnDocsFooterContent = {
           label: '控制台',
         },
         {
-          href: publicPath('/zh-CN/'),
+          href: '/zh-CN/',
           label: '文档中心',
         },
         {

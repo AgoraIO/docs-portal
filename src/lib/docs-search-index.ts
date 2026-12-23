@@ -1,6 +1,5 @@
 import type { SearchEntry } from './docs-search';
 import { normalizeLocale } from './i18n/i18n-config';
-import { publicPath } from './public-path';
 
 const STATIC_DOCS_SEARCH_BASE = '/__static/docs-search';
 const STATIC_DOCS_SEARCH_PUBLIC_DIR = '__static/docs-search';
@@ -33,7 +32,7 @@ export async function readStaticDocsSearchIndex(locale: string) {
     return readStaticDocsSearchIndexFromDisk(locale);
   }
 
-  const response = await fetch(publicPath(staticIndexPath));
+  const response = await fetch(staticIndexPath);
 
   if (response.status === 404) {
     throw new DocsSearchIndexUnavailableError(normalizedLocale);

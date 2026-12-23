@@ -22,7 +22,6 @@ import {
   normalizeLocale as normalizeReleaseLocale,
   DEFAULT_LOCALE as RELEASE_DEFAULT_LOCALE,
 } from '@/lib/i18n/i18n-config';
-import { publicPath } from '@/lib/public-path';
 import { DocsCopyMenu as ChineseDocsCopyMenu } from './docs-copy-menu.zh-cn';
 
 const CHATGPT_BASE_URL = 'https://chatgpt.com/';
@@ -266,12 +265,11 @@ export {
 };
 
 export function DocsCopyMenu(props: Parameters<typeof ChineseDocsCopyMenu>[0]) {
-  const markdownUrl = publicPath(props.markdownUrl);
   return normalizeReleaseLocale(props.locale ?? RELEASE_DEFAULT_LOCALE) ===
     'zh-CN' ? (
-    <ChineseDocsCopyMenu {...props} markdownUrl={markdownUrl} />
+    <ChineseDocsCopyMenu {...props} />
   ) : (
-    <GlobalDocsCopyMenu {...props} markdownUrl={markdownUrl} />
+    <GlobalDocsCopyMenu {...props} />
   );
 }
 

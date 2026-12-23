@@ -1,7 +1,6 @@
 import type { DocsRedirectPayload } from './docs-page.server';
 import { resolvePlatformContext } from './platforms/context';
 import { isKnownPlatform, normalizePlatformKey } from './platforms/registry';
-import { publicPath } from './public-path';
 
 const STATIC_DOCS_BASE = '/__static/docs';
 const STATIC_DOCS_PUBLIC_DIR = '__static/docs';
@@ -79,8 +78,7 @@ export async function readStaticDocsPayload<T>(input: StaticDocsRouteInput) {
     return readStaticDocsPayloadFromDisk<T>(routeInput);
   }
 
-  const path = getCanonicalStaticDocsPayloadPath(routeInput);
-  const response = await fetch(publicPath(path));
+  const response = await fetch(getCanonicalStaticDocsPayloadPath(routeInput));
 
   if (response.status === 404) {
     return null;

@@ -1,5 +1,4 @@
 import { ArrowDownToLineIcon, ArrowRightIcon, PlayIcon } from 'lucide-react';
-import { publicPath } from '@/lib/public-path';
 
 const SDK_HREF = '/zh-CN/reference/sdks';
 const DEMO_HREF = '/zh-CN/reference/demo';
@@ -13,7 +12,7 @@ export function IntroductionSdkDemoActions() {
     >
       <a
         className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        href={publicPath(DEMO_HREF)}
+        href={DEMO_HREF}
       >
         <PlayIcon aria-hidden="true" className="size-5 shrink-0" />
         <span>体验 Demo</span>
@@ -24,7 +23,7 @@ export function IntroductionSdkDemoActions() {
       </a>
       <a
         className="group inline-flex min-h-11 items-center gap-2 rounded-lg border border-[color:var(--line-strong)] bg-background px-5 text-base font-medium text-[color:var(--ink-2)] transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        href={publicPath(SDK_HREF)}
+        href={SDK_HREF}
       >
         <ArrowDownToLineIcon aria-hidden="true" className="size-5 shrink-0" />
         <span>下载 SDK</span>

@@ -56,7 +56,6 @@ const prerenderPages = (
 ).map((path) => ({ path }));
 
 export default defineConfig({
-  base: process.env.DOCS_BASE_PATH,
   define: {
     'import.meta.env.DOCS_PLATFORM_QUERY_INDEX':
       isStaticDeployment && !isTest
