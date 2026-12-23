@@ -5904,6 +5904,22 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 发布日期待定。
 
+### 新增特性 [#web-v4250-features]
+
+#### 加入频道时预订阅音视频 [#web-v4250-presub]
+
+新增可选配置 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。如需进一步缩短进入或切换频道时的首帧等待时间，可以指定远端用户、视频容器和播放配置，使 SDK 在预订阅生效后提前接收媒体并尝试播放。普通音视频接入无需增加该配置。使用时请保留 `user-published` 回调中的订阅和播放。配置方式、适用条件和计费说明见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+
+<a id="通话中请求调整视频编码-web-v4250-codec"></a>
+
+#### 通话中主动切换视频编码格式 [#web-v4250-codec]
+
+SDK 已能在部分解码失败场景下自动降级视频编码。该版本新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法，允许应用按业务需要主动排除指定编码，并重新协商其他可用编码，无需重新加入频道。该操作可能影响频道内其他用户的编码选择。
+
+#### 音视频质量统计 [#web-v4250-stats]
+
+新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题。详见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
+
 ### 改进 [#web-v4250-improvements]
 
 #### 进频道建连流程升级 [#web-v4250-join]
@@ -5925,22 +5941,6 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 #### SDK 依赖优化 [#web-v4250-dependencies]
 
 调整第三方依赖的打包方式，避免通过 npm 安装时传递引入已弃用的依赖。
-
-### 新增特性 [#web-v4250-features]
-
-#### 加入频道时预订阅音视频 [#web-v4250-presub]
-
-新增可选配置 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。如需进一步缩短进入或切换频道时的首帧等待时间，可以指定远端用户、视频容器和播放配置，使 SDK 在预订阅生效后提前接收媒体并尝试播放。普通音视频接入无需增加该配置。使用时请保留 `user-published` 回调中的订阅和播放。配置方式、适用条件和计费说明见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
-
-<a id="通话中请求调整视频编码-web-v4250-codec"></a>
-
-#### 通话中主动切换视频编码格式 [#web-v4250-codec]
-
-SDK 已能在部分解码失败场景下自动降级视频编码。该版本新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法，允许应用按业务需要主动排除指定编码，并重新协商其他可用编码，无需重新加入频道。该操作可能影响频道内其他用户的编码选择。
-
-#### 音视频质量统计 [#web-v4250-stats]
-
-新增 11 项音视频质量统计指标，提供上行可用带宽、重传、音频补偿、视频丢帧和帧间隔信息，便于分析声音断续、画面卡顿等问题。详见[通话质量监测](/zh-CN/realtime-media/rtc/build/optimize-and-operate/in-call-quality?platform=web)。
 
 ### 问题修复 [#web-v4250-fixes]
 
