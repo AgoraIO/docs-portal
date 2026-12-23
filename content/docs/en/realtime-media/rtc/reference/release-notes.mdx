@@ -6563,11 +6563,11 @@ Release date to be confirmed.
 
 **Pre-subscription when joining a channel**
 
-The new [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) specifies remote users, video elements, and playback settings when joining. When pre-subscription takes effect, the SDK can receive media and try playing it early to reduce the wait for remote audio and video. Keep subscription and playback in `user-published` for environments without pre-subscription. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for integration and billing considerations.
+The new optional [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) configuration specifies remote users, video elements, and playback settings to further reduce first-frame waiting time when entering or switching channels. When pre-subscription takes effect, the SDK can receive media and try playing it early. This configuration is not required for normal audio and video integration. When using it, retain subscription and playback in `user-published`. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for configuration, support conditions, and billing.
 
-**Request a video codec change during a session**
+**Explicitly change video codecs during a session**
 
-The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) method lets you request exclusion of a video codec that a device cannot decode correctly. The channel negotiates an available codec without requiring the client to leave and rejoin. The request can affect codec selection for other channel users.
+The SDK already supports automatic codec fallback in some decoding-failure scenarios. The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) method lets applications explicitly exclude codecs based on business requirements and renegotiate an available codec without leaving and rejoining the channel. This can affect codec selection for other channel users.
 
 **Audio and video quality statistics**
 
@@ -6575,12 +6575,17 @@ Eleven additional quality metrics provide information about available uplink ban
 
 #### Improvements
 
-- **Channel connection flow:** Optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame, without preloading channel information. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+- **Channel connection flow:** Optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame. This optimization takes effect automatically in supported environments, without changes to existing integration code.
 
 - **Screen sharing quality:** Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration when sharing this content.
-- **Dual-stream video quality:** Remote video becomes clear more quickly after the sender increases the camera video resolution in dual-stream scenarios.
+- **Dual-stream video quality:** Video quality recovers faster when the receiver switches from the low-quality stream to the high-quality stream.
+
+- **Service availability on restricted networks:** The SDK automatically switches to backup addresses when some service addresses are unreachable.
+- **SDK dependencies:** Updates dependency packaging to avoid transitively installing deprecated dependencies through npm.
 
 #### Fixed issues
+
+- In Conversational AI scenarios, word-by-word captions could become out of sync with speech during long agent responses.
 
 - Remote audio could occasionally sound abnormal when sending regular Opus audio with Multiopus enabled.
 - In some scenarios, the SDK could not automatically switch to another video codec when the browser did not support the preferred codec.

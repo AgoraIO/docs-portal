@@ -3219,13 +3219,15 @@ The following table covers VP8, H.264, and VP9 in selected browsers. See the API
 - For Chrome, support for H.264 on Android devices varies based on device hardware compatibility with hardware codecs mandated by Chrome.
 :::
 
-### Request a video codec change during a session
+<a id="request-a-video-codec-change-during-a-session"></a>
+
+### Explicitly change video codecs during a session
 
 :::note[Availability]
 `downgradeCodec` is available in Web SDK v4.25.0 and later.
 :::
 
-If a device cannot decode remote video correctly, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) to request exclusion of that codec without rejoining the channel. The client must have joined the channel and its connection state must be `CONNECTED`.
+The SDK already supports automatic codec fallback in some decoding-failure scenarios; no additional API call is required to enable that behavior. If your application needs to explicitly exclude codecs, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) to renegotiate an available codec without rejoining the channel. The client must have joined the channel and its connection state must be `CONNECTED`.
 
 Pass the codec to exclude. For example, the following code requests exclusion of H.265:
 
@@ -3243,7 +3245,7 @@ try {
 
 A return value of `true` means that a response was received. A return value of `false` means that required negotiation information or a valid response was unavailable. Check playback to determine recovery. The request may remain pending; see the method reference for waiting behavior and errors.
 
-After the call, check whether remote video recovers and use [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) to inspect the codec and playback state. Some browsers do not report `codecType`.
+After the call, verify the selected codec and playback state, including decoding recovery if applicable, and use [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) to inspect the codec and playback state. Some browsers do not report `codecType`.
 
 ### Local audio and video tracks
 

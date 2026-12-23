@@ -4,7 +4,7 @@ description: 'Use connection optimization and pre-subscription to reduce the wai
 excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
-Use connection optimization and pre-subscription to reduce the time an audience member waits for the first remote video frame when entering or switching channels.
+Early playback is an optional optimization for applications that need to further reduce first-frame waiting time when entering or switching channels. Normal audio and video integration does not require pre-subscription: continue using `join`, `subscribe`, and `play`. This guide explains how to add pre-subscription and early playback to that flow.
 
 :::note[SDK version]
 Use Web SDK v4.25.0 or later. You do not need to call `preload` before joining. The method is deprecated as of v4.25.0 and remains available for compatibility.
@@ -31,6 +31,8 @@ Keep the `subscribe` and `play` calls in `user-published` to obtain remote track
 <a id="project-setup"></a>
 
 ## Implementation
+
+The following steps apply only when you choose to enable pre-subscription and early playback. They are not required for normal audio and video integration.
 
 The following example receives audio and video from one specified host. Run the JavaScript snippets in order in a module that imports `AgoraRTC`. The application's `room` object contains the channel name (`channel`), the audience Token for that channel (`token`), and the remote host's user ID (`hostUid`).
 
@@ -141,7 +143,7 @@ selectRoom(room, document.getElementById("remote-video"))
 Replace the example `room` values with data from your application server. Each channel's Token must authorize `VIEWER_UID` for that channel. Handle rejections from the returned Promise. The stored `pending` Promise only keeps later selections running after an earlier operation fails.
 
 :::note[Assign a user ID automatically]
-With a Token that permits wildcard user IDs, you can set `VIEWER_UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching ID. Use the same user ID type throughout the channel; the example uses integers.
+With a Token that permits wildcard user IDs, you can set `VIEWER_UID` to `null` to let the server assign a numeric user ID. If the Token is bound to a specific user ID, supply that matching ID. Use the same user ID type throughout the channel; the example uses integers. String user IDs require an additional user ID mapping request before joining.
 :::
 
 Each entry in `preSubOptions` represents one remote user. Common fields are listed below. See [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) for the complete type.
@@ -182,6 +184,8 @@ await selectRoom(null, null);
 
 Wait for cleanup before unmounting the page component. This example manages one client and one specified host. For multiple hosts, maintain a separate video container for each user.
 
+For frequent switching, you can optionally alternate between two clients: join the target channel with the other client while the previous client leaves in the background. Maintain separate event state, video elements, user IDs, and Tokens, and clean up the previous channel promptly. If both clients temporarily join the same channel, their user IDs must differ. Overlapping media reception may incur corresponding charges.
+
 <a id="recommended-flow-for-v4250-and-later"></a>
 <a id="legacy-preload-flow-for-v42410-and-earlier"></a>
 <a id="preload-channel-list"></a>
@@ -192,7 +196,7 @@ Wait for cleanup before unmounting the page component. This example manages one 
 
 ## Migrate from channel preloading
 
-After upgrading, remove logic used only for preloading. Retain channel authentication, subscription, and playback. Add `preSubOptions` as shown above if you need early playback.
+If an existing application uses `preload`, you can remove logic used only for preloading after upgrading. Retain channel authentication, subscription, and playback. This migration does not require `preSubOptions`; configure it as shown above only if you need early playback.
 
 | Earlier implementation | Change after upgrading |
 | --- | --- |
@@ -201,7 +205,7 @@ After upgrading, remove logic used only for preloading. Retain channel authentic
 | Wait for preloading before calling `join` | Call `join` directly |
 | Subscribe and play in `user-published` | Keep this logic and use the same video element and configuration as pre-subscription |
 
-Do not rely on a successful `preload` result to validate a Token. Use the result of `join` for parameter validation and authentication.
+When the updated connection flow is enabled, `preload` can return without making a preload request. Do not rely on a successful result to validate a Token. Use the result of `join` for parameter validation and authentication.
 
 ## Verify the integration
 
@@ -219,7 +223,7 @@ To evaluate first-frame timing, compare the time from calling `join` to displayi
 ## Considerations
 
 - Firefox and Chrome versions earlier than 87 do not support pre-subscription. Retain subscription and playback in the event handler.
-- Cloud proxy, private deployment access points, and the min package do not use the updated fast connection flow. Connection optimization and pre-subscription have different support conditions; support for one does not establish support for the other.
+- Firefox, cloud proxy, private deployment access points, and the min package do not use the updated fast connection flow. Connection optimization and pre-subscription have different support conditions; support for one does not establish support for the other.
 - Audio remains subject to browser autoplay policies. Even after an audience member clicks a channel entry, handle playback failures and provide a manual recovery control. See [`onAutoplayFailed`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#onautoplayfailed).
 - Fetch Tokens ahead of time to reduce application-request latency after a selection. Evaluate the cross-channel authorization scope before using a [wildcard Token](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow).
 - Hover previews are optional application behavior. Joining early and receiving media incurs corresponding charges. Normal click-to-enter flows do not require joining adjacent channels in advance.
