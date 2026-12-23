@@ -3219,34 +3219,6 @@ The following table covers VP8, H.264, and VP9 in selected browsers. See the API
 - For Chrome, support for H.264 on Android devices varies based on device hardware compatibility with hardware codecs mandated by Chrome.
 :::
 
-<a id="request-a-video-codec-change-during-a-session"></a>
-
-### Explicitly change video codecs during a session
-
-:::note[Availability]
-`downgradeCodec` is available in Web SDK v4.25.0 and later.
-:::
-
-The SDK already supports automatic codec fallback in some decoding-failure scenarios; no additional API call is required to enable that behavior. If your application needs to explicitly exclude codecs, call [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) to renegotiate an available codec without rejoining the channel. The client must have joined the channel and its connection state must be `CONNECTED`.
-
-Pass the codec to exclude. For example, the following code requests exclusion of H.265:
-
-```javascript
-try {
-  const responded = await client.downgradeCodec("h265");
-  console.log("Codec request response received:", responded);
-} catch (error) {
-  console.error("Codec request failed:", error);
-}
-```
-
-- To exclude multiple codecs in one request, pass the complete list, such as `["h265", "vp9"]`. Successive calls do not accumulate exclusions. Array requests require server support.
-- The request can affect codec selection for other channel users and does not guarantee H.264.
-
-A return value of `true` means that a response was received. A return value of `false` means that required negotiation information or a valid response was unavailable. Check playback to determine recovery. The request may remain pending; see the method reference for waiting behavior and errors.
-
-After the call, verify the selected codec and playback state, including decoding recovery if applicable, and use [remote video statistics](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) to inspect the codec and playback state. Some browsers do not report `codecType`.
-
 ### Local audio and video tracks
 
 The SDK uses a hierarchy where all local track objects derive from the `LocalTrack` base class. This class defines the common behavior for all local tracks. Specific track types, such as `LocalAudioTrack` and `LocalVideoTrack` inherit from `LocalTrack` and extend its functionality.
