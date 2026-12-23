@@ -6561,53 +6561,56 @@ Release date to be confirmed.
 
 #### New features
 
-**Pre-subscription when joining a channel**
+##### Pre-subscription when joining a channel
 
-The new optional [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) configuration specifies remote users, video elements, and playback settings to further reduce first-frame waiting time when entering or switching channels. When pre-subscription takes effect, the SDK can receive media and try playing it early. This configuration is not required for normal audio and video integration. When using it, retain subscription and playback in `user-published`. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for configuration, support conditions, and billing.
+The new optional [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) configuration specifies remote users, video elements, and playback settings to further reduce first-frame waiting time when entering or switching channels. Each entry uses the [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) type. When pre-subscription takes effect, the SDK can receive media and try playing it early. This configuration is not required for normal audio and video integration. When using it, retain subscription and playback in `user-published`. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for configuration and support conditions.
 
-**Explicitly change video codecs during a session**
+[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of this release and remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
 
-The SDK already supports automatic codec fallback in some decoding-failure scenarios. The new [`downgradeCodec`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#downgradecodec) method lets applications explicitly exclude codecs based on business requirements and renegotiate an available codec without leaving and rejoining the channel. This can affect codec selection for other channel users.
+##### Audio and video quality statistics
 
-**Audio and video quality statistics**
+Eleven additional quality metrics provide information about available uplink bandwidth, retransmissions, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video:
 
-Eleven additional quality metrics provide information about available uplink bandwidth, retransmissions, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video. See [In-call quality monitoring](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web).
+- [`LocalAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localaudiotrackstats.html): `retransmittedBytesSent`.
+- [`LocalVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html): `nackCount`, `retransmittedPacketsSent`, and `availableOutgoingBitrate`.
+- [`RemoteAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html): `retransmittedPacketsReceived`, `concealedSamples`, and `concealmentEvents`.
+- [`RemoteVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html): `framesDropped`, `framesDecoded`, `totalInterFrameDelay`, and `totalSquaredInterFrameDelay`.
+
+See [In-call quality monitoring](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web) for usage.
+
+##### Regional domain suffix configuration
+
+The region configuration object for [`setArea`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#setarea) adds an optional [`domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) field, using the [`AreaOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html) type. Contact Agora technical support to register the regional domains before using a suffix. See [Geofencing](/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing?platform=web) for configuration.
 
 #### Improvements
 
-- **Channel connection flow:** Optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame. This optimization takes effect automatically in supported environments, without changes to existing integration code.
+##### Channel connection flow
 
-- **Screen sharing quality:** Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration when sharing this content.
-- **Dual-stream video quality:** Video quality recovers faster when the receiver switches from the low-quality stream to the high-quality stream.
+Optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame.
 
-- **Service availability on restricted networks:** The SDK automatically switches to backup addresses when some service addresses are unreachable.
-- **SDK dependencies:** Updates dependency packaging to avoid transitively installing deprecated dependencies through npm.
+##### Screen sharing quality
+
+Improves sharing of documents, spreadsheets, and presentations to reduce brief blurring when changing pages and help quality recover faster after network fluctuations. Use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) configuration when sharing this content.
+
+##### Dual-stream video quality
+
+Video quality recovers faster when the receiver switches from the low-quality stream to the high-quality stream.
+
+##### Service availability on restricted networks
+
+Improves resilience to network blocking and service availability on restricted networks. If you still encounter network blocking issues, contact [Agora technical support](mailto:support@agora.io).
+
+##### SDK dependency improvements
+
+Improves third-party dependency management to reduce dependency deprecation warnings during npm installation.
 
 #### Fixed issues
 
 - In Conversational AI scenarios, word-by-word captions could become out of sync with speech during long agent responses.
-
 - Remote audio could occasionally sound abnormal when sending regular Opus audio with Multiopus enabled.
 - In some scenarios, the SDK could not automatically switch to another video codec when the browser did not support the preferred codec.
 - The low-stream frame rate or bitrate limit could occasionally fail to take effect when calling `setLowStreamParameter` immediately after enabling dual streams.
-- Some requests did not use the domains for the region specified with `setArea`.
 - Custom audio tracks could play automatically in Quark Browser before the application called `play`.
-
-#### API changes
-
-**Added**
-
-- `IJoinOptions.preSubOptions` and [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html).
-- `IAgoraRTCClient.downgradeCodec`.
-- The optional `domainSuffix` field in the region configuration object for `setArea`, using the `AreaOptions` type. Contact Agora technical support to register the regional domains before using a suffix.
-- `LocalAudioTrackStats.retransmittedBytesSent`.
-- `LocalVideoTrackStats.nackCount`, `retransmittedPacketsSent`, and `availableOutgoingBitrate`.
-- `RemoteAudioTrackStats.retransmittedPacketsReceived`, `concealedSamples`, and `concealmentEvents`.
-- `RemoteVideoTrackStats.framesDropped`, `framesDecoded`, `totalInterFrameDelay`, and `totalSquaredInterFrameDelay`.
-
-**Deprecated**
-
-[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of this release and remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
 
 </Accordion>
 
