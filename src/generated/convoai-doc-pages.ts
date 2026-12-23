@@ -117,6 +117,7 @@ export const CONVOAI_GUIDE_PAGES = {
     '',
     'release-notes',
     'get-started/start-stop-agent',
+    'build/add-voice-agent-to-existing-app',
     'build/managed-mode',
     'build/use-your-own-keys',
     'build/shape-the-conversation/personalize-conversations',
