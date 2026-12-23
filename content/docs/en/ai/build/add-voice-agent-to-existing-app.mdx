@@ -1,0 +1,91 @@
+---
+analyticsPageType: task-guide
+title: Add a voice agent to an existing app using a coding agent
+description: Use a coding agent such as Claude Code or Cursor with Agora Skills to add voice chat to an existing Next.js app. Reuse your sign-in flow and test a two-way conversation in the browser.
+---
+
+Choose a page in your app where signed-in users can talk to a voice agent. In this guide, you'll add **Start voice chat** and **End call** to an [existing protected page](https://github.com/vvo/iron-session/blob/63035d16d6fd5a5666148d8f0527fb93a11de41a/examples/next/src/app/app-router-cache-components/protected/page.tsx). Users can ask a question and hear the reply without leaving the page.
+
+Your browser sends microphone audio and plays the agent's replies. Your server checks that the user is signed in, issues a token for the RTC channel, and starts and stops the voice agent's session in that channel.
+
+## Before you begin
+
+This guide assumes you're adding Conversational AI to a Next.js App Router project with TypeScript for the first time. You'll need an [Agora project](/en/introduction/account) that supports the Conversational AI Platform (v3). If your app already uses the Voice Agent API (v2), follow the [v2 documentation](/en/ai/v2).
+
+1. Run your app, sign in, and open the page you want to update. Note its route and the file that renders it.
+2. Follow [Start with AI](/en/introduction/start-with-ai) to set up the Agora CLI and Agora Skills. Run `agora login` and sign in.
+3. Open your existing project in your coding agent. If your backend lives in a separate repository, tell the coding agent where to find it.
+
+## 1. Map the example to your app
+
+Replace the path in this prompt with your own route.
+
+```text
+Use Agora Skills to plan voice chat for signed-in users on the existing
+/app-router-cache-components/protected page in my Next.js app.
+Inspect the page, sign-in checks, server routes, and Agora dependencies.
+
+Find the official Next.js RTC quickstart for Agora Conversational AI
+Platform v3. Open it in a separate folder and help me test a call there.
+Map its client and server files to my app. Identify what to reuse, what
+to add, and which settings I need to provide. Show me the plan first.
+```
+
+In the [official Next.js quickstart](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/README.md#choose-a-quickstart), run the RTC voice agent from the repository root. Select **Start Conversation**, allow microphone access, and ask a question. When you hear a reply, end the call and stop the example's development server.
+
+The [iron-session example](https://github.com/vvo/iron-session/tree/63035d16d6fd5a5666148d8f0527fb93a11de41a/examples/next) already checks sign-in with [`verifySession()`](https://github.com/vvo/iron-session/blob/63035d16d6fd5a5666148d8f0527fb93a11de41a/examples/next/src/app/app-router-cache-components/dal.ts). Compare your coding agent's plan with the changes below. The file names in your app may differ.
+
+| Quickstart reference | Changes in the existing app |
+| --- | --- |
+| [Call controls](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/components/LandingPage.tsx#L77-L132) | Render a voice control inside `page.tsx` after the sign-in check. |
+| [Browser audio](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/components/ConversationComponent.tsx#L158-L175) | Add `voice-chat.tsx` alongside the page. Load the RTC SDK in the browser when the user starts a call. |
+| [Token generation](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/app/api/generate-agora-token/route.ts) | In `api/generate-agora-token/route.ts`, check sign-in and store the channel and user ID in the app's session. |
+| [Agent configuration](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/lib/rtc-agent.ts) | Reuse the server-side configuration in `api/rtc-agent.ts`. |
+| [Start](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/app/api/invite-agent/route.ts#L43-L58) and [stop](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs/blob/7ff6e95434a7510b52112ad70c586401614ffe8f/app/api/stop-conversation/route.ts#L29-L32) | In `api/invite-agent/route.ts`, start the agent in the same channel and save the returned session ID. In `api/stop-conversation/route.ts`, check that the ID belongs to the signed-in session before stopping the call. |
+
+## 2. Add voice chat to the protected page
+
+Check that the plan uses your existing page and authentication logic. Then send this prompt in the same chat.
+
+```text
+Apply the plan to my existing protected page. Keep the sign-in check,
+page content, and navigation. Use the app's button styles.
+Use agora-rtc-sdk-ng in the browser and agora-agents v3 on the server.
+
+When the user selects "Start voice chat", request microphone access,
+join the RTC channel, and publish the microphone track. Start the agent
+in that channel and play its replies. Show the call status and an
+"End call" button.
+
+Check sign-in on each server route. Keep the App Certificate on the
+server. Use the channel and UID issued for this user, and let the user
+stop only their own voice session. On End call, stop that session,
+leave the channel, and release the microphone.
+
+Run the project's checks and summarize the changed files and settings.
+```
+
+Configure your app with the same Agora project you used for the reference call. To add Agora credentials to an existing `.env.local` for the first time, run the following command from your app root. Replace `YOUR_PROJECT` with your project name or ID.
+
+```bash
+agora project env write .env.local --project "YOUR_PROJECT" --template nextjs --append --engine-version 3
+```
+
+The example uses `NEXT_PUBLIC_AGORA_APP_ID` and the server-only `NEXT_AGORA_APP_CERTIFICATE`. Keep the local file out of version control and the certificate out of your chat. Restart the development server.
+
+## 3. Test a conversation in your app
+
+The server passes the agent configuration when it starts an [ephemeral session](/en/ai/get-started/start-stop-agent#test-a-configuration-without-saving-an-agent). The quickstart's `/api/invite-agent` route returns the **session ID** in a field called `agent_id`. Use that value to stop the current call. A saved agent ID identifies a reusable configuration.
+
+1. Sign in, open the protected page, and select **Start voice chat**. Allow microphone access.
+2. Say "Please say the word orange twice." Listen for "orange, orange." A greeting confirms playback. A reply to your request also checks the microphone and the agent's response.
+3. Select **End call**. Check that the browser releases the microphone. On your server, [check the session status](/en/ai/get-started/start-stop-agent#check-the-session-status) until it reaches `stopped`.
+4. Return to the original page and sign out. Confirm that opening the protected page redirects you to sign in.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The example works, but your app's token request returns 401. | Sign in to your app and check that the request includes its session cookie. |
+| You hear the greeting but get no reply. | Check microphone access and audio publication. Compare the browser's UID with the remote UID on the server. Confirm that both use the same channel. |
+| The stop request returns 403 in this example. | Compare the ID returned on start with the ID in the signed-in session. Check whether another tab replaced the active session. |
