@@ -83,13 +83,17 @@ preSubOptions: [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presubopt
 
 </ApiSignature>
 
-可选的音视频预订阅配置，用于在加入频道时提前接收并尝试播放媒体，普通音视频接入无需设置。每个用户设置一项，指定 `uid`、提供 `element` 或设置 `playAudio: true` 即为有效配置。SDK 忽略空项和仅包含 `config` 的项。
- 省略 `uid` 时，SDK 自动选择一个远端用户。预订阅多个用户时，必须为每个用户指定 `uid`。
- 有效配置优先于 `autoSubscribe` 和 `autoReceiveAndPlayAudio`。服务端开始下发媒体流时即开始计费。
- SDK 尝试在指定的 `element` 中提前播放视频，仅在 `playAudio` 为 `true` 时尝试提前播放音频。
- 预订阅受浏览器能力和接入方式限制。Firefox 和 Chrome 87 之前的版本不支持预订阅；音频播放仍受浏览器自动播放策略限制。
- 字段说明详见 [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
- 请继续在 `user-published` 回调中调用 [subscribe](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 并播放远端轨道，以兼容不支持预订阅的浏览器。
+可选的音视频预订阅配置，用于在加入频道时提前接收并尝试播放媒体，普通音视频接入无需设置。
+
+- 每个用户设置一项，指定 `uid`、提供 `element` 或设置 `playAudio: true` 即为有效配置。SDK 忽略空项和仅包含 `config` 的项。
+- 省略 `uid` 时，SDK 自动选择一个远端用户。预订阅多个用户时，必须为每个用户指定 `uid`。
+- 有效配置优先于 `autoSubscribe` 和 `autoReceiveAndPlayAudio`。服务端开始下发媒体流时即开始计费。
+- SDK 尝试在指定的 `element` 中提前播放视频，仅在 `playAudio` 为 `true` 时尝试提前播放音频。
+- 预订阅受浏览器能力和接入方式限制。Firefox 和 Chrome 87 之前的版本不支持预订阅；音频播放仍受浏览器自动播放策略限制。
+
+字段说明详见 [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
+
+请继续在 `user-published` 回调中调用 [subscribe](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 并播放远端轨道，以兼容不支持预订阅的浏览器。
 
 :::info[自从]
 *4.25.0*
