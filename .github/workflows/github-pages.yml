@@ -51,9 +51,7 @@ jobs:
           bun run openapi:sync
           bun run docs:last-updated
           bun run docs:static-payload
-          # The upstream artifact validator resolves paths from the root.
-          # Mount the project only after that validation succeeds.
-          VITE_SITE_URL="$PAGES_URL" bun run build:app:static --config .github/pages/vite.config.mjs
+          bun run build:app:static --config .github/pages/vite.config.mjs
           node .github/pages/prepare.mjs
           tar -czf "$RUNNER_TEMP/$DOCS_DEV_SCOPE.tar.gz" -C dist/client .
       - uses: actions/upload-artifact@v7.0.2
