@@ -7,6 +7,19 @@ titlePlatforms:
 
 频道秒开是按需使用的体验优化，适合需要进一步缩短进入或切换频道时首帧等待时间的场景。普通音视频接入无需额外配置预订阅，可沿用 `join`、`subscribe` 和 `play` 流程。本文介绍如何在此基础上启用预订阅和提前播放。
 
+频道秒开演示：
+
+{/* 演示视频预留位置。图床上传完成后设置 src，并可选设置 poster。
+    视频对象路径：images/video-sdk/web/4.25.0/channel-fast-join-demo.mp4
+    封面对象路径：images/video-sdk/web/4.25.0/channel-fast-join-demo.jpg */}
+<video
+  controls
+  playsInline
+  preload="none"
+  aria-label="频道秒开演示"
+  style={{ width: '100%', aspectRatio: '16 / 9', backgroundColor: '#111827' }}
+/>
+
 :::note[版本要求]
 适用于 Web SDK v4.25.0 及以上版本。加入频道前无需调用 `preload` 预加载频道信息。`preload` 自 v4.25.0 起废弃，仍保留以兼容既有代码。
 :::
@@ -230,4 +243,3 @@ await selectRoom(null, null);
 - [`join`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)
 - [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)
 - [`subscribe`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe)
-- [`preload`](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)
