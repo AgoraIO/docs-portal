@@ -83,7 +83,7 @@ preSubOptions: [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presubopt
 
 </ApiSignature>
 
-加入频道时预订阅音视频流。每个用户设置一项，指定 `uid`、提供 `element` 或设置 `playAudio: true` 即为有效配置。SDK 忽略空项和仅包含 `config` 的项。
+可选的音视频预订阅配置，用于在加入频道时提前接收并尝试播放媒体，普通音视频接入无需设置。每个用户设置一项，指定 `uid`、提供 `element` 或设置 `playAudio: true` 即为有效配置。SDK 忽略空项和仅包含 `config` 的项。
  省略 `uid` 时，SDK 自动选择一个远端用户。预订阅多个用户时，必须为每个用户指定 `uid`。
  有效配置优先于 `autoSubscribe` 和 `autoReceiveAndPlayAudio`。服务端开始下发媒体流时即开始计费。
  SDK 尝试在指定的 `element` 中提前播放视频，仅在 `playAudio` 为 `true` 时尝试提前播放音频。

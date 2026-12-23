@@ -5,7 +5,7 @@ titlePlatforms:
   - web
 ---
 
-本文介绍如何通过建连流程优化和预订阅，缩短观众进入或切换频道后等待远端视频首帧显示的时间。
+频道秒开是按需使用的体验优化，适合需要进一步缩短进入或切换频道时首帧等待时间的场景。普通音视频接入无需额外配置预订阅，可沿用 `join`、`subscribe` 和 `play` 流程。本文介绍如何在此基础上启用预订阅和提前播放。
 
 :::note[版本要求]
 适用于 Web SDK v4.25.0 及以上版本。加入频道前无需调用 `preload` 预加载频道信息。`preload` 自 v4.25.0 起废弃，仍保留以兼容既有代码。
@@ -26,6 +26,8 @@ titlePlatforms:
 - 频道内已有主播发布视频。如需接收音频，主播还需发布音频。
 
 ## 实现步骤
+
+以下步骤仅适用于需要启用预订阅和提前播放的应用，不是普通音视频接入的必需步骤。
 
 以下示例以观众接收单个指定主播的音视频为例。代码在已导入 `AgoraRTC` 的 JavaScript 模块中按顺序运行。`room` 是应用的业务对象，包含频道名 `channel`、该频道的观众 Token `token` 和远端主播用户 ID `hostUid`。
 
@@ -136,7 +138,7 @@ selectRoom(room, document.getElementById("remote-video"))
 将 `room` 的示例值替换为业务服务端返回的数据。Token 必须授权 `VIEWER_UID` 加入对应频道；多个频道的 Token 需分别获取。上述函数返回的 Promise 在操作失败时拒绝，调用方需要处理错误。内部保存的 `pending` 仅用于让后续选择在失败后仍能继续执行。
 
 :::note[自动分配用户 ID]
-如果使用允许通配用户 ID 的 Token，可以将 `VIEWER_UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。同一频道的用户 ID 类型应保持一致；示例使用整数。
+如果使用允许通配用户 ID 的 Token，可以将 `VIEWER_UID` 设为 `null`，由服务端分配数字型用户 ID。使用绑定具体用户 ID 的 Token 时，必须传入匹配的用户 ID。同一频道的用户 ID 类型应保持一致；示例使用整数。使用字符串用户 ID 时，SDK 需要额外请求用户 ID 映射，再加入频道。
 :::
 
 `preSubOptions` 每项对应一个远端用户，常用字段如下。完整类型见 [`PreSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
@@ -175,7 +177,9 @@ selectRoom(nextRoom, document.getElementById("remote-video"))
 await selectRoom(null, null);
 ```
 
-在页面组件卸载前等待退出完成。示例只管理一个客户端和一个指定主播；多主播场景需为每个用户维护独立的视频容器。需要多个客户端轮换的进阶方案，可参考[实现秒开秒切](/zh-CN/solutions/showroom/build/video-loader/integrate)。
+在页面组件卸载前等待退出完成。示例只管理一个客户端和一个指定主播；多主播场景需为每个用户维护独立的视频容器。
+
+如需减少频繁切房时等待 `leave` 完成的时间，可以按需使用两个客户端轮换：用另一个客户端加入目标频道，同时让原客户端在后台离开。两个客户端应分别维护事件状态、视频容器、用户 ID 和 Token，并及时清理退出的频道；短暂同时加入同一频道时，用户 ID 必须不同。该方案可能产生接收媒体的重叠计费，详见[实现秒开秒切](/zh-CN/solutions/showroom/build/video-loader/integrate)。
 
 <a id="v4250-及以上版本的推荐流程"></a>
 <a id="v42410-及更早版本的预加载方案"></a>
@@ -190,7 +194,7 @@ await selectRoom(null, null);
 
 ## 从旧版预加载方案迁移
 
-升级 SDK 后，删除仅用于预加载的逻辑，保留频道鉴权、订阅和播放。需要提前播放时，再按上述示例增加 `preSubOptions`。
+如果既有应用使用了 `preload`，升级 SDK 后可删除仅用于预加载的逻辑，保留频道鉴权、订阅和播放。该迁移不要求增加 `preSubOptions`；只有需要提前播放时，再按上述示例配置。
 
 | 旧版接入逻辑 | 升级后的调整 |
 | --- | --- |
@@ -199,7 +203,7 @@ await selectRoom(null, null);
 | 等待预加载完成后再调用 `join` | 直接调用 `join` |
 | 在 `user-published` 回调中订阅并播放 | 保留该逻辑，并与预订阅使用相同的视频容器和配置 |
 
-不要依赖 `preload` 的返回结果校验 Token，参数和鉴权结果请以 `join` 为准。
+新版建连流程启用时，`preload` 可能直接返回而不发起预加载。不要依赖该方法的返回结果校验 Token，参数和鉴权结果请以 `join` 为准。
 
 ## 验证接入结果
 
@@ -215,7 +219,7 @@ await selectRoom(null, null);
 ## 注意事项
 
 - Firefox 和 Chrome 87 之前的版本不支持预订阅。请保留回调中的订阅播放逻辑。
-- 云代理、私有化部署接入点或精简包不使用新版快速建连。建连优化与预订阅的支持条件不同，不能用其中一项是否生效来判断另一项。
+- Firefox、云代理、私有化部署接入点或精简包不使用新版快速建连。建连优化与预订阅的支持条件不同，不能用其中一项是否生效来判断另一项。
 - 音频播放仍受浏览器自动播放策略限制。即使用户已经点击频道入口，应用仍需处理自动播放失败并提供手动恢复入口，详见[自动播放失败](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#onautoplayfailed)。
 - 应用可以提前取得 Token，以减少点击后的业务请求等待时间。使用[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)时，应评估其跨频道授权范围。
 - 悬停时的小窗预览是可选业务功能，需要提前加入频道并接收媒体，会产生相应费用。无需为普通点击进入流程提前加入相邻频道。

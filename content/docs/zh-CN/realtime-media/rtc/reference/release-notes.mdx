@@ -5908,7 +5908,7 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 #### 进频道建连流程升级 [#web-v4250-join]
 
-优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。加入频道前无需预加载频道信息，接入和迁移步骤详见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+优化频道建连流程，缩短从调用 `join` 到远端视频首帧显示的等待时间。该优化在支持的环境中自动生效，应用无需修改现有接入代码。
 
 #### 屏幕共享画质 [#web-v4250-screen]
 
@@ -5916,17 +5916,27 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 #### 视频双流画质 [#web-v4250-dual-stream]
 
-在双流场景下，发送端调高摄像头分辨率后，远端画面可更快恢复清晰。
+优化双流场景下从小流切换到大流时的画质恢复，接收端切换后可更快看到清晰画面。
+
+#### 受限网络下的服务可用性优化 [#web-v4250-restricted-network]
+
+当部分服务地址无法访问时，SDK 会自动改用备用地址，提升受限网络下的服务可用性。
+
+#### SDK 依赖优化 [#web-v4250-dependencies]
+
+调整第三方依赖的打包方式，避免通过 npm 安装时传递引入已弃用的依赖。
 
 ### 新增特性 [#web-v4250-features]
 
 #### 加入频道时预订阅音视频 [#web-v4250-presub]
 
-新增 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)，用于在加入频道时指定远端用户、视频容器和播放配置。预订阅生效后，SDK 可提前接收媒体并尝试播放，缩短等待远端音视频的时间。请保留 `user-published` 回调中的订阅和播放，以兼容不支持预订阅的环境。接入步骤和计费说明见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
+新增可选配置 [`IJoinOptions.preSubOptions`](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。如需进一步缩短进入或切换频道时的首帧等待时间，可以指定远端用户、视频容器和播放配置，使 SDK 在预订阅生效后提前接收媒体并尝试播放。普通音视频接入无需增加该配置。使用时请保留 `user-published` 回调中的订阅和播放。配置方式、适用条件和计费说明见[频道秒开](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
-#### 通话中请求调整视频编码 [#web-v4250-codec]
+<a id="通话中请求调整视频编码-web-v4250-codec"></a>
 
-新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法。当设备无法正常解码某种视频格式时，你可以请求将该编码从频道协商中排除，由频道重新协商可用编码，无需重新加入频道。该请求可能影响频道内其他用户的编码选择。
+#### 通话中主动切换视频编码格式 [#web-v4250-codec]
+
+SDK 已能在部分解码失败场景下自动降级视频编码。该版本新增 [`downgradeCodec`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#downgradecodec) 方法，允许应用按业务需要主动排除指定编码，并重新协商其他可用编码，无需重新加入频道。该操作可能影响频道内其他用户的编码选择。
 
 #### 音视频质量统计 [#web-v4250-stats]
 
@@ -5934,6 +5944,7 @@ Web SDK 4.x 是通过 HTML 网页加载的 JavaScript 和 TypeScript 库。你�
 
 ### 问题修复 [#web-v4250-fixes]
 
+- 修复对话式 AI 场景下，智能体回复较长时，逐词显示的[实时字幕](/zh-CN/ai/build/transcripts)可能与语音不同步的问题。
 - 修复启用 Multiopus 后，发送普通 Opus 音频时远端偶现声音异常的问题。
 - 修复浏览器不支持首选视频编码格式时，部分场景下无法自动切换到其他编码格式的问题。
 - 修复开启双流后立即调用 `setLowStreamParameter` 时，小流帧率或码率上限偶尔不生效的问题。

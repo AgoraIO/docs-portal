@@ -1418,7 +1418,7 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 加入频道。
 
 自 v4.25.0 起，无需提前调用 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)。
- 可通过 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions) 指定要预订阅的远端用户和视频播放元素，以提前接收并尝试播放媒体。
+ 如需进一步缩短首帧等待时间，可选用 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions) 指定要预订阅的远端用户和视频播放元素。普通音视频接入无需配置预订阅。
  请继续在 `user-published` 回调中订阅并播放远端轨道，以兼容不支持预订阅的浏览器。
 
 该方法让用户加入通话频道，在同一个频道内的用户可以互相通话。
@@ -2032,6 +2032,8 @@ downgradeCodec(codec: [SDK_CODEC](/zh-CN/api-reference/rtc/web/globals#sdk_codec
 </ApiSignature>
 
 从当前连接参与频道协商的视频编码能力中移除一个或多个指定编码，无需退出频道。
+
+SDK 已能在部分解码失败场景下自动降级视频编码。仅在业务需要主动排除指定编码时调用本方法，无需为启用自动降级而调用。
 
 仅支持已连接的 RTC 或直播客户端。
  此操作可能改变频道内其他用户的视频编码，不保证最终选择 H.264。
