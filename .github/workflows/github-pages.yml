@@ -1,0 +1,75 @@
+name: Deploy docs to GitHub Pages
+
+on:
+  push:
+    branches: [main, feat/github-pages]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+        id: pages
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: bun install --frozen-lockfile
+      - name: Build the static portal
+        env:
+          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_DOCS_REGION: ${{ vars.DOCS_REGION || 'global' }}
+          DOCS_DEV_SCOPE: ${{ vars.DOCS_REGION == 'cn' && 'zh-CN' || 'en' }}
+          # Use the portal's SPA fallback to keep the full route set within Pages limits.
+          TSS_PRERENDER_PATHS: /
+        run: bun run build
+      - name: Prepare direct links for Pages
+        working-directory: dist/client
+        run: |
+          test -s index.html
+          test -s 404.html
+          node --input-type=module <<'JS'
+          import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+          const paths = JSON.parse(readFileSync('__static/docs-prerender-paths.json', 'utf8'));
+          // Redirects and locale-free CN routes normally rely on server rewrites.
+          for (const path of paths) {
+            const dir = '.' + path.replace(/^\/zh-CN\//, '/');
+            if (!existsSync(dir + '/index.html')) {
+              mkdirSync(dir, { recursive: true });
+              copyFileSync('index.html', dir + '/index.html');
+            }
+          }
+          JS
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

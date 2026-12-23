@@ -9,7 +9,7 @@ export function AgoraLogoMark({
     <img
       alt={alt}
       className={cn('h-8 w-auto', className)}
-      src="/agora-logo.png"
+      src={`${import.meta.env.BASE_URL}agora-logo.png`}
       {...props}
     />
   );

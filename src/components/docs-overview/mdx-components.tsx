@@ -75,6 +75,7 @@ import {
   findDocsHeadingForHash,
 } from '@/lib/docs-hash';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
+import { publicPath } from '@/lib/public-path';
 import { useDemoLaunchTime } from './use-demo-launch-time';
 
 const SdksCatalog = lazy(() =>
@@ -253,7 +254,7 @@ function OverviewActions({ actions }: { actions: OverviewAction[] }) {
           >
             <a
               className="border-primary text-primary hover:border-primary hover:bg-primary/5 hover:text-primary"
-              href={action.href}
+              href={publicPath(action.href)}
               rel={external ? 'noreferrer noopener' : undefined}
               target={external ? '_blank' : undefined}
             >
@@ -569,7 +570,7 @@ function HelpHub({
           {cards.map((card) => (
             <a
               className="docs-card-surface docs-card-interactive group flex flex-col p-4"
-              href={card.href}
+              href={publicPath(card.href)}
               key={card.title}
               rel={
                 isExternalHref(card.href) ? 'noreferrer noopener' : undefined
@@ -611,7 +612,7 @@ function HelpHub({
               <li key={item.label}>
                 <a
                   className="group flex items-center justify-between gap-4 rounded-[16px] px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent/45 hover:text-primary"
-                  href={item.href}
+                  href={publicPath(item.href)}
                   rel={
                     isExternalHref(item.href)
                       ? 'noreferrer noopener'
@@ -635,7 +636,7 @@ function HelpHub({
             {topics.map((item) => (
               <a
                 className="group flex items-center justify-between gap-4 rounded-lg px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent/45 focus-visible:outline-2 focus-visible:outline-ring"
-                href={item.href}
+                href={publicPath(item.href)}
                 key={item.label}
                 rel={
                   isExternalHref(item.href) ? 'noreferrer noopener' : undefined
@@ -834,7 +835,7 @@ function OverviewImageCard({
   return (
     <a
       className={cardClasses}
-      href={href}
+      href={publicPath(href)}
       rel={isExternalHref(href) ? 'noopener noreferrer' : undefined}
       target={isExternalHref(href) ? '_blank' : undefined}
     >
@@ -855,7 +856,7 @@ function OverviewLinkBanner({
   return (
     <a
       className="group not-prose my-6 flex items-center justify-between gap-4 docs-card-surface docs-card-interactive px-5 py-4"
-      href={href}
+      href={publicPath(href)}
     >
       <div className="min-w-0">
         <h3 className="m-0 text-lg font-semibold tracking-[-0.02em] text-foreground">
@@ -922,7 +923,7 @@ function ToolkitItem({
   return (
     <a
       className="group flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-      href={href}
+      href={publicPath(href)}
     >
       <span className="flex size-7 items-center justify-center rounded-md bg-muted text-foreground transition-colors group-hover:bg-background">
         <ToolkitIcon kind={icon} />
@@ -1235,7 +1236,7 @@ function SolutionCard({
             {actions.map((action) => (
               <a
                 className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                href={action.href}
+                href={publicPath(action.href)}
                 key={`${action.href}\u001f${action.label}`}
                 rel={
                   action.href.startsWith('http')
@@ -1270,7 +1271,7 @@ function SolutionCard({
   }
 
   return (
-    <a className={cardClasses} href={href}>
+    <a className={cardClasses} href={publicPath(href)}>
       {content}
     </a>
   );
@@ -1501,7 +1502,7 @@ export function DemoGallery({
           {displayedItems.map((item, index) => (
             <a
               className="group relative overflow-hidden docs-card-surface docs-card-interactive"
-              href={item.href}
+              href={publicPath(item.href)}
               key={item.href}
               onClick={() => trackDemoCardClick(item.href, index + 1)}
               onAuxClick={(event) => {
@@ -2520,7 +2521,7 @@ function OverviewSpotlightCard({
         'group overflow-hidden docs-card-surface docs-card-interactive',
         size === 'small' && 'text-sm',
       )}
-      href={href}
+      href={publicPath(href)}
     >
       <div
         aria-hidden="true"
@@ -2671,7 +2672,7 @@ function GlobalHelpHub({
           {cards.map((card) => (
             <a
               className="group flex min-h-[11.5rem] flex-col rounded-[22px] border border-border bg-background px-4 py-4 transition-colors hover:border-primary/35 hover:bg-accent/35"
-              href={card.href}
+              href={publicPath(card.href)}
               key={card.title}
               rel={
                 isExternalHref(card.href) ? 'noreferrer noopener' : undefined
@@ -2713,7 +2714,7 @@ function GlobalHelpHub({
               <li key={item.label}>
                 <a
                   className="group flex items-center justify-between gap-4 rounded-[16px] px-3 py-3 text-sm text-foreground transition-colors hover:bg-accent/45 hover:text-primary"
-                  href={item.href}
+                  href={publicPath(item.href)}
                   rel={
                     isExternalHref(item.href)
                       ? 'noreferrer noopener'
@@ -2737,7 +2738,7 @@ function GlobalHelpHub({
             {topics.map((item) => (
               <a
                 className="group flex items-center justify-between gap-4 rounded-[16px] border border-border bg-background px-4 py-3.5 text-sm text-foreground transition-colors hover:border-primary/40 hover:bg-accent/35 hover:text-primary"
-                href={item.href}
+                href={publicPath(item.href)}
                 key={item.label}
                 rel={
                   isExternalHref(item.href) ? 'noreferrer noopener' : undefined
@@ -2852,7 +2853,7 @@ function GlobalOverviewImageCard({
   return (
     <a
       className="group overflow-hidden rounded-[24px] border border-border bg-card shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/35"
-      href={href}
+      href={publicPath(href)}
     >
       {content}
     </a>
@@ -2871,7 +2872,7 @@ function GlobalOverviewLinkBanner({
   return (
     <a
       className="group not-prose my-6 flex items-center justify-between gap-4 rounded-[24px] border border-border bg-card px-6 py-5 shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/35"
-      href={href}
+      href={publicPath(href)}
     >
       <div className="min-w-0">
         <h3 className="m-0 text-lg font-semibold tracking-[-0.02em] text-foreground">
@@ -2975,7 +2976,7 @@ function GlobalSolutionCard({
           {actions.map((action) => (
             <a
               className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              href={action.href}
+              href={publicPath(action.href)}
               key={action.href}
               rel={
                 action.href.startsWith('http')
@@ -3019,7 +3020,7 @@ function GlobalSolutionCard({
   return (
     <a
       className={cardClasses}
-      href={href}
+      href={publicPath(href)}
       rel={openInNewTab ? 'noopener noreferrer' : undefined}
       target={openInNewTab ? '_blank' : undefined}
     >
@@ -3039,7 +3040,10 @@ function VersionEntryCardLink({
 }) {
   const selections = useDocVersionSelections();
   return (
-    <a className={className} href={getDocVersionEntryHref(href, selections)}>
+    <a
+      className={className}
+      href={publicPath(getDocVersionEntryHref(href, selections))}
+    >
       {children}
     </a>
   );
@@ -3430,7 +3434,7 @@ function GlobalOverviewSpotlightCard({
         'group overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-colors hover:border-primary/40 hover:bg-accent/35',
         size === 'small' && 'text-sm',
       )}
-      href={href}
+      href={publicPath(href)}
     >
       <div
         aria-hidden="true"

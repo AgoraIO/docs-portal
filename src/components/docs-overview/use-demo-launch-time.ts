@@ -9,10 +9,13 @@ export function useDemoLaunchTime(launchId: string | undefined) {
     const controller = new AbortController();
     async function load(id: string) {
       try {
-        const response = await fetch('/__demo-launches.json', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          `${import.meta.env.BASE_URL}__demo-launches.json`,
+          {
+            cache: 'no-store',
+            signal: controller.signal,
+          },
+        );
         if (!response.ok) return;
         const manifest: unknown = await response.json();
         if (!manifest || typeof manifest !== 'object') return;

@@ -41,6 +41,7 @@ import {
 } from '@/lib/docs-sidebar-context';
 import type { DocsSidebarNode } from '@/lib/docs-tree';
 import { getOpenApiMethodBadgeClassName } from '@/lib/openapi/method-badge';
+import { publicPath } from '@/lib/public-path';
 import { DocsSidebarEndpointLabel } from './DocsSidebarEndpointLabel';
 import { DocVersionSelector } from './DocVersionControls';
 import { useDocVersionSelections } from './useDocVersionSelections';
@@ -1029,7 +1030,7 @@ const SidebarPageAnchor = forwardRef<HTMLAnchorElement, SidebarPageAnchorProps>(
         <a
           {...props}
           aria-current={isActive ? 'page' : undefined}
-          href={href ?? url}
+          href={publicPath(href ?? url)}
           onClick={handleClick}
           ref={ref}
           rel={rel ?? 'noreferrer noopener'}

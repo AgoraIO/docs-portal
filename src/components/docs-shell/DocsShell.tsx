@@ -58,6 +58,7 @@ import {
   DEFAULT_LOCALE,
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
+import { publicPath } from '@/lib/public-path';
 import { getAppBranding, legacyDocsBannerConfig } from '@/lib/shared';
 import { DocsConfiguredIcon } from './DocsConfiguredIcon';
 import { DocsMainColumn } from './DocsMainColumn';
@@ -994,7 +995,7 @@ function MobileSidebarNode({
         <a
           aria-current={isActive ? 'page' : undefined}
           className={className}
-          href={node.href ?? node.url}
+          href={publicPath(node.href ?? node.url)}
           onClick={onSelectPath}
           rel="noreferrer noopener"
           target="_blank"
