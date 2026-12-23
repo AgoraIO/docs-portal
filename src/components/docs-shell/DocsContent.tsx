@@ -308,7 +308,9 @@ export function DocsContent({
       className={cn(
         'flex min-w-0 flex-col',
         platformTabs ? 'gap-3' : 'gap-4',
-        contentFillsWidth ? 'max-w-none' : 'max-w-[var(--docs-content-max)]',
+        contentFillsWidth
+          ? 'max-w-none'
+          : 'mx-auto max-w-[var(--docs-content-max)]',
       )}
     >
       <DocsSearchLandingEngagement

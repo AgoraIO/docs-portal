@@ -2366,7 +2366,8 @@ describe('DocsMainColumn', () => {
         ) ?? '';
 
       expect(canvasWidth).toBe('max-w-[var(--docs-content-max)]');
-      expect(footer).toHaveClass(canvasWidth);
+      expect(article).toHaveClass('mx-auto');
+      expect(footer).toHaveClass(canvasWidth, 'mx-auto', 'w-full');
       expect(within(footer).getByTestId('docs-feedback')).toBeInTheDocument();
       expect(within(footer).getByTestId('docs-pager')).toBeInTheDocument();
     },
@@ -2451,7 +2452,7 @@ describe('DocsMainColumn', () => {
     const footer = within(desktopScroll).getByTestId('docs-page-footer');
 
     expect(footer).toHaveClass('max-w-none');
-    expect(footer).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(footer).not.toHaveClass('max-w-[var(--docs-content-max)]');
   });
 
   it('widens footer content when the main content fills the shell width', async () => {
@@ -2465,7 +2466,7 @@ describe('DocsMainColumn', () => {
     const footer = within(desktopScroll).getByTestId('docs-page-footer');
 
     expect(footer).toHaveClass('max-w-none');
-    expect(footer).not.toHaveClass('max-w-[var(--content-max)]');
+    expect(footer).not.toHaveClass('max-w-[var(--docs-content-max)]');
   });
 
   it('keeps footer controls stacked and non-overlapping in the mobile flow', async () => {
