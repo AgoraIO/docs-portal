@@ -7,6 +7,7 @@ import {
   isLegacyOneToOneDocsPath,
   legacyOneToOneDocsRedirect,
 } from '../src/lib/legacy-one-to-one-docs.mjs';
+import { retiredCnClientRtmpPublicPattern } from '../src/lib/retired-cn-client-rtmp.mjs';
 import {
   isRetiredCnDocsPath,
   isRetiredCnLegacyDocsPath,
@@ -202,6 +203,12 @@ const finalJson = `${JSON.stringify(
     retirementPolicy: {
       path: path.relative(repoRoot, retirementPolicyPath),
       sha256: await sha256File(retirementPolicyPath),
+    },
+    clientRtmpRetirementPolicy: {
+      path: 'src/lib/retired-cn-client-rtmp.mjs',
+      sha256: await sha256File(
+        path.join(repoRoot, 'src/lib/retired-cn-client-rtmp.mjs'),
+      ),
     },
     reviewedGuideRedirects: {
       path: path.relative(repoRoot, guideRedirectsPath),
@@ -446,6 +453,11 @@ function toNginx(items, retired, targetCommit) {
     '',
   ];
   // Cover old deep links and .html variants beyond the collected sitemap.
+  lines.push(
+    `location ~ ^/(?:zh-CN/)?${retiredCnClientRtmpPublicPattern}(?:\\.mdx?)?/?$ {`,
+  );
+  lines.push('  return 404;');
+  lines.push('}', '');
   lines.push(`location ~ ${retiredCnLegacyDocsRoute.src} {`);
   lines.push('  return 404;');
   lines.push('}', '');

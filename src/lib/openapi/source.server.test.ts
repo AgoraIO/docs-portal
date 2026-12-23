@@ -124,8 +124,15 @@ describe('openapi source loader', () => {
   );
 
   it('loads localized operation summaries from locale-specific YAML', async () => {
-    const english = await getOpenApiOperation(lane, 'start-agent', 'en');
-    const chinese = await getOpenApiOperation(lane, 'start-agent', 'zh-CN');
+    // zh-CN keeps the convoai lane; the English legacy reference moved to convoai-v2.
+    const localizedLane = OPENAPI_LANES.find((item) => item.id === 'convoai');
+    if (!localizedLane) throw new Error('Expected the convoai lane');
+    const english = await getOpenApiOperation(localizedLane, 'start-agent', 'en');
+    const chinese = await getOpenApiOperation(
+      localizedLane,
+      'start-agent',
+      'zh-CN',
+    );
 
     expect(english.summary).toBe('Start a conversational AI agent');
     expect(chinese.summary).toBe('创建对话式智能体');

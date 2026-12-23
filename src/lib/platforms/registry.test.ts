@@ -15,6 +15,7 @@ describe('platform registry', () => {
       'android',
       'ios',
       'javascript',
+      'react-js',
       'flutter',
       'react-native',
     ]);
@@ -71,7 +72,8 @@ describe('platform registry', () => {
   });
 
   it('normalizes legacy platform aliases to registered keys', () => {
-    expect(normalizePlatformKey('react-js')).toBe('javascript');
+    expect(normalizePlatformKey('javascript')).toBe('javascript');
+    expect(normalizePlatformKey('react-js')).toBe('react-js');
     expect(normalizePlatformKey('cscrip')).toBe('csharp');
     expect(normalizePlatformKey('cscript')).toBe('csharp');
     expect(normalizePlatformKey('android')).toBe('android');
@@ -80,6 +82,7 @@ describe('platform registry', () => {
   it('returns locale-specific labels from the registry', () => {
     expect(getPlatformLabel('web', 'en')).toBe('Web');
     expect(getPlatformLabel('web', 'zh-CN')).toBe('Web');
+    expect(getPlatformLabel('react-js', 'en')).toBe('React.js');
     expect(getPlatformLabel('javascript', 'en')).toBe('JavaScript');
     expect(getPlatformLabel('javascript', 'zh-CN')).toBe('JavaScript');
     expect(getPlatformLabel('typescript', 'en')).toBe('TypeScript');

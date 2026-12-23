@@ -14,7 +14,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`RtmEncryptionConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmencryptionconfig) 中的 `encryptionMode`、`encryptionKey`、`encryptionSalt` 参数 |
 | Presence 超时设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`RtmLogConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmlogconfig) 中的 `level` 参数 |
-| Proxy 设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
+| Cloud Proxy 设置 | 将 [`RtmProxyConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmproxyconfig) 中的 `proxyType` 设为 `RtmProxyType.CLOUD_TCP` |
+| 自建代理设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 消息传输协议设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmconfig) 中的 `protocolType` 参数 |
 | 私有化部署设置 | [`RtmPrivateConfig`](/zh-CN/api-reference/rtm/android/configuration#rtmprivateconfig) 中的 `serviceType`、`accessPointHosts` 参数 |
 | 事件监听 | <Slot name="feature-list-android-html-0-10-1" /> |
@@ -107,7 +108,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `encryptionConfig` 参数 |
 | Presence 超时设置 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`AgoraRtmLogConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmlogconfig) 中的 `level` 参数 |
-| Proxy 设置 | [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
+| Cloud Proxy 设置 | 将 [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmproxyconfig) 中的 `proxyType` 设为 `AgoraRtmProxyTypeCloudTcp` |
+| 自建代理设置 | [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 消息传输协议设置 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `protocolType` 参数 |
 | 私有化部署设置 | [`AgoraRtmPrivateConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmprivateconfig) 中的 `serviceType`、`accessPointHosts` 参数 |
 | 事件监听 | <Slot name="feature-list-ios-html-0-10-1" /> |
@@ -290,7 +292,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`RtmConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmconfig) 中的 `encryptionMode`、`cipherKey`、`salt` 参数 |
 | Presence 超时设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmconfig) 中的 `logLevel` 参数 |
-| Cloud Proxy 设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmconfig) 中的 `cloudProxy` 参数 |
+| Cloud Proxy 设置 | 将 [`RtmProxyConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmproxyconfig) 中的 `proxyType` 设为 `RtmProxyType.CLOUD_PROXY` |
+| 自建代理设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 私有化部署设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/harmonyos/configuration#rtmconfig) 中的 `privateConfig` 参数 |
 | 事件监听 | <Slot name="feature-list-harmonyos-html-0-9-1" /> |
 | 登录服务 | [`rtmClient.login(...): Promise<LoginResponse>;`](/zh-CN/api-reference/rtm/harmonyos/configuration#login) |
@@ -382,7 +385,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`RtmEncryptionConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmencryptionconfig) 中的 `encryptionMode`、`encryptionKey`、`encryptionSalt` 参数 |
 | Presence 超时设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`RtmLogConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmlogconfig) 中的 `level` 参数 |
-| Proxy 设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
+| Cloud Proxy 设置 | 将 [`RtmProxyConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmproxyconfig) 中的 `proxyType` 设为 `RtmProxyType.cloudTcp` |
+| 自建代理设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 消息传输协议设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmconfig) 中的 `protocolType` 参数 |
 | 私有化部署设置 | [`RtmPrivateConfig`](/zh-CN/api-reference/rtm/flutter/configuration#rtmprivateconfig) 中的 `serviceType`、`accessPointHosts` 参数 |
 | 事件监听 | <Slot name="feature-list-flutter-html-0-10-1" /> |
@@ -488,7 +492,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`RtmEncryptionConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmencryptionconfig) 中的 `encryptionMode`、`encryptionKey`、`encryptionSalt` 参数 |
 | Presence 超时设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`RtmLogConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmlogconfig) 中的 `level` 参数 |
-| Proxy 设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
+| Cloud Proxy 设置 | 将 [`RtmProxyConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmproxyconfig) 中的 `proxyType` 设为 `RTM_PROXY_TYPE_CLOUD_TCP` |
+| 自建代理设置 | [`RtmProxyConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 消息传输协议设置 | [`RtmConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmconfig) 中的 `protocolType` 参数 |
 | 私有化部署设置 | [`RtmPrivateConfig`](/zh-CN/api-reference/rtm/cpp/configuration#rtmprivateconfig) 中的 `serviceType`、`accessPointHosts` 参数 |
 | 事件监听 | [`IRtmEventHandler`](/zh-CN/api-reference/rtm/cpp/configuration#添加监听) |
@@ -574,7 +579,8 @@ description: "查看实时消息 RTM 的特性列表，了解关键概念、参�
 | 端侧加密 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `encryptionConfig` 参数 |
 | Presence 超时设置 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `presenceTimeout` 参数 |
 | 日志等级设置 | [`AgoraRtmLogConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmlogconfig) 中的 `level` 参数 |
-| Proxy 设置 | [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
+| Cloud Proxy 设置 | 将 [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/swift/configuration#agorartmproxyconfig) 中的 `proxyType` 设为 `.cloudTcp` |
+| 自建代理设置 | [`AgoraRtmProxyConfig`](/zh-CN/api-reference/rtm/swift/configuration#agorartmproxyconfig) 中的 `proxyType`、`server`、`port`、`account`、`password` 参数 |
 | 消息传输协议设置 | [`AgoraRtmClientConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmclientconfig) 中的 `protocolType` 参数 |
 | 私有化部署设置 | [`AgoraRtmPrivateConfig`](/zh-CN/api-reference/rtm/ios/configuration#agorartmprivateconfig) 中的 `serviceType`、`accessPointHosts` 参数 |
 | 事件监听 | <Slot name="feature-list-swift-html-0-10-1" /> |

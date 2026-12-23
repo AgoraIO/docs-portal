@@ -284,27 +284,31 @@ describe('docs route locale guards', () => {
     throw new Error('expected loader to reject with notFound');
   });
 
-  it('redirects supported locale index routes into the introduction tab', async () => {
-    try {
-      await getLoader(LocaleIndexRoute)({
-        params: {
-          locale: 'en',
-        },
-      } as never);
-    } catch (error) {
-      expect(isRedirect(error)).toBe(true);
-      expect(error).toMatchObject({
-        options: {
-          href: '/en/introduction',
-          statusCode: 307,
-        },
-        status: 307,
-      });
-      return;
-    }
-
-    throw new Error('expected loader to reject with redirect');
-  });
+  it.each(['/en', '/en/'])(
+    'permanently redirects %s with the original search and hash',
+    async (pathname) => {
+      expect.assertions(2);
+      try {
+        await getLoader(LocaleIndexRoute)({
+          location: {
+            pathname,
+            searchStr: '?q=video%20call&tag=a&tag=b',
+            hash: 'intro',
+          },
+          params: { locale: 'en' },
+        } as never);
+      } catch (error) {
+        expect(isRedirect(error)).toBe(true);
+        expect(error).toMatchObject({
+          options: {
+            href: '/en/introduction?q=video%20call&tag=a&tag=b#intro',
+            statusCode: 301,
+          },
+          status: 301,
+        });
+      }
+    },
+  );
 
   it('redirects legacy root docs links to the public docs host', async () => {
     try {
@@ -348,9 +352,13 @@ describe('docs route locale guards', () => {
     expect(getKnownPlatformSearchParam('?foo=bar&platform=react-native')).toBe(
       'react-native',
     );
-    expect(getKnownPlatformSearchParam('?platform=react-js')).toBe(
-      'javascript',
-    );
+    expect(getKnownPlatformSearchParam('?platform=react-js')).toBe('react-js');
+    expect(
+      getKnownPlatformSearchParam(
+        '?platform=javascript',
+        '/en/realtime-media/rtc/get-started-sdk',
+      ),
+    ).toBe('react-js');
     expect(getKnownPlatformSearchParam('?platform=all')).toBeUndefined();
   });
 
@@ -400,6 +408,29 @@ describe('docs route locale guards', () => {
       REAL_DOCS_ROUTE_TIMEOUT,
     );
   }
+
+  it.each([
+    [
+      'rtc/get-started-sdk',
+      301,
+      '/en/realtime-media/rtc/get-started-sdk/react-js.md?src=old',
+    ],
+    ['rtc/reference/pricing', 404, null],
+  ] as const)(
+    'checks the legacy JavaScript Markdown route on %s',
+    async (page, status, location) => {
+      const slug = `${page}/javascript.md`;
+      const pathname = `/en/realtime-media/${slug}`;
+      const response = (await getGetHandler(DocPageRoute)({
+        params: { locale: 'en', tab: 'realtime-media', _splat: slug },
+        pathname,
+        request: new Request(`https://docs.example.com${pathname}?src=old`),
+      } as never)) as Response;
+      expect(response.status).toBe(status);
+      expect(response.headers.get('Location')).toBe(location);
+    },
+    REAL_DOCS_ROUTE_TIMEOUT,
+  );
 
   it(
     'serves direct .md docs page URLs as markdown',

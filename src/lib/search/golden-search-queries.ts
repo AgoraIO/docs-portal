@@ -26,26 +26,26 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
     query: 'voice agent quickstart',
     expectedKind: 'guide',
-    expectedTitle: 'Voice agent quickstart',
-    expectedUrl: '/en/ai/get-started/quickstart',
+    expectedTitle: 'Create an agent and start a session',
+    expectedUrl: '/en/ai/get-started/start-stop-agent',
   },
   {
     query: 'build a voice agent',
     expectedKind: 'guide',
-    expectedTitle: 'Voice agent quickstart',
-    expectedUrl: '/en/ai/get-started/quickstart',
+    expectedTitle: 'Create an agent and start a session',
+    expectedUrl: '/en/ai/get-started/start-stop-agent',
   },
   {
     query: 'start and stop an agent',
     expectedKind: 'guide',
-    expectedTitle: 'Start and stop an agent',
-    expectedUrl: '/en/ai/build/start-stop-agent',
+    expectedTitle: 'Create an agent and start a session',
+    expectedUrl: '/en/ai/get-started/start-stop-agent',
   },
   {
     query: 'connect your own TTS service',
     expectedKind: 'guide',
     expectedTitle: 'Connect your own TTS service',
-    expectedUrl: '/en/ai/build/custom-model-integration/custom-tts',
+    expectedUrl: '/en/ai/v2/build/custom-model-integration/custom-tts',
   },
   ...['cloud recording start', 'start cloud recording'].map((query) => ({
     query,
@@ -79,6 +79,15 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     expectedKind: 'guide',
     expectedTitle: 'Quickstart',
     expectedUrl: '/en/realtime-media/rtc/get-started-sdk',
+  },
+  {
+    query: 'useJoin',
+    product: 'rtc',
+    platform: 'react-js',
+    expectedKind: 'guide',
+    expectedTitle: 'Quickstart',
+    expectedPathPrefix: '/en/realtime-media/rtc/',
+    previewBlocking: false,
   },
   {
     query: 'join multiple channels',
@@ -158,8 +167,8 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
   {
     query: 'voice agent',
     expectedKind: 'guide',
-    expectedTitle: 'Voice agent quickstart',
-    expectedUrl: '/en/ai/get-started/quickstart',
+    expectedTitle: 'Create an agent and start a session',
+    expectedUrl: '/en/ai/get-started/start-stop-agent',
   },
   {
     query: 'voice activity detection',
@@ -173,7 +182,7 @@ export const GLOBAL_GOLDEN_SEARCH_CASES: readonly GoldenSearchCase[] = [
     previewBlocking: false,
     firstResult: true,
     expectedKind: 'guide',
-    expectedTitle: 'Voice Agent Overview',
+    expectedTitle: 'Conversational AI Platform REST API overview',
     expectedUrl: '/en/api-reference/api-ref/conversational-ai',
   },
   {

@@ -435,13 +435,14 @@ it('uses published canonical destinations for both listed and unlisted English p
   expect(() => canonicalEnglishPages([])).toThrow('no canonical English pages');
 });
 
-it('honors explicit subtree exclusions, preview enrollment and the public FAQ catalog', () => {
+it('honors explicit subtree exclusions, mapped-only enrollment and the public FAQ catalog', () => {
   const root = '/en/guide/labs';
   const edition = {
     id: 'preview',
     label: 'Preview',
     status: 'preview' as const,
     restrictToMappedPages: true,
+    excludeUnmappedFromSearch: true,
     rootUrl: root,
     pages: { overview: '', setup: 'setup' },
   };
@@ -475,4 +476,53 @@ it('honors explicit subtree exclusions, preview enrollment and the public FAQ ca
       { ...entries[0], canonicalUrl: 'https://unrelated.example/en/guide' },
     ]),
   ).toThrow('origin');
+});
+
+it('keeps pages of a version nested inside a mapped-only root', () => {
+  const root = '/en/guide';
+  const current = {
+    id: 'current',
+    label: 'Current',
+    restrictToMappedPages: true,
+    excludeUnmappedFromSearch: true,
+    rootUrl: root,
+    navigationUrls: [root + '/device-kit'],
+    pages: { overview: '', setup: 'setup' },
+  };
+  const legacy = {
+    id: 'legacy',
+    label: 'Legacy',
+    status: 'legacy' as const,
+    restrictToMappedPages: true,
+    rootUrl: root + '/v2',
+    pages: { overview: '', custom: 'custom' },
+  };
+  const entries = [
+    root + '/setup',
+    root + '/draft',
+    root + '/device-kit',
+    root + '/v2/custom',
+  ].map((url) => ({
+    url,
+    title: 'Guide',
+    canonicalUrl: 'https://docs.agora.io' + url,
+  }));
+  const scope = {
+    id: 'guide',
+    label: 'Guide',
+    entryUrl: root + '/select-edition',
+    defaultVersion: 'current',
+    versions: [current, legacy],
+  };
+  const { pages, excludedPages } = canonicalEnglishPages(entries, new Set(), [
+    scope,
+  ]);
+  expect([...pages.keys()]).toEqual([
+    root + '/setup',
+    root + '/device-kit',
+    root + '/v2/custom',
+  ]);
+  expect(excludedPages).toEqual([
+    { url: root + '/draft', reason: 'unlisted release page' },
+  ]);
 });

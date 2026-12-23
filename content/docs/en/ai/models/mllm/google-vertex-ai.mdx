@@ -1,14 +1,21 @@
 ---
-title: Google Gemini Live (Vertex AI)
-description: >
- Integrate Google Gemini Live with the Conversational AI Engine using Google Cloud Vertex AI.
+title: Gemini Live on Vertex AI
+description: Use Gemini Live on Vertex AI with Agora Conversational AI Platform.
 ---
 
-Google Gemini Live provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate ASR/TTS components. This page covers integration using Vertex AI, authenticated with Google Cloud Application Default Credentials (ADC). Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+{/* PLATFORM-NEW: new page for the Platform realtime pipeline, written on 2026-12-21 from the Platform API spec (`Mllm`, `MllmParams`, and `RealtimeTurnDetection`), the Python and Go SDK realtime classes, and the Voice Agent page at content/docs/en/ai/v2/models/mllm/google-vertex-ai.mdx. Not tested against the API: the preview API rejected `pipeline.mode: realtime` on 2026-12-21. On 2026-12-21, the Python, TypeScript, and Go examples produced the REST `pipeline` and `turn_detection` blocks in offline builds of the GA alignment branches (feat/v3-clause-ga-alignment). */}
 
-### Sample configuration
+Google Gemini Live provides speech-to-speech models. This page covers Gemini Live through Vertex AI, in your own Google Cloud project.
 
-The following examples show how to configure Google Gemini Live (Vertex AI) MLLM when starting a conversational AI agent.
+A realtime agent uses one model in place of separate ASR, LLM, and TTS models. To use Gemini Live on Vertex AI, set the agent's `pipeline.mode` to `realtime`, and configure the model in `pipeline.mllm`. The agent's `instructions` set the prompt, as for any other agent.
+
+{/* TODO(platform-confirm): The example model and voice come from the Agent Studio defaults in the draft release notes. The Voice Agent page uses `gemini-3.8-live` with the voice `Charon`. Confirm which models the Platform supports on Vertex AI. */}
+
+## Sample configuration
+
+The following example shows how to configure Gemini Live on Vertex AI as the agent's realtime model when you create or update an agent. For a complete example of creating an agent and starting a session, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Gemini Live on Vertex AI supports BYOK only. It isn't available in managed mode. Store your Google Cloud service account credentials or Vertex AI API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
 <TabsList>
@@ -17,25 +24,25 @@ The following examples show how to configure Google Gemini Live (Vertex AI) MLLM
   <TabsTrigger value="go">Go SDK</TabsTrigger>
   <TabsTrigger value="rest-api">REST API</TabsTrigger>
 </TabsList>
+
 <TabsContent value="python">
 
 ```python
-from agora_agent import Agent
-from agora_agent.agentkit.vendors import VertexAI
+from agora_agent import Agent, VertexAI, secret_ref
 
 # client is your configured Agora client
 agent = (
-    Agent(client)
-    .with_mllm(VertexAI(
-        model='gemini-3.8-live',
-        project_id='<GOOGLE_CLOUD_PROJECT_ID>',
-        location='<GOOGLE_CLOUD_REGION>',
-        adc_credentials_string='<GOOGLE_APPLICATION_CREDENTIALS_STRING>',
-        voice='Charon',
-        instructions='You are a friendly assistant.',
-        transcribe_agent=True,
-        transcribe_user=True,
-    ))
+    Agent(client=client)
+    .with_instructions("You are a friendly support agent. Keep your answers short.")
+    .with_mllm(
+        VertexAI(
+            adc_credentials_string=secret_ref("support_prod", "vertex"),
+            model="gemini-live-2.5-flash-native-audio",
+            project_id="your-project-id",
+            location="us-central1",
+            voice="Aoede",
+        )
+    )
 )
 ```
 
@@ -43,21 +50,120 @@ agent = (
 
 <TabsContent value="typescript">
 
-```typescript
-import { Agent, VertexAI } from 'agora-agents';
+```ts
+import { Agent, VertexAI, secretRef } from 'agora-agents';
 
 // client is your configured Agora client
 const agent = new Agent({ client })
-  .withMllm(new VertexAI({
-    model: 'gemini-3.8-live',
-    projectId: '<GOOGLE_CLOUD_PROJECT_ID>',
-    location: '<GOOGLE_CLOUD_REGION>',
-    adcCredentialsString: '<GOOGLE_APPLICATION_CREDENTIALS_STRING>',
-    voice: 'Charon',
-    instructions: 'You are a friendly assistant.',
-    transcribeAgent: true,
-    transcribeUser: true,
-  }));
+  .withInstructions('You are a friendly support agent. Keep your answers short.')
+  .withMllm(
+    new VertexAI({
+      adcCredentialsString: secretRef('support_prod', 'vertex'),
+      model: 'gemini-live-2.5-flash-native-audio',
+      projectId: 'your-project-id',
+      location: 'us-central1',
+      voice: 'Aoede',
+    }),
+  );
+```
+
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+// client is your configured Agora client
+agent := agentkit.NewAgent(client).
+	WithInstructions("You are a friendly support agent. Keep your answers short.").
+	WithMllm(vendors.NewVertexAI(vendors.VertexAIOptions{
+		ADCredentialsString: agentkit.SecretRef("support_prod", "vertex"),
+		Model:               "gemini-live-2.5-flash-native-audio",
+		ProjectID:           "your-project-id",
+		Location:            "us-central1",
+		Voice:               "Aoede",
+	}))
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+```json
+"pipeline": {
+  "mode": "realtime",
+  "mllm": {
+    "vendor": "vertexai",
+    "credential": {
+      "mode": "byok",
+      "fields": {
+        "adc_credentials_string": "$secrets.support_prod.vertex"
+      }
+    },
+    "model": "gemini-live-2.5-flash-native-audio",
+    "params": {
+      "project_id": "your-project-id",
+      "location": "us-central1",
+      "voice": "Aoede"
+    }
+  }
+}
+```
+
+Where `support_prod` is the name of your secret set, and `vertex` is the key that stores your service account credentials JSON.
+
+</TabsContent>
+</Tabs>
+
+{/* TODO(platform-ga): The TypeScript example and the SDK turn detection examples follow the unreleased GA alignment PRs (Python #142, TypeScript #151, Go #146, branch feat/v3-clause-ga-alignment, checked on 2026-12-21). On those branches, the realtime classes send `turn_detection` as `pipeline.turn_detection`. Check the examples again against the released SDKs before publishing. */}
+
+## Turn detection
+
+To set how the agent detects the user's turns, add `turn_detection` to the agent's `pipeline`, next to `mllm`. Set `type` to one of the following values, and pass the fields of that type only:
+
+- `server_vad`: Uses the provider's voice activity detection (VAD).
+- `agora_vad`: Uses Agora's voice activity detection (VAD).
+
+In the SDKs, set the `turn_detection` option of the model class (`turnDetection` in TypeScript, `TurnDetection` in Go). The option takes `mode` and a matching `<mode>_config` object, and the SDK sends them as `pipeline.turn_detection`. For example:
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+VertexAI(
+    adc_credentials_string=secret_ref("support_prod", "vertex"),
+    model="gemini-live-2.5-flash-native-audio",
+    project_id="your-project-id",
+    location="us-central1",
+    turn_detection={
+        "mode": "server_vad",
+        "server_vad_config": {"prefix_padding_ms": 800, "silence_duration_ms": 640},
+    },
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+new VertexAI({
+  adcCredentialsString: secretRef('support_prod', 'vertex'),
+  model: 'gemini-live-2.5-flash-native-audio',
+  projectId: 'your-project-id',
+  location: 'us-central1',
+  turnDetection: {
+    mode: 'server_vad',
+    server_vad_config: { prefix_padding_ms: 800, silence_duration_ms: 640 },
+  },
+})
 ```
 
 </TabsContent>
@@ -65,211 +171,144 @@ const agent = new Agent({ client })
 <TabsContent value="go">
 
 ```go
-import (
-    Agora "github.com/AgoraIO/agora-agents-go/v2"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
-    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
-)
-
-// client is your configured Agora client
-agent := agentkit.NewAgent(client).WithMllm(
-    vendors.NewVertexAI(vendors.VertexAIOptions{
-        Model:               "gemini-3.8-live",
-        ProjectID:           "<GOOGLE_CLOUD_PROJECT_ID>",
-        Location:            "<GOOGLE_CLOUD_REGION>",
-        ADCredentialsString: "<GOOGLE_APPLICATION_CREDENTIALS_STRING>",
-        Voice:               "Charon",
-        Instructions:        "You are a friendly assistant.",
-        TranscribeAgent:     Agora.Bool(true),
-        TranscribeUser:      Agora.Bool(true),
-    }),
-)
+vendors.NewVertexAI(vendors.VertexAIOptions{
+	ADCredentialsString: agentkit.SecretRef("support_prod", "vertex"),
+	Model:               "gemini-live-2.5-flash-native-audio",
+	ProjectID:           "your-project-id",
+	Location:            "us-central1",
+	TurnDetection: &Agora.MllmTurnDetection{
+		Mode: Agora.MllmTurnDetectionModeServerVad.Ptr(),
+		ServerVadConfig: &Agora.MllmTurnDetectionServerVadConfig{
+			PrefixPaddingMs:   Agora.Int(800),
+			SilenceDurationMs: Agora.Int(640),
+		},
+	},
+})
 ```
 
 </TabsContent>
 
 <TabsContent value="rest-api">
 
-Use the following `mllm` configuration in your request:
-
 ```json
-"mllm": {
-  "enable": true,
-  "messages": [
-    {
-      "role": "user",
-      "content": "<HISTORY_CONTENT>"
-    }
-  ],
-  "params": {
-    "model": "gemini-3.8-live",
-    "instructions": "<YOUR_SYSTEM_PROMPT>",
-    "voice": "Charon",
-    "adc_credentials_string": "<GOOGLE_APPLICATION_CREDENTIALS_STRING>",
-    "project_id": "<GOOGLE_CLOUD_PROJECT_ID>",
-    "location": "<GOOGLE_CLOUD_REGION>",    
-    "transcribe_agent": true,
-    "transcribe_user": true
-  },
+"pipeline": {
+  "mode": "realtime",
+  "mllm": { ... },
   "turn_detection": {
-    // see details below
-  },
-  "greeting_message": "Hi, how can I assist you today?",
-  "input_modalities": [
-    "audio"
-  ],
-  "output_modalities": [
-    "audio"
-  ],
-  "vendor": "vertexai"
+    "type": "server_vad",
+    "prefix_padding_ms": 800,
+    "silence_duration_ms": 640
+  }
 }
 ```
 
 </TabsContent>
 </Tabs>
 
-### Turn detection
-
-To set up turn detection, add a `turn_detection` block inside the `mllm` object when you [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/join).
-
-:::info[Info]
-When `mllm.turn_detection` is defined, the top-level `turn_detection` object has no effect.
-:::
-
-The following examples show the supported configurations for Google Gemini Live (Vertex AI).
-
-* **Server VAD**
-
-  ```json
-  "turn_detection": {
-    "mode": "server_vad",
-    "server_vad_config": {
-      "prefix_padding_ms": 800,
-      "silence_duration_ms": 640,
-      "start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
-      "end_of_speech_sensitivity": "END_SENSITIVITY_HIGH"
-    }
-  }
-  ```
-
-* **Agora VAD**
-
-  ```json
-  "turn_detection": {
-    "mode": "agora_vad",
-    "agora_vad_config": {
-      "interrupt_duration_ms": 160,
-      "prefix_padding_ms": 800,
-      "silence_duration_ms": 640,
-      "threshold": 0.5
-    }
-  }
-  ```
-
-### Key parameters
-
-<ParameterList title="mllm" required={true}>
-  <Parameter name="enable" type="boolean" required={false}>
-    Enables the MLLM module. Replaces the deprecated `advanced_features.enable_mllm`.
+<ParameterList title="turn_detection (server_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `server_vad`.
   </Parameter>
-  <Parameter name="messages" type="array[object]" required={false}>
-    An array of conversation history items passed to the model as context. Each item represents a single message in the conversation history.
-    <Parameter name="role" type="string" required={true}>
-      The role of the message author. For example, `user`.
-    </Parameter>
-    <Parameter name="content" type="string" required={true}>
-      The content of the message.
-    </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
   </Parameter>
-  <Parameter name="params" type="object" required={true}>
-    Main configuration object for the Gemini Live model.
-    <Parameter name="model" type="string" required={true}>
-    The Gemini Live model identifier. See [supported models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api#supported-models).
-    </Parameter>
-    <Parameter name="instructions" type="string" required={false}>
-    System instructions that define the agent’s behavior or tone.
-    </Parameter>
-    <Parameter name="voice" type="string" required={false}>
-    The voice identifier for audio output. For example, `Aoede`, `Puck`, `Charon`, `Kore`, `Fenrir`, `Leda`, `Orus`, or `Zephyr`.
-    </Parameter>
-    <Parameter name="adc_credentials_string" type="string" required={true}>
-    Base64-encoded Google Cloud Application Default Credentials (ADC).
-    </Parameter>
-    <Parameter name="project_id" type="string" required={true}>
-    Your Google Cloud project ID for Vertex AI access.
-    </Parameter>
-    <Parameter name="location" type="string" required={true}>
-    The Google Cloud region hosting the Gemini Live model. Check the Google Cloud documentation for the full list of available regions.
-    </Parameter>    
-    <Parameter name="transcribe_agent" type="boolean" required={false}>
-    Whether to transcribe the agent’s speech in real time.
-    </Parameter>
-    <Parameter name="transcribe_user" type="boolean" required={false}>
-    Whether to transcribe the user’s speech in real time.
-    </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
   </Parameter>
-  <Parameter name="turn_detection" type="object" required={false}>
-    Turn detection configuration for the MLLM module. For a full list of `turn_detection` parameters, see [`mllm.turn_detection`](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-mllm-turn-detection).
-
-    <Parameter name="mode" type="string" required={false} possibleValues="agora_vad, server_vad">
-      - `agora_vad`: Agora VAD-based detection.
-      - `server_vad`: Vendor-side VAD-based detection.
-    </Parameter>
-
-    <Parameter name="agora_vad_config" type="object" required={false}>
-      Configuration for Agora VAD-based turn detection. Applicable when `mode` is `agora_vad`.
-
-      <Parameter name="interrupt_duration_ms" type="integer" required={false}>
-        Minimum duration of speech in milliseconds required to trigger an interruption.
-      </Parameter>
-      <Parameter name="prefix_padding_ms" type="integer" required={false}>
-        Duration of audio in milliseconds to include before the detected speech start.
-      </Parameter>
-      <Parameter name="silence_duration_ms" type="integer" required={false}>
-        Duration of silence in milliseconds required to determine end of speech.
-      </Parameter>
-      <Parameter name="threshold" type="number" required={false}>
-        VAD sensitivity threshold. A higher value reduces false positives.
-      </Parameter>
-    </Parameter>
-
-    <Parameter name="server_vad_config" type="object" required={false}>
-      Configuration for vendor-side VAD-based turn detection. Applicable when `mode` is `server_vad`. Parameters are passed through to the vendor.
-
-      <Parameter name="prefix_padding_ms" type="integer" required={false}>
-        Duration of audio in milliseconds to include before the detected speech start.
-      </Parameter>
-      <Parameter name="silence_duration_ms" type="integer" required={false}>
-        Duration of silence in milliseconds required to determine end of speech.
-      </Parameter>
-      <Parameter name="start_of_speech_sensitivity" type="string" required={false} possibleValues="START_SENSITIVITY_HIGH,START_SENSITIVITY_LOW">
-        Sensitivity for start of speech detection.
-      </Parameter>
-      <Parameter name="end_of_speech_sensitivity" type="string" required={false} possibleValues="END_SENSITIVITY_HIGH,END_SENSITIVITY_LOW">
-        Sensitivity for end of speech detection.
-      </Parameter>
-    </Parameter>
+  <Parameter name="start_of_speech_sensitivity" type="string" required={false}>
+    How readily the model detects the start of speech: `high` or `low`.
   </Parameter>
-  <Parameter name="input_modalities" type="array[string]" defaultValue='["audio"]' required={false}>
-  Input modalities for the MLLM.
-  - `["audio"]`: Audio-only input
-  - `["audio", "text"]`: Accept both audio and text input
+  <Parameter name="end_of_speech_sensitivity" type="string" required={false}>
+    How readily the model detects the end of speech: `high` or `low`.
   </Parameter>
-
-  <Parameter name="output_modalities" type="array[string]" defaultValue='["audio"]' required={false}>
-  Output modalities for the MLLM.
-  - `["audio"]`: Audio-only response
-  - `["text", "audio"]`: Combined text and audio output
-  </Parameter>
-
-  <Parameter name="greeting_message" type="string" required={false}>
-  The message the agent speaks when a user joins the channel.
-  </Parameter>
-
-  <Parameter name="vendor" type="string" required={true}>
-  The MLLM provider identifier. Set to `"vertexai"` to use Google Gemini Live with Vertex AI.
-  </Parameter>
-
 </ParameterList>
 
-For comprehensive API reference, real-time capabilities, and detailed parameter descriptions, see the [Google Gemini Live API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api).
+<ParameterList title="turn_detection (agora_vad)">
+  <Parameter name="type" type="string" required={true}>
+    Set to `agora_vad`.
+  </Parameter>
+  <Parameter name="threshold" type="number" required={false}>
+    The speech detection threshold, greater than 0 and less than 1.
+  </Parameter>
+  <Parameter name="interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, is ignored.
+  </Parameter>
+  <Parameter name="speaking_interrupt_duration_ms" type="integer" required={false}>
+    Speech shorter than this, in milliseconds, while the agent is speaking is ignored. Defaults to `160`.
+  </Parameter>
+  <Parameter name="prefix_padding_ms" type="integer" required={false}>
+    Audio in milliseconds to keep before detected speech.
+  </Parameter>
+  <Parameter name="silence_duration_ms" type="integer" required={false}>
+    The silence in milliseconds that ends the turn.
+  </Parameter>
+</ParameterList>
+
+## Key parameters
+
+The `mllm` block takes the following fields. In the SDKs, `VertexAI` sets them from its options.
+
+<ParameterList title="mllm">
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `vertexai`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok`. In `fields`, pass one of the following as a `$secrets.<set>.<key>` reference: `adc_credentials_string`, your Google Cloud service account credentials JSON, or `api_key`, a Vertex AI API key.
+  </Parameter>
+  <Parameter name="model" type="string" required={false}>
+    The Gemini Live model on Vertex AI. For example, `gemini-live-2.5-flash-native-audio`. For the available models, see [Gemini Live API supported models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/live-api) in the Google Cloud documentation.
+  </Parameter>
+  <Parameter name="url" type="string" required={false}>
+    Leave it out. The agent uses the Vertex AI endpoint for your `location`.
+  </Parameter>
+  <Parameter name="params" type="object" required={true}>
+    Provider settings for the model. Use only the options that the model supports. Set the prompt in the agent's `instructions`, not here.
+
+    <Parameter name="project_id" type="string" required={true}>
+      The ID of your Google Cloud project.
+    </Parameter>
+    <Parameter name="location" type="string" required={true}>
+      `global`, or a Google Cloud region where your project has access to the model. For example, `us-central1`.
+    </Parameter>
+    <Parameter name="voice" type="string" required={false}>
+      The prebuilt voice that the model speaks with. For example, `Aoede`.
+    </Parameter>
+    <Parameter name="language" type="string" required={false}>
+      The language or locale of the conversation. For example, `en-US`.
+    </Parameter>
+    <Parameter name="transcribe_user" type="boolean" required={false}>
+      Whether to request captions for user speech.
+    </Parameter>
+    <Parameter name="transcribe_agent" type="boolean" required={false}>
+      Whether to request captions for agent speech.
+    </Parameter>
+    <Parameter name="affective_dialog" type="boolean" required={false}>
+      Whether the model adapts its replies to the speaker's tone.
+    </Parameter>
+    <Parameter name="proactive_audio" type="boolean" required={false}>
+      Whether the model decides when to respond.
+    </Parameter>
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, within the model's supported range.
+    </Parameter>
+  </Parameter>
+  <Parameter name="input_modalities" type="array[string]" required={false}>
+    The input types sent to the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="output_modalities" type="array[string]" required={false}>
+    The output types requested from the model: `audio`, `text`, or both.
+  </Parameter>
+  <Parameter name="max_history" type="integer" required={false}>
+    The maximum number of conversation turns kept in context, from 1 to 1024.
+  </Parameter>
+  <Parameter name="tools" type="array[object]" required={false}>
+    Custom function tools that the model can call, up to 32.
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers that the model can call.
+  </Parameter>
+</ParameterList>
+
+:::caution[Caution]
+The parameters listed on this page are validated for use with the Conversational AI Platform. Required parameters must be provided as documented. Any additional parameters in `params` are passed through directly to Vertex AI without validation. For a full list of supported options, refer to the [Gemini Live API documentation](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/live-api).
+:::

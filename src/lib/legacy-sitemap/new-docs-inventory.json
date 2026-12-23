@@ -29,7 +29,7 @@
       "searchText": "/en/ai/best-practices/audio-setup optimize audio quality server configuration client configuration integrate the required dynamic libraries optimize audio for optimal performance use the toolkit apis use the sdk apis set audio parameters reference sample project folder structure api reference in real-time audio interactions, the rhythm, continuity, and intonation of conversations between humans and ai often differ from those between humans. to improve the ai–human conversation experience, it's important to optimize audio settings. when using the android, ios, or web rtc sdk with the conversational ai engine, follow the best practices in this guide to improve conversation fluency and reliability, especially in complex network environments. ## server configuration when calling the server api to create a conversational ai agent, use the default values for audio-related parameters to ensure the best audio experience. ## client configuration to configure the client app, implement the following: ### integrate the required dynamic libraries for the best conversational ai engine audio experience, integrate and load the following dynamic libraries in your project: android ios web - ai noise suppression plugin: `libagora_ai_noise_suppression_extension.so` - ai echo cancellation plug-in: `libagora_ai_echo_cancellation_extension.so` for integration details, refer to [app size optimization](/en/realtime-media/voice/build/optimize-and-operate/app-size-optimization/android). - ai noise suppression plugin: `agoraainoisesuppressionextension.xcframework` - ai echo cancellation plug-in: `agoraaiechocancellationextension.xcframework` for integration details, refer to [app size optimization](/en/realtime-media/voice/build/optimize-and-operate/app-size-optimization/ios). - integrate the `agora-extension-ai-denoiser` extension. refer to [ai noise suppression](/en/realtime-media/voice/build/enhance-the-audio-experience/ai-noise-suppression/web). :::info[info] optimizing audio uses ai noise suppression, which is a paid feature. ::: ## optimize audio for optimal performance you can optimize audio settings in the following ways: * **(recommended) use the toolkit apis** supported in video/voice sdk version 4.5.1 and above. * **use the video/voice sdk apis directly** supported in sd"
     },
     {
-      "routePath": "/en/ai/best-practices/get-agent-state",
+      "routePath": "/en/ai/v2/best-practices/get-agent-state",
       "title": "Get agent state",
       "headings": [
         "Understand the tech",
@@ -45,7 +45,7 @@
       ],
       "product": "best-practices",
       "section": "get-agent-state",
-      "sourceFilePath": "content/docs/en/ai/best-practices/get-agent-state.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/best-practices/get-agent-state.mdx",
       "slugSegments": [
         "ai",
         "best-practices",
@@ -55,7 +55,7 @@
       "searchText": "/en/ai/best-practices/get-agent-state get agent state understand the tech state event types message structure prerequisites implementation enable rtm when starting the agent listen for and parse state messages update app state rtm message vs rtm presence considerations if you need to track agent state changes in your client app, you can use either signaling (rtm) message or rtm presence. this guide explains how to get agent state using rtm message and describes [how the two approaches differ](#rtm-message-vs-rtm-presence). :::info[info] - to monitor state changes using client components, see [listen to agent events](/en/ai/build/handle-runtime-events/webhooks). - to get agent state through rtm presence, continue using your existing presence implementation. ::: ## understand the tech the conversational ai engine pushes agent state change events to the client as individual rtm messages through the `onmessageevent` callback. unlike rtm presence, which synchronizes state as key-value pairs, rtm message wraps each state change in a separate event message. this makes it easier to record state change timestamps, process events sequentially, or consume state events together with other rtm message events. the inner `message` field of each rtm message is a json string that requires a second parse to access the state event data. use the `event_type` field in the inner message to identify the event type. the following agent states are pushed through rtm message: - `state.listening` - `state.thinking` - `state.speaking` the flow works as follows: ### state event types the conversational ai engine sends an rtm message each time the agent state changes. each message corresponds to a single state change event. | `event_type` | description | |:---|:---| | `state.listening` | the agent starts or stops listening for user input. | | `state.thinking` | the agent starts or stops processing user input. | | `state.speaking` | the agent starts or stops speaking. | ### message structure the inner `message` field is a json string. after deserialization, the structure is as follows: | field | type | description | |:---|:---|:---| | `event_id` | string | unique event id. | | `event_type` | string | state event type. one of `state.listening`, `state.thinking`,"
     },
     {
-      "routePath": "/en/ai/best-practices/manual-turn-control",
+      "routePath": "/en/ai/v2/best-practices/manual-turn-control",
       "title": "Manually control start and end of speech",
       "headings": [
         "Understand the tech",
@@ -72,7 +72,7 @@
       ],
       "product": "best-practices",
       "section": "manual-turn-control",
-      "sourceFilePath": "content/docs/en/ai/best-practices/manual-turn-control.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/best-practices/manual-turn-control.mdx",
       "slugSegments": [
         "ai",
         "best-practices",
@@ -82,7 +82,7 @@
       "searchText": "/en/ai/best-practices/manual-turn-control manually control start and end of speech understand the tech prerequisites implement manual control enable manual turn control when starting the agent log in to rtm and subscribe to channel messages send manual sos when the user starts speaking send manual eos when the user finishes speaking listen for and handle callback messages identify callback message types handle result callbacks using requestid see also when interacting with a conversational ai agent, you may need to explicitly control when a user's speech starts and ends on the client side. this supports scenarios with strict turn-boundary requirements, such as ai interviews, interactive quizzes, or walkie-talkie style push-to-talk. this guide explains how to send manual start of speech (sos) and end of speech (eos) requests directly through raw signaling (rtm) messages, without integrating the conversational ai client components, and how to handle the results returned by the server. this approach is suitable when: - you want to implement your own rtm send and receive logic instead of relying on client components. - your business already has an independent rtm message dispatch layer and needs to integrate conversational ai events into that existing pipeline. - you need to explicitly control when a user's speech starts and ends. ## understand the tech manual turn control consists of two independent capabilities: - **manual sos**: the client explicitly declares that the user has started speaking. - **manual eos**: the client explicitly declares that the user has finished speaking. you can enable either capability independently: - set only [`end_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/join#properties-turn-detection-config-end-of-speech-mode) to `manual`: suitable when start of speech is still determined by vad or semantic detection, but end of speech is submitted explicitly by the user. - set both [`start_of_speech.mode`](/en/api-reference/api-ref/conversational-ai/join#properties-turn-detection-config-start-of-speech-mode) and `end_of_speech.mode` to `manual`: suitable for a complete push-to-talk experience. ## prerequisites before you begin, ensure that you have: - completed the basic steps for interacting with an agent. see [quickstart](/en/ai/get-started/quickstart). - integrated the rtm sdk and implemented basic rtm login, subscription, and message listening logic. see [rtm quickstart](https"
     },
     {
-      "routePath": "/en/ai/best-practices/optimize-latency",
+      "routePath": "/en/ai/v2/best-practices/optimize-latency",
       "title": "Optimize latency",
       "headings": [
         "How latency works",
@@ -104,7 +104,7 @@
       ],
       "product": "best-practices",
       "section": "optimize-latency",
-      "sourceFilePath": "content/docs/en/ai/best-practices/optimize-latency.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/best-practices/optimize-latency.mdx",
       "slugSegments": [
         "ai",
         "best-practices",
@@ -135,7 +135,7 @@
       "searchText": "/en/ai/best-practices/record-agent-conversation record agent conversations why this needs special handling configure the agent complete example start recording related pages this guide explains how to configure agora [cloud recording](/en/api-reference/api-ref/cloud-recording) for voice agent conversations and avoid audio-scene conflicts when recording starts. ## why this needs special handling when you run a voice agent and cloud recording in the same channel, recording startup can briefly interrupt audio. the issue is usually caused by the agent audio scene falling back to a default mode when cloud recording joins the channel. to keep audio stable, set the agent `audio_scenario` to `\"chorus\"` when you start the agent. ## configure the agent set the agent's rtc audio scenario to `chorus` when you configure the agent: python sdk typescript sdk go sdk rest api add or modify the `audio_scenario` field in the agent startup parameters: ## complete example the following example shows an agent launch request with the recommended recording-safe configuration: ## start recording after the agent is running, call the [start cloud recording api](/en/api-reference/api-ref/cloud-recording/start) to begin recording. example cloud recording request body: ## related pages - [start and stop an agent](../build/start-stop-agent) - [cloud recording api reference](/en/api-reference/api-ref/cloud-recording)"
     },
     {
-      "routePath": "/en/ai/best-practices/regional-restrictions",
+      "routePath": "/en/ai/v2/best-practices/regional-restrictions",
       "title": "Restrict where agent can run",
       "headings": [
         "Understand the tech",
@@ -151,7 +151,7 @@
       ],
       "product": "best-practices",
       "section": "regional-restrictions",
-      "sourceFilePath": "content/docs/en/ai/best-practices/regional-restrictions.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/best-practices/regional-restrictions.mdx",
       "slugSegments": [
         "ai",
         "best-practices",
@@ -161,7 +161,7 @@
       "searchText": "/en/ai/best-practices/regional-restrictions restrict where agent can run understand the tech implementation configure regional access configuration examples restrict access to north america only allow global access but exclude india configure rtc regional access data residency best practices considerations import { parameter, parameterlist } from '@/components/mdx'; to comply with laws and regulations in different countries and regions, the conversational ai engine supports regional access restrictions. when you enable regional access restrictions, the conversational ai engine only accesses agora servers in the designated region, regardless of the user's location. for example, if you specify north america as the access region, two users who initiate calls from north america and singapore have different experiences: | specified access region | user location | actual access region | user experience | |:-------|:-------|:-------|:-------| | north america | north america | north america | normal quality. | | north america | singapore | north america | quality may be significantly impacted. cross-regional public internet connections between the designated region and the user's location can result in poor network quality. if all servers in the specified region are unavailable, the service returns an error. | ## understand the tech when regional access restrictions are disabled, the conversational ai engine automatically selects the nearest server to deploy the agent based on the ip address of the llm url and supports failover: 1. **intelligent deployment**: the system automatically deploys the conversational ai engine service in the region that corresponds to the ip address of the configured llm url. 1. **nearest available region**: if no server is available in the corresponding region, the system automatically selects the nearest available region. 1. **failover**: when a service becomes unavailable in a region, the system automatically switches to another available region. :::caution[caution] when you enable regional access restrictions, the system strictly limits access to the specified region and does not perform cross-regional failover. ::: ## implementation ### configure regional access to configure region access restrictions, set `properties.geofence` when you [start "
     },
     {
-      "routePath": "/en/ai/build/architecture",
+      "routePath": "/en/ai/v2/build/architecture",
       "title": "Architecture",
       "headings": [
         "Understand the tech",
@@ -187,7 +187,7 @@
       ],
       "product": "build",
       "section": "architecture",
-      "sourceFilePath": "content/docs/en/ai/build/architecture.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/architecture.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -197,7 +197,7 @@
       "searchText": "/en/ai/build/architecture architecture understand the tech design principles key features creating subgraphs subgraph definition exposed interfaces exposedmessages exposedproperties using subgraphs referencing subgraphs connection patterns direct connections to subgraphs connections to elements within subgraphs advanced connection syntax flattening process how flattening works flattened graph example advanced features message conversion with subgraphs multi-graph connections the ten framework uses a graph structure of interconnected nodes to define data flow between extensions. subgraphs extend this architecture by providing a powerful reuse mechanism that allows you to break down complex graph structures into modular, reusable components. subgraphs improve code organization and maintainability by enabling you to create self-contained graph modules that can be shared across different applications or used multiple times within the same application. this modular approach simplifies the development of complex systems while maintaining the same runtime performance characteristics as regular graphs. ## understand the tech subgraphs preserve the fundamental principle of ten graphs: defining how data flows between extensions. rather than introducing new runtime complexity, subgraphs act as a development-time abstraction that gets flattened into the larger graph structure during deployment. this design approach provides the organizational benefits of modularity while using the same graph execution mechanism that powers all ten applications. ### design principles subgraphs are built on the following foundational principles that ensure they integrate seamlessly with the ten framework while providing meaningful development benefits: - **independence**: every subgraph is a complete, self-contained graph that can run independently or be embedded as a component within larger graphs. this independence means you can develop, test, and validate subgraphs in isolation before integrating them into complex applications. - **tool-friendly design**: subgraphs provide structured metadata through `exposed_messages` and `exposed_properties` that development tools can use to offer intelligent suggestions, validation, and debugging capabilities. this enhanced tooling support improves the development experience without adding runtime overhead. - **flattening mechanism**: at deployment time, subgraphs are flattened into standard graph structures, ensuring that runt"
     },
     {
-      "routePath": "/en/ai/build/custom-model-integration/audio-output",
+      "routePath": "/en/ai/v2/build/custom-model-integration/audio-output",
       "title": "Direct LLM audio output",
       "headings": [
         "Prerequisites",
@@ -215,7 +215,7 @@
       ],
       "product": "build",
       "section": "custom-model-integration",
-      "sourceFilePath": "content/docs/en/ai/build/custom-model-integration/audio-output.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/custom-model-integration/audio-output.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -263,7 +263,7 @@
       "searchText": "/en/ai/build/custom-model-integration/build-server-client build a backend and client from scratch what you will build prerequisites set up your environment install the agora cli scaffold the repo build the backend generate tokens start an agent session stop an agent session generate tokens start an agent session stop an agent session build the frontend a basic api client create the rtc and rtm hook build the client ui handle page unload (optional) test and validate run the app verify the integration this guide walks through building the full conversational ai stack from scratch: a server that issues tokens and manages agent sessions, and a browser client that captures microphone audio and streams live transcripts. you end up with the same structure as the official [next.js](https://github.com/agoraio-conversational-ai/agent-quickstart-nextjs) and [python](https://github.com/agoraio-conversational-ai/agent-quickstart-python) starter repos, but with every step explained. if you want to hear an agent speak in under five minutes, follow the [voice ai quickstart](../../get-started/quickstart) guide. :::info[info] this project uses agora-managed presets, so no vendor api keys are required to complete this tutorial. if you prefer to switch to your own vendor accounts, see the documentation for your chosen [asr](../../models/asr/deepgram), [llm](../../models/llm/openai), and [tts](../../models/tts/minimax) providers. ::: ## what you will build a complete client-server app: - **backend**: three http endpoints: - `post /api/token`: issues rtc and rtm tokens for a given channel and uid - `post /api/invite-agent`: starts the agent using the agora agent sdk - `post /api/stop-conversation`: stops the agent by id - **frontend**: a next.js page that: - requests microphone permission - joins the agora channel using the rtc sdk - fetches a token from your backend - calls `invite-agent` to bring the agent into the channel - renders live transcripts from rtm - calls `stop-conversation` on page unload the architecture looks like this: ![](https://assets-docs.agora.io/images/conversational-ai/server-sdk-flow.png) the backend never touches audio, and the browser never embeds your app certificate. this clean separation is the reason you need a backend. ## prerequisites - an active [agora account](https://console.agora.io). - `git` and a terminal. - one of the following language runtimes: - **node.js 20 lts or later** with `pnpm` for typescript - **python 3.11 or later** with `uv` or `"
     },
     {
-      "routePath": "/en/ai/build/custom-model-integration/custom-llm",
+      "routePath": "/en/ai/v2/build/custom-model-integration/custom-llm",
       "title": "Connect your own LLM service",
       "headings": [
         "Understand the tech",
@@ -283,7 +283,7 @@
       ],
       "product": "build",
       "section": "custom-model-integration",
-      "sourceFilePath": "content/docs/en/ai/build/custom-model-integration/custom-llm.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/custom-model-integration/custom-llm.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -319,7 +319,7 @@
       "searchText": "/en/ai/build/custom-model-integration/managed-mode use managed mode prerequisites understand the tech start an agent using managed mode supported vendors asr llm tts reference managed mode lets you use supported asr, llm, and tts providers with agora-managed credentials, without supplying your own api keys. you can use managed mode for any or all of the three provider categories. ## prerequisites before you begin, ensure that you have: - an agora account with [conversational ai engine enabled](/en/ai/reference/enable-conversational-ai). - a valid agora app id and app certificate. - for rest api only, one of the following to authenticate requests: - a customer id and customer secret, to use [basic http authentication](/en/api-reference/api-ref/conversational-ai/authentication#basic-http-authentication). - an rtc token generated from your app id and app certificate, to use [token authentication](/en/api-reference/api-ref/conversational-ai/authentication#token-authentication). ## understand the tech in managed mode, agora supplies the credentials and endpoint configuration for the selected provider, so you do not need to provide your own api keys. you still need to identify the provider and model you want to use. you can also supply additional settings such as a system prompt, a specific voice id, or keyword hints. you can enable managed mode independently for any combination of asr, llm, and tts. to enable it for a category, set `credential_mode` to `\"managed\"` within its `asr`, `llm`, or `tts` block. categories that omit `credential_mode` default to `\"byok\"`, which requires you to bring your own provider credentials. ## start an agent using managed mode the following example starts an agent using deepgram for asr, openai for llm, and minimax for tts, with no byok credentials required for any provider. python sdk typescript sdk go sdk rest api set `credential_mode` to `\"managed\"` inside each provider block and include the required diagnostic parameters. you can use managed mode for any or all provider categories independently. in this example: - `credential_mode: \"managed\"` is set on each provider block. agora supplies the credentials for e"
     },
     {
-      "routePath": "/en/ai/build/handle-runtime-events/debug-agent-failures",
+      "routePath": "/en/ai/v2/build/handle-runtime-events/debug-agent-failures",
       "title": "Debug agent failures",
       "headings": [
         "Start with the right event",
@@ -336,7 +336,7 @@
       ],
       "product": "build",
       "section": "handle-runtime-events",
-      "sourceFilePath": "content/docs/en/ai/build/handle-runtime-events/debug-agent-failures.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/handle-runtime-events/debug-agent-failures.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -347,7 +347,7 @@
       "searchText": "/en/ai/build/handle-runtime-events/debug-agent-failures debug agent failures start with the right event choose a debugging path enable events before you debug build a failure timeline interpret the most important fields 102 agent left 110 agent error 111 agent metrics correlate client and server records recommended debugging workflow related resources when an agent session fails, the explanation may span more than one event. this page shows which events to check first and how to correlate them. a useful debugging flow combines: - client callbacks for live reproduction - webhook events for durable backend records - turn-level data for post-session analysis ## start with the right event | symptom | check first | then check | | --- | --- | --- | | the agent stopped unexpectedly | [`102 agent left`](../../reference/event-types#102-agent-left) | [`110 agent error`](../../reference/event-types#110-agent-error), [`101 agent joined`](../../reference/event-types#101-agent-joined) | | the agent reported a module failure during a live session | `onagenterror` | [`110 agent error`](../../reference/event-types#110-agent-error), `ondebuglog` or `debug_log` | | the response was slow or degraded before failure | [`111 agent metrics`](../../reference/event-types#111-agent-metrics) | [`query conversation turn information`](/en/api-reference/api-ref/conversational-ai/turns) | | a specific turn failed | `turn_id` from `onagenterror` or `110` | [`query conversation turn information`](/en/api-reference/api-ref/conversational-ai/turns) | | the ui displayed incorrect state but the session did not fail | `onagentstatechanged` and fine-grained state callbacks | `ondebuglog` or `debug_log` | ## choose a debugging path client-side debugging server-side debugging use the client path when you are reproducing the issue live and the app must react immediately: - start with `onagenterror` - capture `ondebuglog` or `debug_log` - inspect state changes such as `onagentstatechanged` use the server path when you need to investigate the issue after the session ends: - start with [`102 agent left`](../../reference/event-types#102-agent-left) - inspect [`110 agent error`](../../reference/event-types#110-agent-error) - review [`111 agent metrics`](../../reference/event-types#111-agent-metrics) - query [`turns`](/en/api-reference/api-ref/conversational-ai"
     },
     {
-      "routePath": "/en/ai/build/handle-runtime-events/event-notifications",
+      "routePath": "/en/ai/v2/build/handle-runtime-events/event-notifications",
       "title": "Client-side events",
       "headings": [
         "Understand the tech",
@@ -361,7 +361,7 @@
       ],
       "product": "build",
       "section": "handle-runtime-events",
-      "sourceFilePath": "content/docs/en/ai/build/handle-runtime-events/event-notifications.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/handle-runtime-events/event-notifications.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -372,7 +372,7 @@
       "searchText": "/en/ai/build/handle-runtime-events/event-notifications client-side events understand the tech prerequisites implementation reference sample project related guides folder structure api reference real-time conversational ai applications require responsive user interfaces that react to agent events. this page explains how to implement client-side event handling with the conversational ai engine toolkit. use this page when you need in-session events in a mobile or web client. if you need backend monitoring, alerting, or post-session analysis, use [webhooks](webhooks) instead. for an overview that compares client toolkit and webhook delivery, see [get runtime events](get-runtime-events). ## understand the tech agora provides a flexible, scalable, and standardized conversational ai engine toolkit. the toolkit supports **android**, **ios**, and **web** platforms, and encapsulates scenario-based apis. you can use these apis to integrate agora signaling sdk and video sdk capabilities to enable the following features: - [interrupt agents](../shape-the-conversation/interrupt-agent) - [display live transcripts](../transcripts) - [monitor agent status, errors, and performance](monitor-agent-runtime) - [set optimal audio parameters](../../best-practices/audio-setup) for ios and android the toolkit exposes callback methods that let you listen for various agent-related events and system information: - **`onagentstatechanged`**: listen for agent state changes such as `silent`, `listening`, `thinking`, and `speaking`. - **`onagentlisteningchanged`**: track when the agent starts or stops listening. - **`onagentthinkingchanged`**: track when the agent starts or stops processing. - **`onagentspeakingchanged`**: track when the agent starts or stops playing speech. - **`onagentinterrupted`**: handle interruption events triggered during a conversation. - **`onagentmetrics`**: observe performance metrics such as llm and tts latency. - **`onagenterror`**: handle module-level failures such as llm or tts errors. ## prerequisites - implemented the conversational ai engine [quickstart](../../get-started/quickstart). - your app integrates agora video sdk v4.5.1 or later and includes the"
     },
     {
-      "routePath": "/en/ai/build/handle-runtime-events/get-runtime-events",
+      "routePath": "/en/ai/v2/build/handle-runtime-events/get-runtime-events",
       "title": "Get runtime events",
       "headings": [
         "Event coverage",
@@ -388,7 +388,7 @@
       ],
       "product": "build",
       "section": "handle-runtime-events",
-      "sourceFilePath": "content/docs/en/ai/build/handle-runtime-events/get-runtime-events.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/handle-runtime-events/get-runtime-events.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -399,7 +399,7 @@
       "searchText": "/en/ai/build/handle-runtime-events/get-runtime-events get runtime events event coverage choose how to receive events what you get what you need how to receive events what you get what you need how to receive events how to achieve your goals related resources this page explains how to receive runtime events from conversational ai engine. it compares the delivery paths so you can choose the one that fits your use case, or use both approaches together. you can receive runtime events through the following paths: - **client toolkit**: for live, in-session interaction events - **webhook**: for backend monitoring, durable records, and post-session processing the paths don't deliver identical events. some events overlap semantically, but many are exclusive to one path. ## event coverage | runtime event | client toolkit | webhook | | --- | --- | --- | | agent state changes such as `listening`, `thinking`, and `speaking` | yes | no | | interrupt events during a live session | yes | no | | module errors during a live session | yes | yes | | runtime metrics and latency data | yes | yes | | agent joined and left lifecycle records | no | yes | | conversation history after a session ends | no | yes | | telephony call state | no | yes | | debug logs and message-level client diagnostics | yes | no | if you only need current ui state, use the client path. if you need monitoring, history, or backend analytics, use the webhook path. if you need live ux with production observability, use both. ## choose how to receive events client toolkit webhook use the client toolkit when the app must react during the current session. ### what you get - `onagentstatechanged` - `onagentlisteningchanged` - `onagentthinkingchanged` - `onagentspeakingchanged` - `onagentinterrupted` - `onagentmetrics` - `onagenterror` - `ontranscriptupdated` - `ondebuglog` or `debug_log` ### what you need - rtc integrated in the client - rtm enabled for the project - authenticated rtc and rtm instances with lifecycle managed by your app ### how to receive events 1. start the agent with rtm enabled. 2. set `parameters.data_channel` to `rtm`. 3. enable optional outputs such as metrics and error messages when needed. 4. register toolkit event handlers. 5. subscribe to channel me"
     },
     {
-      "routePath": "/en/ai/build/handle-runtime-events/monitor-agent-runtime",
+      "routePath": "/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime",
       "title": "Monitor agent status, errors, and performance",
       "headings": [
         "Choose a path for each goal",
@@ -413,7 +413,7 @@
       ],
       "product": "build",
       "section": "handle-runtime-events",
-      "sourceFilePath": "content/docs/en/ai/build/handle-runtime-events/monitor-agent-runtime.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/handle-runtime-events/monitor-agent-runtime.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -424,7 +424,7 @@
       "searchText": "/en/ai/build/handle-runtime-events/monitor-agent-runtime monitor agent status, errors, and performance choose a path for each goal use client callbacks for live state and local debugging use webhooks for durable monitoring and alerting choose the right path for shared goals errors performance recommended monitoring pattern related resources this page helps you choose the right path for common monitoring goals, then links you to the detailed setup guides. runtime event handling on client apps usually serves one of the following goals: - update the app ui according to the agent's current state - capture errors and debug logs during a live session - collect lifecycle and latency data on your server ## choose a path for each goal | goal | best path | use these events | | --- | --- | --- | | update the in-call ui with the agent's current state | toolkit callbacks in the client | `onagentstatechanged`, `onagentlisteningchanged`, `onagentthinkingchanged`, `onagentspeakingchanged` | | handle interruptions during a live session | toolkit callbacks in the client | `onagentinterrupted` | | show immediate failures in the app | toolkit callbacks in the client | `onagenterror`, `ondebuglog` (android), `debug_log` (web) | | alert on agent failures from your backend | webhooks | [`110 agent error`](../../reference/event-types#110-agent-error), [`102 agent left`](../../reference/event-types#102-agent-left) | | monitor latency and runtime health | toolkit for live ux, webhooks for aggregation | `onagentmetrics`, [`111 agent metrics`](../../reference/event-types#111-agent-metrics) | | track when sessions start and stop | webhooks | [`101 agent joined`](../../reference/event-types#101-agent-joined), [`102 agent left`](../../reference/event-types#102-agent-left) | | retrieve conversation history and turn data after a session | webhooks or rest api | [`103 agent history`](../../reference/event-types#103-agent-history), [`112 turns finished`](../../reference/event-types#112-turns-finished), `history`, `turns` | ## use client callbacks for live state and local debugging use the toolkit when the event must arrive during the current session: - `onagentstatechanged` is the main ui state callback for `silent`, `listening`, `thinking`, and `speaking`. - `onagentlisteningchanged`, `onagentthinkingchanged`, and `onagentspeakingchang"
     },
     {
-      "routePath": "/en/ai/build/handle-runtime-events/retrieve-session-history",
+      "routePath": "/en/ai/v2/build/handle-runtime-events/retrieve-session-history",
       "title": "Retrieve conversation history",
       "headings": [
         "Choose the retrieval method",
@@ -439,7 +439,7 @@
       ],
       "product": "build",
       "section": "handle-runtime-events",
-      "sourceFilePath": "content/docs/en/ai/build/handle-runtime-events/retrieve-session-history.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/handle-runtime-events/retrieve-session-history.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -478,7 +478,7 @@
       "searchText": "/en/ai/build/handle-runtime-events/webhooks handle webhook understand the tech common uses prerequisites enable notifications recommended webhook endpoint settings request header request body conversational ai event types signature verification best practices related resources a webhook is a user-defined https callback that lets your backend receive notifications when conversational ai events occur. agora sends post requests to your webhook endpoint so your system can react to agent lifecycle changes, history delivery, errors, and performance metrics in real time. for the combined entry point that compares client toolkit and webhook delivery, see [get runtime events](get-runtime-events). use this page when you need durable backend records for monitoring, alerting, or analytics. if you need live ui state inside the app, use [client-side events](event-notifications). ## understand the tech using agora console, you subscribe to specific events for your project and configure the url of the webhook endpoint that receives them. agora sends event notifications to that endpoint whenever the subscribed events occur. your server verifies the request signature, processes the json payload, and returns `200 ok` to confirm receipt. ## common uses webhooks are typically used to: - track when an agent joins or leaves a channel - receive short-term memory history after an agent session ends - capture module-level errors for monitoring and debugging - collect performance metrics such as llm and tts latency ## prerequisites before you begin, make sure you have: - an agora account - an active agora project with conversational ai enabled - a public https endpoint that can receive webhook callbacks - server-side access to store and validate the secret used for signature verification ## enable notifications to enable agora notifications for conversational ai: 1. sign in to the [agora console](https://console.agora.io). 2. open **projects** and locate the target project. 3. open the **notifications** configuration area for the project. 4. select the conversational ai event types you want to subscribe to. 5. enter the https callback url of your receiving server. 6. save the generated **secret**. you need it for signature verification. 7. run the console-side heal"
     },
     {
-      "routePath": "/en/ai/build/send-multimodal-messages",
+      "routePath": "/en/ai/v2/build/send-multimodal-messages",
       "title": "Send images to the agent",
       "headings": [
         "Understand the tech",
@@ -488,7 +488,7 @@
       ],
       "product": "build",
       "section": "send-multimodal-messages",
-      "sourceFilePath": "content/docs/en/ai/build/send-multimodal-messages.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/send-multimodal-messages.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -498,7 +498,7 @@
       "searchText": "/en/ai/build/send-multimodal-messages send images to the agent understand the tech prerequisites implementation reference when interacting with an agent, you may need to upload images or send image messages from the client to help the agent better understand the user's intent. this page describes how to use the conversational ai engine toolkit to send image messages to the large language model from your app. the llm can then automatically reference the image content in subsequent conversations and generate more relevant responses. ## understand the tech agora provides a flexible, scalable, and standardized conversational ai engine toolkit. the toolkit supports **ios**, **android**, and **web** platforms, and encapsulates scenario-based apis. you can use these apis to integrate the capabilities of the [agora signaling sdk](/en/realtime-media/rtm) and [agora video sdk](../../realtime-media/video/quickstart) to enable the following features: - [interrupt agents](shape-the-conversation/interrupt-agent) - [display live transcripts](transcripts) - [client-side events](handle-runtime-events/event-notifications) - [set optimal audio parameters](../best-practices/audio-setup) for ios and android - [send picture messages](send-multimodal-messages) call the toolkit's `chat` api to send a picture message, and listen to `onmessagereceiptupdated` to receive the picture message receipt. ## prerequisites before you begin, ensure the following: - you have implemented the conversational ai engine [quickstart](../get-started/quickstart). - your app integrates agora video sdk v4.5.1 or later and includes the [video sdk quickstart](../../realtime-media/video/quickstart). - you have enabled signaling in the agora console and completed the [signaling quickstart](/en/realtime-media/rtm/quickstart) for basic messaging. - you maintain active and authenticated rtc and signaling instances that persist beyond the component lifecycle. the toolkit does not manage rtc or signaling initialization, lifecycle, or authentication. :::info[info] - picture messaging is currently in beta and free for a limited time. - image "
     },
     {
-      "routePath": "/en/ai/build/shape-the-conversation/custom-information",
+      "routePath": "/en/ai/v2/build/shape-the-conversation/custom-information",
       "title": "Pass information to the agent",
       "headings": [
         "Understand the tech",
@@ -511,7 +511,7 @@
       ],
       "product": "build",
       "section": "shape-the-conversation",
-      "sourceFilePath": "content/docs/en/ai/build/shape-the-conversation/custom-information.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/shape-the-conversation/custom-information.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -600,7 +600,7 @@
       "searchText": "/en/ai/build/shape-the-conversation/short-term-memory memory for multi-turn conversations understand the tech access short-term memory pass memory content to the llm non-custom scenario custom scenario convert to long-term memory update memory at runtime short-term memory enables your conversational agent to maintain context and coherence by storing structured conversation data during a session. this includes not only message content and roles, but also turn tracking, interruption handling, timestamps, and source metadata. built on the openai chat completions format with conversational ai extensions, short-term memory integrates seamlessly with large language models while providing flexibility for custom implementations, long-term storage, and dynamic memory updates. this guide shows you how to access, use, and implement short-term memory in your applications. :::info[info] this guide applies to conversational ai engine version 1.4 and above. ::: ## understand the tech conversational ai engine stores short-term memory in json format, following the [openai chat completions](https://platform.openai.com/docs/api-reference/chat) structure. the following example shows the data structure: each message contains both standard openai fields and enhanced fields that provide additional context for conversational ai scenarios: - **openai standard fields**: - `role`: specifies the message sender's role in the conversation. only `user` and `assistant` (agent) are supported in short-term memory. `system` messages are not included. - `content`: the specific text content. currently, short-term memory does not consider multimodal input. - **conversational ai engine extensions**: - `turn_id`: dialogue turn identifier. starts from `0` and increments with each dialogue turn between the user and agent. - `timestamp`: the timestamp of the corresponding message, with millisecond accuracy. - `metadata`: metadata of the message containing the following fields: - `source`: indicates how the message was generated: | value | description | `user` message | `assistant` message | |--------------|-------------|:----:|:---------:| | `asr` | speech recognition result | ✓ | ✗ | | `message` | text message | ✓ | ✗ | | `command` | messages generated by r"
     },
     {
-      "routePath": "/en/ai/build/start-stop-agent",
+      "routePath": "/en/ai/v2/build/start-stop-agent",
       "title": "Start and stop an agent",
       "headings": [
         "Understand the tech",
@@ -614,7 +614,7 @@
       ],
       "product": "build",
       "section": "start-stop-agent",
-      "sourceFilePath": "content/docs/en/ai/build/start-stop-agent.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/start-stop-agent.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -624,7 +624,7 @@
       "searchText": "/en/ai/build/start-stop-agent start and stop an agent understand the tech prerequisites install the sdk implementation start a conversational ai agent stop the conversational ai agent reference api reference this page describes how to call the conversational ai engine apis to start and stop an ai agent. ## understand the tech a user joins a channel and triggers your business server to start an agent via the conversational ai engine api. the agent joins the same channel and communicates with the user through voice, using the specified llm, tts service, and agora’s low-latency software-defined real-time network (sdrtn®). when the conversation ends, the business server stops the agent and the user leaves the channel. conversational ai engine workflow ![](/images/conversational-ai/ai-agent-tech.svg) ## prerequisites use the [agora cli](/en/introduction/agora-cli) to create or select an agora project, enable rtc and conversational ai, verify project readiness, and export local credentials: you also need: - a client app that can join an agora rtc channel, such as the [voice calling](../../realtime-media/voice/quickstart) or [video calling](../../realtime-media/video/quickstart) quickstart. ## install the sdk select your preferred language and install the corresponding sdk. python sdk typescript sdk go sdk ## implementation this section introduces the basic restful api requests you use to start and stop a conversational ai agent. in a production environment, implement these requests on your business server. ### start a conversational ai agent call the `join` endpoint to create an agent instance that joins an agora channel. python sdk typescript sdk go sdk rest api for the curl request, pass in the `channel` name and `token` for agent authentication. to generate your base64-encoded credentials, see [restful authentication](/en/api-reference/api-ref/conversational-ai/authentication). if the request is successful, you receive the following response: if the request is successful, the agent id is returned. store the agent id to manage the agent in subsequent calls. ### stop the conversational ai agent to end the conversation with the ai agent, call the `leave` endpoint. this causes"
     },
     {
-      "routePath": "/en/ai/build/transcripts",
+      "routePath": "/en/ai/v2/build/transcripts",
       "title": "Display live transcripts",
       "headings": [
         "Understand the tech",
@@ -634,7 +634,7 @@
       ],
       "product": "build",
       "section": "transcripts",
-      "sourceFilePath": "content/docs/en/ai/build/transcripts.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/build/transcripts.mdx",
       "slugSegments": [
         "ai",
         "build",
@@ -1070,7 +1070,7 @@
       "searchText": "/en/ai/get-started/mcp-integrate integrate with mcp connect to the agora doc mcp server trae claude code codex cursor kiro vs code & copilot mcp tools use mcp tools ## connect to the agora doc mcp server choose one of the following ways to connect to the mcp server: #### trae **manual configuration:** add the following configuration manually in trae under settings > mcp: #### claude code **add with the `cli`:** **or configure it manually:** create or edit `.mcp.json` in the project root, then add the following section: #### codex **add with the `cli`:** **or configure it manually:** create or edit `.codex/config.toml` in the project root, then add the following section: #### cursor **manual configuration:** create or edit `.cursor/mcp.json` in the project root, then add the following section: #### kiro **manual configuration:** create or edit `.kiro/settings/mcp.json` in the project root, then add the following section: #### vs code & copilot **add with the `cli`:** **or configure it manually:** create or edit `.vscode/mcp.json` in the root directory, then add the following section: ## mcp tools - `search-docs`: search for relevant documentation. - `list-docs`: browse documentation categories and document lists. - `get-doc-content`: read the full content of a specified document. ## use mcp tools **automatically called by the coding agent** in agent mode, you can describe your requirement directly and let the coding agent decide when to call mcp tools. for example: **specify tool calls in the prompt** you can also specify which mcp tools to use in the prompt through the tool-calling syntax supported by your ai ide. for example:"
     },
     {
-      "routePath": "/en/ai/get-started/quickstart",
+      "routePath": "/en/ai/v2/get-started/quickstart",
       "title": "Voice agent quickstart",
       "headings": [
         "Install Agora skills",
@@ -1080,7 +1080,7 @@
       ],
       "product": "get-started",
       "section": "quickstart",
-      "sourceFilePath": "content/docs/en/ai/get-started/quickstart.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/get-started/quickstart.mdx",
       "slugSegments": [
         "ai",
         "get-started",
@@ -1550,7 +1550,7 @@
       "searchText": "/en/ai/models/llm/xai xai grok sample configuration key parameters xai provides access to grok large language models through an openai-compatible chat completions api for conversational ai applications. ### sample configuration the following example shows a starting `llm` parameter configuration you can use when you [start a conversational ai agent](/en/api-reference/api-ref/conversational-ai/join). ### key parameters the xai chat completions endpoint. set to `https://api.x.ai/v1/chat/completions`. the xai api key used to authenticate requests. the llm vendor. set to `xai`. additional parameters passed directly to the xai api. the grok model to use. for example, `grok-4.3`. for available models, refer to the [xai models documentation](https://docs.x.ai/developers/models). for more information, refer to the [xai chat completions documentation](https://docs.x.ai/developers/model-capabilities/legacy/chat-completions)."
     },
     {
-      "routePath": "/en/ai/models/mllm/gemini",
+      "routePath": "/en/ai/v2/models/mllm/gemini",
       "title": "Google Gemini Live",
       "headings": [
         "Sample configuration",
@@ -1559,7 +1559,7 @@
       ],
       "product": "models",
       "section": "mllm",
-      "sourceFilePath": "content/docs/en/ai/models/mllm/gemini.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/models/mllm/gemini.mdx",
       "slugSegments": [
         "ai",
         "models",
@@ -1570,7 +1570,7 @@
       "searchText": "/en/ai/models/mllm/gemini google gemini live sample configuration turn detection key parameters google gemini live provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate asr/tts components. this page covers integration using the gemini developer api, authenticated with a gemini api key obtained from google ai studio. :::info[info] enabling mllm automatically disables asr, llm, and tts since the mllm handles end-to-end voice processing directly. ::: ### sample configuration the following examples show how to configure google gemini live mllm (gemini developer api) when starting a conversational ai agent. python sdk typescript sdk go sdk rest api use the following `mllm` configuration in your request: ### turn detection to set up turn detection, add a `turn_detection` block inside the `mllm` object when you [start a conversational ai agent](/en/api-reference/api-ref/conversational-ai/join). :::info[info] when `mllm.turn_detection` is defined, the top-level `turn_detection` object has no effect. ::: the following examples show the supported configurations for google gemini live. * **server vad** * **agora vad** ### key parameters enables the mllm module. replaces the deprecated `advanced_features.enable_mllm`. the google gemini api key used to authenticate requests. you can generate an api key in [google ai studio](https://aistudio.google.com/apikey). an array of conversation history items passed to the model as context. each item represents a single message in the conversation history. the role of the message author. for example, `system` or `user`. the content of the message. configuration object for the gemini live model. the gemini live model identifier. system instructions that define the agent's behavior or tone. the voice identifier for audio output. for example, `aoede`, `puck`, `charon`, `kore`, `fenrir`, `leda`, `orus`, or `zephyr`. whether to enable affective dialog, which allows the model to adapt its tone based on the user's emotional cues. when enabled, the model m"
     },
     {
-      "routePath": "/en/ai/models/mllm/google-vertex-ai",
+      "routePath": "/en/ai/v2/models/mllm/google-vertex-ai",
       "title": "Google Gemini Live (Vertex AI)",
       "headings": [
         "Sample configuration",
@@ -1579,7 +1579,7 @@
       ],
       "product": "models",
       "section": "mllm",
-      "sourceFilePath": "content/docs/en/ai/models/mllm/google-vertex-ai.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/models/mllm/google-vertex-ai.mdx",
       "slugSegments": [
         "ai",
         "models",
@@ -1590,7 +1590,7 @@
       "searchText": "/en/ai/models/mllm/google-vertex-ai google gemini live (vertex ai) sample configuration turn detection key parameters google gemini live provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate asr/tts components. this page covers integration using vertex ai, authenticated with google cloud application default credentials (adc). :::info[info] enabling mllm automatically disables asr, llm, and tts since the mllm handles end-to-end voice processing directly. ::: ### sample configuration the following examples show how to configure google gemini live (vertex ai) mllm when starting a conversational ai agent. python sdk typescript sdk go sdk rest api use the following `mllm` configuration in your request: ### turn detection to set up turn detection, add a `turn_detection` block inside the `mllm` object when you [start a conversational ai agent](/en/api-reference/api-ref/conversational-ai/join). :::info[info] when `mllm.turn_detection` is defined, the top-level `turn_detection` object has no effect. ::: the following examples show the supported configurations for google gemini live (vertex ai). * **server vad** * **agora vad** ### key parameters enables the mllm module. replaces the deprecated `advanced_features.enable_mllm`. an array of conversation history items passed to the model as context. each item represents a single message in the conversation history. the role of the message author. for example, `user`. the content of the message. main configuration object for the gemini live model. the gemini live model identifier. see [supported models](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api#supported-models). system instructions that define the agent’s behavior or tone. the voice identifier for audio output. for example, `aoede`, `puck`, `charon`, `kore`, `fenrir`, `leda`, `orus`, or `zephyr`. base64-encoded google cloud application default credentials (adc). your google cloud project id for vertex ai access. the google cloud region hosting the gemini live model. check "
     },
     {
-      "routePath": "/en/ai/models/mllm/openai",
+      "routePath": "/en/ai/v2/models/mllm/openai",
       "title": "OpenAI Realtime API",
       "headings": [
         "Sample configuration",
@@ -1599,7 +1599,7 @@
       ],
       "product": "models",
       "section": "mllm",
-      "sourceFilePath": "content/docs/en/ai/models/mllm/openai.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/models/mllm/openai.mdx",
       "slugSegments": [
         "ai",
         "models",
@@ -1610,7 +1610,7 @@
       "searchText": "/en/ai/models/mllm/openai openai realtime api sample configuration turn detection key parameters openai realtime provides multimodal large language model capabilities with real-time audio processing, enabling natural voice conversations without separate asr/tts components. :::info[info] enabling mllm automatically disables asr, llm, and tts since the mllm handles end-to-end voice processing directly. ::: ### sample configuration the following examples show how to configure openai realtime mllm when starting a conversational ai agent. python sdk typescript sdk go sdk rest api use the following `mllm` configuration in your request: ### turn detection to set up turn detection, add a `turn_detection` block inside the `mllm` object when you [start a conversational ai agent](/en/api-reference/api-ref/conversational-ai/join). :::info[info] when `mllm.turn_detection` is defined, the top-level `turn_detection` object has no effect. ::: the following examples show the supported `turn_detection` configurations for openai realtime api. * **server vad** * **semantic vad** * **agora vad** ### key parameters enables the mllm module. replaces the deprecated `advanced_features.enable_mllm`. the websocket url for openai realtime api. the api key used for authentication. get your api key from the [openai console](https://platform.openai.com/api-keys). an array of conversation history items passed to the model as context. each item represents a single message in the conversation history. the role of the message author. for example, `system` or `user`. the content of the message. additional mllm configuration parameters. see the mllm provider pages in this section for details. - **modalities override**: the `modalities` setting in params is overridden by `input_modalities` and `output_modalities`. - **turn detection override**: the `turn_detection` setting in `params` is overridden by [`mllm.turn_detection`](/en/api-reference/api-ref/conversational-ai/join#properties-mllm-turn-detection). the model identifier. the voice identifier for audio output. system instructions that define t"
     },
     {
-      "routePath": "/en/ai/models/mllm/xai",
+      "routePath": "/en/ai/v2/models/mllm/xai",
       "title": "xAI Grok",
       "headings": [
         "Sample configuration",
@@ -1619,7 +1619,7 @@
       ],
       "product": "models",
       "section": "mllm",
-      "sourceFilePath": "content/docs/en/ai/models/mllm/xai.mdx",
+      "sourceFilePath": "content/docs/en/ai/v2/models/mllm/xai.mdx",
       "slugSegments": [
         "ai",
         "models",
@@ -1949,7 +1949,7 @@
       "searchText": "/en/ai/reference/event-types notification event types choose event types by goal request header request body event types 101 agent joined payload example 102 agent left payload examples 103 agent history payload examples 104 agent expire payload example 110 agent error payload examples 111 agent metrics payload example 112 turns finished payload example 201 inbound call state payload example after enabling agora message notifications, the agora notification server sends channel event notifications to your server through https post requests. the data format is `json`, the character encoding is `utf-8`, and the signature algorithm can be either `hmac/sha1` or `hmac/sha256`. this page explains the types of events returned in channel event callbacks and their meanings. if you are starting from a product goal instead of an event number, begin with [monitor agent status, errors, and performance](../build/handle-runtime-events/monitor-agent-runtime). for webhook setup, request format, and signature verification, see [webhooks](../build/handle-runtime-events/webhooks). ## choose event types by goal | goal | use these event types | what they help you answer | | --- | --- | --- | | confirm that a session started or ended | [`101 agent joined`](#101-agent-joined), [`102 agent left`](#102-agent-left) | did the agent enter the channel? how did the session end? | | retrieve conversation history after a session | [`103 agent history`](#103-agent-history) | what was said during the session? see [retrieve conversation history after a session ends](../build/handle-runtime-events/retrieve-session-history). | | investigate failures and alert on production issues | [`110 agent error`](#110-agent-error), [`102 agent left`](#102-agent-left) | which module failed? did the session terminate because of that failure? see [debug agent failures with runtime events](../build/handle-runtime-events/debug-agent-failures). | | measure latency and runtime health | [`111 agent metrics`](#111-agent-metrics) | how long do llm and tts stages take? are there regressions? | | track telephony call progress | [`201 inbound call state`](#201-inbound-call-state), [`202 outbound call state`](#202-outbound-call-state) | where is the sip call in its lifecycle? | ## request header the message notification callback header contains the following fields: application/json the signature value generated by "
     },
     {
-      "routePath": "/en/ai/reference/openai-realtime-integration",
+      "routePath": "/en/ai/v2/reference/openai-realtime-integration",
       "title": "OpenAI Realtime integration",
       "headings": [
         "When to use this path",
@@ -1961,7 +1961,7 @@
       ],
       "product": "reference",
       "section": "openai-realtime-integration",
-      "sourceFilePath": "content/docs/en/ai/reference/openai-realtime-integration.md",
+      "sourceFilePath": "content/docs/en/ai/v2/reference/openai-realtime-integration.md",
       "slugSegments": [
         "ai",
         "reference",
@@ -2148,7 +2148,7 @@
       "searchText": "/en/ai/studio/build/customize-agent customize your agent prerequisites prompt models asr llm tts bring your own api key (byok) advanced turn detection start of speech end of speech selective attention locking (sal) filler words history actions knowledge base mcp server next steps this guide covers the configuration options available in the agent editor. the editor is organized into four tabs: **prompt**, **models**, **advanced**, and **actions**. ## prerequisites follow the [quickstart](../quickstart) to create your first agent studio agent. ## prompt the prompt tab contains the core instructions that define your agent's identity and behavior. ![](https://assets-docs.agora.io/images/conversational-ai/studio/agent-editor-prompt.png) - **system prompt**: defines how your agent behaves. for example: `you are a helpful customer support assistant.` see [prompt design](prompt-design) for guidance on writing effective prompts. - **greeting message**: the first thing your agent says when a session starts. for example: `hello! how can i help you today?` - **failure message**: the message the agent speaks when the llm fails to respond or returns an error. for example: `please hold on a second.` see [template variables](prompt-design#template-variables) to customize the system prompt, greeting message, and failure message for each user. ## models the models tab is where you select the asr, llm, and tts services your agent uses. the dropdowns list vendor-model combinations that support agora managed key. ![](https://assets-docs.agora.io/images/conversational-ai/studio/agent-editor-models.png) ### asr - **automatic speech recognition (asr)**: select a vendor-model from the dropdown. - **language**: select the primary language for agent interaction using the bcp-47 language tag. for advanced asr settings, click the settings icon next to the asr dropdown. for supported vendors, see [supported asr vendors](supported-vendors#asr-vendors). ### llm - **large language model (llm)**: select a vendor-model from the dropdown. for advanced llm settings, click the settings icon next to the llm dropdown. for supported vendors, see [supported llm vendors](supported-vendors#llm-vendors). ### tts - **text-to-speech (tts)**: select a vendor-model from the dropdown. - **v"
     },
     {
-      "routePath": "/en/ai/studio/build/integrations",
+      "routePath": "/en/ai/v2/studio/build/integrations",
       "title": "Manage integrations",
       "headings": [
         "Credentials",
@@ -2158,7 +2158,7 @@
       ],
       "product": "studio",
       "section": "build",
-      "sourceFilePath": "content/docs/en/ai/studio/build/integrations.md",
+      "sourceFilePath": "content/docs/en/ai/v2/studio/build/integrations.md",
       "slugSegments": [
         "ai",
         "studio",
@@ -2287,7 +2287,7 @@
       "searchText": "/en/ai/studio/deploy/connect-agent connect your agent prerequisites get the embed code sample code see also after publishing your agent, you can integrate it into your applications using the conversational ai engine api. the **embed** option in studio provides a pre-configured api call with your agent's identifiers already populated. ## prerequisites - a published agent - agora [customer id and customer secret](/en/api-reference/api-ref/conversational-ai/authentication#generate-customer-id-and-customer-secret) for api authentication ## get the embed code to get the api call for your agent: 1. in agent studio, select **agents** from the sidebar. 1. from the agent list, open the **actions** menu for your agent and select **embed agent**. 1. copy the generated code snippet. it includes your agent's `name`, `pipeline_id`, channel settings, and a valid rtc `token`. use this as the starting point for integrating the agent into your backend service. for full api reference, see [start a conversational ai agent](/en/api-reference/api-ref/conversational-ai/join). > **authentication** > this endpoint requires [basic auth](/en/api-reference/api-ref/conversational-ai/authentication). generate a base64-encoded credential with your customer id and customer secret. the generated code snippet includes an rtc token under `properties` which is valid for 24 hours. ## sample code the following examples show how to start an agent call using your embed credentials. replace ` ` with your base64-encoded agora customer id and customer secret. rest api python node.js > **about pipeline_id** > the `pipeline_id` in the embed code is the internal identifier for your published agent configuration. it is automatically populated when you copy the embed code from the **embed agent** option in studio. ## see also - [webhooks](../../build/handle-runtime-events/webhooks)"
     },
     {
-      "routePath": "/en/ai/studio/deploy/deploy-agent",
+      "routePath": "/en/ai/v2/studio/deploy/deploy-agent",
       "title": "Publish your agent",
       "headings": [
         "Prerequisites",
@@ -2298,7 +2298,7 @@
       ],
       "product": "studio",
       "section": "deploy",
-      "sourceFilePath": "content/docs/en/ai/studio/deploy/deploy-agent.md",
+      "sourceFilePath": "content/docs/en/ai/v2/studio/deploy/deploy-agent.md",
       "slugSegments": [
         "ai",
         "studio",
@@ -2333,7 +2333,7 @@
       "searchText": "/en/ai/studio/deploy/import import a number what is elastic sip trunk? prerequisites import a phone number manage imported numbers edit a phone number delete a phone number next steps import phone numbers to use for inbound and outbound calls with your deployed agents. currently, agent studio supports importing numbers from twilio's elastic sip trunk. ## what is elastic sip trunk? elastic sip trunk is the connection layer between traditional phone networks and studio. when a caller dials your phone number, their carrier routes the call over the public telephone network. elastic sip trunk translates that call into a format studio can process, and passes it to your configured agent. the \"elastic\" part means the trunk scales automatically with call volume; the same configuration handles one call or thousands without any changes on your end. studio currently supports elastic sip trunk integration with twilio. support for additional providers is planned. ## prerequisites - an active twilio account with elastic sip trunk configured. see [set up sip trunk](sip-trunk). - a deployed agent in agent studio - a phone number configured in your twilio sip trunk - sip domain and credentials from your twilio account ## import a phone number to import a phone number from your twilio sip trunk: 1. in agent studio, select **phone numbers** from the sidebar. ![import phone number](https://assets-docs.agora.io/images/conversational-ai/studio/import-phone-number-1.png) 2. click **add phone number**. ![import phone number](https://assets-docs.agora.io/images/conversational-ai/studio/import-phone-number-2.png) 3. fill in the required information: - **phone number**: enter the phone number in e.164 format (for example, `+1234567890`) - **vendor**: select **twilio** (currently the only supported vendor) - **display name**: enter a descriptive name to help you identify this number - **sip trunk address**: enter your twilio sip domain - **sip trunk username**: enter your twilio sip username. - **sip trunk password**: enter your twilio sip password. - **transport protocol**: select the protocol for sip communication. choose **tls** if secure trunking is enabled in your twili"
     },
     {
-      "routePath": "/en/ai/studio/deploy/inbound",
+      "routePath": "/en/ai/v2/studio/deploy/inbound",
       "title": "Handle inbound calls",
       "headings": [
         "Prerequisites",
@@ -2343,7 +2343,7 @@
       ],
       "product": "studio",
       "section": "deploy",
-      "sourceFilePath": "content/docs/en/ai/studio/deploy/inbound.md",
+      "sourceFilePath": "content/docs/en/ai/v2/studio/deploy/inbound.md",
       "slugSegments": [
         "ai",
         "studio",
@@ -2403,14 +2403,14 @@
       "searchText": "/en/ai/studio studio overview how studio is organized how it works key concepts agents integration phone numbers campaigns who should use studio get started agent studio is a visual workspace in the agora console for building and operating conversational ai voice agents. you configure agent behavior, connect telephony, and monitor production calls from a single interface, without writing integration code. studio abstracts the underlying ai stack. you configure your asr, llm, and tts providers; studio handles the orchestration between them. instead of managing api integrations across multiple services, you focus on what your agent should say and do. ## how studio is organized studio is structured around three areas that map to the agent lifecycle: **build:** create and configure agents. start from a use-case template or a blank template, then define the system prompt, greeting, voice, and behavior. connect credentials, knowledge bases, and mcp servers through the **integration** interface. studio stores these resources centrally so they can be reused across multiple agents. see [customize your agent](build/customize-agent) and [manage integrations](build/integrations). **deploy:** connect agents to telephony. assign phone numbers using elastic sip trunk and configure inbound routing or outbound campaigns. studio supports providers such as twilio, exotel, and telnyx. see [publish your agent](deploy/deploy-agent), [phone numbers](deploy/import), [handle inbound calls](deploy/inbound), and [campaigns](deploy/campaign). **observe:** monitor production usage. review call history, transcripts, and analytics to understand agent performance and debug issues. see [analytics](observe/analytics) and [call history](observe/call-history). ## how it works studio sits between your telephony provider and the ai models that power your agent. for inbound calls, studio receives the call from your carrier via elastic sip trunk, processes the conversation through your configured asr, llm, and tts providers, and delivers the agent's response back to the caller. for outbound calls, studio initiates the call through the same sip trunk, connects"
     },
     {
-      "routePath": "/en/ai/studio/observe/analytics",
+      "routePath": "/en/ai/v2/studio/observe/analytics",
       "title": "Analytics",
       "headings": [
         "Next steps"
       ],
       "product": "studio",
       "section": "observe",
-      "sourceFilePath": "content/docs/en/ai/studio/observe/analytics.md",
+      "sourceFilePath": "content/docs/en/ai/v2/studio/observe/analytics.md",
       "slugSegments": [
         "ai",
         "studio",
@@ -2421,14 +2421,14 @@
       "searchText": "/en/ai/studio/observe/analytics analytics next steps the analytics dashboard provides performance metrics and insights for your agents and campaigns. to view analytics: 1. in agent studio, select **analytics** from the sidebar. 2. configure the filter criteria: - **period**: select the date range to analyze. - **agents**: choose all agents or filter by specific agents. - **inbound/outbound**: filter by call direction. - **campaigns**: choose all campaigns or filter by specific campaigns. 3. review the analytics dashboard, which displays: - **total calls**: number of calls made during the selected period. - **call duration (total)**: total duration of all calls in the selected period. - **answered calls (total)**: number of successfully connected calls. - **call status distribution**: breakdown of all calls by status. - **task success rate**: percentage of successful calls out of total answered calls. - **transfer to human rate (outbound)**: percentage of outbound calls that required human intervention. ## next steps - [call history](call-history): review individual call transcripts and outcomes"
     },
     {
-      "routePath": "/en/ai/studio/observe/call-history",
+      "routePath": "/en/ai/v2/studio/observe/call-history",
       "title": "Call history",
       "headings": [
         "See also"
       ],
       "product": "studio",
       "section": "observe",
-      "sourceFilePath": "content/docs/en/ai/studio/observe/call-history.md",
+      "sourceFilePath": "content/docs/en/ai/v2/studio/observe/call-history.md",
       "slugSegments": [
         "ai",
         "studio",

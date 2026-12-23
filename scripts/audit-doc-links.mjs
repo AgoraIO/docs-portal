@@ -2459,6 +2459,7 @@ function getOpenApiSourceContexts() {
 
   for (const lane of getOpenApiRouteLanesForAudit()) {
     for (const [locale, sourcePath] of Object.entries(lane.sourcePaths)) {
+      if (!lane.locales.includes(locale)) continue;
       const normalizedSourcePath = sourcePath
         .replace(/^content\//, '')
         .split(path.sep)
@@ -2835,6 +2836,31 @@ function normalizeDocsRouteHref(href, { sourcePath = '' } = {}) {
   );
 }
 
+// The ConvoAI GA moved English legacy-only pages under /v2. Mirrors
+// toCurrentConvoAiPath in src/lib/docs-moved-redirects.ts using the content
+// tree and the OpenAPI routes.
+let convoAiOpenApiRoutes;
+
+function convoAiRouteExists(routePath) {
+  convoAiOpenApiRoutes ??= new Set(getOpenApiRoutePathsForAudit());
+  if (convoAiOpenApiRoutes.has(routePath)) return true;
+  const base = path.join(process.cwd(), 'content', 'docs', routePath);
+  return ['.md', '.mdx', '/index.md', '/index.mdx'].some((suffix) =>
+    fs.existsSync(`${base}${suffix}`),
+  );
+}
+
+function toCurrentConvoAiPath(routePath) {
+  const match = routePath.match(
+    /^\/en\/(ai|api-reference\/api-ref\/conversational-ai)(\/.*)?$/,
+  );
+  if (!match || match[2]?.startsWith('/v2') || convoAiRouteExists(routePath)) {
+    return routePath;
+  }
+  const legacyPath = `/en/${match[1]}/v2${match[2] ?? ''}`;
+  return convoAiRouteExists(legacyPath) ? legacyPath : routePath;
+}
+
 function normalizeLegacyRootDocsHref(href) {
   const markdownHref = normalizeRootMarkdownDocsHref(href);
 
@@ -2855,28 +2881,28 @@ function normalizeLegacyRootDocsHref(href) {
   const mappedAiPath = getLegacyAiPath(segments);
 
   if (mappedAiPath) {
-    return `${mappedAiPath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedAiPath)}${parsed.search}${parsed.hash}`;
   }
 
   const mappedConversationalAiPath =
     getLegacyConversationalAiRestPath(segments);
 
   if (mappedConversationalAiPath) {
-    return `${mappedConversationalAiPath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedConversationalAiPath)}${parsed.search}${parsed.hash}`;
   }
 
   if ((locale === 'en' || locale === 'zh-CN') && group && leaf) {
     const mappedPath = getLegacyLocalePath(locale, group, leaf, segments);
 
     if (mappedPath) {
-      return `${mappedPath}${parsed.search}${parsed.hash}`;
+      return `${toCurrentConvoAiPath(mappedPath)}${parsed.search}${parsed.hash}`;
     }
   }
 
   const mappedAbsolutePath = LEGACY_ABSOLUTE_PATHS[parsed.path];
 
   if (mappedAbsolutePath) {
-    return `${mappedAbsolutePath}${parsed.search}${parsed.hash}`;
+    return `${toCurrentConvoAiPath(mappedAbsolutePath)}${parsed.search}${parsed.hash}`;
   }
 
   return href;

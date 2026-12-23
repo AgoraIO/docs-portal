@@ -14,7 +14,7 @@ describe('ProductSdkDownloads', () => {
     );
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      '/img/platforms/swift.svg',
+      'https://web-cdn.agora.io/docs-portal/img/platforms/swift.svg',
     );
   });
 

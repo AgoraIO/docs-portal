@@ -1,6 +1,7 @@
 import { notFound } from '@tanstack/react-router';
 import { withAgentDocsDirective } from './agent-docs-directive';
 import { resolveMovedDocsRedirect } from './docs-moved-redirects';
+import { preserveRedirectSearch } from './docs-redirect-url';
 import {
   getSourceSlugs,
   getSourceSlugsFromContentPath,
@@ -16,10 +17,12 @@ import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 
 export async function getPublicDocsMarkdownResponse({
   locale,
+  requestUrl,
   slugSegments,
   tab,
 }: {
   locale: string;
+  requestUrl?: string;
   slugSegments: string[];
   tab: string;
 }) {
@@ -46,7 +49,11 @@ export async function getPublicDocsMarkdownResponse({
   if (movedRedirect) {
     return new Response(null, {
       status: 301,
-      headers: { Location: movedRedirect },
+      headers: {
+        Location: preserveRedirectSearch(movedRedirect, {
+          searchStr: requestUrl ? new URL(requestUrl).search : undefined,
+        }),
+      },
     });
   }
 
@@ -101,7 +108,7 @@ export async function getPublicDocsMarkdownResponse({
     const markdown = await getPlatformLLMText(page, platformMarkdown.platform);
 
     if (!markdown) {
-      throw notFound();
+      return new Response('Not found', { status: 404 });
     }
 
     return markdownResponse(markdown, locale);

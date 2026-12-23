@@ -1,0 +1,189 @@
+---
+title: Fish Audio Realtime
+description: Use Fish Audio Realtime with Agora Voice Agent API (v2 Engine).
+---
+
+Fish Audio Realtime-1 Mini is a speech-to-speech model that enables natural voice conversations without separate ASR, LLM, and TTS components. Enabling MLLM automatically disables ASR, LLM, and TTS since the MLLM handles end-to-end voice processing directly.
+
+Fish Audio has evaluated Realtime-1 Mini on English conversations only. Test other languages before you use them in your app.
+
+:::info[Preview endpoint]
+Realtime-1 Mini runs on a preview endpoint. The Agora Agents SDKs send sessions that use this model to the preview endpoint automatically. This requires Python, TypeScript, or Go SDK 2.17.0 or later.
+
+If you call the REST API directly, send your [Start a conversational AI agent](/en/api-reference/api-ref/conversational-ai/v2/join) request to the following preview endpoint instead of the standard endpoint, and include the required header:
+
+- **URL**: `https://us-west-1-preview.ai.agora.io/api/conversational-ai-agent/v2/projects/<APP_ID>/join`
+- **Header**: `agora-feature: fish-audio`
+
+Send all later requests for this agent to the preview host with the same header.
+:::
+
+### Sample configuration
+
+The following examples show how to configure Fish Audio Realtime-1 Mini when starting a conversational AI agent.
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent, FishAudioRealtime
+
+# client is your configured Agora client
+agent = (
+    Agent(client)
+    .with_mllm(FishAudioRealtime(
+        api_key='your-fish-audio-key',
+        voice='your-fish-voice-id',
+        messages=[{'role': 'system', 'content': 'your-system-prompt'}],
+        greeting_message="Hi, I'm Emma. How can I help?",
+    ))
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```typescript
+import { Agent, FishAudioRealtime } from 'agora-agents';
+
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withMllm(new FishAudioRealtime({
+    apiKey: 'your-fish-audio-key',
+    voice: 'your-fish-voice-id',
+    messages: [{ role: 'system', content: 'your-system-prompt' }],
+    greetingMessage: "Hi, I'm Emma. How can I help?",
+  }));
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+import (
+    "github.com/AgoraIO/agora-agents-go/v2/agentkit"
+    "github.com/AgoraIO/agora-agents-go/v2/agentkit/vendors"
+)
+
+// client is your configured Agora client
+agent := agentkit.NewAgent(client).WithMllm(
+    vendors.NewFishAudioRealtime(vendors.FishAudioRealtimeOptions{
+        APIKey: "your-fish-audio-key",
+        Voice:  "your-fish-voice-id",
+        Messages: []map[string]interface{}{
+            {"role": "system", "content": "your-system-prompt"},
+        },
+        GreetingMessage: "Hi, I'm Emma. How can I help?",
+    }),
+)
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+Realtime-1 Mini uses the OpenAI Realtime protocol. Set `vendor` to `openai` and `url` to the Fish Audio endpoint:
+
+```json
+"mllm": {
+  "enable": true,
+  "vendor": "openai",
+  "url": "wss://api.fish.audio/v1/realtime",
+  "api_key": "<FISH_AUDIO_API_KEY>",
+  "greeting_message": "Hi, I'm Emma. How can I help?",
+  "messages": [
+    {
+      "role": "system",
+      "content": "<SYSTEM_PROMPT>"
+    }
+  ],
+  "params": {
+    "model": "realtime-1-mini",
+    "voice": "<FISH_VOICE_ID>",
+    "input_audio_transcription": {}
+  },
+  "turn_detection": {
+    "mode": "server_vad"
+  }
+}
+```
+
+</TabsContent>
+</Tabs>
+
+### User transcripts
+
+Realtime-1 Mini doesn't return transcripts of the user's speech by default. To receive them with the REST API, include `params.input_audio_transcription`. An empty object is sufficient because Fish Audio always uses its own transcription model. The Agents SDKs turn on user transcripts automatically.
+
+Each transcript arrives once, after the user completes a turn.
+
+### Turn detection
+
+Realtime-1 Mini decides when the user has finished speaking, and stops its reply when the user interrupts. It ignores VAD tuning settings such as `threshold` and `silence_duration_ms`.
+
+### Tool calling
+
+Realtime-1 Mini can call tools provided by MCP servers. Define the servers in `mllm.mcp_servers` and set `advanced_features.enable_tools` to `true`. For more information, see [MCP tools](/en/ai/v2/build/tools/mcp-tools).
+
+### Key parameters
+
+<ParameterList title="mllm" required={true}>
+  <Parameter name="enable" type="boolean" required={false}>
+    Enables the MLLM module. Replaces the deprecated `advanced_features.enable_mllm`.
+  </Parameter>
+  <Parameter name="vendor" type="string" required={true}>
+    The MLLM provider identifier. Set to `"openai"` because Realtime-1 Mini uses the OpenAI Realtime protocol.
+  </Parameter>
+  <Parameter name="url" type="string" required={true}>
+    The WebSocket endpoint for Fish Audio Realtime. Set to `"wss://api.fish.audio/v1/realtime"`.
+  </Parameter>
+  <Parameter name="api_key" type="string" required={true}>
+    The Fish Audio API key used to authenticate requests. Get your API key from the [Fish Audio console](https://fish.audio/app/api-keys/). A scoped key requires the `realtime:write` scope.
+  </Parameter>
+  <Parameter name="messages" type="array[object]" required={false}>
+    An array of messages passed to the model as context. To set the system prompt, add a message with the `system` role.
+
+    <Parameter name="role" type="string" required={true}>
+      The role of the message author. For example, `system`.
+    </Parameter>
+    <Parameter name="content" type="string" required={true}>
+      The content of the message.
+    </Parameter>
+  </Parameter>
+  <Parameter name="greeting_message" type="string" required={false}>
+    The message the agent speaks when a user joins the channel.
+  </Parameter>
+  <Parameter name="params" type="object" required={true}>
+    Configuration object for the Realtime-1 Mini model.
+
+    <Parameter name="model" type="string" required={true}>
+      The model identifier. Set to `realtime-1-mini`.
+    </Parameter>
+    <Parameter name="voice" type="string" required={true}>
+      The ID of a Fish Audio voice. To find a voice, browse the [Voice Library](https://fish.audio/app/discovery).
+    </Parameter>
+    <Parameter name="input_audio_transcription" type="object" required={false}>
+      Turns on transcripts of the user's speech. Set to `{}`. See [User transcripts](#user-transcripts).
+    </Parameter>
+  </Parameter>
+  <Parameter name="turn_detection" type="object" required={false}>
+    Turn detection configuration for the MLLM module. See [Turn detection](#turn-detection).
+
+    <Parameter name="mode" type="string" required={false} possibleValues="server_vad">
+      Set to `server_vad` to use the model's own turn detection.
+    </Parameter>
+  </Parameter>
+  <Parameter name="mcp_servers" type="array[object]" required={false}>
+    MCP servers whose tools the model can call. See [Tool calling](#tool-calling).
+  </Parameter>
+</ParameterList>
+
+For more information about the model, see the [Fish Audio Realtime API reference](https://docs.fish.audio/api-reference/endpoint/websocket/realtime).

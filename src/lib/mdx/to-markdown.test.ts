@@ -89,11 +89,11 @@ describe('documentation Markdown export', () => {
 
   it.each([
     [
-      'ai/best-practices/regional-restrictions.mdx',
+      'ai/v2/best-practices/regional-restrictions.mdx',
       'Possible values: `GLOBAL, NORTH_AMERICA, EUROPE, ASIA, INDIA, JAPAN`',
     ],
     [
-      'ai/models/mllm/openai-gpt-live.mdx',
+      'ai/v2/models/mllm/openai-gpt-live.mdx',
       'Default value: `wss://api.openai.com/v1/live/sessions`',
     ],
   ])('retains parameter contract details in %s', (path, value) => {

@@ -1,5 +1,6 @@
 import { liteClient } from 'algoliasearch/lite';
 import type { SearchClient } from 'fumadocs-core/search/client';
+import legacyReactJsPages from '../platforms/legacy-react-js-pages.json';
 import {
   getApiIdentityMatch,
   isKnownPlatformIdentity,
@@ -263,7 +264,18 @@ export function createAlgoliaDocsClient({
           }
         }
 
-        for (const hit of result.results[0].hits as AlgoliaDocsHit[]) {
+        const docsHits = await docsHitsWithReactJsFallback(
+          result.results[0].hits,
+          {
+            client,
+            indexName,
+            locale,
+            platform,
+            query,
+            scope,
+          },
+        );
+        for (const hit of docsHits) {
           const sectionId =
             typeof hit.section_id === 'string' ? hit.section_id : undefined;
           const url = typeof hit.url === 'string' ? hit.url : '';
@@ -501,7 +513,15 @@ async function searchWithRankingV2({
     throw new Error(getString(docsResult?.error) ?? 'Docs search failed');
   }
 
-  const docsCandidates = (docsHits ?? []).flatMap((hit) => {
+  const selectedHits = await docsHitsWithReactJsFallback(docsHits ?? [], {
+    client,
+    indexName,
+    locale,
+    platform,
+    query,
+    scope,
+  });
+  const docsCandidates = selectedHits.flatMap((hit) => {
     const candidate = mapDocsHitForFederatedSearch(hit, intent, apiSucceeded);
     return candidate ? [candidate] : [];
   });
@@ -857,6 +877,60 @@ function buildDocsSearchRequest({
   };
 }
 
+// A new site can be serving React.js URLs while Algolia still has the
+// previous index. Keep this lookup separate so JavaScript hits cannot
+// displace a current React.js section in Algolia's per-page grouping.
+async function docsHitsWithReactJsFallback(
+  hits: AlgoliaDocsHit[],
+  options: Pick<
+    RankingV2SearchInput,
+    'client' | 'indexName' | 'locale' | 'platform' | 'query' | 'scope'
+  >,
+) {
+  const { client, locale, platform, scope } = options;
+  const products = ['rtc', 'voice'];
+  if (
+    hits.length ||
+    locale !== 'en' ||
+    platform !== 'react-js' ||
+    (scope?.field === 'product' && !products.includes(scope.value))
+  ) {
+    return hits;
+  }
+
+  const request = buildDocsSearchRequest({
+    ...options,
+    platform: 'javascript',
+  });
+  if (scope?.field !== 'product') {
+    request.filters += ` AND ${buildFacetFilter('product', products, true)}`;
+  }
+  // Allow room for unrelated JavaScript guides before filtering by page.
+  request.hitsPerPage = 50;
+  const response = await client
+    .searchForHits({ requests: [request] })
+    .catch(() => undefined);
+  const candidates = getResultHits(getResultAt(response, 0)) ?? [];
+  const guides: AlgoliaDocsHit[] = [];
+  for (const hit of candidates) {
+    if (!isRecord(hit)) continue;
+    const url = getString(hit.url);
+    const tags = toStringArray(hit.platform);
+    if (!url || !tags?.includes('javascript')) continue;
+    const page = url.replace(/\/javascript$/, '');
+    if (!legacyReactJsPages.includes(page)) continue;
+    // A multi-platform parent can match an Android or Web section.
+    if (page === url && tags.length !== 1) continue;
+    guides.push({
+      ...hit,
+      objectID: getString(hit.objectID) ?? url,
+      url: `${page}/react-js`,
+      platform: ['react-js'],
+    });
+  }
+  return guides.slice(0, 10);
+}
+
 function buildApiSearchRequest({
   apiReferenceIndexName,
   platform,
@@ -1054,7 +1128,7 @@ function buildFilters({
 }
 
 const API_REFERENCE_PLATFORMS_BY_PORTAL_PLATFORM: Record<string, string[]> = {
-  javascript: ['reactjs'],
+  'react-js': ['reactjs'],
   unreal: ['unreal-engine'],
   windows: ['windows', 'windows-csharp', 'windows-cpp'],
 };

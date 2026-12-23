@@ -4,8 +4,57 @@ import {
   isPermanentMovedDocsRedirect,
   resolveMovedDocsRedirect,
 } from './docs-moved-redirects';
+import legacyReactJsPages from './platforms/legacy-react-js-pages.json';
 
 describe('resolveMovedDocsRedirect', () => {
+  it.each(['', '.md'])(
+    'limits permanent React.js redirects%s to the migrated pages',
+    (suffix) => {
+      const leaf = `javascript${suffix}`;
+      const deployment = JSON.parse(readFileSync('vercel.json', 'utf8'));
+      const rules = deployment.redirects.filter(
+        (rule: { source: string }) =>
+          (rule.source.startsWith('/en/realtime-media/rtc/') ||
+            rule.source.startsWith('/en/api-reference/api-ref/voice/')) &&
+          rule.source.endsWith(`/${leaf}`),
+      );
+      expect(legacyReactJsPages).toHaveLength(11);
+      expect(rules).toEqual(
+        legacyReactJsPages.map((page) => ({
+          source: `${page}/${leaf}`,
+          destination: `${page}/react-js${suffix}`,
+          statusCode: 301,
+        })),
+      );
+      for (const page of legacyReactJsPages) {
+        const [, locale, tab, ...segments] = page.split('/');
+        const slugs = [...segments, leaf];
+        expect(resolveMovedDocsRedirect(locale, tab, slugs)).toBe(
+          `${page}/react-js${suffix}`,
+        );
+        expect(isPermanentMovedDocsRedirect(locale, tab, slugs)).toBe(true);
+      }
+      for (const segments of [
+        ['rtc', 'reference', 'pricing', leaf],
+        ['rtm', leaf],
+      ]) {
+        expect(
+          resolveMovedDocsRedirect('en', 'realtime-media', segments),
+        ).toBeNull();
+        expect(
+          isPermanentMovedDocsRedirect('en', 'realtime-media', segments),
+        ).toBe(false);
+      }
+      expect(
+        resolveMovedDocsRedirect('zh-CN', 'realtime-media', [
+          'rtc',
+          'get-started-sdk',
+          leaf,
+        ]),
+      ).toBeNull();
+    },
+  );
+
   it.each(['', '.md'])(
     'permanently redirects the retired Cloud Recording errors page%s',
     (suffix) => {

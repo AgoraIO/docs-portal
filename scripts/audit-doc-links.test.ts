@@ -90,20 +90,20 @@ describe('auditDocsLinks', () => {
       resolvedByHref.get('../operations/start-agent.md#llm-max_history'),
     ).toMatchObject({
       normalizedHref:
-        '/en/api-reference/api-ref/conversational-ai/join#llm-max_history',
+        '/en/api-reference/api-ref/conversational-ai/v2/join#llm-max_history',
       resolution: 'openapi-route',
       resolvedTargetPath:
-        'openapi:/en/api-reference/api-ref/conversational-ai/join',
+        'openapi:/en/api-reference/api-ref/conversational-ai/v2/join',
     });
     expect(
       resolvedByHref.get(
         '../api-reference/conversational-ai/rest-api/agent/join.md',
       ),
     ).toMatchObject({
-      normalizedHref: '/en/api-reference/api-ref/conversational-ai/join',
+      normalizedHref: '/en/api-reference/api-ref/conversational-ai/v2/join',
       resolution: 'openapi-route',
       resolvedTargetPath:
-        'openapi:/en/api-reference/api-ref/conversational-ai/join',
+        'openapi:/en/api-reference/api-ref/conversational-ai/v2/join',
     });
     expect(stats.apiReferenceMacroLinks).toEqual(
       expect.arrayContaining([
@@ -363,10 +363,11 @@ describe('auditDocsLinks', () => {
       expect.arrayContaining([
         expect.objectContaining({
           href: 'leave',
-          normalizedHref: '/en/api-reference/api-ref/conversational-ai/leave',
+          normalizedHref:
+            '/en/api-reference/api-ref/conversational-ai/v2/leave',
           resolution: 'openapi-route',
           resolvedTargetPath:
-            'openapi:/en/api-reference/api-ref/conversational-ai/leave',
+            'openapi:/en/api-reference/api-ref/conversational-ai/v2/leave',
           sourcePath: 'openapi/conversational-ai/rest-api.en.yaml',
         }),
       ]),
