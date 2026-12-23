@@ -592,6 +592,9 @@ const remoteNetworkQuality = client.getRemoteNetworkQuality();
 const clientStats = client.getRTCStats();
 ```
 
+<a id="使用-v4250-新增的质量指标"></a>
+<a id="获取音视频质量指标"></a>
+
 ### 获取本地音视频轨道的统计数据
 
 调用 [`AgoraRTCClient.getLocalAudioStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getlocalaudiostats) 和 [`AgoraRTCClient.getLocalVideoStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getlocalvideostats) 方法分别获取本地发布的音频轨道和视频轨道的统计数据。数据说明详见 [`LocalAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localaudiotrackstats) 和 [`LocalVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localvideotrackstats)。
@@ -623,48 +626,6 @@ const remoteTracksStats = {
   audio: client.getRemoteAudioStats()[remoteUid]
 };
 ```
-
-<a id="使用-v4250-新增的质量指标"></a>
-
-### 获取音视频质量指标
-
-:::note[版本要求]
-本节介绍的统计字段自 Web SDK v4.25.0 起提供。
-:::
-
-统计查询方法返回以下可选字段，可用于排查重传、音频补偿和视频帧间隔异常。
-
-| 返回类型 | 字段 | 含义与单位 |
-| --- | --- | --- |
-| `LocalAudioTrackStats` | `retransmittedBytesSent` | 累计音频重传字节数，bytes |
-| `LocalVideoTrackStats` | `nackCount` | 视频发送端累计收到的 NACK 数 |
-| `LocalVideoTrackStats` | `retransmittedPacketsSent` | 累计视频重传包数 |
-| `LocalVideoTrackStats` | `availableOutgoingBitrate` | 当前连接的上行可用带宽估计，bps |
-| `RemoteAudioTrackStats` | `retransmittedPacketsReceived` | 累计收到的音频重传包数 |
-| `RemoteAudioTrackStats` | `concealedSamples` | 累计补偿的音频采样点数 |
-| `RemoteAudioTrackStats` | `concealmentEvents` | 累计音频补偿事件数；连续补偿多个采样点计一次 |
-| `RemoteVideoTrackStats` | `framesDropped` | 接收端累计丢帧数 |
-| `RemoteVideoTrackStats` | `framesDecoded` | 接收端累计解码帧数 |
-| `RemoteVideoTrackStats` | `totalInterFrameDelay` | 相邻视频帧时间间隔累计值，秒 |
-| `RemoteVideoTrackStats` | `totalSquaredInterFrameDelay` | 帧间隔平方累计值，秒² |
-
-以下示例读取上行可用带宽估计和累计丢帧数：
-
-```javascript
-const localVideoStats = client.getLocalVideoStats();
-const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];
-
-if (localVideoStats.availableOutgoingBitrate !== undefined) {
-  console.log("上行可用带宽估计（bps）：", localVideoStats.availableOutgoingBitrate);
-}
-if (remoteVideoStats?.framesDropped !== undefined) {
-  console.log("累计丢帧数：", remoteVideoStats.framesDropped);
-}
-```
-
-浏览器未提供统计时，部分字段可能为 `undefined`；可用带宽和部分音频补偿统计也可能为 0。不要把缺失值转换为 0 后判断“没有异常”。上行可用带宽是连接级估计，不是单条视频的发送码率。
-
-对累计指标，应比较同一媒体流相邻两次采样的差值。重连或媒体流替换时，如计数回退，应重新建立采样基线；不能把累计帧数当作帧率，或把丢帧数当作丢包数。
 
 ### 关注频道内的异常事件
 
