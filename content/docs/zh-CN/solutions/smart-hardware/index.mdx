@@ -1,20 +1,20 @@
 ---
 title: 智能硬件接入
-description: 文档框架原型。自研设备可先选接入方案，已有眼镜或开发板可按型号查找示例。
+description: 为自研设备选择接入方式，按手里的设备查找集成指南，或从一个可运行的应用开始。
 ---
 
-<Cards columns={3} className="mb-3">
-  <Card title="接入方案" href="/zh-CN/solutions/smart-hardware/choose" description="根据设备能否收发音视频，选择 WHIP、RTSA SDK 或 RTC SDK。" />
-  <Card title="伙伴集成" href="/zh-CN/solutions/smart-hardware/rokid" description="在 Rokid 智能眼镜上集成声网，或给已有 AIUI 应用添加语音对话。" />
-  <Card title="设备与开发套件" href="/zh-CN/solutions/smart-hardware/devices" description="按型号、芯片或接入方式查找示例工程和开发工具。" />
+<Cards columns={3}>
+  <Card title="接入方案" href="/zh-CN/solutions/smart-hardware/choose" description="正在自研硬件？根据设备系统和音视频收发需求选择接入方式。" />
+  <Card title="伙伴集成" href="/zh-CN/solutions/smart-hardware/devices" description="已经有设备？按厂商和型号查找开发环境、集成指南和示例工程。" />
+  <Card title="应用实践" href="/zh-CN/solutions/smart-hardware/examples" description="想先做出一个应用？从 AI 导游、语音玩具、随身助手或实时翻译开始。" />
 </Cards>
 
-<Cards columns={2}>
-  <Card title="服务开通与计费" href="/zh-CN/solutions/smart-hardware/services" description="按用途查找服务开通、用量查询和计费说明。" />
-  <Card title="参考资料库" href="/zh-CN/solutions/smart-hardware/resources" description="查找协议、SDK、API、厂商工具和应用源码。" />
-</Cards>
+## 按设备开始
 
-## 按场景开始
+| 手里的设备 | 接入或调试 | 体验应用 |
+| --- | --- | --- |
+| Rokid Glasses | [集成到自己的应用](/zh-CN/solutions/smart-hardware/rokid) | [运行首尔向导](/zh-CN/solutions/smart-hardware/examples#ai-智能导游) |
+| M5Stack StackChan | [查看机器人固件和服务端](https://github.com/SyunWong/agora-esp32-stackchan) | [让机器人开口对话](/zh-CN/solutions/smart-hardware/examples#ai-玩具) |
+| 乐鑫 ESP32-S3-Korvo V2 | [查看开发板准备步骤](https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo) | [体验语音助手](/zh-CN/solutions/smart-hardware/examples#智能语音助手) |
 
-- **摄像头和门铃**。只需回传画面时，使用[单向 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。要和手机用户对讲，查看[双向 WHIP 接入](/zh-CN/solutions/smart-hardware/whip)。
-- **智能眼镜和语音玩具**。从[场景与示例](/zh-CN/solutions/smart-hardware/examples)选择首尔向导或开发板示例，体验语音对话、实时字幕或拍照问答。
+[查找更多型号](/zh-CN/solutions/smart-hardware/devices) · [服务开通与计费](/zh-CN/solutions/smart-hardware/services) · [参考资料库](/zh-CN/solutions/smart-hardware/resources)
