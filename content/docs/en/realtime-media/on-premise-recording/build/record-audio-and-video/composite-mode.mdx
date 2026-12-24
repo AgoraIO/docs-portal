@@ -5,173 +5,493 @@ description: "How to record audio and video in composite recording mode using co
 
 <PlatformStructured platform="linux-cpp">
 
-The On-Premise Recording SDK supports two recording modes:
+Composite recording combines the audio and video of all recorded users in a single file. To compare the recording modes, see [Recording modes](/en/realtime-media/on-premise-recording/quickstart#recording-modes).
 
-- Individual recording mode: This is the default recording mode. The SDK generates one audio and/or video file for each UID.
-- Composite recording mode: Generates a single mixed audio and video file for all UIDs in a channel, or mixes the audio of all UIDs in the channel into an audio file and the video of all UIDs into a video file.
-
-See [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode) to decide which mode you should use.
+To try composite recording with a ready-made project before you write your own app, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
 ## Prerequisites
 
-Before continuing, follow the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide to integrate the Recording SDK and implement the basic recording functionality.
+Before you begin, complete the [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites) and [Project setup](/en/realtime-media/on-premise-recording/quickstart#project-setup) sections of the Quickstart.
 
 ## Implement composite recording
 
-The implementation of composite recording is largely similar to the steps in the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide. The main differences are in the configuration parameters and the APIs used.
-
-Refer to the following call sequence diagram to understand the recording workflow.
-
-<details>
-<summary>Sequence diagram</summary>
-
-![Sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/composite-recording-logic.svg)
-</details>
+The [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide records a channel in composite mode and shows one user on the full canvas. This guide shows two users side by side.
 
 To implement composite recording in your app, follow these steps:
 
-To implement composite recording mode in your C++ app, follow these steps:
-
 1. Initialize the recorder with [`enable_mix`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#initialize-recorder) set to `true`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel with [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel).
-4. After joining the channel, configure the recording:
-   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig) to set the video resolution, frame rate, and storage path. See [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#mediarecorderconfiguration).
-   - Optionally, apply watermarks with [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks).
-   - Define the video layout with [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout).
-5. Start and stop recording by calling:
+3. Create a [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#mediarecorderconfiguration) object. Set the output path, video dimensions, frame rate, audio settings, and maximum duration, then pass the object to [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig).
+4. Create a [`VideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#videomixinglayout) object with the canvas size and the position of each user's video, then pass it to [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout). Without a layout, the recorded video is black.
+5. Join the channel with [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel).
+6. Start and stop recording by calling:
    - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
    - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stoprecording)
 
-Refer to the following code to implement these steps:
+### Configure the recording and layout
+
+The following code sets the output file and the video and audio settings, then places two users side by side on the canvas. The [complete sample code](#complete-sample-code) defines `outputPath`, `leftUid`, and `rightUid` at the start of the `main` function.
 
 ```cpp
-// Initialize the recorder in composite recording mode
-recorder->initialize(service, true);
+// Configure the recording
+// [!code highlight:13]
+agora::media::MediaRecorderConfiguration recorderConfig;
+recorderConfig.storagePath = outputPath.c_str();
+recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+// Video dimensions, in pixels, and frame rate
+recorderConfig.width = 1280;
+recorderConfig.height = 720;
+recorderConfig.fps = 15;
+// Audio sample rate, in Hz, and number of channels
+recorderConfig.sample_rate = 48000;
+recorderConfig.channel_num = 1;
+// Maximum recording duration. The default is 120000 (2 minutes).
+recorderConfig.maxDurationMs = 60 * 60 * 1000;
+recorder->setRecorderConfig(recorderConfig);
 
-// Subscribe to all audio and video streams
-recorder->subscribeAllAudio();
-recorder->subscribeAllVideo();
+// Set the canvas and the position of each user's video
+// [!code highlight:21]
+agora::rtc::UserMixerLayout userLayouts[2];
+// Left half of the canvas
+userLayouts[0].userId = leftUid.c_str();
+userLayouts[0].config.x = 0;
+userLayouts[0].config.y = 180;
+userLayouts[0].config.width = 640;
+userLayouts[0].config.height = 360;
+// Right half of the canvas
+userLayouts[1].userId = rightUid.c_str();
+userLayouts[1].config.x = 640;
+userLayouts[1].config.y = 180;
+userLayouts[1].config.width = 640;
+userLayouts[1].config.height = 360;
 
-// Join the channel
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
-
-// Set recording configuration
-recorder->setRecorderConfig(recorder_config);
-
-// Apply watermarks (optional)
-recorder->enableAndUpdateVideoWatermarks(watermarks, config.waterMarks.size());
-
-// Set the video mixing layout
+agora::rtc::VideoMixingLayout layout = {};
+layout.canvasWidth = recorderConfig.width;
+layout.canvasHeight = recorderConfig.height;
+layout.canvasFps = recorderConfig.fps;
+layout.userLayoutConfigNum = 2;
+layout.userLayoutConfigs = userLayouts;
 recorder->setVideoMixingLayout(layout);
-
-// Start recording
-recorder->startRecording();
-
-// ...
-
-// Stop recording
-recorder->stopRecording();
 ```
 
-## Reference
+:::info
+Ensure that the directory in `storagePath` exists and is writable before you start recording. The SDK does not create it, and `setRecorderConfig` can return `0` even if the directory is missing.
+:::
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+To update the video when users join or leave during recording, call `setVideoMixingLayout` again with the current list of users:
 
-### Considerations
+- To add a user who joins, wait for the [`onFirstRemoteVideoDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onfirstremotevideodecoded) callback, then include their user ID in the new layout.
+- To remove a user who leaves, listen for the [`onUserLeft`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onuserleft) callback, then omit their user ID from the new layout. Otherwise, the recording continues to show the last frame of their video.
+
+To show more users or change their positions, see [Set video layout](/en/realtime-media/on-premise-recording/build/customize-the-recording/layout).
+
+### Complete sample code
+
+The following program records a channel to a single MP4 file until you press Enter. The recording contains the audio of all users in the channel and the video of two users, side by side. Replace the App ID, token, channel name, output path, and user IDs at the start of the `main` function with your own. The code requires C++11 or later.
+
+<details>
+<summary>Complete sample code for composite recording</summary>
+
+```cpp
+#include <iostream>
+#include <memory>
+#include <string>
+
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
+
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+
+int main() {
+  // Replace these values with your own
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+  const std::string recorderUid = "0";
+  // The directory must exist and be writable
+  const std::string outputPath = "/var/recordings/composite.mp4";
+  // The user IDs of the remote users to show in the video
+  const std::string leftUid = "1001";
+  const std::string rightUid = "1002";
+
+  // Create and initialize the Agora service, and configure logging
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+
+  // Create the media recorder instance
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+
+  // Initialize the recorder
+  // Set to true for composite recording or false for individual recording
+  bool isMix = true;
+  recorder->initialize(service, isMix);
+
+  // Register the event handler for recorder callbacks
+  std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
+  recorder->registerRecorderEventHandle(eventHandler.get());
+
+  // Subscribe to all audio and video streams
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
+
+  // Configure recorder settings
+  agora::media::MediaRecorderConfiguration recorderConfig;
+  recorderConfig.storagePath = outputPath.c_str();
+  recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+  // Video dimensions, in pixels, and frame rate
+  recorderConfig.width = 1280;
+  recorderConfig.height = 720;
+  recorderConfig.fps = 15;
+  // Audio sample rate, in Hz, and number of channels
+  recorderConfig.sample_rate = 48000;
+  recorderConfig.channel_num = 1;
+  // Maximum recording duration. The default is 120000 (2 minutes).
+  recorderConfig.maxDurationMs = 60 * 60 * 1000;
+  recorder->setRecorderConfig(recorderConfig);
+
+  // Set the canvas and the position of each user's video
+  // [!code highlight:21]
+  agora::rtc::UserMixerLayout userLayouts[2];
+  // Left half of the canvas
+  userLayouts[0].userId = leftUid.c_str();
+  userLayouts[0].config.x = 0;
+  userLayouts[0].config.y = 180;
+  userLayouts[0].config.width = 640;
+  userLayouts[0].config.height = 360;
+  // Right half of the canvas
+  userLayouts[1].userId = rightUid.c_str();
+  userLayouts[1].config.x = 640;
+  userLayouts[1].config.y = 180;
+  userLayouts[1].config.width = 640;
+  userLayouts[1].config.height = 360;
+
+  agora::rtc::VideoMixingLayout layout = {};
+  layout.canvasWidth = recorderConfig.width;
+  layout.canvasHeight = recorderConfig.height;
+  layout.canvasFps = recorderConfig.fps;
+  layout.userLayoutConfigNum = 2;
+  layout.userLayoutConfigs = userLayouts;
+  recorder->setVideoMixingLayout(layout);
+
+  // Join the channel and start recording
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+  recorder->startRecording();
+
+  // Record until you press Enter
+  std::cin.get();
+
+  // Stop recording and clean up
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+  recorder->stopRecording();
+
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
+```
+
+</details>
+
+### Build and run the code
+
+To build and run the code, follow the [build steps in the Quickstart](/en/realtime-media/on-premise-recording/quickstart#build-and-run-the-code). Save the code as `main.cpp`.
+
+While the program runs, use your RTC app to join the same channel with the user IDs that you set in `leftUid` and `rightUid`, and publish audio and video. The recording is saved to the path that you set in `outputPath`.
+
+## Considerations
 
 The composite recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the composite recording mode, the following methods do not work:
 
-    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid)
-    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid)
-    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startsinglerecordingbyuid)
-    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stopsinglerecordingbyuid)
+- [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid)
+- [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid)
+- [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startsinglerecordingbyuid)
+- [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stopsinglerecordingbyuid)
+
+## Next steps
+
+After you set up composite recording, you can add the following features:
+
+- [Add watermark to recordings](/en/realtime-media/on-premise-recording/build/customize-the-recording/watermark): Show text, timestamps, or images on the video using [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks).
+- [Capture local screenshots](/en/realtime-media/on-premise-recording/build/customize-the-recording/local-screenshot): Save images from remote users' video.
+- [Repair recorded files](/en/realtime-media/on-premise-recording/build/process-recorded-files/restore-files): Recover MP4 files if a recording session crashes.
 
 </PlatformStructured>
 
 <PlatformStructured platform="linux-java">
 
-The On-Premise Recording SDK supports two recording modes:
+Composite recording combines the audio and video of all recorded users in a single file. To compare the recording modes, see [Recording modes](/en/realtime-media/on-premise-recording/quickstart#recording-modes-1).
 
-- Individual recording mode: This is the default recording mode. The SDK generates one audio and/or video file for each UID.
-- Composite recording mode: Generates a single mixed audio and video file for all UIDs in a channel, or mixes the audio of all UIDs in the channel into an audio file and the video of all UIDs into a video file.
-
-See [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode) to decide which mode you should use.
+To try composite recording with a ready-made project before you write your own app, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
 ## Prerequisites
 
-Before continuing, follow the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide to integrate the Recording SDK and implement the basic recording functionality.
+Before you begin, complete the [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites-1) and [Project setup](/en/realtime-media/on-premise-recording/quickstart#project-setup-1) sections of the Quickstart.
 
 ## Implement composite recording
 
-The implementation of composite recording is largely similar to the steps in the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide. The main differences are in the configuration parameters and the APIs used.
-
-Refer to the following call sequence diagram to understand the recording workflow.
-
-<details>
-<summary>Sequence diagram</summary>
-
-![Sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/composite-recording-logic.svg)
-</details>
+The [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide records a channel in composite mode and shows one user on the full canvas. This guide shows two users side by side.
 
 To implement composite recording in your app, follow these steps:
 
 1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording/linux-java#initialize22) set to `true`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-java#joinchannel).
-4. After joining the channel:
-   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig) to set video resolution, frame rate, duration, and output path.
-   - Optionally, use [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks) to apply video watermarks.
-   - Use [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout) to configure the layout of multiple video streams.
-5. Start and stop recording using:
+3. Create a [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-java#mediarecorderconfiguration) object. Set the output path, video dimensions, frame rate, audio settings, and maximum duration, then pass the object to [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig).
+4. Create a [`VideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#videomixinglayout) object with the canvas size and the position of each user's video, then pass it to [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout). Without a layout, the recorded video is black.
+5. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-java#joinchannel).
+6. Start and stop recording using:
    - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
    - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#stoprecording)
 
-Refer to the following code to implement these steps:
+### Configure the recording and layout
+
+The following code sets the output file and the video and audio settings, then places two users side by side on the canvas. The [complete sample code](#complete-sample-code-1) defines `outputPath`, `leftUid`, and `rightUid` at the start of the `main` method.
 
 ```java
-// Initialize the recorder in composite recording mode
-agoraMediaRtcRecorder.initialize(agoraService, true);
-
-// Subscribe to all audio and video streams
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
-
-// Join the channel
-agoraMediaRtcRecorder.joinChannel(
-    recorderConfig.getToken(),
-    recorderConfig.getChannelName(),
-    recorderConfig.getUserId()
-);
-
-// Configure the recorder
+// Configure the recording
+// [!code highlight:13]
+MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+recorderConfig.setStoragePath(outputPath);
+recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+// Video dimensions, in pixels, and frame rate
+recorderConfig.setWidth(1280);
+recorderConfig.setHeight(720);
+recorderConfig.setFps(15);
+// Audio sample rate, in Hz, and number of channels
+recorderConfig.setSampleRate(48000);
+recorderConfig.setChannelNum(1);
+// Maximum recording duration. The default is 120000 (2 minutes).
+recorderConfig.setMaxDurationMs(60 * 60 * 1000);
 agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
-agoraMediaRtcRecorder.enableAndUpdateVideoWatermarks(watermarks); // Optional
+
+// Set the canvas and the position of each user's video
+// [!code highlight:22]
+// Left half of the canvas
+MixerLayoutConfig leftRegion = new MixerLayoutConfig();
+leftRegion.setX(0);
+leftRegion.setY(180);
+leftRegion.setWidth(640);
+leftRegion.setHeight(360);
+// Right half of the canvas
+MixerLayoutConfig rightRegion = new MixerLayoutConfig();
+rightRegion.setX(640);
+rightRegion.setY(180);
+rightRegion.setWidth(640);
+rightRegion.setHeight(360);
+
+VideoMixingLayout layout = new VideoMixingLayout();
+layout.setCanvasWidth(recorderConfig.getWidth());
+layout.setCanvasHeight(recorderConfig.getHeight());
+layout.setCanvasFps(recorderConfig.getFps());
+layout.setUserLayoutConfigs(new UserMixerLayout[] {
+        new UserMixerLayout(leftUid, leftRegion),
+        new UserMixerLayout(rightUid, rightRegion)
+});
 agoraMediaRtcRecorder.setVideoMixingLayout(layout);
-
-// Start recording
-agoraMediaRtcRecorder.startRecording();
-
-// ...
-
-// Stop recording
-agoraMediaRtcRecorder.stopRecording();
 ```
 
-## Reference
+:::info
+Ensure that the directory in `storagePath` exists and is writable before you start recording. The SDK does not create it, and `setRecorderConfig` can return `0` even if the directory is missing.
+:::
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+To update the video when users join or leave during recording, call `setVideoMixingLayout` again with the current list of users:
 
-### Considerations
+- To add a user who joins, wait for the [`onFirstRemoteVideoDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-java#onfirstremotevideodecoded) callback, then include their user ID in the new layout.
+- To remove a user who leaves, listen for the [`onUserLeft`](/en/api-reference/api-ref/on-premise-recording/linux-java#onuserleft) callback, then omit their user ID from the new layout. Otherwise, the recording continues to show the last frame of their video.
+
+To show more users or change their positions, see [Set video layout](/en/realtime-media/on-premise-recording/build/customize-the-recording/layout).
+
+### Complete sample code
+
+The following program records a channel to a single MP4 file until you press Enter. The recording contains the audio of all users in the channel and the video of two users, side by side. Replace the App ID, token, channel name, output path, and user IDs at the start of the `main` method with your own. The code requires Java 8 or later.
+
+<details>
+<summary>Complete sample code for composite recording</summary>
+
+```java
+import io.agora.recording.*;
+
+public class CompositeRecording {
+    public static void main(String[] args) throws Exception {
+        // Replace these values with your own
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+        String recorderUid = "0";
+        // The directory must exist and be writable
+        String outputPath = "/var/recordings/composite.mp4";
+        // The user IDs of the remote users to show in the video
+        String leftUid = "1001";
+        String rightUid = "1002";
+
+        // Initialize Service resources and set log
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        int ret = agoraService.initialize(config);
+
+        // Create recorder
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // Initialize recorder
+        boolean enableMix = true;
+        agoraMediaRtcRecorder.initialize(agoraService, enableMix);
+        // Register callbacks
+        IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+            @Override
+            public void onConnected(String channelId, String userId) {
+
+            }
+
+            @Override
+            public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
+            }
+
+            // Other event callbacks
+        };
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+        // Subscribe to streams
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setEncodedFrameOnly(false);
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // Set recording-related configurations
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(outputPath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // Video dimensions, in pixels, and frame rate
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // Audio sample rate, in Hz, and number of channels
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // Maximum recording duration. The default is 120000 (2 minutes).
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+        agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+
+        // Set the canvas and the position of each user's video
+        // [!code highlight:22]
+        // Left half of the canvas
+        MixerLayoutConfig leftRegion = new MixerLayoutConfig();
+        leftRegion.setX(0);
+        leftRegion.setY(180);
+        leftRegion.setWidth(640);
+        leftRegion.setHeight(360);
+        // Right half of the canvas
+        MixerLayoutConfig rightRegion = new MixerLayoutConfig();
+        rightRegion.setX(640);
+        rightRegion.setY(180);
+        rightRegion.setWidth(640);
+        rightRegion.setHeight(360);
+
+        VideoMixingLayout layout = new VideoMixingLayout();
+        layout.setCanvasWidth(recorderConfig.getWidth());
+        layout.setCanvasHeight(recorderConfig.getHeight());
+        layout.setCanvasFps(recorderConfig.getFps());
+        layout.setUserLayoutConfigs(new UserMixerLayout[] {
+                new UserMixerLayout(leftUid, leftRegion),
+                new UserMixerLayout(rightUid, rightRegion)
+        });
+        agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+
+        // Join channel and start recording
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+        agoraMediaRtcRecorder.startRecording();
+
+        // Record until you press Enter
+        System.in.read();
+
+        // Stop recording, clean up resources, and leave channel
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+        agoraMediaRtcRecorder.stopRecording();
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
+    }
+}
+```
+
+</details>
+
+### Build and run the code
+
+To build and run the code, follow the [build steps in the Quickstart](/en/realtime-media/on-premise-recording/quickstart#build-and-run-the-code-1). Save the code as `CompositeRecording.java`, and use `CompositeRecording` instead of `RecordingQuickstart` in the compile and run commands.
+
+While the program runs, use your RTC app to join the same channel with the user IDs that you set in `leftUid` and `rightUid`, and publish audio and video. The recording is saved to the path that you set in `outputPath`.
+
+## Considerations
 
 The composite recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the composite recording mode, the following methods do not work:
 
-    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid)
-    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid)
-    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#startsinglerecordingbyuid)
-    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#stopsinglerecordingbyuid)
+- [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid)
+- [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid)
+- [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#startsinglerecordingbyuid)
+- [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#stopsinglerecordingbyuid)
+
+## Next steps
+
+After you set up composite recording, you can add the following features:
+
+- [Add watermark to recordings](/en/realtime-media/on-premise-recording/build/customize-the-recording/watermark): Show text, timestamps, or images on the video using [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks).
+- [Capture local screenshots](/en/realtime-media/on-premise-recording/build/customize-the-recording/local-screenshot): Save images from remote users' video.
+- [Repair recorded files](/en/realtime-media/on-premise-recording/build/process-recorded-files/restore-files): Recover MP4 files if a recording session crashes.
 
 </PlatformStructured>

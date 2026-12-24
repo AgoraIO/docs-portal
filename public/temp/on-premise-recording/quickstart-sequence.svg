@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 1220" width="820" height="1220" role="img" aria-labelledby="t d">
+<title id="t">On-Premise Recording quickstart sequence</title>
+<desc id="d">Your server app sets up the recorder, configures the recording and video layout, joins the channel and starts recording, then stops recording and cleans up.</desc>
+<defs><style>:root{--canvas:#ffffff;--surface:#f7f9fc;--border:#cbd5df;--agora:#f0f8fb;--agora-border:#8ebdcd;--node:#ffffff;--node-border:#92b7c6;--text:#182b3d;--label:#283d50;--control:#617386;--media:#007e9a;--lifeline:#c9d5e0}@media(prefers-color-scheme:dark){:root{--canvas:#090c0f;--surface:#0d1115;--border:#30373f;--agora:#0a161c;--agora-border:#245766;--node:#101820;--node-border:#375563;--text:#eceff2;--label:#d9dfe5;--control:#a7afb8;--media:#52cde3;--lifeline:#2b3a45}}text{font-family:Inter,Arial,sans-serif}.h{font-size:15px;font-weight:600;fill:var(--text)}.g{font-size:14px;font-weight:600;fill:var(--text)}.l{font-size:13px;fill:var(--label)}.c{font-size:12.5px;font-family:Consolas,Menlo,monospace;fill:var(--label)}</style><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--control)"/></marker><marker id="m" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--media)"/></marker></defs>
+<rect width="820" height="1220" fill="var(--canvas)"/>
+<rect x="20" y="100" width="780" height="220" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="20" y="336" width="780" height="220" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="20" y="572" width="780" height="262" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<rect x="20" y="850" width="780" height="346" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+<line x1="130" y1="72" x2="130" y2="1212" stroke="var(--lifeline)" stroke-width="1.5" stroke-dasharray="5 5"/>
+<line x1="410" y1="72" x2="410" y2="1212" stroke="var(--lifeline)" stroke-width="1.5" stroke-dasharray="5 5"/>
+<line x1="690" y1="72" x2="690" y2="1212" stroke="var(--lifeline)" stroke-width="1.5" stroke-dasharray="5 5"/>
+<text paint-order="stroke" stroke="var(--surface)" stroke-width="8" x="36" y="124" class="g">Set up the recorder</text>
+<text paint-order="stroke" stroke="var(--surface)" stroke-width="8" x="36" y="360" class="g">Configure the recording</text>
+<text paint-order="stroke" stroke="var(--surface)" stroke-width="8" x="36" y="596" class="g">Record</text>
+<text paint-order="stroke" stroke="var(--surface)" stroke-width="8" x="36" y="874" class="g">Stop and clean up</text>
+<rect x="40" y="28" width="180" height="44" rx="8" fill="var(--node)" stroke="var(--node-border)"/><text x="130" y="55" text-anchor="middle" class="h">Your server app</text>
+<rect x="320" y="28" width="180" height="44" rx="8" fill="var(--agora)" stroke="var(--agora-border)"/><text x="410" y="55" text-anchor="middle" class="h">Recording SDK</text>
+<rect x="600" y="28" width="180" height="44" rx="8" fill="var(--agora)" stroke="var(--agora-border)"/><text x="690" y="55" text-anchor="middle" class="h">Agora SDRTN®</text>
+<line x1="130" y1="166" x2="404" y2="166" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="159" text-anchor="middle" class="l">Create and initialize the Agora service</text>
+<line x1="130" y1="208" x2="404" y2="208" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="201" text-anchor="middle" class="c">createMediaRtcRecorder()</text>
+<line x1="130" y1="250" x2="404" y2="250" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="243" text-anchor="middle" class="c">initialize(service, true)</text>
+<line x1="130" y1="292" x2="404" y2="292" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="285" text-anchor="middle" class="l">Register the event handler</text>
+<line x1="130" y1="402" x2="404" y2="402" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="395" text-anchor="middle" class="c">subscribeAllAudio()</text>
+<line x1="130" y1="444" x2="404" y2="444" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="437" text-anchor="middle" class="c">subscribeAllVideo()</text>
+<line x1="130" y1="486" x2="404" y2="486" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="479" text-anchor="middle" class="c">setRecorderConfig()</text>
+<line x1="130" y1="528" x2="404" y2="528" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="521" text-anchor="middle" class="c">setVideoMixingLayout()</text>
+<line x1="130" y1="638" x2="404" y2="638" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="631" text-anchor="middle" class="c">joinChannel()</text>
+<line x1="410" y1="680" x2="684" y2="680" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="550.0" y="673" text-anchor="middle" class="l">Join the channel</text>
+<line x1="130" y1="722" x2="404" y2="722" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="715" text-anchor="middle" class="c">startRecording()</text>
+<line x1="690" y1="764" x2="416" y2="764" stroke="var(--media)" stroke-width="1.6" marker-end="url(#m)"/>
+<text x="550.0" y="757" text-anchor="middle" class="l">Audio and video streams</text>
+<path d="M410 796h34v16h-28" fill="none" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="456" y="809" class="l">Write the MP4 file</text>
+<line x1="130" y1="916" x2="404" y2="916" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="909" text-anchor="middle" class="c">unsubscribeAllAudio()</text>
+<line x1="130" y1="958" x2="404" y2="958" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="951" text-anchor="middle" class="c">unsubscribeAllVideo()</text>
+<line x1="130" y1="1000" x2="404" y2="1000" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="993" text-anchor="middle" class="c">stopRecording()</text>
+<line x1="130" y1="1042" x2="404" y2="1042" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="1035" text-anchor="middle" class="l">Unregister the event handler</text>
+<line x1="130" y1="1084" x2="404" y2="1084" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="1077" text-anchor="middle" class="c">leaveChannel()</text>
+<line x1="410" y1="1126" x2="684" y2="1126" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="550.0" y="1119" text-anchor="middle" class="l">Leave the channel</text>
+<line x1="130" y1="1168" x2="404" y2="1168" stroke="var(--control)" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="270.0" y="1161" text-anchor="middle" class="l">Release resources</text>
+</svg>

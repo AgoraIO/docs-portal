@@ -17,6 +17,15 @@ Recording audio and video in a channel using the On-Premise Recording SDK works 
 Integrate the On-Premise Recording SDK into your Linux server, not your client app. To record audio and video without deploying a Linux server, use Agora [Cloud Recording](/en/realtime-media/cloud-recording).
 :::
 
+### Recording modes
+
+The SDK supports two recording modes:
+
+- **[Composite recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/composite-mode)**: Combines the audio and video of all recorded users in a single file.
+- **[Individual recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/individual-mode)**: Creates a separate file for each user.
+
+This guide uses composite recording. For help choosing a mode, see [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode).
+
 ## Prerequisites
 
 Before you begin, complete the following steps and ensure your environment meets the required specifications:
@@ -34,7 +43,7 @@ Before you begin, complete the following steps and ensure your environment meets
 * **Operating system**: Ubuntu 18.04 or later, or CentOS 7.0 or later
 * **CPU architecture**: arm64 or x86-64
 * **glibc**: version 2.18 or later
-* **gcc**: version 4.8 or later
+* **gcc**: version 4.8 or later, with C++11 enabled. For GCC versions earlier than 6, add the `-std=c++11` flag.
 
 **Network requirements:**
 
@@ -67,7 +76,6 @@ This section shows how to integrate the On-Premise Recording SDK into your app.
         ├── out
         ├── recorder
         ├── recorder.json
-        ├── singleVideo.json
         ├── scripts
         └── third-party
     ```
@@ -82,7 +90,7 @@ This section shows how to integrate the On-Premise Recording SDK into your app.
         * `libaosl.so`
 
 :::info
-The `example` directory contains a complete sample project for local recording. To run it, see [Test the project](#test-the-project).
+The `example` directory contains a complete sample project for local recording. To run it, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 :::
 
 ## Implement On-Premise Recording
@@ -95,8 +103,27 @@ The following figure illustrates the essential steps:
 
 <summary>Quickstart sequence diagram</summary>
 
-![On-Premise Recording quickstart sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/on-premise-recording-quickstart-logic-cpp.svg)
+{/* TODO(assets): upload to assets-docs, then replace the URL and delete public/temp/on-premise-recording */}
+
+![On-Premise Recording quickstart sequence diagram](/temp/on-premise-recording/quickstart-sequence.svg)
 </details>
+
+### Set the required values
+
+At the start of your `main` function, configure the following values.
+
+```cpp
+// Replace these values with your own
+const std::string appId = "<YOUR_APP_ID>";
+const std::string token = "<YOUR_TOKEN>";
+const std::string channelName = "<YOUR_CHANNEL_NAME>";
+// The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+const std::string recorderUid = "0";
+// The directory must exist and be writable
+const std::string outputPath = "/var/recordings/composite.mp4";
+// The user ID of the remote user to show in the video
+const std::string remoteUid = "1001";
+```
 
 ### Initialize the service
 
@@ -109,8 +136,8 @@ agora::base::AgoraServiceConfiguration service_config;
 service_config.enableAudioDevice = false;
 service_config.enableAudioProcessor = true;
 service_config.enableVideo = true;
-service_config.appId = config.appId.c_str();
-service_config.useStringUid = config.UseStringUid;
+service_config.appId = appId.c_str();
+service_config.useStringUid = false;
 
 service->initialize(service_config);
 service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
@@ -128,17 +155,59 @@ agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->crea
 // - false: Record each user's audio and video stream separately (single stream recording)
 // - true: Record all users' audio and video streams together (composite recording)
 
-bool isMix = false;
+bool isMix = true;
 // Initialize recorder
 recorder->initialize(service, isMix);
 ```
 
 ### Register the event handler
 
-Call `registerRecorderEventHandle` to register a user-defined event handler that receives recorder callbacks.
+Call `registerRecorderEventHandle` to register an event handler that receives recorder callbacks.
+
+Before your `main` function, define a class that implements the `IAgoraMediaRtcRecorderEventHandler` interface. C++ requires the class to implement every callback in the interface, but this guide works with all of them empty. To monitor your recording, start by adding logic to the following callbacks:
+
+- [`onConnected`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onconnected): The recorder joined the channel.
+- [`onRecorderStateChanged`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onrecorderstatechanged): The recording state changed, for example when recording starts or stops.
+- [`onError`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onerror): An error occurred.
+
+<details>
+<summary>Event handler class with empty callbacks</summary>
 
 ```cpp
-std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler(recorder, config)};
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+```
+
+</details>
+
+In your `main` function, create the handler and register it:
+
+```cpp
+std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
 recorder->registerRecorderEventHandle(eventHandler.get());
 ```
 
@@ -148,6 +217,10 @@ Call `subscribeAllAudio` and `subscribeAllVideo` to receive all audio and video 
 
 ```cpp
 recorder->subscribeAllAudio();
+
+agora::rtc::VideoSubscriptionOptions options;
+options.type = agora::rtc::VIDEO_STREAM_HIGH;
+options.encodedFrameOnly = false;
 recorder->subscribeAllVideo(options);
 ```
 
@@ -160,31 +233,53 @@ Ensure that the directory specified in `storagePath` exists. If not, the recordi
 :::
 
 ```cpp
-// Set recording configuration
-agora::media::MediaRecorderConfiguration recorder_config;
+agora::media::MediaRecorderConfiguration recorderConfig;
+recorderConfig.storagePath = outputPath.c_str();
+recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+// Video dimensions, in pixels, and frame rate
+recorderConfig.width = 1280;
+recorderConfig.height = 720;
+recorderConfig.fps = 15;
+// Audio sample rate, in Hz, and number of channels
+recorderConfig.sample_rate = 48000;
+recorderConfig.channel_num = 1;
+// Maximum recording duration. The default is 120000 (2 minutes).
+recorderConfig.maxDurationMs = 60 * 60 * 1000;
 
-recorder_config.width = config.video.width;
-recorder_config.height = config.video.height;
-recorder_config.fps = config.video.fps;
-recorder_config.storagePath = config.recorderPath.c_str();
-recorder_config.sample_rate = config.audio.sampleRate;
-recorder_config.channel_num = config.audio.numOfChannels;
-// Set recording stream type: audio stream, video stream, or audio and video stream
-recorder_config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config.recorderStreamType);
-// Set the maximum recording duration
-recorder_config.maxDurationMs = config.maxDuration * 1000;
+recorder->setRecorderConfig(recorderConfig);
+```
 
-recorder->setRecorderConfig(recorder_config);
+### Set the video layout
+
+In composite recording, the SDK combines the users' videos on a single canvas. Call [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout) to set the position of each user's video. Without a layout, the recorded video is black. The following sample shows one remote user on the full canvas. To show more users, see [Set video layout](/en/realtime-media/on-premise-recording/build/customize-the-recording/layout).
+
+```cpp
+agora::rtc::UserMixerLayout userLayout;
+userLayout.userId = remoteUid.c_str();
+userLayout.config.x = 0;
+userLayout.config.y = 0;
+userLayout.config.width = recorderConfig.width;
+userLayout.config.height = recorderConfig.height;
+
+agora::rtc::VideoMixingLayout layout = {};
+layout.canvasWidth = recorderConfig.width;
+layout.canvasHeight = recorderConfig.height;
+layout.canvasFps = recorderConfig.fps;
+layout.userLayoutConfigNum = 1;
+layout.userLayoutConfigs = &userLayout;
+recorder->setVideoMixingLayout(layout);
 ```
 
 ### Join the channel and start recording
 
-Call `joinChannel` to join the specified channel and `startRecording` to begin recording.
+Call `joinChannel` to join the specified channel. Call `startRecording` to begin recording.
 
 ```cpp
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
+recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
 recorder->startRecording();
 ```
+
+Keep the process running while you record.
 
 ### Stop recording and release resources
 
@@ -212,110 +307,177 @@ The following example shows the full implementation of an On-Premise Recording w
 <summary>Complete sample code for On-Premise Recording</summary>
 
 ```cpp
-// Create and initialize the Agora service, and configure logging
-auto service = createAgoraService();
-agora::base::AgoraServiceConfiguration service_config;
-service_config.enableAudioDevice = false;
-service_config.enableAudioProcessor = true;
-service_config.enableVideo = true;
-service_config.appId = config.appId.c_str();
-service_config.useStringUid = config.UseStringUid;
-service->initialize(service_config);
-service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+#include <iostream>
+#include <memory>
+#include <string>
 
-// Create the media recorder instance
-agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
-agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
 
-// Initialize the recorder
-// Set to true for mixed recording or false for individual streams
-bool isMix = false;
-recorder->initialize(service, isMix);
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
 
-// Register the event handler for recorder callbacks
-std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler(recorder, config)};
-recorder->registerRecorderEventHandle(eventHandler.get());
+int main() {
+  // Replace these values with your own
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+  const std::string recorderUid = "0";
+  // The directory must exist and be writable
+  const std::string outputPath = "/var/recordings/composite.mp4";
+  // The user ID of the remote user to show in the video
+  const std::string remoteUid = "1001";
 
-// Subscribe to all audio and video streams
-recorder->subscribeAllAudio();
-recorder->subscribeAllVideo(options); // 'options' should be properly defined before use
+  // Create and initialize the Agora service, and configure logging
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
 
-// Configure recorder settings
-agora::media::MediaRecorderConfiguration recorder_config;
-recorder_config.width = config.video.width;
-recorder_config.height = config.video.height;
-recorder_config.fps = config.video.fps;
-recorder_config.storagePath = config.recorderPath.c_str();
-recorder_config.sample_rate = config.audio.sampleRate;
-recorder_config.channel_num = config.audio.numOfChannels;
-recorder_config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config.recorderStreamType);
-recorder_config.maxDurationMs = config.maxDuration * 1000;
+  // Create the media recorder instance
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
 
-recorder->setRecorderConfig(recorder_config);
+  // Initialize the recorder
+  // Set to true for composite recording or false for individual recording
+  bool isMix = true;
+  recorder->initialize(service, isMix);
 
-// Join the channel and start recording
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
-recorder->startRecording();
+  // Register the event handler for recorder callbacks
+  std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
+  recorder->registerRecorderEventHandle(eventHandler.get());
 
-// Stop recording and clean up
-recorder->unsubscribeAllAudio();
-recorder->unsubscribeAllVideo();
-recorder->stopRecording();
+  // Subscribe to all audio and video streams
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
 
-recorder->unregisterRecorderEventHandle(eventHandler.get());
-eventHandler = nullptr;
+  // Configure recorder settings
+  agora::media::MediaRecorderConfiguration recorderConfig;
+  recorderConfig.storagePath = outputPath.c_str();
+  recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+  // Video dimensions, in pixels, and frame rate
+  recorderConfig.width = 1280;
+  recorderConfig.height = 720;
+  recorderConfig.fps = 15;
+  // Audio sample rate, in Hz, and number of channels
+  recorderConfig.sample_rate = 48000;
+  recorderConfig.channel_num = 1;
+  // Maximum recording duration. The default is 120000 (2 minutes).
+  recorderConfig.maxDurationMs = 60 * 60 * 1000;
+  recorder->setRecorderConfig(recorderConfig);
 
-recorder->leaveChannel();
-recorder = nullptr;
+  // Show one remote user on the full canvas
+  agora::rtc::UserMixerLayout userLayout;
+  userLayout.userId = remoteUid.c_str();
+  userLayout.config.x = 0;
+  userLayout.config.y = 0;
+  userLayout.config.width = recorderConfig.width;
+  userLayout.config.height = recorderConfig.height;
 
-service->release();
+  agora::rtc::VideoMixingLayout layout = {};
+  layout.canvasWidth = recorderConfig.width;
+  layout.canvasHeight = recorderConfig.height;
+  layout.canvasFps = recorderConfig.fps;
+  layout.userLayoutConfigNum = 1;
+  layout.userLayoutConfigs = &userLayout;
+  recorder->setVideoMixingLayout(layout);
+
+  // Join the channel and start recording
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+  recorder->startRecording();
+
+  // Record until you press Enter
+  std::cin.get();
+
+  // Stop recording and clean up
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+  recorder->stopRecording();
+
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
 ```
 
 </details>
 
-## Test the project
+### Build and run the code
 
-Agora provides a complete sample project in the SDK download package. After downloading and extracting the package, follow these steps to build and run it:
+To build and run the complete sample code, follow these steps:
 
-1. Navigate to the sample project directory:
+1. Save the code as `main.cpp` in the `agora_rtc_sdk` directory of the extracted SDK package, and replace the values at the start of `main` with your own.
 
-    ```sh
-    cd agora_rtc_sdk/example
-    ```
+2. Create the output directory and make it writable:
 
-2. Build the sample project:
+   ```bash
+   sudo mkdir -p /var/recordings
+   sudo chown "$USER" /var/recordings
+   ```
 
-    ```sh
-    ./build.sh
-    ```
+3. In the `agora_rtc_sdk` directory, compile the code:
 
-3. Add the SDK library path to the `LD_LIBRARY_PATH` environment variable:
+   ```bash
+   g++ -std=c++11 main.cpp -o recorder \
+       -Iagora_sdk/include \
+       -Lagora_sdk -lagora_rtc_sdk -lagora-fdkaac -laosl
+   ```
 
-    ```sh
-    export LD_LIBRARY_PATH=../../agora_sdk:$LD_LIBRARY_PATH
-    ```
+4. Add the SDK library path to the `LD_LIBRARY_PATH` environment variable, then run the recorder:
 
-4. Choose a configuration file for your recording mode:
+   ```bash
+   export LD_LIBRARY_PATH=$(pwd)/agora_sdk:$LD_LIBRARY_PATH
+   ./recorder
+   ```
 
-    * Use `recorder.json` for composite recording.
-    * Use `singleVideo.json` for individual recording.
+5. In your RTC app, join the same channel with the user ID that you set in `remoteUid`, and publish audio and video. To stop recording, press Enter in the terminal. The recording is saved to the path that you set in `outputPath`.
 
-    :::info
-    For more information on the differences between mixed and individual recording modes, see [Individual recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/individual-mode) and [Composite recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/composite-mode).
-    :::
+Agora also provides a ready-made sample project that supports both composite and individual recording. For more information, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
-5. Run the sample recorder with the selected configuration file:
+## API reference
 
-    ```sh
-    # Example: Run individual recording
-    ./out/sample_recorder singleVideo.json
-    ```
-
-## Reference
-
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
-
-### API reference
+For details about the methods and classes used in this guide, see the following:
 
 - [`createAgoraService`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#createagoraservice)
 - [`initialize`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#initialize)
@@ -325,6 +487,7 @@ This section contains content that completes the information on this page, or po
 - [`subscribeAllAudio`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#subscribeallaudio)
 - [`subscribeAllVideo`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#subscribeallvideo)
 - [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig)
+- [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout)
 - [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel)
 - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
 - [`unsubscribeAllAudio`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#unsubscribeallaudio)
@@ -350,6 +513,15 @@ Recording audio and video in a channel using the On-Premise Recording SDK works 
 Integrate the On-Premise Recording SDK into your Linux server, not your client app. To record audio and video without deploying a Linux server, use Agora [Cloud Recording](/en/realtime-media/cloud-recording).
 :::
 
+### Recording modes
+
+The SDK supports two recording modes:
+
+- **[Composite recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/composite-mode)**: Combines the audio and video of all recorded users in a single file.
+- **[Individual recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/individual-mode)**: Creates a separate file for each user.
+
+This guide uses composite recording. For help choosing a mode, see [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode).
+
 ## Prerequisites
 
 Before you begin, complete the following steps and ensure your environment meets the required specifications:
@@ -368,6 +540,7 @@ Before you begin, complete the following steps and ensure your environment meets
 * **CPU architecture**: arm64 or x86-64
 * **glibc**: version 2.18 or later
 * **gcc**: version 4.8 or later
+* **Java**: version 8 or later
 
 **Network requirements:**
 
@@ -381,6 +554,8 @@ Before you begin, complete the following steps and ensure your environment meets
 
 This section shows how to integrate the On-Premise Recording SDK into your app.
 
+In the following steps, replace `SDK_VERSION` with the latest version for your CPU architecture. To find the latest version, see [Maven Central](https://central.sonatype.com/artifact/io.agora.rtc/linux-recording-java-sdk/versions). Versions for arm64 end in `-aarch64`.
+
 <Tabs defaultValue="maven">
 <TabsList>
   <TabsTrigger value="maven">Add using Maven</TabsTrigger>
@@ -388,25 +563,16 @@ This section shows how to integrate the On-Premise Recording SDK into your app.
 </TabsList>
 
 <TabsContent value="maven">
-Add the following dependencies to your project’s` pom.xml` file based on your platform:
+Add the following dependency to your project's `pom.xml` file:
 
-* **For x86_64**:
 ```xml
 <dependency>
     <groupId>io.agora.rtc</groupId>
     <artifactId>linux-recording-java-sdk</artifactId>
-    <version>4.4.150.5</version>
-  </dependency>
+    <version>SDK_VERSION</version>
+</dependency>
 ```
 
-* **For arm64**:
-```xml
-<dependency>
-    <groupId>io.agora.rtc</groupId>
-    <artifactId>linux-recording-java-sdk</artifactId>
-    <version>4.4.150.5-aarch64</version>
-  </dependency>
-```
 </TabsContent>
 
 <TabsContent value="manual">
@@ -433,24 +599,24 @@ Choose one of the following methods to add the SDK to your project.
 
     To install only the SDK JAR:
 ```bash
-mvn install:install-file \\
-    -Dfile=sdk/agora-recording-sdk.jar \\
-    -DgroupId=io.agora.rtc \\
-    -DartifactId=linux-recording-java-sdk \\
-    -Dversion=4.4.150.5 \\
-    -Dpackaging=jar \\
+mvn install:install-file \
+    -Dfile=sdk/agora-recording-sdk.jar \
+    -DgroupId=io.agora.rtc \
+    -DartifactId=linux-recording-java-sdk \
+    -Dversion=SDK_VERSION \
+    -Dpackaging=jar \
     -DgeneratePom=true
 ```
 
     To install both the SDK JAR and JavaDoc:
 ```bash
-mvn install:install-file \\
-    -Dfile=sdk/agora-recording-sdk.jar \\
-    -DgroupId=io.agora.rtc \\
-    -DartifactId=linux-recording-java-sdk \\
-    -Dversion=4.4.150.5 \\
-    -Dpackaging=jar \\
-    -DgeneratePom=true \\
+mvn install:install-file \
+    -Dfile=sdk/agora-recording-sdk.jar \
+    -DgroupId=io.agora.rtc \
+    -DartifactId=linux-recording-java-sdk \
+    -Dversion=SDK_VERSION \
+    -Dpackaging=jar \
+    -DgeneratePom=true \
     -Djavadoc=sdk/agora-recording-sdk-javadoc.jar
 ```
 
@@ -459,7 +625,7 @@ mvn install:install-file \\
    <dependency>
          <groupId>io.agora.rtc</groupId>
          <artifactId>linux-recording-java-sdk</artifactId>
-         <version>4.4.150.5</version>
+         <version>SDK_VERSION</version>
        </dependency>
    ```
 
@@ -504,7 +670,7 @@ jar xvf agora-recording-sdk.jar
 
     If you're using the Maven-installed SDK:
 ```bash
-jar xvf ~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/4.4.150.5/linux-recording-java-sdk-4.4.150.5.jar
+jar xvf ~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/SDK_VERSION/linux-recording-java-sdk-SDK_VERSION.jar
 ```
 
     After extraction, you'll find a directory structure like this:
@@ -601,8 +767,27 @@ The following figure illustrates the essential steps:
 
 <summary>Quickstart sequence diagram</summary>
 
-![On-Premise Recording quickstart sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/on-premise-recording-quickstart-logic-cpp.svg)
+{/* TODO(assets): upload to assets-docs, then replace the URL and delete public/temp/on-premise-recording */}
+
+![On-Premise Recording quickstart sequence diagram](/temp/on-premise-recording/quickstart-sequence.svg)
 </details>
+
+### Set the required values
+
+At the start of your `main` method, configure the following values.
+
+```java
+// Replace these values with your own
+String appId = "<YOUR_APP_ID>";
+String token = "<YOUR_TOKEN>";
+String channelName = "<YOUR_CHANNEL_NAME>";
+// The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+String recorderUid = "0";
+// The directory must exist and be writable
+String outputPath = "/var/recordings/composite.mp4";
+// The user ID of the remote user to show in the video
+String remoteUid = "1001";
+```
 
 ### Initialize the service
 
@@ -615,8 +800,8 @@ AgoraServiceConfiguration config = new AgoraServiceConfiguration();
 config.setEnableAudioDevice(false);
 config.setEnableAudioProcessor(true);
 config.setEnableVideo(true);
-config.setAppId(recorderConfig.getAppId());
-config.setUseStringUid(recorderConfig.isUseStringUid());
+config.setAppId(appId);
+config.setUseStringUid(false);
 
 // Set up log configuration
 LogConfig logConfig = new LogConfig();
@@ -630,7 +815,7 @@ int ret = agoraService.initialize(config);
 
 ### Create a recorder instance
 
-Call `createMediaRtcRecorder` to create a recorder instance,and then use `AgoraMediaRtcRecorder.initialize` to initialize it.
+Call `createMediaRtcRecorder` to create a recorder instance, and then use `AgoraMediaRtcRecorder.initialize` to initialize it.
 
 ```java
 // Create recorder
@@ -640,8 +825,8 @@ AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorde
 // enableMix sets the recording mode
 // - false: Record each user’s audio and video stream separately (individual stream recording)
 // - true: Record all users’ audio and video as a mixed stream (mixed recording)
-boolean enableMix = false;
-// service is the AgoraService object initialized in the previous step
+boolean enableMix = true;
+// agoraService is the AgoraService object initialized in the previous step
 agoraMediaRtcRecorder.initialize(agoraService, enableMix);
 ```
 
@@ -689,17 +874,18 @@ agoraMediaRtcRecorder.subscribeAllVideo(options);
 Set the resolution, frame rate, duration, and file path for the recording.
 
 ```java
-// Configure the recorder
 MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
-recorderConfig.setWidth(width != 0 ? width : recorderConfig.getVideo().getWidth());
-recorderConfig.setHeight(height != 0 ? height : recorderConfig.getVideo().getHeight());
-recorderConfig.setFps(recorderConfig.getVideo().getFps());
-recorderConfig.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
-recorderConfig.setStoragePath(recorderConfig.getRecorderPath());
-recorderConfig.setSampleRate(recorderConfig.getAudio().getSampleRate());
-recorderConfig.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
+recorderConfig.setStoragePath(outputPath);
 recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-recorderConfig.setVideoSourceType(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_SECONDARY);
+// Video dimensions, in pixels, and frame rate
+recorderConfig.setWidth(1280);
+recorderConfig.setHeight(720);
+recorderConfig.setFps(15);
+// Audio sample rate, in Hz, and number of channels
+recorderConfig.setSampleRate(48000);
+recorderConfig.setChannelNum(1);
+// Maximum recording duration. The default is 120000 (2 minutes).
+recorderConfig.setMaxDurationMs(60 * 60 * 1000);
 
 agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
 ```
@@ -708,18 +894,35 @@ agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
 Ensure that the `storagePath` exists before you start recording. If the directory does not exist, the recording fails.
 :::
 
-### Join the channel and start recording
+### Set the video layout
 
-Use the following code to join a channel and begin recording:
+In composite recording, the SDK combines the users' videos on a single canvas. Call [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout) to set the position of each user's video. Without a layout, the recorded video is black. The following sample shows one remote user on the full canvas. To show more users, see [Set video layout](/en/realtime-media/on-premise-recording/build/customize-the-recording/layout).
 
 ```java
-agoraMediaRtcRecorder.joinChannel(
-    recorderConfig.getToken(),
-    recorderConfig.getChannelName(),
-    recorderConfig.getUserId()
-);
+MixerLayoutConfig region = new MixerLayoutConfig();
+region.setX(0);
+region.setY(0);
+region.setWidth(recorderConfig.getWidth());
+region.setHeight(recorderConfig.getHeight());
+
+VideoMixingLayout layout = new VideoMixingLayout();
+layout.setCanvasWidth(recorderConfig.getWidth());
+layout.setCanvasHeight(recorderConfig.getHeight());
+layout.setCanvasFps(recorderConfig.getFps());
+layout.setUserLayoutConfigs(new UserMixerLayout[] {new UserMixerLayout(remoteUid, region)});
+agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+```
+
+### Join the channel and start recording
+
+Call `joinChannel` to join the specified channel. Call `startRecording` to begin recording.
+
+```java
+agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
 agoraMediaRtcRecorder.startRecording();
 ```
+
+Keep the process running while you record.
 
 ### Stop and release resources
 
@@ -743,153 +946,159 @@ The recorded MP4 file is saved to the storage path you specified in the recordin
 <summary>Complete sample code for On-Premise Recording</summary>
 
 ```java
-// Initialize Service resources and set log
-AgoraService agoraService = new AgoraService();
-AgoraServiceConfiguration config = new AgoraServiceConfiguration();
-config.setEnableAudioDevice(false);
-config.setEnableAudioProcessor(true);
-config.setEnableVideo(true);
-config.setAppId(recorderConfig.getAppId());
-config.setUseStringUid(recorderConfig.isUseStringUid());
-LogConfig logConfig = new LogConfig();
-logConfig.setFileSizeInKB(1024 * 20);
-logConfig.setFilePath("logs/agora_logs/agorasdk.log");
-config.setLogConfig(logConfig);
-int ret = agoraService.initialize(config);
+import io.agora.recording.*;
 
-// Create recorder
-AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
-// Initialize recorder
-boolean enableMix = false;
-agoraMediaRtcRecorder.initialize(agoraService, enableMix);
-// Register callbacks
-IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
-    @Override
-    public void onConnected(String channelId, String userId) {
+public class RecordingQuickstart {
+    public static void main(String[] args) throws Exception {
+        // Replace these values with your own
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+        String recorderUid = "0";
+        // The directory must exist and be writable
+        String outputPath = "/var/recordings/composite.mp4";
+        // The user ID of the remote user to show in the video
+        String remoteUid = "1001";
 
+        // Initialize Service resources and set log
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        int ret = agoraService.initialize(config);
+
+        // Create recorder
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // Initialize recorder
+        boolean enableMix = true;
+        agoraMediaRtcRecorder.initialize(agoraService, enableMix);
+        // Register callbacks
+        IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+            @Override
+            public void onConnected(String channelId, String userId) {
+
+            }
+
+            @Override
+            public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
+            }
+
+            // Other event callbacks
+        };
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+        // Subscribe to streams
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setEncodedFrameOnly(false);
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // Set recording-related configurations
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(outputPath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // Video dimensions, in pixels, and frame rate
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // Audio sample rate, in Hz, and number of channels
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // Maximum recording duration. The default is 120000 (2 minutes).
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+        agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+
+        // Show one remote user on the full canvas
+        MixerLayoutConfig region = new MixerLayoutConfig();
+        region.setX(0);
+        region.setY(0);
+        region.setWidth(recorderConfig.getWidth());
+        region.setHeight(recorderConfig.getHeight());
+
+        VideoMixingLayout layout = new VideoMixingLayout();
+        layout.setCanvasWidth(recorderConfig.getWidth());
+        layout.setCanvasHeight(recorderConfig.getHeight());
+        layout.setCanvasFps(recorderConfig.getFps());
+        layout.setUserLayoutConfigs(new UserMixerLayout[] {new UserMixerLayout(remoteUid, region)});
+        agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+        // Join channel and start recording
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+        agoraMediaRtcRecorder.startRecording();
+
+        // Record until you press Enter
+        System.in.read();
+
+        // Stop recording, clean up resources, and leave channel
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+        agoraMediaRtcRecorder.stopRecording();
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
     }
-
-    @Override
-    public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
-    }
-
-    // Other event callbacks
-};
-agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
-// Subscribe to streams
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
-
-// Set recording-related configurations
-MediaRecorderConfiguration mediaRecorderConfiguration = new MediaRecorderConfiguration();
-mediaRecorderConfiguration.setWidth(width != 0 ? width : recorderConfig.getVideo().getWidth());
-mediaRecorderConfiguration.setHeight(height != 0 ? height : recorderConfig.getVideo().getHeight());
-mediaRecorderConfiguration.setFps(recorderConfig.getVideo().getFps());
-mediaRecorderConfiguration.setStoragePath(recorderConfig.getRecorderPath());
-mediaRecorderConfiguration.setSampleRate(recorderConfig.getAudio().getSampleRate());
-mediaRecorderConfiguration.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
-mediaRecorderConfiguration.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-mediaRecorderConfiguration.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
-agoraMediaRtcRecorder.setRecorderConfig(mediaRecorderConfiguration);
-// Join channel and start recording
-agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
-                recorderConfig.getChannelName(),
-                recorderConfig.getUserId());
-agoraMediaRtcRecorder.startRecording();
-
-// Stop recording, clean up resources, and leave channel
-agoraMediaRtcRecorder.unsubscribeAllAudio();
-agoraMediaRtcRecorder.unsubscribeAllVideo();
-agoraMediaRtcRecorder.stopRecording();
-agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
-agoraMediaRtcRecorder.leaveChannel();
-agoraMediaRtcRecorder.release();
-agoraService.release();
+}
 ```
 
 </details>
 
-## Test the project
+### Build and run the code
 
-Agora provides an open source sample project on GitHub for your reference. Download or view the [Agora Recording Java SDK](https://github.com/AgoraIO-Extensions/Agora-Recording-Java-SDK) project for a more detailed example.
+To build and run the complete sample code, follow these steps:
 
-Follow these steps to compile, configure, and run the Agora recording sample using the Spring Boot project.
+1. In your project directory, save the code as `RecordingQuickstart.java`, and replace the values at the start of `main` with your own.
 
-1. **Compile the project**
-
-   Open a terminal and navigate to the `Examples-Mvn` directory. Run the following command to build the project:
+2. Create the output directory and make it writable:
 
    ```bash
-   mvn clean package
+   sudo mkdir -p /var/recordings
+   sudo chown "$USER" /var/recordings
    ```
 
-   After the build completes successfully, the output JAR file appears in the `target/generated` directory as `agora-example.jar`.
+3. Set the path to the SDK JAR file.
 
-2. **Configure your App ID and token**
-
-   In the `Examples-Mvn` directory, create a `.keys` file and add your Agora credentials:
-
-   ```text
-   appId=YOUR_APP_ID
-   token=YOUR_TOKEN
-   ```
-
-   Replace `YOUR_APP_ID` and `YOUR_TOKEN` with your actual values.
-
-3. **Prepare native libraries**
-
-   Ensure that the `libs/native/linux/x86_64/` directory contains the following `.so` files:
-
-   - `libagora_rtc_sdk.so`
-   - `librecording.so`
-   - `libagora-fdkaac.so`
-   - `libaosl.so`
-
-   :::info
-   These libraries must be available at runtime. If any are missing, the application will fail to load the native dependencies.
-   :::
-
-4. **Run the sample application**
-
-   From the `Examples-Mvn` directory, run the following command:
+   If you added the SDK manually:
 
    ```bash
-   LD_LIBRARY_PATH="$LD_LIBRARY_PATH:libs/native/linux/x86_64" \
-   java -Dserver.port=18080 -jar target/agora-example.jar
+   SDK_JAR=$(pwd)/libs/agora-recording-sdk.jar
    ```
 
-   The Spring Boot server starts and listens on port `18080`. To use a different port, update the `-Dserver.port` parameter.
+   If you added the SDK using Maven, replace `SDK_VERSION` with the version that you set in `pom.xml`:
 
-5. **Start and stop a recording session**
+   ```bash
+   SDK_JAR=~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/SDK_VERSION/linux-recording-java-sdk-SDK_VERSION.jar
+   ```
 
-   - **Start recording**
+4. Extract the native libraries from the JAR file, then compile the code:
 
-     Send an HTTP request to the following endpoint:
+   ```bash
+   mkdir -p libs
+   (cd libs && jar xf "$SDK_JAR" native)
+   javac -cp "$SDK_JAR" RecordingQuickstart.java
+   ```
 
-     ```text
-     http://<your-server-ip>:18080/api/recording/start?configFileName=mix_stream_recorder_audio_video_water_marks.json
-     ```
+5. Add the native library path to the `LD_LIBRARY_PATH` environment variable, then run the recorder. On arm64, replace `x86_64` with `aarch64`.
 
-   - **Stop recording**
+   ```bash
+   export LD_LIBRARY_PATH=$(pwd)/libs/native/linux/x86_64:$LD_LIBRARY_PATH
+   java -cp ".:$SDK_JAR" RecordingQuickstart
+   ```
 
-     Replace `<taskId>` with the value returned from the start response:
+6. In your RTC app, join the same channel with the user ID that you set in `remoteUid`, and publish audio and video. To stop recording, press Enter in the terminal. The recording is saved to the path that you set in `outputPath`.
 
-     ```text
-     http://<your-server-ip>:18080/api/recording/stop?taskId=<taskId>
-     ```
+Agora also provides a ready-made sample project that supports both composite and individual recording. For more information, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
-   :::info
-   Place all configuration files (such as `mix_stream_recorder_audio_video_water_marks.json`) in the `Examples-Mvn/src/main/resources/` directory.
-   :::
+## API reference
 
-## Reference
-
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
-
-### API reference
+For details about the methods and classes used in this guide, see the following:
 
 - [`AgoraService`](/en/api-reference/api-ref/on-premise-recording/linux-java#agoraservice-class)
 - [`AgoraServiceConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-java#agoraserviceconfiguration)
@@ -900,6 +1109,7 @@ This section contains content that completes the information on this page, or po
 - [`subscribeAllAudio`](/en/api-reference/api-ref/on-premise-recording/linux-java#subscribeallaudio)
 - [`subscribeAllVideo`](/en/api-reference/api-ref/on-premise-recording/linux-java#subscribeallvideo)
 - [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig)
+- [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout)
 - [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-java#joinchannel)
 - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
 - [`unsubscribeAllAudio`](/en/api-reference/api-ref/on-premise-recording/linux-java#unsubscribeallaudio)
