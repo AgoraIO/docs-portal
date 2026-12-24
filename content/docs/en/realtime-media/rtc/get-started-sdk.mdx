@@ -7,55 +7,47 @@ description: "Build a basic voice calling, video calling, or streaming app with 
 
 <a id="quickstart-android-goal"></a>
 
-This guide shows how to integrate the Agora RTC SDK in an Android app and implement audio and video calling.
+Build an Android app and make your first video call between a phone and a web browser. Agora hosts the real-time media service, so you can test the call without setting up a media server.
 
 ## Understand the tech [#understand-the-tech]
 
-To start a real-time session, implement the following steps in your app:
+The [complete example](#complete-sample-code) connects two users to the same channel. Each user publishes audio and video from their device and subscribes to the other user's streams.
 
-- **Initialize the engine**: Before calling other APIs, create and initialize an engine instance.
+- **Initialize the engine**. Create an `RtcEngine` instance before calling other RTC APIs.
 
-- **Join a channel**: Call methods to create and join a channel.
+- **Join a channel**. Call `joinChannel` with the same channel name on both devices. The first user to join creates the channel.
 
-  - **Join as a host**: A live streaming event has one or more hosts. A host publishes audio and video to the channel and can also subscribe to streams from other hosts.
-
-  - **Join as audience**: Audience members can only subscribe to streams published by hosts.
+  - **Host**. A host can publish audio and video and subscribe to other hosts' streams.
+  - **Audience**. An audience member can subscribe to hosts' streams. To publish, first switch to the host role with `setClientRole`.
 
   :::info[Note]
-  For the voice calling and video calling use cases, each user joins as a host.
+  For voice and video calls, each participant joins as a host.
   :::
 
-- **Send and receive audio and video**: Hosts publish streams to the channel. Audience members subscribe to audio and video streams published by hosts.
+- **Send and receive audio and video**. In a call, both participants can see and hear each other. In a stream with one host and one audience member, only the audience member receives the other participant's audio and video.
 
-- For streaming applications, set the latency level based on your use case:
+- **Set the audience latency for streaming**. Choose the level that fits your use case.
 
-  - **Interactive live streaming**: Optimized for real-time interaction with ultra-low latency. Use this when hosts and audience need to interact quickly, such as in live Q&A sessions, interactive classrooms, or auctions.
-
-  - **Broadcast streaming**: Optimized for scalability with slightly higher latency. Use this for large-scale events where one-way broadcasting is sufficient, such as concerts, sports events, or news broadcasts.
+  - **Interactive live streaming** uses ultra-low latency for live Q&A sessions, interactive classrooms, and auctions.
+  - **Broadcast streaming** allows slightly higher latency for large events such as concerts, sports events, and news broadcasts.
 
 ![Realtime Communication workflow](https://assets-docs.agora.io/images/video-sdk/video-call.svg)
 
-This section guides you through the implementation of basic real-time audio and video interaction in your app.
-
-The following figure illustrates the essential steps:
-
-<Accordions>
-<Accordion title="Quick start sequence">
-![Realtime Communication quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence.svg)
-</Accordion>
-</Accordions>
-
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps and use the code in your `MainActivity` file.
-
 ## Prerequisites [#prerequisites]
 
-- A camera and a microphone.
-- A valid Agora account and project. See [Agora account management](/en/introduction/account) for details.
 - [Android Studio](https://developer.android.com/studio) 4.2 or higher.
-- Android SDK API Level 21 or higher.
-- Two mobile devices running Android 5.0 or higher.
+- Android SDK API level 21 or higher.
+- An Android device running Android 5.0 or higher with a camera and microphone.
+- A computer with internet access, a browser, a camera, and a microphone. You can also [use a second Android device](#android-other-test-methods). If your firewall blocks Agora services, see [Connect with Cloud Proxy](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy).
+- An [Agora account and project](/en/introduction/account). Copy the [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) and [generate a temporary token](/en/introduction/account#generate-temporary-tokens) for channel `quickstart` and RTC UID `1001`.
+
+:::warning[Token expiration]
+Temporary tokens from Agora Console are valid for up to 24 hours. If your token expires, generate a new one before joining.
+:::
 
 ## Set up your project [#set-up-your-project]
+
+The sample uses Android Views and an XML layout. Choose the steps for your project.
 
 <Tabs defaultValue="new">
 <TabsList>
@@ -66,263 +58,314 @@ This guide includes [complete sample code](#complete-sample-code) that demonstra
 
 1. Create a [new project](https://developer.android.com/studio/projects/create-project).
 
-    1. Open Android Studio and select **File > New > New Project...**.
-    1. Select **Phone and Tablet** > **Empty Activity** and click **Next**.
-    1. Set the project name and storage path.
-    1. Select **Java** or **Kotlin** as the language, and click **Finish** to create the Android project.
-
-        :::info[Note]
-        After you create a project, Android Studio automatically starts gradle sync. Ensure that the synchronization is successful before proceeding to the next step.
-        :::
+   1. In Android Studio, select **File > New > New Project**.
+   2. Select **Phone and Tablet > Empty Views Activity** and click **Next**.
+   3. Name the project `AgoraQuickstart`, choose **Java** or **Kotlin**, and select a **Minimum SDK** compatible with your device and dependencies.
+   4. Click **Finish** and wait for Gradle sync to complete.
 
 </TabsContent>
-
 <TabsContent value="existing">
 
- 1. Add a new activity to your project.
+1. Add a new activity to your project.
 
-    1. Open your project in Android Studio.
-    1. Right-click on the `app/src/main/java/<your.package.name>` folder.
-    1. Select **New → Activity → Empty Activity**.
-    1. Enter an activity name and click **Finish**.
-        This guide uses `MainActivity` as the activity name in the sample code. Replace it with your activity name where required.
+   1. Open your project in Android Studio.
+   2. Right-click your app package under `app/src/main/java` and select **New > Activity > Empty Views Activity**.
+   3. Choose Java or Kotlin and click **Finish**. If you use a different activity name or layout file, update the references to `MainActivity` and `activity_main` in the sample. Launch this activity when you test the app.
 
 </TabsContent>
 </Tabs>
 
-2. Add a layout file for your activity.
+Keep the `package` declaration that Android Studio generated for your activity.
 
-    Set up two container elements in your activity to display local and remote video streams. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones sample layout.
+Open `app/src/main/AndroidManifest.xml` and add these permissions inside `<manifest>`, immediately before `<application>`.
 
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+```
 
-1. Open your project's `AndroidManifest.xml` file and add the following permissions before `<application>`:
-
-    ```xml
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!--Required permissions-->
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
-    <!--Optional permissions-->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <uses-permission android:name="android.permission.BLUETOOTH"/>
-    <!-- For devices running Android 12 (API level 32) or higher and integrating Agora RTC SDK version v4.1.0 or lower, you also need to add the following permissions -->
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-    <!-- For Android 12.0 or higher, the following permissions are also required -->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"/>
-    ```
+The sample requests camera and microphone access at runtime. With SDK 4.7.1, users can join this call without granting phone state or Bluetooth permissions. For Bluetooth changes, see the [release notes](/en/realtime-media/rtc/reference/release-notes).
 
 ## Install the SDK [#install-the-sdk]
 
 <a id="sdk-version-baseline-android"></a>
 
-:::note[Sample version baseline]
-The new-project sample pins [Native RTC SDK 4.7.1](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip). This version identifies the sample baseline; check the platform release notes for the latest SDK and supported environments. Before upgrading an existing project, check its package names, components and matching APIs.
-:::
+This example uses Gradle to install [Native RTC Full SDK 4.7.1](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip). Choose Groovy for `.gradle` files or Kotlin DSL for `.gradle.kts` files, regardless of the language you chose for your activity.
 
-Use either of the following methods to add RTC SDK to your project.
+For a [manual installation](#android-other-sdk-installations), skip steps 1 and 2, install the SDK, then [add the sample dependencies](#android-add-example-dependencies).
 
-<Tabs defaultValue="maven">
-<TabsList>
-  <TabsTrigger value="maven">Gradle</TabsTrigger>
-  <TabsTrigger value="manual">Manual download</TabsTrigger>
-</TabsList>
-<TabsContent value="maven">
+### 1. Add the SDK repository [#android-add-sdk-repository]
 
-1. Open `settings.gradle` (Groovy) or `settings.gradle.kts` (Kotlin DSL) in the project's root directory and add the Agora Maven CDN repository to `dependencyResolutionManagement.repositories`.
+In the project's `settings.gradle` or `settings.gradle.kts`, add the Agora Maven repository to `dependencyResolutionManagement.repositories`. Keep your existing repositories.
 
-   Keep existing repository configuration, including `google()` and `mavenCentral()`.
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = 'https://download.agora.io/maven/' }
+    }
+}
+```
 
-   :::warning[Note]
-   If you cannot find the `dependencyResolutionManagement` field in `settings.gradle` or `settings.gradle.kts`, your Android Gradle plugin version might be earlier than 7.1.0.
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://download.agora.io/maven/") }
+    }
+}
+```
 
-   For details, see [Android Gradle plugin 7.1.0 release notes](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes).
-   :::
+If your project doesn't use `dependencyResolutionManagement`, see [Other installation methods](#android-other-sdk-installations) and the [Android Gradle plugin 7.1.0 release notes](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes).
 
-   ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-   dependencyResolutionManagement {
-       repositories {
-           google()
-           mavenCentral()
-           maven { url = 'https://download.agora.io/maven/' }
-       }
-   }
-   ```
+### 2. Add the Full SDK dependency [#android-add-full-sdk]
 
-   ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-   dependencyResolutionManagement {
-       repositories {
-           google()
-           mavenCentral()
-           maven { url = uri("https://download.agora.io/maven/") }
-       }
-   }
-   ```
+Add the Full SDK to the existing `dependencies` block in `app/build.gradle` or `app/build.gradle.kts`.
 
-   If your Android Gradle plugin version is earlier than 7.1.0, open the project-level `build.gradle` (Groovy) or `build.gradle.kts` (Kotlin DSL) file and add the following configuration to `allprojects.repositories`:
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation 'io.agora.rtc:full-sdk:4.7.1'
+}
+```
 
-   ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
-   allprojects {
-       repositories {
-           mavenCentral()
-           maven { url = 'https://download.agora.io/maven/' }
-       }
-   }
-   ```
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation("io.agora.rtc:full-sdk:4.7.1")
+}
+```
 
-   ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
-   allprojects {
-       repositories {
-           mavenCentral()
-           maven { url = uri("https://download.agora.io/maven/") }
-       }
-   }
-   ```
+For other versions, check the [release notes](/en/realtime-media/rtc/reference/release-notes) for changes to package names, components, and APIs before upgrading.
 
-1. Open the app module's `build.gradle` (Groovy) or `build.gradle.kts` (Kotlin DSL) file and configure its `dependencies` as shown below. Keep only one of the Full or Lite SDK dependencies.
+### 3. Add the sample dependencies [#android-add-example-dependencies]
+
+The activity uses AndroidX Core and AppCompat for permissions and window insets, and ConstraintLayout for the video views. Add these dependencies to the same app module for both Gradle and manual installations. Keep only one entry for each library.
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+}
+```
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.9.24"))
+    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+}
+```
+
+Keep the Kotlin BOM even in Java projects. It aligns the versions of Kotlin libraries that other dependencies bring in and prevents duplicate class errors. Sync the project with Gradle, then [create the user interface](#create-a-user-interface).
+
+### Other installation methods [#android-other-sdk-installations]
+
+Skip this section if you installed the Full SDK with Gradle. Each alternative still requires the [sample dependencies in step 3](#android-add-example-dependencies).
+
+<Accordions>
+<Accordion title="Configure an older Gradle project (replaces step 1)">
+
+For projects using Android Gradle plugin versions earlier than 7.1.0 without `dependencyResolutionManagement`, add the Agora repository to `allprojects.repositories` in the project-level `build.gradle` or `build.gradle.kts`.
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://download.agora.io/maven/' }
+    }
+}
+```
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = uri("https://download.agora.io/maven/") }
+    }
+}
+```
+
+</Accordion>
+<Accordion title="Install the Lite SDK (replaces step 2)">
+
+1. Remove the Full SDK dependency if you already added it. Use only one SDK package.
+2. Add the Lite SDK to your app module.
 
    ```groovy tab="Groovy" tabGroup="android-gradle-dsl"
    dependencies {
-       implementation 'io.agora.rtc:full-sdk:4.7.1'
-       // implementation 'io.agora.rtc:lite-sdk:4.7.1'
+       implementation 'io.agora.rtc:lite-sdk:4.7.1'
    }
    ```
 
    ```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
    dependencies {
-       implementation("io.agora.rtc:full-sdk:4.7.1")
-       // implementation("io.agora.rtc:lite-sdk:4.7.1")
+       implementation("io.agora.rtc:lite-sdk:4.7.1")
    }
    ```
 
-   The SDK dependency is pinned to `4.7.1` for this sample.
+</Accordion>
+<Accordion title="Install the SDK manually (replaces steps 1 and 2)">
 
-   :::info[Note]
-   For upgrades, check the [Release notes](/en/realtime-media/rtc/reference/release-notes).
+1. Download the [Android Full SDK 4.7.1](https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip) and unzip it. For other versions, see [SDKs](/en/api-reference/sdks?platform=android).
+2. Copy these files and folders into your project.
+
+   | File or folder | Destination |
+   | --- | --- |
+   | `agora-rtc-sdk.jar` | `app/libs/` |
+   | `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64` | `app/src/main/jniLibs/` |
+   | `high_level_api` in the `include` folder | `app/src/main/jniLibs/` |
+
+   :::warning[Shared library conflict]
+   If you also use Signaling SDK 2.2.0 or later, both SDKs include `libaosl.so`. Remove the older copy of the library to avoid a conflict.
    :::
 
-</TabsContent>
-  <TabsContent value="manual">
+3. In Android Studio, right-click `app/libs/agora-rtc-sdk.jar` and select **Add As Library**.
 
-    1. Download the sample baseline version of RTC SDK from the [SDKs](/en/api-reference/sdks?platform=android) page and unzip it.
-
-    1. Open the unzipped file and copy the following files or subfolders to your project path.
-
-        | File or folder                | Project path        |
-        | :---------------------------- | :----------------------- |
-        | `agora-rtc-sdk.jar` file      | `/app/libs/`             |
-        | `arm64-v8a` folder            | `/app/src/main/jniLibs/` |
-        | `armeabi-v7a` folder          | `/app/src/main/jniLibs/` |
-        | `x86` folder                  | `/app/src/main/jniLibs/` |
-        | `x86_64` folder               | `/app/src/main/jniLibs/` |
-        | `high_level_api` in `include` folder  | `/app/src/main/jniLibs/`  |
-
-    1. Select the file `/app/libs/agora-rtc-sdk.jar` in the left navigation bar of Android Studio project files, right-click, and select **add as a library** from the drop-down menu.
-
-</TabsContent>
-</Tabs>
-
+</Accordion>
+</Accordions>
 
 ### Prevent code obfuscation (optional) [#prevent-code-obfuscation]
 
-If your app does not enable R8/ProGuard shrinking and obfuscation, no additional configuration is required. If your app enables R8/ProGuard shrinking and obfuscation, choose one of the following configurations:
+If you enable R8 or ProGuard, choose how to keep the SDK classes your app needs.
 
-- Quick configuration: Open the `/app/proguard-rules.pro` file and add the following rules to keep all RTC SDK classes:
+<Accordions>
+<Accordion title="Configure R8 or ProGuard">
 
-    ```java
-    -keep class io.agora.** { *; }
-    -dontwarn io.agora.**
-    ```
+- **Keep all SDK classes**. Add these rules to `app/proguard-rules.pro`.
 
-- Fine-grained configuration: If you have stricter requirements for app size, code shrinking, or obfuscation, use the `consumer-proguard-rules.pro` file provided with the SDK. This file keeps only the Java classes, members, and methods that the native layer accesses through JNI, so the rest of the SDK Java code can still be shrunk, optimized, and obfuscated by R8/ProGuard.
+  ```text
+  -keep class io.agora.** { *; }
+  -dontwarn io.agora.**
+  ```
 
-    For AAR integration, `consumer-proguard-rules.pro` is included in the AAR and takes effect automatically when you build your app. You do not need to copy it manually.
+- **Keep only the members accessed through JNI**. Use the SDK's `consumer-proguard-rules.pro` so R8 can still optimize other Java code. The AAR applies the rules automatically. If you use the JAR, copy the rules file into your app module and add it to `app/build.gradle`.
 
-    For JAR integration, copy `consumer-proguard-rules.pro` into your project and add it to `build.gradle`:
+  ```groovy
+  android {
+      buildTypes {
+          release {
+              minifyEnabled true
+              proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                      'proguard-rules.pro',
+                      'consumer-proguard-rules.pro'
+          }
+      }
+  }
+  ```
 
-        ```groovy
-        android {
-            buildTypes {
-                release {
-                    minifyEnabled true
-                    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
-                            'proguard-rules.pro',
-                            'consumer-proguard-rules.pro'
-                }
-            }
-        }
-        ```
+</Accordion>
+</Accordions>
 
 ## Create a user interface [#create-a-user-interface]
 
-To connect the sample code to your existing UI, ensure that your XML layout includes the container UI element IDs used to [Display the local video](#display-the-local-video) and [Display remote video](#display-remote-video).
-
-Alternatively, use the following sample code to generate a basic user interface. Replace the existing content in `/app/src/main/res/layout/activity_main.xml` with this code.
+The layout has a large local video view and a smaller remote view. The sample adds a status message and a **Retry** button above the views shown here.
 
 ![UI design](https://assets-docs.agora.io/images/video-sdk/quickstart-ui-android-design.png)
 
-### Sample code to create the user interface [#sample-code-to-create-the-user-interface]
+<a id="sample-code-to-create-the-user-interface"></a>
+
+Replace the contents of `app/src/main/res/layout/activity_main.xml` with this layout. If you adapt an existing layout, keep the IDs that `MainActivity` uses for the root view, status message, retry button, and both video containers.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
+    android:layout_height="match_parent">
+
+    <TextView
+        android:id="@+id/status_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Preparing to connect"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <Button
+        android:id="@+id/retry_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Retry"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/status_text"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <FrameLayout
         android:id="@+id/local_video_view_container"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@android:color/white" />
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@android:color/black"
+        app:layout_constraintTop_toBottomOf="@id/retry_button"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <FrameLayout
         android:id="@+id/remote_video_view_container"
         android:layout_width="160dp"
         android:layout_height="160dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="16dp"
+        android:layout_margin="16dp"
         android:background="@android:color/darker_gray"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="@id/local_video_view_container"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 ```
 
+## Add the call code [#implement-realtime-communication]
 
-<a id="quickstart-android-walkthrough"></a>
-
-## Implement Realtime Communication [#implement-realtime-communication]
-
+<a id="quickstart-android-code"></a>
 
 <a id="quickstart-android-implementation"></a>
 
+### Set the phone's connection parameters [#android-test-parameters]
+
+Use these values in the complete `MainActivity` below.
+
+| Field | Value |
+| --- | --- |
+| `appId` | Your project's App ID from Agora Console |
+| `channelName` | Keep `quickstart` |
+| `uid` | Keep `1001` for the phone |
+| `token` | A [temporary token](/en/introduction/account#generate-temporary-tokens) for the same project, channel `quickstart`, and RTC UID `1001` |
+
+Both devices must use the same App ID and channel name, with a different user ID on each device. A token tied to a user ID works only for that user. Keep the App Certificate on your server. Never include it in the Android app.
+
 ### Complete sample code [#complete-sample-code]
 
-A complete code sample demonstrating the basic process of real-time interaction is provided for your reference. To use the sample code, copy the following lines into the `MainActivity` file in your project. Use the package name of your Android app in the package declaration.
+Open `MainActivity.java` or `MainActivity.kt`. Keep the existing `package` declaration and replace everything below it with the matching code. Fill in `appId` and `token` before you run the app.
 
-<Accordions>
-<Accordion title="Complete sample code for Realtime Communication">
+:::warning[User privacy]
+Before initializing the SDK, make sure users understand and agree to your privacy policy.
+:::
+
 ```java tab="Java" tabGroup="android-implementation-language"
-package com.example.<projectname>;
-
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.SurfaceView;
+import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.Toast;
-
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.content.ContextCompat;
-
 import io.agora.rtc2.ChannelMediaOptions;
 import io.agora.rtc2.Constants;
 import io.agora.rtc2.IRtcEngineEventHandler;
@@ -331,180 +374,216 @@ import io.agora.rtc2.RtcEngineConfig;
 import io.agora.rtc2.video.VideoCanvas;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String TAG = "RTCQuickstart";
     private static final int PERMISSION_REQ_ID = 22;
-    // Fill in the app ID from Agora Console
-    private String myAppId = "<Your app ID>";
-    // Fill in the channel name
-    private String channelName = "<Your channel name>";
-    // Fill in the temporary token generated from Agora Console
-    private String token = "<Your token>";
+    private final String appId = "<Your App ID>";
+    private final String channelName = "quickstart";
+    private final String token = "<Your Token>";
+    private final int uid = 1001;
+    private RtcEngine rtcEngine;
+    private TextView statusView;
+    private Button retryButton;
+    private boolean starting = false;
+    private boolean joined = false;
+    private boolean destroyed = false;
+    private int engineGeneration = 0;
 
-    private RtcEngine mRtcEngine;
+    private IRtcEngineEventHandler createEventHandler(final int generation) {
+        return new IRtcEngineEventHandler() {
+            @Override
+            public void onJoinChannelSuccess(String channel, int localUid, int elapsed) {
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration) return;
+                    starting = false;
+                    joined = true;
+                    setStatus("Joined " + channel + " as user " + localUid, false);
+                });
+            }
 
-    private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
-        // Callback when successfully joining the channel
-        @Override
-        public void onJoinChannelSuccess(String channel, int uid, int elapsed) {
-            super.onJoinChannelSuccess(channel, uid, elapsed);
-            showToast("Joined channel " + channel);
-        }
+            @Override
+            public void onError(int error) {
+                Log.e(TAG, "SDK onError: " + error);
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration) return;
+                    if (!joined) starting = false;
+                    setStatus("SDK error " + error + ". Check Logcat.", !joined);
+                });
+            }
 
-        // Callback when a remote user or host joins the current channel
-        @Override
-        public void onUserJoined(int uid, int elapsed) {
-            super.onUserJoined(uid, elapsed);
-            runOnUiThread(() -> {
-                // When a remote user joins the channel, display the remote video stream for the specified uid
-                setupRemoteVideo(uid);
-                showToast("User joined: " + uid); // Show toast for user joining
-            });
-        }
+            @Override
+            public void onConnectionStateChanged(int state, int reason) {
+                Log.i(TAG, "connection state=" + state + ", reason=" + reason);
+                if (state == Constants.CONNECTION_STATE_FAILED) {
+                    runOnUiThread(() -> {
+                        if (destroyed || generation != engineGeneration) return;
+                        starting = false;
+                        joined = false;
+                        setStatus("Connection failed. Reason code " + reason + ". Check Logcat.", true);
+                    });
+                }
+            }
 
-        // Callback when a remote user or host leaves the current channel
-        @Override
-        public void onUserOffline(int uid, int reason) {
-            super.onUserOffline(uid, reason);
-            runOnUiThread(() -> {
-                showToast("User offline: " + uid); // Show toast for user going offline
-            });
-        }
-    };
+            @Override
+            public void onUserJoined(int remoteUid, int elapsed) {
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration || rtcEngine == null) return;
+                    setupRemoteVideo(remoteUid);
+                    setStatus("Joined " + channelName + ". Remote user " + remoteUid + " joined.", false);
+                });
+            }
+
+            @Override
+            public void onUserOffline(int remoteUid, int reason) {
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration) return;
+                    FrameLayout remote = findViewById(R.id.remote_video_view_container);
+                    remote.removeAllViews();
+                    setStatus("Joined " + channelName + ". Remote user " + remoteUid + " left.", false);
+                });
+            }
+        };
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        if (checkPermissions()) {
-            startLiveStreaming();
-        } else {
-            requestPermissions();
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        statusView = findViewById(R.id.status_text);
+        retryButton = findViewById(R.id.retry_button);
+        retryButton.setOnClickListener(view -> startCall());
+        startCall();
+    }
+
+    private boolean hasPermissions() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void startCall() {
+        if (destroyed || starting || joined) return;
+        if (appId.trim().isEmpty() || appId.startsWith("<")
+                || token.trim().isEmpty() || token.startsWith("<")) {
+            setStatus("Enter your App ID and temporary token in MainActivity, then run the app again.", true);
+            return;
         }
-    }
-
-    private void requestPermissions() {
-        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID);
-    }
-
-    private boolean checkPermissions() {
-        for (String permission : getRequiredPermissions()) {
-            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-                return false;
-            }
+        if (!hasPermissions()) {
+            setStatus("Waiting for camera and microphone permissions", false);
+            ActivityCompat.requestPermissions(this, new String[] {
+                    Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO
+            }, PERMISSION_REQ_ID);
+            return;
         }
-        return true;
-    }
-
-    private String[] getRequiredPermissions() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            return new String[]{
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA,
-                Manifest.permission.READ_PHONE_STATE,
-                Manifest.permission.BLUETOOTH_CONNECT
-            };
-        } else {
-            return new String[]{
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA
-            };
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
-            startLiveStreaming();
-        }
-    }
-
-    private void startLiveStreaming() {
-        initializeAgoraVideoSDK();
-        enableVideo();
-        setupLocalVideo();
-        joinChannel();
-    }
-
-    private void initializeAgoraVideoSDK() {
+        starting = true;
+        setStatus("Joining " + channelName, false);
         try {
+            releaseEngine();
             RtcEngineConfig config = new RtcEngineConfig();
-            config.mContext = getBaseContext();
-            config.mAppId = myAppId;
-            config.mEventHandler = mRtcEventHandler;
-            mRtcEngine = RtcEngine.create(config);
-        } catch (Exception e) {
-            throw new RuntimeException("Error initializing RTC engine: " + e.getMessage());
+            config.mContext = getApplicationContext();
+            config.mAppId = appId;
+            config.mEventHandler = createEventHandler(engineGeneration);
+            rtcEngine = RtcEngine.create(config);
+            rtcEngine.enableVideo();
+            FrameLayout local = findViewById(R.id.local_video_view_container);
+            local.removeAllViews();
+            SurfaceView localView = new SurfaceView(this);
+            local.addView(localView);
+            rtcEngine.setupLocalVideo(new VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0));
+            rtcEngine.startPreview();
+            joinChannel();
+        } catch (Exception error) {
+            starting = false;
+            Log.e(TAG, "Initialization failed", error);
+            setStatus("Initialization failed. Search Logcat for RTCQuickstart.", true);
         }
-    }
-
-    private void enableVideo() {
-        mRtcEngine.enableVideo();
-        mRtcEngine.startPreview();
-    }
-
-    private void setupLocalVideo() {
-        FrameLayout container = findViewById(R.id.local_video_view_container);
-        SurfaceView surfaceView = new SurfaceView(getBaseContext());
-        container.addView(surfaceView);
-        mRtcEngine.setupLocalVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0));
     }
 
     private void joinChannel() {
-        // Create an instance of ChannelMediaOptions and configure it
         ChannelMediaOptions options = new ChannelMediaOptions();
-        // Set the user role to BROADCASTER or AUDIENCE according to the use-case
-        options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-        // In the live broadcast use-case, set the channel profile to BROADCASTING (live broadcast use-case)
         options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
-        // If setting the client role to audience, uncomment the following line to configure the latency level
-        // options.audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY;
-        // Publish local media
-        options.publishCameraTrack = true;
+        options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
         options.publishMicrophoneTrack = true;
-        mRtcEngine.joinChannel(token, channelName, 0, options);
+        options.publishCameraTrack = true;
+        options.autoSubscribeAudio = true;
+        options.autoSubscribeVideo = true;
+        int result = rtcEngine.joinChannel(token, channelName, uid, options);
+        Log.i(TAG, "joinChannel returned " + result);
+        if (result != 0) {
+            starting = false;
+            setStatus("Join request failed. Return code " + result + ". Check Logcat.", true);
+        }
     }
 
-    private void setupRemoteVideo(int uid) {
-        FrameLayout container = findViewById(R.id.remote_video_view_container);
-        SurfaceView surfaceView = new SurfaceView(getBaseContext());
-        surfaceView.setZOrderMediaOverlay(true);
-        container.addView(surfaceView);
-        mRtcEngine.setupRemoteVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid));
+    private void setupRemoteVideo(int remoteUid) {
+        FrameLayout remote = findViewById(R.id.remote_video_view_container);
+        remote.removeAllViews();
+        SurfaceView remoteView = new SurfaceView(this);
+        remoteView.setZOrderMediaOverlay(true);
+        remote.addView(remoteView);
+        rtcEngine.setupRemoteVideo(new VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid));
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        cleanupAgoraEngine();
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                          @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != PERMISSION_REQ_ID) return;
+        if (hasPermissions()) {
+            startCall();
+        } else {
+            setStatus("Allow camera and microphone access in Settings, then tap Retry.", true);
+        }
     }
 
-    private void cleanupAgoraEngine() {
-        if (mRtcEngine != null) {
-            mRtcEngine.stopPreview();
-            mRtcEngine.leaveChannel();
-            mRtcEngine = null;
+    private void setStatus(String message, boolean canRetry) {
+        Log.i(TAG, message);
+        runOnUiThread(() -> {
+            if (destroyed) return;
+            statusView.setText(message);
+            retryButton.setVisibility(canRetry ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    private void releaseEngine() {
+        engineGeneration++;
+        RtcEngine engine = rtcEngine;
+        rtcEngine = null;
+        if (engine != null) {
+            engine.stopPreview();
+            engine.leaveChannel();
             RtcEngine.destroy();
         }
     }
 
-    private void showToast(String message) {
-        runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show());
+    @Override
+    protected void onDestroy() {
+        destroyed = true;
+        releaseEngine();
+        super.onDestroy();
     }
 }
 ```
 
 ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-package com.example.<projectname>
-
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.SurfaceView
+import android.view.View
+import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.Toast
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.content.ContextCompat
 import io.agora.rtc2.ChannelMediaOptions
 import io.agora.rtc2.Constants
@@ -514,31 +593,69 @@ import io.agora.rtc2.RtcEngineConfig
 import io.agora.rtc2.video.VideoCanvas
 
 class MainActivity : AppCompatActivity() {
-    private val PERMISSION_REQ_ID = 22
-    private val myAppId = "<Your app ID>"
-    private val channelName = "<Your channel name>"
-    private val token = "<Your token>"
+    private val tag = "RTCQuickstart"
+    private val permissionRequestId = 22
+    private val appId = "<Your App ID>"
+    private val channelName = "quickstart"
+    private val token = "<Your Token>"
+    private val uid = 1001
+    private var rtcEngine: RtcEngine? = null
+    private lateinit var statusView: TextView
+    private lateinit var retryButton: Button
+    private var starting = false
+    private var joined = false
+    private var destroyed = false
+    private var engineGeneration = 0
 
-    private var mRtcEngine: RtcEngine? = null
-
-    private val mRtcEventHandler = object : IRtcEngineEventHandler() {
-        override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
-            super.onJoinChannelSuccess(channel, uid, elapsed)
+    private fun createEventHandler(generation: Int) = object : IRtcEngineEventHandler() {
+        override fun onJoinChannelSuccess(channel: String?, localUid: Int, elapsed: Int) {
             runOnUiThread {
-                showToast("Joined channel $channel")
+                if (!destroyed && generation == engineGeneration) {
+                    starting = false
+                    joined = true
+                    setStatus("Joined $channel as user $localUid", false)
+                }
             }
         }
 
-        override fun onUserJoined(uid: Int, elapsed: Int) {
+        override fun onError(error: Int) {
+            Log.e(tag, "SDK onError: $error")
             runOnUiThread {
-                setupRemoteVideo(uid)
+                if (!destroyed && generation == engineGeneration) {
+                    if (!joined) starting = false
+                    setStatus("SDK error $error. Check Logcat.", !joined)
+                }
             }
         }
 
-        override fun onUserOffline(uid: Int, reason: Int) {
-            super.onUserOffline(uid, reason)
+        override fun onConnectionStateChanged(state: Int, reason: Int) {
+            Log.i(tag, "connection state=$state, reason=$reason")
+            if (state == Constants.CONNECTION_STATE_FAILED) {
+                runOnUiThread {
+                    if (!destroyed && generation == engineGeneration) {
+                        starting = false
+                        joined = false
+                        setStatus("Connection failed. Reason code $reason. Check Logcat.", true)
+                    }
+                }
+            }
+        }
+
+        override fun onUserJoined(remoteUid: Int, elapsed: Int) {
             runOnUiThread {
-                showToast("User offline: $uid")
+                if (!destroyed && generation == engineGeneration && rtcEngine != null) {
+                    setupRemoteVideo(remoteUid)
+                    setStatus("Joined $channelName. Remote user $remoteUid joined.", false)
+                }
+            }
+        }
+
+        override fun onUserOffline(remoteUid: Int, reason: Int) {
+            runOnUiThread {
+                if (!destroyed && generation == engineGeneration) {
+                    findViewById<FrameLayout>(R.id.remote_video_view_container).removeAllViews()
+                    setStatus("Joined $channelName. Remote user $remoteUid left.", false)
+                }
             }
         }
     }
@@ -546,428 +663,215 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        if (checkPermissions()) {
-            startLiveStreaming()
-        } else {
-            requestPermissions()
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
+        statusView = findViewById(R.id.status_text)
+        retryButton = findViewById(R.id.retry_button)
+        retryButton.setOnClickListener { startCall() }
+        startCall()
     }
 
-    private fun requestPermissions() {
-        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID)
-    }
+    private fun hasPermissions(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    private fun checkPermissions(): Boolean {
-        for (permission in getRequiredPermissions()) {
-            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-                return false
-            }
+    private fun startCall() {
+        if (destroyed || starting || joined) return
+        if (appId.isBlank() || appId.startsWith("<") || token.isBlank() || token.startsWith("<")) {
+            setStatus("Enter your App ID and temporary token in MainActivity, then run the app again.", true)
+            return
         }
-        return true
-    }
-
-    private fun getRequiredPermissions(): Array<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA,
-                Manifest.permission.READ_PHONE_STATE,
-                Manifest.permission.BLUETOOTH_CONNECT
-            )
-        } else {
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA
-            )
+        if (!hasPermissions()) {
+            setStatus("Waiting for camera and microphone permissions", false)
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO), permissionRequestId)
+            return
         }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
-            startLiveStreaming()
-        }
-    }
-
-    private fun startLiveStreaming() {
-        initializeAgoraVideoSDK()
-        enableVideo()
-        setupLocalVideo()
-        joinChannel()
-    }
-
-    private fun initializeAgoraVideoSDK() {
+        starting = true
+        setStatus("Joining $channelName", false)
         try {
+            releaseEngine()
             val config = RtcEngineConfig().apply {
                 mContext = applicationContext
-                mAppId = myAppId
-                mEventHandler = mRtcEventHandler
+                mAppId = appId
+                mEventHandler = createEventHandler(engineGeneration)
             }
-            mRtcEngine = RtcEngine.create(config)
-        } catch (e: Exception) {
-            throw RuntimeException("Error initializing RTC engine: ${e.message}")
+            val engine = RtcEngine.create(config)
+            rtcEngine = engine
+            engine.enableVideo()
+            val local = findViewById<FrameLayout>(R.id.local_video_view_container)
+            local.removeAllViews()
+            val localView = SurfaceView(this)
+            local.addView(localView)
+            engine.setupLocalVideo(VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0))
+            engine.startPreview()
+            joinChannel()
+        } catch (error: Exception) {
+            starting = false
+            Log.e(tag, "Initialization failed", error)
+            setStatus("Initialization failed. Search Logcat for RTCQuickstart.", true)
         }
-    }
-
-    private fun enableVideo() {
-        mRtcEngine?.apply {
-            enableVideo()
-            startPreview()
-        }
-    }
-
-    private fun setupLocalVideo() {
-        val container = findViewById<FrameLayout>(R.id.local_video_view_container)
-        val surfaceView = SurfaceView(this)
-        container.addView(surfaceView)
-        mRtcEngine?.setupLocalVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0))
     }
 
     private fun joinChannel() {
         val options = ChannelMediaOptions().apply {
-            clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
             channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
-            // If setting the client role to audience, uncomment the following line to configure the latency level
-            // audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY
+            clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
             publishMicrophoneTrack = true
             publishCameraTrack = true
+            autoSubscribeAudio = true
+            autoSubscribeVideo = true
         }
-        mRtcEngine?.joinChannel(token, channelName, 0, options)
+        val result = rtcEngine!!.joinChannel(token, channelName, uid, options)
+        Log.i(tag, "joinChannel returned $result")
+        if (result != 0) {
+            starting = false
+            setStatus("Join request failed. Return code $result. Check Logcat.", true)
+        }
     }
 
-    private fun setupRemoteVideo(uid: Int) {
-        val container = findViewById<FrameLayout>(R.id.remote_video_view_container)
-        val surfaceView = SurfaceView(this).apply {
-            setZOrderMediaOverlay(true)
+    private fun setupRemoteVideo(remoteUid: Int) {
+        val remote = findViewById<FrameLayout>(R.id.remote_video_view_container)
+        remote.removeAllViews()
+        val remoteView = SurfaceView(this).apply { setZOrderMediaOverlay(true) }
+        remote.addView(remoteView)
+        rtcEngine?.setupRemoteVideo(VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid))
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != permissionRequestId) return
+        if (hasPermissions()) {
+            startCall()
+        } else {
+            setStatus("Allow camera and microphone access in Settings, then tap Retry.", true)
         }
-        container.addView(surfaceView)
-        mRtcEngine?.setupRemoteVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid))
+    }
+
+    private fun setStatus(message: String, canRetry: Boolean) {
+        Log.i(tag, message)
+        runOnUiThread {
+            if (!destroyed) {
+                statusView.text = message
+                retryButton.visibility = if (canRetry) View.VISIBLE else View.GONE
+            }
+        }
+    }
+
+    private fun releaseEngine() {
+        engineGeneration++
+        val engine = rtcEngine
+        rtcEngine = null
+        if (engine != null) {
+            engine.stopPreview()
+            engine.leaveChannel()
+            RtcEngine.destroy()
+        }
     }
 
     override fun onDestroy() {
+        destroyed = true
+        releaseEngine()
         super.onDestroy()
-        cleanupAgoraEngine()
-    }
-
-    private fun cleanupAgoraEngine() {
-        val engine = mRtcEngine ?: return
-        mRtcEngine = null
-        engine.stopPreview()
-        engine.leaveChannel()
-        RtcEngine.destroy()
-    }
-
-    private fun showToast(message: String) {
-        runOnUiThread {
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-        }
     }
 }
 ```
+
+<a id="quickstart-android-verify"></a>
+
+## Test your project [#test-the-sample-code]
+
+### 1. Run the app on your phone [#android-run-first-client]
+
+1. Enable developer options and USB debugging on the phone. Connect it to your computer with a USB cable and select it in Android Studio.
+2. Click **Sync Project with Gradle Files**. When the sync finishes, click **Run 'app'**.
+3. Allow access to the camera and microphone. The app starts the local preview and joins the channel automatically. If you denied access, open **Settings > Apps**, select your app, and grant both permissions under **Permissions**. Return to the app and tap **Retry**.
+
+When the phone joins, the status at the top reads **Joined quickstart as user 1001**. The local preview alone doesn't confirm that you've joined.
+
+### 2. Join from a second device [#android-join-web-client]
+
+Use your computer's browser for the second participant, or follow the instructions for a second Android device.
+
+<a id="android-other-test-methods"></a>
+
+<Accordions>
+<Accordion title="Use a second Android device instead of a browser">
+
+Keep the first phone connected. For the second phone, set `uid` to `1002` and use a token for that UID in the same project and channel. Run the app on the second phone and grant camera and microphone access. Both phones join as hosts.
+
+Skip the browser setup and [verify the call](#android-verify-two-way) using the second phone in place of the computer.
+
 </Accordion>
 </Accordions>
 
-:::info[Note]
+1. Open the [Agora Web demo](https://webdemo-global.agora.io/index.html) on your computer and sign in with your Agora account.
+2. Under **Project**, select the project you used on the phone. Check that the **App ID** matches and click **SetUp**.
+3. Open the [voice and video calling demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) and fill in the following fields.
 
-For the `myAppId` and `token` variables, replace the placeholders with the values you obtained from Agora Console. Ensure you enter the same `channelName` you used when generating the temporary token.
+   | Field | Value |
+   | --- | --- |
+   | **Channel** | `quickstart` |
+   | **User ID (optional)** | `1002` |
+   | **Token (optional)** | Leave blank if the demo can generate a token for your project. Otherwise, generate a temporary token for channel `quickstart` and RTC UID `1002`. |
 
-:::
+4. Click **Join** and allow access to your camera and microphone. The demo joins as a host and publishes your audio and video.
 
+The phone displays **Joined quickstart. Remote user 1002 joined.** Each participant should now see the other person's video. If the demo can't generate a token, check the selected project and its authentication settings, then enter the browser token manually.
 
-### Import Agora classes [#import-agora-classes]
+### 3. Verify two-way audio and video [#android-verify-two-way]
 
-Import the relevant Agora classes and interfaces:
+Use headphones to avoid echo. Check each direction separately.
 
-```java tab="Java" tabGroup="android-implementation-language"
-import io.agora.rtc2.Constants;
-import io.agora.rtc2.IRtcEngineEventHandler;
-import io.agora.rtc2.RtcEngine;
-import io.agora.rtc2.RtcEngineConfig;
-import io.agora.rtc2.video.VideoCanvas;
-import io.agora.rtc2.ChannelMediaOptions;
-```
+1. Wave at the phone's camera and speak into its microphone. On the computer, check that you can see the wave and hear your voice.
+2. Wave at the computer's camera and speak into its microphone. On the phone, check that you can see the wave and hear your voice.
 
-```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-import io.agora.rtc2.Constants
-import io.agora.rtc2.IRtcEngineEventHandler
-import io.agora.rtc2.RtcEngine
-import io.agora.rtc2.RtcEngineConfig
-import io.agora.rtc2.video.VideoCanvas
-import io.agora.rtc2.ChannelMediaOptions
-```
+### 4. End the call [#android-end-first-call]
 
-### Handle permissions [#handle-permissions]
+Click **Leave** in the browser. The phone clears the remote video and displays **Joined quickstart. Remote user 1002 left.** Click **Stop 'app'** in Android Studio to stop the phone app. If you used two phones, stop the app on both devices.
 
-To access the media devices on Android devices, declare the necessary permissions in the app's manifest and ensure that the user grants these permissions when the client starts.
+When Android destroys the activity normally, `onDestroy` [releases the engine](#start-and-close-the-app). Switching to the home screen alone doesn't confirm that the app left the channel.
 
-1. Use the following code to handle runtime permissions in your Android app. The logic ensures that the necessary permissions are granted before starting Realtime Communication. In your `MainActivity` file, add the following code:
+### Troubleshoot your first call [#android-first-call-checks]
 
-    ```java tab="Java" tabGroup="android-implementation-language"
-    private static final int PERMISSION_REQ_ID = 22;
+| Symptom | What to check |
+| --- | --- |
+| The phone never shows **Joined** | Read the status and Logcat messages. Check camera and microphone permissions, the App ID, channel name, token, and UID. See [Channel issues](/en/api-reference/faq/integration/channel). |
+| No local video | Check camera access and make sure the camera is available. See [Camera issues](/en/api-reference/faq/quality/video_camera). |
+| No remote video after joining | Check that both participants use the same project and channel, have different UIDs, and publish video as hosts. See [Black screen issues](/en/api-reference/faq/quality/video_blank). |
+| No audio in one direction | Check microphone access, mute settings, audio output, and browser playback restrictions. See [No audio](/en/api-reference/faq/quality/audio_noaudio). |
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        if (checkPermissions()) {
-            startLiveStreaming();
-        } else {
-            requestPermissions();
-        }
-    }
+<Accordions>
+<Accordion title="Read error details in Logcat">
 
-    private boolean checkPermissions() {
-        for (String permission : getRequiredPermissions()) {
-            int permissionCheck = ContextCompat.checkSelfPermission(this, permission);
-            if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
-                return false;
-            }
-        }
-        return true;
-    }
+In Android Studio, open **View > Tool Windows > Logcat**. Select the phone and app process, then search for `tag:RTCQuickstart`.
 
-    // Get the permissions required for real-time audio interaction experience
-    private String[] getRequiredPermissions() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            return new String[]{
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA,
-                Manifest.permission.READ_PHONE_STATE,
-                Manifest.permission.BLUETOOTH_CONNECT
-            };
-        } else {
-            return new String[]{
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA
-            };
-        }
-    }
+- `joinChannel returned ...` gives the immediate return code. A value of `0` means the SDK accepted the request. Wait for `onJoinChannelSuccess` to confirm that the user joined.
+- `SDK onError: ...` gives an [SDK error code](/en/realtime-media/rtc/reference/error-codes).
+- `connection state=..., reason=...` gives the [connection state and reason code](/en/realtime-media/rtc/build/manage-connection-and-quality/connection-status-management).
+- Expand `Initialization failed` to see the exception.
 
-    private void requestPermissions() {
-        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID);
-    }
+After editing the App ID, channel, UID, or token in the source code, run the app again. **Retry** uses the values in the installed app.
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
-            startLiveStreaming();
-        }
-    }
-    ```
+</Accordion>
+</Accordions>
 
-    ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-    private val PERMISSION_REQ_ID = 22
+## Understand the sample code [#quickstart-android-walkthrough]
 
-    private fun requestPermissions() {
-        ActivityCompat.requestPermissions(this, getRequiredPermissions(), PERMISSION_REQ_ID)
-    }
+The following excerpts come from the `MainActivity` you just ran. You don't need to add them again.
 
-    private fun checkPermissions(): Boolean {
-        for (permission in getRequiredPermissions()) {
-            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-                return false
-            }
-        }
-        return true
-    }
+The RTC calls initialize the engine, bind video to views, join a channel, and publish and subscribe to streams. The rest of the activity handles Android permissions, status messages, retries, and cleanup.
 
-    private fun getRequiredPermissions(): Array<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA,
-                Manifest.permission.READ_PHONE_STATE,
-                Manifest.permission.BLUETOOTH_CONNECT
-            )
-        } else {
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.CAMERA
-            )
-        }
-    }
+<Accordions>
+<Accordion title="Compare host and audience roles">
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQ_ID && checkPermissions()) {
-            startLiveStreaming()
-        }
-    }
-    ```
+Both participants in this call are hosts. In a live stream with one host and one audience member, the audience member can see and hear the host. The host receives no audio or video from the audience member until they switch to the host role with `setClientRole` and publish their streams.
 
-### Subscribe to RTC SDK events [#subscribe-to-rtc-sdk-events]
+![Realtime Communication quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence.svg)
 
-The RTC SDK provides an interface for subscribing to channel events. To use it, create an instance of `IRtcEngineEventHandler` and implement the event methods you want to handle.
-
-:::info[Note]
-To ensure that you receive all RTC SDK events, set the engine event handler before joining a channel.
-:::
-
-```java tab="Java" tabGroup="android-implementation-language"
-private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
-    // Triggered when the local user successfully joins the specified channel.
-    @Override
-    public void onJoinChannelSuccess(String channel, int uid, int elapsed) {
-        super.onJoinChannelSuccess(channel, uid, elapsed);
-        showToast("Joined channel " + channel);
-    }
-
-    // Triggered when a remote user/host joins the channel.
-    @Override
-    public void onUserJoined(int uid, int elapsed) {
-        super.onUserJoined(uid, elapsed);
-        runOnUiThread(() -> {
-            // Initialize and display remote video view for the new user.
-            setupRemoteVideo(uid);
-            showToast("User joined: " + uid);
-        });
-    }
-
-    // Triggered when a remote user/host leaves the channel.
-    @Override
-    public void onUserOffline(int uid, int reason) {
-        super.onUserOffline(uid, reason);
-        runOnUiThread(() -> {
-            showToast("User offline: " + uid);
-        });
-    }
-};
-```
-
-```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-private val mRtcEventHandler = object : IRtcEngineEventHandler() {
-    override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
-        super.onJoinChannelSuccess(channel, uid, elapsed)
-        runOnUiThread {
-            showToast("Joined channel $channel")
-        }
-    }
-    override fun onUserJoined(uid: Int, elapsed: Int) {
-        runOnUiThread {
-            setupRemoteVideo(uid)
-        }
-    }
-    override fun onUserOffline(uid: Int, reason: Int) {
-        super.onUserOffline(uid, reason)
-        runOnUiThread {
-            showToast("User offline: $uid")
-        }
-    }
-}
-```
-
-### Initialize the engine [#initialize-the-engine]
-
-For real-time communication, initialize an `RtcEngine` instance and set up event handlers to manage user interactions within the channel. Use `RtcEngineConfig` to specify the application context, [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), and custom [event handler](#subscribe-to-rtc-sdk-events), then call `RtcEngine.create(config)` to initialize the engine, enabling further channel operations. In your `MainActivity` file, add the following code:
-
-```java tab="Java" tabGroup="android-implementation-language"
-// Fill in the app ID from Agora Console
-private String myAppId = "<Your app ID>";
-private RtcEngine mRtcEngine;
-
-private void initializeAgoraVideoSDK() {
-    try {
-        RtcEngineConfig config = new RtcEngineConfig();
-        config.mContext = getBaseContext();
-        config.mAppId = myAppId;
-        config.mEventHandler = mRtcEventHandler;
-        mRtcEngine = RtcEngine.create(config);
-    } catch (Exception e) {
-        throw new RuntimeException("Error initializing RTC engine: " + e.getMessage());
-    }
-}
-```
-
-```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-// Fill in the App ID obtained from the Agora Console
-private val myAppId = "<Your app ID>"
-private var mRtcEngine: RtcEngine? = null
-
-private fun initializeAgoraVideoSDK() {
-    try {
-        val config = RtcEngineConfig().apply {
-            mContext = applicationContext
-            mAppId = myAppId
-            mEventHandler = mRtcEventHandler
-        }
-        mRtcEngine = RtcEngine.create(config)
-    } catch (e: Exception) {
-        throw RuntimeException("Error initializing RTC engine: ${e.message}")
-    }
-}
-```
-
-### Enable the video module [#enable-the-video-module]
-
-Follow these steps to enable the video module:
-
-1. Call `enableVideo` to enable the video module.
-1. Call `startPreview` to enable local video preview.
-
-```java tab="Java" tabGroup="android-implementation-language"
-private void enableVideo() {
-    mRtcEngine.enableVideo();
-    mRtcEngine.startPreview();
-}
-```
-
-```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-private fun enableVideo() {
-    mRtcEngine?.apply {
-        enableVideo()
-        startPreview()
-    }
-}
-```
-
-### Display the local video [#display-the-local-video]
-
-Call `setupLocalVideo` to initialize the local view and set the local video display properties.
-
-```java tab="Java" tabGroup="android-implementation-language"
-private void setupLocalVideo() {
-    FrameLayout container = findViewById(R.id.local_video_view_container);
-    SurfaceView surfaceView = new SurfaceView(getBaseContext());
-    container.addView(surfaceView);
-    mRtcEngine.setupLocalVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0));
-}
-```
-
-```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-/**
- * Initializes the local video view and sets the display properties.
- * This method adds a SurfaceView to the local video container and configures it.
- */
-private fun setupLocalVideo() {
-    val container: FrameLayout = findViewById(R.id.local_video_view_container)
-    val surfaceView = SurfaceView(baseContext)
-    container.addView(surfaceView)
-    mRtcEngine?.setupLocalVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0))
-}
-```
-
-### Join a channel [#join-a-channel]
-
-To join a channel, call `joinChannel` with the following parameters:
-
-- **Channel name**: The name of the channel to join. Clients that pass the same channel name join the same channel. If a channel with the specified name does not exist, it is created when the first user joins.
-
-- **Authentication token**: A dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
-
-- **User ID**: A 32-bit signed integer that identifies a user in the channel. You can specify a unique user ID for each user yourself. If you set the user ID to `0` when joining a channel, the SDK generates a random number for the user ID and returns the value in the `onJoinChannelSuccess` callback.
-
-- **Channel media options**: Configure `ChannelMediaOptions` to define publishing and subscription settings, optimize performance for your specific use-case, and set optional parameters.
-
-Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according to your use case:
+Use these `ChannelMediaOptions` settings for other scenarios. The audience latency level applies only to audience members and affects [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages).
 
 | Use case | Channel profile | Client role | Latency level |
 |----------|-----------------|--------------|----------------|
@@ -976,171 +880,467 @@ Set the `channelProfile`, `clientRoleType`, and `audienceLatencyLevel` according
 | Interactive live streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_ULTRA_LOW_LATENCY` (default) |
 | Broadcast streaming | `CHANNEL_PROFILE_LIVE_BROADCASTING` | `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` | `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY` |
 
-:::info[Note]
-- Only broadcasters can publish media. Audience members cannot publish until promoted to broadcaster.
-- This guide uses Live Broadcasting mode for calls and streaming. For calls, assign every participant the broadcaster role; for streaming, assign broadcasters and audience members as needed.
-- The latency level only applies to the audience role, and affects your [pricing](/en/realtime-media/rtc/reference/pricing#subscription-packages) tier.
-:::
+</Accordion>
+</Accordions>
 
-The following example shows the configuration for interactive live streaming with the broadcaster role:
+### 1. Start the app and check permissions [#handle-permissions]
+
+The activity uses these Android and AndroidX classes to manage permissions, window insets, and views.
 
 ```java tab="Java" tabGroup="android-implementation-language"
-// Fill in the channel name
-private String channelName = "<Your channel name>";
-// Fill in the temporary token generated from Agora Console
-private String token = "<Your token>";
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.SurfaceView;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.content.ContextCompat;
+```
 
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.util.Log
+import android.view.SurfaceView
+import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.ContextCompat
+```
+
+`onCreate` loads the layout, binds the status message and **Retry** button, and calls `startCall`. The same method handles retries. It skips duplicate requests while a connection is in progress or the user is already in the channel.
+
+```java tab="Java" tabGroup="android-implementation-language"
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_main);
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
+        Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        return insets;
+    });
+    statusView = findViewById(R.id.status_text);
+    retryButton = findViewById(R.id.retry_button);
+    retryButton.setOnClickListener(view -> startCall());
+    startCall();
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+    statusView = findViewById(R.id.status_text)
+    retryButton = findViewById(R.id.retry_button)
+    retryButton.setOnClickListener { startCall() }
+    startCall()
+}
+```
+
+`hasPermissions` checks camera and microphone access. If either permission is missing, `startCall` requests access. After the user responds, `onRequestPermissionsResult` resumes the call or shows instructions and the **Retry** button.
+
+The manifest covers network access and audio settings. Request any additional permissions, such as Bluetooth access, when you use those features.
+
+```java tab="Java" tabGroup="android-implementation-language"
+private boolean hasPermissions() {
+    return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED;
+}
+
+@Override
+public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                      @NonNull int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    if (requestCode != PERMISSION_REQ_ID) return;
+    if (hasPermissions()) {
+        startCall();
+    } else {
+        setStatus("Allow camera and microphone access in Settings, then tap Retry.", true);
+    }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+private fun hasPermissions(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != permissionRequestId) return
+    if (hasPermissions()) {
+        startCall()
+    } else {
+        setStatus("Allow camera and microphone access in Settings, then tap Retry.", true)
+    }
+}
+```
+
+### 2. Initialize the engine and preview local video [#initialize-the-engine]
+
+<a id="import-agora-classes"></a>
+
+The sample imports these Agora classes.
+
+- `RtcEngineConfig` stores the application context, App ID, and event handler.
+- `RtcEngine` manages the connection and controls audio and video.
+- `ChannelMediaOptions` sets the user's role and publishing and subscription options.
+- `VideoCanvas` binds local or remote video to an Android view.
+
+```java tab="Java" tabGroup="android-implementation-language"
+import io.agora.rtc2.ChannelMediaOptions;
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IRtcEngineEventHandler;
+import io.agora.rtc2.RtcEngine;
+import io.agora.rtc2.RtcEngineConfig;
+import io.agora.rtc2.video.VideoCanvas;
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+import io.agora.rtc2.ChannelMediaOptions
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IRtcEngineEventHandler
+import io.agora.rtc2.RtcEngine
+import io.agora.rtc2.RtcEngineConfig
+import io.agora.rtc2.video.VideoCanvas
+```
+
+After checking the parameters and permissions, `startCall` releases any previous engine. It registers the [event handler](#subscribe-to-rtc-sdk-events) in `RtcEngineConfig` before calling `RtcEngine.create`. If initialization fails, the app logs the exception in Logcat and displays an error.
+
+```java tab="Java" tabGroup="android-implementation-language"
+releaseEngine();
+RtcEngineConfig config = new RtcEngineConfig();
+config.mContext = getApplicationContext();
+config.mAppId = appId;
+config.mEventHandler = createEventHandler(engineGeneration);
+rtcEngine = RtcEngine.create(config);
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+releaseEngine()
+val config = RtcEngineConfig().apply {
+    mContext = applicationContext
+    mAppId = appId
+    mEventHandler = createEventHandler(engineGeneration)
+}
+val engine = RtcEngine.create(config)
+rtcEngine = engine
+```
+
+<a id="enable-the-video-module"></a>
+
+<a id="display-the-local-video"></a>
+
+`enableVideo` enables the video module, `setupLocalVideo` binds the local view, and `startPreview` starts the preview. Keep `0` in the local `VideoCanvas` to identify the local view. The phone uses `1001` when it joins the channel.
+
+```java tab="Java" tabGroup="android-implementation-language"
+rtcEngine.enableVideo();
+FrameLayout local = findViewById(R.id.local_video_view_container);
+local.removeAllViews();
+SurfaceView localView = new SurfaceView(this);
+local.addView(localView);
+rtcEngine.setupLocalVideo(new VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0));
+rtcEngine.startPreview();
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+engine.enableVideo()
+val local = findViewById<FrameLayout>(R.id.local_video_view_container)
+local.removeAllViews()
+val localView = SurfaceView(this)
+local.addView(localView)
+engine.setupLocalVideo(VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0))
+engine.startPreview()
+```
+
+### 3. Join the channel, publish, and subscribe [#join-a-channel]
+
+`joinChannel` uses the project credentials, channel name, and UID you [set for the phone](#android-test-parameters). Each user needs a unique UID in the channel. If you use `0` to request an SDK-assigned UID in another app, read the assigned value in `onJoinChannelSuccess`.
+
+```java tab="Java" tabGroup="android-implementation-language"
+private final String appId = "<Your App ID>";
+private final String channelName = "quickstart";
+private final String token = "<Your Token>";
+private final int uid = 1001;
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+private val appId = "<Your App ID>"
+private val channelName = "quickstart"
+private val token = "<Your Token>"
+private val uid = 1001
+```
+
+The sample uses the live broadcasting channel profile. Both devices join as hosts. The phone sets `publishMicrophoneTrack` and `publishCameraTrack` to publish audio and video, and `autoSubscribeAudio` and `autoSubscribeVideo` to receive the other host's streams.
+
+The return value from `joinChannel` tells you whether the SDK accepted the request. The app waits for `onJoinChannelSuccess` before it displays **Joined**. It reports asynchronous errors in the status message and Logcat.
+
+```java tab="Java" tabGroup="android-implementation-language"
 private void joinChannel() {
     ChannelMediaOptions options = new ChannelMediaOptions();
-    // Set the user role to BROADCASTER (host) or AUDIENCE according to your use case
-    options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-    // Set the channel profile according to your use case (see table above)
     options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
-    // Only takes effect when clientRoleType is CLIENT_ROLE_AUDIENCE
-    options.audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_LOW_LATENCY;
-    options.publishCameraTrack = true;
+    options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
     options.publishMicrophoneTrack = true;
-    mRtcEngine.joinChannel(token, channelName, 0, options);
+    options.publishCameraTrack = true;
+    options.autoSubscribeAudio = true;
+    options.autoSubscribeVideo = true;
+    int result = rtcEngine.joinChannel(token, channelName, uid, options);
+    Log.i(TAG, "joinChannel returned " + result);
+    if (result != 0) {
+        starting = false;
+        setStatus("Join request failed. Return code " + result + ". Check Logcat.", true);
+    }
 }
 ```
 
 ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-// Fill in the channel name
-private val channelName = "<Your channel name>"
-// Fill in the temporary token generated from Agora Console
-private val token = "<Your token>"
-
 private fun joinChannel() {
     val options = ChannelMediaOptions().apply {
-        // Set the user role to BROADCASTER (host) or AUDIENCE according to your use case
-        clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
-        // Set the channel profile according to your use case (see table above)
         channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
-        // Only takes effect when clientRoleType is AUDIENCE
-        audienceLatencyLevel = Constants.AUDIENCE_LATENCY_LEVEL_LOW_LATENCY
+        clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
         publishMicrophoneTrack = true
         publishCameraTrack = true
+        autoSubscribeAudio = true
+        autoSubscribeVideo = true
     }
-    mRtcEngine?.joinChannel(token, channelName, 0, options)
+    val result = rtcEngine!!.joinChannel(token, channelName, uid, options)
+    Log.i(tag, "joinChannel returned $result")
+    if (result != 0) {
+        starting = false
+        setStatus("Join request failed. Return code $result. Check Logcat.", true)
+    }
 }
 ```
 
-### Display remote video [#display-remote-video]
+### 4. Display remote video and handle events [#display-remote-video]
 
-When a remote user joins the channel, call `setupRemoteVideo` and pass in the remote user's `uid`, obtained from the `onUserJoined` callback, to display the remote video.
+`onUserJoined` provides the remote UID. `setupRemoteVideo` clears the previous view, creates a `SurfaceView`, and binds it to the remote user through a `VideoCanvas`. This two-person sample displays one remote user at a time. When that user leaves, the app removes the view so the last frame doesn't stay on screen.
 
 ```java tab="Java" tabGroup="android-implementation-language"
-private void setupRemoteVideo(int uid) {
-    FrameLayout container = findViewById(R.id.remote_video_view_container);
-    SurfaceView surfaceView = new SurfaceView(getBaseContext());
-    surfaceView.setZOrderMediaOverlay(true);
-    container.addView(surfaceView);
-    mRtcEngine.setupRemoteVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid));
+private void setupRemoteVideo(int remoteUid) {
+    FrameLayout remote = findViewById(R.id.remote_video_view_container);
+    remote.removeAllViews();
+    SurfaceView remoteView = new SurfaceView(this);
+    remoteView.setZOrderMediaOverlay(true);
+    remote.addView(remoteView);
+    rtcEngine.setupRemoteVideo(new VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid));
 }
 ```
 
 ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-private fun setupRemoteVideo(uid: Int) {
-    val container = findViewById<FrameLayout>(R.id.remote_video_view_container)
-    val surfaceView = SurfaceView(baseContext).apply {
-        setZOrderMediaOverlay(true)
-    }
-    container.addView(surfaceView)
-    mRtcEngine?.setupRemoteVideo(VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, uid))
+private fun setupRemoteVideo(remoteUid: Int) {
+    val remote = findViewById<FrameLayout>(R.id.remote_video_view_container)
+    remote.removeAllViews()
+    val remoteView = SurfaceView(this).apply { setZOrderMediaOverlay(true) }
+    remote.addView(remoteView)
+    rtcEngine?.setupRemoteVideo(VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid))
 }
 ```
 
-### Start and close the app [#start-and-close-the-app]
+<a id="subscribe-to-rtc-sdk-events"></a>
 
-When a user launches your client, start real-time interaction. When a user closes the app, stop the interaction.
+| Callback | What the app does |
+| --- | --- |
+| `onJoinChannelSuccess` | Confirms that the phone joined and displays the channel and local UID. |
+| `onError` | Displays the SDK error code and logs it with the `RTCQuickstart` tag. |
+| `onConnectionStateChanged` | Logs the state and reason code. If the connection fails, displays the reason and **Retry** button. |
+| `onUserJoined` | Creates the remote view and displays the remote user's UID. |
+| `onUserOffline` | Clears the remote view and shows that the remote user left. |
 
-1. In the `onCreate` callback, check whether the client has been granted the required permissions. If the permissions have not been granted, request the required permissions from the user. If permissions are granted, initialize `RtcEngine` and join a channel.
+When the user retries, the app uses a generation number to ignore pending UI updates from the previous engine. It also stops updating the UI after the activity is destroyed.
 
-    ```java tab="Java" tabGroup="android-implementation-language"
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        if (checkPermissions()) {
-            startLiveStreaming();
-        } else {
-            requestPermissions();
+```java tab="Java" tabGroup="android-implementation-language"
+private IRtcEngineEventHandler createEventHandler(final int generation) {
+    return new IRtcEngineEventHandler() {
+        @Override
+        public void onJoinChannelSuccess(String channel, int localUid, int elapsed) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                starting = false;
+                joined = true;
+                setStatus("Joined " + channel + " as user " + localUid, false);
+            });
+        }
+
+        @Override
+        public void onError(int error) {
+            Log.e(TAG, "SDK onError: " + error);
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                if (!joined) starting = false;
+                setStatus("SDK error " + error + ". Check Logcat.", !joined);
+            });
+        }
+
+        @Override
+        public void onConnectionStateChanged(int state, int reason) {
+            Log.i(TAG, "connection state=" + state + ", reason=" + reason);
+            if (state == Constants.CONNECTION_STATE_FAILED) {
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration) return;
+                    starting = false;
+                    joined = false;
+                    setStatus("Connection failed. Reason code " + reason + ". Check Logcat.", true);
+                });
+            }
+        }
+
+        @Override
+        public void onUserJoined(int remoteUid, int elapsed) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration || rtcEngine == null) return;
+                setupRemoteVideo(remoteUid);
+                setStatus("Joined " + channelName + ". Remote user " + remoteUid + " joined.", false);
+            });
+        }
+
+        @Override
+        public void onUserOffline(int remoteUid, int reason) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                FrameLayout remote = findViewById(R.id.remote_video_view_container);
+                remote.removeAllViews();
+                setStatus("Joined " + channelName + ". Remote user " + remoteUid + " left.", false);
+            });
+        }
+    };
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+private fun createEventHandler(generation: Int) = object : IRtcEngineEventHandler() {
+    override fun onJoinChannelSuccess(channel: String?, localUid: Int, elapsed: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                starting = false
+                joined = true
+                setStatus("Joined $channel as user $localUid", false)
+            }
         }
     }
-    ```
 
-    ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        if (checkPermissions()) {
-            startLiveStreaming()
-        } else {
-            requestPermissions()
+    override fun onError(error: Int) {
+        Log.e(tag, "SDK onError: $error")
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                if (!joined) starting = false
+                setStatus("SDK error $error. Check Logcat.", !joined)
+            }
         }
     }
-    ```
 
-1. When a user closes the client, or switches the client to the background, call `stopPreview` to stop the video preview and then call `leaveChannel` to leave the current channel and release all session-related resources.
-
-    ```java tab="Java" tabGroup="android-implementation-language"
-    private void cleanupAgoraEngine() {
-        if (mRtcEngine != null) {
-            mRtcEngine.stopPreview();
-            mRtcEngine.leaveChannel();
-            mRtcEngine = null;
-            RtcEngine.destroy();
+    override fun onConnectionStateChanged(state: Int, reason: Int) {
+        Log.i(tag, "connection state=$state, reason=$reason")
+        if (state == Constants.CONNECTION_STATE_FAILED) {
+            runOnUiThread {
+                if (!destroyed && generation == engineGeneration) {
+                    starting = false
+                    joined = false
+                    setStatus("Connection failed. Reason code $reason. Check Logcat.", true)
+                }
+            }
         }
     }
-    ```
 
-    ```kotlin tab="Kotlin" tabGroup="android-implementation-language"
-    private fun cleanupAgoraEngine() {
-        val engine = mRtcEngine ?: return
-        mRtcEngine = null
+    override fun onUserJoined(remoteUid: Int, elapsed: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration && rtcEngine != null) {
+                setupRemoteVideo(remoteUid)
+                setStatus("Joined $channelName. Remote user $remoteUid joined.", false)
+            }
+        }
+    }
+
+    override fun onUserOffline(remoteUid: Int, reason: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                findViewById<FrameLayout>(R.id.remote_video_view_container).removeAllViews()
+                setStatus("Joined $channelName. Remote user $remoteUid left.", false)
+            }
+        }
+    }
+}
+```
+
+### 5. Leave the channel and release the engine [#start-and-close-the-app]
+
+`onDestroy` marks the activity as destroyed. Then `releaseEngine` stops the preview, leaves the channel, and destroys the engine. In this example, only `MainActivity` owns the engine. If several activities share an engine, coordinate when to release it.
+
+```java tab="Java" tabGroup="android-implementation-language"
+private void releaseEngine() {
+    engineGeneration++;
+    RtcEngine engine = rtcEngine;
+    rtcEngine = null;
+    if (engine != null) {
+        engine.stopPreview();
+        engine.leaveChannel();
+        RtcEngine.destroy();
+    }
+}
+
+@Override
+protected void onDestroy() {
+    destroyed = true;
+    releaseEngine();
+    super.onDestroy();
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-implementation-language"
+private fun releaseEngine() {
+    engineGeneration++
+    val engine = rtcEngine
+    rtcEngine = null
+    if (engine != null) {
         engine.stopPreview()
         engine.leaveChannel()
         RtcEngine.destroy()
     }
-    ```
+}
 
+override fun onDestroy() {
+    destroyed = true
+    releaseEngine()
+    super.onDestroy()
+}
+```
 
-<a id="quickstart-android-verify"></a>
-
-## Test your project [#test-the-sample-code]
-
-Take the following steps to test the sample code:
-
-1. In `MainActivity` update the values for `myAppId`, and `token` with values from Agora Console. Fill in the same `channelName` you used to generate the token.
-
-1. Enable developer options on your Android test device. Turn on USB debugging, connect the Android device to your development machine through a USB cable, and check that your device appears in the Android device options.
-
-1. In Android Studio, click **Sync Project with Gradle Files** to resolve project dependencies and update the configuration.
-
-1. After synchronization is successful, click **Run app**. Android Studio starts compilation. After a few moments, the app is installed on your Android device.
-
-5. Launch the App, grant recording and camera permissions. If you set the user role to host, you will see yourself in the local view.
-
-6. On a second Android device, repeat the previous steps to install and launch the client. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) to join the same channel and test the following use-cases:
-
-    * If users on both devices join the channel as hosts, they can see and hear each other.
-    * If one user joins as host and the other as audience, the host can see themselves in the local video window; the audience can see the host in the remote video window and hear the host.
+:::warning[Releasing the engine]
+`RtcEngine.destroy` blocks the calling thread. For simplicity, this sample calls it on the main thread during cleanup and retries, which can briefly freeze the UI. In production, release the engine on a background thread and wait for that operation to finish before creating another engine. Never call `destroy` from an SDK callback. After release, stop using the old engine and its callbacks.
+:::
 
 ## Next steps [#next-steps]
 
-After implementing the quickstart sample, read the following documents to learn more:
-
-* To ensure communication security in a test or production environment, best practice is to obtain and use a token from an authentication server. For details, see [Secure authentication with tokens](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow).
+Before you deploy your app, [set up a token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) to issue and renew tokens. See [Secure authentication with tokens](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow).
 
 ## Reference [#reference]
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects of this product.
-
-* If a firewall is deployed in your network environment, refer to [Connect with Cloud Proxy](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy) to use Agora services normally.
-
 ### Sample project [#sample-project]
 
-Agora provides open source sample projects on [GitHub](https://github.com/AgoraIO/API-Examples) for your reference. Download or view the [JoinChannelVideo](https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android) project for a more detailed example.
+See the [Android quickstart project](https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android) and [Agora API examples](https://github.com/AgoraIO/API-Examples) on GitHub.
 
 ### API reference [#api-reference]
 
