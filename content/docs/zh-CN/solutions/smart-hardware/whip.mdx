@@ -1,0 +1,19 @@
+---
+title: 双向 WHIP 接入
+description: 让已有 WebRTC 的设备通过同一条连接发送麦克风音频、接收并播放远端声音。
+---
+
+设备需要能自定义 WHIP 请求、协商双向音频并播放远端音轨。只需回传画面时，可直接使用[单向 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。
+
+## 选择通话对端
+
+双向 WHIP 支持纯 RTC 互通。以门铃为例，访客可以和住户通话，也可以由语音智能体接待。
+
+| 对端 | 业务后端的职责 | 首次验证 |
+| --- | --- | --- |
+| [手机或浏览器上的 RTC 客户端](/zh-CN/realtime-media/rtc/get-started/quick-start) | 为同一频道的设备和客户端分配不同账号，分别签发 WHIP JWT 和 RTC Token。 | 访客对门铃说话，住户用手机回答，确认双方都能听到。 |
+| [语音智能体](/zh-CN/ai/get-started/quick-start) | 设备建连后，让智能体加入设备频道并订阅设备音频。 | 对设备提问，确认能听到回答。挂断时停止智能体。 |
+
+## 下一步
+
+[确认项目开通与计费](/zh-CN/solutions/smart-hardware/services) · [查看 Rokid 集成](/zh-CN/solutions/smart-hardware/rokid) · [查找使用双向 WHIP 的设备](/zh-CN/solutions/smart-hardware/devices)
