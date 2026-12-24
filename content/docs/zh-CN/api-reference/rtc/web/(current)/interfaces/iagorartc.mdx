@@ -2040,7 +2040,7 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 <a id="preload-deprecated"></a>
 
 :::warning[deprecated]
-自 v4.25.0 起废弃。请使用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，接入步骤和旧代码迁移详见[新版接入与预加载迁移](https://docs.shengwang.cn/realtime-media/rtc/build/optimize-and-operate/preload)。
+自 v4.25.0 起废弃，加入频道无需再提前预加载。如需预订阅以缩短首帧等待时间，可在 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 的第五个参数 `options` 中设置可选配置 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。普通音视频接入无需配置预订阅。接入步骤和旧代码迁移详见[新版接入与预加载迁移](https://docs.shengwang.cn/realtime-media/rtc/build/optimize-and-operate/preload)。
 :::
 
 使用 `appid`、`channel`、`token` 和 `uid` 预加载频道。
