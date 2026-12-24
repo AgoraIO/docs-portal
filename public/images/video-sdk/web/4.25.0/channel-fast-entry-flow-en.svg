@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1408" viewBox="0 0 1200 1408" role="img" aria-labelledby="title description">
+  <title id="title">Fast channel entry workflow</title>
+  <desc id="description">Prepare an audience client, Token and video container, and retain subscription and playback in user-published. Join with preSubOptions. When pre-subscription takes effect, the server sends video on entry and the SDK plays it directly. Leave before joining another channel, and leave when exiting.</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="28" refY="14" orient="auto">
+      <path d="M0 0 L28 14 L0 28 Z" fill="#9aa5b4" />
+    </marker>
+    <marker id="blue-arrow" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="28" refY="14" orient="auto">
+      <path d="M0 0 L28 14 L0 28 Z" fill="#1677ff" />
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; font-size: 30px; fill: #1f2937; }
+    .heading { font-size: 32px; font-weight: 600; fill: #758194; }
+    .label { font-size: 26px; fill: #657082; }
+    .action { font-size: 34px; font-weight: 700; text-anchor: middle; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .strong { font-weight: 700; }
+    .blue { fill: #075dcc; font-weight: 700; }
+    .detail { font-size: 28px; }
+  </style>
+  <rect width="1200" height="1408" rx="28" fill="#fff" />
+
+  <text x="240" y="77" class="heading" text-anchor="middle">Viewer actions</text>
+  <text x="840" y="77" class="heading" text-anchor="middle">App and SDK</text>
+
+  <g fill="#f4f5f7" stroke="#d5dce6" stroke-width="2">
+    <rect x="40" y="116" width="400" height="264" rx="20" />
+    <rect x="40" y="468" width="400" height="192" rx="20" />
+    <rect x="40" y="748" width="400" height="200" rx="20" />
+    <rect x="40" y="1036" width="400" height="144" rx="20" />
+    <rect x="40" y="1268" width="400" height="96" rx="20" />
+  </g>
+  <rect x="520" y="116" width="640" height="264" rx="20" fill="#f6f8fa" stroke="#d5dce6" stroke-width="2" />
+  <rect x="520" y="468" width="640" height="192" rx="20" fill="#eff6ff" stroke="#1677ff" stroke-width="3" />
+  <rect x="520" y="748" width="640" height="200" rx="20" fill="#eff6ff" stroke="#1677ff" stroke-width="3" />
+  <rect x="520" y="1036" width="640" height="144" rx="20" fill="#eff6ff" stroke="#93c5fd" stroke-width="2" />
+  <rect x="520" y="1268" width="640" height="96" rx="20" fill="#f6f8fa" stroke="#d5dce6" stroke-width="2" />
+
+  <g fill="none" stroke="#9aa5b4" stroke-width="4" marker-end="url(#arrow)">
+    <path d="M444 248 H514" />
+    <path d="M444 564 H514" />
+    <path d="M444 1108 H514" />
+    <path d="M444 1316 H514" />
+    <path d="M240 384 V462" />
+    <path d="M240 664 V742" />
+    <path d="M240 952 V1030" />
+    <path d="M240 1184 V1262" />
+  </g>
+  <g fill="none" stroke="#1677ff" stroke-width="4" marker-end="url(#blue-arrow)">
+    <path d="M840 664 V742" />
+    <path d="M516 848 H444" />
+  </g>
+
+  <text x="240" y="260" class="action">Prepare to enter</text>
+  <text x="240" y="576" class="action">Enter live room</text>
+  <text x="240" y="860" class="action">Host video appears</text>
+  <text x="240" y="1120" class="action">Switch live room</text>
+  <text x="240" y="1328" class="action">Leave live room</text>
+
+  <text x="264" y="435" class="label">Click to enter</text>
+  <text x="264" y="716" class="label">Video arrives</text>
+  <text x="264" y="1003" class="label" style="font-size:24px">Choose another room</text>
+  <text x="264" y="1238" class="label">Exit</text>
+
+  <g id="prepare-details">
+    <text x="560" y="169"><tspan class="code">createClient</tspan><tspan> (audience role)</tspan></text>
+    <text x="560" y="221" class="detail">Prepare Token and video container</text>
+    <path d="M560 248 H1120" stroke="#dce2eb" stroke-width="2" />
+    <text x="560" y="286" class="detail">Listen for <tspan class="code">user-published</tspan></text>
+    <text x="560" y="326" class="strong" style="font-size:26px">Keep existing subscription and</text>
+    <text x="560" y="361" class="strong" style="font-size:26px">playback logic in the handler</text>
+  </g>
+  <g id="join-details">
+    <text x="560" y="518" class="detail">Call <tspan class="code blue">join</tspan> to enter the channel</text>
+    <text x="560" y="570" class="detail">Use <tspan class="code blue">preSubOptions</tspan> to specify</text>
+    <text x="560" y="622" class="detail">the host UID and video container</text>
+  </g>
+  <text x="864" y="697" class="blue" style="font-size:25px">Pre-subscription</text>
+  <text x="864" y="730" class="blue" style="font-size:25px">takes effect</text>
+  <g id="video-details">
+    <text x="560" y="805" class="detail">Server sends video as the viewer joins</text>
+    <text x="560" y="856" class="detail">SDK plays it directly in the container</text>
+    <rect x="560" y="878" width="510" height="48" rx="24" fill="#1677ff" />
+    <text x="815" y="910" class="strong" text-anchor="middle" style="font-size:24px;fill:#fff">Receive and play host video early</text>
+  </g>
+  <g id="switch-details">
+    <text x="560" y="1095" class="detail">Call <tspan class="code">leave</tspan> to leave the current channel</text>
+    <text x="560" y="1147" class="detail">Then call <tspan class="code">join</tspan> to enter the target channel</text>
+  </g>
+  <text x="560" y="1328" class="detail">Call <tspan class="code">leave</tspan> to leave the channel</text>
+</svg>
