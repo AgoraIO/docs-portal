@@ -6563,9 +6563,9 @@ Released on December 24, 2026.
 
 ##### Pre-subscription when joining a channel
 
-The new optional [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) configuration specifies remote users, video elements, and playback settings to further reduce first-frame waiting time when entering or switching channels. Each entry uses the [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) type. When pre-subscription takes effect, the SDK can receive media and try playing it early. This configuration is not required for normal audio and video integration. When using it, retain subscription and playback in `user-published`. See [Reduce first-frame rendering time](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for configuration and support conditions.
+The [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join) method adds the optional [`IJoinOptions.preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) configuration to pre-subscribe to remote users' audio and video when joining a channel, which can reduce first-frame waiting time when entering or switching channels. Each entry uses the [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) type. This configuration is not required for normal audio and video integration. When using it, retain subscription and playback in `user-published`.
 
-[`preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload) is deprecated as of this release and remains available for compatibility with existing applications. See [Channel entry and preload migration](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+This release also deprecates [`IAgoraRTC.preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload). Applications using this method can migrate to the pre-subscription workflow. See [Fast channel entry](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web) for implementation and migration steps.
 
 ##### Audio and video quality statistics
 
