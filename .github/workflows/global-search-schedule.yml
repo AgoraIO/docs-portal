@@ -47,6 +47,7 @@ jobs:
             git fetch --no-tags --depth=1 --filter=blob:none origin "$latest" "$release"
             if git diff --quiet --no-renames "$latest" "$release" -- \
               content/docs/en content/includes/en content/openapi ':!content/openapi/**/*.zh-CN.*' \
+              ':!content/openapi/speech-to-text/v7.yaml' \
               src scripts package.json bun.lock source.config.ts vite.config.ts tsconfig.json \
               vercel.json vercel.base.json vercel-legacy-redirects.json .github/workflows/global-search.yml; then
               skip "no English search input changes since $latest"
@@ -57,5 +58,5 @@ jobs:
           fi
 
           # Keep the publisher and its run SHA on release/prod for the monitor.
-          gh workflow run global-search.yml --ref release/prod -f "release_sha=$release"
+          gh workflow run global-search.yml --ref release/prod -f "release_sha=$release" -f scheduled=true
           echo "Requested Global search sync for $release." >> "$GITHUB_STEP_SUMMARY"

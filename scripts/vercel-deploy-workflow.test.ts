@@ -161,6 +161,30 @@ describe('Vercel deployment workflow', () => {
     }
   });
 
+  it('keeps a successful publication from an earlier attempt on another jobs page', () => {
+    // The latest attempt and the first page of jobs contain no successful sync.
+    const history = `gh() {
+      case "$2" in
+        */runs?*page=1) printf '42\\tretried\\n41\\tolder\\n' ;;
+        */runs/42/jobs*)
+          echo false
+          if [[ "$2" == *filter=all* && " $* " == *" --paginate "* ]]; then
+            echo true
+          fi ;;
+        */runs/41/jobs*) echo true ;;
+        *) return 2 ;;
+      esac
+    }
+    export -f gh
+    bash .github/scripts/last-global-search.sh`;
+    expect(
+      execFileSync('bash', ['-eu', '-c', history], {
+        encoding: 'utf8',
+        env: { ...process.env, GITHUB_REPOSITORY: 'owner/docs' },
+      }).trim(),
+    ).toBe('retried');
+  });
+
   it('keeps search dispatch and indexing credentials out of Vercel deployments', async () => {
     const deploy = await readFile(workflowPath, 'utf8');
     expect(deploy).not.toMatch(
@@ -212,6 +236,10 @@ describe('Vercel deployment workflow', () => {
       const published = await commit('content/docs/en/old.mdx');
       const cn = await commit('content/docs/zh-CN/new.mdx');
       const cnApi = await commit('content/openapi/rtc/rest.zh-CN.yaml');
+      const legacy = await commit('content/openapi/speech-to-text/v7.yaml');
+      const speechEn = await commit(
+        'content/openapi/speech-to-text/v7.en.yaml',
+      );
       const en = await commit('content/docs/en/new.mdx');
       const api = await commit('content/openapi/rtc/rest.en.yaml');
       const mocks = `
@@ -251,18 +279,79 @@ describe('Vercel deployment workflow', () => {
       expect(run(published)).toBe('');
       expect(run(cn)).toBe('');
       expect(run(cnApi)).toBe('');
+      expect(run(legacy, { prior: cnApi })).toBe('');
       expect(run(en, { deployed: 'false' })).toBe('');
       expect(run(en, { active: 'true' })).toBe('');
       for (const [sha, prior] of [
-        [en, cnApi],
+        [speechEn, legacy],
+        [en, speechEn],
         [api, en],
       ]) {
         expect(run(sha, { prior })).toBe(
-          `workflow run global-search.yml --ref release/prod -f release_sha=${sha}`,
+          `workflow run global-search.yml --ref release/prod -f release_sha=${sha} -f scheduled=true`,
         );
       }
     } finally {
       await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it('rechecks queued automatic syncs without suppressing manual rebuilds', async () => {
+    const workflow = load(
+      await readFile('.github/workflows/global-search.yml', 'utf8'),
+    ) as {
+      on: { workflow_dispatch: { inputs: Record<string, unknown> } };
+      permissions: Record<string, string>;
+      jobs: { 'sync-search': { steps: WorkflowStep[] } };
+    };
+    expect(workflow.on.workflow_dispatch.inputs.scheduled).toMatchObject({
+      type: 'boolean',
+      default: false,
+    });
+    expect(workflow.permissions.actions).toBe('read');
+    const steps = workflow.jobs['sync-search'].steps;
+    const check = steps.find((step) => step.id === 'publication');
+    if (!check?.run) throw new Error('Missing publication check');
+    expect(check.if).toBe('inputs.scheduled');
+    expect(check.env?.RELEASE_SHA).toContain('inputs.release_sha');
+    const start = steps.indexOf(check);
+    const sync = stepIndex(steps, 'Sync Algolia search index');
+    expect(start).toBeGreaterThan(stepIndex(steps, 'Verify deployed revision'));
+    expect(sync).toBeGreaterThan(start);
+    for (const step of steps.slice(start + 1, sync + 1)) {
+      expect(step.if).toBe("steps.publication.outputs.skip != 'true'");
+    }
+
+    const history = `gh() {
+      case "$2" in
+        */runs?*page=1) printf '42\\trelease\\n' ;;
+        */runs/42/jobs*) echo "$SWAPPED" ;;
+        */runs?*page=2) return 0 ;;
+        *) return 2 ;;
+      esac
+    }
+    export -f gh`;
+    const directory = await mkdtemp(resolve(tmpdir(), 'search-queue-'));
+    try {
+      for (const swapped of [true, false]) {
+        const output = resolve(directory, 'output');
+        await writeFile(output, '');
+        execFileSync('bash', ['-eu', '-c', `${history}\n${check.run}`], {
+          env: {
+            ...process.env,
+            GITHUB_REPOSITORY: 'owner/docs',
+            RELEASE_SHA: 'release',
+            SWAPPED: String(swapped),
+            GITHUB_OUTPUT: output,
+            GITHUB_STEP_SUMMARY: resolve(directory, 'summary'),
+          },
+        });
+        expect(await readFile(output, 'utf8')).toBe(
+          swapped ? 'skip=true\n' : '',
+        );
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
     }
   });
 
@@ -304,6 +393,8 @@ describe('Vercel deployment workflow', () => {
     expect(steps[sync]['continue-on-error']).toBeUndefined();
     expect(steps[replay]['continue-on-error']).toBeUndefined();
     expect(upload).toBeGreaterThan(replay);
-    expect(steps[upload].if).toBe('always()');
+    expect(steps[upload].if).toBe(
+      "always() && steps.sync.outcome != 'skipped'",
+    );
   });
 });
