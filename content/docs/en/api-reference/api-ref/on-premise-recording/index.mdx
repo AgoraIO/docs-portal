@@ -838,7 +838,7 @@ Triggered when a YUV video frame is captured. This occurs after calling [`enable
 virtual void onEncodedFrameReceived(const char* channelId, user_id_t userId, const uint8_t* imageBuffer, size_t length, agora::rtc::EncodedVideoFrameInfo videoEncodedFrameInfo) = 0;
 ```
 
-Callback for receiving an encoded video frame. This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to either `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JGP_FORMAT_TYPE`.
+Callback for receiving an encoded video frame. This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to either `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JPG_FRAME_TYPE`.
 
 - For encoded frame type, triggered each captured frame.
 - For JPG format type, triggered at the interval set in `RecorderVideoFrameCaptureConfig::jpgCaptureIntervalInSec`.
@@ -3372,10 +3372,10 @@ default void onEncodedFrameReceived(String channelId, String userId, byte[] imag
 ```
 
 Triggered when an encoded video frame or JPG image buffer is received.
-This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JGP_FORMAT_TYPE`.
+This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JPG_FRAME_TYPE`.
 
 - For encoded frame type: Triggered each time a video frame is captured.
-- For JPG format type: Triggered at the interval set in `RecorderVideoFrameCaptureConfig.jpgCaptureInternalInSec`.
+- For JPG format type: Triggered at the interval set in `RecorderVideoFrameCaptureConfig.jpgCaptureIntervalInSec`.
 
 | Parameter | Data Type | Description |
 | --- | --- | --- |
