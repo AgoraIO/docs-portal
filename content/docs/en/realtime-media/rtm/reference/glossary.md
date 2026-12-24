@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "A list of terms used in Agora documentation."
+description: "Look up Signaling terms such as channel messages, peer-to-peer messages, and user attributes in the Agora glossary."
 ---
 
 ## A

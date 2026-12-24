@@ -1,6 +1,6 @@
 ---
 title: "Agora Console REST API"
-description: "Open the Agora Console REST API reference."
+description: "Find the Agora Console REST API reference and the On-Premise Recording SDK API reference for Linux C++ and Java."
 ---
 
 The Agora Console REST API reference is maintained in the API Reference section.

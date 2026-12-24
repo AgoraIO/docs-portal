@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "A list of terms used in Agora documentation."
+description: "Look up definitions of audio profiles, audio routes, media streams, and raw audio and video data in the Agora glossary."
 ---
 
 ## A
