@@ -30,12 +30,12 @@ To configure the layout, call the `setVideoMixingLayout` method and pass a `Vide
 - Layouts for each user's video
 
 ```cpp
-struct VideoMixingLayout recorderLayout;
+agora::rtc::VideoMixingLayout recorderLayout = {};
 recorderLayout.canvasWidth = 1280;
 recorderLayout.canvasHeight = 720;
 recorderLayout.canvasFps = 25;
 
-UserMixerLayout layout[2];
+agora::rtc::UserMixerLayout layout[2];
 layout[0].userId = "1234";
 layout[0].config.x = 0;
 layout[0].config.y = 0;
@@ -45,8 +45,8 @@ layout[0].config.height = 360;
 layout[1].userId = "5678";
 layout[1].config.x = 720;
 layout[1].config.y = 270;
-layout[1].config.width = 540;
-layout[1].config.height = 320;
+layout[1].config.width = 560;
+layout[1].config.height = 315;
 
 recorderLayout.userLayoutConfigNum = 2;
 recorderLayout.userLayoutConfigs = layout;
@@ -55,7 +55,9 @@ recorder->setVideoMixingLayout(recorderLayout);
 
 The sample code creates the following composite layout:
 
-![Composite layout](https://assets-docs.agora.io/images/on-premise-recording/composite-layout.svg)
+{/* TODO(assets): upload to assets-docs, then replace the URL and delete public/temp/on-premise-recording */}
+
+![Composite layout](/temp/on-premise-recording/composite-layout.svg)
 
 ## API reference
 
@@ -115,8 +117,8 @@ layout[1].setUserId("5678");
 MixerLayoutConfig mixerLayoutConfig2 = new MixerLayoutConfig();
 mixerLayoutConfig2.setX(720);
 mixerLayoutConfig2.setY(270);
-mixerLayoutConfig2.setWidth(540);
-mixerLayoutConfig2.setHeight(320);
+mixerLayoutConfig2.setWidth(560);
+mixerLayoutConfig2.setHeight(315);
 layout[1].setConfig(mixerLayoutConfig2);
 
 // Apply the layout
@@ -126,7 +128,9 @@ agoraMediaRtcRecorder.setVideoMixingLayout(recorderLayout);
 
 The sample code creates the following composite layout:
 
-![Composite layout](https://assets-docs.agora.io/images/on-premise-recording/composite-layout.svg)
+{/* TODO(assets): upload to assets-docs, then replace the URL and delete public/temp/on-premise-recording */}
+
+![Composite layout](/temp/on-premise-recording/composite-layout.svg)
 
 ## API reference
 

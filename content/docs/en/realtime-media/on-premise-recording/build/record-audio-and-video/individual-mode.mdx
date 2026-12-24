@@ -5,200 +5,710 @@ description: "How to record audio and video in individual recording mode using c
 
 <PlatformStructured platform="linux-cpp">
 
-The On-Premise Recording SDK supports two recording modes:
+Individual recording creates a separate file for each user. To compare the recording modes, see [Recording modes](/en/realtime-media/on-premise-recording/quickstart#recording-modes).
 
-- Individual recording mode: This is the default recording mode. The SDK generates one audio and/or video file for each UID.
-- Composite recording mode: Generates a single mixed audio and video file for all UIDs in a channel, or mixes the audio of all UIDs in the channel into an audio file and the video of all UIDs into a video file.
-
-See [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode) to decide which mode you should use.
+To try individual recording with a ready-made project before you write your own app, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
 ## Prerequisites
 
-Before continuing, follow the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide to integrate the Recording SDK and implement the basic recording functionality.
+Before you begin, complete the [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites) and [Project setup](/en/realtime-media/on-premise-recording/quickstart#project-setup) sections of the Quickstart.
 
 ## Implement individual recording
 
-The implementation of individual recording is largely similar to the steps in the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide. The main differences are in the configuration parameters and the APIs used.
-
-Refer to the following call sequence diagram to understand the recording workflow.
-
-<details>
-<summary>Sequence diagram</summary>
-
-![Sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/individual-recording-logic-cpp.svg)
-</details>
+Individual recording uses the same service and channel setup as the [Quickstart](/en/realtime-media/on-premise-recording/quickstart). The difference is that you configure, start, and stop recording separately for each user.
 
 To implement individual recording in your app, follow these steps:
 
 1. Initialize the recorder with [`enable_mix`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#initialize-recorder) set to `false` to enable individual recording mode.
 2. Subscribe to the audio and video streams of the users you want to record.
 3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel).
-4. Wait for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onuserjoined) callback to get the `uid` of each remote user.
-5. Configure recording for the specific `uid`:
-   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid) to define video and audio settings, storage path, and maximum duration.
-   - Optionally use [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid) to apply watermarks.
+4. Wait for the [`onFirstRemoteAudioDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onfirstremoteaudiodecoded) or [`onFirstRemoteVideoDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onfirstremotevideodecoded) callback to get the ID of each remote user who sends audio or video.
+5. In the callback, build a unique output path for the user, then create a [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#mediarecorderconfiguration) object with the path, video, audio, and duration settings. Pass the object and the `uid` to [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid).
 6. Start and stop recording for each user:
    - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startsinglerecordingbyuid) to start.
    - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stopsinglerecordingbyuid) to stop.
 
-Refer to the following code to implement these steps:
+### Record each user in the event handler
+
+The following class starts recording a user when their first audio or video arrives, and stops when the user leaves. It keeps a list of the users being recorded, which prevents a second recording from starting when both audio and video arrive. The `stopAll` method stops all remaining recordings.
+
+Don't start recording in `onUserJoined`. This callback can also occur shortly after a user leaves, which can create an extra file with no audio or video.
+
+```cpp
+#include <chrono>
+#include <mutex>
+#include <set>
+#include <string>
+
+class IndividualRecordingHandler : public RecorderEventHandler {
+ public:
+  IndividualRecordingHandler(agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder,
+                             const std::string& outputDir)
+      : recorder_(recorder), outputDir_(outputDir) {}
+
+  // The SDK passes the ID of each remote user in uid
+  void onFirstRemoteAudioDecoded(const char* channelId, agora::user_id_t uid, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onFirstRemoteVideoDecoded(const char* channelId, agora::user_id_t uid,
+                                 int width, int height, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onUserLeft(const char* channelId, agora::user_id_t uid,
+                  agora::rtc::USER_OFFLINE_REASON_TYPE reason) override {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (activeUids_.erase(uid) == 0) return;
+    }
+    recorder_->stopSingleRecordingByUid(uid);
+  }
+
+  // Stop recording all users who are still in the channel
+  void stopAll() {
+    std::set<std::string> uids;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      uids.swap(activeUids_);
+    }
+    for (const auto& uid : uids) {
+      recorder_->stopSingleRecordingByUid(uid.c_str());
+    }
+  }
+
+ private:
+  void startUserRecording(agora::user_id_t uid) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    // The user is already being recorded
+    if (activeUids_.count(uid) > 0) return;
+
+    // Build a unique output path from the user ID and the current time
+    const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    // [!code highlight:2]
+    const std::string storagePath =
+        outputDir_ + "/" + uid + "_" + std::to_string(timestamp) + ".mp4";
+
+    agora::media::MediaRecorderConfiguration recorderConfig;
+    recorderConfig.storagePath = storagePath.c_str();
+    recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+    // Video dimensions, in pixels, and frame rate
+    recorderConfig.width = 1280;
+    recorderConfig.height = 720;
+    recorderConfig.fps = 15;
+    // Audio sample rate, in Hz, and number of channels
+    recorderConfig.sample_rate = 48000;
+    recorderConfig.channel_num = 1;
+    // Maximum recording duration. The default is 120000 (2 minutes).
+    recorderConfig.maxDurationMs = 60 * 60 * 1000;
+
+    // Apply the configuration to this user, then start recording
+    // [!code highlight:4]
+    if (recorder_->setRecorderConfigByUid(recorderConfig, uid) == 0 &&
+        recorder_->startSingleRecordingByUid(uid) == 0) {
+      activeUids_.insert(uid);
+    }
+  }
+
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder_;
+  std::string outputDir_;
+  std::mutex mutex_;
+  std::set<std::string> activeUids_;
+};
+```
+
+### Join the channel and record
+
+The following code initializes the recorder in individual recording mode, registers the event handler, and joins the channel. The handler then records each user until they leave or you press Enter. The [complete sample code](#complete-sample-code) defines `outputDir` at the start of the `main` function.
 
 ```cpp
 // Initialize the recorder in individual recording mode
 recorder->initialize(service, false);
 
+// Register the handler after initializing the recorder and before joining the channel
+std::unique_ptr<IndividualRecordingHandler> eventHandler{
+    new IndividualRecordingHandler(recorder, outputDir)};
+recorder->registerRecorderEventHandle(eventHandler.get());
+
 // Subscribe to all audio and video streams
 recorder->subscribeAllAudio();
+agora::rtc::VideoSubscriptionOptions options;
+options.type = agora::rtc::VIDEO_STREAM_HIGH;
+options.encodedFrameOnly = false;
 recorder->subscribeAllVideo(options);
 
-// Join the channel
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
+// Join the channel. The handler starts recording each user who sends media.
+recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
 
-// After receiving the onUserJoined callback, configure recording for the given uid
-agora::media::MediaRecorderConfiguration config;
-config.fps = config_.video.fps;
-config.width = config_.video.width;
-config.height = config_.video.height;
-config.channel_num = config_.audio.numOfChannels;
-config.sample_rate = config_.audio.sampleRate;
+// Record until you press Enter
+std::cin.get();
 
-// Generate a unique file name using uid and timestamp
-std::string curTime = getCurrentTimeAsString();
-std::string storagePath = config_.recorderPath + std::string(uid) + "_" + curTime + ".mp4";
-config.storagePath = storagePath.c_str();
-config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config_.recorderStreamType);
-config.maxDurationMs = config_.maxDuration * 1000;
+// Stop recording all remaining users
+eventHandler->stopAll();
 
-// Apply configuration for the specific user
-recorder_->setRecorderConfigByUid(config, uid);
-
-// Apply watermarks (optional)
-recorder_->enableAndUpdateVideoWatermarksByUid(watermarks, config_.waterMarks.size(), uid);
-
-// Start recording for the user
-recorder_->startSingleRecordingByUid(uid);
-
-// ...
-
-// Stop recording for the user
-recorder_->stopSingleRecordingByUid(uid);
+// Unsubscribe from all audio and video streams
+recorder->unsubscribeAllAudio();
+recorder->unsubscribeAllVideo();
 ```
 
-## Reference
+:::info
+Ensure that the directory in `storagePath` exists and is writable before you start recording. The SDK does not create it, and `setRecorderConfigByUid` can return `0` even if the directory is missing.
+:::
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+### Complete sample code
 
-### Considerations
+The following program records each user in a channel to a separate MP4 file until you press Enter. Each file name contains the user ID and the time that the recording starts. Replace the App ID, token, channel name, and output directory at the start of the `main` function with your own. The code requires C++11 or later.
+
+<details>
+<summary>Complete sample code for individual recording</summary>
+
+```cpp
+#include <chrono>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
+
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+
+class IndividualRecordingHandler : public RecorderEventHandler {
+ public:
+  IndividualRecordingHandler(agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder,
+                             const std::string& outputDir)
+      : recorder_(recorder), outputDir_(outputDir) {}
+
+  // The SDK passes the ID of each remote user in uid
+  void onFirstRemoteAudioDecoded(const char* channelId, agora::user_id_t uid, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onFirstRemoteVideoDecoded(const char* channelId, agora::user_id_t uid,
+                                 int width, int height, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onUserLeft(const char* channelId, agora::user_id_t uid,
+                  agora::rtc::USER_OFFLINE_REASON_TYPE reason) override {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (activeUids_.erase(uid) == 0) return;
+    }
+    recorder_->stopSingleRecordingByUid(uid);
+  }
+
+  // Stop recording all users who are still in the channel
+  void stopAll() {
+    std::set<std::string> uids;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      uids.swap(activeUids_);
+    }
+    for (const auto& uid : uids) {
+      recorder_->stopSingleRecordingByUid(uid.c_str());
+    }
+  }
+
+ private:
+  void startUserRecording(agora::user_id_t uid) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    // The user is already being recorded
+    if (activeUids_.count(uid) > 0) return;
+
+    // Build a unique output path from the user ID and the current time
+    const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const std::string storagePath =
+        outputDir_ + "/" + uid + "_" + std::to_string(timestamp) + ".mp4";
+
+    agora::media::MediaRecorderConfiguration recorderConfig;
+    recorderConfig.storagePath = storagePath.c_str();
+    recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+    // Video dimensions, in pixels, and frame rate
+    recorderConfig.width = 1280;
+    recorderConfig.height = 720;
+    recorderConfig.fps = 15;
+    // Audio sample rate, in Hz, and number of channels
+    recorderConfig.sample_rate = 48000;
+    recorderConfig.channel_num = 1;
+    // Maximum recording duration. The default is 120000 (2 minutes).
+    recorderConfig.maxDurationMs = 60 * 60 * 1000;
+
+    // Apply the configuration to this user, then start recording
+    if (recorder_->setRecorderConfigByUid(recorderConfig, uid) == 0 &&
+        recorder_->startSingleRecordingByUid(uid) == 0) {
+      activeUids_.insert(uid);
+    }
+  }
+
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder_;
+  std::string outputDir_;
+  std::mutex mutex_;
+  std::set<std::string> activeUids_;
+};
+
+int main() {
+  // Replace these values with your own
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+  const std::string recorderUid = "0";
+  // The directory must exist and be writable
+  const std::string outputDir = "/var/recordings";
+
+  // Create and initialize the Agora service, and configure logging
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+
+  // Create the media recorder instance
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+
+  // Initialize the recorder in individual recording mode
+  recorder->initialize(service, false);
+
+  // Register the handler after initializing the recorder and before joining the channel
+  std::unique_ptr<IndividualRecordingHandler> eventHandler{
+      new IndividualRecordingHandler(recorder, outputDir)};
+  recorder->registerRecorderEventHandle(eventHandler.get());
+
+  // Subscribe to all audio and video streams
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
+
+  // Join the channel. The handler starts recording each user who sends media.
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+
+  // Record until you press Enter
+  std::cin.get();
+
+  // Stop recording all remaining users
+  eventHandler->stopAll();
+
+  // Unsubscribe from all audio and video streams
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+
+  // Clean up resources and leave the channel
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
+```
+
+</details>
+
+### Build and run the code
+
+To build and run the code, follow the [build steps in the Quickstart](/en/realtime-media/on-premise-recording/quickstart#build-and-run-the-code). Save the code as `main.cpp`.
+
+While the program runs, use your RTC app to join the same channel and publish audio and video. The recordings are saved to the directory that you set in `outputDir`.
+
+## Considerations
 
 The individual recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the individual recording mode, the following methods do not work:
 
-  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig)
-  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks)
-  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout)
-  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
-  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stoprecording)
+- [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig)
+- [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks)
+- [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout)
+- [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
+- [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stoprecording)
+
+## Next steps
+
+After you set up individual recording, you can add the following features:
+
+- [Add watermark to recordings](/en/realtime-media/on-premise-recording/build/customize-the-recording/watermark): Show text, timestamps, or images on a user's video. Call [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid) after `setRecorderConfigByUid`.
+- [Capture local screenshots](/en/realtime-media/on-premise-recording/build/customize-the-recording/local-screenshot): Save images from remote users' video.
+- [Repair recorded files](/en/realtime-media/on-premise-recording/build/process-recorded-files/restore-files): Recover MP4 files if a recording session crashes.
 
 </PlatformStructured>
 
 <PlatformStructured platform="linux-java">
 
-The On-Premise Recording SDK supports two recording modes:
+Individual recording creates a separate file for each user. To compare the recording modes, see [Recording modes](/en/realtime-media/on-premise-recording/quickstart#recording-modes-1).
 
-- Individual recording mode: This is the default recording mode. The SDK generates one audio and/or video file for each UID.
-- Composite recording mode: Generates a single mixed audio and video file for all UIDs in a channel, or mixes the audio of all UIDs in the channel into an audio file and the video of all UIDs into a video file.
-
-See [Differences between individual recording mode and composite recording mode](/en/api-reference/faq/integration/recording_mode) to decide which mode you should use.
+To try individual recording with a ready-made project before you write your own app, see [Run the sample project](/en/realtime-media/on-premise-recording/run-sample-project).
 
 ## Prerequisites
 
-Before continuing, follow the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide to integrate the Recording SDK and implement the basic recording functionality.
+Before you begin, complete the [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites-1) and [Project setup](/en/realtime-media/on-premise-recording/quickstart#project-setup-1) sections of the Quickstart.
 
 ## Implement individual recording
 
-The implementation of individual recording is largely similar to the steps in the [Quickstart](/en/realtime-media/on-premise-recording/quickstart) guide. The main differences are in the configuration parameters and the APIs used.
+Individual recording uses the same service and channel setup as the [Quickstart](/en/realtime-media/on-premise-recording/quickstart). The difference is that you configure, start, and stop recording separately for each user.
 
-Refer to the following call sequence diagram to understand the recording workflow.
-
-<details>
-<summary>Sequence diagram</summary>
-
-![Sequence diagram](https://assets-docs.agora.io/images/on-premise-recording/individual-recording-logic-cpp.svg)
-</details>
-
-To implement individual recording mode, configure the recorder and use the appropriate APIs as follows:
+To implement individual recording in your app, follow these steps:
 
 1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording/linux-java#initialize22) set to `false`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel and listen for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording/linux-java#onuserjoined) callback to get the `userId` of each remote user.
-4. Configure individual recording for each user:
-   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid) to define recording options.
-   - Optionally, call [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid) to apply watermarks.
+3. Join the channel and listen for the [`onFirstRemoteAudioDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-java#onfirstremoteaudiodecoded) and [`onFirstRemoteVideoDecoded`](/en/api-reference/api-ref/on-premise-recording/linux-java#onfirstremotevideodecoded) callbacks to get the `userId` of each remote user who sends audio or video.
+4. In the callback, build a unique output path for the user, then create a [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-java#mediarecorderconfiguration) object with the path, video, audio, and duration settings. Pass the object and the `userId` to [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid).
 5. Start and stop the recording for each user:
    - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#startsinglerecordingbyuid) to start recording.
    - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#stopsinglerecordingbyuid) to stop recording.
 
-Refer to the following code to implement these steps:
+### Record each user in the event handler
+
+The following class starts recording a user when their first audio or video arrives, and stops when the user leaves. It keeps a list of the users being recorded, which prevents a second recording from starting when both audio and video arrive. The `stopAll` method stops all remaining recordings.
+
+Don't start recording in `onUserJoined`. This callback can also occur shortly after a user leaves, which can create an extra file with no audio or video.
 
 ```java
-// Initialize the recorder with individual recording mode enabled
-agoraMediaRtcRecorder.initialize(agoraService, false);
+import io.agora.recording.AgoraMediaRtcRecorder;
+import io.agora.recording.Constants;
+import io.agora.recording.IAgoraMediaRtcRecorderEventHandler;
+import io.agora.recording.MediaRecorderConfiguration;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
-// Subscribe to all audio and high-quality video streams
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
+class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
+    private final AgoraMediaRtcRecorder recorder;
+    private final String outputDir;
+    private final Set<String> activeUserIds = new HashSet<>();
+    // Run recorder calls outside the SDK callback thread
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-// Join the channel
-agoraMediaRtcRecorder.joinChannel(
-    recorderConfig.getToken(),
-    recorderConfig.getChannelName(),
-    recorderConfig.getUserId()
-);
+    IndividualRecordingHandler(AgoraMediaRtcRecorder recorder, String outputDir) {
+        this.recorder = recorder;
+        this.outputDir = outputDir;
+    }
 
-// In the onUserJoined callback, configure individual recording for the user
-MediaRecorderConfiguration config = new MediaRecorderConfiguration();
-config.setFps(recorderConfig.getVideo().getFps());
-config.setWidth(recorderConfig.getVideo().getWidth());
-config.setHeight(recorderConfig.getVideo().getHeight());
-config.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
-config.setSampleRate(recorderConfig.getAudio().getSampleRate());
+    // The SDK passes the ID of each remote user in userId
+    @Override
+    public void onFirstRemoteAudioDecoded(String channelId, String userId, int elapsed) {
+        executor.submit(() -> startUserRecording(userId));
+    }
 
-// Set a unique file name based on UID and timestamp
-String curTime = getCurrentTimeAsString();
-String storagePath = recorderConfig.getRecorderPath() + uid + "_" + curTime + ".mp4";
-config.setStoragePath(storagePath);
-config.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-config.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
+    @Override
+    public void onFirstRemoteVideoDecoded(
+            String channelId, String userId, int width, int height, int elapsed) {
+        executor.submit(() -> startUserRecording(userId));
+    }
 
-// Apply the configuration for the specific UID
-agoraMediaRtcRecorder.setRecorderConfigByUid(config, uid);
+    @Override
+    public void onUserLeft(String channelId, String userId, Constants.UserOfflineReasonType reason) {
+        executor.submit(() -> {
+            if (activeUserIds.remove(userId)) {
+                recorder.stopSingleRecordingByUid(userId);
+            }
+        });
+    }
 
-// Apply a watermark (optional)
-agoraMediaRtcRecorder.enableAndUpdateVideoWatermarksByUid(watermarks, uid);
+    private void startUserRecording(String userId) {
+        // The user is already being recorded
+        if (activeUserIds.contains(userId)) {
+            return;
+        }
 
-// Start recording for the specific UID
-agoraMediaRtcRecorder.startSingleRecordingByUid(uid);
+        // Build a unique output path from the user ID and the current time
+        // [!code highlight:1]
+        String storagePath = outputDir + "/" + userId + "_" + System.currentTimeMillis() + ".mp4";
 
-// ...
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(storagePath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // Video dimensions, in pixels, and frame rate
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // Audio sample rate, in Hz, and number of channels
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // Maximum recording duration. The default is 120000 (2 minutes).
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
 
-// Stop recording for the specific UID
-agoraMediaRtcRecorder.stopSingleRecordingByUid(uid);
+        // Apply the configuration to this user, then start recording
+        // [!code highlight:4]
+        if (recorder.setRecorderConfigByUid(recorderConfig, userId) == 0
+                && recorder.startSingleRecordingByUid(userId) == 0) {
+            activeUserIds.add(userId);
+        }
+    }
+
+    // Stop recording all users who are still in the channel
+    void stopAll() throws InterruptedException {
+        executor.submit(() -> {
+            for (String userId : activeUserIds) {
+                recorder.stopSingleRecordingByUid(userId);
+            }
+            activeUserIds.clear();
+        });
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+    }
+}
 ```
 
-## Reference
+### Join the channel and record
 
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+The following code initializes the recorder in individual recording mode, registers the event handler, and joins the channel. The handler then records each user until they leave or you press Enter. The [complete sample code](#complete-sample-code-1) defines `outputDir` at the start of the `main` method.
 
-### Considerations
+```java
+// Initialize the recorder in individual recording mode
+agoraMediaRtcRecorder.initialize(agoraService, false);
+
+// Register the handler after initializing the recorder and before joining the channel
+IndividualRecordingHandler eventHandler =
+        new IndividualRecordingHandler(agoraMediaRtcRecorder, outputDir);
+agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+
+// Subscribe to all audio and video streams
+agoraMediaRtcRecorder.subscribeAllAudio();
+VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+options.setEncodedFrameOnly(false);
+agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+// Join the channel. The handler starts recording each user who sends media.
+agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+
+// Record until you press Enter
+System.in.read();
+
+// Stop recording all remaining users
+// stopAll throws InterruptedException
+eventHandler.stopAll();
+
+// Unsubscribe from all audio and video streams
+agoraMediaRtcRecorder.unsubscribeAllAudio();
+agoraMediaRtcRecorder.unsubscribeAllVideo();
+```
+
+:::info
+Ensure that the directory in `storagePath` exists and is writable before you start recording. The SDK does not create it, and `setRecorderConfigByUid` can return `0` even if the directory is missing.
+:::
+
+### Complete sample code
+
+The following program records each user in a channel to a separate MP4 file until you press Enter. Each file name contains the user ID and the time that the recording starts. Replace the App ID, token, channel name, and output directory at the start of the `main` method with your own. The code requires Java 8 or later.
+
+<details>
+<summary>Complete sample code for individual recording</summary>
+
+```java
+import io.agora.recording.*;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public class IndividualRecording {
+    public static void main(String[] args) throws Exception {
+        // Replace these values with your own
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // The user ID of the recorder. It must be unique in the channel. Use "0" to have the SDK assign one.
+        String recorderUid = "0";
+        // The directory must exist and be writable
+        String outputDir = "/var/recordings";
+
+        // Initialize Service resources and set log
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        int ret = agoraService.initialize(config);
+
+        // Create recorder
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // Initialize the recorder in individual recording mode
+        agoraMediaRtcRecorder.initialize(agoraService, false);
+
+        // Register the handler after initializing the recorder and before joining the channel
+        IndividualRecordingHandler eventHandler =
+                new IndividualRecordingHandler(agoraMediaRtcRecorder, outputDir);
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+
+        // Subscribe to all audio and video streams
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        options.setEncodedFrameOnly(false);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // Join the channel. The handler starts recording each user who sends media.
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+
+        // Record until you press Enter
+        System.in.read();
+
+        // Stop recording all remaining users
+        // stopAll throws InterruptedException
+        eventHandler.stopAll();
+
+        // Unsubscribe from all audio and video streams
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+
+        // Clean up resources and leave the channel
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
+    }
+}
+
+class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
+    private final AgoraMediaRtcRecorder recorder;
+    private final String outputDir;
+    private final Set<String> activeUserIds = new HashSet<>();
+    // Run recorder calls outside the SDK callback thread
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    IndividualRecordingHandler(AgoraMediaRtcRecorder recorder, String outputDir) {
+        this.recorder = recorder;
+        this.outputDir = outputDir;
+    }
+
+    // The SDK passes the ID of each remote user in userId
+    @Override
+    public void onFirstRemoteAudioDecoded(String channelId, String userId, int elapsed) {
+        executor.submit(() -> startUserRecording(userId));
+    }
+
+    @Override
+    public void onFirstRemoteVideoDecoded(
+            String channelId, String userId, int width, int height, int elapsed) {
+        executor.submit(() -> startUserRecording(userId));
+    }
+
+    @Override
+    public void onUserLeft(String channelId, String userId, Constants.UserOfflineReasonType reason) {
+        executor.submit(() -> {
+            if (activeUserIds.remove(userId)) {
+                recorder.stopSingleRecordingByUid(userId);
+            }
+        });
+    }
+
+    private void startUserRecording(String userId) {
+        // The user is already being recorded
+        if (activeUserIds.contains(userId)) {
+            return;
+        }
+
+        // Build a unique output path from the user ID and the current time
+        String storagePath = outputDir + "/" + userId + "_" + System.currentTimeMillis() + ".mp4";
+
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(storagePath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // Video dimensions, in pixels, and frame rate
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // Audio sample rate, in Hz, and number of channels
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // Maximum recording duration. The default is 120000 (2 minutes).
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+
+        // Apply the configuration to this user, then start recording
+        if (recorder.setRecorderConfigByUid(recorderConfig, userId) == 0
+                && recorder.startSingleRecordingByUid(userId) == 0) {
+            activeUserIds.add(userId);
+        }
+    }
+
+    // Stop recording all users who are still in the channel
+    void stopAll() throws InterruptedException {
+        executor.submit(() -> {
+            for (String userId : activeUserIds) {
+                recorder.stopSingleRecordingByUid(userId);
+            }
+            activeUserIds.clear();
+        });
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+    }
+}
+```
+
+</details>
+
+### Build and run the code
+
+To build and run the code, follow the [build steps in the Quickstart](/en/realtime-media/on-premise-recording/quickstart#build-and-run-the-code-1). Save the code as `IndividualRecording.java`, and use `IndividualRecording` instead of `RecordingQuickstart` in the compile and run commands.
+
+While the program runs, use your RTC app to join the same channel and publish audio and video. The recordings are saved to the directory that you set in `outputDir`.
+
+## Considerations
 
 The individual recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the individual recording mode, the following methods do not work:
 
-  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig)
-  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks)
-  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout)
-  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
-  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#stoprecording)
+- [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig)
+- [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks)
+- [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout)
+- [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
+- [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#stoprecording)
+
+## Next steps
+
+After you set up individual recording, you can add the following features:
+
+- [Add watermark to recordings](/en/realtime-media/on-premise-recording/build/customize-the-recording/watermark): Show text, timestamps, or images on a user's video. Call [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid) after `setRecorderConfigByUid`.
+- [Capture local screenshots](/en/realtime-media/on-premise-recording/build/customize-the-recording/local-screenshot): Save images from remote users' video.
+- [Repair recorded files](/en/realtime-media/on-premise-recording/build/process-recorded-files/restore-files): Recover MP4 files if a recording session crashes.
 
 </PlatformStructured>
