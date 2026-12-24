@@ -1,7 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
@@ -109,7 +116,9 @@ describe('Vercel deployment workflow', () => {
     const workflow = load(
       await readFile('.github/workflows/global-search-monitor.yml', 'utf8'),
     ) as { jobs: Record<string, { needs?: string; steps: WorkflowStep[] }> };
-    const select = workflow.jobs.publication.steps[0].run;
+    const select = workflow.jobs.publication.steps.find(
+      (step) => step.id === 'release',
+    )?.run;
     expect(select).toBeDefined();
     const directory = await mkdtemp(resolve(tmpdir(), 'search-publication-'));
     const output = resolve(directory, 'output');
@@ -127,14 +136,15 @@ describe('Vercel deployment workflow', () => {
         */runs/42/jobs*) echo false ;;
         */runs/41/jobs*) echo "$SWAPPED" ;;
       esac
-    }`;
+    }
+    export -f gh`;
     try {
-      execFileSync('bash', ['-eu', '-c', gh + '\n' + select], {
+      execFileSync('bash', ['-eu', '-c', `${gh}\n${select}`], {
         env: { ...env, SWAPPED: 'true' },
       });
       expect(await readFile(output, 'utf8')).toBe('sha=published\n');
       expect(() =>
-        execFileSync('bash', ['-eu', '-c', gh + '\n' + select], {
+        execFileSync('bash', ['-eu', '-c', `${gh}\n${select}`], {
           env: { ...env, SWAPPED: 'false' },
           stdio: 'pipe',
         }),
@@ -151,23 +161,109 @@ describe('Vercel deployment workflow', () => {
     }
   });
 
-  it('dispatches search only after publishing the production site', async () => {
-    const steps = await productionSteps();
-    const deploy = stepIndex(steps, 'Deploy prebuilt output');
-    const dispatch = stepIndex(steps, 'Start Global search sync');
-    expect(deploy).toBeGreaterThanOrEqual(0);
-    expect(dispatch).toBeGreaterThan(deploy);
-    expect(steps[dispatch].if).toBeUndefined();
-    expect(steps[dispatch]['continue-on-error']).toBe(true);
-    expect(steps[dispatch].run).toContain(
-      'gh workflow run global-search.yml --ref release/prod',
+  it('keeps search dispatch and indexing credentials out of Vercel deployments', async () => {
+    const deploy = await readFile(workflowPath, 'utf8');
+    expect(deploy).not.toMatch(
+      /global-search\.yml|actions: write|ALGOLIA_ADMIN_API_KEY|search:(sync|replay)/,
     );
-    expect(steps[dispatch].env?.RELEASE_SHA).toContain(
-      'inputs.release_sha || github.sha',
-    );
-    expect(JSON.stringify(steps)).not.toMatch(
-      /ALGOLIA_ADMIN_API_KEY|bun run search:(sync|replay)/,
-    );
+    expect(
+      stepIndex(await productionSteps(), 'Deploy prebuilt output'),
+    ).toBeGreaterThan(0);
+  });
+
+  it('only schedules changed, deployed English releases when explicitly enabled', async () => {
+    const workflow = load(
+      await readFile('.github/workflows/global-search-schedule.yml', 'utf8'),
+    ) as {
+      on: Record<string, unknown>;
+      jobs: { 'schedule-search': { if: string; steps: WorkflowStep[] } };
+    };
+    expect(workflow.on).toEqual({ schedule: [{ cron: '0 18 * * *' }] });
+    const job = workflow.jobs['schedule-search'];
+    expect(job.if).toContain("vars.GLOBAL_SEARCH_SCHEDULE_ENABLED == 'true'");
+    const schedule = job.steps.find((step) => step.run)?.run;
+    if (!schedule) throw new Error('Missing schedule script');
+    const cwd = await mkdtemp(resolve(tmpdir(), 'search-schedule-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    async function commit(path: string) {
+      const file = resolve(cwd, path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, 'update');
+      git('add', path);
+      git(
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        'commit',
+        '-qm',
+        'update',
+      );
+      return git('rev-parse', 'HEAD');
+    }
+    try {
+      git('init', '-q');
+      await mkdir(resolve(cwd, '.github/scripts'), { recursive: true });
+      const script = '.github/scripts/last-global-search.sh';
+      await copyFile(script, resolve(cwd, script));
+      const published = await commit('content/docs/en/old.mdx');
+      const cn = await commit('content/docs/zh-CN/new.mdx');
+      const cnApi = await commit('content/openapi/rtc/rest.zh-CN.yaml');
+      const en = await commit('content/docs/en/new.mdx');
+      const api = await commit('content/openapi/rtc/rest.en.yaml');
+      const mocks = `
+        gh() {
+          case "$1 $2" in
+            "api "*/branches/*) echo "$RELEASE" ;;
+            "api "*/workflows/vercel-deploy.yml/*) echo 12 ;;
+            "api "*/runs/12/jobs*) echo "$DEPLOYED" ;;
+            "api "*/workflows/global-search.yml/*head_sha=*) echo "$ACTIVE" ;;
+            "api "*/workflows/global-search.yml/*page=1) printf '10\\t%s\\n' "$PUBLISHED" ;;
+            "api "*/workflows/global-search.yml/*page=2) return 0 ;;
+            "api "*/runs/10/jobs*) echo true ;;
+            "workflow run") echo "$*" ;;
+            *) return 2 ;;
+          esac
+        }
+        export -f gh
+        git() { if [[ "$1" != fetch ]]; then command git "$@"; fi; }
+      `;
+      const run = (
+        release: string,
+        { deployed = 'true', active = 'false', prior = published } = {},
+      ) =>
+        execFileSync('bash', ['-eu', '-c', `${mocks}\n${schedule}`], {
+          cwd,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_STEP_SUMMARY: resolve(cwd, 'summary'),
+            GITHUB_REPOSITORY: 'owner/docs',
+            RELEASE: release,
+            DEPLOYED: deployed,
+            PUBLISHED: prior,
+            ACTIVE: active,
+          },
+        }).trim();
+      expect(run(published)).toBe('');
+      expect(run(cn)).toBe('');
+      expect(run(cnApi)).toBe('');
+      expect(run(en, { deployed: 'false' })).toBe('');
+      expect(run(en, { active: 'true' })).toBe('');
+      for (const [sha, prior] of [
+        [en, cnApi],
+        [api, en],
+      ]) {
+        expect(run(sha, { prior })).toBe(
+          `workflow run global-search.yml --ref release/prod -f release_sha=${sha}`,
+        );
+      }
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
   });
 
   it('verifies the release before updating the index and reports search failures separately', async () => {

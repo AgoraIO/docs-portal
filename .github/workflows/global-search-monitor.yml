@@ -26,24 +26,18 @@ jobs:
       browser: ${{ steps.capabilities.outputs.browser }}
       catalog: ${{ steps.capabilities.outputs.catalog }}
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - name: Select the revision from the completed production search sync
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          # The swap may succeed and a subsequent replay may fail. Check the publishing step itself.
-          latest=''
-          page=1
-          while [[ -z "$latest" ]]; do
-            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/global-search.yml/runs?branch=release%2Fprod&event=workflow_dispatch&status=completed&per_page=25&page=$page" --jq '.workflow_runs[] | [.id,.head_sha] | @tsv')
-            [[ -n "$runs" ]] || break
-            while read -r id sha; do
-              swapped=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?filter=latest" --jq 'any(.jobs[].steps[]?; .name == "Sync Algolia search index" and .conclusion == "success")')
-              if [[ "$swapped" == true ]]; then latest=$sha; break; fi
-            done <<< "$runs"
-            page=$((page + 1))
-          done
+          latest=$(bash .github/scripts/last-global-search.sh)
           if [[ -z "$latest" ]]; then
             echo '::error::No completed Global search sync has a confirmed index publication.'
             echo 'No completed Global search sync has a confirmed index publication.' >> "$GITHUB_STEP_SUMMARY"
