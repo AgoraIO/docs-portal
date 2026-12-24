@@ -2492,10 +2492,10 @@ Provides core functionality for initializing and managing Agora services.
 
 | API | Description |
 | --- | --- |
-| [`AgoraService`](#agoraservice) | Constructs an [`AgoraService`](#agoraservice) instance and initializes native components. |
-| [`release`](#release) | Releases the [`AgoraService`](#agoraservice) object and its associated resources. |
-| [`initialize`](#initialize) | Initializes the [`AgoraService`](#agoraservice) object using the specified configuration. |
-| [`createMediaRtcRecorder`](#createmediartcrecorder) | Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance. |
+| [`AgoraService`](#agoraservice) | Constructs an [`AgoraService`](#agoraservice-class) instance and initializes native components. |
+| [`release`](#release) | Releases the [`AgoraService`](#agoraservice-class) object and its associated resources. |
+| [`initialize`](#initialize) | Initializes the [`AgoraService`](#agoraservice-class) object using the specified configuration. |
+| [`createMediaRtcRecorder`](#createmediartcrecorder) | Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder-class) instance. |
 | [`getAgoraParameter`](#getagoraparameter) | Creates and returns an `AgoraParameter` object for parameter management. |
 | [`getSdkVersion`](#getsdkversion) | Gets the SDK version information. |
 | [`setLogFile`](#setlogfile) | Sets the path and size of the SDK log file. |
@@ -2510,9 +2510,9 @@ This class serves as the main entry point for using the Agora recording feature.
 public AgoraService()
 ```
 
-Constructs an [`AgoraService`](#agoraservice) instance and initializes native components.
+Constructs an [`AgoraService`](#agoraservice-class) instance and initializes native components.
 
-Only one [`AgoraService`](#agoraservice) instance can be initialized at a time.
+Only one [`AgoraService`](#agoraservice-class) instance can be initialized at a time.
 
 ### release [#release]
 
@@ -2520,7 +2520,7 @@ Only one [`AgoraService`](#agoraservice) instance can be initialized at a time.
 public int release()
 ```
 
-Releases the [`AgoraService`](#agoraservice) object and its associated resources.
+Releases the [`AgoraService`](#agoraservice-class) object and its associated resources.
 
 After calling this method, the instance becomes invalid and can no longer be used.
 
@@ -2535,7 +2535,7 @@ After calling this method, the instance becomes invalid and can no longer be use
 public int initialize(AgoraServiceConfiguration config)
 ```
 
-Initializes the [`AgoraService`](#agoraservice) object using the specified configuration.
+Initializes the [`AgoraService`](#agoraservice-class) object using the specified configuration.
 
 **Parameters**
 
@@ -2556,11 +2556,11 @@ Initializes the [`AgoraService`](#agoraservice) object using the specified confi
 public AgoraMediaRtcRecorder createMediaRtcRecorder()
 ```
 
-Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance.
+Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder-class) instance.
 
 **Return value**
 
-If the method call succeeds, returns an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance.
+If the method call succeeds, returns an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder-class) instance.
 
 ### getAgoraParameter [#getagoraparameter]
 
@@ -2677,7 +2677,7 @@ Supports recording audio and video streams in a channel, and provides features s
 
 | API | Description |
 | --- | --- |
-| [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) | Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) recorder instance. |
+| [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) | Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder-class) recorder instance. |
 | [`initialize[1/2]`](#initialize12) | Initializes the recorder instance with service, whether to enable mixed mode, and whether to record encoded video only. |
 | [`initialize[2/2]`](#initialize22) | Initializes the recorder and sets the service instance and whether to enable mixed mode. |
 | [`joinChannel`](#joinchannel) | Joins an Agora RTC channel. |
@@ -2715,7 +2715,7 @@ Supports recording audio and video streams in a channel, and provides features s
 public AgoraMediaRtcRecorder(long handle)
 ```
 
-Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) recorder instance.
+Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder-class) recorder instance.
 
 | Parameter | Data type | Description |
 | --- | --- | --- |
@@ -2731,7 +2731,7 @@ Initializes the recorder instance, sets the service, whether to enable mixed mod
 
 | Parameter | Data type | Description |
 | --- | --- | --- |
-| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice). |
+| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice-class). |
 | `enableMix` | `boolean` | <Slot name="java-initialize12-enablemix" /> |
 | `recordEncodedOnly` | `boolean` | <Slot name="java-initialize12-recordencodedonly" /> |
 
@@ -2768,7 +2768,7 @@ Initializes the recorder and sets the service instance and whether to enable mix
 
 | Parameter | Data type | Description |
 | --- | --- | --- |
-| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice). |
+| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice-class). |
 | `enableMix` | `boolean` | <Slot name="java-initialize22-enablemix" /> |
 
 <Slot for="java-initialize22-enablemix">
