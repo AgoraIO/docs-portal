@@ -108,13 +108,15 @@ After adding fast channel entry, **retain the existing audio and video subscript
 
 ### 2. Enter the channel
 
-When the viewer enters a live room, call `join` to join the channel. Set `preSubOptions` in the fifth argument, `options`, specifying the host's user ID and the video element you created.
+When the viewer enters a live room, call `join` to join the channel. If the Token is bound to the viewer's user ID, pass that ID (`room.viewerUid`) as the fourth argument, `uid`. If the Token allows any user ID, you can pass `null` to let the server assign one.
+
+In the fifth argument, `options`, set `preSubOptions` to specify the host's user ID (`room.hostUid`) and the video element you created.
 
 ```javascript
 async function enterRoom(room, videoElement) {
   // The user-published handler plays video in this element.
   hostVideo = videoElement;
-  await client.join(APP_ID, room.channel, room.token, null, {
+  await client.join(APP_ID, room.channel, room.token, room.viewerUid, {
     preSubOptions: [{ uid: room.hostUid, element: videoElement, playAudio: true }],
   });
 }
