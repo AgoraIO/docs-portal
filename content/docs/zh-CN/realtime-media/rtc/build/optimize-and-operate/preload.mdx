@@ -101,13 +101,15 @@ client.on("user-published", async (user, mediaType) => {
 
 ### 2. 进入频道
 
-观众进入直播间时，调用 `join` 加入频道。在第五个参数 `options` 中设置 `preSubOptions`，指定主播的用户 ID 和已创建的视频容器。
+观众进入直播间时，调用 `join` 加入频道。如果 Token 绑定了观众的用户 ID，请将该 ID（`room.viewerUid`）作为第四个参数 `uid` 传入。如果 Token 允许通配用户 ID，也可以传入 `null`，由服务器自动分配 ID。
+
+在第五个参数 `options` 中设置 `preSubOptions`，指定主播的用户 ID（`room.hostUid`）和已创建的视频容器。
 
 ```javascript
 async function enterRoom(room, videoElement) {
   // user-published 回调会将画面播放到这个元素
   hostVideo = videoElement;
-  await client.join(APP_ID, room.channel, room.token, null, {
+  await client.join(APP_ID, room.channel, room.token, room.viewerUid, {
     preSubOptions: [{ uid: room.hostUid, element: videoElement, playAudio: true }],
   });
 }
