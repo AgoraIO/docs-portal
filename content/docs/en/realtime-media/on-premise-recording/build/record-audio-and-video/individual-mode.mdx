@@ -30,16 +30,16 @@ Refer to the following call sequence diagram to understand the recording workflo
 
 To implement individual recording in your app, follow these steps:
 
-1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording#initialize) set to `false` to enable individual recording mode.
+1. Initialize the recorder with [`enable_mix`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#initialize-recorder) set to `false` to enable individual recording mode.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording#joinchannel).
-4. Wait for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording#onuserjoined) callback to get the `uid` of each remote user.
+3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel).
+4. Wait for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#onuserjoined) callback to get the `uid` of each remote user.
 5. Configure recording for the specific `uid`:
-   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfigbyuid) to define video and audio settings, storage path, and maximum duration.
-   - Optionally use [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarksbyuid) to apply watermarks.
+   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid) to define video and audio settings, storage path, and maximum duration.
+   - Optionally use [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid) to apply watermarks.
 6. Start and stop recording for each user:
-   - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#startsinglerecordingbyuid) to start.
-   - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#stopsinglerecordingbyuid) to stop.
+   - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startsinglerecordingbyuid) to start.
+   - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stopsinglerecordingbyuid) to stop.
 
 Refer to the following code to implement these steps:
 
@@ -92,11 +92,11 @@ This section contains content that completes the information on this page, or po
 
 The individual recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the individual recording mode, the following methods do not work:
 
-  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfig)
-  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarks)
-  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording#setvideomixinglayout)
-  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording#startrecording)
-  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording#stoprecording)
+  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig)
+  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks)
+  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout)
+  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
+  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stoprecording)
 
 </PlatformStructured>
 
@@ -127,15 +127,15 @@ Refer to the following call sequence diagram to understand the recording workflo
 
 To implement individual recording mode, configure the recorder and use the appropriate APIs as follows:
 
-1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording#initialize) set to `false`.
+1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording/linux-java#initialize12) set to `false`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel and listen for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording#onuserjoined) callback to get the `userId` of each remote user.
+3. Join the channel and listen for the [`onUserJoined`](/en/api-reference/api-ref/on-premise-recording/linux-java#onuserjoined) callback to get the `userId` of each remote user.
 4. Configure individual recording for each user:
-   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfigbyuid) to define recording options.
-   - Optionally, call [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarksbyuid) to apply watermarks.
+   - Use [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid) to define recording options.
+   - Optionally, call [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid) to apply watermarks.
 5. Start and stop the recording for each user:
-   - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#startsinglerecordingbyuid) to start recording.
-   - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#stopsinglerecordingbyuid) to stop recording.
+   - Call [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#startsinglerecordingbyuid) to start recording.
+   - Call [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#stopsinglerecordingbyuid) to stop recording.
 
 Refer to the following code to implement these steps:
 
@@ -195,10 +195,10 @@ This section contains content that completes the information on this page, or po
 
 The individual recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the individual recording mode, the following methods do not work:
 
-  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfig)
-  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarks)
-  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording#setvideomixinglayout)
-  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording#startrecording)
-  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording#stoprecording)
+  * [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig)
+  * [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks)
+  * [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout)
+  * [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
+  * [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#stoprecording)
 
 </PlatformStructured>

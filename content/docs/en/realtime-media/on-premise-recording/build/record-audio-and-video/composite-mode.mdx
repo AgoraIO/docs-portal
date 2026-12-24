@@ -32,16 +32,16 @@ To implement composite recording in your app, follow these steps:
 
 To implement composite recording mode in your C++ app, follow these steps:
 
-1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording#initialize) set to `true`.
+1. Initialize the recorder with [`enable_mix`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#initialize-recorder) set to `true`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel with [`joinChannel`](/en/api-reference/api-ref/on-premise-recording#joinchannel).
+3. Join the channel with [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#joinchannel).
 4. After joining the channel, configure the recording:
-   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfig) to set video resolution, bitrate, and storage path.
-   - Optionally, apply watermarks with [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarks).
-   - Define the video layout with [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording#setvideomixinglayout).
+   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig) to set the video resolution, frame rate, and storage path. See [`MediaRecorderConfiguration`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#mediarecorderconfiguration).
+   - Optionally, apply watermarks with [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarks).
+   - Define the video layout with [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setvideomixinglayout).
 5. Start and stop recording by calling:
-   - [`startRecording`](/en/api-reference/api-ref/on-premise-recording#startrecording)
-   - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording#stoprecording)
+   - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startrecording)
+   - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stoprecording)
 
 Refer to the following code to implement these steps:
 
@@ -82,10 +82,10 @@ This section contains content that completes the information on this page, or po
 
 The composite recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the composite recording mode, the following methods do not work:
 
-    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfigbyuid)
-    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarksbyuid)
-    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#startsinglerecordingbyuid)
-    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#stopsinglerecordingbyuid)
+    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid)
+    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#enableandupdatevideowatermarksbyuid)
+    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#startsinglerecordingbyuid)
+    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#stopsinglerecordingbyuid)
 
 </PlatformStructured>
 
@@ -116,16 +116,16 @@ Refer to the following call sequence diagram to understand the recording workflo
 
 To implement composite recording in your app, follow these steps:
 
-1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording#initialize) set to `true`.
+1. Initialize the recorder with [`enableMix`](/en/api-reference/api-ref/on-premise-recording/linux-java#initialize12) set to `true`.
 2. Subscribe to the audio and video streams of the users you want to record.
-3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording#joinchannel).
+3. Join the channel using [`joinChannel`](/en/api-reference/api-ref/on-premise-recording/linux-java#joinchannel).
 4. After joining the channel:
-   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfig) to set video resolution, frame rate, duration, and output path.
-   - Optionally, use [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarks) to apply video watermarks.
-   - Use [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording#setvideomixinglayout) to configure the layout of multiple video streams.
+   - Use [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig) to set video resolution, frame rate, duration, and output path.
+   - Optionally, use [`enableAndUpdateVideoWatermarks`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarks) to apply video watermarks.
+   - Use [`setVideoMixingLayout`](/en/api-reference/api-ref/on-premise-recording/linux-java#setvideomixinglayout) to configure the layout of multiple video streams.
 5. Start and stop recording using:
-   - [`startRecording`](/en/api-reference/api-ref/on-premise-recording#startrecording)
-   - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording#stoprecording)
+   - [`startRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#startrecording)
+   - [`stopRecording`](/en/api-reference/api-ref/on-premise-recording/linux-java#stoprecording)
 
 Refer to the following code to implement these steps:
 
@@ -169,9 +169,9 @@ This section contains content that completes the information on this page, or po
 
 The composite recording mode supports a specific set of APIs. Calling unsupported methods in the wrong mode has no effect. When using the composite recording mode, the following methods do not work:
 
-    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording#setrecorderconfigbyuid)
-    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording#enableandupdatevideowatermarksbyuid)
-    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#startsinglerecordingbyuid)
-    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording#stopsinglerecordingbyuid)
+    * [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid)
+    * [`enableAndUpdateVideoWatermarksByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#enableandupdatevideowatermarksbyuid)
+    * [`startSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#startsinglerecordingbyuid)
+    * [`stopSingleRecordingByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#stopsinglerecordingbyuid)
 
 </PlatformStructured>

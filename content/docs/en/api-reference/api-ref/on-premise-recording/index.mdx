@@ -1,11 +1,5064 @@
 ---
 title: "On-Premise Recording Overview"
-description: "Entry point for the On-Premise Recording SDK API reference."
+description: "Linux C++ and Java API reference for the On-Premise Recording SDK 4.x."
 ---
 
-The detailed On-Premise Recording SDK API reference is published as hosted references.
+<PlatformStructured platform="linux-cpp">
 
-Use the reference entry points here:
+Use the On-Premise Recording SDK 4.x for Linux C++ to record audio and video in an RTC channel.
 
-- [On-Premise Recording SDK API reference (Linux C++)](https://api-ref.agora.io/en/on-premise-recording-sdk/linux-cpp/3.x/index.html)
-- [On-Premise Recording SDK API reference (Linux Java)](https://api-ref.agora.io/en/on-premise-recording-sdk/linux-java/3.x/index.html)
+- [IAgoraService](#iagoraservice)
+- [IAgoraMediaComponentFactory](#iagoramediacomponentfactory)
+- [IAgoraMediaRtcRecorder](#iagoramediartcrecorder)
+- [IRecorderVideoFrameObserver](#irecordervideoframeobserver)
+- [IAgoraMediaRtcRecorderEventHandler](#iagoramediartcrecordereventhandler)
+- [Structs](#structs)
+- [Enumerations](#enumerations)
+
+## IAgoraService
+
+| API | Description |
+| --- | --- |
+| [`createAgoraService`](#createagoraservice) | Creates an [`IAgoraService`](#iagoraservice) object and returns a pointer. |
+| [`initialize`](#initialize) | Initializes the [`IAgoraService`](#iagoraservice) object. |
+| [`release`](#release) | Releases the [`IAgoraService`](#iagoraservice) object. |
+| [`setLogFile`](#setlogfile) | Sets the path and size of the SDK log file. |
+| [`setLogFilter`](#setlogfilter) | Sets the SDK log output filter. |
+| [`getAgoraParameter`](#getagoraparameter) | Gets the `IAgoraParameter` object. |
+
+### createAgoraService
+
+```cpp
+AGORA_API agora::base::IAgoraService* AGORA_CALL createAgoraService();
+```
+
+Creates an [`IAgoraService`](#iagoraservice) object and returns a pointer.
+
+**Return value**
+
+- Returns a pointer to an [`IAgoraService`](#iagoraservice) object if the method call succeeds.
+- Returns a null pointer if the method call fails.
+
+### initialize
+
+```cpp
+virtual int initialize(const AgoraServiceConfiguration& config) = 0;
+```
+
+Initializes the [`IAgoraService`](#iagoraservice) object.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `config` | `const AgoraServiceConfiguration&` | Initialization configuration. See [`AgoraServiceConfiguration`](#agoraserviceconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### release
+
+```cpp
+virtual int release() = 0;
+```
+
+Releases the [`IAgoraService`](#iagoraservice) object.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setLogFile
+
+```cpp
+virtual int setLogFile(const char* filePath, unsigned int fileSize, aosl_ref_t ares = AOSL_REF_INVALID) = 0;
+```
+
+Sets the path and size of the SDK log file.
+
+During runtime, the SDK writes all log data to two log files, each with a default size of 512 KB. If you set `fileSize` to 1024 KB, the total size of the log files will be 2 MB. When the total size exceeds the set limit, new logs overwrite old ones.
+
+:::caution
+To ensure complete log output, call this method immediately after calling [`initialize`](#initialize).
+
+:::
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `filePath` | `const char*` | Pointer to the log file path. Make sure the directory exists and is writable. |
+| `fileSize` | `unsigned int` | Size of each log file in bytes. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setLogFilter
+
+```cpp
+virtual int setLogFilter(unsigned int filters, aosl_ref_t ares = AOSL_REF_INVALID) = 0;
+```
+
+Sets the SDK log output filter.
+
+Log levels are ordered as follows: `OFF`, `CRITICAL`, `ERROR`, `WARNING`, `INFO`, and `DEBUG`. The SDK outputs logs of the set level and higher.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `filters` | `unsigned int` | Log output filter: |
+- `LOG_LEVEL_NONE (0x0000)`: Do not output any log files.
+- `LOG_LEVEL_INFO (0x0001)`: (Recommended) Output logs at the `INFO` level.
+- `LOG_LEVEL_WARN (0x0002)`: Output logs at the `WARN` level.
+- `LOG_LEVEL_ERROR (0x0004)`: Output logs at the `ERROR` level.
+- `LOG_LEVEL_FATAL (0x0008)`: Output logs at the `FATAL` level. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### getAgoraParameter
+
+```cpp
+virtual agora_refptr<base::IAgoraParameter> getAgoraParameter() = 0;
+```
+
+Gets the `IAgoraParameter` object.
+
+**Return value**
+
+- Returns the `IAgoraParameter` object if the method call succeeds.
+- Returns a null pointer if the method call fails.
+
+## IAgoraMediaComponentFactory
+
+| API | Description |
+| --- | --- |
+| [`createMediaRtcRecorder`](#createmediartcrecorder) | Creates an [`IAgoraMediaRtcRecorder`](#iagoramediartcrecorder) media recorder instance. |
+| [`createAgoraMediaComponentFactory`](#createagoramediacomponentfactory) | Creates an `IMediaComponentFactory` object and returns a pointer. |
+
+### createMediaRtcRecorder
+
+```cpp
+virtual agora_refptr<IAgoraMediaRtcRecorder> createMediaRtcRecorder() = 0;
+```
+
+Creates an [`IAgoraMediaRtcRecorder`](#iagoramediartcrecorder) media recorder instance.
+
+**Return value**
+
+- If the method call succeeds, returns an [`IAgoraMediaRtcRecorder`](#iagoramediartcrecorder) object.
+- If the method call fails, returns a null pointer.
+
+### createAgoraMediaComponentFactory
+
+```cpp
+AGORA_API agora::rtc::IMediaComponentFactory* AGORA_CALL createAgoraMediaComponentFactory();
+```
+
+Creates an `IMediaComponentFactory` object and returns a pointer.
+
+**Return value**
+
+- If the method call succeeds, returns a pointer to an `IMediaComponentFactory` object.
+- If the method call fails, returns a null pointer.
+
+## IAgoraMediaRtcRecorder
+
+| API | Description |
+| --- | --- |
+| [`initialize`](#initialize-recorder) | Initializes the recorder instance. |
+| [`joinChannel`](#joinchannel) | Joins an Agora RTC channel. |
+| [`leaveChannel`](#leavechannel) | Leaves the Agora RTC channel. |
+| [`enableEncryption`](#enableencryption) | Enables or disables the built-in encryption feature. |
+| [`subscribeAllAudio`](#subscribeallaudio) | Subscribes to and records the audio of all remote users in the channel. |
+| [`subscribeAllVideo`](#subscribeallvideo) | Subscribes to the video of all remote users in the channel. |
+| [`unsubscribeAllAudio`](#unsubscribeallaudio) | Stops subscribing to the audio of all remote users in the channel. |
+| [`unsubscribeAllVideo`](#unsubscribeallvideo) | Stops subscribing to the video of all remote users in the channel. |
+| [`subscribeAudio`](#subscribeaudio) | Subscribes to and records the audio of a specified remote user in the channel. |
+| [`unsubscribeAudio`](#unsubscribeaudio) | Stops subscribing to the audio of a specified remote user in the channel. |
+| [`subscribeVideo`](#subscribevideo) | Subscribes to the video of a specified remote user in the channel. |
+| [`unsubscribeVideo`](#unsubscribevideo) | Stops subscribing to the video of a specified remote user in the channel. |
+| [`setAudioVolumeIndicationParameters`](#setaudiovolumeindicationparameters) | Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) callback. |
+| [`setVideoMixingLayout`](#setvideomixinglayout) | Sets the layout for mixed video streams. |
+| [`setRecorderConfig`](#setrecorderconfig) | Sets the configuration for the recorder instance. |
+| [`enableAndUpdateVideoWatermarks`](#enableandupdatevideowatermarks) | Adds watermarks to video streams. |
+| [`disableVideoWatermarks`](#disablevideowatermarks) | Disables video watermarks. |
+| [`startRecording`](#startrecording) | Starts recording. |
+| [`stopRecording`](#stoprecording) | Stops recording. |
+| [`startSingleRecordingByUid`](#startsinglerecordingbyuid) | Starts recording based on the user ID. |
+| [`stopSingleRecordingByUid`](#stopsinglerecordingbyuid) | Stops recording for the specified user ID. |
+| [`setRecorderConfigByUid`](#setrecorderconfigbyuid) | Sets the recording configuration based on the user ID. |
+| [`enableAndUpdateVideoWatermarksByUid`](#enableandupdatevideowatermarksbyuid) | Adds watermarks to the video stream of the specified user. |
+| [`disableVideoWatermarksByUid`](#disablevideowatermarksbyuid) | Disables watermarks for the video stream of the specified user. |
+| [`registerRecorderEventHandle`](#registerrecordereventhandle) | Registers the recorder event handler. |
+| [`unregisterRecorderEventHandle`](#unregisterrecordereventhandle) | Unregisters the recorder event handler. |
+| [`setGlobalLocalAccessPoint`](#setgloballocalaccesspoint) | Sets the global local access point address in local AP mode. |
+| [`renewToken`](#renewtoken) | Renews the Token. |
+| [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) | Enables and configures video frame capture for the recorder. |
+
+### initialize recorder
+
+```cpp
+virtual int initialize(base::IAgoraService* agora_service, bool enable_mix = true, bool recordEncodedOnly = false) = 0;
+```
+
+Initializes the recorder instance.
+
+:::caution
+- The `recordEncodedOnly` parameter is only valid when `enable_mix` is set to `false`.
+- If you set `recordEncodedOnly` to `true`, the watermark feature cannot be used during recording.
+
+:::
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `agora_service` | `base::IAgoraService*` | The Agora service object. Make sure it is initialized. See [`IAgoraService`](#iagoraservice). |
+| `enable_mix` | `bool` | <Slot name="cpp-initialize-recorder-enable_mix" /> |
+| `recordEncodedOnly` | `bool` | <Slot name="cpp-initialize-recorder-recordencodedonly" /> |
+
+<Slot for="cpp-initialize-recorder-enable_mix">
+
+Whether to enable composite recording:
+
+- `true` (default): Enable composite recording.
+- `false`: Enable individual stream recording.
+
+</Slot>
+
+<Slot for="cpp-initialize-recorder-recordencodedonly">
+
+Whether to record only encoded video:
+
+- `true`: Received video will not be decoded and will be recorded in encoded format. Only H264 and H265 are supported.
+- `false` (default): Received video will be decoded and re-encoded.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### joinChannel
+
+```cpp
+virtual int joinChannel(const char* token,const char* channelId,const char* userId) = 0;
+```
+
+Joins an Agora RTC channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `token` | `const char*` | The App ID or Token used for authentication. |
+| `channelId` | `const char*` | <Slot name="cpp-joinchannel-channelid" /> |
+| `userId` | `const char*` | The local user ID. If not specified or set to `null`, the SDK automatically assigns a user ID. |
+
+<Slot for="cpp-joinchannel-channelid">
+
+Channel name. Must be a string of no more than 64 bytes. Supported characters include:
+
+- All lowercase letters: a to z
+- All uppercase letters: A to Z
+- All numeric digits: 0 to 9
+- Space character
+- Punctuation and other symbols, including: `!`,`#`,`$`,`%`,`&`,`(`,`)`,`+`, `-`,`:`,`;`,`<`,`=`,`>`,`.`,`?`,`@`,`[`,`]`,`^`,`_`,`{`,`}`,`~`,`,`,`|`
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### leaveChannel
+
+```cpp
+virtual int leaveChannel() = 0;
+```
+
+Leaves the Agora RTC channel.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableEncryption
+
+```cpp
+virtual int enableEncryption(bool enabled, const EncryptionConfig& config) = 0;
+```
+
+Enables or disables the built-in encryption feature.
+
+In high-security scenarios, call this method before joining a channel.
+
+All users in the same channel must use the same encryption mode and key. Once all users leave the channel, the encryption key is automatically cleared.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `enabled` | `bool` | <Slot name="cpp-enableencryption-enabled" /> |
+| `config` | `const EncryptionConfig&` | The encryption configuration. See [`EncryptionConfig`](#encryptionconfig). |
+
+<Slot for="cpp-enableencryption-enabled">
+
+Whether to enable built-in encryption:
+
+- `true`: Enable.
+- `false` (default): Disable.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAllAudio
+
+```cpp
+virtual int subscribeAllAudio() = 0;
+```
+
+Subscribes to and records the audio of all remote users in the channel.
+
+This method also automatically subscribes to the audio of users who later join the channel.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAllVideo
+
+```cpp
+virtual int subscribeAllVideo(const agora::rtc::VideoSubscriptionOptions& subscriptionOptions) = 0;
+```
+
+Subscribes to the video of all remote users in the channel.
+
+This method also automatically subscribes to the video of users who later join the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `subscriptionOptions` | `const agora::rtc::VideoSubscriptionOptions&` | Video subscription options. See [`VideoSubscriptionOptions`](#videosubscriptionoptions). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unsubscribeAllAudio
+
+```cpp
+virtual int unsubscribeAllAudio() = 0;
+```
+
+Stops subscribing to the audio of all remote users in the channel.
+
+Unless you explicitly call [`subscribeAudio`](#subscribeaudio) or [`subscribeAllAudio`](#subscribeallaudio), this method also stops subscribing to the audio of users who later join the channel.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unsubscribeAllVideo
+
+```cpp
+virtual int unsubscribeAllVideo() = 0;
+```
+
+Stops subscribing to the video of all remote users in the channel.
+
+After calling this method, the SDK stops subscribing to the video streams of all current remote users. Unless you explicitly call [`subscribeVideo`](#subscribevideo) or [`subscribeAllVideo`](#subscribeallvideo), this method also stops subscribing to the video of users who later join the channel.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAudio
+
+```cpp
+virtual int subscribeAudio(user_id_t userId) = 0;
+```
+
+Subscribes to and records the audio of a specified remote user in the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | The user ID of the remote user whose audio you want to subscribe to. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2 (`ERR_INVALID_ARGUMENT`): The user does not exist or `userId` is invalid.
+
+### unsubscribeAudio
+
+```cpp
+virtual int unsubscribeAudio(user_id_t userId) = 0;
+```
+
+Stops subscribing to the audio of a specified remote user in the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | The user ID of the remote user whose audio you want to stop subscribing to. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2 (`ERR_INVALID_ARGUMENT`): The user does not exist or `userId` is invalid.
+
+### subscribeVideo
+
+```cpp
+virtual int subscribeVideo(user_id_t userId, const VideoSubscriptionOptions& subscriptionOptions) = 0;
+```
+
+Subscribes to the video of a specified remote user in the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | The user ID of the remote user whose video you want to subscribe to. |
+| `subscriptionOptions` | `const VideoSubscriptionOptions&` | Video subscription options, such as subscribing to encoded video only or low-bitrate video. See [`VideoSubscriptionOptions`](#videosubscriptionoptions). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2 (`ERR_INVALID_ARGUMENT`): The user does not exist or `userId` is invalid.
+
+### unsubscribeVideo
+
+```cpp
+virtual int unsubscribeVideo(user_id_t userId) = 0;
+```
+
+Stops subscribing to the video of a specified remote user in the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | The user ID of the remote user whose video you want to stop subscribing to. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2 (`ERR_INVALID_ARGUMENT`): The user does not exist or `userId` is invalid.
+
+### setAudioVolumeIndicationParameters
+
+```cpp
+virtual int setAudioVolumeIndicationParameters(int intervalInMS) = 0;
+```
+
+Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) callback.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `intervalInMS` | `int` | <Slot name="cpp-setaudiovolumeindicationparameters-intervalinms" /> |
+
+<Slot for="cpp-setaudiovolumeindicationparameters-intervalinms">
+
+The time interval between two volume callbacks, in milliseconds (default is 500 ms).
+
+- ≤ 10: Disables the volume indication callback.
+- > 10: Sets the interval between callbacks.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setVideoMixingLayout
+
+```cpp
+virtual int setVideoMixingLayout(const VideoMixingLayout& layout) = 0;
+```
+
+Sets the layout for mixed video streams.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `layout` | `const VideoMixingLayout&` | The layout configuration for mixed video streams. See [`VideoMixingLayout`](#videomixinglayout). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setRecorderConfig
+
+```cpp
+virtual int setRecorderConfig(const media::MediaRecorderConfiguration& config) = 0;
+```
+
+Sets the configuration for the recorder instance.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `const media::MediaRecorderConfiguration&` | The configuration for the recorder instance. See [`MediaRecorderConfiguration`](#mediarecorderconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableAndUpdateVideoWatermarks
+
+```cpp
+virtual int enableAndUpdateVideoWatermarks(WatermarkConfig* watermark_configs, int num) = 0;
+```
+
+Adds watermarks to video streams.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `watermark_configs` | `WatermarkConfig*` | Array of watermark configurations. See [`WatermarkConfig`](#watermarkconfig). |
+| `num` | `int` | Number of watermark configurations. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### disableVideoWatermarks
+
+```cpp
+virtual int disableVideoWatermarks() = 0;
+```
+
+Disables video watermarks.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### startRecording
+
+```cpp
+virtual int startRecording() = 0;
+```
+
+Starts recording.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### stopRecording
+
+```cpp
+virtual int stopRecording() = 0;
+```
+
+Stops recording.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### startSingleRecordingByUid
+
+```cpp
+virtual int startSingleRecordingByUid(user_id_t userId) = 0;
+```
+
+Starts recording based on the user ID.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | User ID of the user to start recording. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### stopSingleRecordingByUid
+
+```cpp
+virtual int stopSingleRecordingByUid(user_id_t userId) = 0;
+```
+
+Stops recording for the specified user ID.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | User ID of the user to stop recording. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setRecorderConfigByUid
+
+```cpp
+virtual int setRecorderConfigByUid(const media::MediaRecorderConfiguration& config, user_id_t userId) = 0;
+```
+
+Sets the recording configuration based on the user ID.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `const media::MediaRecorderConfiguration&` | The configuration for the recorder instance. See [`MediaRecorderConfiguration`](#mediarecorderconfiguration). |
+| `userId` | `user_id_t` | User ID to apply the recording configuration to. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableAndUpdateVideoWatermarksByUid
+
+```cpp
+virtual int enableAndUpdateVideoWatermarksByUid(WatermarkConfig* watermark_configs, int num, user_id_t userId) = 0;
+```
+
+Adds watermarks to the video stream of the specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `watermark_configs` | `WatermarkConfig*` | Array of watermark configurations. See [`WatermarkConfig`](#watermarkconfig). |
+| `num` | `int` | Number of watermark configurations. |
+| `userId` | `user_id_t` | User ID of the video stream to which you want to add watermarks. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### disableVideoWatermarksByUid
+
+```cpp
+virtual int disableVideoWatermarksByUid(user_id_t userId) = 0;
+```
+
+Disables watermarks for the video stream of the specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | User ID of the video stream for which you want to disable watermarks. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### registerRecorderEventHandle
+
+```cpp
+virtual int registerRecorderEventHandle(IAgoraMediaRtcRecorderEventHandler* handler) = 0;
+```
+
+Registers the recorder event handler.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `handler` | `IAgoraMediaRtcRecorderEventHandler*` | The recorder event handler. See [`IAgoraMediaRtcRecorderEventHandler`](#iagoramediartcrecordereventhandler). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unregisterRecorderEventHandle
+
+```cpp
+virtual int unregisterRecorderEventHandle(IAgoraMediaRtcRecorderEventHandler* handler) = 0;
+```
+
+Unregisters the recorder event handler.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `handler` | `IAgoraMediaRtcRecorderEventHandler*` | The recorder event handler. See [`IAgoraMediaRtcRecorderEventHandler`](#iagoramediartcrecordereventhandler). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setGlobalLocalAccessPoint
+
+```cpp
+virtual int setGlobalLocalAccessPoint(const LocalAccessPointConfiguration& config) = 0;
+```
+
+Sets the global local access point address in local AP mode.
+
+Call this method before joining a channel to configure the global local access point address when using local AP mode (which also uses a local proxy). This method affects all recorder instances in the same process and only needs to be called once.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `const LocalAccessPointConfiguration&` | Local access point configuration. See [`LocalAccessPointConfiguration`](#localaccesspointconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### renewToken
+
+```cpp
+virtual int renewToken(const char* token) = 0;
+```
+
+Renews the Token.
+
+The Token expires after a certain period. You must generate a new Token on your server and call this method to renew it in any of the following cases, or the SDK will disconnect from the channel:
+- The [`onError`](#onerror) callback reports error code `ERR_TOKEN_EXPIRED(109)`.
+- The [`onTokenPrivilegeWillExpire`](#ontokenprivilegewillexpire) callback is triggered.
+- The [`onTokenPrivilegeDidExpire`](#ontokenprivilegedidexpire) callback is triggered.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `token` | `const char*` | Pointer to the new Token. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableRecorderVideoFrameCapture
+
+```cpp
+virtual int enableRecorderVideoFrameCapture(bool enable, const RecorderVideoFrameCaptureConfig& config) = 0;
+```
+
+Enables and configures video frame capture for the recorder.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `enable` | `bool` | Whether to enable video frame capture: - `true`: Enable. - `false`: Disable. |
+| `config` | `const RecorderVideoFrameCaptureConfig&` | Video frame capture configuration. See [`RecorderVideoFrameCaptureConfig`](#recordervideoframecaptureconfig). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+## IRecorderVideoFrameObserver
+
+Handles video frame callbacks for the recorder.
+
+| API | Description |
+| --- | --- |
+| [`onYuvFrameCaptured`](#onyuvframecaptured) | Occurs when a YUV video frame is captured. |
+| [`onEncodedFrameReceived`](#onencodedframereceived) | Callback for receiving an encoded video frame. |
+| [`onJPGFileSaved`](#onjpgfilesaved) | Occurs when a captured JPG file is successfully saved. |
+
+### onYuvFrameCaptured
+
+```cpp
+virtual void onYuvFrameCaptured(const char* channelId, user_id_t userId, const agora::media::base::VideoFrame *frame) = 0;
+```
+
+Triggered when a YUV video frame is captured. This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_YUV_FRAME_TYPE`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `frame` | `const agora::media::base::VideoFrame *` | The captured video frame. See [`VideoFrame`](#videoframe). |
+
+### onEncodedFrameReceived
+
+```cpp
+virtual void onEncodedFrameReceived(const char* channelId, user_id_t userId, const uint8_t* imageBuffer, size_t length, agora::rtc::EncodedVideoFrameInfo videoEncodedFrameInfo) = 0;
+```
+
+Callback for receiving an encoded video frame. This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to either `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JGP_FORMAT_TYPE`.
+
+- For encoded frame type, triggered each captured frame.
+- For JPG format type, triggered at the interval set in `RecorderVideoFrameCaptureConfig::jpgCaptureIntervalInSec`.
+
+You can obtain the codec format from `EncodedVideoFrameInfo::codecType`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `imageBuffer` | `const uint8_t*` | Pointer to the video image buffer. |
+| `length` | `size_t` | Length of the video image data. |
+| `videoEncodedFrameInfo` | `agora::rtc::EncodedVideoFrameInfo` | Information about the encoded video frame. See [`EncodedVideoFrameInfo`](#encodedvideoframeinfo). |
+
+### onJPGFileSaved
+
+```cpp
+virtual void onJPGFileSaved(const char* channelId, user_id_t userId, const char* filename) = 0;
+```
+
+Triggered when a captured JPG file is successfully saved. This occurs at the interval set in `RecorderVideoFrameCaptureConfig::jpgCaptureIntervalInSec` after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_JPG_FILE_TYPE`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `filename` | `const char*` | Name of the saved JPG file in the format `$jpgFileStorePath/channelId_userId_YYYYMMDDHHMMSS_MS.jpg`. |
+
+## IAgoraMediaRtcRecorderEventHandler
+
+The `IAgoraMediaRtcRecorderEventHandler` interface defines callback methods that are triggered during various RTC recorder events, such as changes in connection state, user activity, and statistics updates.
+
+| API | Description |
+| --- | --- |
+| [`onConnected`](#onconnected) | Occurs when the SDK connection state to the Agora channel changes to `CONNECTION_STATE_CONNECTED(3)`. |
+| [`onDisconnected`](#ondisconnected) | Occurs when the SDK connection state to the Agora channel changes to `CONNECTION_STATE_DISCONNECTED(1)`. |
+| [`onReconnected`](#onreconnected) | Occurs when the connection state changes back to `CONNECTION_STATE_CONNECTED(3)`. |
+| [`onConnectionLost`](#onconnectionlost) | Occurs when the SDK loses connection to the Agora channel. |
+| [`onUserJoined`](#onuserjoined) | Occurs when a remote user successfully joins the channel. |
+| [`onUserLeft`](#onuserleft) | Occurs when a remote user leaves the channel. |
+| [`onFirstRemoteVideoDecoded`](#onfirstremotevideodecoded) | Occurs when the first frame of a remote video is decoded. |
+| [`onFirstRemoteAudioDecoded`](#onfirstremoteaudiodecoded) | Occurs when the first frame of a remote audio stream is decoded. |
+| [`onAudioVolumeIndication`](#onaudiovolumeindication) | Reports the active speakers, their volume, and whether the local user is speaking. |
+| [`onActiveSpeaker`](#onactivespeaker) | Occurs when an active speaker is detected. |
+| [`onUserVideoStateChanged`](#onuservideostatechanged) | Occurs when the remote video state changes. |
+| [`onUserAudioStateChanged`](#onuseraudiostatechanged) | Occurs when the audio state of a remote user changes. |
+| [`onRemoteVideoStats`](#onremotevideostats) | Reports statistics of the remote video. |
+| [`onRemoteAudioStats`](#onremoteaudiostats) | Reports statistics of the remote audio stream. |
+| [`onRecorderStateChanged`](#onrecorderstatechanged) | Occurs when the local recording state changes. |
+| [`onRecorderInfoUpdated`](#onrecorderinfoupdated) | Occurs when the recording information is updated. |
+| [`onEncryptionError`](#onencryptionerror) | Reports the type of encryption error. |
+| [`onError`](#onerror) | Reports error codes and messages. |
+| [`onTokenPrivilegeWillExpire`](#ontokenprivilegewillexpire) | Occurs when the Token is about to expire in 30 seconds. |
+| [`onTokenPrivilegeDidExpire`](#ontokenprivilegedidexpire) | Occurs when the Token has expired. |
+| [`onVideoSizeChanged`](#onvideosizechanged) | Occurs when the video size changes. |
+
+### onConnected
+
+```cpp
+virtual void onConnected(const char *channelId, user_id_t uid) = 0;
+```
+
+Occurs when the SDK connection state to the Agora channel changes to `CONNECTION_STATE_CONNECTED(3)`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | User ID. |
+
+### onDisconnected
+
+```cpp
+virtual void onDisconnected(const char *channelId, user_id_t uid, CONNECTION_CHANGED_REASON_TYPE reason) = 0;
+```
+
+Occurs when the SDK connection state to the Agora channel changes to `CONNECTION_STATE_DISCONNECTED(1)`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | User ID. |
+| `reason` | `CONNECTION_CHANGED_REASON_TYPE` | The reason for the connection state change. See [`CONNECTION_CHANGED_REASON_TYPE`](#connection_changed_reason_type). |
+
+### onReconnected
+
+```cpp
+virtual void onReconnected(const char *channelId, user_id_t uid, CONNECTION_CHANGED_REASON_TYPE reason) = 0;
+```
+
+Occurs when the connection state changes back to `CONNECTION_STATE_CONNECTED(3)`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | User ID. |
+| `reason` | `CONNECTION_CHANGED_REASON_TYPE` | The reason for the connection state change. See [`CONNECTION_CHANGED_REASON_TYPE`](#connection_changed_reason_type). |
+
+### onConnectionLost
+
+```cpp
+virtual void onConnectionLost(const char *channelId, user_id_t uid) = 0;
+```
+
+Occurs when the SDK loses connection to the Agora channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | User ID. |
+
+### onUserJoined
+
+```cpp
+virtual void onUserJoined(const char *channelId, user_id_t uid) = 0;
+```
+
+Occurs when a remote user successfully joins the channel.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | Remote user ID. |
+
+### onUserLeft
+
+```cpp
+virtual void onUserLeft(const char *channelId, user_id_t uid, USER_OFFLINE_REASON_TYPE reason) = 0;
+```
+
+Occurs when a remote user leaves the channel.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `uid` | `user_id_t` | Remote user ID. |
+| `reason` | `USER_OFFLINE_REASON_TYPE` | The reason why the remote user left the channel. See [`USER_OFFLINE_REASON_TYPE`](#user_offline_reason_type). |
+
+### onFirstRemoteVideoDecoded
+
+```cpp
+virtual void onFirstRemoteVideoDecoded(const char *channelId, user_id_t userId, int width, int height, int elapsed) = 0;
+```
+
+Occurs when the first frame of the remote video is decoded.
+
+This callback is triggered after the SDK successfully decodes the first frame of a remote user's video for recording. You can use it to get the resolution of the remote video and the time spent decoding.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `width` | `int` | Width of the video stream in pixels. |
+| `height` | `int` | Height of the video stream in pixels. |
+| `elapsed` | `int` | Time elapsed from the remote user joining the channel to this callback being triggered, in milliseconds. |
+
+### onFirstRemoteAudioDecoded
+
+```cpp
+virtual void onFirstRemoteAudioDecoded(const char *channelId, user_id_t userId, int elapsed) = 0;
+```
+
+Occurs when the first frame of the remote audio is decoded.
+
+This callback is triggered when the SDK successfully decodes the first frame of remote audio for the recording device. You can use this callback to understand the reception and decoding status of the remote user's audio stream.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID, i.e., the user sending the audio stream. |
+| `elapsed` | `int` | Time elapsed from the local user joining the channel to this callback being triggered, in milliseconds. |
+
+### onAudioVolumeIndication
+
+```cpp
+virtual void onAudioVolumeIndication(const char *channelId, const SpeakVolumeInfo* speakers, unsigned int speakerNumber) = 0;
+```
+
+Reports the users who are speaking, the volume of each speaker, and whether the local user is speaking.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `speakers` | `const SpeakVolumeInfo*` | Array containing the user IDs and volume information of the speakers. See [`SpeakVolumeInfo`](#speakvolumeinfo). |
+| `speakerNumber` | `unsigned int` | Total number of speakers. |
+
+### onActiveSpeaker
+
+```cpp
+virtual void onActiveSpeaker(const char *channelId, user_id_t userId) = 0;
+```
+
+Occurs when an active speaker is detected.
+
+You can implement features in your app such as enlarging the speaker's avatar when an active speaker is detected.
+
+:::info
+An active speaker refers to the user who is speaking at the highest volume over a certain period. The user ID of the active speaker is reported.
+
+:::
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | User ID of the active speaker. `0` indicates the local user. |
+
+### onUserVideoStateChanged
+
+```cpp
+virtual void onUserVideoStateChanged(const char *channelId, user_id_t userId, REMOTE_VIDEO_STATE state, REMOTE_VIDEO_STATE_REASON reason, int elapsed) = 0;
+```
+
+Occurs when the video state of a remote user changes.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID whose video state has changed. |
+| `state` | `REMOTE_VIDEO_STATE` | Current video state. See [`REMOTE_VIDEO_STATE`](#remote_video_state). |
+| `reason` | `REMOTE_VIDEO_STATE_REASON` | Reason for the video state change. See [`REMOTE_VIDEO_STATE_REASON`](#remote_video_state_reason). |
+| `elapsed` | `int` | Time elapsed since the user joined the channel, in milliseconds. |
+
+### onUserAudioStateChanged
+
+```cpp
+virtual void onUserAudioStateChanged(const char *channelId, user_id_t userId, REMOTE_AUDIO_STATE state, REMOTE_AUDIO_STATE_REASON reason, int elapsed) = 0;
+```
+
+Occurs when the audio state of a remote user changes.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID whose audio state has changed. |
+| `state` | `REMOTE_AUDIO_STATE` | Current audio state. See [`REMOTE_AUDIO_STATE`](#remote_audio_state). |
+| `reason` | `REMOTE_AUDIO_STATE_REASON` | Reason for the audio state change. See [`REMOTE_AUDIO_STATE_REASON`](#remote_audio_state_reason). |
+| `elapsed` | `int` | Time elapsed from when the user joined the channel to when the callback is triggered, in milliseconds. |
+
+### onRemoteVideoStats
+
+```cpp
+virtual void onRemoteVideoStats(const char *channelId, user_id_t userId, const RemoteVideoStatistics& stats) = 0;
+```
+
+Occurs to report statistics of the remote video stream.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `stats` | `const RemoteVideoStatistics&` | Current statistics of the video stream. See [`RemoteVideoStatistics`](#remotevideostatistics). |
+
+### onRemoteAudioStats
+
+```cpp
+virtual void onRemoteAudioStats(const char *channelId, user_id_t userId, const RemoteAudioStatistics& stats) = 0;
+```
+
+Occurs when the SDK receives audio statistics from a remote user.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char *` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `stats` | `const RemoteAudioStatistics&` | Remote audio statistics. See [`RemoteAudioStatistics`](#remoteaudiostatistics). |
+
+### onRecorderStateChanged
+
+```cpp
+virtual void onRecorderStateChanged(const char* channelId, user_id_t userId, media::RecorderState state, media::RecorderReasonCode reason, const char* filename) = 0;
+```
+
+Occurs when the local recording state changes.
+
+When the local audio/video recording state changes, the SDK triggers this callback to report the current recording state and the reason for the change.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel name. |
+| `userId` | `user_id_t` | User ID. |
+| `state` | `media::RecorderState` | Current recording state. See [`RecorderState`](#recorderstate). |
+| `reason` | `media::RecorderReasonCode` | Reason for the state change. See [`RecorderReasonCode`](#recorderreasoncode). |
+| `filename` | `const char*` | Filename of the recorded stream. |
+
+### onRecorderInfoUpdated
+
+```cpp
+virtual void onRecorderInfoUpdated(const char* channelId, user_id_t userId, const media::RecorderInfo& info) = 0;
+```
+
+Occurs when the recording information is updated.
+
+After you successfully register this callback and enable local audio/video recording, the SDK periodically triggers this callback based on the `recorderInfoUpdateInterval` setting to report the filename, duration, and size of the current recording file.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel name. |
+| `userId` | `user_id_t` | User ID. |
+| `info` | `const media::RecorderInfo&` | Information about the recording file. See [`RecorderInfo`](#recorderinfo). |
+
+### onEncryptionError
+
+```cpp
+virtual void onEncryptionError(const char* channelId, ENCRYPTION_ERROR_TYPE errorType) = 0;
+```
+
+Occurs to report encryption error types.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel name. |
+| `errorType` | `ENCRYPTION_ERROR_TYPE` | Type of encryption error. See [`ENCRYPTION_ERROR_TYPE`](#encryption_error_type). |
+
+### onError
+
+```cpp
+virtual void onError(const char* channelId, ERROR_CODE_TYPE error, const char* msg) = 0;
+```
+
+Reports error codes and messages.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel ID. |
+| `error` | `ERROR_CODE_TYPE` | Error code. See [`ERROR_CODE_TYPE`](#error_code_type). |
+| `msg` | `const char*` | Error message. |
+
+### onTokenPrivilegeWillExpire
+
+```cpp
+virtual void onTokenPrivilegeWillExpire(const char* channelId, const char* token) = 0;
+```
+
+Occurs when the Token is about to expire in 30 seconds.
+
+When the Token is about to expire in 30 seconds, the SDK triggers this callback to remind you to renew the Token before it expires. Upon receiving this callback, you must generate a new Token on your server and call the [`renewToken`](#renewtoken) method to pass it to the SDK.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel name. |
+| `token` | `const char*` | The Token that will expire in 30 seconds. |
+
+### onTokenPrivilegeDidExpire
+
+```cpp
+virtual void onTokenPrivilegeDidExpire(const char* channelId) = 0;
+```
+
+Occurs when the Token has expired.
+
+Upon receiving this callback, you need to generate a new Token on your server and call the [`renewToken`](#renewtoken) method to pass the new Token to the SDK.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel name. |
+
+### onVideoSizeChanged
+
+```cpp
+virtual void onVideoSizeChanged(const char* channelId, user_id_t userId, int width, int height, int rotation) {}
+```
+
+Occurs when the video size changes.
+
+**Parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `const char*` | Channel ID. |
+| `userId` | `user_id_t` | Remote user ID. |
+| `width` | `int` | Width of the video stream. |
+| `height` | `int` | Height of the video stream. |
+| `rotation` | `int` | Rotation angle of the video stream. |
+
+## Structs
+
+This section lists all structures for the On-Premise Recording SDK.
+
+### AgoraServiceConfiguration
+
+```cpp
+struct AgoraServiceConfiguration {
+  bool enableAudioProcessor;
+  bool enableAudioDevice;
+  bool enableVideo;
+  void* context;
+  const char* appId;
+  unsigned int areaCode;
+  agora::CHANNEL_PROFILE_TYPE channelProfile;
+  const char* license;
+  rtc::AUDIO_SCENARIO_TYPE audioScenario;
+  commons::LogConfig logConfig;
+  bool useStringUid;
+  IServiceObserver* serviceObserver;
+  Optional<rtc::THREAD_PRIORITY_TYPE> threadPriority __deprecated;
+  bool useExternalEglContext;
+  bool domainLimit;
+  AgoraServiceConfiguration() : enableAudioProcessor(true),
+                                enableAudioDevice(true),
+                                enableVideo(false),
+                                context(NULL),
+                                appId(NULL),
+                                areaCode(rtc::AREA_CODE_GLOB),
+                                channelProfile(agora::CHANNEL_PROFILE_LIVE_BROADCASTING),
+                                license(NULL),
+                                audioScenario(rtc::AUDIO_SCENARIO_DEFAULT),
+                                useStringUid(false),
+                                serviceObserver(NULL),
+                                useExternalEglContext(false),
+                                domainLimit(false){}
+};
+```
+
+Configures global parameters for the [`IAgoraService`](#iagoraservice). These parameters are set when calling [`initialize`](#initialize).
+
+**Member parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `enableAudioProcessor` | `bool` | Whether to enable the audio processing module. `true` (default) enables it. `false` disables it; audio tracks cannot be created if disabled. |
+| `enableAudioDevice` | `bool` | <Slot name="cpp-agoraserviceconfiguration-enableaudiodevice" /> |
+| `enableVideo` | `bool` | Whether to enable video. `true` enables video. `false` (default) disables video. |
+| `appId` | `const char*` | The project’s App ID. |
+| `areaCode` | `unsigned int` | Supported area code. Default is `AREA_CODE_GLOB`. |
+| `channelProfile` | `agora::CHANNEL_PROFILE_TYPE` | Channel profile. See [`CHANNEL_PROFILE_TYPE`](#channel_profile_type). |
+| `license` | `const char*` | License used for authentication when joining a channel. Charges are based on the license. |
+| `audioScenario` | `rtc::AUDIO_SCENARIO_TYPE` | Audio scenario. See [`AUDIO_SCENARIO_TYPE`](#audio_scenario_type). |
+| `logConfig` | `commons::LogConfig` | Log configuration. Used to set log path, size, and level. See [`LogConfig`](#logconfig). |
+| `useStringUid` | `bool` | Whether to enable string user ID. `true` enables it. `false` (default) disables it. |
+| `domainLimit` | `bool` | Whether to enable domain restriction. `true` allows only servers resolved via DNS. `false` (default) has no restriction. |
+
+<Slot for="cpp-agoraserviceconfiguration-enableaudiodevice">
+
+Whether to enable the audio device module. `true` (default) enables it. `false` disables it.
+
+:::caution
+In recording scenarios, set `enableAudioDevice` to `false`; otherwise, the SDK returns an error because the recorder instance has no audio device.
+:::
+
+</Slot>
+
+### VideoSubscriptionOptions
+
+```cpp
+struct VideoSubscriptionOptions {
+  Optional<VIDEO_STREAM_TYPE> type;
+  Optional<bool> encodedFrameOnly;
+};
+```
+
+Configures video subscription options.
+
+**Member parameters**
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `type` | `Optional<VIDEO_STREAM_TYPE>` | The type of video stream to subscribe to. See [`VIDEO_STREAM_TYPE`](#video_stream_type). Default is `VIDEO_STREAM_HIGH` (high-quality stream). |
+| `encodedFrameOnly` | `Optional<bool>` | <Slot name="cpp-videosubscriptionoptions-encodedframeonly" /> |
+
+<Slot for="cpp-videosubscriptionoptions-encodedframeonly">
+
+Whether to subscribe to encoded video only. `true` subscribes to encoded video only. `false` (default) subscribes to decoded video.
+
+:::caution
+In scenarios involving video frame capture, set this to `false` to capture YUV frames, JPG frames, or JPG files.
+:::
+
+</Slot>
+
+### Rectangle
+
+```cpp
+struct Rectangle {
+  int x;
+  int y;
+  int width;
+  int height;
+
+  Rectangle() : x(0), y(0), width(0), height(0) {}
+  Rectangle(int xx, int yy, int ww, int hh) : x(xx), y(yy), width(ww), height(hh) {}
+};
+```
+
+Defines the position of a target area relative to the screen or window. If not set, the SDK selects the full screen or window by default.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `x` | `int` | Horizontal offset from the top-left corner. |
+| `y` | `int` | Vertical offset from the top-left corner. |
+| `width` | `int` | Width of the area. |
+| `height` | `int` | Height of the area. |
+
+### WatermarkRatio
+
+```cpp
+struct WatermarkRatio {
+  float xRatio;
+  float yRatio;
+  float widthRatio;
+
+  WatermarkRatio() : xRatio(0.0), yRatio(0.0), widthRatio(0.0) {}
+  WatermarkRatio(float x, float y, float width) : xRatio(x), yRatio(y), widthRatio(width) {}
+};
+```
+
+Defines the position and size of a watermark on the screen. (`xRatio`, `yRatio`) indicates the coordinates of the top-left corner relative to the screen. `widthRatio` defines the width; the SDK calculates height proportionally.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `xRatio` | `float` | Horizontal position of the watermark’s top-left corner. Range: [0.0, 1.0]. |
+| `yRatio` | `float` | Vertical position of the watermark’s top-left corner. Range: [0.0, 1.0]. |
+| `widthRatio` | `float` | Width of the watermark. Height is calculated proportionally. Range: [0.0, 1.0]. Default is 0 (no watermark displayed). |
+
+### WatermarkOptions
+
+```cpp
+struct WatermarkOptions {
+  bool visibleInPreview;
+  Rectangle positionInLandscapeMode;
+  Rectangle positionInPortraitMode;
+  WatermarkRatio watermarkRatio;
+  WATERMARK_FIT_MODE mode;
+  int zOrder;
+
+  WatermarkOptions()
+      : visibleInPreview(true),
+        positionInLandscapeMode(0, 0, 0, 0),
+        positionInPortraitMode(0, 0, 0, 0),
+        mode(FIT_MODE_COVER_POSITION),
+        zOrder(0) {}
+};
+```
+
+Configures watermark visibility, position, and fitting mode.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `visibleInPreview` | `bool` | Whether the watermark is visible in local preview. Default: `true`. |
+| `positionInLandscapeMode` | `Rectangle` | Watermark position in landscape mode when using `FIT_MODE_COVER_POSITION`. |
+| `positionInPortraitMode` | `Rectangle` | Watermark position in portrait mode when using `FIT_MODE_COVER_POSITION`. |
+| `watermarkRatio` | `WatermarkRatio` | Coordinates used when `FIT_MODE_USE_IMAGE_RATIO` is applied. |
+| `mode` | `WATERMARK_FIT_MODE` | Watermark fitting mode. See [`WATERMARK_FIT_MODE`](#watermark_fit_mode). |
+| `zOrder` | `int` | Z-order of the watermark image. Default is 0. |
+
+### WatermarkTimestamp
+
+```cpp
+struct WatermarkTimestamp {
+  int fontSize;
+  const char* fontFilePath;
+  WatermarkTimestamp() : fontSize(10), fontFilePath(NULL) {}
+};
+```
+
+Configures font size and file path for timestamp watermarks.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `fontSize` | `int` | Font size of the timestamp. Default is 10. |
+| `fontFilePath` | `const char*` | Path to the font file. Default is `NULL` (system default font). |
+
+### WatermarkLitera
+
+```cpp
+struct WatermarkLitera {
+  const char* wmLitera;
+  const char* fontFilePath;
+  int fontSize;
+
+  WatermarkLitera() : wmLitera(NULL), fontFilePath(NULL), fontSize(10) {}
+};
+```
+
+Configures the content, font path, and font size for text watermarks.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `wmLitera` | `const char*` | Text content of the watermark. Default is `NULL`. |
+| `fontFilePath` | `const char*` | Path to the font used for the text. Default is `NULL` (system default font). |
+| `fontSize` | `int` | Font size of the watermark text. Default is 10. |
+
+### WatermarkConfig
+
+```cpp
+struct WatermarkConfig {
+  int index;
+  WatermarkSourceType type;
+  WatermarkTimestamp timestampSource;
+  WatermarkLitera literaSource;
+  const char* imageUrl;
+  WatermarkOptions options;
+
+  WatermarkConfig() : index(0), type(PICTURE), imageUrl(NULL) {}
+};
+```
+
+Configures watermark parameters.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `index` | `int` | Index of the watermark. Default is 0. |
+| `type` | `WatermarkSourceType` | Source type of the watermark. See [`WatermarkSourceType`](#watermarksourcetype). |
+| `timestampSource` | `WatermarkTimestamp` | Timestamp watermark configuration. See [`WatermarkTimestamp`](#watermarktimestamp). |
+| `literaSource` | `WatermarkLitera` | Text watermark configuration. See [`WatermarkLitera`](#watermarklitera). |
+| `imageUrl` | `const char*` | URL of the watermark image file. Default is `NULL`. |
+| `options` | `WatermarkOptions` | Watermark options configuration. See [`WatermarkOptions`](#watermarkoptions). |
+
+### EncryptionConfig
+
+```cpp
+struct EncryptionConfig {
+  ENCRYPTION_MODE encryptionMode;
+  const char* encryptionKey;
+  uint8_t encryptionKdfSalt[32];
+  bool datastreamEncryptionEnabled;
+
+  EncryptionConfig()
+      : encryptionMode(AES_128_GCM2),
+        encryptionKey(OPTIONAL_NULLPTR),
+        datastreamEncryptionEnabled(false) {
+    memset(encryptionKdfSalt, 0, sizeof(encryptionKdfSalt));
+  }
+
+  const char* getEncryptionString() const {
+    switch (encryptionMode) {
+      case AES_128_XTS:
+        return "aes-128-xts";
+      case AES_128_ECB:
+        return "aes-128-ecb";
+      case AES_256_XTS:
+        return "aes-256-xts";
+      case SM4_128_ECB:
+        return "sm4-128-ecb";
+      case AES_128_GCM:
+        return "aes-128-gcm";
+      case AES_256_GCM:
+        return "aes-256-gcm";
+      case AES_128_GCM2:
+        return "aes-128-gcm-2";
+      case AES_256_GCM2:
+        return "aes-256-gcm-2";
+      default:
+        return "aes-128-gcm-2";
+    }
+    return "aes-128-gcm-2";
+  }
+};
+```
+
+Configures the built-in encryption feature.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `encryptionMode` | `ENCRYPTION_MODE` | Built-in encryption mode. Recommended: `AES_128_GCM2` or `AES_256_GCM2`. See [`ENCRYPTION_MODE`](#encryption_mode). |
+| `encryptionKey` | `const char*` | Encryption key in string format. Recommended 32 bytes. Must be set; otherwise SDK returns `ERR_INVALID_ARGUMENT` (-2). |
+| `encryptionKdfSalt` | `uint8_t[32]` | 32-byte salt. Valid for `AES_128_GCM2`/`AES_256_GCM2`. Must not be all zeros. |
+| `datastreamEncryptionEnabled` | `bool` | Enable data stream encryption: `true` to enable, `false` (default) to disable. |
+
+### LogUploadServerInfo
+
+```cpp
+struct LogUploadServerInfo {
+  const char* serverDomain;
+  const char* serverPath;
+  int serverPort;
+  bool serverHttps;
+
+  LogUploadServerInfo() : serverDomain(NULL), serverPath(NULL), serverPort(0), serverHttps(true) {}
+
+  LogUploadServerInfo(const char* domain, const char* path, int port, bool https)
+      : serverDomain(domain), serverPath(path), serverPort(port), serverHttps(https) {}
+};
+```
+
+Configures the log upload server information.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `serverDomain` | `const char*` | Domain of the log upload server. |
+| `serverPath` | `const char*` | Path of the log upload server. |
+| `serverPort` | `int` | Port of the log upload server. |
+| `serverHttps` | `bool` | Use HTTPS requests: `true` for HTTPS, `false` for HTTP. |
+
+### AdvancedConfigInfo
+
+```cpp
+struct AdvancedConfigInfo {
+  LogUploadServerInfo logUploadServer;
+};
+```
+
+Advanced configuration information.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `logUploadServer` | `LogUploadServerInfo` | Log upload server information. See [`LogUploadServerInfo`](#loguploadserverinfo). |
+
+### LocalAccessPointConfiguration
+
+```cpp
+struct LocalAccessPointConfiguration {
+  const char** ipList;
+  int ipListSize;
+  const char** domainList;
+  int domainListSize;
+  const char* verifyDomainName;
+  LOCAL_PROXY_MODE mode;
+  AdvancedConfigInfo advancedConfig;
+  bool disableAut;
+  LocalAccessPointConfiguration()
+      : ipList(NULL),
+        ipListSize(0),
+        domainList(NULL),
+        domainListSize(0),
+        verifyDomainName(NULL),
+        mode(ConnectivityFirst),
+        disableAut(true) {}
+};
+```
+
+Configures connection information for local access points.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `ipList` | `const char**` | List of IP addresses for the local access point. |
+| `ipListSize` | `int` | Number of IP addresses in `ipList`. |
+| `domainList` | `const char**` | List of domain names for the local access point. |
+| `domainListSize` | `int` | Number of domain names in `domainList`. |
+| `verifyDomainName` | `const char*` | Certificate domain name installed on a specific local access point. Pass `""` to use SNI (Server Name Indication). |
+| `mode` | `LOCAL_PROXY_MODE` | Local proxy connection mode. See [`LOCAL_PROXY_MODE`](#local_proxy_mode). |
+| `advancedConfig` | `AdvancedConfigInfo` | Advanced configuration for the local proxy connection. See [`AdvancedConfigInfo`](#advancedconfiginfo). |
+| `disableAut` | `bool` | Whether to disable `vos-aut`: `true` (default) disables it, `false` does not. |
+
+### EncodedVideoFrameInfo
+
+```cpp
+struct EncodedVideoFrameInfo {
+  uid_t uid;
+  VIDEO_CODEC_TYPE codecType;
+  int width;
+  int height;
+  int framesPerSecond;
+  VIDEO_FRAME_TYPE frameType;
+  VIDEO_ORIENTATION rotation;
+  int trackId;
+  int64_t captureTimeMs;
+  int64_t decodeTimeMs;
+  VIDEO_STREAM_TYPE streamType;
+  int64_t presentationMs;
+};
+```
+
+Describes an externally encoded video frame.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `codecType` | `VIDEO_CODEC_TYPE` | Codec type of the local video stream. See [`VIDEO_CODEC_TYPE`](#video_codec_type). |
+| `width` | `int` | Width of the video frame in pixels. |
+| `height` | `int` | Height of the video frame in pixels. |
+
+### MixerLayoutConfig
+
+```cpp
+struct MixerLayoutConfig {
+  int32_t x;
+  int32_t y;
+  int32_t width;
+  int32_t height;
+  int32_t zOrder;
+  float alpha;
+  bool mirror;
+  const char* image_path;
+  int rotation;
+
+  MixerLayoutConfig() : x(0), y(0), width(0), height(0), zOrder(0), alpha(1.0), mirror(false), image_path(NULL), rotation(0) {}
+  MixerLayoutConfig(int ox, int oy, int w, int h, int order) : x(ox), y(oy), width(w), height(h), zOrder(order), alpha(1.0), mirror(false), image_path(NULL), rotation(0) {}
+};
+```
+
+Configures the layout of a video region in a mixed video stream.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `x` | `int32_t` | X-coordinate of the top-left corner of the video region in the mixed stream. |
+| `y` | `int32_t` | Y-coordinate of the top-left corner of the video region in the mixed stream. |
+| `width` | `int32_t` | Width of the video region in the mixed stream. |
+| `height` | `int32_t` | Height of the video region in the mixed stream. |
+| `zOrder` | `int32_t` | Z-order of the video region. Higher values are on top. |
+| `alpha` | `float` | Transparency of the video region. |
+| `mirror` | `bool` | Mirror the video region: `true` mirrors it, `false` does not. |
+| `image_path` | `const char*` | URL of the placeholder image. |
+| `rotation` | `int` | Rotation angle: `0` no rotation, `1` 90°, `2` 180°, `3` 270° clockwise. |
+
+### MediaRecorderConfiguration
+
+```cpp
+struct MediaRecorderConfiguration {
+  const char* storagePath;
+  MediaRecorderContainerFormat containerFormat;
+  MediaRecorderStreamType streamType;
+  int maxDurationMs;
+  int recorderInfoUpdateInterval;
+  int width;
+  int height;
+  int fps;
+  int sample_rate;
+  int channel_num;
+  agora::rtc::VIDEO_SOURCE_TYPE videoSourceType;
+
+  MediaRecorderConfiguration()
+      : storagePath(NULL),
+        containerFormat(FORMAT_MP4),
+        streamType(STREAM_TYPE_BOTH),
+        maxDurationMs(120000),
+        recorderInfoUpdateInterval(0),
+        width(1280),
+        height(720),
+        fps(30),
+        sample_rate(48000),
+        channel_num(1),
+        videoSourceType(rtc::VIDEO_SOURCE_CAMERA_PRIMARY) {}
+
+  MediaRecorderConfiguration(const char* path, MediaRecorderContainerFormat format,
+                             MediaRecorderStreamType type, int duration, int interval)
+      : storagePath(path),
+        containerFormat(format),
+        streamType(type),
+        maxDurationMs(duration),
+        recorderInfoUpdateInterval(interval),
+        width(1280),
+        height(720),
+        fps(30),
+        sample_rate(48000),
+        channel_num(1),
+        videoSourceType(rtc::VIDEO_SOURCE_CAMERA_PRIMARY) {}
+};
+```
+
+Configures local audio and video recording.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `storagePath` | `const char*` | <Slot name="cpp-mediarecorderconfiguration-storagepath" /> |
+| `containerFormat` | `MediaRecorderContainerFormat` | Format of the recording file. See [`MediaRecorderContainerFormat`](#mediarecordercontainerformat). |
+| `streamType` | `MediaRecorderStreamType` | Type of content to record. See [`MediaRecorderStreamType`](#mediarecorderstreamtype). |
+| `maxDurationMs` | `int` | Maximum recording duration in milliseconds. Default is 120000. |
+| `recorderInfoUpdateInterval` | `int` | Interval for updating recording information in milliseconds. Range: [1000, 10000]. Triggers [`onRecorderInfoUpdated`](#onrecorderinfoupdated). |
+| `width` | `int` | Video width. |
+| `height` | `int` | Video height. |
+| `fps` | `int` | Video frame rate. |
+| `sample_rate` | `int` | Audio sample rate. |
+| `channel_num` | `int` | Number of audio channels. |
+| `videoSourceType` | `agora::rtc::VIDEO_SOURCE_TYPE` | Video source type for external channel recording only. See [`VIDEO_SOURCE_TYPE`](#video_source_type). |
+
+<Slot for="cpp-mediarecorderconfiguration-storagepath">
+
+Absolute path of the recording file (including extension). Example paths: Windows: `C:\Users\<user_name>\AppData\Local\Agora\<process_name>\example.mp4`, iOS: `/App Sandbox/Library/Caches/example.mp4`, macOS: `/Library/Logs/example.mp4`, Android: `/storage/emulated/0/Android/data/<package name>/files/example.mp4`.
+
+:::caution
+Ensure the specified path exists and is writable.
+:::
+
+</Slot>
+
+### RecorderInfo
+
+```cpp
+struct RecorderInfo {
+  const char* fileName;
+  unsigned int durationMs;
+  unsigned int fileSize;
+
+  RecorderInfo() : fileName(NULL), durationMs(0), fileSize(0) {}
+  RecorderInfo(const char* name, unsigned int dur, unsigned int size)
+      : fileName(name), durationMs(dur), fileSize(size) {}
+};
+```
+
+Information about the recorded file.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `fileName` | `const char*` | Absolute path of the recorded file. |
+| `durationMs` | `unsigned int` | Duration of the recording in milliseconds. |
+| `fileSize` | `unsigned int` | Size of the recorded file in bytes. |
+
+### VideoFrame
+
+```cpp
+struct VideoFrame {
+  VIDEO_PIXEL_FORMAT type;
+  int width;
+  int height;
+  int yStride;
+  int uStride;
+  int vStride;
+  uint8_t* yBuffer;
+  uint8_t* uBuffer;
+  uint8_t* vBuffer;
+  int rotation;
+  int64_t renderTimeMs;
+  int avsync_type;
+  uint8_t* metadata_buffer;
+  int metadata_size;
+  void* sharedContext;
+  int textureId;
+  void* d3d11Texture2d;
+  float matrix[16];
+  uint8_t* alphaBuffer;
+  ALPHA_STITCH_MODE alphaStitchMode;
+  void* pixelBuffer;
+  IVideoFrameMetaInfo* metaInfo;
+  Hdr10MetadataInfo hdr10MetadataInfo;
+  ColorSpace colorSpace;
+};
+```
+
+Describes the parameters of a video frame.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `type` | `VIDEO_PIXEL_FORMAT` | Pixel format of the video. See [`VIDEO_PIXEL_FORMAT`](#video_pixel_format). |
+| `width` | `int` | Width of the video frame. |
+| `height` | `int` | Height of the video frame. |
+| `yStride` | `int` | Line stride of the Y buffer in YUV data. |
+| `uStride` | `int` | Line stride of the U buffer in YUV data. |
+| `vStride` | `int` | Line stride of the V buffer in YUV data. |
+| `yBuffer` | `uint8_t*` | Output parameter. Pointer to the Y buffer in YUV data. |
+| `uBuffer` | `uint8_t*` | Output parameter. Pointer to the U buffer in YUV data. |
+| `vBuffer` | `uint8_t*` | Output parameter. Pointer to the V buffer in YUV data. |
+
+### LogConfig
+
+```cpp
+struct LogConfig {
+  const char* filePath;
+  uint32_t fileSizeInKB;
+  LOG_LEVEL level;
+
+  LogConfig() : filePath(NULL), fileSizeInKB(DEFAULT_LOG_SIZE_IN_KB), level(OPTIONAL_LOG_LEVEL_SPECIFIER LOG_LEVEL_INFO) {}
+};
+```
+
+Log configuration.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `filePath` | `const char*` | Path to the log file. Default is `NULL`, which uses the default path. |
+| `fileSizeInKB` | `uint32_t` | Size of the log file in KB. Set to 2048 to use the default size. |
+| `level` | `LOG_LEVEL` | Log level. Set to `LOG_LEVEL_INFO` for the default. See [`LOG_LEVEL`](#log_level). |
+
+### UserMixerLayout
+
+```cpp
+struct UserMixerLayout
+{
+  user_id_t userId;
+  MixerLayoutConfig config;
+};
+```
+
+Configures the layout of a user's video stream in a mixed video.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | User ID of the video stream to be mixed. |
+| `config` | `MixerLayoutConfig` | Layout configuration for the user's video stream. See [`MixerLayoutConfig`](#mixerlayoutconfig). |
+
+### VideoMixingLayout
+
+```cpp
+struct VideoMixingLayout
+{
+  int canvasWidth;
+  int canvasHeight;
+  int canvasFps;
+  uint32_t backgroundColor;
+  const char* backgroundImage;
+  uint32_t userLayoutConfigNum;
+  const UserMixerLayout* userLayoutConfigs;
+};
+```
+
+Configures the layout for a mixed video stream.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `canvasWidth` | `int` | Width of the canvas for the mixed video stream, in pixels. |
+| `canvasHeight` | `int` | Height of the canvas for the mixed video stream, in pixels. |
+| `canvasFps` | `int` | Frame rate (FPS) of the mixed video stream. |
+| `backgroundColor` | `uint32_t` | Background color of the mixed video stream. Use an RGB hexadecimal value without the # prefix (e.g., 0xFFB6C1 for light pink). Default is 0x000000 (black). |
+| `backgroundImage` | `const char*` | Path to the background image for the mixed video stream. Default is `NULL` (no image). Must be PNG or JPG if set. |
+| `userLayoutConfigNum` | `uint32_t` | Number of user layout configurations in the mixed video stream. |
+| `userLayoutConfigs` | `const UserMixerLayout*` | Array of user layout configurations. See [`UserMixerLayout`](#usermixerlayout). |
+
+### RecorderVideoFrameCaptureConfig
+
+```cpp
+struct RecorderVideoFrameCaptureConfig {
+  VideoFrameCaptureType videoFrameType;
+  const char* jpgFileStorePath;
+  int jpgCaptureIntervalInSec;
+  IRecorderVideoFrameObserver* observer;
+};
+```
+
+Configures video frame capture parameters for the recorder.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `videoFrameType` | `VideoFrameCaptureType` | Type of video frame capture. See [`VideoFrameCaptureType`](#videoframecapturetype). |
+| `jpgFileStorePath` | `const char*` | <Slot name="cpp-recordervideoframecaptureconfig-jpgfilestorepath" /> |
+| `jpgCaptureIntervalInSec` | `int` | Interval for capturing JPG frames in seconds. Applies to `VIDEO_FORMAT_JPG_FILE_TYPE` and `VIDEO_FORMAT_JPG_FRAME_TYPE`. Minimum is 1. Default is 5. |
+| `observer` | `IRecorderVideoFrameObserver*` | Observer for recorder video frames. See [`IRecorderVideoFrameObserver`](#irecordervideoframeobserver). |
+
+<Slot for="cpp-recordervideoframecaptureconfig-jpgfilestorepath">
+
+Absolute path of the directory where JPG files will be saved. When `videoFrameType` is `VIDEO_FORMAT_JPG_FILE_TYPE` and this parameter is set, JPG files are saved in this directory with file names `"channelId_userId_YYYYMMDDHHMMSS_MS.jpg"`.
+
+:::caution
+- Must be set when using `VIDEO_FORMAT_JPG_FILE_TYPE`. JPG files will not be captured otherwise.
+- Ensure the directory exists and is writable.
+:::
+
+</Slot>
+
+### RemoteVideoStatistics
+
+```cpp
+struct RemoteVideoStatistics {
+  int delay;
+  int width;
+  int height;
+  int receivedBitrate;
+  int decoderOutputFrameRate;
+  VIDEO_STREAM_TYPE rxStreamType;
+};
+```
+
+Statistics for a remote video stream.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `delay` | `int` | Total delay of the video frame in milliseconds. |
+| `width` | `int` | Width of the remote video track in pixels. |
+| `height` | `int` | Height of the remote video track in pixels. |
+| `receivedBitrate` | `int` | Bitrate received during the statistics interval, in Kbps. |
+| `decoderOutputFrameRate` | `int` | Decoder output frame rate of the remote video track, in fps. |
+| `rxStreamType` | `VIDEO_STREAM_TYPE` | Type of the remote video stream. See [`VIDEO_STREAM_TYPE`](#video_stream_type). |
+
+### RemoteAudioStatistics
+
+```cpp
+struct RemoteAudioStatistics {
+  int quality;
+  int networkTransportDelay;
+  int jitterBufferDelay;
+  int audioLossRate;
+};
+```
+
+Statistics for a remote audio stream.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `quality` | `int` | Audio quality of the remote audio track. See [`QUALITY_TYPE`](#quality_type). |
+| `networkTransportDelay` | `int` | Network transport delay from sender to receiver, in milliseconds. |
+| `jitterBufferDelay` | `int` | Delay from receiver to jitter buffer, in milliseconds. |
+| `audioLossRate` | `int` | Audio frame loss rate during the statistics interval. |
+
+### SpeakVolumeInfo
+
+```cpp
+struct SpeakVolumeInfo {
+  user_id_t userId;
+  unsigned int volume;
+};
+```
+
+Represents volume information of a speaker.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `userId` | `user_id_t` | User ID of the speaker. |
+| `volume` | `unsigned int` | Volume level of the speaker, ranging from 0 to 255. |
+
+## Enumerations
+
+<a id="channel_profile_type"></a>
+### CHANNEL_PROFILE_TYPE
+
+Channel profile.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `CHANNEL_PROFILE_COMMUNICATION` | (0): Communication scenario. Prioritizes call smoothness and is suitable for one-on-one calls. |
+| `CHANNEL_PROFILE_LIVE_BROADCASTING` | (1): (Default) Ultra-low latency live streaming scenario. Optimized for channels with a large audience. |
+| `CHANNEL_PROFILE_GAME` | (2): Game scenario. This value is deprecated. |
+| `CHANNEL_PROFILE_CLOUD_GAMING` | (3): Cloud gaming scenario. This value is deprecated. |
+| `CHANNEL_PROFILE_COMMUNICATION_1v1` | (4): 1v1 communication scenario. This value is deprecated. |
+
+<a id="error_code_type"></a>
+### ERROR_CODE_TYPE
+
+Error code types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ERR_OK` | (0): No error occurred. |
+| `ERR_FAILED` | (1): A general error occurred with no specific reason. |
+| `ERR_INVALID_ARGUMENT` | (2): Invalid parameter. For example, the channel name contains illegal characters. |
+| `ERR_NOT_READY` | (3): SDK module is not ready. Try checking audio devices, app integrity, or reinitializing the RTC engine. |
+| `ERR_NOT_SUPPORTED` | (4): The SDK does not support this feature. |
+| `ERR_REFUSED` | (5): The request was refused. |
+| `ERR_BUFFER_TOO_SMALL` | (6): The buffer size is too small to store returned data. |
+| `ERR_NOT_INITIALIZED` | (7): The SDK was not initialized before calling this method. |
+| `ERR_INVALID_STATE` | (8): Invalid state. |
+| `ERR_TIMEDOUT` | (10): API call timed out. Some API methods wait for SDK results; if it takes more than 10 seconds, this error is returned. |
+| `ERR_JOIN_CHANNEL_REJECTED` | (17): Join channel request rejected. Usually occurs when the user is already in a channel and calls `joinChannel` again. |
+| `ERR_LEAVE_CHANNEL_REJECTED` | (18): Leave channel request rejected. Usually occurs when the user has already left the channel and calls `leaveChannel`. |
+| `ERR_ALREADY_IN_USE` | (19): The resource is already in use and cannot be reused. |
+| `ERR_RESOURCE_LIMITED` | (22): The app is using too many system resources, and the SDK cannot allocate more. |
+| `ERR_INVALID_APP_ID` | (101): App ID is invalid. Usually due to incorrect data format. Check and ensure the correct App ID is used to initialize the Agora service. |
+| `ERR_INVALID_CHANNEL_NAME` | (102): Invalid channel name. Try joining a channel with a valid name. |
+| `ERR_NO_SERVER_RESOURCES` | (103): No server resources available in the specified region. Try specifying a different region in `initialize`. |
+| `ERR_TOKEN_EXPIRED` | <Slot name="cpp-error_code_type-err_token_expired" /> |
+| `ERR_INVALID_TOKEN` | <Slot name="cpp-error_code_type-err_invalid_token" /> |
+| `ERR_DECRYPTION_FAILED` | (120): Media stream decryption failed. The user may have joined with the wrong password. Check the settings or try rejoining the channel. |
+| `ERR_INVALID_USER_ID` | (121): Invalid user ID. |
+| `ERR_DATASTREAM_DECRYPTION_FAILED` | (122): Data stream decryption failed. The remote user may have used the wrong password or not enabled data stream encryption. |
+| `ERR_CLIENT_IS_BANNED_BY_SERVER` | (123): This client instance is banned by the server. |
+| `ERR_LICENSE_CREDENTIAL_INVALID` | (131): License credential is invalid. |
+| `ERR_INVALID_USER_ACCOUNT` | (134): User account is invalid, usually due to incorrect data format. |
+| `ERR_LOAD_MEDIA_ENGINE` | (1001): Failed to load the media engine. |
+| `ERR_ADM_GENERAL_ERROR` | (1005): Audio device module: A general error occurred. Check whether the audio device is occupied by another app or try rejoining the channel. |
+| `ERR_ADM_INIT_PLAYOUT` | (1008): Audio device module: Failed to initialize the playback device. |
+| `ERR_ADM_START_PLAYOUT` | (1009): Audio device module: Failed to start the playback device. |
+| `ERR_ADM_STOP_PLAYOUT` | (1010): Audio device module: Failed to stop the playback device. |
+| `ERR_ADM_INIT_RECORDING` | (1011): Audio device module: Failed to initialize the recording device. |
+| `ERR_ADM_START_RECORDING` | (1012): Audio device module: Failed to start the recording device. |
+| `ERR_ADM_STOP_RECORDING` | (1013): Audio device module: Failed to stop the recording device. |
+| `ERR_VDM_CAMERA_NOT_AUTHORIZED` | (1501): Video device module: Camera not authorized. |
+
+<Slot for="cpp-error_code_type-err_token_expired">
+
+(109): Token has expired. Possible reasons include:
+
+- Token authorization timeout: Tokens must be used within 24 hours after generation;
+- Token privilege expired: The expiration time set during token generation has passed (e.g., 7 days).
+
+Solution: Regenerate the Token on your server and try rejoining the channel.
+
+</Slot>
+
+<Slot for="cpp-error_code_type-err_invalid_token">
+
+(110): Token is invalid. Possible reasons include:
+
+- App certificate is enabled but no token is provided;
+- App certificate is not enabled but a token is used;
+- The App ID, user ID, or channel name used to generate the token does not match the ones used to join the channel.
+
+Solution: Check if the app certificate is enabled. If yes, you must provide a token; if not, do not provide one. Ensure the App ID, user ID, and channel name match those used to generate the token.
+
+</Slot>
+
+<a id="user_offline_reason_type"></a>
+### USER_OFFLINE_REASON_TYPE
+
+Reason why a user went offline.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `USER_OFFLINE_QUIT` | (0): The user left the current channel. |
+| `USER_OFFLINE_DROPPED` | (1): SDK timed out after not receiving data packets for a while, assuming the user has dropped. This may happen if the user exits without notifying SDK due to unreliable network. |
+| `USER_OFFLINE_BECOME_AUDIENCE` | (2): The user switched their client role from broadcaster to audience. |
+
+<a id="quality_type"></a>
+### QUALITY_TYPE
+
+Network quality types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `QUALITY_UNKNOWN` | (0): The network quality is unknown. |
+| `QUALITY_EXCELLENT` | (1): The network quality is excellent. |
+| `QUALITY_GOOD` | (2): The network quality is good but the bitrate may be slightly lower than excellent. |
+| `QUALITY_POOR` | (3): Slight impairment in call quality. |
+| `QUALITY_BAD` | (4): The call is not smooth. |
+| `QUALITY_VBAD` | (5): The call is nearly impossible. |
+| `QUALITY_DOWN` | (6): The call cannot be established. |
+| `QUALITY_UNSUPPORTED` | (7): (Reserved) Cannot detect network quality. |
+| `QUALITY_DETECTING` | (8): Network quality detection is in progress. |
+
+<a id="watermark_fit_mode"></a>
+### WATERMARK_FIT_MODE
+
+Watermark fitting mode.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `FIT_MODE_COVER_POSITION` | Uses `positionInLandscapeMode` and `positionInPortraitMode` set in `WatermarkOptions`. Settings in `WatermarkRatio` are ignored. |
+| `FIT_MODE_USE_IMAGE_RATIO` | Uses values set in `WatermarkRatio`. Settings in `positionInLandscapeMode` and `positionInPortraitMode` in `WatermarkOptions` are ignored. |
+
+<a id="video_stream_type"></a>
+### VIDEO_STREAM_TYPE
+
+Video stream types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_STREAM_HIGH` | (0): High-quality video stream with the highest resolution and bitrate. |
+| `VIDEO_STREAM_LOW` | (1): Low-quality video stream with the lowest resolution and bitrate. |
+
+### WatermarkSourceType
+
+Watermark source types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `LITERA` | (0): The watermark is sourced from text. |
+| `TIMESTAMPS` | (1): The watermark is sourced from a timestamp. |
+| `PICTURE` | (2): The watermark is sourced from an image. |
+
+<a id="audio_scenario_type"></a>
+### AUDIO_SCENARIO_TYPE
+
+Audio scenario types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AUDIO_SCENARIO_DEFAULT` | (0): (Default) Automatic scenario. The SDK selects the appropriate audio quality based on the user role and audio routing. |
+| `AUDIO_SCENARIO_GAME_STREAMING` | (3): Game streaming scenario. Enables game sound effects through speakers. Suitable for high-fidelity music playback. |
+| `AUDIO_SCENARIO_CHATROOM` | (5): Chat room scenario. The client continues recording even when the role is audience. This non-orthogonal behavior is for backward compatibility and can also be replaced by mute APIs. |
+| `AUDIO_SCENARIO_CHORUS` | (7): Real-time chorus scenario. Suitable for users with good network conditions and ultra-low latency requirements. |
+| `AUDIO_SCENARIO_MEETING` | (8): Meeting scenario. |
+| `AUDIO_SCENARIO_NUM` | (11): Total number of enum values. |
+
+<a id="remote_audio_state"></a>
+### REMOTE_AUDIO_STATE
+
+Remote audio state.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_AUDIO_STATE_STOPPED` | (0): The remote audio is in the default state. SDK reports this state when `REMOTE_AUDIO_REASON_LOCAL_MUTED(3)`, `REMOTE_AUDIO_REASON_REMOTE_MUTED(5)`, or `REMOTE_AUDIO_REASON_REMOTE_OFFLINE(7)` occurs. |
+| `REMOTE_AUDIO_STATE_STARTING` | (1): The first audio packet from the remote user is received. |
+| `REMOTE_AUDIO_STATE_DECODING` | (2): The remote audio stream is decoded and playing normally. SDK reports this state when `REMOTE_AUDIO_REASON_NETWORK_RECOVERY(2)`, `REMOTE_AUDIO_REASON_LOCAL_UNMUTED(4)`, or `REMOTE_AUDIO_REASON_REMOTE_UNMUTED(6)` occurs. |
+| `REMOTE_AUDIO_STATE_FROZEN` | (3): The remote audio is frozen. SDK reports this state when `REMOTE_AUDIO_REASON_NETWORK_CONGESTION(1)` occurs. |
+| `REMOTE_AUDIO_STATE_FAILED` | (4): The remote audio failed to start. SDK reports this state when `REMOTE_AUDIO_REASON_INTERNAL(0)` occurs. |
+
+<a id="remote_audio_state_reason"></a>
+### REMOTE_AUDIO_STATE_REASON
+
+Reason for remote audio state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_AUDIO_REASON_INTERNAL` | (0): SDK reports this reason when the remote audio state changes. |
+| `REMOTE_AUDIO_REASON_NETWORK_CONGESTION` | (1): Network congestion caused the audio state to change. |
+| `REMOTE_AUDIO_REASON_NETWORK_RECOVERY` | (2): Network recovery caused the audio state to change. |
+| `REMOTE_AUDIO_REASON_LOCAL_MUTED` | (3): The local user stopped receiving the remote audio stream or disabled the audio module. |
+| `REMOTE_AUDIO_REASON_LOCAL_UNMUTED` | (4): The local user resumed receiving the remote audio stream or enabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_MUTED` | (5): The remote user stopped sending the audio stream or disabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_UNMUTED` | (6): The remote user resumed sending the audio stream or enabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_OFFLINE` | (7): The remote user left the channel. |
+| `REMOTE_AUDIO_REASON_NO_PACKET_RECEIVE` | (8): The local user did not receive any audio packets from the remote user. |
+| `REMOTE_AUDIO_REASON_LOCAL_PLAY_FAILED` | (9): The local user received audio packets but failed to play them. |
+
+<a id="remote_video_state"></a>
+### REMOTE_VIDEO_STATE
+
+Remote video state.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_VIDEO_STATE_STOPPED` | (0): The remote video is in the default state. SDK reports this state when `REMOTE_VIDEO_STATE_REASON_LOCAL_MUTED (3)`, `REMOTE_VIDEO_STATE_REASON_REMOTE_MUTED (5)`, `REMOTE_VIDEO_STATE_REASON_REMOTE_OFFLINE (7)`, or `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK (8)` occurs. |
+| `REMOTE_VIDEO_STATE_STARTING` | (1): The first video packet from the remote user is received. |
+| `REMOTE_VIDEO_STATE_DECODING` | (2): The remote video stream is decoded and playing normally. SDK reports this state when `REMOTE_VIDEO_STATE_REASON_NETWORK_RECOVERY (2)`, `REMOTE_VIDEO_STATE_REASON_LOCAL_UNMUTED (4)`, `REMOTE_VIDEO_STATE_REASON_REMOTE_UNMUTED (6)`, or `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK_RECOVERY (9)` occurs. |
+| `REMOTE_VIDEO_STATE_FROZEN` | (3): The remote video is frozen, possibly due to `REMOTE_VIDEO_STATE_REASON_NETWORK_CONGESTION (1)`. |
+| `REMOTE_VIDEO_STATE_FAILED` | (4): The remote video failed to start. SDK reports this state when `REMOTE_VIDEO_STATE_REASON_INTERNAL (0)` occurs. |
+
+<a id="remote_video_state_reason"></a>
+### REMOTE_VIDEO_STATE_REASON
+
+Reason for remote video state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_VIDEO_STATE_REASON_INTERNAL` | (0): SDK reports this reason when the remote video state changes. |
+| `REMOTE_VIDEO_STATE_REASON_NETWORK_CONGESTION` | (1): Network congestion caused the video state to change. |
+| `REMOTE_VIDEO_STATE_REASON_NETWORK_RECOVERY` | (2): Network recovery caused the video state to change. |
+| `REMOTE_VIDEO_STATE_REASON_LOCAL_MUTED` | (3): The local user stopped receiving the remote video stream or disabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_LOCAL_UNMUTED` | (4): The local user resumed receiving the remote video stream or enabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_MUTED` | (5): The remote user stopped sending the video stream or disabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_UNMUTED` | (6): The remote user resumed sending the video stream or enabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_OFFLINE` | (7): The remote user left the channel. |
+| `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK` | (8): Due to poor network conditions, the remote stream downgraded to audio-only. |
+| `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK_RECOVERY` | (9): After network conditions improved, the remote audio-only stream resumed as audio-video. |
+| `REMOTE_VIDEO_STATE_REASON_CODEC_NOT_SUPPORT` | (13): The codec format of the remote video stream is not supported by the decoder. |
+
+<a id="connection_changed_reason_type"></a>
+### CONNECTION_CHANGED_REASON_TYPE
+
+Reason for connection state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `CONNECTION_CHANGED_CONNECTING` | (0): The SDK is connecting to the server. |
+| `CONNECTION_CHANGED_JOIN_SUCCESS` | (1): The SDK has successfully joined the channel. |
+| `CONNECTION_CHANGED_INTERRUPTED` | (2): The connection between the SDK and the server was interrupted. |
+| `CONNECTION_CHANGED_BANNED_BY_SERVER` | (3): The connection was banned by the server, usually when the user is kicked from the channel. |
+| `CONNECTION_CHANGED_JOIN_FAILED` | (4): The SDK failed to join the channel. If it fails to join for more than 20 minutes, this error is triggered and reconnection stops. |
+| `CONNECTION_CHANGED_LEAVE_CHANNEL` | (5): The SDK has left the channel. |
+| `CONNECTION_CHANGED_INVALID_APP_ID` | (6): Connection failed due to an invalid App ID. |
+| `CONNECTION_CHANGED_INVALID_CHANNEL_NAME` | (7): Connection failed due to an invalid channel name. Please use a valid channel name to rejoin. |
+| `CONNECTION_CHANGED_INVALID_TOKEN` | <Slot name="cpp-connection_changed_reason_type-connection_changed_invalid_token" /> |
+| `CONNECTION_CHANGED_TOKEN_EXPIRED` | (9): Connection failed because the Token has expired. |
+| `CONNECTION_CHANGED_REJECTED_BY_SERVER` | <Slot name="cpp-connection_changed_reason_type-connection_changed_rejected_by_server" /> |
+| `CONNECTION_CHANGED_SETTING_PROXY_SERVER` | (11): The connection state changed to reconnecting due to proxy server settings. |
+| `CONNECTION_CHANGED_RENEW_TOKEN` | (12): The connection state changed because the Token was renewed. |
+| `CONNECTION_CHANGED_CLIENT_IP_ADDRESS_CHANGED` | (13): The client IP address changed, possibly due to a change in network type, IP, or port. |
+| `CONNECTION_CHANGED_KEEP_ALIVE_TIMEOUT` | (14): Keep-alive timed out with the Agora edge server. The connection state changed to `CONNECTION_STATE_RECONNECTING`. |
+| `CONNECTION_CHANGED_REJOIN_SUCCESS` | (15): The SDK successfully rejoined the channel. |
+| `CONNECTION_CHANGED_LOST` | (16): The connection between the SDK and the server was lost. |
+| `CONNECTION_CHANGED_ECHO_TEST` | (17): The connection state changed due to echo test. |
+| `CONNECTION_CHANGED_CLIENT_IP_ADDRESS_CHANGED_BY_USER` | (18): The local IP address was changed by the user. |
+| `CONNECTION_CHANGED_SAME_UID_LOGIN` | (19): Connection failed because the same UID was used on another device to join the same channel. |
+| `CONNECTION_CHANGED_TOO_MANY_BROADCASTERS` | (20): Connection failed due to too many broadcasters in the channel. |
+| `CONNECTION_CHANGED_LICENSE_VALIDATION_FAILURE` | (21): Connection failed due to license validation failure. |
+| `CONNECTION_CHANGED_CERTIFICATION_VERYFY_FAILURE` | (22): Connection failed due to certificate verification failure. |
+| `CONNECTION_CHANGED_STREAM_CHANNEL_NOT_AVAILABLE` | (23): Connection failed due to lack of stream channel permission. |
+| `CONNECTION_CHANGED_INCONSISTENT_APPID` | (24): Connection failed due to inconsistent App ID used when joining the channel. |
+
+<Slot for="cpp-connection_changed_reason_type-connection_changed_invalid_token">
+
+(8): Connection failed due to an invalid Token. Common causes include:
+
+- The project has enabled the App Certificate but no Token was provided when joining the channel.
+- The project has not enabled the App Certificate but a Token was used.
+- The uid used in `joinChannel` does not match the one used to generate the Token.
+
+</Slot>
+
+<Slot for="cpp-connection_changed_reason_type-connection_changed_rejected_by_server">
+
+(10): Connection was rejected by the server. Common causes include:
+
+- The user is already in the channel and calls `joinChannel` again.
+- Attempting to join a channel before the test period ends.
+
+</Slot>
+
+<a id="area_code"></a>
+### AREA_CODE
+
+Connection region.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AREA_CODE_CN` | (0x00000001): Mainland China. |
+| `AREA_CODE_NA` | (0x00000002): North America. |
+| `AREA_CODE_EU` | (0x00000004): Europe. |
+| `AREA_CODE_AS` | (0x00000008): Asia (excluding Mainland China). |
+| `AREA_CODE_JP` | (0x00000010): Japan. |
+| `AREA_CODE_IN` | (0x00000020): India. |
+| `AREA_CODE_GLOB` | (0xFFFFFFFF): (Default) Global. |
+
+<a id="encryption_mode"></a>
+### ENCRYPTION_MODE
+
+Built-in encryption modes.
+
+Agora recommends using `AES_128_GCM2` or `AES_256_GCM2`, which support salt for enhanced security.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AES_128_XTS` | (1): 128-bit AES encryption, XTS mode. |
+| `AES_128_ECB` | (2): 128-bit AES encryption, ECB mode. |
+| `AES_256_XTS` | (3): 256-bit AES encryption, XTS mode. |
+| `SM4_128_ECB` | (4): 128-bit SM4 encryption, ECB mode. |
+| `AES_128_GCM` | (5): 128-bit AES encryption, GCM mode. |
+| `AES_256_GCM` | (6): 256-bit AES encryption, GCM mode. |
+| `AES_128_GCM2` | (7): (Default) 128-bit AES encryption, GCM mode with salt (`encryptionKdfSalt`). |
+| `AES_256_GCM2` | (8): 256-bit AES encryption, GCM mode with salt (`encryptionKdfSalt`). |
+| `MODE_END` | (9): End of enumeration. |
+
+<a id="encryption_error_type"></a>
+### ENCRYPTION_ERROR_TYPE
+
+Encryption error types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ENCRYPTION_ERROR_INTERNAL_FAILURE` | (0): Encryption failed due to an internal error. |
+| `ENCRYPTION_ERROR_DECRYPTION_FAILURE` | (1): Failed to decrypt media stream. Ensure both sender and receiver use the same encryption mode and key. |
+| `ENCRYPTION_ERROR_ENCRYPTION_FAILURE` | (2): Failed to encrypt media stream. |
+| `ENCRYPTION_ERROR_DATASTREAM_DECRYPTION_FAILURE` | (3): Failed to decrypt data stream. Ensure both sender and receiver use the same encryption mode and key. |
+| `ENCRYPTION_ERROR_DATASTREAM_ENCRYPTION_FAILURE` | (4): Failed to encrypt data stream. |
+
+<a id="local_proxy_mode"></a>
+### LOCAL_PROXY_MODE
+
+Local proxy mode types.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ConnectivityFirst` | (0): Prefer connecting to the local proxy. If it fails, fallback to the Agora backend. |
+| `LocalOnly` | (1): Only connect through the local proxy. |
+
+<a id="video_codec_type"></a>
+### VIDEO_CODEC_TYPE
+
+Video codec type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_CODEC_NONE` | (0): No video codec type. |
+| `VIDEO_CODEC_VP8` | (1): Standard VP8 video codec. |
+| `VIDEO_CODEC_H264` | (2): Standard H.264 video codec. |
+| `VIDEO_CODEC_H265` | (3): Standard H.265 video codec. |
+| `VIDEO_CODEC_GENERIC` | (6): Generic video codec type, used for transmitting raw video data such as encrypted frames. The SDK returns this type in callbacks, and you must decode and render the frames yourself. |
+| `VIDEO_CODEC_GENERIC_H264` | (7): Generic H.264 video codec. |
+| `VIDEO_CODEC_AV1` | (12): AV1 video codec. |
+| `VIDEO_CODEC_VP9` | (13): VP9 video codec. |
+| `VIDEO_CODEC_GENERIC_JPEG` | (20): Generic JPEG video codec. This format consumes the least computing resources and is suitable for Agora IoT Cloud devices. |
+
+<a id="video_source_type"></a>
+### VIDEO_SOURCE_TYPE
+
+Video source type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_SOURCE_CAMERA_PRIMARY` | (0): Video captured from the primary camera. |
+| `VIDEO_SOURCE_CAMERA` | (0): Video captured from the primary camera. |
+| `VIDEO_SOURCE_CAMERA_SECONDARY` | (1): Video captured from the secondary camera. |
+| `VIDEO_SOURCE_SCREEN_PRIMARY` | (2): Video from primary screen sharing. |
+| `VIDEO_SOURCE_SCREEN` | (2): Video from primary screen sharing. |
+| `VIDEO_SOURCE_SCREEN_SECONDARY` | (3): Video from secondary screen sharing. |
+| `VIDEO_SOURCE_CUSTOM` | (4): Custom video source. |
+| `VIDEO_SOURCE_MEDIA_PLAYER` | (5): Video shared from a media player. |
+| `VIDEO_SOURCE_RTC_IMAGE_PNG` | (6): Video generated from a PNG image. |
+| `VIDEO_SOURCE_RTC_IMAGE_JPEG` | (7): Video generated from a JPEG image. |
+| `VIDEO_SOURCE_RTC_IMAGE_GIF` | (8): Video generated from a GIF image. |
+| `VIDEO_SOURCE_REMOTE` | (9): Remote video received from the network. |
+| `VIDEO_SOURCE_TRANSCODED` | (10): Video generated after transcoding (mixed stream). |
+| `VIDEO_SOURCE_CAMERA_THIRD` | (11): Video captured from the third camera. |
+| `VIDEO_SOURCE_CAMERA_FOURTH` | (12): Video captured from the fourth camera. |
+| `VIDEO_SOURCE_SCREEN_THIRD` | (13): Video from third screen sharing session. |
+| `VIDEO_SOURCE_SCREEN_FOURTH` | (14): Video from fourth screen sharing session. |
+| `VIDEO_SOURCE_SPEECH_DRIVEN` | (15): Video generated by speech-driven synthesis. |
+| `VIDEO_SOURCE_UNKNOWN` | (100): Unknown video source. |
+
+### MediaRecorderContainerFormat
+
+Recording file format.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `FORMAT_MP4` | (1): (Default) MP4 format. |
+
+### MediaRecorderStreamType
+
+Recording content type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `STREAM_TYPE_AUDIO` | (0x01): Record audio only. |
+| `STREAM_TYPE_VIDEO` | (0x02): Record video only. |
+| `STREAM_TYPE_BOTH` | (STREAM_TYPE_AUDIO \| STREAM_TYPE_VIDEO): Record both audio and video (default). |
+
+### RecorderState
+
+Current recording state.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `RECORDER_STATE_ERROR` | (-1): An error occurred during recording. See `RecorderReasonCode`. |
+| `RECORDER_STATE_START` | (2): Audio and video recording has started. |
+| `RECORDER_STATE_STOP` | (3): Audio and video recording has stopped. |
+
+### RecorderReasonCode
+
+Reason for state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `RECORDER_REASON_NONE` | (0): No error occurred. |
+| `RECORDER_REASON_WRITE_FAILED` | (1): SDK failed to write recording data to file. |
+| `RECORDER_REASON_NO_STREAM` | (2): No recordable audio/video stream was detected, or the stream was interrupted for more than 5 seconds during recording. |
+| `RECORDER_REASON_OVER_MAX_DURATION` | (3): Recording duration exceeded the maximum limit. |
+| `RECORDER_REASON_CONFIG_CHANGED` | (4): Recording configuration changed. |
+
+<a id="video_pixel_format"></a>
+### VIDEO_PIXEL_FORMAT
+
+Video pixel format.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_PIXEL_DEFAULT` | (0): Default format. |
+| `VIDEO_PIXEL_I420` | (1): I420 format. |
+| `VIDEO_PIXEL_BGRA` | (2): BGRA format. |
+| `VIDEO_PIXEL_NV21` | (3): NV21 format. |
+| `VIDEO_PIXEL_RGBA` | (4): RGBA format. |
+| `VIDEO_PIXEL_NV12` | (8): NV12 format. |
+| `VIDEO_TEXTURE_2D` | (10): GL_TEXTURE_2D format. |
+| `VIDEO_TEXTURE_OES` | (11): GL_TEXTURE_OES format. |
+| `VIDEO_CVPIXEL_NV12` | (12): NV12 format of CVPixelBuffer on iOS. |
+| `VIDEO_CVPIXEL_I420` | (13): I420 format of CVPixelBuffer on iOS. |
+| `VIDEO_CVPIXEL_BGRA` | (14): BGRA format of CVPixelBuffer on iOS. |
+| `VIDEO_CVPIXEL_P010` | (15): P010 format of CVPixelBuffer on iOS (10-bit NV12). |
+| `VIDEO_PIXEL_I422` | (16): I422 format. |
+| `VIDEO_TEXTURE_ID3D11TEXTURE2D` | (17): ID3D11Texture2D format. Only supports DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_B8G8R8A8_TYPELESS, and DXGI_FORMAT_NV12. |
+| `VIDEO_PIXEL_I010` | (18): I010 format, 10-bit I420 data. |
+
+<a id="log_level"></a>
+### LOG_LEVEL
+
+Log level.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `LOG_LEVEL_NONE` | (0x0000): Do not output any logs. |
+| `LOG_LEVEL_INFO` | (0x0001): Output logs at INFO level. |
+| `LOG_LEVEL_WARN` | (0x0002): Output logs at WARNING level. |
+| `LOG_LEVEL_ERROR` | (0x0004): Output logs at ERROR level. |
+| `LOG_LEVEL_FATAL` | (0x0008): Output logs at FATAL level. |
+| `LOG_LEVEL_API_CALL` | (0x0010): Output logs for API calls. |
+| `LOG_LEVEL_DEBUG` | (0x0020): Output logs at INFO, WARNING, ERROR, and FATAL levels. |
+
+### VideoFrameCaptureType
+
+Video frame capture type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_FORMAT_ENCODED_FRAME_TYPE` | (0): The video frame is in the original encoded format from the sender, such as H.264 or H.265. |
+| `VIDEO_FORMAT_YUV_FRAME_TYPE` | (1): The video frame is in YUV format. |
+| `VIDEO_FORMAT_JPG_FRAME_TYPE` | (2): The video frame is in JPG format. |
+| `VIDEO_FORMAT_JPG_FILE_TYPE` | (3): The video frame is saved as a JPG file. |
+
+</PlatformStructured>
+
+<PlatformStructured platform="linux-java">
+
+Use the On-Premise Recording SDK 4.x for Linux Java to record audio and video in an RTC channel.
+
+- [AgoraService](#agoraservice-class)
+- [AgoraMediaRtcRecorder](#agoramediartcrecorder-class)
+- [IRecorderVideoFrameObserver](#irecordervideoframeobserver-class)
+- [IAgoraMediaRtcRecorderEventHandler](#iagoramediartcrecordereventhandler-class)
+- [Classes](#classes)
+- [Enumerations](#enumerations)
+
+## AgoraService class
+
+Provides core functionality for initializing and managing Agora services.
+
+| API | Description |
+| --- | --- |
+| [`AgoraService`](#agoraservice) | Constructs an [`AgoraService`](#agoraservice) instance and initializes native components. |
+| [`release`](#release) | Releases the [`AgoraService`](#agoraservice) object and its associated resources. |
+| [`initialize`](#initialize) | Initializes the [`AgoraService`](#agoraservice) object using the specified configuration. |
+| [`createMediaRtcRecorder`](#createmediartcrecorder) | Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance. |
+| [`getAgoraParameter`](#getagoraparameter) | Creates and returns an `AgoraParameter` object for parameter management. |
+| [`getSdkVersion`](#getsdkversion) | Gets the SDK version information. |
+| [`setLogFile`](#setlogfile) | Sets the path and size of the SDK log file. |
+| [`setLogLevel`](#setloglevel) | Sets the log output level for the SDK. |
+| [`setGlobalLocalAccessPoint`](#setgloballocalaccesspoint) | Sets the global local access point address in local AP mode. |
+
+This class serves as the main entry point for using the Agora recording feature.
+
+### AgoraService
+
+```java
+public AgoraService()
+```
+
+Constructs an [`AgoraService`](#agoraservice) instance and initializes native components.
+
+Only one [`AgoraService`](#agoraservice) instance can be initialized at a time.
+
+### release [#release]
+
+```java
+public int release()
+```
+
+Releases the [`AgoraService`](#agoraservice) object and its associated resources.
+
+After calling this method, the instance becomes invalid and can no longer be used.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### initialize [#initialize]
+
+```java
+public int initialize(AgoraServiceConfiguration config)
+```
+
+Initializes the [`AgoraService`](#agoraservice) object using the specified configuration.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `AgoraServiceConfiguration` | Configuration object for initialization. See [`AgoraServiceConfiguration`](#agoraserviceconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - `ERR_INVALID_ARGUMENT`: Returned on Android if the `context` field in [`AgoraServiceConfiguration`](#agoraserviceconfiguration) is not provided.
+  - `ERR_INIT_NET_ENGINE`: Returned when the network engine fails to initialize. On Windows, this is typically caused by the local port being blocked by a firewall. Try restarting the firewall to resolve the issue.
+
+### createMediaRtcRecorder [#createmediartcrecorder]
+
+```java
+public AgoraMediaRtcRecorder createMediaRtcRecorder()
+```
+
+Creates a new [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance.
+
+**Return value**
+
+If the method call succeeds, returns an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) instance.
+
+### getAgoraParameter [#getagoraparameter]
+
+```java
+public AgoraParameter getAgoraParameter()
+```
+
+Creates and returns an `AgoraParameter` object for parameter management.
+
+**Return value**
+
+If the method call succeeds, returns an `AgoraParameter` instance.
+If the method call fails, returns `null`.
+
+### getSdkVersion
+
+```java
+public static String getSdkVersion()
+```
+
+Gets the SDK version information.
+
+**Return value**
+
+If the method call succeeds, returns the SDK version string.
+If the method call fails, returns an empty string.
+
+### setLogFile [#setlogfile]
+
+```java
+public int setLogFile(String filePath, int fileSize)
+```
+
+Sets the path and size of the SDK log file.
+
+During runtime, the SDK writes all log data to two log files. Each file has a default size of 512 KB.
+If `fileSize` is set to 1024 KB, the total log file size becomes 2 MB. When the total size exceeds the set limit, new logs overwrite the old ones.
+
+:::caution
+To ensure complete log output, call this method immediately after calling [`initialize`](#initialize).
+
+:::
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `filePath` | `String` | Path to the log file. Ensure the directory has write permissions. |
+| `fileSize` | `int` | Size of each log file in bytes. For example, `1024 * 1024` means each file is 1 MB. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setLogLevel
+
+```java
+public int setLogLevel(Constants.LogLevel level)
+```
+
+Sets the log output level for the SDK.
+
+You can select a log level, and the SDK will output logs for that level and higher. For example, if the log level is set to `WARNING`, the SDK outputs logs for `CRITICAL`, `ERROR`, and `WARNING`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `level` | `Constants.LogLevel` | <Slot name="java-setloglevel-level" /> |
+
+<Slot for="java-setloglevel-level">
+
+Log output level:
+
+- `LOG_LEVEL_NONE (0x0000)`: Do not output any log files.
+- `LOG_LEVEL_INFO (0x0001)`: (Recommended) Output logs at INFO level.
+- `LOG_LEVEL_WARN (0x0002)`: Output logs at WARN level.
+- `LOG_LEVEL_ERROR (0x0004)`: Output logs at ERROR level.
+- `LOG_LEVEL_FATAL (0x0008)`: Output logs at FATAL level. See `Constants.LogLevel`.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setGlobalLocalAccessPoint [#setgloballocalaccesspoint]
+
+```java
+public int setGlobalLocalAccessPoint(LocalAccessPointConfiguration config)
+```
+
+Sets the global local access point address in local AP mode.
+
+You must call this method before calling [`initialize`](#initialize).
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `LocalAccessPointConfiguration` | Local access point configuration object. See [`LocalAccessPointConfiguration`](#localaccesspointconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+## AgoraMediaRtcRecorder class
+
+Used to record Agora RTC media streams.
+Supports recording audio and video streams in a channel, and provides features such as stream mixing, encryption, and selective subscription.
+
+| API | Description |
+| --- | --- |
+| [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) | Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) recorder instance. |
+| [`initialize[1/2]`](#initialize12) | Initializes the recorder instance with service, whether to enable mixed mode, and whether to record encoded video only. |
+| [`initialize[2/2]`](#initialize22) | Initializes the recorder and sets the service instance and whether to enable mixed mode. |
+| [`joinChannel`](#joinchannel) | Joins an Agora RTC channel. |
+| [`leaveChannel`](#leavechannel) | Leaves the current channel. |
+| [`enableEncryption`](#enableencryption) | Enables or disables built-in encryption. |
+| [`subscribeAllAudio`](#subscribeallaudio) | Subscribes to the audio streams of all remote users in the channel. |
+| [`subscribeAllVideo`](#subscribeallvideo) | Subscribes to the video streams of all remote users in the channel. |
+| [`unsubscribeAllAudio`](#unsubscribeallaudio) | Stops subscribing to all remote users' audio streams. |
+| [`unsubscribeAllVideo`](#unsubscribeallvideo) | Stops subscribing to all remote users' video streams. |
+| [`subscribeAudio`](#subscribeaudio) | Subscribes to the audio stream of a specified remote user. |
+| [`unsubscribeAudio`](#unsubscribeaudio) | Stops subscribing to the audio stream of a specified remote user. |
+| [`subscribeVideo`](#subscribevideo) | Subscribes to the video stream of a specified remote user. |
+| [`unsubscribeVideo`](#unsubscribevideo) | Stops subscribing to the video stream of a specified remote user. |
+| [`setAudioVolumeIndicationParameters`](#setaudiovolumeindicationparameters) | Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) callback. |
+| [`setVideoMixingLayout`](#setvideomixinglayout) | Sets the video mixing layout. |
+| [`setRecorderConfig`](#setrecorderconfig) | Configures the recorder instance settings. |
+| [`setRecorderConfigByUid`](#setrecorderconfigbyuid) | Sets the recorder configuration for a specified user. |
+| [`startRecording`](#startrecording) | Starts the recording process. |
+| [`stopRecording`](#stoprecording) | Stops all ongoing recordings and saves the recorded files. |
+| [`startSingleRecordingByUid`](#startsinglerecordingbyuid) | Starts recording for the specified user. |
+| [`stopSingleRecordingByUid`](#stopsinglerecordingbyuid) | Stops recording for the specified user. |
+| [`registerRecorderEventHandler`](#registerrecordereventhandler) | Registers the event handler for recording events. |
+| [`unregisterRecorderEventHandler`](#unregisterrecordereventhandler) | Unregisters the previously registered event handler. |
+| [`enableAndUpdateVideoWatermarks`](#enableandupdatevideowatermarks) | Adds watermarks to the video stream. |
+| [`disableVideoWatermarks`](#disablevideowatermarks) | Disables watermarks in the video stream. |
+| [`enableAndUpdateVideoWatermarksByUid`](#enableandupdatevideowatermarksbyuid) | Adds watermarks to the video stream of a specified user. |
+| [`disableVideoWatermarksByUid`](#disablevideowatermarksbyuid) | Disables watermarks on the video stream of the specified user by user ID. |
+| [`renewToken`](#renewtoken) | Renews the Token for the current session. |
+| [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) | Enables or disables video frame capture for the recorder instance. |
+| [`release`](#release-1) | Releases the native resources associated with the `Recorder` instance. |
+
+### AgoraMediaRtcRecorder
+
+```java
+public AgoraMediaRtcRecorder(long handle)
+```
+
+Constructs an [`AgoraMediaRtcRecorder`](#agoramediartcrecorder) recorder instance.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `handle` | `long` | The native handle of the recorder instance. |
+
+### initialize\[1/2\]
+
+```java
+public int initialize(AgoraService service, boolean enableMix, boolean recordEncodedOnly)
+```
+
+Initializes the recorder instance, sets the service, whether to enable mixed mode, and whether to record encoded video only.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice). |
+| `enableMix` | `boolean` | <Slot name="java-initialize12-enablemix" /> |
+| `recordEncodedOnly` | `boolean` | <Slot name="java-initialize12-recordencodedonly" /> |
+
+<Slot for="java-initialize12-enablemix">
+
+Whether to enable mixed mode:
+
+- `true`: Enable mixed mode.
+- `false`: Disable mixed mode.
+
+</Slot>
+
+<Slot for="java-initialize12-recordencodedonly">
+
+Whether to record encoded video only (only effective when `enableMix` is `false`):
+
+- `true`: Do not decode received video. Write H.264 or H.265 bitstream directly to the container (watermark not supported).
+- `false`: Decode video to YUV and re-encode to H.264 before writing to the container (watermark supported).
+
+</Slot>
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### initialize\[2/2\]
+
+```java
+public int initialize(AgoraService service, boolean enableMix)
+```
+
+Initializes the recorder and sets the service instance and whether to enable mixed mode.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `service` | `AgoraService` | The Agora service instance. You must initialize it before calling this method. See [`AgoraService`](#agoraservice). |
+| `enableMix` | `boolean` | <Slot name="java-initialize22-enablemix" /> |
+
+<Slot for="java-initialize22-enablemix">
+
+Whether to enable mixed mode during recording:
+
+- `true`: Enable mixed mode.
+- `false`: Disable mixed mode.
+
+</Slot>
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### joinChannel [#joinchannel]
+
+```java
+public int joinChannel(String token, String channelName, String userId)
+```
+
+Joins an Agora RTC channel.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `token` | `String` | The Token used for authentication. |
+| `channelName` | `String` | <Slot name="java-joinchannel-channelname" /> |
+| `userId` | `String` | The local user ID. If `null` is passed, the system automatically assigns a user ID. |
+
+<Slot for="java-joinchannel-channelname">
+
+Name of the channel to join. The channel name must not exceed 64 bytes and supports the following characters:
+
+- Lowercase letters (a-z)
+- Uppercase letters (A-Z)
+- Numbers (0-9)
+- Space
+- Special characters: `!`, `#`, `$`, `%`, `&`, `(`, `)`, `+`, `-`, `:`, `;`, `<`, `=`, `.`, `>`, `?`, `@`, `[`, `]`, `^`, `_`, `{`, `}`, `|`, `~`, `,`
+
+</Slot>
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### leaveChannel [#leavechannel]
+
+```java
+public int leaveChannel()
+```
+
+Leaves the current channel.
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableEncryption [#enableencryption]
+
+```java
+public int enableEncryption(boolean enabled, EncryptionConfig config)
+```
+
+Enables or disables built-in encryption.
+
+For high-security scenarios, call this method before joining the channel.
+All users in the same channel must use the same encryption mode and key. The encryption key is automatically cleared when all users leave the channel.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `enabled` | `boolean` | <Slot name="java-enableencryption-enabled" /> |
+| `config` | `EncryptionConfig` | Encryption configuration. See [`EncryptionConfig`](#encryptionconfig). |
+
+<Slot for="java-enableencryption-enabled">
+
+Whether to enable built-in encryption:
+
+- `true`: Enable encryption.
+- `false` (default): Disable encryption.
+
+</Slot>
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAllAudio [#subscribeallaudio]
+
+```java
+public int subscribeAllAudio()
+```
+
+Subscribes to the audio streams of all remote users in the channel.
+This method automatically subscribes to the audio streams of new users who join the channel later.
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAllVideo [#subscribeallvideo]
+
+```java
+public int subscribeAllVideo(VideoSubscriptionOptions options)
+```
+
+Subscribes to the video streams of all remote users in the channel.
+This method automatically subscribes to the video streams of any new users who join the channel.
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `options` | `VideoSubscriptionOptions` | Video subscription options. See [`VideoSubscriptionOptions`](#videosubscriptionoptions). |
+
+**Return value**
+
+- `0`: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unsubscribeAllAudio [#unsubscribeallaudio]
+
+```java
+public int unsubscribeAllAudio()
+```
+
+Stops subscribing to the audio streams of all remote users.
+
+This method also stops subscribing to newly joined users’ audio unless you explicitly call [`subscribeAudio`](#subscribeaudio) or [`subscribeAllAudio`](#subscribeallaudio).
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unsubscribeAllVideo [#unsubscribeallvideo]
+
+```java
+public int unsubscribeAllVideo()
+```
+
+Stops subscribing to the video streams of all remote users.
+
+Unless you explicitly call [`subscribeVideo`](#subscribevideo) or [`subscribeAllVideo`](#subscribeallvideo), this method also stops subscribing to the video streams of users who join later.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### subscribeAudio [#subscribeaudio]
+
+```java
+public int subscribeAudio(String userId)
+```
+
+Subscribes to the audio stream of a specified remote user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the remote user whose audio you want to subscribe to. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2: `userId` is invalid.
+
+### unsubscribeAudio [#unsubscribeaudio]
+
+```java
+public int unsubscribeAudio(String userId)
+```
+
+Stops subscribing to the audio stream of a specified remote user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the remote user whose audio you want to unsubscribe from. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- -2: `userId` is invalid.
+- `< 0`: The method call fails.
+
+### subscribeVideo [#subscribevideo]
+
+```java
+public int subscribeVideo(String userId, VideoSubscriptionOptions options)
+```
+
+Subscribes to the video stream of a specified remote user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the remote user whose video you want to subscribe to. |
+| `options` | `VideoSubscriptionOptions` | Video subscription options. See [`VideoSubscriptionOptions`](#videosubscriptionoptions). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+  - -2: `userId` is invalid.
+
+### unsubscribeVideo [#unsubscribevideo]
+
+```java
+public int unsubscribeVideo(String userId)
+```
+
+Stops subscribing to the video stream of a specified remote user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the remote user whose video you want to unsubscribe from. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- -2: `userId` is invalid.
+- `< 0`: The method call fails.
+
+### setAudioVolumeIndicationParameters [#setaudiovolumeindicationparameters]
+
+```java
+public int setAudioVolumeIndicationParameters(int intervalInMs)
+```
+
+Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) callback.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `intervalInMs` | `int` | <Slot name="java-setaudiovolumeindicationparameters-intervalinms" /> |
+
+<Slot for="java-setaudiovolumeindicationparameters-intervalinms">
+
+Time interval between two volume indication callbacks, in milliseconds. Default is 500 ms.
+
+- ≤ 10: Disables volume indication.
+- > 10: Sets the interval in milliseconds.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setVideoMixingLayout [#setvideomixinglayout]
+
+```java
+public int setVideoMixingLayout(VideoMixingLayout layout)
+```
+
+Sets the video mixing layout.
+
+Use this method to configure the position and size of different video streams in the mixed output.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `layout` | `VideoMixingLayout` | Configuration for the video mixing layout. See [`VideoMixingLayout`](#videomixinglayout). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setRecorderConfig [#setrecorderconfig]
+
+```java
+public int setRecorderConfig(MediaRecorderConfiguration config)
+```
+
+Configures the recorder instance settings.
+
+You must call this method before starting the recording.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `MediaRecorderConfiguration` | Configuration parameters for the recorder. See [`MediaRecorderConfiguration`](#mediarecorderconfiguration). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### setRecorderConfigByUid [#setrecorderconfigbyuid]
+
+```java
+public int setRecorderConfigByUid(MediaRecorderConfiguration config, String userId)
+```
+
+Sets the recorder configuration for a specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `config` | `MediaRecorderConfiguration` | Configuration parameters for the recorder instance. See [`MediaRecorderConfiguration`](#mediarecorderconfiguration). |
+| `userId` | `String` | User ID of the user whose recording configuration you want to set. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### startRecording [#startrecording]
+
+```java
+public int startRecording()
+```
+
+Starts the recording process.
+
+Before calling this method, make sure to configure the recorder instance using [`setRecorderConfig`](#setrecorderconfig).
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### stopRecording [#stoprecording]
+
+```java
+public int stopRecording()
+```
+
+Stops all ongoing recordings and saves the recorded files.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### startSingleRecordingByUid [#startsinglerecordingbyuid]
+
+```java
+public int startSingleRecordingByUid(String userId)
+```
+
+Starts recording for the specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the user to start recording. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### stopSingleRecordingByUid [#stopsinglerecordingbyuid]
+
+```java
+public int stopSingleRecordingByUid(String userId)
+```
+
+Stops recording for the specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the user to stop recording. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### registerRecorderEventHandler
+
+```java
+public int registerRecorderEventHandler(IAgoraMediaRtcRecorderEventHandler handler)
+```
+
+Registers the event handler for recording events.
+
+Use this method to register an event handler to receive recording-related callbacks such as state changes, errors, and progress updates.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `handler` | `IAgoraMediaRtcRecorderEventHandler` | The event handler. See [`IAgoraMediaRtcRecorderEventHandler`](#iagoramediartcrecordereventhandler-class). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### unregisterRecorderEventHandler
+
+```java
+public int unregisterRecorderEventHandler(IAgoraMediaRtcRecorderEventHandler handler)
+```
+
+Unregisters the previously registered event handler.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `handler` | `IAgoraMediaRtcRecorderEventHandler` | The event handler to unregister. See [`IAgoraMediaRtcRecorderEventHandler`](#iagoramediartcrecordereventhandler-class). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableAndUpdateVideoWatermarks [#enableandupdatevideowatermarks]
+
+```java
+public int enableAndUpdateVideoWatermarks(WatermarkConfig[] watermarkConfigs)
+```
+
+Adds watermarks to the video stream.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `watermarkConfigs` | `WatermarkConfig[]` | Watermark configuration. See [`WatermarkConfig`](#watermarkconfig). |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### disableVideoWatermarks [#disablevideowatermarks]
+
+```java
+public int disableVideoWatermarks()
+```
+
+Disables watermarks in the video stream.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableAndUpdateVideoWatermarksByUid [#enableandupdatevideowatermarksbyuid]
+
+```java
+public int enableAndUpdateVideoWatermarksByUid(WatermarkConfig[] watermarkConfigs, String userId)
+```
+
+Adds watermarks to the video stream of a specified user.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `watermarkConfigs` | `WatermarkConfig[]` | Watermark configuration. See [`WatermarkConfig`](#watermarkconfig). |
+| `userId` | `String` | User ID of the video stream to which you want to add watermarks. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### disableVideoWatermarksByUid [#disablevideowatermarksbyuid]
+
+```java
+public int disableVideoWatermarksByUid(String userId)
+```
+
+Disables watermarks on the video stream of the specified user by user ID.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the video stream whose watermark you want to disable. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### renewToken [#renewtoken]
+
+```java
+public int renewToken(String token)
+```
+
+Renews the Token for the current session.
+
+When the [`onError`](#onerror) callback reports `ERR_TOKEN_EXPIRED (109)`, or the [`onTokenPrivilegeWillExpire`](#ontokenprivilegewillexpire) or [`onTokenPrivilegeDidExpire`](#ontokenprivilegedidexpire) callback is triggered, you must regenerate a new Token on your server and call [`renewToken`](#renewtoken) to update it. Otherwise, the SDK will disconnect from the Agora channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `token` | `String` | The new Token generated by your server. |
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### enableRecorderVideoFrameCapture [#enablerecordervideoframecapture]
+
+```java
+public int enableRecorderVideoFrameCapture(boolean enable, RecorderVideoFrameCaptureConfig config)
+```
+
+Enables or disables video frame capture for the recorder instance.
+
+When enabled, video frames are delivered to the observer based on the configured [`VideoFrameCaptureType`](#videoframecapturetype), such as:
+- `VIDEO_FORMAT_ENCODED_FRAME_TYPE`
+- `VIDEO_FORMAT_YUV_FRAME_TYPE`
+- `VIDEO_FORMAT_JPG_FRAME_TYPE`
+- `VIDEO_FORMAT_JPG_FILE_TYPE`
+
+When using `VIDEO_FORMAT_JPG_FILE_TYPE`, you must set both `jpgFileStorePath` and `jpgCaptureIntervalInSec` in [`RecorderVideoFrameCaptureConfig`](#recordervideoframecaptureconfig).
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `enable` | `boolean` | <Slot name="java-enablerecordervideoframecapture-enable" /> |
+| `config` | `RecorderVideoFrameCaptureConfig` | Configuration for video frame capture. See [`RecorderVideoFrameCaptureConfig`](#recordervideoframecaptureconfig). |
+
+<Slot for="java-enablerecordervideoframecapture-enable">
+
+Whether to enable video frame capture:
+
+- `true`: Enable.
+- `false`: Disable.
+
+</Slot>
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+### release
+
+```java
+public int release()
+```
+
+Releases the native resources associated with the `Recorder` instance.
+
+**Return value**
+
+- 0: The method call succeeds.
+- `< 0`: The method call fails.
+
+## IRecorderVideoFrameObserver class
+
+Receives video frame callbacks from the recorder.
+
+| API | Description |
+| --- | --- |
+| [`onYuvFrameCaptured`](#onyuvframecaptured) | Callback triggered when a YUV video frame is captured. |
+| [`onEncodedFrameReceived`](#onencodedframereceived) | Callback triggered when an encoded frame or JPG image buffer is received. |
+| [`onJPGFileSaved`](#onjpgfilesaved) | Callback triggered when a JPG file is saved to disk. |
+
+### onYuvFrameCaptured [#onyuvframecaptured]
+
+```java
+default void onYuvFrameCaptured(String channelId, String userId, VideoFrame frame)
+```
+
+Triggered when a YUV video frame is captured.
+This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_YUV_FRAME_TYPE`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `frame` | `VideoFrame` | The captured YUV video frame. See [`VideoFrame`](#videoframe). |
+
+### onEncodedFrameReceived [#onencodedframereceived]
+
+```java
+default void onEncodedFrameReceived(String channelId, String userId, byte[] imageBuffer, EncodedVideoFrameInfo info)
+```
+
+Triggered when an encoded video frame or JPG image buffer is received.
+This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_ENCODED_FRAME_TYPE` or `VIDEO_FORMAT_JGP_FORMAT_TYPE`.
+
+- For encoded frame type: Triggered each time a video frame is captured.
+- For JPG format type: Triggered at the interval set in `RecorderVideoFrameCaptureConfig.jpgCaptureInternalInSec`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `imageBuffer` | `byte[]` | Encoded image buffer. |
+| `info` | `EncodedVideoFrameInfo` | Encoded frame information. See [`EncodedVideoFrameInfo`](#encodedvideoframeinfo). |
+
+### onJPGFileSaved [#onjpgfilesaved]
+
+```java
+default void onJPGFileSaved(String channelId, String userId, String filename)
+```
+
+Triggered when a JPG file is saved to disk.
+This occurs after calling [`enableRecorderVideoFrameCapture`](#enablerecordervideoframecapture) with `VideoFrameCaptureType` set to `VIDEO_FORMAT_JPG_FILE_TYPE`.
+The callback is triggered at the interval set in `RecorderVideoFrameCaptureConfig.jpgCaptureIntervalInSec`.
+
+| Parameter | Data Type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `filename` | `String` | Absolute path of the saved JPG file. |
+
+## IAgoraMediaRtcRecorderEventHandler class
+
+Receives callback events from the media recorder.
+
+| API | Description |
+| --- | --- |
+| [`onConnected`](#onconnected) | Triggered when the SDK successfully connects to the Agora channel. |
+| [`onDisconnected`](#ondisconnected) | Triggered when the connection state becomes `CONNECTION_STATE_DISCONNECTED(1)`. |
+| [`onReconnected`](#onreconnected) | Triggered when the connection state recovers to `CONNECTION_STATE_CONNECTED(3)`. |
+| [`onConnectionLost`](#onconnectionlost) | Triggered when the SDK loses connection to the Agora channel. |
+| [`onUserJoined`](#onuserjoined) | Callback when a remote user joins the channel. |
+| [`onUserLeft`](#onuserleft) | Callback triggered when a remote user leaves the channel. |
+| [`onFirstRemoteVideoDecoded`](#onfirstremotevideodecoded) | Callback when the first frame of remote video is decoded. |
+| [`onFirstRemoteAudioDecoded`](#onfirstremoteaudiodecoded) | Callback when the first frame of remote audio is decoded. |
+| [`onAudioVolumeIndication`](#onaudiovolumeindication) | Callback that reports which users are speaking, the volume of each speaker, and whether the local user is speaking. |
+| [`onActiveSpeaker`](#onactivespeaker) | Triggered when an active speaker is detected. |
+| [`onUserVideoStateChanged`](#onuservideostatechanged) | Callback when the remote video state changes. |
+| [`onUserAudioStateChanged`](#onuseraudiostatechanged) | Callback when the remote user's audio state changes. |
+| [`onRemoteVideoStats`](#onremotevideostats) | Callback for remote video statistics. |
+| [`onRemoteAudioStats`](#onremoteaudiostats) | Callback for remote audio statistics. |
+| [`onRecorderStateChanged`](#onrecorderstatechanged) | Callback when the local audio/video recording state changes. |
+| [`onRecorderInfoUpdated`](#onrecorderinfoupdated) | Callback when recording information is updated. |
+| [`onEncryptionError`](#onencryptionerror) | Triggered when an encryption error occurs. |
+| [`onError`](#onerror) | Error callback. |
+| [`onTokenPrivilegeWillExpire`](#ontokenprivilegewillexpire) | Callback triggered 30 seconds before the Token expires. |
+| [`onTokenPrivilegeDidExpire`](#ontokenprivilegedidexpire) | Callback triggered when the Token has expired. |
+| [`onVideoSizeChanged`](#onvideosizechanged) | Callback when the remote video size changes. |
+
+### onConnected [#onconnected]
+
+```java
+default void onConnected(String channelId, String userId)
+```
+
+Triggered when the SDK successfully connects to the Agora channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+
+### onDisconnected [#ondisconnected]
+
+```java
+default void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason)
+```
+
+Triggered when the SDK connection state changes to `CONNECTION_STATE_DISCONNECTED(1)`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `reason` | `Constants.ConnectionChangedReasonType` | Reason for the connection state change. See [`ConnectionChangedReasonType`](#connectionchangedreasontype). |
+
+### onReconnected [#onreconnected]
+
+```java
+default void onReconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason)
+```
+
+Triggered when the connection state recovers to `CONNECTION_STATE_CONNECTED(3)`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `reason` | `Constants.ConnectionChangedReasonType` | Reason for the connection state change. See [`ConnectionChangedReasonType`](#connectionchangedreasontype). |
+
+### onConnectionLost [#onconnectionlost]
+
+```java
+default void onConnectionLost(String channelId, String userId)
+```
+
+Triggered when the SDK loses connection to the Agora channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+
+### onUserJoined [#onuserjoined]
+
+```java
+default void onUserJoined(String channelId, String userId)
+```
+
+Callback when a remote user joins the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+
+### onUserLeft [#onuserleft]
+
+```java
+default void onUserLeft(String channelId, String userId, Constants.UserOfflineReasonType reason)
+```
+
+Callback triggered when a remote user leaves the channel.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID. |
+| `reason` | `Constants.UserOfflineReasonType` | Reason why the remote user left. See [`UserOfflineReasonType`](#userofflinereasontype). |
+
+### onFirstRemoteVideoDecoded [#onfirstremotevideodecoded]
+
+```java
+default void onFirstRemoteVideoDecoded(String channelId, String userId, int width, int height, int elapsed)
+```
+
+Callback triggered when the first frame of remote video is successfully decoded by the SDK for recording.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | Remote user ID. |
+| `width` | `int` | Width of the video stream (in pixels). |
+| `height` | `int` | Height of the video stream (in pixels). |
+| `elapsed` | `int` | Time elapsed (ms) from the user joining the channel to this callback. |
+
+### onFirstRemoteAudioDecoded [#onfirstremoteaudiodecoded]
+
+```java
+default void onFirstRemoteAudioDecoded(String channelId, String userId, int elapsed)
+```
+
+Callback triggered when the first frame of remote audio is decoded.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the remote user sending the audio stream. |
+| `elapsed` | `int` | Time elapsed (ms) from the remote user joining the channel to this callback. |
+
+### onAudioVolumeIndication [#onaudiovolumeindication]
+
+```java
+default void onAudioVolumeIndication(String channelId, SpeakVolumeInfo[] speakers, int speakerNumber)
+```
+
+Callback that reports which users are speaking, the volume of each speaker, and whether the local user is speaking.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `speakers` | `SpeakVolumeInfo[]` | Array of user IDs and volume information. See [`SpeakVolumeInfo`](#speakvolumeinfo). |
+| `speakerNumber` | `int` | Total number of speakers. |
+
+### onActiveSpeaker [#onactivespeaker]
+
+```java
+default void onActiveSpeaker(String channelId, String userId)
+```
+
+Callback triggered when an active speaker is detected.
+
+You can use this callback to highlight the active speaker in your app UI.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the active speaker. `userId` is `0` if the local user is the active speaker. |
+
+### onUserVideoStateChanged [#onuservideostatechanged]
+
+```java
+default void onUserVideoStateChanged(String channelId, String userId, Constants.RemoteVideoState state, Constants.RemoteVideoStateReason reason, int elapsed)
+```
+
+Callback triggered when the video state of a remote user changes.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the remote user whose video state changed. |
+| `state` | `Constants.RemoteVideoState` | The current video state. See [`RemoteVideoState`](#remotevideostate). |
+| `reason` | `Constants.RemoteVideoStateReason` | Reason for the state change. See [`RemoteVideoStateReason`](#remotevideostatereason). |
+| `elapsed` | `int` | Time elapsed (ms) from the user joining the channel to this callback. |
+
+### onUserAudioStateChanged [#onuseraudiostatechanged]
+
+```java
+default void onUserAudioStateChanged(String channelId, String userId, Constants.RemoteAudioState state, Constants.RemoteAudioStateReason reason, int elapsed)
+```
+
+Callback triggered when the audio state of a remote user changes.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the remote user whose audio state changed. |
+| `state` | `Constants.RemoteAudioState` | The current audio state. See [`RemoteAudioState`](#remoteaudiostate). |
+| `reason` | `Constants.RemoteAudioStateReason` | Reason for the state change. See [`RemoteAudioStateReason`](#remoteaudiostatereason). |
+| `elapsed` | `int` | Time elapsed (ms) from the user joining the channel to this callback. |
+
+### onRemoteVideoStats [#onremotevideostats]
+
+```java
+default void onRemoteVideoStats(String channelId, String userId, RemoteVideoStatistics stats)
+```
+
+Callback for remote video statistics.
+
+Triggered when remote video statistics are received and computed.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the remote user. |
+| `stats` | `RemoteVideoStatistics` | Statistics of the remote video. See [`RemoteVideoStatistics`](#remotevideostatistics). |
+
+### onRemoteAudioStats [#onremoteaudiostats]
+
+```java
+default void onRemoteAudioStats(String channelId, String userId, RemoteAudioStatistics stats)
+```
+
+Callback for remote audio statistics.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | User ID of the remote user. |
+| `stats` | `RemoteAudioStatistics` | Statistics of the remote audio. See [`RemoteAudioStatistics`](#remoteaudiostatistics). |
+
+### onRecorderStateChanged [#onrecorderstatechanged]
+
+```java
+default void onRecorderStateChanged(String channelId, String userId, Constants.RecorderState state, Constants.RecorderReasonCode reason, String fileName)
+```
+
+Callback when the local audio/video recording state changes.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel name. |
+| `userId` | `String` | User ID. |
+| `state` | `Constants.RecorderState` | Current recording state. See [`RecorderState`](#recorderstate). |
+| `reason` | `Constants.RecorderReasonCode` | Reason for the state change. See [`RecorderReasonCode`](#recorderreasoncode). |
+| `fileName` | `String` | File name of the recorded stream. |
+
+### onRecorderInfoUpdated [#onrecorderinfoupdated]
+
+```java
+default void onRecorderInfoUpdated(String channelId, String userId, RecorderInfo info)
+```
+
+Callback when recording information is updated.
+
+After you register this callback and enable local audio/video recording, the SDK triggers this callback periodically based on the value of `recorderInfoUpdateInterval`.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel name. |
+| `userId` | `String` | User ID. |
+| `info` | `RecorderInfo` | Information about the recorded file. See [`RecorderInfo`](#recorderinfo). |
+
+### onEncryptionError [#onencryptionerror]
+
+```java
+default void onEncryptionError(String channelId, Constants.EncryptionErrorType errorType)
+```
+
+Callback triggered when an encryption error occurs.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `errorType` | `Constants.EncryptionErrorType` | Type of encryption error. See [`EncryptionErrorType`](#encryptionerrortype). |
+
+### onError [#onerror]
+
+```java
+default void onError(String channelId, Constants.ErrorCodeType error, String message)
+```
+
+Error callback.
+
+Reports error codes and messages.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `error` | `Constants.ErrorCodeType` | Error code. See [`ErrorCodeType`](#errorcodetype). |
+| `message` | `String` | Error message. |
+
+### onTokenPrivilegeWillExpire [#ontokenprivilegewillexpire]
+
+```java
+default void onTokenPrivilegeWillExpire(String channelId, String token)
+```
+
+Callback triggered 30 seconds before the Token expires.
+
+You must generate a new Token on your server and call [`renewToken`](#renewtoken) to update it.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `token` | `String` | The Token that will expire in 30 seconds. |
+
+### onTokenPrivilegeDidExpire [#ontokenprivilegedidexpire]
+
+```java
+default void onTokenPrivilegeDidExpire(String channelId)
+```
+
+Callback triggered when the Token has expired.
+
+You must generate a new Token on your server and call [`renewToken`](#renewtoken) to update it.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+
+### onVideoSizeChanged [#onvideosizechanged]
+
+```java
+default void onVideoSizeChanged(String channelId, String userId, int width, int height, int rotation)
+```
+
+Callback triggered when the remote video size changes.
+
+**Parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `channelId` | `String` | Channel ID. |
+| `userId` | `String` | Remote user ID. |
+| `width` | `int` | Width of the video stream. |
+| `height` | `int` | Height of the video stream. |
+| `rotation` | `int` | Rotation angle of the video stream. |
+
+## Classes
+
+### AdvancedConfigInfo [#advancedconfiginfo]
+
+```java
+public class AdvancedConfigInfo {
+    private LogUploadServerInfo logUploadServer;
+}
+```
+
+Configures advanced features.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `logUploadServer` | `LogUploadServerInfo` | The log upload server. See [`LogUploadServerInfo`](#loguploadserverinfo). |
+
+### RemoteAudioStatistics [#remoteaudiostatistics]
+
+```java
+public class RemoteAudioStatistics {
+    private int quality;
+    private int networkTransportDelay;
+    private int jitterBufferDelay;
+    private int audioLossRate;
+}
+```
+
+Provides statistics of a remote audio stream.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `quality` | `int` | Audio stream quality. The value ranges from 0 (Unknown) to 5 (Excellent). |
+| `networkTransportDelay` | `int` | Network transport delay in milliseconds. |
+| `jitterBufferDelay` | `int` | Jitter buffer delay in milliseconds. |
+| `audioLossRate` | `int` | Audio packet loss rate in percentage. |
+
+### AgoraServiceConfiguration [#agoraserviceconfiguration]
+
+```java
+public class AgoraServiceConfiguration {
+    private boolean enableAudioProcessor = true;
+    private boolean enableAudioDevice = true;
+    private boolean enableVideo = false;
+    private Object context = null;
+    private String appId = null;
+    private int areaCode = Constants.AreaCode.AREA_CODE_GLOB.getValue();
+    private int channelProfile = Constants.ChannelProfileType.CHANNEL_PROFILE_LIVE_BROADCASTING.getValue();
+    private String license = null;
+    private int audioScenario = Constants.AudioScenarioType.AUDIO_SCENARIO_DEFAULT.getValue();
+    private LogConfig logConfig = new LogConfig();
+    private boolean useStringUid = false;
+    private boolean useExternalEglContext = false;
+    private boolean domainLimit = false;
+}
+```
+
+Initializes and configures an Agora service instance.
+
+You can use the `getter`/`setter` methods to get or set the parameters required to initialize and configure the Agora service instance.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `enableAudioProcessor` | `boolean` | <Slot name="java-agoraserviceconfiguration-enableaudioprocessor" /> |
+| `enableAudioDevice` | `boolean` | <Slot name="java-agoraserviceconfiguration-enableaudiodevice" /> |
+| `enableVideo` | `boolean` | <Slot name="java-agoraserviceconfiguration-enablevideo" /> |
+| `context` | `Object` | User context. On Android, this refers to the Activity context. |
+| `appId` | `String` | Your project’s App ID. |
+| `areaCode` | `int` | Supported area code. Default is `AREA_CODE_GLOB`. |
+| `channelProfile` | `int` | Channel profile. Default is `CHANNEL_PROFILE_LIVE_BROADCASTING`. |
+| `license` | `String` | License used for authentication when joining a channel. Fees are based on this license. |
+| `audioScenario` | `int` | Audio scenario. Default is `AUDIO_SCENARIO_DEFAULT`. |
+| `logConfig` | `LogConfig` | Log configuration. See [`LogConfig`](#logconfig). |
+| `useStringUid` | `boolean` | <Slot name="java-agoraserviceconfiguration-usestringuid" /> |
+| `useExternalEglContext` | `boolean` | <Slot name="java-agoraserviceconfiguration-useexternaleglcontext" /> |
+| `domainLimit` | `boolean` | <Slot name="java-agoraserviceconfiguration-domainlimit" /> |
+
+<Slot for="java-agoraserviceconfiguration-enableaudioprocessor">
+
+Whether to enable the audio processing module.
+
+- `true`: (Default) Enable the audio processing module.
+- `false`: Disable the audio processing module. Audio tracks cannot be created when disabled.
+
+</Slot>
+
+<Slot for="java-agoraserviceconfiguration-enableaudiodevice">
+
+Whether to enable the audio device module.
+
+- `true`: (Default) Enable the audio device module.
+- `false`: Disable the audio device module.
+
+:::caution
+In recording scenarios, make sure to set this parameter to `false`. If set to `true`, the SDK returns an error because the recorder instance does not have any audio device.
+:::
+
+</Slot>
+
+<Slot for="java-agoraserviceconfiguration-enablevideo">
+
+Whether to enable video functionality.
+
+- `true`: Enable video.
+- `false`: (Default) Disable video.
+
+</Slot>
+
+<Slot for="java-agoraserviceconfiguration-usestringuid">
+
+Whether to enable string user ID (`uid`).
+
+- `true`: Enable string user ID.
+- `false`: (Default) Do not enable string user ID.
+
+</Slot>
+
+<Slot for="java-agoraserviceconfiguration-useexternaleglcontext">
+
+Whether to use the EGL context in the current thread as the root EGL context for the SDK and share it among all EGL-related modules such as camera capture and video rendering.
+
+- `true`: Use the EGL context in the current thread.
+- `false`: (Default) Do not use the EGL context in the current thread.
+
+:::caution
+This property is only applicable on Android.
+:::
+
+</Slot>
+
+<Slot for="java-agoraserviceconfiguration-domainlimit">
+
+Whether to enable domain restriction.
+
+- `true`: Only connect to servers resolved by DNS.
+- `false`: (Default) Do not restrict server connections.
+
+</Slot>
+
+### WatermarkOptions [#watermarkoptions]
+
+```java
+public class WatermarkOptions {
+    private boolean visibleInPreview;
+    private Rectangle positionInLandscapeMode;
+    private Rectangle positionInPortraitMode;
+    private WatermarkRatio watermarkRatio;
+    private Constants.WatermarkFitMode mode;
+    private int zOrder;
+}
+```
+
+Configures the display parameters of the watermark.
+
+You can use the getter/setter methods of this class to get or set the parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `visibleInPreview` | `boolean` | <Slot name="java-watermarkoptions-visibleinpreview" /> |
+| `positionInLandscapeMode` | `Rectangle` | When the watermark fit mode is `FIT_MODE_COVER_POSITION`, sets the display area of the watermark image in landscape mode. See [`Rectangle`](#rectangle). |
+| `positionInPortraitMode` | `Rectangle` | When the watermark fit mode is `FIT_MODE_COVER_POSITION`, sets the display area of the watermark image in portrait mode. See [`Rectangle`](#rectangle). |
+| `watermarkRatio` | `WatermarkRatio` | When the watermark fit mode is `FIT_MODE_USE_IMAGE_RATIO`, sets the coordinate information of the watermark. See [`WatermarkRatio`](#watermarkratio). |
+| `mode` | `Constants.WatermarkFitMode` | Watermark fit mode. See [`WatermarkFitMode`](#watermarkfitmode). |
+| `zOrder` | `int` | Layer order of the watermark image. Default is 0. |
+
+<Slot for="java-watermarkoptions-visibleinpreview">
+
+Whether the watermark image is visible in the local video preview.
+
+- `true`: The watermark image is visible in the local preview.
+- `false`: The watermark image is not visible in the local preview.
+
+</Slot>
+
+### VideoMixingLayout [#videomixinglayout]
+
+```java
+public class VideoMixingLayout {
+    private int canvasWidth;
+    private int canvasHeight;
+    private int canvasFps;
+    private long backgroundColor;
+    private String backgroundImage;
+    private UserMixerLayout[] userLayoutConfigs;
+}
+```
+
+Configures the layout parameters for video mixing.
+
+[`VideoMixingLayout`](#videomixinglayout) is used to configure video mixing layout parameters in the Agora SDK.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `canvasWidth` | `int` | Width of the canvas. |
+| `canvasHeight` | `int` | Height of the canvas. |
+| `canvasFps` | `int` | Frame rate of the canvas. |
+| `backgroundColor` | `long` | Background color of the canvas, represented as a `long` value. |
+| `backgroundImage` | `String` | Background image of the canvas. |
+| `userLayoutConfigs` | `UserMixerLayout[]` | User layout configuration. See [`UserMixerLayout`](#usermixerlayout). |
+
+### EncryptionConfig [#encryptionconfig]
+
+```java
+public class EncryptionConfig {
+    private Constants.EncryptionMode encryptionMode;
+    private String encryptionKey;
+    private byte[] encryptionKdfSalt;
+}
+```
+
+Configures the encryption settings for the Agora recording SDK.
+
+You can use the corresponding getter/setter methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `encryptionMode` | `Constants.EncryptionMode` | Encryption mode. Default is `AES_128_GCM2`. See [`EncryptionMode`](#encryptionmode). |
+| `encryptionKey` | `String` | <Slot name="java-encryptionconfig-encryptionkey" /> |
+| `encryptionKdfSalt` | `byte[]` | Salt for the encryption key. The default value is an array of 32 zeros. |
+
+<Slot for="java-encryptionconfig-encryptionkey">
+
+Encryption key in string format.
+
+:::caution
+If you do not set the encryption key or set it to `null`, built-in encryption cannot be used, and the SDK returns error code `ERR_INVALID_ARGUMENT` (-2).
+:::
+
+</Slot>
+
+### MediaRecorderConfiguration [#mediarecorderconfiguration]
+
+```java
+public class MediaRecorderConfiguration {
+    private String storagePath;
+    private Constants.MediaRecorderContainerFormat containerFormat;
+    private Constants.MediaRecorderStreamType streamType;
+    private int maxDurationMs;
+    private int recorderInfoUpdateInterval;
+    private int width;
+    private int height;
+    private int fps;
+    private int sampleRate;
+    private int channelNum;
+    private Constants.VideoSourceType videoSourceType;
+}
+```
+
+Configures parameters related to media recording.
+
+Applicable to the Agora SDK, used to configure media recording parameters. You can use getter/setter methods to set or get these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `storagePath` | `String` | <Slot name="java-mediarecorderconfiguration-storagepath" /> |
+| `containerFormat` | `Constants.MediaRecorderContainerFormat` | Container format of the recorded file. See [`MediaRecorderContainerFormat`](#mediarecordercontainerformat). |
+| `streamType` | `Constants.MediaRecorderStreamType` | Type of content to be recorded. See [`MediaRecorderStreamType`](#mediarecorderstreamtype). |
+| `maxDurationMs` | `int` | Maximum recording duration in milliseconds. Default is 120000. |
+| `recorderInfoUpdateInterval` | `int` | Interval for updating recording information in milliseconds. Value range: [1000, 10000]. Based on this setting, the SDK triggers the [`onRecorderInfoUpdated`](#onrecorderinfoupdated) callback to report recording info updates. |
+| `width` | `int` | Width of the recorded video in pixels. Default is 1280. |
+| `height` | `int` | Height of the recorded video in pixels. Default is 720. |
+| `fps` | `int` | Frame rate of the recorded video in frames per second. Default is 30. |
+| `sampleRate` | `int` | Sampling rate of the recorded audio in Hz. Default is 48000. |
+| `channelNum` | `int` | Number of audio channels for recording. Default is 1 (mono). |
+| `videoSourceType` | `Constants.VideoSourceType` | Video source type for external channel recording. See [`VideoSourceType`](#videosourcetype). |
+
+<Slot for="java-mediarecorderconfiguration-storagepath">
+
+Absolute path of the recorded file (including file extension).
+
+Windows: C:/Users/userName/AppData/Local/Agora/process_name/example.mp4
+
+iOS: /App Sandbox/Library/Caches/example.mp4
+
+macOS: /Library/Logs/example.mp4
+
+Android: /storage/emulated/0/Android/data/package_name/files/example.mp4
+
+Linux: result/example.mp4
+
+Make sure the specified path exists and is writable.
+
+</Slot>
+
+### EncodedVideoFrameInfo [#encodedvideoframeinfo]
+
+```java
+public class EncodedVideoFrameInfo {
+    private int uid;
+    private int codecType;
+    private int width;
+    private int height;
+    private int framesPerSecond;
+    private int frameType;
+    private int rotation;
+    private int trackId;
+    private long captureTimeMs;
+    private long decodeTimeMs;
+    private int streamType;
+    private long presentationMs;
+}
+```
+
+Encapsulates information about an encoded video frame.
+
+Aligned with native [`EncodedVideoFrameInfo`](#encodedvideoframeinfo).
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `uid` | `int` | User ID of the sender of the video frame. |
+| `codecType` | `int` | Video codec type. See [`VideoCodecType`](#videocodectype). |
+| `width` | `int` | Frame width, in pixels. |
+| `height` | `int` | Frame height, in pixels. |
+| `framesPerSecond` | `int` | Frame rate, in frames per second (fps). |
+| `frameType` | `int` | Frame type. See [`VideoFrameType`](#videoframetype). |
+| `rotation` | `int` | Clockwise rotation angle. See [`VideoOrientation`](#videoorientation). |
+| `trackId` | `int` | Track identifier. |
+| `captureTimeMs` | `long` | Capture timestamp in milliseconds. |
+| `decodeTimeMs` | `long` | Decode timestamp in milliseconds. |
+| `streamType` | `int` | Video stream type. See [`VideoStreamType`](#videostreamtype). |
+| `presentationMs` | `long` | Presentation timestamp in milliseconds. |
+
+---
+
+### RecorderVideoFrameCaptureConfig [#recordervideoframecaptureconfig]
+
+```java
+public class RecorderVideoFrameCaptureConfig {
+    private Constants.VideoFrameCaptureType videoFrameType = Constants.VideoFrameCaptureType.VIDEO_FORMAT_ENCODED_FRAME_TYPE;
+    private String jpgFileStorePath;
+    private int jpgCaptureIntervalInSec = 5;
+    private IRecorderVideoFrameObserver observer;
+}
+```
+
+Configures the video frame capture function of the recorder.
+
+Used to set video frame capture parameters, including frame type, JPG file save path, JPG capture interval, and callback observer.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `videoFrameType` | `Constants.VideoFrameCaptureType` | Type of video frame to capture. See [`VideoFrameCaptureType`](#videoframecapturetype). |
+| `jpgFileStorePath` | `String` | <Slot name="java-recordervideoframecaptureconfig-jpgfilestorepath" /> |
+| `jpgCaptureIntervalInSec` | `int` | Time interval for capturing JPG format video frames, in seconds. Default is 5 seconds. Minimum value is 1 second. |
+| `observer` | `IRecorderVideoFrameObserver` | Observer interface for receiving video frames. See [`IRecorderVideoFrameObserver`](#irecordervideoframeobserver-class). |
+
+<Slot for="java-recordervideoframecaptureconfig-jpgfilestorepath">
+
+Absolute directory path for saving JPG files. File name format: "channelId_userId_YYYYMMDDHHMMSS_MS.jpg". Make sure the directory exists and is writable.
+
+:::caution
+When using `VIDEO_FORMAT_JPG_FILE_TYPE` to capture images, you must set this parameter, otherwise JPG files will not be saved.
+:::
+
+</Slot>
+
+### RecorderInfo [#recorderinfo]
+
+```java
+public class RecorderInfo {
+    private String fileName;
+    private int durationMs;
+    private int fileSize;
+}
+```
+
+Retrieves information about the recorded file.
+
+You can use getter/setter methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `fileName` | `String` | Absolute path of the recorded file. |
+| `durationMs` | `int` | Recording duration in milliseconds. |
+| `fileSize` | `int` | Size of the recorded file in bytes. |
+
+---
+
+### Rectangle [#rectangle]
+
+```java
+public class Rectangle {
+    private int x;
+    private int y;
+    private int width;
+    private int height;
+}
+```
+
+The [`Rectangle`](#rectangle) class defines rectangle-related parameters.
+
+You can use `getter`/`setter` methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `x` | `int` | Horizontal offset from the top-left corner. |
+| `y` | `int` | Vertical offset from the top-left corner. |
+| `width` | `int` | Width of the area. |
+| `height` | `int` | Height of the area. |
+
+### LogConfig [#logconfig]
+
+```java
+public class LogConfig {
+    private String filePath = null;
+    private int fileSizeInKB = Constants.DEFAULT_LOG_SIZE_IN_KB;
+    private Constants.LogLevel level = Constants.LogLevel.LOG_LEVEL_INFO;
+}
+```
+
+Configures log functionality.
+
+`LogConfig` configures logging, including log file path, file size, and log level. You can use its getter/setter methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `filePath` | `String` | Path of the log file. Default is `null`, which means the default log path is used. |
+| `fileSizeInKB` | `int` | Size of the log file in KB. Default is 1024. |
+| `level` | `Constants.LogLevel` | Log level. Default is `LOG_LEVEL_INFO`. See `LogLevel`. |
+
+### UserMixerLayout [#usermixerlayout]
+
+```java
+public class UserMixerLayout {
+    private String userId;
+    private MixerLayoutConfig config;
+}
+```
+
+Represents the layout configuration of a user in video mixing.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID. |
+| `config` | `MixerLayoutConfig` | User's layout configuration. See `MixerLayoutConfig`. |
+
+### WatermarkTimestamp [#watermarktimestamp]
+
+```java
+public class WatermarkTimestamp {
+    private int fontSize;
+    private String fontFilePath;
+}
+```
+
+Configures the timestamp style.
+
+You can use getter/setter methods to get or set the parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `fontSize` | `int` | Font size of the timestamp. Default is 10. |
+| `fontFilePath` | `String` | Font file path of the timestamp. Default is `null`, which means the system font is used. |
+
+### WatermarkLitera [#watermarklitera]
+
+```java
+public class WatermarkLitera {
+    private String wmLitera;
+    private String fontFilePath;
+    private int fontSize;
+}
+```
+
+Configures the watermark text content, font path, and font size.
+
+You can use getter/setter methods to get or set the values of the parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `wmLitera` | `String` | Text content of the watermark. Default is `null`. |
+| `fontFilePath` | `String` | Font file path of the watermark text. Default is `null`, which means the system font is used. |
+| `fontSize` | `int` | Font size of the watermark text. Default is 10. |
+
+### LogUploadServerInfo [#loguploadserverinfo]
+
+```java
+public class LogUploadServerInfo {
+    private String serverDomain;
+    private String serverPath;
+    private int serverPort;
+    private boolean serverHttps;
+}
+```
+
+Configures information about the log upload server.
+
+You can use the corresponding getter/setter methods to get or set each parameter.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `serverDomain` | `String` | Domain name of the log upload server. |
+| `serverPath` | `String` | Path of the log upload server. |
+| `serverPort` | `int` | Port number of the log upload server. |
+| `serverHttps` | `boolean` | <Slot name="java-loguploadserverinfo-serverhttps" /> |
+
+<Slot for="java-loguploadserverinfo-serverhttps">
+
+Whether to use HTTPS protocol for requests:
+
+- `true`: Use HTTPS requests.
+- `false`: Use HTTP requests.
+
+</Slot>
+
+### RemoteVideoStatistics [#remotevideostatistics]
+
+```java
+public class RemoteVideoStatistics {
+    private int delay;
+    private int width;
+    private int height;
+    private int receivedBitrate;
+    private int decoderOutputFrameRate;
+    private Constants.VideoStreamType rxStreamType;
+}
+```
+
+Retrieves statistics of a remote video stream.
+
+`RemoteVideoStatistics` is used to retrieve statistics of a remote video stream, including delay, resolution, received bitrate, decoder output frame rate, and video stream type.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `delay` | `int` | Delay in milliseconds. |
+| `width` | `int` | Width of the video frame. |
+| `height` | `int` | Height of the video frame. |
+| `receivedBitrate` | `int` | Received bitrate in Kbps. |
+| `decoderOutputFrameRate` | `int` | Output frame rate after decoding. |
+| `rxStreamType` | `Constants.VideoStreamType` | Type of video stream received. See `VideoStreamType`. |
+
+### WatermarkConfig [#watermarkconfig]
+
+```java
+public class WatermarkConfig {
+    private int index;
+    private WatermarkSourceType type;
+    private WatermarkTimestamp timestampSource;
+    private WatermarkLitera literaSource;
+    private String imageUrl;
+    private WatermarkOptions options;
+}
+```
+
+Defines and configures watermark parameters.
+
+You can use getter/setter methods to get or set each parameter.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `index` | `int` | Watermark index. Default is 0. |
+| `type` | `WatermarkSourceType` | Type of watermark. See `WatermarkSourceType`. |
+| `timestampSource` | `WatermarkTimestamp` | Timestamp source for the watermark. See `WatermarkTimestamp`. |
+| `literaSource` | `WatermarkLitera` | Text source for the watermark. See `WatermarkLitera`. |
+| `imageUrl` | `String` | URL of the image used for the watermark. Default is `null`. |
+| `options` | `WatermarkOptions` | Watermark option parameters. See `WatermarkOptions`. |
+
+### SpeakVolumeInfo [#speakvolumeinfo]
+
+```java
+public class SpeakVolumeInfo {
+    private String userId;
+    private int volume;
+}
+```
+
+Retrieves or sets the volume information of a speaker.
+
+You can use getter/setter methods to get or set the parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `userId` | `String` | User ID of the speaker. |
+| `volume` | `int` | Volume of the speaker, ranging from 0 to 255. |
+
+### LocalAccessPointConfiguration [#localaccesspointconfiguration]
+
+```java
+public class LocalAccessPointConfiguration {
+    private String[] ipList;
+    private int ipListSize;
+    private String[] domainList;
+    private int domainListSize;
+    private String verifyDomainName;
+    private Constants.LocalProxyMode mode;
+    private AdvancedConfigInfo advancedConfig;
+    private boolean disableAut;
+}
+```
+
+Configures connection parameters for local access points.
+
+You can use getter/setter methods to get or set the parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `ipList` | `String[]` | IP address list of the local access point. |
+| `ipListSize` | `int` | Number of IP addresses in the local access point list. |
+| `domainList` | `String[]` | Domain name list of the local access point. |
+| `domainListSize` | `int` | Number of domain names in the local access point list. |
+| `verifyDomainName` | `String` | Certificate domain name installed on the specified local access point. Passing `""` means using the SNI (Server Name Indication) domain name on the access point. SNI is an extension of the TLS protocol. |
+| `mode` | `Constants.LocalProxyMode` | Local proxy connection mode. See `LocalProxyMode`. |
+| `advancedConfig` | `AdvancedConfigInfo` | Advanced configuration information for local proxy connection. See `AdvancedConfigInfo`. |
+| `disableAut` | `boolean` | <Slot name="java-localaccesspointconfiguration-disableaut" /> |
+
+<Slot for="java-localaccesspointconfiguration-disableaut">
+
+Whether to disable vos-aut:
+
+- `true`: (Default) Disable vos-aut.
+- `false`: Do not disable vos-aut.
+
+</Slot>
+
+### MixerLayoutConfig [#mixerlayoutconfig]
+
+```java
+public class MixerLayoutConfig {
+    private int x;
+    private int y;
+    private int width;
+    private int height;
+    private int zOrder;
+    private float alpha;
+    private boolean mirror;
+    private String imagePath;
+    private int rotation;
+}
+```
+
+Configures layout parameters for video mixing.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `x` | `int` | X coordinate of the top-left corner of the layout. |
+| `y` | `int` | Y coordinate of the top-left corner of the layout. |
+| `width` | `int` | Width of the layout. |
+| `height` | `int` | Height of the layout. |
+| `zOrder` | `int` | Layer order of the layout. Higher values appear in front. |
+| `alpha` | `float` | Transparency of the layout. Range is 0.0 (completely transparent) to 1.0 (completely opaque). |
+| `mirror` | `boolean` | <Slot name="java-mixerlayoutconfig-mirror" /> |
+| `imagePath` | `String` | File path of the layout background image. |
+| `rotation` | `int` | <Slot name="java-mixerlayoutconfig-rotation" /> |
+
+<Slot for="java-mixerlayoutconfig-mirror">
+
+Whether to horizontally mirror the layout:
+
+- `true`: Enable mirroring.
+- `false`: Disable mirroring.
+
+</Slot>
+
+<Slot for="java-mixerlayoutconfig-rotation">
+
+Rotation angle of the layout:
+
+- 0: No rotation.
+- 1: Rotate 90 degrees clockwise.
+- 2: Rotate 180 degrees clockwise.
+- 3: Rotate 270 degrees clockwise.
+
+Default is 0.
+
+</Slot>
+
+---
+
+### VideoFrame [#videoframe]
+
+```java
+public class VideoFrame {
+    private int width;
+    private int height;
+    private int yStride;
+    private int uStride;
+    private int vStride;
+    private byte[] yBuffer;
+    private byte[] uBuffer;
+    private byte[] vBuffer;
+    private long timestampMs;
+    private int rotation;
+}
+```
+
+Transports YUV video frame data along with its timing and format information.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `width` | `int` | Width of the video frame in pixels. |
+| `height` | `int` | Height of the video frame in pixels. |
+| `yStride` | `int` | Line stride of the Y plane buffer, in pixels. |
+| `uStride` | `int` | Line stride of the U plane buffer, in pixels. |
+| `vStride` | `int` | Line stride of the V plane buffer, in pixels. |
+| `yBuffer` | `byte[]` | Raw Y plane buffer. Length is `yStride * height`. |
+| `uBuffer` | `byte[]` | Raw U plane buffer. Length is `uStride * (height / 2)`. |
+| `vBuffer` | `byte[]` | Raw V plane buffer. Length is `vStride * (height / 2)`. |
+| `timestampMs` | `long` | Render timestamp used for audio-video synchronization, in milliseconds. |
+| `rotation` | `int` | Clockwise rotation angle of this frame: 0, 90, 180, or 270. |
+
+### WatermarkRatio [#watermarkratio]
+
+```java
+public class WatermarkRatio {
+    private float xRatio;
+    private float yRatio;
+    private float widthRatio;
+}
+```
+
+Configures the position and size ratio of the watermark.
+
+You can use getter/setter methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `xRatio` | `float` | X-axis ratio of the watermark's top-left corner. |
+| `yRatio` | `float` | Y-axis ratio of the watermark's top-left corner. |
+| `widthRatio` | `float` | Width ratio of the watermark. |
+
+---
+
+### VideoSubscriptionOptions [#videosubscriptionoptions]
+
+```java
+public class VideoSubscriptionOptions {
+    private Constants.VideoStreamType type;
+    private boolean encodedFrameOnly;
+}
+```
+
+Configures parameters for subscribing to video streams.
+
+You can use getter/setter methods to get or set these parameters.
+
+**Member parameters**
+
+| Parameter | Data type | Description |
+| --- | --- | --- |
+| `type` | `Constants.VideoStreamType` | Type of video stream to subscribe to. See [`VideoStreamType`](#videostreamtype). Default is `VIDEO_STREAM_HIGH`, which indicates high-quality video stream. |
+| `encodedFrameOnly` | `boolean` | <Slot name="java-videosubscriptionoptions-encodedframeonly" /> |
+
+<Slot for="java-videosubscriptionoptions-encodedframeonly">
+
+Whether to subscribe to encoded video data only:
+
+- `true`: Subscribe to encoded video data only.
+- `false`: (Default) Subscribe to decoded video data.
+
+:::caution
+In scenarios involving video frame capture, if you need to capture YUV frames, JPG frames, or JPG files, make sure to set this parameter to `false`.
+:::
+
+</Slot>
+
+## Enumerations [#enumerations]
+
+### AreaCode
+
+The region of connection, that is, the region where the SDK connects to the server.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AREA_CODE_CN` | (0x00000001): Mainland China. |
+| `AREA_CODE_NA` | (0x00000002): North America. |
+| `AREA_CODE_EU` | (0x00000004): Europe. |
+| `AREA_CODE_AS` | (0x00000008): Asia (excluding Mainland China). |
+| `AREA_CODE_JP` | (0x00000010): Japan. |
+| `AREA_CODE_IN` | (0x00000020): India. |
+| `AREA_CODE_GLOB` | (0xFFFFFFFF): (Default) Global. |
+
+### ChannelProfileType
+
+Channel profile type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `CHANNEL_PROFILE_COMMUNICATION` | (0): Communication profile. Prioritizes smoothness in calls. Suitable for one-on-one calls. |
+| `CHANNEL_PROFILE_LIVE_BROADCASTING` | (1): (Default) Live broadcasting profile. Prioritizes supporting a large number of audience users in the channel. |
+| `CHANNEL_PROFILE_GAME` | (2): Game profile. This profile is deprecated. |
+| `CHANNEL_PROFILE_CLOUD_GAMING` | (3): Cloud gaming profile. This profile is deprecated. |
+| `CHANNEL_PROFILE_COMMUNICATION_1v1` | (4): 1v1 communication profile. This profile is deprecated. |
+
+### AudioScenarioType
+
+Audio scenario type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AUDIO_SCENARIO_DEFAULT` | (0): Automatic scenario. The SDK automatically selects the appropriate audio quality based on the user role and audio routing. |
+| `AUDIO_SCENARIO_GAME_STREAMING` | (3): Game streaming scenario. Game sound effects must be enabled in the speaker. Recommended for high-fidelity music playback. |
+| `AUDIO_SCENARIO_CHATROOM` | (5): Chatroom scenario. Recording is required even if the client role is set to audience. This non-orthogonal behavior ensures backward compatibility with the API and can typically be achieved via mute APIs. |
+| `AUDIO_SCENARIO_CHORUS` | (7): Real-time chorus scenario. Suitable for users with good network conditions and ultra-low latency requirements. |
+| `AUDIO_SCENARIO_MEETING` | (8): Meeting scenario. |
+| `AUDIO_SCENARIO_AI_SERVER` | (9): AI Server scenario. |
+| `AUDIO_SCENARIO_AI_CLIENT` | (10): AI Client scenario. |
+| `AUDIO_SCENARIO_NUM` | (11): Number of enum values. |
+
+### EncryptionErrorType
+
+Type of encryption error.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ENCRYPTION_ERROR_INTERNAL_FAILURE` | (0): Encryption error caused by internal failure. |
+| `ENCRYPTION_ERROR_DECRYPTION_FAILURE` | (1): Failed to decrypt the media stream. Ensure that both sender and receiver use the same encryption mode and key. |
+| `ENCRYPTION_ERROR_ENCRYPTION_FAILURE` | (2): Failed to encrypt the media stream. |
+| `ENCRYPTION_ERROR_DATASTREAM_DECRYPTION_FAILURE` | (3): Failed to decrypt the data stream. Ensure that both sender and receiver use the same encryption mode and key. |
+| `ENCRYPTION_ERROR_DATASTREAM_ENCRYPTION_FAILURE` | (4): Failed to encrypt the data stream. |
+
+### ErrorCodeType
+
+Error codes.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ERR_OK` | (0): No error occurred. |
+| `ERR_FAILED` | (1): A general error occurred (no specific reason). |
+| `ERR_INVALID_ARGUMENT` | (2): Invalid parameter. For example, the specified channel name contains illegal characters. |
+| `ERR_NOT_READY` | (3): SDK module is not ready. Try the following: check audio devices, verify app integrity, or reinitialize the RTC engine. |
+| `ERR_NOT_SUPPORTED` | (4): The SDK does not support this feature. |
+| `ERR_REFUSED` | (5): Request was rejected. |
+| `ERR_BUFFER_TOO_SMALL` | (6): The buffer size is too small to store the returned data. |
+| `ERR_NOT_INITIALIZED` | (7): The SDK has not been initialized before the method call. |
+| `ERR_INVALID_STATE` | (8): Invalid state. |
+| `ERR_NO_PERMISSION` | (9): No permission. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_TIMEDOUT` | (10): API call timed out. Some API methods require the SDK to return a result. If the request takes more than 10 seconds, this error is triggered. |
+| `ERR_CANCELED` | (11): Request was canceled. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_TOO_OFTEN` | (12): The method is called too frequently. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_BIND_SOCKET` | (13): Failed to bind network socket. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_NET_DOWN` | (14): Network is unavailable. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_JOIN_CHANNEL_REJECTED` | (17): Join channel request was rejected. This typically occurs when the user is already in a channel and calls `joinChannel` again. |
+| `ERR_LEAVE_CHANNEL_REJECTED` | (18): Leave channel request was rejected. This typically occurs when the user has already left the channel and calls `leaveChannel` again. |
+| `ERR_ALREADY_IN_USE` | (19): The resource is already in use and cannot be reused. |
+| `ERR_ABORTED` | (20): The SDK dropped the request due to too many requests. This error is for internal use only and is not returned to the app through any method or callback. |
+| `ERR_INIT_NET_ENGINE` | (21): On Windows, specific firewall settings may cause SDK initialization failure and crash. |
+| `ERR_RESOURCE_LIMITED` | (22): The app is using too many system resources, and the SDK cannot allocate more. |
+| `ERR_INVALID_APP_ID` | (101): The App ID is invalid, usually due to incorrect formatting. Solution: Check the format of the App ID and ensure the correct one is used to initialize the Agora service. |
+| `ERR_INVALID_CHANNEL_NAME` | (102): The channel name is invalid. Please try joining the channel again using a valid name. |
+| `ERR_NO_SERVER_RESOURCES` | (103): No server resources are available in the specified region. Try specifying a different region when calling `initialize`. |
+| `ERR_TOKEN_EXPIRED` | <Slot name="java-errorcodetype-err_token_expired" /> |
+| `ERR_INVALID_TOKEN` | <Slot name="java-errorcodetype-err_invalid_token" /> |
+| `ERR_STREAM_MESSAGE_TIMEOUT` | (117): Stream message transmission timed out. |
+| `ERR_SET_CLIENT_ROLE_NOT_AUTHORIZED` | (119): Failed to switch the user role. Please try rejoining the channel. |
+| `ERR_DECRYPTION_FAILED` | (120): Failed to decrypt the media stream. The user may have joined the channel with an incorrect password. Please check your settings or try rejoining the channel. |
+| `ERR_INVALID_USER_ID` | (121): The user ID is invalid. |
+| `ERR_DATASTREAM_DECRYPTION_FAILED` | (122): Failed to decrypt the data stream. The remote peer may have joined the channel with an incorrect password or did not enable data stream encryption. |
+| `ERR_CLIENT_IS_BANNED_BY_SERVER` | (123): The app is banned by the server. |
+| `ERR_LICENSE_CREDENTIAL_INVALID` | (131): The license credential is invalid. |
+| `ERR_INVALID_USER_ACCOUNT` | (134): The user account is invalid, usually due to incorrect format. |
+| `ERR_LOAD_MEDIA_ENGINE` | (1001): Failed to load the media engine. |
+| `ERR_ADM_GENERAL_ERROR` | (1005): Audio Device Module: A general error occurred (no specific reason). Please check if the audio device is occupied by another app or try rejoining the channel. |
+| `ERR_ADM_INIT_PLAYOUT` | (1008): Audio Device Module: Failed to initialize the playback device. |
+| `ERR_ADM_START_PLAYOUT` | (1009): Audio Device Module: Failed to start the playback device. |
+| `ERR_ADM_STOP_PLAYOUT` | (1010): Audio Device Module: Failed to stop the playback device. |
+| `ERR_ADM_INIT_RECORDING` | (1011): Audio Device Module: Failed to initialize the recording device. |
+| `ERR_ADM_START_RECORDING` | (1012): Audio Device Module: Failed to start the recording device. |
+| `ERR_ADM_STOP_RECORDING` | (1013): Audio Device Module: Failed to stop the recording device. |
+| `ERR_VDM_CAMERA_NOT_AUTHORIZED` | (1501): Video Device Module: Camera not authorized. |
+
+<Slot for="java-errorcodetype-err_token_expired">
+
+(109): The Token has expired. Possible causes:
+
+- Token authorization timed out: The Token must be used within 24 hours after generation; otherwise, it expires.
+- Token privilege expired: The privilege duration set when generating the Token has expired. For example, if set to 7 days, the Token expires 7 days after first use.
+
+In this case, the user cannot access Agora services, cannot make calls, or will be kicked out of the channel.
+
+Solution: Whether due to authorization timeout or privilege expiration, you need to regenerate the Token on your server and try joining the channel again.
+
+</Slot>
+
+<Slot for="java-errorcodetype-err_invalid_token">
+
+(110): The Token is invalid. Possible causes:
+
+- The project has enabled App Certificate, but no Token was provided when joining the channel.
+- The project has not enabled App Certificate, but a Token was provided when joining the channel.
+- The App ID, user ID, and channel name used to generate the Token do not match those used when joining the channel.
+
+Solution:
+- Before joining a channel, check if your project has enabled App Certificate. If so, you must provide a Token; if not, you should not provide a Token.
+- When using a Token to join a channel, ensure that the App ID, user ID, and channel name used to generate the Token match those used to initialize the Agora service and join the channel.
+
+</Slot>
+
+### LogLevel
+
+Log level.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `LOG_LEVEL_NONE` | (0x0000): Do not output any logs. |
+| `LOG_LEVEL_INFO` | (0x0001): Output logs at the INFO level. |
+| `LOG_LEVEL_WARN` | (0x0002): Output logs at the WARNING level. |
+| `LOG_LEVEL_ERROR` | (0x0004): Output logs at the ERROR level. |
+| `LOG_LEVEL_FATAL` | (0x0008): Output logs at the CRITICAL level. |
+
+### EncryptionMode
+
+Encryption mode.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `AES_128_XTS` | (1): 128-bit AES encryption, XTS mode. |
+| `AES_128_ECB` | (2): 128-bit AES encryption, ECB mode. |
+| `AES_256_XTS` | (3): 256-bit AES encryption, XTS mode. |
+| `SM4_128_ECB` | (4): 128-bit SM4 encryption, ECB mode. |
+| `AES_128_GCM` | (5): 128-bit AES encryption, GCM mode. |
+| `AES_256_GCM` | (6): 256-bit AES encryption, GCM mode. |
+| `AES_128_GCM2` | (7): (Default) 128-bit AES encryption, GCM mode. This mode requires a salt (`encryptionKdfSalt`). |
+| `AES_256_GCM2` | (8): 256-bit AES encryption, GCM mode. This mode requires a salt (`encryptionKdfSalt`). |
+| `MODE_END` | (9): End of enum values. |
+
+### VideoStreamType
+
+Video stream type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_STREAM_HIGH` | (0): High-quality video stream with the highest resolution and bitrate. |
+| `VIDEO_STREAM_LOW` | (1): Low-quality video stream with the lowest resolution and bitrate. |
+
+### MediaRecorderContainerFormat [#mediarecordercontainerformat]
+
+Format of the recorded file.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `FORMAT_MP4` | (1): Use MP4 format (default). |
+
+### MediaRecorderStreamType [#mediarecorderstreamtype]
+
+Type of content to record.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `STREAM_TYPE_AUDIO` | (0x01): Record audio only. |
+| `STREAM_TYPE_VIDEO` | (0x02): Record video only. |
+| `STREAM_TYPE_BOTH` | (0x03): (Default) Record both audio and video. |
+
+### VideoSourceType
+
+Video source type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_SOURCE_CAMERA_PRIMARY` | (0): Video captured from the primary camera. |
+| `VIDEO_SOURCE_CAMERA` | (0): Video captured from the primary camera. |
+| `VIDEO_SOURCE_CAMERA_SECONDARY` | (1): Video captured from the secondary camera. |
+| `VIDEO_SOURCE_SCREEN_PRIMARY` | (2): Video from the primary screen sharing. |
+| `VIDEO_SOURCE_SCREEN` | (2): Video from the primary screen sharing. |
+| `VIDEO_SOURCE_SCREEN_SECONDARY` | (3): Video from the secondary screen sharing. |
+| `VIDEO_SOURCE_CUSTOM` | (4): Custom video source. |
+| `VIDEO_SOURCE_MEDIA_PLAYER` | (5): Video from media player sharing. |
+| `VIDEO_SOURCE_RTC_IMAGE_PNG` | (6): Video generated from PNG image. |
+| `VIDEO_SOURCE_RTC_IMAGE_JPEG` | (7): Video generated from JPEG image. |
+| `VIDEO_SOURCE_RTC_IMAGE_GIF` | (8): Video generated from GIF image. |
+| `VIDEO_SOURCE_REMOTE` | (9): Received remote video. |
+| `VIDEO_SOURCE_TRANSCODED` | (10): Video used for local transcoding. |
+| `VIDEO_SOURCE_CAMERA_THIRD` | (11): Video captured from the third camera. |
+| `VIDEO_SOURCE_CAMERA_FOURTH` | (12): Video captured from the fourth camera. |
+| `VIDEO_SOURCE_SCREEN_THIRD` | (13): Video from the third screen sharing. |
+| `VIDEO_SOURCE_SCREEN_FOURTH` | (14): Video from the fourth screen sharing. |
+| `VIDEO_SOURCE_SPEECH_DRIVEN` | (15): Video generated by speech-driven animation. |
+| `VIDEO_SOURCE_UNKNOWN` | (100): Unknown video source type. |
+
+### WatermarkSourceType [#watermarksourcetype]
+
+Watermark source type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `LITERA` | (0): Text as the watermark source. |
+| `TIMESTAMPS` | (1): Timestamp as the watermark source. |
+| `PICTURE` | (2): Image as the watermark source. |
+
+### WatermarkFitMode
+
+Watermark fit mode.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `FIT_MODE_COVER_POSITION` | (0): Use the `positionInLandscapeMode` and `positionInPortraitMode` values in `WatermarkOptions`. The values in `WatermarkRatio` are ignored. |
+| `FIT_MODE_USE_IMAGE_RATIO` | (1): Use the values in `WatermarkRatio`. The `positionInLandscapeMode` and `positionInPortraitMode` values in `WatermarkOptions` are ignored. |
+
+### ConnectionChangedReasonType
+
+Reason for connection state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `CONNECTION_CHANGED_UNKNOWN` | (-1): Unknown reason. |
+| `CONNECTION_CHANGED_CONNECTING` | (0): The SDK is connecting to the server. |
+| `CONNECTION_CHANGED_JOIN_SUCCESS` | (1): The SDK successfully joined the channel. |
+| `CONNECTION_CHANGED_INTERRUPTED` | (2): The connection between the SDK and the server was interrupted. |
+| `CONNECTION_CHANGED_BANNED_BY_SERVER` | (3): The connection was banned by the server, usually because the user was kicked out of the channel. |
+| `CONNECTION_CHANGED_JOIN_FAILED` | (4): The SDK failed to join the channel. This error is triggered after a 20-minute timeout and reconnection stops. |
+| `CONNECTION_CHANGED_LEAVE_CHANNEL` | (5): The SDK has left the channel. |
+| `CONNECTION_CHANGED_INVALID_APP_ID` | (6): Connection failed due to an invalid App ID. |
+| `CONNECTION_CHANGED_INVALID_CHANNEL_NAME` | (7): Connection failed due to an invalid channel name. Please use a valid channel name and try again. |
+| `CONNECTION_CHANGED_INVALID_TOKEN` | (8): Connection failed due to an invalid Token. Common causes include: the project has enabled App Certificate but no Token was provided when joining; or the `uid` used in `joinChannel` does not match the one used to generate the Token. |
+| `CONNECTION_CHANGED_TOKEN_EXPIRED` | (9): Connection failed due to an expired Token. |
+| `CONNECTION_CHANGED_REJECTED_BY_SERVER` | (10): Connection was rejected by the server. Common causes include calling `joinChannel` while already in a channel, or attempting to join during a pre-call test. |
+| `CONNECTION_CHANGED_SETTING_PROXY_SERVER` | (11): Connection state changed to reconnecting due to proxy server settings. |
+| `CONNECTION_CHANGED_RENEW_TOKEN` | (12): Connection state changed due to Token renewal. |
+| `CONNECTION_CHANGED_CLIENT_IP_ADDRESS_CHANGED` | (13): The client IP address changed, possibly due to changes in network type, IP address, or port. |
+| `CONNECTION_CHANGED_KEEP_ALIVE_TIMEOUT` | (14): The connection between the SDK and the Agora edge server timed out. The connection state changes to `CONNECTION_STATE_RECONNECTING`. |
+| `CONNECTION_CHANGED_REJOIN_SUCCESS` | (15): The SDK successfully rejoined the channel. |
+| `CONNECTION_CHANGED_LOST` | (16): The connection to the server was lost. |
+| `CONNECTION_CHANGED_ECHO_TEST` | (17): Connection state changed due to an echo test. |
+| `CONNECTION_CHANGED_CLIENT_IP_ADDRESS_CHANGED_BY_USER` | (18): The local IP address was changed by the user. |
+| `CONNECTION_CHANGED_SAME_UID_LOGIN` | (19): Connection failed because the same `uid` was used to join the same channel on another device. |
+| `CONNECTION_CHANGED_TOO_MANY_BROADCASTERS` | (20): Connection failed due to too many broadcasters in the channel. |
+| `CONNECTION_CHANGED_LICENSE_VALIDATION_FAILURE` | (21): Connection failed due to license validation failure. |
+| `CONNECTION_CHANGED_CERTIFICATION_VERIFY_FAILURE` | (22): Connection failed due to certificate verification failure. |
+| `CONNECTION_CHANGED_STREAM_CHANNEL_NOT_AVAILABLE` | (23): Connection failed due to lack of stream channel permission. |
+| `CONNECTION_CHANGED_INCONSISTENT_APPID` | (24): Connection failed due to inconsistent App ID used to join the channel. |
+
+### UserOfflineReasonType
+
+Reason why a remote user went offline.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `USER_OFFLINE_UNKNOWN` | (-1): The user went offline for an unknown reason. |
+| `USER_OFFLINE_QUIT` | (0): The user left the current channel. |
+| `USER_OFFLINE_DROPPED` | (1): The SDK timed out after not receiving data packets from the user for a certain period. If the user left the call but the signal was not successfully sent to the SDK (e.g., due to unreliable signaling), the SDK also considers the user as dropped. |
+| `USER_OFFLINE_BECOME_AUDIENCE` | (2): The user switched their client role from broadcaster to audience. |
+
+### RemoteVideoState
+
+State of the remote video.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_VIDEO_STATE_UNKNOWN` | (-1): The remote video is in an unknown state. |
+| `REMOTE_VIDEO_STATE_STOPPED` | (0): The remote video is in the default state. The SDK reports this state in the following cases: `REMOTE_VIDEO_STATE_REASON_LOCAL_MUTED` (3), `REMOTE_VIDEO_STATE_REASON_REMOTE_MUTED` (5), `REMOTE_VIDEO_STATE_REASON_REMOTE_OFFLINE` (7), or `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK` (8). |
+| `REMOTE_VIDEO_STATE_STARTING` | (1): The first remote video packet is received. |
+| `REMOTE_VIDEO_STATE_DECODING` | (2): The remote video stream is decoded and playing normally. The SDK reports this state in the following cases: `REMOTE_VIDEO_STATE_REASON_NETWORK_RECOVERY` (2), `REMOTE_VIDEO_STATE_REASON_LOCAL_UNMUTED` (4), `REMOTE_VIDEO_STATE_REASON_REMOTE_UNMUTED` (6), or `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK_RECOVERY` (9). |
+| `REMOTE_VIDEO_STATE_FROZEN` | (3): The remote video is frozen, possibly due to `REMOTE_VIDEO_STATE_REASON_NETWORK_CONGESTION` (1). |
+| `REMOTE_VIDEO_STATE_FAILED` | (4): The remote video failed to start. The SDK reports this state in case of `REMOTE_VIDEO_STATE_REASON_INTERNAL` (0). |
+
+### RemoteVideoStateReason
+
+Reason for the remote video state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_VIDEO_STATE_REASON_UNKNOWN` | (-1): Unknown reason. |
+| `REMOTE_VIDEO_STATE_REASON_INTERNAL` | (0): The SDK reports this reason when the remote video state changes. |
+| `REMOTE_VIDEO_STATE_REASON_NETWORK_CONGESTION` | (1): Network congestion caused the remote video state to change. |
+| `REMOTE_VIDEO_STATE_REASON_NETWORK_RECOVERY` | (2): Network recovery caused the remote video state to change. |
+| `REMOTE_VIDEO_STATE_REASON_LOCAL_MUTED` | (3): The local user stopped receiving the remote video stream or disabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_LOCAL_UNMUTED` | (4): The local user resumed receiving the remote video stream or enabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_MUTED` | (5): The remote user stopped sending the video stream or disabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_UNMUTED` | (6): The remote user resumed sending the video stream or enabled the video module. |
+| `REMOTE_VIDEO_STATE_REASON_REMOTE_OFFLINE` | (7): The remote user left the channel. |
+| `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK` | (8): Due to poor network conditions, the remote audio and video stream was downgraded to audio-only. |
+| `REMOTE_VIDEO_STATE_REASON_AUDIO_FALLBACK_RECOVERY` | (9): The audio-only stream was switched back to audio and video after the network improved. |
+| `REMOTE_VIDEO_STATE_REASON_VIDEO_STREAM_TYPE_CHANGE_TO_LOW` | (10): (Internal use only) The remote video stream type switched to low quality. |
+| `REMOTE_VIDEO_STATE_REASON_VIDEO_STREAM_TYPE_CHANGE_TO_HIGH` | (11): (Internal use only) The remote video stream type switched to high quality. |
+| `REMOTE_VIDEO_STATE_REASON_SDK_IN_BACKGROUND` | (12): (iOS only) The remote user's app is in the background. |
+| `REMOTE_VIDEO_STATE_REASON_CODEC_NOT_SUPPORT` | (13): The decoder does not support the remote video stream. |
+
+### RemoteAudioState
+
+State of the remote audio.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_AUDIO_STATE_UNKNOWN` | (-1): The remote audio is in an unknown state. |
+| `REMOTE_AUDIO_STATE_STOPPED` | (0): The remote audio is in the default state. The SDK reports this state when `REMOTE_AUDIO_REASON_LOCAL_MUTED` (3), `REMOTE_AUDIO_REASON_REMOTE_MUTED` (5), or `REMOTE_AUDIO_REASON_REMOTE_OFFLINE` (7) occurs. |
+| `REMOTE_AUDIO_STATE_STARTING` | (1): The first remote audio packet is received. |
+| `REMOTE_AUDIO_STATE_DECODING` | (2): The remote audio stream is decoded and playing normally. The SDK reports this state when `REMOTE_AUDIO_REASON_NETWORK_RECOVERY` (2), `REMOTE_AUDIO_REASON_LOCAL_UNMUTED` (4), or `REMOTE_AUDIO_REASON_REMOTE_UNMUTED` (6) occurs. |
+| `REMOTE_AUDIO_STATE_FROZEN` | (3): The remote audio is frozen. The SDK reports this state when `REMOTE_AUDIO_REASON_NETWORK_CONGESTION` (1) occurs. |
+| `REMOTE_AUDIO_STATE_FAILED` | (4): The remote audio failed to start. The SDK reports this state when `REMOTE_AUDIO_REASON_INTERNAL` (0) occurs. |
+
+### RemoteAudioStateReason
+
+Reason for the remote audio state change.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `REMOTE_AUDIO_REASON_UNKNOWN` | (-1): Unknown reason. |
+| `REMOTE_AUDIO_REASON_INTERNAL` | (0): The SDK reports this reason when the remote audio state changes. |
+| `REMOTE_AUDIO_REASON_NETWORK_CONGESTION` | (1): Network congestion caused the remote audio state to change. |
+| `REMOTE_AUDIO_REASON_NETWORK_RECOVERY` | (2): Network recovery caused the remote audio state to change. |
+| `REMOTE_AUDIO_REASON_LOCAL_MUTED` | (3): The local user stopped receiving the remote audio stream or disabled the audio module. |
+| `REMOTE_AUDIO_REASON_LOCAL_UNMUTED` | (4): The local user resumed receiving the remote audio stream or enabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_MUTED` | (5): The remote user stopped sending the audio stream or disabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_UNMUTED` | (6): The remote user resumed sending the audio stream or enabled the audio module. |
+| `REMOTE_AUDIO_REASON_REMOTE_OFFLINE` | (7): The remote user left the channel. |
+| `REMOTE_AUDIO_REASON_NO_PACKET_RECEIVE` | (8): The local user did not receive any audio packets from the remote user. |
+| `REMOTE_AUDIO_REASON_LOCAL_PLAY_FAILED` | (9): The local user received audio packets but failed to play them. |
+
+### RecorderState [#recorderstate]
+
+Current recording state.
+
+:::note
+Added since v3.5.2.
+:::
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `RECORDER_STATE_ERROR` | (-1): An error occurred during recording. See `RecorderReasonCode`. |
+| `RECORDER_STATE_START` | (2): Audio and video recording has started. |
+| `RECORDER_STATE_STOP` | (3): Audio and video recording has stopped. |
+
+### RecorderReasonCode [#recorderreasoncode]
+
+Reason for recording state change.
+
+:::note
+Added since v3.5.2.
+:::
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `RECORDER_REASON_UNKNOWN` | (-1): Unknown reason. |
+| `RECORDER_REASON_NONE` | (0): No error occurred. |
+| `RECORDER_REASON_WRITE_FAILED` | (1): Failed to write recording data to file. |
+| `RECORDER_REASON_NO_STREAM` | (2): No audio or video stream detected for recording, or the stream was interrupted for more than 5 seconds. |
+| `RECORDER_REASON_OVER_MAX_DURATION` | (3): Recording duration exceeded the maximum limit. |
+| `RECORDER_REASON_CONFIG_CHANGED` | (4): The recording configuration changed. |
+
+### LocalProxyMode
+
+Local proxy connection mode type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `ConnectivityFirst` | (0): Prefer connecting to the local proxy. If that fails, fall back to SDRTN. |
+| `LocalOnly` | (1): Only connect through the local proxy. |
+
+### VideoFrameCaptureType [#videoframecapturetype]
+
+Video frame capture type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_FORMAT_ENCODED_FRAME_TYPE` | (0): Encoded video frame. |
+| `VIDEO_FORMAT_YUV_FRAME_TYPE` | (1): YUV video frame. |
+| `VIDEO_FORMAT_JPG_FRAME_TYPE` | (2): JPG video frame (in memory). |
+| `VIDEO_FORMAT_JPG_FILE_TYPE` | (3): JPG file saved to disk. |
+
+### VideoCodecType
+
+Video codec type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_CODEC_NONE` | (0): No video codec. |
+| `VIDEO_CODEC_VP8` | (1): Standard VP8 codec. |
+| `VIDEO_CODEC_H264` | (2): Standard H.264 codec. |
+| `VIDEO_CODEC_H265` | (3): Standard H.265 codec. |
+| `VIDEO_CODEC_GENERIC` | (6): Generic type for raw or encrypted video frames. |
+| `VIDEO_CODEC_GENERIC_H264` | (7): Generic H.264 codec. |
+| `VIDEO_CODEC_AV1` | (12): AV1 codec. |
+| `VIDEO_CODEC_VP9` | (13): VP9 codec. |
+| `VIDEO_CODEC_GENERIC_JPEG` | (20): Generic JPEG codec. |
+
+### VideoFrameType
+
+Video frame type.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_FRAME_TYPE_BLANK_FRAME` | (0): Blank (black) frame. |
+| `VIDEO_FRAME_TYPE_KEY_FRAME` | (3): Keyframe. |
+| `VIDEO_FRAME_TYPE_DELTA_FRAME` | (4): Delta frame. |
+| `VIDEO_FRAME_TYPE_B_FRAME` | (5): B frame. |
+| `VIDEO_FRAME_TYPE_DROPPABLE_FRAME` | (6): Droppable frame. |
+| `VIDEO_FRAME_TYPE_UNKNOW` | (7): Unknown frame. |
+
+### VideoOrientation
+
+Video rotation information.
+
+**Enum values**
+
+| Enum | Description |
+| --- | --- |
+| `VIDEO_ORIENTATION_0` | (0): Rotate the video clockwise by 0 degrees. |
+| `VIDEO_ORIENTATION_90` | (90): Rotate the video clockwise by 90 degrees. |
+| `VIDEO_ORIENTATION_180` | (180): Rotate the video clockwise by 180 degrees. |
+| `VIDEO_ORIENTATION_270` | (270): Rotate the video clockwise by 270 degrees. |
+
+</PlatformStructured>
+
+## Earlier versions
+
+- [On-Premise Recording SDK 3.x (Linux C++)](https://api-ref.agora.io/en/on-premise-recording-sdk/linux-cpp/3.x/index.html)
+- [On-Premise Recording SDK 3.x (Linux Java)](https://api-ref.agora.io/en/on-premise-recording-sdk/linux-java/3.x/index.html)
