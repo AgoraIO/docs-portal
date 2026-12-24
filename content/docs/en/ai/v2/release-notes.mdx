@@ -306,7 +306,7 @@ This release introduces the following changes for custom tool calling, generated
 
   - **Updated parameters**
 
-    - [`on_listening_action`](/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-listening-action), [`on_thinking_action`](/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-thinking-action), and [`on_speaking_action`](/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-speaking-action) value `append`: Don't interrupt the current interaction; append the instruction as a separate user message once the current turn's LLM output finishes.
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-listening-action" target="_self"><code>on_listening_action</code></a>, <a href="/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-thinking-action" target="_self"><code>on_thinking_action</code></a>, and <a href="/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-speaking-action" target="_self"><code>on_speaking_action</code></a> value `append`: Don't interrupt the current interaction; append the instruction as a separate user message once the current turn's LLM output finishes.
 
 </TabsContent>
 </Tabs>
@@ -635,7 +635,7 @@ This release introduces the following changes to the RESTful API.
 
   - **Deprecated parameters**
 
-    - [`preset`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset): Deprecated in favor of setting `credential_mode` to `"managed"` within the `asr`, `llm`, or `tts` block. See [Use managed mode](/en/ai/v2/build/managed-mode).
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset" target="_self"><code>preset</code></a>: Deprecated in favor of setting `credential_mode` to `"managed"` within the `asr`, `llm`, or `tts` block. See [Use managed mode](/en/ai/v2/build/managed-mode).
 
 - Changes to [**Notification event types**](/en/ai/v2/reference/event-types)
 
@@ -707,9 +707,9 @@ This release introduces the following changes to the RESTful API.
 
   - **New response fields**
 
-    - [`contents[].speech_start_ms`](/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-start-ms): Unix timestamp in milliseconds indicating when the user started speaking or the agent started TTS playback. Only returned when `llm.vendor` is `custom`.
-    - [`contents[].speech_end_ms`](/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-end-ms): Unix timestamp in milliseconds indicating when the user stopped speaking, or when TTS playback completed or was interrupted. Only returned when `llm.vendor` is `custom`.
-    - [`contents[].speech_algorithmic_delay`](/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-algorithmic-delay): The total delay in milliseconds introduced by audio processing algorithms after audio is captured from the user's microphone. Only returned when `llm.vendor` is `custom`, `contents[].role` is `user`, and actual voice input is present.
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-start-ms" target="_self"><code>contents[].speech_start_ms</code></a>: Unix timestamp in milliseconds indicating when the user started speaking or the agent started TTS playback. Only returned when `llm.vendor` is `custom`.
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-end-ms" target="_self"><code>contents[].speech_end_ms</code></a>: Unix timestamp in milliseconds indicating when the user stopped speaking, or when TTS playback completed or was interrupted. Only returned when `llm.vendor` is `custom`.
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/history#responses-200-contents-speech-algorithmic-delay" target="_self"><code>contents[].speech_algorithmic_delay</code></a>: The total delay in milliseconds introduced by audio processing algorithms after audio is captured from the user's microphone. Only returned when `llm.vendor` is `custom`, `contents[].role` is `user`, and actual voice input is present.
 
 - Changes to [**Notification event types**](reference/event-types)
 
@@ -808,7 +808,7 @@ This release introduces the following changes to the RESTful API.
 
   - **Behavior changes**
 
-    - [`on_listening_action`](/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-listening-action): The default value has changed from `inject` to `interrupt`. When set to `interrupt`, the API immediately interrupts the current flow and initiates a new round of dialogue.
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/think#request-body-on-listening-action" target="_self"><code>on_listening_action</code></a>: The default value has changed from `inject` to `interrupt`. When set to `interrupt`, the API immediately interrupts the current flow and initiates a new round of dialogue.
 
 - Changes to [**Notification event types**](reference/event-types)
 
@@ -920,7 +920,7 @@ Included in this release:
 
 - **Preset model configurations**
 
-  Adds a [`preset`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset) parameter to the Join API. Pass a comma-separated list of preset names to apply predefined configurations for ASR, LLM, and TTS providers. When you use a preset, you do not need to provide the endpoint URL, API key, or model for the preset provider. Use the `asr`, `llm`, and `tts` fields to configure additional settings. When you use a preset, the corresponding ASR, LLM, or TTS service is provided through Agora-managed accounts. For details, see the [pricing](reference/pricing) page.
+  Adds a <a href="/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset" target="_self"><code>preset</code></a> parameter to the Join API. Pass a comma-separated list of preset names to apply predefined configurations for ASR, LLM, and TTS providers. When you use a preset, you do not need to provide the endpoint URL, API key, or model for the preset provider. Use the `asr`, `llm`, and `tts` fields to configure additional settings. When you use a preset, the corresponding ASR, LLM, or TTS service is provided through Agora-managed accounts. For details, see the [pricing](reference/pricing) page.
 
   Available presets:
 
@@ -930,7 +930,7 @@ Included in this release:
 
 - **Pause state detection**
 
-  When enabled, the agent uses semantic understanding to detect when a user intends to pause the conversation. For example, if the user says "hold on" or "just a moment", the agent waits for further input instead of forwarding the utterance to the LLM. Controlled by the new [`pause_state_enabled`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-end-of-speech-mode-config-pause-state-enabled) parameter.
+  When enabled, the agent uses semantic understanding to detect when a user intends to pause the conversation. For example, if the user says "hold on" or "just a moment", the agent waits for further input instead of forwarding the utterance to the LLM. Controlled by the new <a href="/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-end-of-speech-mode-config-pause-state-enabled" target="_self"><code>pause_state_enabled</code></a> parameter.
 
 - **Conversation turn insights**
 
@@ -973,8 +973,8 @@ This release introduces the following changes to the RESTful API.
 
   - **New parameters added**
 
-    - [`preset`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset)
-    - [`pause_state_enabled`](/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-end-of-speech-mode-config-pause-state-enabled)
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/join#request-body-preset" target="_self"><code>preset</code></a>
+    - <a href="/en/api-reference/api-ref/conversational-ai/v2/join#request-body-properties-turn-detection-config-end-of-speech-mode-config-pause-state-enabled" target="_self"><code>pause_state_enabled</code></a>
 
   - **Deprecated fields deleted**
 
