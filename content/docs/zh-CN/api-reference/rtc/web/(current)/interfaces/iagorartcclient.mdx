@@ -1336,7 +1336,7 @@ join(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN/ap
 
 - 自 v4.25.0 起，`options` 参数新增可选配置 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)，用于指定要预订阅的远端用户和视频播放元素。预订阅生效后，SDK 可在加入频道时提前接收并尝试播放媒体，缩短进入或切换频道时的首帧等待时间。普通音视频接入无需配置预订阅。
 
-- 该版本同时废弃 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)，仍保留以兼容既有代码，加入频道前无需再调用。
+- 该版本同时废弃 [IAgoraRTC.preload](/zh-CN/api-reference/rtc/web/interfaces/iagorartc#preload)，建议使用该方法的客户迁移到[预订阅方案](/zh-CN/realtime-media/rtc/build/optimize-and-operate/preload?platform=web)。
 
 :::caution[保留订阅和播放逻辑]
 请继续在 `user-published` 回调中订阅并播放远端轨道，以兼容预订阅未生效的情况。
