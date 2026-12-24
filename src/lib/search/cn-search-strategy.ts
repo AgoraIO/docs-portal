@@ -65,7 +65,6 @@ const productOrder = [
   'small-classroom',
   'breakout-classroom',
   'digital-learning',
-  'smart-hardware',
 ];
 const platformOrder = [
   'android',

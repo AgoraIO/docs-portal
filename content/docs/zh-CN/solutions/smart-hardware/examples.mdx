@@ -1,25 +1,22 @@
 ---
 title: 场景与示例
-description: 按场景选择可运行的设备示例，并检查每条音视频和消息通路。
+description: 按应用场景选择可运行的示例，或直接查看已有解决方案。
 ---
 
-## 语音助手和 AI 玩具
+## 智能眼镜语音向导
 
-| 项目 | 操作与预期结果 |
+在 Rokid 眼镜上运行首尔向导，查看镜片上的实时字幕，拍一张菜单并询问菜品价格。按项目和 Rokid 账号选择[国内版工程](https://github.com/shczhen/rokid-agora-seoul-guide/blob/main/README.zh-CN.md#国内版使用声网和-rokid-国内账号)或[国际版 Recipes 教程](https://recipes.agora.io/zh-Hans/recipes/rokid-agora-seoul-guide)。
+
+要在自己的眼镜应用中实现这些能力，查看 [Rokid 智能眼镜](/zh-CN/solutions/smart-hardware/rokid)。
+
+## 语音玩具和开发板
+
+用 [R1 开发套件](/zh-CN/ai/device-kit/build/run-r1-demo)验证语音对话，或在[设备与开发套件](/zh-CN/solutions/smart-hardware/devices)中查找 ESP32-S3 和 M5StickS3 示例。
+
+## 设备通话与远程操控
+
+| 目标 | 已有解决方案 |
 | --- | --- |
-| [R1 开发套件](/zh-CN/ai/device-kit/build/run-r1-demo) | 部署 Python 服务端，在固件中设置服务地址，烧录后用 Android App 配网。短按 `S2` 唤醒设备，对开发板说话，确认能听到针对问题的回答。 |
-| [Rokid 智能眼镜](/zh-CN/solutions/smart-hardware/rokid) | 先在桌面运行语音示例，再同步到眼镜。测试插话和挂断，用[首尔向导](/zh-CN/solutions/smart-hardware/rokid#用首尔向导验证字幕和拍照问答)验证字幕和照片回执。 |
-| [ESP32-S3-Korvo V2](https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo) | 将串口显示的六位配对码输入 Bot Station，绑定智能体。检查日志中的 SDP Answer、ICE 选路和连接成功事件，再验证双向声音。 |
-| [M5StickS3](https://recipes.agora.io/recipes/m5-sticks3-voice-agent) | 启动局域网 FastAPI 服务，烧录固件。按 A 开始或结束对话，按 B 调节音量。示例在智能体说话时暂停麦克风，等回答结束后再提问。 |
-
-## 第一视角直播和远程操作
-
-- **只看画面**。按[使用 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)向 RTC 频道推流，再让观看端订阅并播放。
-- **还需要控制设备**。运行[平行操控示例](/zh-CN/solutions/teleoperation/get-started/run-example)，先验证音视频回传，再从操控端发送控制信令，检查设备端的接收结果。
-
-## 家庭看护和设备通话
-
-- [智能摄像头](/zh-CN/solutions/smart-camera/get-started/quick-start)使用设备端 RTSA Lite SDK 和客户端 RTC SDK，先检查预览画面，再验证对讲。
-- [智能门铃](/zh-CN/solutions/smart-doorbell)需要验证按铃通知、接听和双向通话。
-- [智能手表](/zh-CN/solutions/smart-watch/get-started/quick-start)需要两端都能采集、发送、接收和播放媒体。
-- [微呼叫](/zh-CN/solutions/voip-call)适合从设备呼叫微信小程序，测试时检查呼叫送达、接听和挂断。
+| 手机查看设备画面，按铃后接听对讲 | [智能摄像头](/zh-CN/solutions/smart-camera/get-started/quick-start) · [智能门铃](/zh-CN/solutions/smart-doorbell) |
+| 从设备呼叫手机或微信小程序 | [智能手表](/zh-CN/solutions/smart-watch/get-started/quick-start) · [微呼叫](/zh-CN/solutions/voip-call) |
+| 边看实时画面边发送控制指令 | [平行操控](/zh-CN/solutions/teleoperation/get-started/run-example) |

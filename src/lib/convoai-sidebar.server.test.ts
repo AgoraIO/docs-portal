@@ -131,7 +131,6 @@ describe('real ConvoAI edition sidebars', () => {
         'Get started',
         'Agent Studio',
         'Build',
-        'Smart hardware',
         'Best practices',
         'Models',
         'Reference',
@@ -139,7 +138,6 @@ describe('real ConvoAI edition sidebars', () => {
       expect(payload.sidebarHeader).toBeUndefined();
       const urls = sidebarUrls(payload.sidebar);
       expect(urls).toContain('/en/ai/v2/studio/quickstart');
-      expect(urls).toContain('/en/ai/v2/hardware/rokid');
       expect(urls).not.toContain('/en/ai');
       expect(
         urls.filter((url) => url === '/en/ai/v2/reference/pricing'),

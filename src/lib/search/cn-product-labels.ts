@@ -53,7 +53,6 @@ const productGroups: { label: string; options: ProductOption[] }[] = [
       { value: 'showroom', label: '秀场直播' },
       { value: 'one-to-one-live', label: '1v1 私密房' },
       { value: 'game-voice', label: '游戏语音' },
-      { value: 'smart-hardware', label: '智能硬件接入' },
       { value: 'smart-doorbell', label: '智能门铃' },
       { value: 'smart-watch', label: '智能手表' },
       { value: 'online-ktv', label: '在线 K 歌房' },

@@ -1,33 +1,21 @@
 ---
-title: 智能硬件接入声网
-description: 根据设备已有的媒体能力和需要收发的数据，选择接入方案并验证第一次通话。
+title: 接入方案选型
+description: 先看设备能用哪种方式收发音视频，再选择通话、语音智能体或图文交互。
 ---
 
-## 选择设备端接入方式
+## 按设备条件选择接入方式
 
-先确定设备是否需要播放远端声音。例如，第一视角直播只需要上传音视频，语音助手还需要把智能体的回答送回设备。
-
-| 设备条件 | 接入方式 | 第一次验证 |
+| 设备条件 | 接入方式 | 典型用途 |
 | --- | --- | --- |
-| 已有 WebRTC，支持 WHIP，只需上传音视频 | [RTMP 网关单向 WHIP](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming) | RTC 客户端加入推流码绑定的频道，订阅主播后能听到声音或看到画面。 |
-| 已有 WebRTC，能自定义请求地址和鉴权头，并能同时采集和播放音频 | [双向 WHIP 语音对话](/zh-CN/solutions/smart-hardware/whip) | 确认项目和区域支持后，向智能体提问，在设备上听到回答。 |
-| Linux 或 RTOS 设备能自行采集音视频、编解码视频，需要轻量传输能力 | [媒体流加速 RTSA SDK](/zh-CN/realtime-media/rtsa) | [核对芯片和工具链](/zh-CN/realtime-media/rtsa/reference/supported-platforms)，运行 [Linux C 示例](/zh-CN/realtime-media/rtsa/get-started/run-example)验证收发。 |
-| Android 等终端可集成完整 SDK，希望由 SDK 处理采集、编解码和播放 | [实时互动 RTC SDK](/zh-CN/realtime-media/rtc/reference/supported-platforms) | [实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)，让两个终端互听、互看。 |
+| 已支持 WHIP 推流，只需上传音视频 | [单向 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming) | 第一视角直播、远程预览 |
+| 已有 WebRTC，可自定义请求、协商双向音频并播放远端声音 | [双向 WHIP 接入](/zh-CN/solutions/smart-hardware/whip) | 门铃对讲、眼镜语音助手 |
+| 嵌入式 Linux 或 RTOS，可对接设备采集和播放驱动 | [RTSA SDK 支持平台](/zh-CN/realtime-media/rtsa/reference/supported-platforms) | 语音玩具、开发板 |
+| 在 Android 等支持完整 SDK 的系统上开发应用 | [RTC SDK 支持平台](/zh-CN/realtime-media/rtc/reference/supported-platforms) | 智能终端、机器人 |
 
-如果设备只能单向推流，又需要听到对端声音，可先评估 RTSA 或 RTC SDK。开始开发前，按所选路径[确认服务、授权和费用](/zh-CN/solutions/smart-hardware/services)。
+## 按应用目标选择业务能力
 
-## 与手机或 Web 客户端通话
+- **与人通话**。手机或浏览器通过 [RTC SDK](/zh-CN/realtime-media/rtc/get-started/quick-start) 与设备加入同一频道，双方发布并订阅音频。
+- **与智能体对话**。业务后端通过 [RESTful API](/zh-CN/ai/get-started/quick-start) 或 [Agents SDK](/zh-CN/ai/get-started/quick-start-agent) 启动智能体，订阅设备的麦克风音频。
+- **显示字幕或看图问答**。参考[智能眼镜示例](/zh-CN/solutions/smart-hardware/examples#智能眼镜语音向导)，了解如何通过实时消息传递字幕和照片。
 
-1. 两端使用同一项目和频道名，分配不同的用户 ID。使用 Token 时，按各自的入会身份签发。
-2. 让需要发流的两端都具备发布权限。设备使用 RTSA 时，先按[与 RTC SDK 互通](/zh-CN/realtime-media/rtsa/build/rtc-interoperability/interoperate-rtc)核对对端平台、频道模式和编码格式。
-3. 先在客户端订阅设备流，再反向测试设备播放客户端的声音。分别检查两端收发统计，确认结束通话后双方都离开频道。
-
-如需使用双向 WHIP 做设备间通话或收发视频，先向[技术支持](https://ticket.shengwang.cn/)确认项目支持的对端、媒体方向和编码格式。
-
-## 与云端智能体对话
-
-设备负责收音和播放。业务服务端使用 [RESTful API](/zh-CN/ai/get-started/quick-start) 或 [Agents SDK](/zh-CN/ai/get-started/quick-start-agent) 启动智能体，让它加入设备所在的频道，订阅设备音频，并在通话结束后停止智能体。
-
-- 自研 WebRTC 设备可按[双向 WHIP 接入步骤](/zh-CN/solutions/smart-hardware/whip)配置频道、账号和凭证。
-- 使用 Rokid Glasses 时，可直接[集成 Agora AIUI SDK](/zh-CN/solutions/smart-hardware/rokid)。
-- 需要字幕或图片问答时，单独接入[实时消息 RTM](/zh-CN/realtime-media/rtm/get-started/quick-start)。查看[首尔向导的交互流程](/zh-CN/solutions/smart-hardware/rokid#用首尔向导验证字幕和拍照问答)。
+选定方案后，查看[服务开通与计费](/zh-CN/solutions/smart-hardware/services)。

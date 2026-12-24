@@ -5,8 +5,6 @@ description: "Use the WHIP protocol to push streams into Media Gateway."
 
 This guide explains how to push streams to Media Gateway using the WHIP protocol.
 
-This path sends media in one direction. [Enable Media Gateway](/en/realtime-media/rtmp-gateway/build/enable-media-gateway) and check [streaming charges](/en/realtime-media/rtmp-gateway/reference/pricing). If a device needs to hear a voice agent on the same connection, see [duplex WHIP for hardware](/en/ai/v2/hardware/whip).
-
 ## Understand the tech
 
 WHIP (WebRTC-HTTP Ingestion Protocol) is an open standard for secure, high-bandwidth, low-latency WebRTC streaming ingestion. Compared to RTMP, WHIP is significantly more resilient to weak network conditions and has built-in load balancing.

@@ -21,16 +21,16 @@ description: 按型号、芯片或接入方式筛选智能眼镜和开发板的�
       product: '智能眼镜',
       category: 'Rokid',
       stack: '双向 WHIP',
-      description: '使用 Ink 和 Node.js 接入语音。首尔向导国内版有通话、字幕和拍照问答的真机记录。',
-      tags: ['AIUI', 'RTM', '对话式 AI'],
+      description: '在桌面 Ink 体验语音对话，或在眼镜上运行首尔向导，查看字幕并拍照提问。',
+      tags: ['AIUI', 'RTM', '对话式 AI', '首尔向导', 'Rokid', 'Ink'],
       links: [
         {
-          label: '集成指南',
+          label: 'Rokid 集成指南',
           href: '/solutions/smart-hardware/rokid',
         },
         {
-          label: 'SDK 验证记录',
-          href: 'https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/validation.md',
+          label: '首尔向导示例',
+          href: '/solutions/smart-hardware/examples#智能眼镜语音向导',
         },
       ],
     },
@@ -40,7 +40,7 @@ description: 按型号、芯片或接入方式筛选智能眼镜和开发板的�
       category: '声网 × 博通集成',
       stack: 'RTSA Lite',
       description: '声网与博通集成的 BK7258 示例。使用 Android App 配网，连接 Python 服务端验证语音对话。',
-      tags: ['对话式 AI', '玩具'],
+      tags: ['对话式 AI', '玩具', 'BK7258', '博通集成'],
       links: [
         {
           label: '运行示例',
@@ -57,8 +57,8 @@ description: 按型号、芯片或接入方式筛选智能眼镜和开发板的�
       product: '开发板',
       category: '乐鑫',
       stack: '双向 WHIP',
-      description: '乐鑫开发板。需要 ESP-IDF 5.4.4 或更高版本、2.4 GHz Wi-Fi 和可访问的 Agora Bot Station 部署及控制台。',
-      tags: ['Espressif', 'Opus'],
+      description: '使用乐鑫 ESP32-S3 开发板，通过 Bot Station 配对语音智能体。',
+      tags: ['Espressif', 'Opus', 'Bot Station', 'ESP32-S3', '乐鑫'],
       links: [
         {
           label: '固件与配对步骤',
@@ -71,8 +71,8 @@ description: 按型号、芯片或接入方式筛选智能眼镜和开发板的�
       product: '开发板',
       category: 'M5Stack',
       stack: 'RTSA Lite',
-      description: 'M5Stack ESP32-S3，使用 ESP-IDF 6.0.3 和 FastAPI。半双工示例支持轮流对话，提供中国站和国际站配置。',
-      tags: ['Python', '对话式 AI'],
+      description: '使用 ESP32-S3 和 FastAPI 后端，在掌上设备上体验半双工语音问答。',
+      tags: ['Python', '对话式 AI', 'ESP32-S3', 'FastAPI', 'M5Stack'],
       links: [
         {
           label: '实践教程',
@@ -82,10 +82,3 @@ description: 按型号、芯片或接入方式筛选智能眼镜和开发板的�
     },
   ]}
 />
-
-## 如何选择示例
-
-- **已有眼镜或玩具项目**。用 [Rokid Glasses](/zh-CN/solutions/smart-hardware/rokid) 验证双向 WHIP，用 [R1 开发套件](/zh-CN/ai/device-kit/overview/product-overview)验证 BK7258 上的 RTSA 接入。
-- **同样使用 ESP32-S3**。已有 Bot Station 环境可选择乐鑫 Korvo V2。需要自建轻量控制服务可选择 M5StickS3。移植到其他板卡前，核对音频引脚、驱动和显示配置。
-
-各工程的验证步骤见[场景与示例](/zh-CN/solutions/smart-hardware/examples)。如果使用其他型号，可按[设备能力选型](/zh-CN/solutions/smart-hardware/choose)。

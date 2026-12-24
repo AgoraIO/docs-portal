@@ -1048,7 +1048,6 @@ it.each([
       'voip-call',
       'teleoperation',
       'smart-camera',
-      'smart-hardware',
       'smart-doorbell',
       'smart-watch',
     ],
