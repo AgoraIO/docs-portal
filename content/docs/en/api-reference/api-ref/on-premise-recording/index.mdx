@@ -112,12 +112,19 @@ Log levels are ordered as follows: `OFF`, `CRITICAL`, `ERROR`, `WARNING`, `INFO`
 
 | Parameter | Data Type | Description |
 | --- | --- | --- |
-| `filters` | `unsigned int` | Log output filter: |
+| `filters` | `unsigned int` | <Slot name="cpp-setlogfilter-filters" /> |
+
+<Slot for="cpp-setlogfilter-filters">
+
+Log output filter:
+
 - `LOG_LEVEL_NONE (0x0000)`: Do not output any log files.
 - `LOG_LEVEL_INFO (0x0001)`: (Recommended) Output logs at the `INFO` level.
 - `LOG_LEVEL_WARN (0x0002)`: Output logs at the `WARN` level.
 - `LOG_LEVEL_ERROR (0x0004)`: Output logs at the `ERROR` level.
-- `LOG_LEVEL_FATAL (0x0008)`: Output logs at the `FATAL` level. |
+- `LOG_LEVEL_FATAL (0x0008)`: Output logs at the `FATAL` level.
+
+</Slot>
 
 **Return value**
 
@@ -493,8 +500,8 @@ Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) 
 
 The time interval between two volume callbacks, in milliseconds (default is 500 ms).
 
-- ≤ 10: Disables the volume indication callback.
-- > 10: Sets the interval between callbacks.
+- `≤ 10`: Disables the volume indication callback.
+- `> 10`: Sets the interval between callbacks.
 
 </Slot>
 
@@ -3013,8 +3020,8 @@ Sets the interval for the [`onAudioVolumeIndication`](#onaudiovolumeindication) 
 
 Time interval between two volume indication callbacks, in milliseconds. Default is 500 ms.
 
-- ≤ 10: Disables volume indication.
-- > 10: Sets the interval in milliseconds.
+- `≤ 10`: Disables volume indication.
+- `> 10`: Sets the interval in milliseconds.
 
 </Slot>
 
