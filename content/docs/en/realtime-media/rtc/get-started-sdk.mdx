@@ -2648,7 +2648,7 @@ This page provides a step-by-step guide on how to create a basic real-time app u
 
 To start a real-time session, implement the following steps in your app:
 
-- **Initialize the engine**: Before calling other APIs, create and initialize an engine instance.
+- **Create a client**: Call `AgoraRTC.createClient` to create an `AgoraRTCClient` instance before joining a channel.
 
 - **Join a channel**: Call methods to create and join a channel.
 
@@ -2668,7 +2668,7 @@ To start a real-time session, implement the following steps in your app:
 
   - **Broadcast streaming**: Optimized for scalability with slightly higher latency. Use this for large-scale events where one-way broadcasting is sufficient, such as concerts, sports events, or news broadcasts.
 
-![Realtime communication workflow](https://assets-docs.agora.io/images/video-sdk/video-call.svg)
+<DocsImage alt="Realtime communication workflow" src="https://assets-docs.agora.io/images/video-sdk/video-call.svg" displayHeight="min(480px, 60vh)" />
 
 ## Prerequisites
 
@@ -2691,7 +2691,7 @@ To initialize a new Vite project, take the following steps:
 
 1. Open a terminal and run the following command:
 
-    ```
+    ```bash
     npm create vite@latest agora_web_quickstart -- --template vanilla
     ```
 
@@ -2699,12 +2699,12 @@ To initialize a new Vite project, take the following steps:
 
 1. Navigate to the newly created folder. Download and set up dependencies for your project:
 
-    ```
+    ```bash
     cd agora_web_quickstart
     npm install
     ```
 
-  1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a bare bones html layout.
+1. Create a user interface for your project. The UI consists of buttons to join and leave a channel. Refer to [Create a user interface](#create-a-user-interface) to get a basic HTML layout.
 
 </TabsContent>
 
@@ -2735,16 +2735,13 @@ npm install agora-rtc-sdk-ng
 
 ## Implement Realtime Communication
 
-This section guides you through the implementation of basic real-time audio and video interaction in your app.
-
-The following figure illustrates the essential steps:
 <Accordions>
 <Accordion title="Quick start sequence">
-![Realtime Communication quick start sequence](https://assets-docs.agora.io/images/video-sdk/quick-start-sequence-web.svg)
+<DocsImage alt="Realtime Communication quick start sequence" src="https://assets-docs.agora.io/images/video-sdk/quick-start-sequence-web.svg" displayHeight="min(480px, 60vh)" />
 </Accordion>
 </Accordions>
 
-This guide includes [complete sample code](#complete-sample-code) that demonstrates implementing basic real-time interaction. To understand the core API calls in the sample code, review the following implementation steps.
+For a runnable implementation, use the [complete sample code](#complete-sample-code).
 
 ### Import the `AgoraRTC` SDK
 
@@ -2753,6 +2750,8 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 ```
 
 ### Initialize an instance of `AgoraRTCClient`
+
+The Agora Web SDK uses an `AgoraRTCClient` object to manage a local user's channel connection, media publication, and subscriptions.
 
 Call [`createClient`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#createclient) to initialize an `AgoraRTCClient` object.
 Set the [Channel mode](#channel-modes) and [Video encoding format](#video-encoding-formats) based on your use case.
@@ -2776,6 +2775,11 @@ Set the `mode`, `role`, and audience latency `level` according to your use case:
 The following example shows the configuration for interactive live streaming with the host role:
 
 ```javascript
+// Set the role before initialization. Audience clients receive media without publishing.
+const mode = "live"; // Use "rtc" for calling or "live" for streaming.
+const role = "host"; // In live mode, use "audience" for a receive-only client.
+const audienceLatencyLevel = 2; // 2: ultra-low latency; 1: low latency.
+
 // RTC client instance
 let client = null;
 
@@ -2783,7 +2787,7 @@ let client = null;
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases (see table above)
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 ```
@@ -2798,7 +2802,7 @@ To join a channel, call `join` with the following parameters:
 
 - **Authentication token**: A dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
 
-- **User ID**: A 32-bit signed integer that identifies a user in the channel. You can specify a unique user ID for each user yourself. If you set the user ID to `0` when joining a channel, the SDK generates a random number for the user ID.
+- **User ID**: A 32-bit unsigned integer or a string that uniquely identifies a user in the channel. Use the user ID and channel name authorized by your Token. With a Token that permits wildcard user IDs, you can pass `null` to let the server assign a numeric user ID; `join` resolves with that ID.
 
 When you join as a host, you can publish local media streams in the channel; you can also subscribe to streams published by other hosts. As an audience member, you may only subscribe to media streams published by hosts.
 
@@ -2808,19 +2812,24 @@ The `mode` and `role` you set when you [Initialize an instance of `AgoraRTCClien
 ```javascript
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalMediaTracks();
-    displayLocalVideo();
-    publishLocalTracks();
+    if (mode === "live" && role === "audience") {
+        await client.setClientRole("audience", { level: audienceLatencyLevel });
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalMediaTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+    }
 }
 ```
 
-For the audience role in `live` mode, change the role and latency level after joining by calling `setClientRole`:
+For an audience client in `live` mode, set `role` to `"audience"` before initialization. Configure its latency before calling `join`, as shown in `joinChannel` above. Audience clients skip local media capture and publication:
 
 ```javascript
-// Low audience latency level; use 2 for ultra-low latency
-let clientRoleOptions = { level: 1 };
-client.setClientRole("audience", clientRoleOptions);
+if (mode === "live" && role === "audience") {
+    await client.setClientRole("audience", { level: audienceLatencyLevel });
+}
 ```
 
 ### Create local media tracks
@@ -2856,7 +2865,7 @@ See [Local audio and video tracks](#local-audio-and-video-tracks) to learn more 
 
 ### Set up event listeners
 
-Use the `on` method to register event listeners for SDK events. The SDK triggers the `user-published` event when a user publishes an audio track in the channel. Similarly, it triggers the `user-unpublished` event when a user leaves the channel, goes offline, or unpublishes a media track.
+Use the `on` method to register event listeners for SDK events. The SDK triggers `user-published` when a remote user publishes an audio or video track in the channel. The SDK triggers `user-unpublished` when a remote user stops publishing an audio or video track.
 
 ```javascript
 // Handle client events
@@ -2874,10 +2883,11 @@ function setupEventListeners() {
         }
     });
 
-    // Handle the "user-unpublished" event to unsubscribe from the user's media tracks
-    client.on("user-unpublished", async (user) => {
-        const remotePlayerContainer = document.getElementById(user.uid);
-        remotePlayerContainer && remotePlayerContainer.remove();
+    // Remove the video container only when video is unpublished.
+    client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(String(user.uid))?.remove();
+        }
     });
 }
 ```
@@ -2956,6 +2966,11 @@ A complete code sample demonstrating the basic process of real-time interaction 
 ```javascript
 import AgoraRTC from "agora-rtc-sdk-ng";
 
+// Set the role before initialization. Audience clients receive media without publishing.
+const mode = "live"; // Use "rtc" for calling or "live" for streaming.
+const role = "host"; // In live mode, use "audience" for a receive-only client.
+const audienceLatencyLevel = 2; // 2: ultra-low latency; 1: low latency.
+
 // RTC client instance
 let client = null;
 
@@ -2967,13 +2982,13 @@ let localVideoTrack = null;
 let appId = "<-- Insert app ID -->";
 let channel = "<-- Insert channel name -->";
 let token = "<-- Insert token -->";
-let uid = 0; // User ID
+let uid = 12345; // Use a unique user ID authorized by the Token.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
     // Set mode to "live" for streaming use cases, or "rtc" for calling use cases
     // Set role to "host" or "audience" according to your use case
-    client = AgoraRTC.createClient({ mode: "live", codec: "vp8", role: "host" });
+    client = AgoraRTC.createClient({ mode, codec: "vp8", role });
     setupEventListeners();
 }
 
@@ -2992,19 +3007,25 @@ function setupEventListeners() {
         }
     });
 
-    client.on("user-unpublished", (user) => {
-        const remotePlayerContainer = document.getElementById(user.uid);
-        remotePlayerContainer && remotePlayerContainer.remove();
+    client.on("user-unpublished", (user, mediaType) => {
+        if (mediaType === "video") {
+            document.getElementById(String(user.uid))?.remove();
+        }
     });
 }
 
 // Join a channel and publish local media
 async function joinChannel() {
-    await client.join(appId, channel, token, uid);
-    await createLocalTracks();
-    await publishLocalTracks();
-    displayLocalVideo();
-    console.log("Publish success!");
+    if (mode === "live" && role === "audience") {
+        await client.setClientRole("audience", { level: audienceLatencyLevel });
+    }
+    uid = await client.join(appId, channel, token, uid);
+    if (mode === "rtc" || role === "host") {
+        await createLocalTracks();
+        await publishLocalTracks();
+        displayLocalVideo();
+        console.log("Publish success!");
+    }
 }
 
 // Create local audio and video tracks
@@ -3043,9 +3064,15 @@ function displayRemoteVideo(user) {
 
 // Leave the channel and clean up
 async function leaveChannel() {
-    // Close local tracks
-    localAudioTrack.close();
-    localVideoTrack.close();
+    // Audience clients have no local tracks to close.
+    if (localAudioTrack) {
+        localAudioTrack.close();
+        localAudioTrack = null;
+    }
+    if (localVideoTrack) {
+        localVideoTrack.close();
+        localVideoTrack = null;
+    }
 
     // Remove local video container
     const localPlayerContainer = document.getElementById(uid);
@@ -3082,7 +3109,7 @@ startBasicCall();
 
 Open `index.html` in the project's root folder and replace the contents with the following code to implement a basic client user interface:
 
-### Sample code to create the user interface
+#### Sample code to create the user interface
 
 ```html
 <!DOCTYPE html>
@@ -3109,7 +3136,7 @@ Open `index.html` in the project's root folder and replace the contents with the
 
 Take the following steps to run and test the sample code:
 
-1. In your `.js` file, update the values for `appId`, and `token` with values from Agora Console. Use the same `channel` name you used to generate the token.
+1. In your `.js` file, set `appId`, `channel`, `uid`, and `token`. The Token must authorize the configured user ID and channel name. Use a different user ID for each client in the channel.
 
 1. To start the development server, use the following command:
 
@@ -3121,21 +3148,17 @@ Take the following steps to run and test the sample code:
 
     You see the following page:
 
-    ![](https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png)
+    <DocsImage alt="" src="https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png" displayHeight="min(480px, 60vh)" />
 
-1. On a second device, repeat the previous steps to install and launch the client. Alternatively, use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or clone the [sample project on Github](https://github.com/AgoraIO/API-Examples-Web) to join the same channel and test the following use-cases:
+1. On a second device, configure another copy of the app with the same App ID and channel name, a different user ID, and a Token that authorizes that user. Start the app, then click **Join** in both clients. The local sample reads these values from code; its page only contains **Join** and **Leave** buttons.
 
-    1. Click **Join** to join the channel.
-    1. Enter the same app ID, channel name, and temporary token.
+    You can instead use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or the [sample project on GitHub](https://github.com/AgoraIO/API-Examples-Web) as the second client. Follow that client's connection controls and provide a Token matching its user ID and channel.
 
-        :::info[Note]
-        - Run the web app on a local server (localhost) for testing purposes only. When deploying to a production environment, use the HTTPS protocol.
-        - Due to browser security policies that restrict HTTP addresses to 127.0.0.1, the Agora Web SDK only supports HTTPS protocol and `http://localhost` (`http://127.0.0.1`). Please do not use the HTTP protocol to access your project, except for `http://localhost` (`http://127.0.0.1`).
-        :::
+    :::info[Secure context]
+    Use HTTPS when deploying the app. For local development, browsers also permit `http://localhost` and `http://127.0.0.1`.
+    :::
 
 ## Reference
-
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects of this product.
 
 * If a firewall is deployed in your network environment, refer to [Connect with Cloud Proxy](/en/realtime-media/rtc/build/manage-connection-and-quality/cloud-proxy) to use Agora services normally.
 
@@ -3179,15 +3202,11 @@ It is suitable for use-cases where there are few publishers but many subscribers
 
 ### Video encoding formats
 
-You can set the `codec` parameter in the `createClient` method to the following video encoding formats:
-
-- `vp8` (VP8)
-- `h264` (H.264)
-- `vp9` (VP9)
+The `codec` parameter of `createClient` accepts `"vp8"` (VP8), `"h264"` (H.264), `"vp9"` (VP9), `"av1"` (AV1), and `"h265"` (H.265). Availability depends on the browser and device. See [`SDK_CODEC`](https://api-ref.agora.io/en/video-sdk/web/4.x/globals.html#sdk_codec) for Beta status, H.265 browser requirements, and cross-platform interoperability conditions.
 
 This setting only affects the video encoding format of the host. For the audience, as long as their device and browser support the decoding of this format, the subscription can be completed normally.
 
-Support for these formats may vary across browsers and devices. The following table lists the `codec` formats supported by different browsers for reference:
+The following table covers VP8, H.264, and VP9 in selected browsers. See the API reference above for AV1 and H.265 conditions:
 
 | Browser             | VP8 | H.264        | VP9               |
 |:---------------------|-----|---------------|-------------------|
@@ -3214,7 +3233,7 @@ The SDK includes more specific classes based on `LocalAudioTrack` and `LocalVide
 
 The following diagram shows the relationship between the `LocalTrack` classes:
 
-![ILocalTrack](https://assets-docs.agora.io/images/video-sdk/ILocalTrack-web.png)
+<DocsImage alt="ILocalTrack" src="https://assets-docs.agora.io/images/video-sdk/ILocalTrack-web.png" displayHeight="min(480px, 60vh)" />
 
 ### Other integration methods
 
@@ -3225,13 +3244,13 @@ In addition to using `npm` to install the Web SDK, you can also use the followin
 * In the project HTML file, add the following tag to obtain the SDK from CDN:
 
   ```html
-  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.24.10.js"></script>
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.25.0.js"></script>
   ```
 
 * Download the RTC SDK package locally, save the `.js` files in the SDK package to the project directory, and then add the following tag to the project HTML file:
 
   ```html
-  <script src="./AgoraRTC_N-4.24.10.js"></script>
+  <script src="./AgoraRTC_N-4.25.0.js"></script>
   ```
 
 Visit the [Download](/en/api-reference/sdks?platform=web) page to obtain the link for the latest SDK version.

@@ -636,7 +636,7 @@ After you turn on the restricted media zones feature, the SDK only accesses the 
 | North America | China | North America | Quality may be affected |
 
 :::info
-* If a server in the specified zone is not available, the SDK reports an error.
+* If no servers in the specified region are available, the SDK reports an error.
 * Due to cross-regional public internet between the designated zone and the geographical location where the app user is located, the audio and video experience may be affected.
 
 :::
@@ -644,7 +644,7 @@ The following figure shows the workflow you implement to restrict access to medi
 
 **Restrict media zones**
 
-![Restrict media zones](https://assets-docs.agora.io/images/video-sdk/restrict-media-zones.svg)
+<DocsImage alt="Restrict media zones" src="https://assets-docs.agora.io/images/video-sdk/restrict-media-zones.svg" displayHeight="min(480px, 60vh)" />
 
 ## Prerequisites
 
@@ -655,7 +655,7 @@ This section shows you how to restrict access to media zones in your app.
 
 You call the `AgoraRTC.setArea` method to specify the media zone. By default, the SDK selects the nearest Agora server region to connect to. After you set the media zone, the SDK only connects to Agora servers in the specified zone.
 
-Use one of the following values for `areaCode` and `excludedArea`:
+Use the following region values in the `areaCode` array or for `excludedArea`:
 
 * `ASIA`: Asia except Mainland China
 * `CHINA`: Mainland China
@@ -668,7 +668,7 @@ Use one of the following values for `areaCode` and `excludedArea`:
 Refer to the following sample code:
 
 ```javascript
-AgoraRTC.setArea('ASIA');
+AgoraRTC.setArea([AgoraRTC.AREAS.ASIA]);
 ```
 
 Use the `excludedArea` parameter to specify a smaller zone to be excluded from a larger zone. Currently, you can only set the larger zone to `GLOBAL`.
@@ -676,14 +676,31 @@ Use the `excludedArea` parameter to specify a smaller zone to be excluded from a
 ```js
 // Exclude Mainland China from media zones
 AgoraRTC.setArea({
-  areaCode: 'GLOBAL',
-  excludedArea: 'CHINA',
+  areaCode: [AgoraRTC.AREAS.GLOBAL],
+  excludedArea: AgoraRTC.AREAS.CHINA,
 });
 ```
 
-## Reference
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+### Use a regional domain suffix
 
+:::note[Availability]
+`domainSuffix` is available in Web SDK v4.25.0 and later.
+:::
+
+Before use, contact Agora technical support to register your regional domains and confirm that they are active. Before calling `join`, pass `domainSuffix` and `areaCode` together in the `setArea` configuration object:
+
+```javascript
+// Replace the placeholder with the domain suffix registered by technical support.
+const approvedDomainSuffix = "YOUR_REGISTERED_SUFFIX";
+AgoraRTC.setArea({
+  areaCode: [AgoraRTC.AREAS.NORTH_AMERICA],
+  domainSuffix: approvedDomainSuffix,
+});
+```
+
+The suffix selects registered Agora regional service domains. See [`AreaOptions.domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) for its format, default behavior, and errors.
+
+## Reference
 ### API reference
 
 - [`setArea`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#setarea)
