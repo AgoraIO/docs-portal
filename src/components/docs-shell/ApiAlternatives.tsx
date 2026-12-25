@@ -326,7 +326,7 @@ function ApiAlternativesControl({
         triggerVariant === 'outline' && 'px-3 text-[13px]',
         mode === 'mobile' && 'min-h-11',
         navigationTrigger &&
-          'gap-2 px-0 py-2 text-left text-[13px] hover:bg-transparent',
+          'gap-2 px-0 py-2 text-left text-[13px] hover:bg-transparent has-[>svg]:px-0',
       )}
       aria-label={children ? undefined : actionLabel}
       title={actionLabel}
@@ -601,7 +601,7 @@ function ApiAlternativesControl({
               )}
             >
               {currentVersion ? (
-                <div className="mx-2 border-b border-border py-1">
+                <div className="border-b border-border py-1">
                   <Button
                     aria-label={`选择版本，当前为 ${currentVersion.label}`}
                     className="min-h-12 w-full justify-between px-3 text-sm font-normal"
