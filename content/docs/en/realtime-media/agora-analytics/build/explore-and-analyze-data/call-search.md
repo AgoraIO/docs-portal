@@ -129,6 +129,10 @@ The Call Details page helps you locate user-specific quality issues and exceptio
 
 For details on how to troubleshoot common call-quality issues, see [Troubleshooting](../../reference/call-search-manual.md).
 
+:::tip[Investigate with an AI assistant]
+You can ask your AI assistant about a call you find here by connecting it to the [Agora Analytics MCP Server](../integrate-and-embed/mcp-server.mdx#verify-with-a-known-call). Give it the App ID, call ID, channel name, time range (with time zone), and UID shown in Call Inspector so that it finds the same call and user, then ask about the user's quality metrics.
+:::
+
 ### Homepage
 
 To view the Call Details homepage, follow these steps:
