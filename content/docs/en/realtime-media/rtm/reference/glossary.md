@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "A list of terms used in Agora documentation."
+description: "Definitions of Signaling messages, channels, and user attributes."
 ---
 
 ## A

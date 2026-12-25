@@ -1,6 +1,6 @@
 ---
 title: "Security"
-description: "How Agora handles security."
+description: "Agora’s security policies, ISO certifications, and best practices."
 ---
 ## Information security policy
 
