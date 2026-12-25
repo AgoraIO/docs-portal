@@ -6884,7 +6884,7 @@ public class HelloWorld : MonoBehaviour
             // Add the presence event listener
             rtmClient.OnPresenceEvent += OnPresenceEvent;
             // Add the connection state change listener
-            rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
+            rtmClient.OnLinkStateEvent += OnLinkStateEvent;
             // Log in to the RTM server
             var result = await rtmClient.LoginAsync(token);
             if (result.Status.Error)
@@ -6931,9 +6931,9 @@ public class HelloWorld : MonoBehaviour
     }
     // Implement the event listener handler
     // Implement the connection state change event handler
-    private void OnConnectionStateChanged(string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason)
+    private void OnLinkStateEvent(LinkStateEvent eve)
     {
-        ShowMessage(string.Format("Channel:{0} connection state have changed to:{1} because of {2}", channelName, state, reason));
+        ShowMessage(string.Format("Link state changed from {0} to {1} because of {2}", eve.previousState, eve.currentState, eve.reason));
     }
     // Implement the presence event handler
     private void OnPresenceEvent(PresenceEvent eve)
@@ -7048,7 +7048,13 @@ public class HelloWorld : MonoBehaviour
         // Create a Stream Channel
         if (rtmClient != null)
         {
-            streamChannel = rtmClient.CreateStreamChannel(stChannelName);
+            int errorCode = 0;
+            streamChannel = rtmClient.CreateStreamChannel(stChannelName, ref errorCode);
+            if (streamChannel == null || errorCode != 0)
+            {
+                ShowMessage(string.Format("Create Stream Channel failed, the error code is {0}", errorCode));
+                return;
+            }
             ShowMessage("Create Stream Channel:" + stChannelName + "Success !");
             // Disable unnecessary components
             ChangeComponentView(activeComponentsList, "ACTIVATE");
@@ -7320,9 +7326,9 @@ catch (RTMException e)
 The event listener enables you to implement the processing logic in response to Signaling events. Use the following code to handle event notifications or display received messages:
 
 ```csharp
-private void OnConnectionStateChanged(string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason)
+private void OnLinkStateEvent(LinkStateEvent eve)
 {
-    ShowMessage(string.Format("Channel:{0} connection state have changed to:{1} because of {2}", channelName, state, reason));
+    ShowMessage(string.Format("Link state changed from {0} to {1} because of {2}", eve.previousState, eve.currentState, eve.reason));
 }
 // Implement the presence event handler
 private void OnPresenceEvent(PresenceEvent eve)
@@ -7405,10 +7411,10 @@ else
 }
 ```
 
-Use the `LoginAsync` return value, or listen to the `OnConnectionStateChanged` event notification to confirm that login is successful or obtain the error code and cause of login failure. When performing a login operation, the client's network connection state is `CONNECTING`. After a successful login, the state is updated to `CONNECTED`.
+Use the `LoginAsync` return value, or listen to the `OnLinkStateEvent` event notification to confirm that login is successful or obtain the error code and cause of login failure. When performing a login operation, the client's network connection state is `CONNECTING`. After a successful login, the state is updated to `CONNECTED`.
 
 :::note[Best practice]
-To continuously monitor the network connection state of the client, best practice is to continue to listen for `OnConnectionStateChanged` event notifications throughout the life cycle of the application. For further details, see [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener).
+To continuously monitor the network connection state of the client, best practice is to continue to listen for `OnLinkStateEvent` event notifications throughout the life cycle of the application. For further details, see [Event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener).
 :::
 
 :::warning

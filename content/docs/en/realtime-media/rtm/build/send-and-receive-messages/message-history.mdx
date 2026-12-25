@@ -1051,3 +1051,157 @@ Timeline:
 ```
 
 </PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+The Signaling message history feature allows you to store messages when publishing them to a channel. For example, if a user joins a channel midway through a conversation, you can retrieve messages that were published before the user joined. You can configure the message retention period for each project, ranging from 1 day to permanent storage.
+
+When a message is published, it is stored using the channel name and the message timestamp. You can use this information to retrieve historical messages.
+
+:::info
+The historical message feature is currently available for User Channels and Message Channels, but not for Stream Channels.
+:::
+
+## Prerequisites
+
+Before implementing this feature, ensure that you have:
+
+* Integrated the Signaling SDK in your project, and implemented the framework functionality from the [SDK quickstart](../../index) page.
+* Enabled message history for your project in Agora Console. See [History](/en/realtime-media/rtm/enable-signaling#history). When you enable message history, you select a region. You cannot change the region later. You can store messages for 1, 7, 30, 90, or 365 days, or permanently.
+
+    :::info
+    Changes to storage duration only affect future messages.
+    :::
+
+## Implement message history
+
+This section shows how to store and retrieve messages from history.
+
+### Store messages
+
+To store a message on the server, set `storeInHistory` to `true` in the `PublishOptions` you pass to `PublishAsync`. The following example shows the minimum code to store a message published to a message channel:
+
+```csharp
+var options = new PublishOptions();
+options.channelType = RTM_CHANNEL_TYPE.MESSAGE;
+options.storeInHistory = true;
+
+var result = await rtmClient.PublishAsync("chatRoom", "Hello world!", options);
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+```
+
+To store a message in the history of a user channel, use the same parameter:
+
+```csharp
+var options = new PublishOptions();
+options.channelType = RTM_CHANNEL_TYPE.USER;
+options.storeInHistory = true;
+
+var result = await rtmClient.PublishAsync("Tony", "Hello world!", options);
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+```
+
+### Retrieve messages
+
+The SDK provides the `GetMessages` method to retrieve up to 100 history messages at a time.
+
+`GetMessages` reads history backwards, from newest to oldest. `start` is the point where reading begins, and `end` is the older point where it stops. If `start` is earlier than `end`, the call fails with error `-15002`.
+
+Both parameters are Unix timestamps in milliseconds. Set them according to your use-case:
+
+- **Catch up after being offline**: Set `end` to the time when the user went offline, and do not set `start`. The method returns the most recent messages, back to the time you specify.
+- **Load older messages**: When a user scrolls up in a chat, set `start` to the timestamp of the oldest message on the screen, and do not set `end`. The method returns messages sent before that message.
+
+The following example catches up on messages after a user was offline. It retrieves up to 50 of the most recent messages sent at or after `end`:
+
+```csharp
+var options = new GetHistoryMessagesOptions();
+options.messageCount = 50;
+options.end = 1688978391800;
+
+var result = await rtmClient.GetHistory().GetMessages("chatRoom", RTM_CHANNEL_TYPE.MESSAGE, options);
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+else
+{
+    foreach (var item in result.Response.MessageList)
+    {
+        Debug.Log(string.Format("Message from {0} at {1}", item.publisher, item.timestamp));
+    }
+    Debug.Log(string.Format("New start: {0}", result.Response.NewStart));
+}
+```
+
+The following example loads up to 50 messages that are older than the oldest message on the screen:
+
+```csharp
+// Timestamp of the oldest message on the screen
+ulong oldestTimestamp = 1688978391800;
+
+var options = new GetHistoryMessagesOptions();
+options.messageCount = 50;
+options.start = oldestTimestamp;
+
+var result = await rtmClient.GetHistory().GetMessages("chatRoom", RTM_CHANNEL_TYPE.MESSAGE, options);
+```
+
+The `Response` includes a `NewStart` property, which indicates whether there are more messages in the history:
+
+- If `NewStart` is `0`, all messages have been retrieved.
+- If `NewStart` is not `0`, use this value as the new `start` parameter in the next `GetMessages` call to continue retrieving messages.
+
+The following use-cases show how to specify the `start` and `end` parameters to retrieve messages in a specific range:
+
+#### Retrieve before a start timestamp
+
+| Parameter | Behavior |
+|----------|----------|
+| `start`  | Returns messages sent before the specified timestamp. The timestamp itself is excluded. |
+
+```text
+Timeline:
+[Older messages] ------------ start timestamp ------------ [Newer messages]
+[             ←-- n messages]
+```
+
+#### Retrieve messages back to an end timestamp
+
+| Parameter | Behavior |
+|----------|----------|
+| `end`    | Returns the n most recent messages, going back to the specified timestamp. A message sent at the timestamp itself is included. |
+
+```text
+Timeline:
+[Older messages] ------------ end timestamp ------------ [Newer messages]
+                                       [  ←-- n messages]
+```
+
+#### Retrieve messages between two timestamps
+
+| Parameter | Behavior |
+|----------|----------|
+| `start`  | Returns messages sent before this timestamp (excluded). |
+| `end`    | Returns messages sent at or after this timestamp (included). |
+
+```text
+Timeline:
+[Older messages] ---- end timestamp ------------ start timestamp ---- [Newer messages]
+                               [ ←-- n messages]
+```
+
+## Reference
+
+For details about the methods and data types on this page, see the following sections in the API reference:
+
+- [`PublishAsync`](/en/api-reference/api-ref/signaling/unity#publishasync)
+- [`GetMessages`](/en/api-reference/api-ref/signaling/unity#getmessages)
+
+</PlatformStructured>

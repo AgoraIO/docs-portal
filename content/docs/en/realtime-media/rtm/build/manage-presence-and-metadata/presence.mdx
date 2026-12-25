@@ -3970,6 +3970,7 @@ In Signaling solutions, it is often important to know a user's current online st
 
 - Get a list of users currently in a channel and their temporary status data.
 - Get a list of channels a specified user has joined or is subscribed to.
+- Check whether a specified user is online.
 - Get, set, or remove user statuses.
 - Receive real-time event notifications when users join or leave specified channels.
 - Receive user status change event notifications in real time.
@@ -3985,10 +3986,6 @@ Presence provides real-time information about the availability, and the current 
 ## Prerequisites
 
 Ensure that you have integrated the Signaling SDK in your project, and implemented the framework functionality from the [SDK quickstart](../../quickstart) page.
-
-:::info
-Presence features require Signaling SDK version 2.2.0 or later.
-:::
 
 ## Implement presence features
 
@@ -4100,6 +4097,30 @@ else
 ```
 
 The `GetUserChannelsAsync` method returns complete query results about the channels and their types that the queried user is in, without pagination.
+
+### Query user online status
+
+To check whether a user is logged in to Signaling, call `GetUserOnlineStatusAsync` with the user ID. Neither you nor the target user needs to join or subscribe to a channel. For example, use this method to check whether a contact is available before you send them a message in a user channel. This method requires Signaling SDK v2.3.1 or later. Refer to the following sample code:
+
+```csharp
+var result = await rtmClient.GetPresence().GetUserOnlineStatusAsync("Tony");
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+else
+{
+    var status = result.Response.Status;
+    Debug.Log(string.Format("User: {0}, online: {1}", status.userId, status.online));
+}
+```
+
+When you use `GetUserOnlineStatusAsync`, keep the following points in mind:
+
+- Each call queries one user. To query several users, call the method once for each user. The method has a [rate limit](/en/realtime-media/rtm/reference/limitations#operations-with-dedicated-quotas) of 20 calls per second.
+- If the user is offline or doesn't exist, the query succeeds and returns `online` as `false`. A failed query means that the user's online status can't be determined. To handle the failure, see [Errors](/en/api-reference/api-ref/signaling/unity#errors).
+- You must be logged in to Signaling with a connected session. The query works whether Presence is enabled or disabled in Agora Console.
+- The result is a snapshot of the user's status when the server processes the query. If a user disconnects abnormally, the server takes some time to detect that the user is offline. The method doesn't return the user's last online time and doesn't notify you of later changes.
 
 ## User status management
 
@@ -4280,6 +4301,7 @@ This section contains content that completes the information on this page, or po
 
 - [`GetOnlineUsersAsync`](/en/api-reference/api-ref/signaling/unity#getonlineusersasync)
 - [`GetUserChannelsAsync`](/en/api-reference/api-ref/signaling/unity#getuserchannelsasync)
+- [`GetUserOnlineStatusAsync`](/en/api-reference/api-ref/signaling/unity#getuseronlinestatusasync)
 - [`SetStateAsync`](/en/api-reference/api-ref/signaling/unity#setstateasync)
 - [`GetStateAsync`](/en/api-reference/api-ref/signaling/unity#getstateasync)
 - [`RemoveStateAsync`](/en/api-reference/api-ref/signaling/unity#removestateasync)

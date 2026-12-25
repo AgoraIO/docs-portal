@@ -95,12 +95,18 @@ new RtmConfig()
 | `appId` | string | Required | - | App ID obtained when creating a project in the Agora Console. |
 | `userId` | string | Required | - | User ID for identify a user or a device. To distinguish each user or device, you need to ensure that the `userId` parameter is globally unique and remains unchanged throughout the user or device's lifecycle. |
 | `areaCode` | `RTM_AREA_CODE` | Optional | `GLOB` | Service area code, you can choose according to the region where your business is deployed. See [`RTM_AREA_CODE`](#rtm_area_code). |
-| `presenceTimeout` | UInt32 | Optional | `300` | Presence timeout in seconds, and the value range is [10,300]. |
+| `protocolType` | `RTM_PROTOCOL_TYPE` | Optional | `TCP_UDP` | Protocol types for message transmission. By default, Signaling uses one TCP connection and one UDP connection. See [`RTM_PROTOCOL_TYPE`](#rtm_protocol_type). |
+| `presenceTimeout` | UInt32 | Optional | `300` | Presence timeout in seconds. The value range is [5,300]. After the Signaling server determines that a client has timed out, it waits for this time before it sends a `REMOTE_TIMEOUT` event notification to other users. If the client reconnects and returns to the channel within this time, the server does not send the notification or delete the user's temporary state. |
+| `heartbeatInterval` | UInt32 | Optional | `5` | Heartbeat interval in seconds. The value range is [5,1800]. The client sends heartbeat packets to the Signaling server at this interval. If the server does not receive a heartbeat packet within this time, it determines that the client has timed out. This parameter affects the PCU count, which affects billing. |
+| `reconnectTimeout` | UInt32 | Optional | `0` | Timeout in seconds for login and reconnection. The value range is [15,3600]. The default value `0` means no timeout: the SDK keeps retrying until it succeeds. When login or reconnection exceeds this time, the SDK triggers `OnLinkStateEvent` with `currentState` as `FAILED`. |
 | `useStringUserId` | Bool | Optional | `true` | Whether to use string-type user IDs:<br />- `true`: Use string-type user IDs. <br />- `false`: Use number-type user IDs. The SDK automatically converts string-type user IDs to number-type ones. In this case, the `userId` parameter must be a numeric string (for example, `"123456"`), otherwise initialization fails.When using Agora RTC and Signaling products at the same time, it is necessary to ensure that the `userId` parameter is consistent. |
 | `logConfig` | `RtmLogConfig` | Optional | - | Log configuration properties such as the log storage size, storage path, and level. |
-| `eventListener` | `RtmEventListener` | Required | - | Signaling event notification listener settings. See [Event listeners](#event-listeners). |
+| `multipath` | bool | Optional | `false` | Whether to enable multipath transmission. This setting applies only to stream channels. |
+| `ispPolicyEnabled` | bool | Optional | `false` | Whether to restrict connections to domains and IP addresses that are registered with the Internet Service Provider (ISP). Set this to `true` for IoT devices that use IoT SIM cards for network access. |
 | `proxyConfig` | `RtmProxyConfig` | Optional | - | When using the Proxy feature of Signaling, you need to configure this parameter. |
 | `encryptionConfig` | `RtmEncryptionConfig` | Optional | - | When using the client-side encryption feature of Signaling, you need to configure this parameter. |
+| `privateConfig` | `RtmPrivateConfig` | Optional | - | When using the private deployment feature of Signaling, you need to configure this parameter. See [`RtmPrivateConfig`](#rtmprivateconfig). |
+| `parameters` | string | Optional | - | Additional SDK parameters in JSON format. |
 
 ##### RtmLogConfig
 
@@ -145,6 +151,17 @@ The `RtmEncryptionConfig` data type contains the following properties:
 | `encryptionMode` | `RTM_ENCRYPTION_MODE` | Optional | `NONE` | Encryption mode. See [`RTM_ENCRYPTION_MODE`](#rtm_encryption_mode). |
 | `encryptionKey` | string | Optional | - | User-defined encryption key, unlimited length. Agora recommends using a 32-byte key. |
 | `encryptionSalt` | `byte[]` | Optional | `null` | User-defined encryption salt, length is 32 bytes. Agora recommends using OpenSSL to generate salt on the server side. |
+
+##### RtmPrivateConfig
+
+Use the `RtmPrivateConfig` instance to set the properties required for private deployment. When you use private deployment, set both properties.
+
+The `RtmPrivateConfig` data type contains the following properties:
+
+| Properties | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | --- |
+| `serviceType` | `RTM_SERVICE_TYPE` | Optional | `NONE` | Service type. See [`RTM_SERVICE_TYPE`](#rtm_service_type). |
+| `accessPointHosts` | string[] | Optional | - | An array of server addresses. Each address can be a domain name or an IP address. |
 
 #### Basic usage
 
@@ -218,7 +235,7 @@ The SDK returns the `RtmConfig` instance.
 IRtmClient
 Signaling client instance
 
-Signaling has a total of 7 types of event notifications, as shown in the following table:
+Signaling provides the following types of event notifications:
 
 | Event Type | Description |
 | :----------------: | -------------------------- |
@@ -227,8 +244,13 @@ Signaling has a total of 7 types of event notifications, as shown in the followi
 | `OnTopicEvent` | Receive all topic event notifications in joined stream channels. |
 | `OnStorageEvent` | Receive channel metadata event notifications in subscribed message channels and joined stream channels, and the user metadata event notification of the subscribed users. |
 | `OnLockEvent` | Receive lock event notifications in subscribed message channels and joined stream channels. |
-| `OnConnectionStateChanged` | Receive event notifications when client connection status changes. For details, see `RTM_CONNECTION_STATE` and `RTM_CONNECTION_CHANGE_REASON`. |
-| `OnTokenPrivilegeWillExpire` | Receive event notifications when the client tokens are about to expire. |
+| `OnLinkStateEvent` | Receive event notifications when client connection status changes. See [`LinkStateEvent`](#linkstateevent). |
+| `OnTokenEvent` | Receive event notifications when the client token is about to expire or when the token's read permission is revoked. See [`TokenEvent`](#tokenevent). |
+| `OnTokenPrivilegeWillExpire` | Receive event notifications when the client token is about to expire. `OnTokenEvent` also reports this event. |
+
+:::warning
+Starting from v2.3.1, the SDK no longer triggers `OnConnectionStateChanged`. The event is still declared, and code that uses it compiles, but your handler is never called. Use `OnLinkStateEvent` instead.
+:::
 
 #### Add event listeners
 
@@ -308,16 +330,19 @@ rtmClient.OnLockEvent += (LockEvent @event) =>
     }
 };
 
-// add OnConnectionStateChanged event listener
-rtmClient.OnConnectionStateChanged += ( string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason ) =>
+// add link state event listener
+rtmClient.OnLinkStateEvent += (LinkStateEvent @event) =>
 {
-    Debug.Log(string.Format("OnConnectionStateChanged channelName {0}: state:{1} reason:{2}", channelName, state, reason));
+    Debug.Log(string.Format("Link state changed from {0} to {1}, operation: {2}, reason: {3}", @event.previousState, @event.currentState, @event.operation, @event.reason));
 };
 
-// add OnTokenPrivilegeWillExpire event listener
-rtmClient.OnTokenPrivilegeWillExpire += ( string channelName ) =>
+// add token event listener
+rtmClient.OnTokenEvent += (TokenEvent @event) =>
 {
-    Debug.Log(string.Format("OnTokenPrivilegeWillExpire channelName {0}", channelName));
+    if (@event.eventType == RTM_TOKEN_EVENT_TYPE.WILL_EXPIRE)
+    {
+        // Get a new token from your token server and call RenewTokenAsync
+    }
 };
 ```
 
@@ -332,6 +357,7 @@ Message @event. `MessageEvent` contains the following properties:
 | `message` | `IRtmMessage` | Message. |
 | `publisher` | string | User ID of the message publisher. |
 | `customType` | string | A user-defined field. Only supports string type. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 ##### PresenceEvent
 
@@ -346,6 +372,7 @@ User presence @event. `PresenceEvent` contains the following properties:
 | `stateItems` | `StateItem[]` | Key-value pair that identifies the user's presence state. |
 | `interval` | `IntervalInfo` | In the Interval state, the aggregated incremental information of event notifications such as user joining, leaving, timeout, and status change in the previous period of the current channel. |
 | `snapshot` | `SnapshotInfo` | When the user first joins the channel, the server pushes the snapshot data of all users in the current channel and their statuses to the user. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 `IntervalInfo` contains the following properties:
 
@@ -355,7 +382,6 @@ User presence @event. `PresenceEvent` contains the following properties:
 | `leaveUserList` | string[] | List of users who left the channel in the previous cycle. |
 | `timeoutUserList` | string[] | List of users who timed out joining the channel in the previous cycle. |
 | `userStateList` | `UserState[]` | List of users whose status has changed in the previous cycle. Contains user ID and status key-value pairs. |
-| `totalOccupancy` | int | The total number of online users in the current channel. In large-channel optimization mode, this value represents the total number of online users in the channel and is not limited by the maximum of 512 user details that are continuously synchronized. This value may be delayed slightly. |
 
 `SnapshotInfo` contains the following properties:
 
@@ -373,6 +399,7 @@ Topic @event.`TopicEvent` contains the following properties:
 | `channelName` | string | Channel name. |
 | `publisher` | string | User ID. |
 | `topicInfos` | `TopicInfo[]` | Topic information. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 `TopicInfo` data type contains the following properties:
 
@@ -398,7 +425,8 @@ Storage @event.`StorageEvent` contains the following properties:
 | `storageType` | `RTM_STORAGE_TYPE` | Storage type. See [`RTM_STORAGE_TYPE`](#rtm_storage_type). |
 | `eventType` | `RTM_STORAGE_EVENT_TYPE` | Storage event type. See [`RTM_STORAGE_EVENT_TYPE`](#rtm_storage_event_type). |
 | `target` | string | User ID or channel name. |
-| `data` | `RtmMetadata` | Metadata item. |
+| `data` | `Metadata` | Metadata item. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 ##### LockEvent
 
@@ -410,6 +438,7 @@ Lock @event. `LockEvent` contains the following properties:
 | `eventType` | `RTM_LOCK_EVENT_TYPE` | Lock event type. See [`RTM_LOCK_EVENT_TYPE`](#rtm_lock_event_type). |
 | `channelName` | string | Channel name. |
 | `lockDetailList` | `LockDetail[]` | Details of lock. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 The `LockDetail` data type contains the following properties:
 
@@ -418,6 +447,33 @@ The `LockDetail` data type contains the following properties:
 | `lockName` | string | Lock name. |
 | `owner` | string | The ID of the user who has a lock. |
 | `ttl` | uint | The expiration time of the lock. The value is in seconds, ranging from [10 to 300]. When the user who owns the lock goes offline, if the user returns to the channel within the time they can still use the lock; otherwise, the lock is released and the users who listen for the `OnLockEvent` event receives the `RELEASED` @event. |
+
+##### LinkStateEvent
+
+SDK link state event. `LinkStateEvent` contains the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `currentState` | `RTM_LINK_STATE` | The current link state. See [`RTM_LINK_STATE`](#rtm_link_state). |
+| `previousState` | `RTM_LINK_STATE` | The previous link state. See [`RTM_LINK_STATE`](#rtm_link_state). |
+| `serviceType` | `RTM_SERVICE_TYPE` | The network connection type. See [`RTM_SERVICE_TYPE`](#rtm_service_type). |
+| `operation` | `RTM_LINK_OPERATION` | The operation that triggered the current state transition. See [`RTM_LINK_OPERATION`](#rtm_link_operation). |
+| `reason` | string | The reason for the current state transition, for example `Login success` or `Token expired`. |
+| `affectedChannels` | string[] | The channels affected by the current state transition. |
+| `unrestoredChannels` | string[] | The channels to which subscription or joining has not been restored. Typically, this array is empty. |
+| `isResumed` | bool | Whether the state changed from `DISCONNECTED` to `CONNECTED` within 2 minutes of the disconnection. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
+
+##### TokenEvent
+
+Token event. `TokenEvent` contains the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `eventType` | `RTM_TOKEN_EVENT_TYPE` | Token event type. See [`RTM_TOKEN_EVENT_TYPE`](#rtm_token_event_type). |
+| `reason` | string | The reason for the event. |
+| `affectedResources` | `AffectedResources` | Resources affected by the event. `affectedResources.messageChannels.channels` lists the affected message channels. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 #### Remove event listeners
 
@@ -431,8 +487,8 @@ private void AddEventsListener()
     rtmClient.OnTopicEvent += OnTopicEvent;
     rtmClient.OnStorageEvent += OnStorageEvent;
     rtmClient.OnLockEvent += OnLockEvent;
-    rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire += OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent += OnLinkStateEvent;
+    rtmClient.OnTokenEvent += OnTokenEvent;
 }
 
 private void RemoveEventsListener()
@@ -442,8 +498,8 @@ private void RemoveEventsListener()
     rtmClient.OnTopicEvent -= OnTopicEvent;
     rtmClient.OnStorageEvent -= OnStorageEvent;
     rtmClient.OnLockEvent -= OnLockEvent;
-    rtmClient.OnConnectionStateChanged -= OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire -= OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent -= OnLinkStateEvent;
+    rtmClient.OnTokenEvent -= OnTokenEvent;
 }
 
 private void OnMessageEvent( MessageEvent Event)
@@ -630,6 +686,7 @@ RtmResult<SubscribeResult> SubscribeAsync(string channelName, SubscribeOptions o
 | `withPresence` | bool | Optional | `true` | Whether to subscribe to presence event notifications in the channel. |
 | `withMetadata` | bool | Optional | `false` | Whether to subscribe to storage event notifications in the channel. |
 | `withLock` | bool | Optional | `false` | Whether to subscribe to lock event notifications in the channel. |
+| `beQuiet` | bool | Optional | `false` | Whether to enable quiet mode. If you set this to `true`:<br />- You still receive event notifications from other users.<br />- Other users do not receive event notifications when you subscribe to or unsubscribe from the channel, or when you set, get, or delete temporary user states.<br />- `GetOnlineUsersAsync` does not return your information.<br />- `GetUserChannelsAsync` does not return this channel for your user ID. |
 
 #### Basic usage
 
@@ -730,7 +787,7 @@ To find out the cause of the error and get the corresponding solution, use the `
 
 #### Description
 
-Before using a stream channel, you need to call the `CreateAgoraRtmClient` method to create an `IStreamChannel` instance. After successfully creating the instance, you can call its relevant methods to implement functions, such as joining the channel, leaving the channel, sending messages in a topic, and subscribing to messages in a topic.
+Before using a stream channel, you need to call the `CreateStreamChannel` method to create an `IStreamChannel` instance. After successfully creating the instance, you can call its relevant methods to implement functions, such as joining the channel, leaving the channel, sending messages in a topic, and subscribing to messages in a topic.
 
 :::info[Information]
 This method only applies to the stream channel.
@@ -738,32 +795,32 @@ This method only applies to the stream channel.
 
 #### Method
 
-You can call the `CreateAgoraRtmClient` method as follows:
+You can call the `CreateStreamChannel` method as follows:
 
 ```csharp
-IStreamChannel CreateStreamChannel(string channelName);
+IStreamChannel CreateStreamChannel(string channelName, ref int errorCode);
 ```
 
 | Parameters | Type | Required | Default | Description |
 | :--------------: | :--------------------------------------------------------------: | :------: | :----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Required | - | Channel name. |
+| `errorCode` | ref int | Required | - | (Output) The error code. `0` means that the call succeeds. See the [error codes table](#error-codes-table). |
 
 #### Basic usage
 
 ```csharp
-try
+int errorCode = 0;
+IStreamChannel streamChannel = rtmClient.CreateStreamChannel("Chat_room", ref errorCode);
+if (streamChannel == null || errorCode != 0)
 {
-    IStreamChannel streamChannel = rtmClient.CreateStreamChannel("Chat_room");
-}
-catch(RTMException e)
-{
-    Debug.Log(string.Format("{0} is failed, ErrorCode : {1}, due to: {2}", e.Status.Operation , e.Status.ErrorCode , e.Status.Reason));
+    Debug.Log(string.Format("CreateStreamChannel failed, ErrorCode: {0}", errorCode));
 }
 ```
 
 #### Return value
 
-Returns an `IStreamChannel` instance.
+- If the method call succeeds, it returns an `IStreamChannel` instance.
+- If the method call fails, it returns `null`, and `errorCode` contains the error code.
 
 IStreamChannel
 Stream channel instance
@@ -802,6 +859,7 @@ The `JoinChannelOptions` data type contains the following properties:
 | `withMetadata` | bool | Optional | `false` | Whether to subscribe to storage event notifications in the channel. |
 | `withPresence` | bool | Optional | `true` | Whether to subscribe to presence event notifications in the channel. |
 | `withLock` | bool | Optional | `false` | Whether to subscribe to lock event notifications in the channel. |
+| `beQuiet` | bool | Optional | `false` | Whether to enable quiet mode. If you set this to `true`:<br />- You still receive event notifications from other users.<br />- Other users do not receive event notifications when you join or leave the channel, or when you set, get, or delete temporary user states.<br />- `GetOnlineUsersAsync` does not return your information.<br />- `GetUserChannelsAsync` does not return this channel for your user ID. |
 
 #### Basic usage
 
@@ -1360,14 +1418,15 @@ RtmResult<PublishResult> PublishAsync(string channelName, string message, Publis
 | :--------------: | :------------------------------------------------------------: | :------: | :----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Required | - | Channel name. You can only send messages to one channel at a time. |
 | `message` | string\byte[] | Required | - | Message payload. You need to fill in string messages in the `PublishTopicMessageAsync`[1/2] method, and binary messages in the `PublishTopicMessageAsync`[2/2] method. |
-| `options` | `TopicMessageOptions` | Required | - | Message options. |
+| `option` | `PublishOptions` | Required | - | Message options. |
 
-The `TopicMessageOptions` data type contains the following properties:
+The `PublishOptions` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :----------: | :----: | :------: | :----: | ------------------------------------------------ |
-| `channelType` | `RTM_CHANNEL_TYPE` | Required | - | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
+| `channelType` | `RTM_CHANNEL_TYPE` | Optional | `MESSAGE` | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
 | `customType` | string | Optional | - | A user-defined field. Only supports string type. |
+| `storeInHistory` | bool | Optional | `false` | Whether to store the message in history. To retrieve stored messages, call [`GetMessages`](#getmessages). |
 
 #### Basic usage
 
@@ -1414,6 +1473,86 @@ The `PublishTopicMessageResult` data type contains the following properties:
 | :-----------: | :-------------------------------------------------------: | :-------------------------------------------------------------- |
 | `ChannelName` | string | Channel name. |
 
+### GetMessages
+
+#### Description
+
+To retrieve historical messages from a specified message channel or user channel, call the `GetMessages` method. Before you use this method, enable message history for your project. See [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history).
+
+This method is available since v2.3.1.
+
+#### Method
+
+You can call the `GetMessages` method as follows:
+
+```csharp
+RtmResult<GetHistoryMessagesResult> rtmClient.GetHistory().GetMessages(
+    string channelName,
+    RTM_CHANNEL_TYPE channelType,
+    GetHistoryMessagesOptions options
+    );
+```
+
+| Parameters | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | --- |
+| `channelName` | string | Required | - | Channel name. For a user channel, pass the user ID. |
+| `channelType` | `RTM_CHANNEL_TYPE` | Required | - | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
+| `options` | `GetHistoryMessagesOptions` | Required | - | Query options. |
+
+The `GetHistoryMessagesOptions` data type contains the following properties:
+
+| Properties | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | --- |
+| `messageCount` | ushort | Optional | `100` | Maximum number of messages to retrieve in a single query. If the time range contains more messages, call `GetMessages` multiple times. |
+| `start` | UInt64 | Optional | `0` | The later limit of the time range, as a Unix timestamp in milliseconds. Returns messages sent before this timestamp, excluding the timestamp itself. The default value `0` means starting from the most recent message. |
+| `end` | UInt64 | Optional | `0` | The earlier limit of the time range, as a Unix timestamp in milliseconds. Returns messages sent at or after this timestamp. The default value `0` means no earlier limit. If both values are set and `start` is earlier than `end`, the call fails with error `-15002`. |
+
+#### Basic usage
+
+```csharp
+var options = new GetHistoryMessagesOptions();
+options.messageCount = 50;
+
+var result = await rtmClient.GetHistory().GetMessages("Chat_room", RTM_CHANNEL_TYPE.MESSAGE, options);
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+else
+{
+    foreach (HistoryMessage item in result.Response.MessageList)
+    {
+        Debug.Log(string.Format("Message from {0} at {1}", item.publisher, item.timestamp));
+    }
+}
+```
+
+#### Return value
+
+The `GetMessages` operation returns the `RtmResult<GetHistoryMessagesResult>` data type, including the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `Status` | `RtmStatus` | The status of the operation. See [`ErrorInfo`](#errorinfo). |
+| `Response` | `GetHistoryMessagesResult` | The query result. |
+
+The `GetHistoryMessagesResult` data type contains the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `MessageList` | `HistoryMessage[]` | List of historical messages, from newest to oldest. |
+| `NewStart` | UInt64 | The position from which to continue the query. If the value is `0`, there are no more messages. Otherwise, use this value as `start` in the next `GetMessages` call. |
+
+The `HistoryMessage` data type contains the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `messageType` | `RTM_MESSAGE_TYPE` | Message types. See [`RTM_MESSAGE_TYPE`](#rtm_message_type). |
+| `publisher` | string | User ID of the message publisher. |
+| `message` | `IRtmMessage` | Message. |
+| `customType` | string | A user-defined field. |
+| `timestamp` | UInt64 | The Unix timestamp of the message, in milliseconds. |
+
 ### Receive
 
 Signaling provides event notifications for messages, states, and event changes. By listening for callbacks, you can receive messages and events within subscribed channels.
@@ -1427,6 +1566,7 @@ The presence feature provides the ability to monitor user online, offline, and u
 - Real-time event notification when a user joins or leaves a specified channel.
 - Real-time event notification when the custom temporary user state changes.
 - Query which channels a specified user has joined or subscribed to.
+- Query whether a specified user is logged in to Signaling.
 - Query which users have joined a specified channel and their temporary user state data.
 
 :::info[Information]
@@ -1603,6 +1743,76 @@ The `ChannelInfo` data type contains the following properties:
 | :------------: | :-------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Channel name. |
 | `channelType` | `RTM_CHANNEL_TYPE` | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
+
+### GetUserOnlineStatusAsync
+
+#### Description
+
+Queries whether a specified user is logged in to Signaling under the current App ID. Neither you nor the target user needs to join or subscribe to a channel. Each call queries one user ID. To query your own status, pass your own user ID.
+
+This method is available since v2.3.1.
+
+#### Method
+
+You can call the `GetUserOnlineStatusAsync` method as follows:
+
+```csharp
+RtmResult<GetUserOnlineStatusResult> rtmClient.GetPresence().GetUserOnlineStatusAsync(string userId);
+```
+
+| Parameters | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | --- |
+| `userId` | string | Required | - | The user ID to query. Pass the exact user ID. An empty string doesn't refer to the caller. |
+
+#### Usage notes
+
+- Before calling this method, log in to Signaling and make sure the connection is established. If you set `serviceType` in `RtmPrivateConfig`, it must include `MESSAGE`.
+- The query works whether Presence is enabled or disabled in Agora Console.
+- The result is a snapshot of the user's status when the server processes the query. If a user disconnects abnormally, the server takes some time to detect that the user is offline. This method doesn't return the user's last online time and doesn't notify you of later status changes.
+- A failed query doesn't mean the target user is offline. Check `Status` before you read `Response`.
+
+#### Errors
+
+| Value | Error code | Cause |
+| :--- | :--- | --- |
+| `-10006` | `INVALID_USER_ID` | `userId` is an empty string or not a valid user ID. |
+| `-10021` | `OPERATION_RATE_EXCEED_LIMITATION` | The call rate exceeds the limit for this method: 20 calls per second for each client instance. |
+| `-10022` | `SERVICE_NOT_SUPPORTED` | The `serviceType` in `RtmPrivateConfig` doesn't include `MESSAGE`. |
+| `-10025` | `NOT_CONNECTED` | The client isn't connected to Signaling. |
+| `-13012` | `PRESENCE_OPERATION_TIMEOUT` | No response within 5 seconds. The SDK doesn't retry the query. |
+| `-13013` | `PRESENCE_OPERATION_FAILED` | The server response is invalid. |
+| `-13015` | `PRESENCE_PENDING_REQUEST_CANCELLED` | The query was canceled because the client logged out. |
+
+#### Basic usage
+
+```csharp
+var result = await rtmClient.GetPresence().GetUserOnlineStatusAsync("Tony");
+if (result.Status.Error)
+{
+    Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", result.Status.Operation, result.Status.ErrorCode, result.Status.Reason));
+}
+else
+{
+    UserOnlineStatus status = result.Response.Status;
+    Debug.Log(string.Format("{0} is {1}", status.userId, status.online ? "online" : "offline or doesn't exist"));
+}
+```
+
+#### Return value
+
+The `GetUserOnlineStatusAsync` operation returns the `RtmResult<GetUserOnlineStatusResult>` data type, including the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `Status` | `RtmStatus` | The status of the operation. See [`ErrorInfo`](#errorinfo). |
+| `Response` | `GetUserOnlineStatusResult` | The query result. `Response.Status` is a `UserOnlineStatus` object, or `null` if the query fails. |
+
+The `UserOnlineStatus` data type contains the following properties:
+
+| Properties | Type | Description |
+| :--- | :--- | --- |
+| `userId` | string | The queried user ID. |
+| `online` | bool | Whether the user is online.<br />- `true`: The user is logged in to Signaling.<br />- `false`: The user is offline or doesn't exist. |
 
 ### SetStateAsync
 
@@ -1833,8 +2043,8 @@ After successfully setting channel metadata, users who subscribe to the channel 
 
 Channel metadata also introduces the version control logic CAS (Compare And Set). This method provides two independent version control fields, and you can set one or more of them according to your actual business use-case:
 
-- Enable version number verification for the entire set of channel metadata by setting the `majorRevision` property in the `RtmMetadata` class.
-- Enable version number verification for a single metadata item by setting the `revision` property in the `MetadataItem` class within the `RtmMetadata` class.
+- Enable version number verification for the entire set of channel metadata by setting the `majorRevision` property in the `Metadata` class.
+- Enable version number verification for a single metadata item by setting the `revision` property in the `MetadataItem` class within the `Metadata` class.
 
 When setting channel metadata or metadata items, you can control whether to enable version number verification by specifying the revision property:
 
@@ -1849,7 +2059,7 @@ You can call the `SetChannelMetadataAsync` method as follows:
 RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -1859,17 +2069,16 @@ RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsy
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Required | - | Channel name. |
 | `channelType` | `RTM_CHANNEL_TYPE` | Required | - | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Optional | - | Options for setting the channel metadata. |
 | `lockName` | string | Optional | - | Lock name. If set, only users who call the `AcquireLockAsync` method to acquire the lock can perform operations. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -1891,7 +2100,7 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var apple = new MetadataItem()
             {
@@ -1905,8 +2114,7 @@ var banana = new MetadataItem()
                 value = "200",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var metadataOptions = new MetadataOptions()
             {
                 recordUserId = true,
@@ -1986,12 +2194,12 @@ else
 {
     Debug.Log(string.Format("Get Channel :{0} metadata success! Channel Type is :{1}! ", result.Response.ChannelName, result.Response.ChannelType));
     var data =  result.Response.Data;
-    if (data.metadataItemsSize != 0)
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for (int i = 0; i < (int)data.metadataItemsSize; i++)
+        for (int i = 0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -2022,15 +2230,14 @@ The `GetChannelMetadataResult` data type contains the following properties:
 | :-----------: | :----------------: | :-------------------------------------------------------------- |
 | `channelName` | string | Channel name. |
 | `channelType` | `RTM_CHANNEL_TYPE` | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
-| `Data` | `RtmMetadata` | Metadata item array. |
+| `Data` | `Metadata` | Metadata item array. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2070,7 +2277,7 @@ You can call the `RemoveChannelMetadataAsync` method as follows:
 RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -2080,17 +2287,16 @@ RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetad
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Required | - | Channel name. |
 | `channelType` | `RTM_CHANNEL_TYPE` | Required | - | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Optional | - | Options for setting the channel metadata. |
 | `lockName` | string | Optional | - | Lock name. If set, only users who call the `AcquireLockAsync` method to acquire the lock can perform operations. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2112,15 +2318,14 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var metadataItem = new MetadataItem()
             {
                 key = "174298270",
                 revision = 174298200,
             };
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 var options = new MetadataOptions() { };
 
 var result = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
@@ -2177,7 +2382,7 @@ You can call the `UpdateChannelMetadataAsync` method as follows:
 RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -2187,17 +2392,16 @@ RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetad
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `channelName` | string | Required | - | Channel name. |
 | `channelType` | `RTM_CHANNEL_TYPE` | Required | - | Channel types. See [`RTM_CHANNEL_TYPE`](#rtm_channel_type). |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Optional | - | Options for setting the channel metadata. |
 | `lockName` | string | Optional | - | Lock name. If set, only users who call the `AcquireLockAsync` method to acquire the lock can perform operations. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2219,7 +2423,7 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270 ;
 var apple = new MetadataItem()
             {
@@ -2233,8 +2437,7 @@ var banana = new MetadataItem()
                 value = "220",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
@@ -2294,8 +2497,8 @@ After successfully setting user metadata, users who subscribe to the user and en
 
 User metadata also introduces the version control logic CAS (Compare And Set). This method provides two independent version control fields, and you can set one or more of them according to your actual business use-case:
 
-- Enable version number verification for the entire set of user metadata by setting the `majorRevision` property in the `RtmMetadata` class.
-- Enable version number verification for a single metadata item by setting the `revision` property in the `MetadataItem` class within the `RtmMetadata` class.
+- Enable version number verification for the entire set of user metadata by setting the `majorRevision` property in the `Metadata` class.
+- Enable version number verification for a single metadata item by setting the `revision` property in the `MetadataItem` class within the `Metadata` class.
 
 When setting user metadata or metadata items, you can control whether to enable version number verification by specifying the revision property:
 
@@ -2309,7 +2512,7 @@ You can call the `SetUserMetadataAsync` method as follows:
 ```csharp
 RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
     string userId,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options
     );
 ```
@@ -2317,16 +2520,15 @@ RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
 | Parameters | Type | Required | Default | Description |
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `userId` | string | Optional | User ID of the current user | User ID. |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Required | - | Options for setting the channel metadata. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2348,7 +2550,7 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var name = new MetadataItem()
             {
@@ -2362,8 +2564,7 @@ var mute = new MetadataItem()
                 value = "true",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { name, mute };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { name, mute };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
@@ -2437,12 +2638,12 @@ else
 {
     Debug.Log(string.Format("Get User :{0} metadata success!  ", result.Response.UserId));
     var data =  result.Response.Data;
-    if (data.metadataItemsSize != 0)
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for (int i = 0; i < (int)data.metadataItemsSize; i++)
+        for (int i = 0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -2473,15 +2674,14 @@ The `GetUserMetadataResult` data type contains the following properties:
 | Parameters | Type | Description |
 | :--------------: | :-------------------------------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UserId` | string | User ID. |
-| `Data` | `RtmMetadata` | Metadata item. |
+| `Data` | `Metadata` | Metadata item. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2513,22 +2713,21 @@ After successfully removing user metadata, users who subscribe to the user and e
 You can call the `RemoveUserMetadataAsync` method as follows:
 
 ```csharp
-RtmResult<RemoveUserMetadataResult> rtmClient.GetStorage().RemoveUserMetadataAsync(string userId, RtmMetadata data, MetadataOptions options);
+RtmResult<RemoveUserMetadataResult> rtmClient.GetStorage().RemoveUserMetadataAsync(string userId, Metadata data, MetadataOptions options);
 ```
 
 | Parameters | Type | Required | Default | Description |
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `userId` | string | Optional | User ID of the current user | User ID. |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Required | - | Options for setting the channel metadata. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2550,7 +2749,7 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var metadataItem = new MetadataItem()
             {
@@ -2613,7 +2812,7 @@ You can call the `UpdateUserMetadataAsync` method as follows:
 ```csharp
 RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsync(
     string userId,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options
     );
 ```
@@ -2621,16 +2820,15 @@ RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsy
 | Parameters | Type | Required | Default | Description |
 | :--------------: | :-------------------------------------------------------------: | :------: | :-----------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `userId` | string | Optional | User ID of the current user | User ID. |
-| `data` | `RtmMetadata` | Required | - | Metadata item. |
+| `data` | `Metadata` | Required | - | Metadata item. |
 | `options` | `MetadataOptions` | Required | - | Options for setting the channel metadata. |
 
-The `RtmMetadata` data type contains the following properties:
+The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `-1` | Version control switch:<br />- `-1`: Disable the version verification.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
-| `metadataItems` | `MetadataItem[]` | Required | - | Metadata item array. |
-| `metadataItemsSize` | UInt64 | Required | - | Length of the `MetadataItem[]` array. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
 
@@ -2652,7 +2850,7 @@ The `MetadataOptions` data type contains the following properties:
 #### Basic usage
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
  var metadataItem = new MetadataItem()
             {
@@ -2660,8 +2858,7 @@ metadata.majorRevision = 174298270;
                 value = "false",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
@@ -3152,6 +3349,7 @@ Channel types.
 | :----------: | ---------------------------------------------------------- |
 | `MESSAGE` | `1`: Message channel. |
 | `STREAM` | `2`: Stream channel. |
+| `USER` | `3`: User channel. |
 
 #### RTM_ENCRYPTION_MODE
 
@@ -3162,6 +3360,57 @@ Encryption mode.
 | `NONE` | `0`: No encryption. |
 | `AES_128_GCM` | `1`: AES-128-GCM mode. |
 | `AES_256_GCM` | `2`: AES-256-GCM mode. |
+
+#### RTM_LINK_OPERATION
+
+Operation type.
+
+| Value | Description |
+| :----------: | ---------------------------------------------------------- |
+| `LOGIN` | `0`: The user logs in to the Signaling system. |
+| `LOGOUT` | `1`: The user logs out of the Signaling system. |
+| `JOIN` | `2`: The user joins in a stream channel. |
+| `LEAVE` | `3`: The user leaves a stream channel. |
+| `SERVER_REJECT` | `4`: The Signaling server rejects the connection. |
+| `AUTO_RECONNECT` | `5`: The SDK is automatically reconnecting to the Signaling server. |
+| `RECONNECTED` | `6`: The SDK is reconnected to the Signaling server. |
+| `HEARTBEAT_LOST` | `7`: The Signaling server does not receive the heartbeat packet within the specified timeout period. |
+| `SERVER_TIMEOUT` | `8`: The Signaling server has timed out. |
+| `NETWORK_CHANGE` | `9`: The network status changes. |
+
+#### RTM_LINK_STATE
+
+Link state type.
+
+| Value | Description |
+| :----------: | ---------------------------------------------------------- |
+| `IDLE` | `0`: The initial state. |
+| `CONNECTING` | `1`: Connecting. |
+| `CONNECTED` | `2`: Connected. |
+| `DISCONNECTED` | `3`: Disconnected. |
+| `SUSPENDED` | `4`: Suspended. |
+| `FAILED` | `5`: Failed. |
+
+#### RTM_PROTOCOL_TYPE
+
+Protocol type.
+
+| Value | Description |
+| :----------: | ---------------------------------------------------------- |
+| `TCP_UDP` | `0`: Both TCP and UDP protocols. |
+| `TCP_ONLY` | `1`: Only TCP protocol. |
+
+#### RTM_SERVICE_TYPE
+
+Service type.
+
+| Value | Description |
+| :----------: | ---------------------------------------------------------- |
+| `NONE` | `0x00000000`: No service type is specified. |
+| `MESSAGE` | `0x00000001`: The basic services: message channel, user channel, presence, storage, and lock. |
+| `STREAM` | `0x00000002`: The stream channel service. |
+
+To use both service types, combine them with a bitwise OR: `RTM_SERVICE_TYPE.MESSAGE | RTM_SERVICE_TYPE.STREAM`.
 
 #### RTM_LOCK_EVENT_TYPE
 
@@ -3239,6 +3488,7 @@ Proxy type.
 | :----------: | ---------------------------------------------------------- |
 | `NONE` | `0`: Do not enable the proxy. |
 | `HTTP` | `1`: Enable the proxy for the HTTP protocol. |
+| `CLOUD_TCP` | `2`: Enable cloud proxy for the TCP protocol. |
 
 #### RTM_STORAGE_EVENT_TYPE
 
@@ -3259,6 +3509,15 @@ Storage type.
 | :----------: | ---------------------------------------------------------- |
 | `USER` | `1`: User metadata @event. |
 | `CHANNEL` | `2`: Channel metadata @event. |
+
+#### RTM_TOKEN_EVENT_TYPE
+
+Token event type.
+
+| Value | Description |
+| :----------: | ---------------------------------------------------------- |
+| `WILL_EXPIRE` | `1`: The token is about to expire. |
+| `READ_PERMISSION_REVOKED` | `2`: The token's read permission is revoked. |
 
 #### RTM_TOPIC_EVENT_TYPE
 
@@ -3287,7 +3546,11 @@ To find out the cause of the error and get the corresponding solution, use the `
 
 ### Error codes table
 
-Refer to the following error codes table to identify and troubleshoot the problem:
+Refer to the following error codes table to identify and troubleshoot the problem.
+
+:::info
+The `RTM_ERROR_CODE` enum in v2.3.1 does not define `-10026`, `-10027`, `-11040`, `-13014`, `-13015`, or `-13016`. To handle these errors, compare `ErrorCode` with the numeric value.
+:::
 
 | Error code| Error description| Cause and solution |
 | :------ | :------------------|:---------------------------|
@@ -3312,6 +3575,12 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10019` | `INVALID_CHANNEL_TYPE` | Invalid channel type. The SDK only supports the following channel types. Please use the correct value: <br /> - `MESSAGE`: Message Channel <br /> - `STREAM`: Stream Channel |
 | `-10020` | `INVALID_ENCRYPTION_PARAMETER` | Message encryption parameters are invalid. <br />- Check that the encryption key generated is a String. <br />- Check that the generated encryption salt is `Uint8Array` type and that the length is 32 bytes. <br />- Check that the encryption method matches the encryption key and the encryption salt. |
 | `-10021` | `OPERATION_RATE_EXCEED_LIMITATION` | Channel metadata or User Metadata -related API call frequency is exceeding the limit. Please control the call frequency within 10/second. |
+| `-10022` | `SERVICE_NOT_SUPPORTED` | The service type is not supported. Check whether the `serviceType` you set in `RtmPrivateConfig` is correct. This error code applies only to private deployment. |
+| `-10023` | `LOGIN_CANCELED` | The login operation is canceled. Possible reasons: <br /> - You called `LoginAsync` again before receiving the result of the previous call. The SDK cancels the previous call and executes the new one. <br /> - You called `LogoutAsync` before login succeeded. |
+| `-10024` | `INVALID_PRIVATE_CONFIG` | The private deployment settings are invalid. Set both `serviceType` and `accessPointHosts` in `RtmPrivateConfig`. |
+| `-10025` | `NOT_CONNECTED` | The SDK is not connected to the Signaling server. |
+| `-10026` | `RENEW_TOKEN_TIMEOUT` | Token renewal timed out. |
+| `-10027` | `DUPLICATE_USER_ID` | The user ID is already in use by another active Signaling instance with the same App ID. |
 | `-11001` | `CHANNEL_NOT_JOINED` | The user has not joined the channel: <br /> - The user is not online, offline or has not joined the channel<br /> - Check for typos in `userId`. |
 | `-11002` | `CHANNEL_NOT_SUBSCRIBED` | The user has not subscribed to the channel: <br /> - The user is not online, offline or has not joined the channel<br /> - Check for typos in `userId`. |
 | `-11003` | `CHANNEL_EXCEED_TOPIC_USER_LIMITATION` | The number of subscribers to this topic exceeds the limit. |
@@ -3344,6 +3613,11 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-11031` | `CHANNEL_UNSUPPORTED_MESSAGE_TYPE` | Message type is not supported. |
 | `-11032` | `CHANNEL_PRESENCE_NOT_READY` | Presence service is not ready. Please rejoin the Stream Channel or resubscribe to the Message Channel. |
 | `-11033` | `CHANNEL_RECEIVER_OFFLINE` | When sending a user message, the remote user is offline: <br /> - Check if the user ID set when calling the method is correct.<br /> - Check if the remote user is logged in and online. |
+| `-11034` | `CHANNEL_JOIN_CANCELED` | The join channel operation is canceled. If you call `JoinAsync` again before receiving the result of the previous call, the SDK cancels the previous call and executes the new one. |
+| `-11035` | `CHANNEL_RECEIVER_OFFLINE_BUT_STORE_SUCCEEDED` | The remote user is offline, but the message is stored in the message history. |
+| `-11036` | `CHANNEL_RECEIVER_OFFLINE_AND_STORE_FAILED` | The remote user is offline, and the message could not be stored in the message history. |
+| `-11037` | `CHANNEL_MESSAGE_DELIVERED_BUT_STORE_FAILED` | The message is delivered, but it could not be stored in the message history. |
+| `-11040` | `CHANNEL_SUBSCRIBE_CANCELED` | The channel subscription is canceled before it completes. |
 | `-12001` | `STORAGE_OPERATION_FAILED` | Storage operation failed. |
 | `-12002` | `STORAGE_METADATA_ITEM_EXCEED_LIMITATION` | The number of Storage Metadata Items exceeds the limit. |
 | `-12003` | `STORAGE_INVALID_METADATA_ITEM` | Invalid Metadata Item. |
@@ -3376,6 +3650,9 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-13011` | `PRESENCE_USER_NOT_EXIST` | The user does not exist. |
 | `-13012` | `PRESENCE_OPERATION_TIMEOUT` | Presence operation timed out. |
 | `-13013` | `PRESENCE_OPERATION_FAILED` | Presence operation failed. |
+| `-13014` | `PRESENCE_INACTIVE` | The Presence service is not enabled or is currently unavailable. |
+| `-13015` | `PRESENCE_PENDING_REQUEST_CANCELLED` | The pending Presence request is canceled. |
+| `-13016` | `PRESENCE_PENDING_REQUEST_EXCEED_LIMITATION` | The number of pending Presence requests exceeds the limit. |
 | `-14001` | `LOCK_OPERATION_FAILED` | Lock operation failed. |
 | `-14002` | `LOCK_OPERATION_TIMEOUT` | Lock operation timed out. |
 | `-14003` | `LOCK_OPERATION_PERFORMING` | Lock operation in progress. |
@@ -3385,3 +3662,8 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-14007` | `LOCK_ACQUIRE_FAILED` | Failed to acquire the Lock. |
 | `-14008` | `LOCK_NOT_EXIST` | The Lock does not exist. |
 | `-14009` | `LOCK_NOT_AVAILABLE` | Lock service is not available. |
+| `-15001` | `HISTORY_OPERATION_FAILED` | The message history operation failed. |
+| `-15002` | `HISTORY_INVALID_TIMESTAMP` | Invalid `start` or `end` timestamp. For example, `start` is earlier than `end`. |
+| `-15003` | `HISTORY_OPERATION_TIMEOUT` | The message history operation timed out. |
+| `-15004` | `HISTORY_OPERATION_NOT_PERMITTED` | The message history operation is not permitted. |
+| `-15005` | `HISTORY_NOT_AVAILABLE` | The message history service is not available. Check that message history is enabled for your project. |
