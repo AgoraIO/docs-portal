@@ -65,16 +65,20 @@ describe('shared code highlighting', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps the language label inside SDK code tabs', async () => {
+  it('uses SDK tabs as the only caption and retains the code language', async () => {
     const { html } = await renderMarkdown(
       '```ruby tab="视频 SDK"\npod "ShengwangRtcEngine_iOS"\n```\n\n```ruby tab="音频 SDK"\npod "ShengwangAudio_iOS"\n```',
     );
     const $ = load(html);
     expect($('[role="tab"]').first().text()).toBe('视频 SDK');
-    expect($('[role="tabpanel"] figcaption').first().text()).toBe('Ruby');
+    expect($('[role="tabpanel"] figcaption')).toHaveLength(0);
+    expect($('figure').first().attr('data-code-language')).toBe('ruby');
+    expect($('pre').first().text()).toBe('pod "ShengwangRtcEngine_iOS"');
   });
 
   it.each([
+    ['kotlin', 'Kotlin DSL'],
+    ['groovy', 'Groovy'],
     ['go', 'Go'],
     ['go', 'Golang'],
     ['javascript', 'Node.js'],
