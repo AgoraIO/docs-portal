@@ -191,17 +191,20 @@ describe('reviewed Chinese image sizing', () => {
     const count = (entries: { count: number }[]) =>
       entries.reduce((total, entry) => total + entry.count, 0);
 
-    expect(count(dimensions.restore)).toBe(556);
-    expect(dimensions.restore).toHaveLength(311);
+    // The obsolete preload flow diagram was removed with the Web 4.25.0 guide rewrite.
+    expect(count(dimensions.restore)).toBe(555);
+    expect(dimensions.restore).toHaveLength(310);
     expect(
       new Set(dimensions.restore.map((fixture) => fixture.file)).size,
-    ).toBe(158);
+    ).toBe(157);
     expect(
       count(dimensions.restore.filter((fixture) => 'displayWidth' in fixture)),
-    ).toBe(554);
+    ).toBe(553);
+    // The Web billing diagram retains its reviewed width and adds the approved
+    // 480px/60vh height cap; the two legacy height-only entries remain intact.
     expect(
       count(dimensions.restore.filter((fixture) => 'displayHeight' in fixture)),
-    ).toBe(2);
+    ).toBe(3);
     expect(count(dimensions.deferred)).toBe(48);
     expect(dimensions.deferred).toHaveLength(15);
     expect(
@@ -239,7 +242,13 @@ describe('reviewed Chinese image sizing', () => {
               'width' in source && source.width === fixture.displayWidth,
           ),
         ).toBe(true);
-        expect('displayHeight' in fixture).toBe(false);
+        const cappedWebDiagram =
+          fixture.file === 'realtime-media/rtc/build/video/screen-share.mdx' &&
+          fixture.src ===
+            'https://web-cdn.agora.io/doc-cms/uploads/1727173476516-同时共享屏幕和开启视频.png';
+        expect(fixture.displayHeight).toBe(
+          cappedWebDiagram ? 'min(480px, 60vh)' : undefined,
+        );
       } else {
         expect(['300px', '320px']).toContain(fixture.displayHeight);
         expect(

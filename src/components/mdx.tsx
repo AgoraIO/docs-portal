@@ -1380,6 +1380,7 @@ function TabAwareHeading({
           className="not-prose mr-3 inline-block h-8 w-9 align-middle"
           width={36}
           height={32}
+          referrerPolicy="no-referrer"
           src={icon}
         />
       )}
@@ -1836,7 +1837,11 @@ function ZoomableImage({
         </DialogDescription>
         <img
           alt={alt}
-          className="max-h-[calc(100vh-4rem)] max-w-[calc(100vw-4rem)] rounded-md object-contain shadow-2xl"
+          className={cn(
+            'max-h-[calc(100vh-4rem)] max-w-[calc(100vw-4rem)] rounded-md object-contain shadow-2xl',
+            // A viewBox alone has no intrinsic width in a fit-content dialog.
+            /\.svg(?:[?#]|$)/i.test(src) && 'w-[calc(100vw-4rem)]',
+          )}
           src={src}
           referrerPolicy={referrerPolicy}
         />

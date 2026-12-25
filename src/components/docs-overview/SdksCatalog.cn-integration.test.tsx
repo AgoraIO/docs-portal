@@ -176,8 +176,9 @@ describe('SdksCatalog', () => {
       const card = within(product).getByRole('article', {
         name: `${label} 实时消息 SDK`,
       });
-      expect(card.querySelector('img')?.getAttribute('src')).toMatch(
-        new RegExp(`/${icon.replace('.', '\\.')}$`),
+      expect(card.querySelector('img')).toHaveAttribute(
+        'src',
+        `https://web-cdn.agora.io/docs-portal/img/platforms/${icon}`,
       );
       expect(
         within(card)
@@ -996,12 +997,12 @@ describe('SdksCatalog', () => {
     const downloadCard = within(voiceCard).getByRole('article', {
       name: 'Web 音频 SDK',
     });
-    expect(within(downloadCard).getByText('v4.24.10')).toBeVisible();
+    expect(within(downloadCard).getByText('v4.25.0')).toBeVisible();
     expect(
       within(downloadCard).getByRole('link', { name: '下载 Web 音频 SDK' }),
     ).toHaveAttribute(
       'href',
-      'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
+      'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_25_0_FULL.zip',
     );
     expect(
       within(downloadCard).queryByRole('link', { name: 'npm' }),
@@ -1047,7 +1048,7 @@ describe('SdksCatalog', () => {
   });
 
   it.each([
-    ['web', 'Web 音频 SDK', '2026 年 11 月 16 日'],
+    ['web', 'Web 音频 SDK', '2026 年 12 月 24 日'],
     ['react-js', 'React 音频 SDK', '2025 年 12 月 17 日'],
     ['windows', 'Windows 音频 SDK', '2026 年 1 月 16 日'],
     ['macos', 'macOS 音频 SDK', '2026 年 1 月 16 日'],

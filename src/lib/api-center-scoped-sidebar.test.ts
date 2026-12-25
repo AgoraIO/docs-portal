@@ -62,6 +62,38 @@ async function loadReferencePayload(slugs: string[]) {
 // These integration tests load the real MDX/OpenAPI graph under parallel suite load.
 describe('API Center scoped sidebars', { timeout: 30_000 }, () => {
   it.each([
+    'overview',
+    'interfaces/iagorartcclient',
+    'interfaces/localvideotrackstats',
+  ])(
+    'retains the Web 4.24.10 version and local navigation on %s',
+    async (page) => {
+      const prefix = '/zh-CN/api-reference/rtc/web/';
+      const payload = await loadApiReferencePayload([
+        'rtc',
+        'web',
+        '4.24.10',
+        ...page.split('/'),
+      ]);
+      expect(payload.activePath).toBe(`${prefix}4.24.10/${page}`);
+      expect(payload.sidebarHeader?.versionSwitcher).toMatchObject({
+        currentId: '4.24.10',
+        versions: expect.arrayContaining([
+          { id: 'current', label: 'v4.25.0', href: `${prefix}overview` },
+          {
+            id: '4.24.10',
+            label: 'v4.24.10',
+            href: `${prefix}4.24.10/overview`,
+          },
+        ]),
+      });
+      const sidebar = JSON.stringify(payload.sidebar);
+      expect(sidebar).toContain(`${prefix}4.24.10/interfaces/iagorartcclient`);
+      expect(sidebar).not.toContain(`${prefix}interfaces/`);
+    },
+  );
+
+  it.each([
     [
       'cpp-all-platforms',
       'enum-mediadevicestatetype',

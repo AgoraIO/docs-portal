@@ -91,6 +91,34 @@ describe('API reference overview links', () => {
     );
   });
 
+  it.each(['linux-cpp', 'linux-java'])(
+    'links the %s recording SDK to the matching 4.x signatures',
+    (platform) => {
+      const product = 'on-premise-recording';
+      const catalog = readDoc('en', 'api-reference', 'api-ref', 'index.mdx');
+      const reference = readDoc(
+        'en',
+        'api-reference',
+        'api-ref',
+        product,
+        'index.mdx',
+      );
+      const panel = reference
+        .split(`<PlatformStructured platform="${platform}">`)[1]
+        ?.split('</PlatformStructured>')[0];
+      expect(catalog).toContain(
+        `href: "/en/api-reference/api-ref/${product}/${platform}"`,
+      );
+      expect(reference).toContain(
+        `on-premise-recording-sdk/${platform}/3.x/index.html`,
+      );
+      const prefix = platform === 'linux-cpp' ? 'virtual int' : 'public int';
+      expect(panel).toContain(`${prefix} setRecorderConfig(`);
+      expect(panel).toContain(`${prefix} setRecorderConfigByUid(`);
+      expect(panel).toContain('### MediaRecorderConfiguration');
+    },
+  );
+
   it('uses product-specific overview titles for API reference product entry pages', () => {
     const expectedTitles = {
       'cloud-recording': 'Cloud Recording Overview',

@@ -44,5 +44,7 @@ export function getReleaseNoteCategoryIcon(
   }
   const key = label.trim().toLowerCase();
   const category = Object.hasOwn(categories, key) ? categories[key] : undefined;
-  return category ? `/img/release-notes/version-${category}.png` : undefined;
+  return category
+    ? `https://web-cdn.agora.io/docs-portal/img/release-notes/version-${category}.png`
+    : undefined;
 }

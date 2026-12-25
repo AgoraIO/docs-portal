@@ -21,7 +21,8 @@ describe('published Chinese TypeDoc references', () => {
 
   it('keeps overview navigation and stable API member details', () => {
     for (const name of [
-      'api-reference/rtc/web/globals.mdx',
+      'api-reference/rtc/web/(current)/globals.mdx',
+      'api-reference/rtc/web/4.24.10/globals.mdx',
       'api-reference/rtc/mini-program/globals.mdx',
       'api-reference/whiteboard/whiteboard-sdk/web/(current)/globals.mdx',
     ]) {
@@ -32,14 +33,19 @@ describe('published Chinese TypeDoc references', () => {
         /\]\(\/zh-CN\/api-reference\/[^)]+\/interfaces\//,
       );
     }
-    const track = readFileSync(
-      resolve(root, 'api-reference/rtc/web/interfaces/ilocaltrack.mdx'),
-      'utf8',
-    );
-    expect(track).toContain('<a id="removealllisteners"></a>');
-    expect(track).toContain('removeAllListeners(event?: string): void');
-    expect(track.match(/^## Events$/gm)).toHaveLength(1);
-    expect(track.match(/^## Properties$/gm)).toHaveLength(1);
-    expect(track.match(/^## Methods$/gm)).toHaveLength(1);
+    for (const version of ['(current)', '4.24.10']) {
+      const track = readFileSync(
+        resolve(
+          root,
+          `api-reference/rtc/web/${version}/interfaces/ilocaltrack.mdx`,
+        ),
+        'utf8',
+      );
+      expect(track).toContain('<a id="removealllisteners"></a>');
+      expect(track).toContain('removeAllListeners(event?: string): void');
+      expect(track.match(/^## Events$/gm)).toHaveLength(1);
+      expect(track.match(/^## Properties$/gm)).toHaveLength(1);
+      expect(track.match(/^## Methods$/gm)).toHaveLength(1);
+    }
   });
 });

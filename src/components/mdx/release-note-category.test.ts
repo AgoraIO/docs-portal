@@ -1,5 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getReleaseNoteCategoryIcon } from './release-note-category';
 
@@ -9,21 +8,20 @@ const releasePages = readdirSync('content/docs', { recursive: true })
 
 describe('release note category coverage', () => {
   it.each(releasePages)('supports categories on %s', (path) => {
-    for (const label of [
-      '新增特性',
-      '升级必看',
-      '改进',
-      '问题修复',
-      '已知问题和局限性',
-      'New features',
-      'Improvements',
-      'Fixed issues',
-      'Known issues and limitations',
+    for (const [label, category] of [
+      ['新增特性', 'feature'],
+      ['升级必看', 'compatibility'],
+      ['改进', 'improve'],
+      ['问题修复', 'bugfix'],
+      ['已知问题和局限性', 'fix'],
+      ['API 变更', 'api'],
+      ['New features', 'feature'],
+      ['Improvements', 'improve'],
+      ['Fixed issues', 'bugfix'],
+      ['Known issues and limitations', 'fix'],
     ]) {
-      const icon = getReleaseNoteCategoryIcon(path, label);
-      expect(icon).toBeDefined();
-      expect(existsSync(join('public', icon ?? 'missing-release-icon'))).toBe(
-        true,
+      expect(getReleaseNoteCategoryIcon(path, label)).toBe(
+        `https://web-cdn.agora.io/docs-portal/img/release-notes/version-${category}.png`,
       );
     }
   });

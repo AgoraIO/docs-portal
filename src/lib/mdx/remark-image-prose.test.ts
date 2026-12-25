@@ -1,8 +1,22 @@
+import { compile } from '@mdx-js/mdx';
+import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
 import type { Root } from 'mdast';
 import { describe, expect, it } from 'vitest';
 import { remarkImageProse } from './remark-image-prose';
 
 describe('mixed image prose', () => {
+  it('exports static DocsImage nodes while preserving examples and dynamic sources', async () => {
+    const image = '<DocsImage src="/flow.svg" alt="Flow" displayWidth="75%" />';
+    const dynamic = '<DocsImage src={url} alt="Example" />';
+    const example = `\`\`\`mdx\n${image}\n\`\`\``;
+    const file = await compile([image, dynamic, example].join('\n\n'), {
+      remarkPlugins: [remarkImageProse, [remarkLLMs, { _data: true }]],
+    });
+    expect(file.data.markdown).toBe(
+      `![Flow](/flow.svg)\n\n${dynamic}\n\n${example}\n`,
+    );
+  });
+
   it('preserves all original phrasing nodes and their order, and is idempotent', () => {
     const tree: Root = {
       type: 'root',

@@ -193,6 +193,33 @@ describe('IM one-to-one solution publication', () => {
     },
   );
 
+  it.each([
+    [
+      'architecture',
+      '',
+      '1v1 私密房整体技术架构：主叫、被叫、IM、RTC 与业务服务端的连接关系',
+    ],
+    [
+      'im-signaling-sequence',
+      'build/implement-im-signaling',
+      'IM 消息邀请、业务服务端状态管理与 RTC 媒体通话时序',
+    ],
+    [
+      'callkit-im-sequence',
+      'build/integrate-callkit',
+      'CallKit 基于 IM 传递呼叫信令并管理 RTC 通话的时序',
+    ],
+  ])('exports %s as a Markdown image', async (diagram, path, alt) => {
+    const page = source.getPage(
+      ['solutions', 'one-to-one-live', ...path.split('/').filter(Boolean)],
+      'zh-CN',
+    );
+    if (!page) throw new Error(`Missing guide: ${path}`);
+    const markdown = await getLLMText(page);
+    const url = `https://web-cdn.agora.io/docs-portal/img/one-to-one-live/${diagram}.svg`;
+    expect(markdown).toContain(`![${alt}](${url})`);
+  });
+
   it('exports the IM selection and scoped offline behavior in public Markdown', async () => {
     const overview = source.getPage(['solutions', 'one-to-one-live'], 'zh-CN');
     const offline = source.getPage(

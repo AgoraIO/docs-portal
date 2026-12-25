@@ -37,6 +37,21 @@ describe('static legacy sitemap redirects', () => {
     readonly [legacyPath: string, redirectUrl: string]
   >;
 
+  it.each(['linux-cpp', 'linux-java'])(
+    'preserves the %s selection on legacy recording API links',
+    (platform) => {
+      expect(
+        resolveStaticLegacySitemapRedirect(
+          '/en/on-premise-recording/reference/api-reference',
+          `?platform=${platform}`,
+        ),
+      ).toEqual({
+        preserveSearch: true,
+        redirectUrl: '/en/api-reference/api-ref/on-premise-recording',
+      });
+    },
+  );
+
   it('resolves a legacy path without relying on static docs payload files', () => {
     expect(
       resolveStaticLegacySitemapRedirect('/en/agora-chat/develop/ip_allowlist'),
