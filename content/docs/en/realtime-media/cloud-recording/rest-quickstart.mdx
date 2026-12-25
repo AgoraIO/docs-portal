@@ -73,6 +73,13 @@ To implement Cloud Recording, ensure that you have:
 
 - If your network has a firewall, follow the instructions in [Firewall Requirements](/en/realtime-media/cloud-recording/reference/firewall).
 
+### Prepare an RTC channel to record
+
+1. Follow the [RTC Web quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web) to join a channel under the same Agora project and publish audio and video. Use a numeric user ID for the publishing client.
+2. Join the same channel from a second client with a different numeric user ID. Confirm that this client can see and hear the publisher. Keep the publisher connected and streaming while you test recording.
+
+Use that channel name as `cname` in the recording requests. Use a different numeric ID for the recording client and, if your project requires a token, generate it for that UID and channel.
+
 ## Implement cloud recording
 
 The following figure shows the API call sequence to start and manage cloud recording:
