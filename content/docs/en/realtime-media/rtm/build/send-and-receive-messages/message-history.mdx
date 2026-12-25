@@ -1067,7 +1067,7 @@ The historical message feature is currently available for User Channels and Mess
 Before implementing this feature, ensure that you have:
 
 * Integrated the Signaling SDK in your project, and implemented the framework functionality from the [SDK quickstart](../../index) page.
-* Enabled the message history feature by contacting [support@agora.io](mailto:support@agora.io). You can request a storage duration of 1, 7, 30, 90, or 365 days, or opt for permanent storage.
+* Enabled message history for your project in Agora Console. See [History](/en/realtime-media/rtm/enable-signaling#history). When you enable message history, you select a region. You cannot change the region later. You can store messages for 1, 7, 30, 90, or 365 days, or permanently.
 
     :::info
     Changes to storage duration only affect future messages.
@@ -1113,7 +1113,7 @@ The SDK provides the `GetMessages` method to retrieve up to 100 history messages
 
 `GetMessages` reads history backwards, from newest to oldest. `start` is the point where reading begins, and `end` is the older point where it stops. If `start` is earlier than `end`, the call fails with error `-15002`.
 
-Set the parameters according to your use-case:
+Both parameters are Unix timestamps in milliseconds. Set them according to your use-case:
 
 - **Catch up after being offline**: Set `end` to the time when the user went offline, and do not set `start`. The method returns the most recent messages, back to the time you specify.
 - **Load older messages**: When a user scrolls up in a chat, set `start` to the timestamp of the oldest message on the screen, and do not set `end`. The method returns messages sent before that message.

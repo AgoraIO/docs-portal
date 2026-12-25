@@ -3260,6 +3260,8 @@ The following example saves a set of metadata items for a message channel named 
 
 ```csharp
 var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var apple = new MetadataItem()
             {
                 key = "Apple",
@@ -3476,7 +3478,7 @@ The Compare and Set (CAS) version control feature in channel metadata storage pr
 
 When setting channel metadata, or a single channel metadata item, use the revision attribute to enable or disable version control as follows:
 
-- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error. If the channel metadata or channel metadata item already exists, the value is overwritten. If it does not exist, the SDK creates a metadata item and updates the value.
+- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error, and the set method returns an error when the metadata already exists. If the channel metadata or channel metadata item already exists, the value is overwritten. If it does not exist, the SDK creates a metadata item and updates the value.
 
 - To enable CAS verification, set the `majorRevision` or the `revision` parameter to a positive integer. If the channel metadata or channel metadata item already exists, the SDK updates the corresponding value after successfully verifying the revision number. If the specified revision number does not match the latest revision number in the database, the SDK returns an error code.
 

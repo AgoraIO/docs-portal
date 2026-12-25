@@ -4448,9 +4448,29 @@ The lock setting, acquisition, release, revocation, and deletion operations trig
 
 ### Known issues and limitations
 
-Starting from v2.3.1, the Signaling SDK includes the aosl library: `libaosl.so` on Android, `aosl.framework` on iOS and macOS, and `libaosl.dll` on Windows. The Video SDK v4.3.0 or later also includes this library. If you use both SDKs, make sure that your project includes only the newer version of the aosl library. For more information, see [How do I handle issues when integrating the Signaling SDK and RTC SDK simultaneously?](/en/api-reference/faq/integration/rtm2_rtc_integration_issue)
+Starting from v2.3.1, the Signaling SDK for Unity includes the aosl library. The Unity package contains it as `libaosl.so` for Android, `aosl.framework` for iOS and macOS, and `libaosl.dll` for Windows. The Video SDK v4.3.0 or later also includes this library. If you use both SDKs, make sure that your project includes only the newer version of the aosl library. For more information, see [How do I handle issues when integrating the Signaling SDK and RTC SDK simultaneously?](/en/api-reference/faq/integration/rtm2_rtc_integration_issue)
 
 - Signaling SDK v2.3.1 aosl version: 1.3.5.
+
+The following limitations also apply to v2.3.1:
+
+- **Metadata version verification**: `majorRevision` in `Metadata` defaults to `0`, not `-1`. This default is the same in v2.1.9. If you do not change it, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists. To write metadata without version verification, set `majorRevision` to `-1`:
+
+    ```csharp
+    var metadata = new Metadata();
+    metadata.majorRevision = -1;
+    ```
+
+    The following table shows how `majorRevision` affects each operation on existing metadata:
+
+    | `majorRevision` | Set | Update | Remove |
+    | :--- | :--- | :--- | :--- |
+    | `0` (default) | Error `-12014` | Error `-12005` | Error `-12005` |
+    | `-1` | Succeeds | Succeeds | Succeeds |
+    | Matches the current revision | Succeeds | Succeeds | Succeeds |
+    | Does not match the current revision | Error `-12014` | Error `-12014` | Error `-12014` |
+
+- **Undefined error codes**: The `RTM_ERROR_CODE` enum does not define `-10026`, `-10027`, `-11040`, `-13014`, `-13015`, or `-13016`. To handle these errors, compare `ErrorCode` with the numeric value. For descriptions, see [Error codes table](/en/api-reference/api-ref/signaling/unity#error-codes-table).
 
 ### Versions
 
@@ -4460,30 +4480,76 @@ Starting from v2.3.1, the Signaling SDK includes the aosl library: `libaosl.so` 
 
 Released on December 28, 2026.
 
-This release upgrades the native Signaling SDK for Android, iOS, macOS, and Windows from v2.1.9 to v2.3.1.
+This release upgrades the native Signaling SDK for Android, iOS, macOS, and Windows from v2.1.9 to v2.3.1. It is the first Unity release since v2.1.9 and combines changes from the native SDK versions released in between.
+
+To upgrade, [download the SDK](/en/api-reference/sdks?product=signaling&platform=unity) and import the package into your project. For details, see [Integrate the SDK](/en/realtime-media/rtm/quickstart#integrate-the-sdk-4). Then update your code for the compatibility changes in this release.
 
 #### Compatibility changes
 
 This release changes the following behavior and APIs. After you upgrade the SDK, update your implementation.
 
-- **Connection state**: The SDK no longer triggers `OnConnectionStateChanged`. The event is still declared, and code that uses it compiles, but your handler is never called. To track connection state changes, use [`OnLinkStateEvent`](/en/api-reference/api-ref/signaling/unity#linkstateevent) instead.
+- **Connection state**: The SDK no longer triggers `OnConnectionStateChanged`. The event and its enums are still declared, and code that uses them compiles, but your handler is never called. To track connection state changes, use [`OnLinkStateEvent`](/en/api-reference/api-ref/signaling/unity#linkstateevent) instead:
+
+    ```csharp
+    // v2.1.9
+    rtmClient.OnConnectionStateChanged += (channelName, state, reason) => { };
+
+    // v2.3.1
+    rtmClient.OnLinkStateEvent += (linkStateEvent) => { };
+    ```
 
 - **Stream channel creation**: `CreateStreamChannel` now requires an `errorCode` parameter. If the call fails, the method returns `null`. Check the return value and `errorCode` before you use the stream channel:
 
     ```csharp
+    // v2.1.9
+    IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room");
+
+    // v2.3.1
     int errorCode = 0;
     IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room", ref errorCode);
     ```
 
-- **Metadata**: The `RtmMetadata` class is renamed to `Metadata`, and its `metadataItems` property is renamed to `items`. The `metadataItemsSize` property is removed. To get the number of items, use `items.Length`.
+- **Metadata**: The `RtmMetadata` class is renamed to `Metadata`, and its `metadataItems` property is renamed to `items`. The `metadataItemsSize` property is removed. To get the number of items, use `items.Length`:
 
-- **Metadata version verification**: The default value of `majorRevision` is `0`. To update or remove metadata without version verification, set `majorRevision` to `-1`. Otherwise, the update and remove methods return error `-12005`.
+    ```csharp
+    // v2.1.9
+    var metadata = new RtmMetadata();
+    metadata.metadataItems = new MetadataItem[] { apple };
+    metadata.metadataItemsSize = 1;
 
-- **Constructors**: The constructors of `RtmConfig` and `SubscribeOptions` that take multiple arguments are removed. Create the object, and then set its properties.
+    // v2.3.1
+    var metadata = new Metadata();
+    metadata.items = new MetadataItem[] { apple };
+    ```
 
-- **Lock expiration**: The time to live (`ttl`) of a lock is now counted from the time when the server determines that the lock owner is offline.
+- **Constructors**: The constructors of `RtmConfig` and `SubscribeOptions` that take multiple arguments are removed. Create the object, and then set its properties. The `PublishOptions` constructor that takes arguments now also requires `storeInHistory`:
 
-- **`SNAPSHOT` events**: After a reconnection, you might receive the `SNAPSHOT` presence event again. Use the latest snapshot to replace your local data.
+    ```csharp
+    // v2.1.9
+    var subscribeOptions = new SubscribeOptions(true, false, true, false);
+    var publishOptions = new PublishOptions(RTM_CHANNEL_TYPE.MESSAGE, "customType");
+
+    // v2.3.1
+    var subscribeOptions = new SubscribeOptions();
+    subscribeOptions.withMessage = true;
+    subscribeOptions.withPresence = true;
+    var publishOptions = new PublishOptions(RTM_CHANNEL_TYPE.MESSAGE, "customType", false);
+    ```
+
+- **Lock expiration**: The time to live (`ttl`) of a lock, in seconds, is now counted from the time when the server determines that the lock owner is offline.
+
+- **`SNAPSHOT` events**: You might receive the `SNAPSHOT` presence event again at any time while you are in a channel, for example when channel data fails to sync properly. Each time you receive it, replace your local data with the latest snapshot:
+
+    ```csharp
+    rtmClient.OnPresenceEvent += (presenceEvent) =>
+    {
+        if (presenceEvent.type == RTM_PRESENCE_EVENT_TYPE.SNAPSHOT)
+        {
+            // Replace the local user list instead of adding to it
+            onlineUsers = presenceEvent.snapshot.userStateList;
+        }
+    };
+    ```
 
 #### New features
 
@@ -4493,7 +4559,7 @@ You can now call `GetUserOnlineStatusAsync` to check whether a user is logged in
 
 **Message history**
 
-You can now store messages on the server and retrieve them later. To store a message, set `storeInHistory` to `true` in `PublishOptions`. To retrieve stored messages from a message channel or user channel, call `GetMessages`. For details, see [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history).
+You can now store messages on the server and retrieve them later. To store a message, set `storeInHistory` to `true` in `PublishOptions`. To retrieve stored messages from a message channel or user channel, call `rtmClient.GetHistory().GetMessages`. Before you use this feature, [enable message history](/en/realtime-media/rtm/enable-signaling#history) in Agora Console. You select a region when you enable it, and you cannot change the region later. For details, see [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history).
 
 **Link state events**
 
@@ -4505,7 +4571,7 @@ The new `OnTokenEvent` notification tells you when the token is about to expire 
 
 **Quiet mode**
 
-The new `beQuiet` property in `SubscribeOptions` and `JoinChannelOptions` lets a user receive event notifications from a channel without appearing in it. Other users are not notified when the user joins or leaves, and `GetOnlineUsersAsync` does not return the user.
+The new `beQuiet` property in `SubscribeOptions` and `JoinChannelOptions` lets a user receive event notifications from a channel without appearing in it. Other users are not notified when the user joins or leaves, or when the user sets, gets, or removes temporary user states. `GetOnlineUsersAsync` does not return the user, and `GetUserChannelsAsync` does not return the channel for the user.
 
 **Private deployment**
 
@@ -4520,6 +4586,7 @@ The new `privateConfig` property in `RtmConfig` lets you connect to a Signaling 
 - `reconnectTimeout`: Sets the timeout for login and reconnection.
 - `multipath`: Enables multipath transmission for stream channels.
 - `ispPolicyEnabled`: Restricts connections to domains and IP addresses that are registered with the ISP, for IoT devices that use IoT SIM cards.
+- `parameters`: Sets additional SDK parameters in JSON format.
 
 **Cloud Proxy**
 
@@ -4533,13 +4600,13 @@ The 64-bit Android libraries in this release support devices that use a 16 KB me
 
 This release includes the following improvements:
 
-- You can now enable or disable Presence in Agora Console. Presence is enabled by default. If you disable it, calls to Presence APIs and any subscription options that depend on Presence return an error.
+- You can now enable or disable Presence in Agora Console. Presence is enabled by default. If you disable it, calls to Presence APIs and any subscription options that depend on Presence return an error. `GetUserOnlineStatusAsync` is an exception and works whether Presence is enabled or disabled.
 - If the Presence service is still preparing when `LoginAsync` succeeds, the SDK automatically waits and retries `GetOnlineUsersAsync`, `GetUserChannelsAsync`, and remote user `GetStateAsync` queries once the service becomes available.
-- When the number of online users in a channel exceeds 512, the SDK continuously synchronizes details for up to 512 members. To query the complete member list, use `GetOnlineUsersAsync` with pagination.
-- Increases channel subscription speed.
+- When the number of online users in a channel exceeds 512, the SDK continuously synchronizes details for up to 512 members. To get the total number of online users or the complete member list, call `GetOnlineUsersAsync`.
+- Channel subscription is now faster.
 - Subscription requests made during an abnormal disconnection are now resent automatically after the connection is restored.
-- Message, presence, topic, storage, and lock events now include a `timestamp` property.
-- The value range of `presenceTimeout` in `RtmConfig` is now [5,300].
+- Message, presence, topic, storage, and lock events now include a `timestamp` property, which is a Unix timestamp in milliseconds.
+- The value range of `presenceTimeout` in `RtmConfig` is now [5,300] seconds.
 - You can now deconstruct the result of an asynchronous call, for example `var (status, response) = await rtmClient.LoginAsync(token);`.
 
 #### API changes
@@ -4554,17 +4621,23 @@ This release includes the following improvements:
 - `beQuiet` in `SubscribeOptions` and `JoinChannelOptions`
 - `CLOUD_TCP` in [`RTM_PROXY_TYPE`](/en/api-reference/api-ref/signaling/unity#rtm_proxy_type)
 - [`RTM_LINK_STATE`](/en/api-reference/api-ref/signaling/unity#rtm_link_state), [`RTM_LINK_OPERATION`](/en/api-reference/api-ref/signaling/unity#rtm_link_operation), [`RTM_PROTOCOL_TYPE`](/en/api-reference/api-ref/signaling/unity#rtm_protocol_type), [`RTM_SERVICE_TYPE`](/en/api-reference/api-ref/signaling/unity#rtm_service_type), and [`RTM_TOKEN_EVENT_TYPE`](/en/api-reference/api-ref/signaling/unity#rtm_token_event_type)
-- Error codes for private deployment, canceled operations, Presence requests, and message history. For descriptions, see [Error codes table](/en/api-reference/api-ref/signaling/unity#error-codes-table).
+- Error codes:
+    - General: `-10022` to `-10027`
+    - Channel: `-11034` to `-11037`, and `-11040`
+    - Presence: `-13014` to `-13016`
+    - Message history: `-15001` to `-15005`
+
+    For descriptions, see [Error codes table](/en/api-reference/api-ref/signaling/unity#error-codes-table).
 
 **Modified**
 
 - [`CreateStreamChannel`](/en/api-reference/api-ref/signaling/unity#createstreamchannel): Adds the `errorCode` parameter.
 - `RtmMetadata`: Renamed to `Metadata`. `metadataItems` is renamed to `items`.
-- `RtmOperation.RTMInitializeOperation`: Renamed to `RtmOperation.RTMCreateClientOperation`.
+- `RtmOperation.RTMInitializeOperation`: Renamed to `RtmOperation.RTMCreateClientOperation`. The string value is unchanged.
 
 **Deleted**
 
-- `metadataItemsSize` in `RtmMetadata`
+- `metadataItemsSize` in `Metadata` (formerly `RtmMetadata`)
 - The constructors of `RtmConfig` and `SubscribeOptions` that take multiple arguments
 
 #### Issues fixed
@@ -4758,7 +4831,7 @@ Topics exist only in stream channels, not in message channels.
 
     This release optimizes memory performance and fixes the potential memory leak issue.
 
-#### Fixed issues
+#### Issues fixed
 
 This release fixes the following issues:
 

@@ -357,7 +357,7 @@ Message @event. `MessageEvent` contains the following properties:
 | `message` | `IRtmMessage` | Message. |
 | `publisher` | string | User ID of the message publisher. |
 | `customType` | string | A user-defined field. Only supports string type. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 ##### PresenceEvent
 
@@ -372,7 +372,7 @@ User presence @event. `PresenceEvent` contains the following properties:
 | `stateItems` | `StateItem[]` | Key-value pair that identifies the user's presence state. |
 | `interval` | `IntervalInfo` | In the Interval state, the aggregated incremental information of event notifications such as user joining, leaving, timeout, and status change in the previous period of the current channel. |
 | `snapshot` | `SnapshotInfo` | When the user first joins the channel, the server pushes the snapshot data of all users in the current channel and their statuses to the user. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 `IntervalInfo` contains the following properties:
 
@@ -399,7 +399,7 @@ Topic @event.`TopicEvent` contains the following properties:
 | `channelName` | string | Channel name. |
 | `publisher` | string | User ID. |
 | `topicInfos` | `TopicInfo[]` | Topic information. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 `TopicInfo` data type contains the following properties:
 
@@ -426,7 +426,7 @@ Storage @event.`StorageEvent` contains the following properties:
 | `eventType` | `RTM_STORAGE_EVENT_TYPE` | Storage event type. See [`RTM_STORAGE_EVENT_TYPE`](#rtm_storage_event_type). |
 | `target` | string | User ID or channel name. |
 | `data` | `Metadata` | Metadata item. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 ##### LockEvent
 
@@ -438,7 +438,7 @@ Lock @event. `LockEvent` contains the following properties:
 | `eventType` | `RTM_LOCK_EVENT_TYPE` | Lock event type. See [`RTM_LOCK_EVENT_TYPE`](#rtm_lock_event_type). |
 | `channelName` | string | Channel name. |
 | `lockDetailList` | `LockDetail[]` | Details of lock. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 The `LockDetail` data type contains the following properties:
 
@@ -462,7 +462,7 @@ SDK link state event. `LinkStateEvent` contains the following properties:
 | `affectedChannels` | string[] | The channels affected by the current state transition. |
 | `unrestoredChannels` | string[] | The channels to which subscription or joining has not been restored. Typically, this array is empty. |
 | `isResumed` | bool | Whether the state changed from `DISCONNECTED` to `CONNECTED` within 2 minutes of the disconnection. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 ##### TokenEvent
 
@@ -473,7 +473,7 @@ Token event. `TokenEvent` contains the following properties:
 | `eventType` | `RTM_TOKEN_EVENT_TYPE` | Token event type. See [`RTM_TOKEN_EVENT_TYPE`](#rtm_token_event_type). |
 | `reason` | string | The reason for the event. |
 | `affectedResources` | `AffectedResources` | Resources affected by the event. `affectedResources.messageChannels.channels` lists the affected message channels. |
-| `timestamp` | UInt64 | The timestamp when the event occurs. |
+| `timestamp` | UInt64 | The Unix timestamp, in milliseconds, when the event occurs. |
 
 #### Remove event listeners
 
@@ -1504,8 +1504,8 @@ The `GetHistoryMessagesOptions` data type contains the following properties:
 | Properties | Type | Required | Default | Description |
 | :--- | :--- | :---: | :---: | --- |
 | `messageCount` | ushort | Optional | `100` | Maximum number of messages to retrieve in a single query. If the time range contains more messages, call `GetMessages` multiple times. |
-| `start` | UInt64 | Optional | `0` | The later limit of the time range. Returns messages sent before this timestamp, excluding the timestamp itself. The default value `0` means starting from the most recent message. |
-| `end` | UInt64 | Optional | `0` | The earlier limit of the time range. Returns messages sent at or after this timestamp. The default value `0` means no earlier limit. If both values are set and `start` is earlier than `end`, the call fails with error `-15002`. |
+| `start` | UInt64 | Optional | `0` | The later limit of the time range, as a Unix timestamp in milliseconds. Returns messages sent before this timestamp, excluding the timestamp itself. The default value `0` means starting from the most recent message. |
+| `end` | UInt64 | Optional | `0` | The earlier limit of the time range, as a Unix timestamp in milliseconds. Returns messages sent at or after this timestamp. The default value `0` means no earlier limit. If both values are set and `start` is earlier than `end`, the call fails with error `-15002`. |
 
 #### Basic usage
 
@@ -1551,7 +1551,7 @@ The `HistoryMessage` data type contains the following properties:
 | `publisher` | string | User ID of the message publisher. |
 | `message` | `IRtmMessage` | Message. |
 | `customType` | string | A user-defined field. |
-| `timestamp` | UInt64 | The timestamp of the message. |
+| `timestamp` | UInt64 | The Unix timestamp of the message, in milliseconds. |
 
 ### Receive
 
@@ -2077,7 +2077,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2236,7 +2236,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2295,7 +2295,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2400,7 +2400,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2527,7 +2527,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2680,7 +2680,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2726,7 +2726,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:
@@ -2827,7 +2827,7 @@ The `Metadata` data type contains the following properties:
 
 | Properties | Type | Required | Default | Description |
 | :-----------------: | :--------------: | :------: | :----: | -------------------------------------------------------------------------------------------------------------- |
-| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To update or remove metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
+| `majorRevision` | Int64 | Optional | `0` | Version control switch:<br />- `-1`: Disable the version verification. To write metadata without version verification, set this value. If you keep the default `0`, the update and remove methods return error `-12005`, and the set methods return error `-12014` when the metadata already exists.<br />- &gt; `0`: Enable the version verification. The operation can only be performed if the target version number matches this value. |
 | `items` | `MetadataItem[]` | Required | - | Metadata item array. |
 
 The `MetadataItem`  data type contains the following properties:

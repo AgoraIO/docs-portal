@@ -3258,6 +3258,8 @@ The following example saves a set of metadata items for a specified user. It con
 
 ```csharp
 var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 
 // Define metadata items
 var name = new MetadataItem()
@@ -3492,7 +3494,7 @@ The CAS version control feature provides two independent version control paramet
 
 When setting user metadata, or a single user metadata item, use the revision attribute to enable or disable version control as follows:
 
-- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error.
+- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error, and the set method returns an error when the metadata already exists.
 
 - To enable CAS verification, set the `majorRevision` or the `revision` parameter to a positive integer. The SDK updates the corresponding value after successfully verifying the revision number. If the specified revision number does not match the latest revision number in the database, the SDK returns an error.
 
