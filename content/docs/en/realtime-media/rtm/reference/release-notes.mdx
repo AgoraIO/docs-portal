@@ -4506,7 +4506,7 @@ This release changes the following behavior and APIs. After you upgrade the SDK,
 
 You can now call `GetUserOnlineStatusAsync` to check whether a user is logged in to Signaling without joining or subscribing to a channel. Each query returns a one-time snapshot of one user's status. For an offline or nonexistent user, the query succeeds and returns `online` as `false`. A failed query means that the user's online status can't be determined. The query works whether Presence is enabled or disabled in Agora Console. For details, see [`GetUserOnlineStatusAsync`](/en/api-reference/api-ref/signaling/unity#getuseronlinestatusasync).
 
-**Message history**
+**Message history (Beta)**
 
 You can now store messages on the server and retrieve them later. To store a message, set `storeInHistory` to `true` in `PublishOptions`. To retrieve stored messages from a message channel or user channel, call `rtmClient.GetHistory().GetMessages`. Before you use this feature, [enable message history](/en/realtime-media/rtm/enable-signaling#history) in Agora Console. You select a region when you enable it, and you cannot change the region later. For details, see [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history/unity).
 
