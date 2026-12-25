@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-description: "Look up definitions of audio profiles, audio routes, media streams, and raw audio and video data in the Agora glossary."
+description: "Definitions of audio profiles, audio routes, and media streams."
 ---
 
 ## A

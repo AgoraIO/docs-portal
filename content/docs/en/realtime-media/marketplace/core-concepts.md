@@ -1,6 +1,6 @@
 ---
 title: "Core concepts"
-description: "Learn how Agora Console projects, App IDs, and tokens relate to RTC channels, user roles, and media streams."
+description: "How Agora projects, App IDs, and RTC channels work together."
 ---
 
 RTC (Real-Time Communication) refers to real-time communication technology, that allows almost instant exchange of audio, video, and other data between the sender and the receiver.

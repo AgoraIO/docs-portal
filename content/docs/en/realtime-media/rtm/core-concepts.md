@@ -1,6 +1,6 @@
 ---
 title: "Core concepts"
-description: "Learn how App IDs, App Certificates, and tokens work together to authenticate users who join Agora Signaling channels."
+description: "How App IDs, App Certificates, and tokens secure Signaling channels."
 ---
 
 Agora’s Signaling SDK enables real-time metadata synchronization and low-latency event notifications between edge devices, servers and channel attributes in your apps.
