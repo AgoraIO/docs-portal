@@ -27,6 +27,20 @@ const unique = [
   ).values(),
 ];
 const publicHref = (href: string) => href.replace(/^\/zh-CN(?=\/)/, '');
+const multiSolutionProducts = [
+  ...new Set(unique.map((entry) => entry.productId)),
+].filter(
+  (productId) =>
+    new Set(
+      unique
+        .filter(
+          (entry) =>
+            entry.productId === productId && entry.apiType !== 'restful-api',
+        )
+        .map((entry) => entry.solutionTitle)
+        .filter(Boolean),
+    ).size > 1,
+);
 describe('every published product and platform catalog', () => {
   it.each(unique)(
     '$productId / $sourceLabel selects exactly one catalog and exposes every other destination',
@@ -64,7 +78,7 @@ describe('every published product and platform catalog', () => {
       }
     },
   );
-  it.each(['whiteboard', 'online-ktv', 'private-room'])(
+  it.each(multiSolutionProducts)(
     'distinguishes the solutions of %s with visible groups',
     (product) => {
       const platforms = zhCNApiReferenceCards.all.filter(
