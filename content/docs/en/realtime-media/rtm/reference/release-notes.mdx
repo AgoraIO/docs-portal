@@ -4482,74 +4482,23 @@ Released on December 28, 2026.
 
 This release upgrades the native Signaling SDK for Android, iOS, macOS, and Windows from v2.1.9 to v2.3.1. It is the first Unity release since v2.1.9 and combines changes from the native SDK versions released in between.
 
-To upgrade, [download the SDK](/en/api-reference/sdks?product=signaling&platform=unity) and import the package into your project. For details, see [Integrate the SDK](/en/realtime-media/rtm/quickstart#integrate-the-sdk-4). Then update your code for the compatibility changes in this release.
+To upgrade, [download the SDK](/en/api-reference/sdks?product=signaling&platform=unity) and import the package into your project. For details, see [Integrate the SDK](/en/realtime-media/rtm/quickstart/unity#integrate-the-sdk-4). Then update your code for the compatibility changes in this release.
 
 #### Compatibility changes
 
 This release changes the following behavior and APIs. After you upgrade the SDK, update your implementation.
 
-- **Connection state**: The SDK no longer triggers `OnConnectionStateChanged`. The event and its enums are still declared, and code that uses them compiles, but your handler is never called. To track connection state changes, use [`OnLinkStateEvent`](/en/api-reference/api-ref/signaling/unity#linkstateevent) instead:
+- **Connection state**: The SDK no longer triggers `OnConnectionStateChanged`. The event and its enums are still declared, and code that uses them compiles, but your handler is never called. To track connection state changes, use `OnLinkStateEvent` instead. For details, see [Add event listeners](/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener/unity#add-event-listeners-1) and [`LinkStateEvent`](/en/api-reference/api-ref/signaling/unity#linkstateevent).
 
-    ```csharp
-    // v2.1.9
-    rtmClient.OnConnectionStateChanged += (channelName, state, reason) => { };
+- **Stream channel creation**: `CreateStreamChannel` now requires an `errorCode` parameter. If the call fails, the method returns `null`. Check the return value and `errorCode` before you use the stream channel. For details, see [Create a stream channel](/en/realtime-media/rtm/build/work-with-channels/stream-channel/unity#create-a-stream-channel-8).
 
-    // v2.3.1
-    rtmClient.OnLinkStateEvent += (linkStateEvent) => { };
-    ```
+- **Metadata**: The `RtmMetadata` class is renamed to `Metadata`, and its `metadataItems` property is renamed to `items`. The `metadataItemsSize` property is removed. To get the number of items, use `items.Length`. For details, see [Store channel metadata](/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-channel-metadata/unity#set-channel-metadata-8) and [Store user metadata](/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-user-metadata/unity#set-user-metadata-8).
 
-- **Stream channel creation**: `CreateStreamChannel` now requires an `errorCode` parameter. If the call fails, the method returns `null`. Check the return value and `errorCode` before you use the stream channel:
-
-    ```csharp
-    // v2.1.9
-    IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room");
-
-    // v2.3.1
-    int errorCode = 0;
-    IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room", ref errorCode);
-    ```
-
-- **Metadata**: The `RtmMetadata` class is renamed to `Metadata`, and its `metadataItems` property is renamed to `items`. The `metadataItemsSize` property is removed. To get the number of items, use `items.Length`:
-
-    ```csharp
-    // v2.1.9
-    var metadata = new RtmMetadata();
-    metadata.metadataItems = new MetadataItem[] { apple };
-    metadata.metadataItemsSize = 1;
-
-    // v2.3.1
-    var metadata = new Metadata();
-    metadata.items = new MetadataItem[] { apple };
-    ```
-
-- **Constructors**: The constructors of `RtmConfig` and `SubscribeOptions` that take multiple arguments are removed. Create the object, and then set its properties. The `PublishOptions` constructor that takes arguments now also requires `storeInHistory`:
-
-    ```csharp
-    // v2.1.9
-    var subscribeOptions = new SubscribeOptions(true, false, true, false);
-    var publishOptions = new PublishOptions(RTM_CHANNEL_TYPE.MESSAGE, "customType");
-
-    // v2.3.1
-    var subscribeOptions = new SubscribeOptions();
-    subscribeOptions.withMessage = true;
-    subscribeOptions.withPresence = true;
-    var publishOptions = new PublishOptions(RTM_CHANNEL_TYPE.MESSAGE, "customType", false);
-    ```
+- **Constructors**: The constructors of `RtmConfig` and `SubscribeOptions` that take multiple arguments are removed. Create the object, and then set its properties. The `PublishOptions` constructor that takes arguments now also requires `storeInHistory`. For details, see [`RtmConfig`](/en/api-reference/api-ref/signaling/unity#rtmconfig), [`SubscribeAsync`](/en/api-reference/api-ref/signaling/unity#subscribeasync), and [`PublishAsync`](/en/api-reference/api-ref/signaling/unity#publishasync).
 
 - **Lock expiration**: The time to live (`ttl`) of a lock, in seconds, is now counted from the time when the server determines that the lock owner is offline.
 
-- **`SNAPSHOT` events**: You might receive the `SNAPSHOT` presence event again at any time while you are in a channel, for example when channel data fails to sync properly. Each time you receive it, replace your local data with the latest snapshot:
-
-    ```csharp
-    rtmClient.OnPresenceEvent += (presenceEvent) =>
-    {
-        if (presenceEvent.type == RTM_PRESENCE_EVENT_TYPE.SNAPSHOT)
-        {
-            // Replace the local user list instead of adding to it
-            onlineUsers = presenceEvent.snapshot.userStateList;
-        }
-    };
-    ```
+- **`SNAPSHOT` events**: You might receive the `SNAPSHOT` presence event again at any time while you are in a channel, for example when channel data fails to sync properly. Each time you receive it, replace your local data with the latest snapshot. For details, see [`PresenceEvent`](/en/api-reference/api-ref/signaling/unity#presenceevent).
 
 #### New features
 
@@ -4559,7 +4508,7 @@ You can now call `GetUserOnlineStatusAsync` to check whether a user is logged in
 
 **Message history**
 
-You can now store messages on the server and retrieve them later. To store a message, set `storeInHistory` to `true` in `PublishOptions`. To retrieve stored messages from a message channel or user channel, call `rtmClient.GetHistory().GetMessages`. Before you use this feature, [enable message history](/en/realtime-media/rtm/enable-signaling#history) in Agora Console. You select a region when you enable it, and you cannot change the region later. For details, see [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history).
+You can now store messages on the server and retrieve them later. To store a message, set `storeInHistory` to `true` in `PublishOptions`. To retrieve stored messages from a message channel or user channel, call `rtmClient.GetHistory().GetMessages`. Before you use this feature, [enable message history](/en/realtime-media/rtm/enable-signaling#history) in Agora Console. You select a region when you enable it, and you cannot change the region later. For details, see [Message history](/en/realtime-media/rtm/build/send-and-receive-messages/message-history/unity).
 
 **Link state events**
 
@@ -4590,7 +4539,7 @@ The new `privateConfig` property in `RtmConfig` lets you connect to a Signaling 
 
 **Cloud Proxy**
 
-To connect from a restricted network through Agora Cloud Proxy, set `proxyType` to `CLOUD_TCP` in `RtmProxyConfig`. For details, see [Client configuration](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration).
+To connect from a restricted network through Agora Cloud Proxy, set `proxyType` to `CLOUD_TCP` in `RtmProxyConfig`. For details, see [Client configuration](/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration/unity).
 
 **Android 16 KB page size**
 
