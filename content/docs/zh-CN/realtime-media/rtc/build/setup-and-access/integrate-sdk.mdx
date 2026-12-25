@@ -1,0 +1,280 @@
+---
+title: "集成 SDK"
+description: "在已有 Android 工程中安装声网 RTC SDK，配置权限并检查构建结果。"
+titlePlatforms:
+  - android
+---
+
+## 选择集成方式 [#创建项目]
+
+推荐[通过 Gradle 自动集成](#集成-sdk)。添加声网 Maven 仓库和 SDK 依赖后，Gradle 会在同步工程时下载所需的库。
+
+如果构建环境无法访问声网 Maven 仓库，可[手动集成 SDK](#manual-files)，将下载包中的 JAR 和原生库导入工程。同一应用模块只需选择一种方式。
+
+下文以应用模块 `app` 为例。声网 RTC SDK 支持 Android 5.0（API 21）及以上版本，应用还需满足其他依赖的最低版本要求。
+
+<Accordions>
+
+<Accordion title="还没有 Android 工程？">
+
+使用 Android Studio 4.2 或更高版本创建应用工程。如需一份可以直接运行的通话代码，请从[完成第一次视频通话](/zh-CN/realtime-media/rtc/get-started/quick-start/android#创建项目)开始，按教程选择 Android Views 模板。
+
+</Accordion>
+
+</Accordions>
+
+## 通过 Gradle 自动集成 SDK [#集成-sdk]
+
+<a id="sdk-version-baseline-android"></a>
+
+根据 Gradle 文件的后缀选择代码。文件名以 `.gradle.kts` 结尾时选 **Kotlin DSL**，以 `.gradle` 结尾时选 **Groovy**。
+
+### 1. 添加声网仓库 [#android-add-sdk-repository]
+
+在工程根目录打开 `settings.gradle.kts` 或 `settings.gradle`，找到 `dependencyResolutionManagement` 下的 `repositories`。只添加包含 `https://download.shengwang.cn/maven/` 的一行。请保留项目中已有的 Maven 仓库配置，尤其是 `google()` 和 `mavenCentral()`。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://download.shengwang.cn/maven/") }
+    }
+}
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = 'https://download.shengwang.cn/maven/' }
+    }
+}
+```
+
+<Accordions>
+
+<Accordion title="旧版 Gradle 如何配置仓库？" id="legacy-gradle" value="legacy">
+
+如果 Android Gradle Plugin 版本低于 v7.1.0，且工程在根目录的 `build.gradle.kts` 或 `build.gradle` 中统一管理仓库，请在 `allprojects` 的 `repositories` 下添加声网仓库。无需再修改 settings 文件。详见 [Android Gradle Plugin 7.1.0 发版说明](https://developer.android.com/build/releases/past-releases/agp-7-1-0-release-notes)。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = uri("https://download.shengwang.cn/maven/") }
+    }
+}
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://download.shengwang.cn/maven/' }
+    }
+}
+```
+
+</Accordion>
+
+</Accordions>
+
+### 2. 添加 SDK 依赖 [#android-add-full-sdk]
+
+打开 `app/build.gradle.kts` 或 `app/build.gradle`，将下面的 `implementation` 语句添加到已有的 `dependencies` 中。
+
+示例使用固定版本的视频 Full SDK。若要升级旧工程，请先查看[发版说明中的包名变更](/zh-CN/realtime-media/rtc/reference/release-notes/android)。使用 [Lite SDK](#lite-sdk) 或[纯音频 SDK](/zh-CN/realtime-media/rtc/reference/downloads/android#通过-gradle-自动集成-sdk) 时，替换 Full SDK 依赖。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation("cn.shengwang.rtc:full-sdk:4.7.1")
+}
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation 'cn.shengwang.rtc:full-sdk:4.7.1'
+}
+```
+
+<Accordions type="multiple">
+
+<Accordion title="使用 Lite SDK" id="lite-sdk" value="lite">
+
+用下面一行替换 Full SDK 依赖，保留其他库。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+implementation("cn.shengwang.rtc:lite-sdk:4.7.1")
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+implementation 'cn.shengwang.rtc:lite-sdk:4.7.1'
+```
+
+:::warning[小程序互通]
+Lite SDK 默认无法与声网 RTC 小程序 SDK 互通。如需互通，请[联系技术支持](https://ticket.shengwang.cn/)。
+:::
+
+</Accordion>
+
+</Accordions>
+
+<a id="project-options"></a>
+
+### 3. 同步工程 [#sync-gradle]
+
+如果使用自己的界面，直接点击 **Sync Now**。同步成功后，继续[配置应用](#permissions)。如果打算复用快速开始的布局和代码，先补齐下方的界面依赖。
+
+<Accordions type="multiple">
+
+<Accordion title="添加快速开始的界面依赖" id="android-add-example-dependencies" value="views">
+
+在应用模块的 `dependencies` 中补齐以下库。Core 和 AppCompat 用于权限和窗口处理，ConstraintLayout 用于视频布局。如果模板已通过 `libs` 引入同一个库，保留一份即可。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.9.24"))
+    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+}
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
+}
+```
+
+即使 Activity 使用 Java，也建议保留 Kotlin BOM，以统一间接依赖的 Kotlin 库版本。保存后点击 **Sync Now**。
+
+</Accordion>
+
+</Accordions>
+
+## 手动集成 SDK [#android-other-sdk-installations]
+
+<a id="manual-install"></a>
+
+手动集成需要同时添加 Java 接口所在的 JAR 和对应设备架构的原生库。只添加 JAR 可能导致工程能编译，但在设备上运行时无法加载原生库。
+
+<Accordions type="multiple">
+
+<Accordion title="下载 SDK、复制文件并关联 JAR" id="manual-files" value="manual">
+
+1. 前往 [Android SDK 下载页](/zh-CN/realtime-media/rtc/reference/downloads/android#下载-sdk)，选择**视频 SDK**，下载目标版本的 Full 包并解压。
+
+2. 在应用模块中按下表放置文件。保留各个架构的子目录，避免同名的共享库相互覆盖。
+
+   | 解压后的内容 | 工程内的目标路径 |
+   | --- | --- |
+   | `agora-rtc-sdk.jar` | `app/libs/` |
+   | `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 文件夹 | `app/src/main/jniLibs/` |
+   | `high_level_api` 下的 `include` 文件夹 | `app/src/main/jniLibs/` |
+
+   :::warning[避免共享库冲突]
+   RTC SDK 4.5.0 及以上版本和 RTM SDK 2.2.0 及以上版本都包含 `libaosl.so`。同时手动集成两个 SDK 时，按架构比对库的版本，保留较新的文件。
+   :::
+
+3. 在 Android Studio 中右键点击 `app/libs/agora-rtc-sdk.jar`，选择 **Add As Library** 并关联到应用模块。如果工程已自动引入 `libs` 下的所有 JAR，请勿重复添加。
+
+4. 若使用快速开始的布局，请同时[添加界面依赖](#android-add-example-dependencies)。点击 **Sync Project with Gradle Files** 并等待同步完成。
+
+</Accordion>
+
+</Accordions>
+
+## 配置应用
+
+### 声明和申请权限 [#permissions]
+
+在应用模块的 `src/main/AndroidManifest.xml` 中，将以下声明放在 `<manifest>` 内、`<application>` 之前。已声明的权限无需重复添加。
+
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+```
+
+网络和音频设置权限在清单中声明即可。应用还需要在使用摄像头和麦克风前[请求运行时权限](/zh-CN/realtime-media/rtc/build/initialize-and-channel/implement-video-call#处理权限请求)。用户拒绝授权时，应允许用户在授权后重试。
+
+本例使用 SDK 4.7.1，加入频道无需授予电话状态或蓝牙权限。如果还要使用蓝牙设备，请结合系统版本查看[发版说明](/zh-CN/realtime-media/rtc/reference/release-notes)。
+
+### 防止代码混淆（可选） [#prevent-code-obfuscation]
+
+如果应用未开启 R8/ProGuard 缩减和混淆，无需额外配置混淆规则。已开启时，先确认工程使用 AAR 还是 JAR。
+
+<Accordions>
+
+<Accordion title="查看 AAR 和 JAR 的混淆规则">
+
+**精细化配置**。SDK 的 `consumer-proguard-rules.pro` 保留 Native 层通过 JNI 访问的 Java 类、成员和方法，其他代码仍可参与优化。
+
+- 通过 AAR 集成时，规则已包含在 AAR 中，打包时会自动生效，无需手动拷贝。
+- 通过 JAR 集成时，请将 `consumer-proguard-rules.pro` 手动拷贝到工程中，放在应用模块根目录。在模块的发布配置中引用它，并保留已有规则。
+
+```kotlin tab="Kotlin DSL" tabGroup="android-gradle-dsl"
+android {
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "consumer-proguard-rules.pro"
+            )
+        }
+    }
+}
+```
+
+```groovy tab="Groovy" tabGroup="android-gradle-dsl"
+android {
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro',
+                    'consumer-proguard-rules.pro'
+        }
+    }
+}
+```
+
+**快速配置**。如果需要保留全部声网 SDK 类，可以改用以下规则。将它们加入应用模块的 `proguard-rules.pro`。
+
+```text
+-keep class io.agora.**{*;}
+-dontwarn io.agora.**
+```
+
+</Accordion>
+
+</Accordions>
+
+## 验证集成 [#verify-installation]
+
+在应用模块中导入 `io.agora.rtc2.RtcEngine`。确认 Android Studio 能解析这个类，然后构建应用。看到 `BUILD SUCCESSFUL` 后，即可接入通话逻辑。使用混淆时，还要在发布版本中实测一次通话。
+
+如果遇到问题，根据失败的位置检查。
+
+- **同步时找不到 SDK**。检查[声网仓库](#android-add-sdk-repository)是否添加在依赖仓库中，再核对[包名和版本号](/zh-CN/realtime-media/rtc/reference/downloads/android#通过-gradle-自动集成-sdk)。
+- **构建时报告重复类**。检查是否同时添加了 Full 和 Lite，或同时保留了 Maven 依赖和本地 JAR。
+- **设备上提示无法加载原生库**。手动安装时，检查 `app/src/main/jniLibs` 下是否有匹配设备 ABI 的子目录和库文件。
+- **只有发布版本出错**。对比调试和发布构建的[混淆规则](#prevent-code-obfuscation)。
+
+## 下一步
+
+集成和构建 SDK 无需 App ID 或 Token。首次运行通话前，请先[获取 App ID 和临时 Token](/zh-CN/realtime-media/rtc/get-started/quick-start/android#前提条件)。
+
+- 已有通话界面，请按[实现音视频通话](/zh-CN/realtime-media/rtc/build/initialize-and-channel/implement-video-call#创建用户界面)绑定视频视图并处理回调。
+- 想复用示例界面，请先确认已添加[界面依赖](#android-add-example-dependencies)，再从[快速开始第 3 步](/zh-CN/realtime-media/rtc/get-started/quick-start/android#android-create-layout)继续。

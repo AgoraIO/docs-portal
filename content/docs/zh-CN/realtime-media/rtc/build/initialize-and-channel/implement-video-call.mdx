@@ -1,0 +1,635 @@
+---
+title: "实现音视频通话"
+description: "在 Android 应用中控制一对一视频通话，处理对方加入、网络中断和挂断。"
+titlePlatforms:
+  - android
+---
+
+在[完成第一次视频通话](/zh-CN/realtime-media/rtc/get-started/quick-start/android)中，打开应用就会自动加入频道。接入自己的应用时，可以把同一套逻辑放到**加入通话**和**挂断**按钮上，让用户决定何时开始、何时结束。
+
+以下片段取自[完整的 MainActivity](/zh-CN/realtime-media/rtc/get-started/quick-start/android#实现步骤)。已经运行过示例的读者可以直接对照代码阅读。如果通话没有接通，请先[按现象排查](#android-first-call-checks)。
+
+## 判断通话进度 [#实现流程]
+
+同一通电话中，本地摄像头、频道连接和对方的视频各有自己的状态。可以按以下信号更新界面。
+
+1. **看到自己。** `startPreview` 开启本地预览。此时可以让用户调整摄像头角度，界面仍可显示“正在连接”。
+2. **本端已加入。** 收到 `onJoinChannelSuccess` 后，显示当前频道和本端 UID。如果对方还没加入，在远端视频位置显示“等待对方加入”。
+3. **对方已加入。** 收到 `onUserJoined` 后，用回调中的 UID [绑定远端视频](#设置远端视图)。这个回调只表示对方加入频道，画面可能稍后才出现。
+4. **对方已离开。** 收到 `onUserOffline` 后，清空对应画面。根据应用的通话规则，决定留在频道中等待，还是一并结束本端通话。
+
+[查看手机和浏览器之间的调用时序](/zh-CN/realtime-media/rtc/get-started/quick-start/android#quickstart-android-flow)
+
+## 接入前的准备 [#创建用户界面]
+
+先[集成 SDK 并声明权限](/zh-CN/realtime-media/rtc/build/setup-and-access/integrate-sdk#permissions)。使用自己的界面时，准备两个视频容器，分别显示本地和远端画面。可以复用[快速开始的 XML 布局](/zh-CN/realtime-media/rtc/get-started/quick-start/android#创建用户界面)，也可以把示例中的资源 ID 换成现有控件的 ID。
+
+在发起通话前，从业务服务端取得本次通话的频道名、本端用户 ID 和匹配的 Token。双方使用同一项目和频道，每个人的 UID 在频道内唯一。示例中的 `quickstart`、`1001` 和 `1002` 只用于测试。
+
+<Accordions type="multiple">
+
+<Accordion title="布局中的控件和资源 ID" value="views">
+
+示例通过 `findViewById` 查找以下控件。使用自己的布局时，将代码中的资源 ID 换成实际 ID。
+
+| 示例中的 ID | 用途 |
+| --- | --- |
+| `main` | 根布局，为系统栏预留空间 |
+| `status_text`、`retry_button` | 显示连接状态，并在失败时提供重试入口 |
+| `local_video_view_container` | 显示本地预览的主画面 |
+| `remote_video_view_container` | 显示远端视频的小窗 |
+
+</Accordion>
+
+<Accordion title="手机端的连接参数" value="params">
+
+用[准备工作](/zh-CN/realtime-media/rtc/get-started/quick-start/android#前提条件)中获取的 App ID 和临时 Token 替换占位符。不要将 App 证书写入客户端。
+
+```java tab="Java" tabGroup="android-language"
+private final String appId = "<Your App ID>";
+private final String channelName = "quickstart";
+private final String token = "<Your Token>";
+private final int uid = 1001;
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private val appId = "<Your App ID>"
+private val channelName = "quickstart"
+private val token = "<Your Token>"
+private val uid = 1001
+```
+
+</Accordion>
+
+</Accordions>
+
+<a id="开始音视频互动"></a>
+
+## 检查摄像头和麦克风权限 [#处理权限请求]
+
+示例在 `onCreate` 中调用 `startCall`。如果应用有独立的通话入口，请在 `onCreate` 中保留控件绑定，改为在用户点击**加入通话**时调用 `startCall`。初始化 SDK 前，确保用户已了解并同意隐私政策。
+
+`startCall` 会检查参数和权限。正在连接或已加入时，它会忽略重复点击。如果还没有摄像头或麦克风权限，应用先发出请求并返回，等授权结果再继续。
+
+```java tab="Java" tabGroup="android-language"
+if (!hasPermissions()) {
+    setStatus("等待摄像头和麦克风授权", false);
+    ActivityCompat.requestPermissions(this, new String[] {
+            Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO
+    }, PERMISSION_REQ_ID);
+    return;
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+if (!hasPermissions()) {
+    setStatus("等待摄像头和麦克风授权", false)
+    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO), permissionRequestId)
+    return
+}
+```
+
+用户授予两项权限后，`onRequestPermissionsResult` 再次调用 `startCall`。如果用户拒绝授权，提示缺少的权限并显示**重试**按钮。如果用户在授权期间已经取消通话，应用应忽略这次结果，避免意外打开摄像头。
+
+<Accordions type="multiple">
+
+<Accordion title="界面初始化与权限回调" value="start-code">
+
+**导入 Android 和 AndroidX 类**
+
+```java tab="Java" tabGroup="android-language"
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.SurfaceView;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.content.ContextCompat;
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.util.Log
+import android.view.SurfaceView
+import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.ContextCompat
+```
+
+**绑定界面控件并调用 startCall**
+
+```java tab="Java" tabGroup="android-language"
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_main);
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (view, insets) -> {
+        Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        return insets;
+    });
+    statusView = findViewById(R.id.status_text);
+    retryButton = findViewById(R.id.retry_button);
+    retryButton.setOnClickListener(view -> startCall());
+    startCall();
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+    statusView = findViewById(R.id.status_text)
+    retryButton = findViewById(R.id.retry_button)
+    retryButton.setOnClickListener { startCall() }
+    startCall()
+}
+```
+
+**检查权限并处理授权结果**
+
+```java tab="Java" tabGroup="android-language"
+private boolean hasPermissions() {
+    return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED;
+}
+
+@Override
+public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                      @NonNull int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    if (requestCode != PERMISSION_REQ_ID) return;
+    if (hasPermissions()) {
+        startCall();
+    } else {
+        setStatus("摄像头或麦克风权限未授予。允许后点重试；不再弹窗时到系统设置授权", true);
+    }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun hasPermissions(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != permissionRequestId) return
+    if (hasPermissions()) {
+        startCall()
+    } else {
+        setStatus("摄像头或麦克风权限未授予。允许后点重试；不再弹窗时到系统设置授权", true)
+    }
+}
+```
+
+</Accordion>
+
+</Accordions>
+
+## 初始化引擎并显示本地预览 [#初始化引擎]
+
+<a id="导入声网相关的类"></a>
+
+如果上次尝试已经创建了引擎，示例会在重试时销毁旧引擎，再通过 `RtcEngineConfig` 传入应用上下文、App ID 和事件处理器。调用 `RtcEngine.create` 前先注册事件处理器，后续才能收到入会和远端用户事件。多个界面共用引擎时，由持有引擎的组件管理创建和释放。
+
+```java tab="Java" tabGroup="android-language"
+releaseEngine();
+RtcEngineConfig config = new RtcEngineConfig();
+config.mContext = getApplicationContext();
+config.mAppId = appId;
+config.mEventHandler = createEventHandler(engineGeneration);
+rtcEngine = RtcEngine.create(config);
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+releaseEngine()
+val config = RtcEngineConfig().apply {
+    mContext = applicationContext
+    mAppId = appId
+    mEventHandler = createEventHandler(engineGeneration)
+}
+val engine = RtcEngine.create(config)
+rtcEngine = engine
+```
+
+<a id="启用视频模块"></a>
+
+引擎创建成功后，调用 `enableVideo` 启用视频，在本地容器中创建 `SurfaceView`。调用 `setupLocalVideo` 绑定视图，再调用 `startPreview` 开启预览。
+
+这里有两个容易混淆的用户 ID。`VideoCanvas` 中的 `0` 表示本地视图，保留这个值。`joinChannel` 中的 `uid` 才是本端在频道中的身份，本例为 `1001`。
+
+<Accordions type="multiple">
+
+<Accordion title="导入 SDK 和开启预览" value="preview-code">
+
+```java tab="Java" tabGroup="android-language"
+import io.agora.rtc2.ChannelMediaOptions;
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IRtcEngineEventHandler;
+import io.agora.rtc2.RtcEngine;
+import io.agora.rtc2.RtcEngineConfig;
+import io.agora.rtc2.video.VideoCanvas;
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+import io.agora.rtc2.ChannelMediaOptions
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IRtcEngineEventHandler
+import io.agora.rtc2.RtcEngine
+import io.agora.rtc2.RtcEngineConfig
+import io.agora.rtc2.video.VideoCanvas
+```
+
+调用 `RtcEngine.create` 后执行以下代码。
+
+```java tab="Java" tabGroup="android-language"
+rtcEngine.enableVideo();
+FrameLayout local = findViewById(R.id.local_video_view_container);
+local.removeAllViews();
+SurfaceView localView = new SurfaceView(this);
+local.addView(localView);
+rtcEngine.setupLocalVideo(new VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0));
+rtcEngine.startPreview();
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+engine.enableVideo()
+val local = findViewById<FrameLayout>(R.id.local_video_view_container)
+local.removeAllViews()
+val localView = SurfaceView(this)
+local.addView(localView)
+engine.setupLocalVideo(VideoCanvas(localView, VideoCanvas.RENDER_MODE_FIT, 0))
+engine.startPreview()
+```
+
+</Accordion>
+
+</Accordions>
+
+## 加入频道并收发音视频 [#加入频道并发布音视频流]
+
+本例把 `channelProfile` 设为 `CHANNEL_PROFILE_LIVE_BROADCASTING`。一对一通话的双方都需要发送和接收音视频，因此两端都使用主播角色 `CLIENT_ROLE_BROADCASTER`。
+
+使用 `ChannelMediaOptions` 分别控制两个方向。只有一方收不到声音或画面时，沿着出问题的方向检查。
+
+- **对方看不到或听不到我**，先检查本端采集和发布。示例将 `publishCameraTrack` 和 `publishMicrophoneTrack` 设为 `true`。
+- **我看不到或听不到对方**，先确认对方已发布，再检查本端订阅。示例将 `autoSubscribeVideo` 和 `autoSubscribeAudio` 设为 `true`。
+
+```java tab="Java" tabGroup="android-language"
+private void joinChannel() {
+    ChannelMediaOptions options = new ChannelMediaOptions();
+    options.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING;
+    options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
+    options.publishMicrophoneTrack = true;
+    options.publishCameraTrack = true;
+    options.autoSubscribeAudio = true;
+    options.autoSubscribeVideo = true;
+    int result = rtcEngine.joinChannel(token, channelName, uid, options);
+    Log.i(TAG, "joinChannel returned " + result);
+    if (result != 0) {
+        starting = false;
+        setStatus("入会请求未提交，返回值 " + result + "，请查看 Logcat", true);
+    }
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun joinChannel() {
+    val options = ChannelMediaOptions().apply {
+        channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
+        clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
+        publishMicrophoneTrack = true
+        publishCameraTrack = true
+        autoSubscribeAudio = true
+        autoSubscribeVideo = true
+    }
+    val result = rtcEngine!!.joinChannel(token, channelName, uid, options)
+    Log.i(tag, "joinChannel returned $result")
+    if (result != 0) {
+        starting = false
+        setStatus("入会请求未提交，返回值 $result，请查看 Logcat", true)
+    }
+}
+```
+
+`joinChannel` 返回 `0` 说明 SDK 已接收请求。只有收到 `onJoinChannelSuccess` 后，示例才会显示“已加入频道”。如果返回值非零，请先[查看 Logcat](#logcat)，确认请求失败的原因。
+
+<Accordions>
+
+<Accordion title="直播中的主播和观众有什么区别？">
+
+主播可以发布和订阅音视频，观众只能订阅。观众需要连麦时，先调用 `setClientRole` 切换为主播，再发布音视频。详见[关键概念](/zh-CN/realtime-media/rtc/reference/key-concept)。
+
+互动直播适合连麦、在线课堂等对延时敏感的场景。大型赛事、演唱会等场景可以使用[极速直播](/zh-CN/realtime-media/rtc/build/advanced-channel/ls-quick-start)，将观众端的延时级别设为 `AUDIENCE_LATENCY_LEVEL_LOW_LATENCY`。
+
+</Accordion>
+
+</Accordions>
+
+## 显示远端视频并处理回调 [#设置远端视图]
+
+收到 `onUserJoined` 后，在主线程创建远端 `SurfaceView`，用 `setZOrderMediaOverlay(true)` 让小窗显示在本地画面上方。调用 `setupRemoteVideo` 时使用回调中的 `remoteUid`。即使测试时对方总是 `1002`，也要从回调取值。
+
+```java tab="Java" tabGroup="android-language"
+private void setupRemoteVideo(int remoteUid) {
+    FrameLayout remote = findViewById(R.id.remote_video_view_container);
+    remote.removeAllViews();
+    SurfaceView remoteView = new SurfaceView(this);
+    remoteView.setZOrderMediaOverlay(true);
+    remote.addView(remoteView);
+    rtcEngine.setupRemoteVideo(new VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid));
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun setupRemoteVideo(remoteUid: Int) {
+    val remote = findViewById<FrameLayout>(R.id.remote_video_view_container)
+    remote.removeAllViews()
+    val remoteView = SurfaceView(this).apply { setZOrderMediaOverlay(true) }
+    remote.addView(remoteView)
+    rtcEngine?.setupRemoteVideo(VideoCanvas(remoteView, VideoCanvas.RENDER_MODE_FIT, remoteUid))
+}
+```
+
+**对方离开后又加入。** 收到 `onUserOffline` 时，示例移除小窗中的旧视图，本端继续留在频道。对方重新加入后，按新的 `onUserJoined` 事件重新绑定视图。若应用需要同时显示多人，应维护 UID 与视频容器的对应关系，只移除离开的用户所对应的视图。
+
+<a id="实现常用回调"></a>
+
+### 区分自动重连和手动重试 [#retry]
+
+网络中断后，先看 `onConnectionStateChanged` 返回的状态。
+
+- **正在重连**（`CONNECTION_STATE_RECONNECTING`）。SDK 会尝试恢复连接。应用可以显示“正在重连”，此时无需再次调用 `joinChannel` 或销毁引擎。
+- **连接失败**（`CONNECTION_STATE_FAILED`）。SDK 已停止重连。示例显示原因码和**重试**按钮。先按[频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection/android#connection_reason)检查原因，再重试。
+
+**Token 续期。** 正式应用收到 `onTokenPrivilegeWillExpire` 后，应向服务端获取新 Token。单频道通话可调用 `renewToken` 续期，无需等到掉线再重试。详见[Token 过期处理](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication/android#token-过期处理)。
+
+示例将 `onError` 的错误码写入 Logcat。重试时，`releaseEngine` 递增 `engineGeneration`，旧引擎排队等待执行的回调无法再覆盖当前界面。
+
+<Accordions type="multiple">
+
+<Accordion title="事件回调与重试代码" value="handler-code">
+
+```java tab="Java" tabGroup="android-language"
+private IRtcEngineEventHandler createEventHandler(final int generation) {
+    return new IRtcEngineEventHandler() {
+        @Override
+        public void onJoinChannelSuccess(String channel, int localUid, int elapsed) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                starting = false;
+                joined = true;
+                setStatus("已加入频道 " + channel + "，用户 ID " + localUid, false);
+            });
+        }
+
+        @Override
+        public void onError(int error) {
+            Log.e(TAG, "SDK onError: " + error);
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                if (!joined) starting = false;
+                setStatus("SDK 错误码 " + error + "，请查看 Logcat", !joined);
+            });
+        }
+
+        @Override
+        public void onConnectionStateChanged(int state, int reason) {
+            Log.i(TAG, "connection state=" + state + ", reason=" + reason);
+            if (state == Constants.CONNECTION_STATE_FAILED) {
+                runOnUiThread(() -> {
+                    if (destroyed || generation != engineGeneration) return;
+                    starting = false;
+                    joined = false;
+                    setStatus("连接失败，原因码 " + reason + "，请查看 Logcat", true);
+                });
+            }
+        }
+
+        @Override
+        public void onUserJoined(int remoteUid, int elapsed) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration || rtcEngine == null) return;
+                setupRemoteVideo(remoteUid);
+                setStatus("已加入频道 " + channelName + "，远端用户 " + remoteUid + " 已加入", false);
+            });
+        }
+
+        @Override
+        public void onUserOffline(int remoteUid, int reason) {
+            runOnUiThread(() -> {
+                if (destroyed || generation != engineGeneration) return;
+                FrameLayout remote = findViewById(R.id.remote_video_view_container);
+                remote.removeAllViews();
+                setStatus("已加入频道 " + channelName + "，远端用户 " + remoteUid + " 已离开", false);
+            });
+        }
+    };
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun createEventHandler(generation: Int) = object : IRtcEngineEventHandler() {
+    override fun onJoinChannelSuccess(channel: String?, localUid: Int, elapsed: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                starting = false
+                joined = true
+                setStatus("已加入频道 $channel，用户 ID $localUid", false)
+            }
+        }
+    }
+
+    override fun onError(error: Int) {
+        Log.e(tag, "SDK onError: $error")
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                if (!joined) starting = false
+                setStatus("SDK 错误码 $error，请查看 Logcat", !joined)
+            }
+        }
+    }
+
+    override fun onConnectionStateChanged(state: Int, reason: Int) {
+        Log.i(tag, "connection state=$state, reason=$reason")
+        if (state == Constants.CONNECTION_STATE_FAILED) {
+            runOnUiThread {
+                if (!destroyed && generation == engineGeneration) {
+                    starting = false
+                    joined = false
+                    setStatus("连接失败，原因码 $reason，请查看 Logcat", true)
+                }
+            }
+        }
+    }
+
+    override fun onUserJoined(remoteUid: Int, elapsed: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration && rtcEngine != null) {
+                setupRemoteVideo(remoteUid)
+                setStatus("已加入频道 $channelName，远端用户 $remoteUid 已加入", false)
+            }
+        }
+    }
+
+    override fun onUserOffline(remoteUid: Int, reason: Int) {
+        runOnUiThread {
+            if (!destroyed && generation == engineGeneration) {
+                findViewById<FrameLayout>(R.id.remote_video_view_container).removeAllViews()
+                setStatus("已加入频道 $channelName，远端用户 $remoteUid 已离开", false)
+            }
+        }
+    }
+}
+```
+
+</Accordion>
+
+</Accordions>
+
+## 结束通话并释放引擎 [#结束音视频互动]
+
+应用需要区分对方离开、本端挂断和退出页面。这三件事不一定同时发生。
+
+- **对方离开**时，本端仍在频道内。如果产品约定一方挂断就结束双方通话，请通过业务信令确认挂断意图。网络中断也可能触发 `onUserOffline`。
+- **本端点击挂断**时，停止本地预览，调用 `leaveChannel`，清空远端画面，并重置通话状态。如果还要使用引擎，可以保留引擎实例。
+- **页面销毁**时，只有在该页面独占引擎且不再使用时才调用 `RtcEngine.destroy`。如果通话需要跨页面继续，页面只清理自己的视图，由管理通话的组件在通话结束时释放引擎。
+
+快速开始没有独立的挂断按钮。它在 `MainActivity` 正常销毁时调用 `releaseEngine`，同时离开频道并销毁引擎。仅切到桌面无法保证触发 `onDestroy`。
+
+```java tab="Java" tabGroup="android-language"
+private void releaseEngine() {
+    engineGeneration++;
+    RtcEngine engine = rtcEngine;
+    rtcEngine = null;
+    if (engine != null) {
+        engine.stopPreview();
+        engine.leaveChannel();
+        RtcEngine.destroy();
+    }
+}
+
+@Override
+protected void onDestroy() {
+    destroyed = true;
+    releaseEngine();
+    super.onDestroy();
+}
+```
+
+```kotlin tab="Kotlin" tabGroup="android-language"
+private fun releaseEngine() {
+    engineGeneration++
+    val engine = rtcEngine
+    rtcEngine = null
+    if (engine != null) {
+        engine.stopPreview()
+        engine.leaveChannel()
+        RtcEngine.destroy()
+    }
+}
+
+override fun onDestroy() {
+    destroyed = true
+    releaseEngine()
+    super.onDestroy()
+}
+```
+
+:::warning[释放引擎]
+`RtcEngine.destroy` 会阻塞调用线程。示例为便于演示，在主线程中执行释放，界面可能短暂卡顿。正式应用应在后台线程释放引擎，等释放完成后再创建新引擎。不要从 SDK 回调中调用 `destroy`，也不要在释放后继续使用旧引擎。
+:::
+
+## 按现象排查 [#android-first-call-checks]
+
+先看手机上的最后一条状态。以下检查对应[快速开始的双端验证](/zh-CN/realtime-media/rtc/get-started/quick-start/android#调试-app)。
+
+- **看不到自己。** 检查摄像头和麦克风权限，确认摄像头没有被其他应用占用。授权被拒绝时，请到系统设置中允许访问，再点击**重试**。详见[无法打开摄像头](/zh-CN/reference/faq/quality/video_camera)。
+- **能看到自己，始终没有加入频道。** [查看 Logcat](#logcat)，检查入会返回值、App ID、频道名、UID 和 Token。若公司网络限制了访问，请查看[防火墙配置](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)。
+- **手机已加入，但没有对方加入的提示。** 先确认[浏览器已成功加入](/zh-CN/realtime-media/rtc/get-started/quick-start/android#android-join-web-client)，再核对双方的项目、频道名和角色。两端必须使用不同的 UID。详见[频道问题](/zh-CN/reference/faq/integration/channel)。
+- **对方已加入，小窗是黑屏。** 先检查对方是否发布了视频，再核对本端自动订阅设置和 `setupRemoteVideo` 使用的 UID。详见[视频黑屏](/zh-CN/reference/faq/quality/video_blank)。
+- **只有一方听不到声音。** 先检查发送端的麦克风授权和静音状态，再检查接收端音量、播放设备和浏览器播放限制。详见[无声问题](/zh-CN/reference/faq/quality/audio_noaudio)。
+
+**重试**使用已安装应用中的参数。如果你修改了代码里的 App ID、Token、频道名或 UID，请在 Android Studio 中重新运行应用。
+
+<Accordions type="multiple">
+
+<Accordion title="查看 Logcat 日志" id="logcat" value="logcat">
+
+在 Android Studio 中选择 **View > Tool Windows > Logcat**，选中手机和应用进程，搜索 `tag:RTCQuickstart`。
+
+- `初始化失败`，展开查看引擎初始化时的异常。
+- `joinChannel returned ...`，先检查调用是否返回 `0`。返回 `0` 后仍需等待入会成功回调。
+- `SDK onError: ...`，按[SDK 错误码](/zh-CN/realtime-media/rtc/reference/error-code)查找原因。
+- `connection state=..., reason=...`，根据[频道连接状态管理](/zh-CN/realtime-media/rtc/build/initialize-and-channel/channel-connection/android)判断是否断线或正在重连。
+
+</Accordion>
+
+<Accordion title="用第二台 Android 手机代替浏览器" id="android-other-test-methods" value="second-phone">
+
+1. 让第一台手机留在频道 `quickstart`，使用用户 ID `1001`。
+2. 在工程中将 `uid` 改为 `1002`，使用与该用户 ID 和频道匹配的 Token。保持 App ID 和频道名不变。
+3. 在 Android Studio 中选中第二台手机，运行应用并授权。按[双向验证步骤](/zh-CN/realtime-media/rtc/get-started/quick-start/android#android-verify-two-way)检查画面和声音。测试结束后分别停止两端应用。
+
+</Accordion>
+
+</Accordions>
+
+## 下一步 [#参考信息]
+
+<a id="示例项目"></a>
+
+- 准备上线时，请[在服务端签发和续期 Token](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)，避免在应用中保存长期凭证。
+- 想体验其他音视频功能，可以[跑通 API 示例项目](/zh-CN/realtime-media/rtc/get-started/run-demo/android)。该项目有独立的配置文件和运行界面。
+
+<a id="常见问题"></a>
+
+<a id="相关文档"></a>
+
+<Accordions type="multiple">
+
+<Accordion title="更多源码和常见问题" value="more-resources">
+
+以下开源工程提供另一种通话实现。若要复现本文的界面和状态提示，请使用[快速开始的代码](/zh-CN/realtime-media/rtc/get-started/quick-start/android#实现步骤)。
+
+<Cards>
+  <Card title={<RepositoryCardTitle provider="gitee">Agora-RTC-QuickStart-Android</RepositoryCardTitle>} href="https://gitee.com/agoraio-community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android" />
+  <Card title={<RepositoryCardTitle provider="github">Agora-RTC-QuickStart-Android</RepositoryCardTitle>} href="https://github.com/AgoraIO-Community/Agora-RTC-QuickStart/tree/main/Android/Agora-RTC-QuickStart-Android" />
+</Cards>
+
+- [直播场景下，如何监听远端观众角色用户加入/离开频道的事件？](/zh-CN/reference/faq/integration/audience_event)
+- [如何处理视频黑屏问题？](/zh-CN/reference/faq/quality/video_blank)
+- [为什么我无法打开摄像头？](/zh-CN/reference/faq/quality/video_camera)
+- [如何处理频道相关常见问题？](/zh-CN/reference/faq/integration/channel)
+- [如何设置日志文件？](/zh-CN/reference/faq/integration/set_log_file)
+- [为什么部分 Android 版本应用锁屏或切后台后采集音视频无效？](/zh-CN/reference/faq/quality/android_background)
+- [为什么 SDK 中使用的是动态库而不是静态库？](/zh-CN/reference/faq/integration/dynamic_or_static_library)
+
+</Accordion>
+
+</Accordions>
