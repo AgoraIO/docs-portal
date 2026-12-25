@@ -32,11 +32,13 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 
 Follow these steps to implement raw audio data processing functionality in your app:
 
-1. Before joining a channel, create an `IAudioFrameObserver` instance and call the `registerAudioFrameObserver` method to register the audio observer.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
-1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive and process audio frames. If the return value of these callbacks is `false`, it indicates that the processing of the audio frames is invalid.
+1. Prepare an `IAudioFrameObserver` implementation with all required callbacks and parameter getters.
+1. Before registering the observer, explicitly configure recording, playback, mixed audio, and playback before mixing through `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, `setMixedAudioFrameParameters`, and `setPlaybackAudioFrameBeforeMixingParameters`.
+1. Before joining a channel, pass an instance of this implementation to `registerAudioFrameObserver`. Its `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks receive audio frames at different processing positions. In the 4.6.3 interface used here, the Boolean return value has no practical meaning; use observation positions and frame parameters to configure callbacks.
 
 Refer to the following sample code to implement this logic:
+
+The following examples use the Android SDK 4.6.3 `IAudioFrameObserver` interface, with 48 kHz mono audio and 10 ms frames, and implement every required method. Configure frame parameters before registering the observer during engine initialization. Keep method calls outside the Java anonymous class. This example enables and configures the four positions through explicit parameter methods. In 4.6.3, explicit configuration bypasses the automatic position/parameter getter configuration during registration, so playback before mixing must also be configured explicitly. The interface still requires the getters; their return values match the explicit settings. The ear-monitoring callback and parameter method are also required, although this example does not enable that observation position. Audio is supplied in a `ByteBuffer` with `samplesPerChannel × channels × bytesPerSample` bytes. Older SDK versions may have different parameters for the callback before mixing; use the declarations in your installed SDK.
 
 <CodeBlockTabs defaultValue="java">
 <CodeBlockTabsList>
@@ -46,102 +48,184 @@ Refer to the following sample code to implement this logic:
 
 <CodeBlockTab value="java">
 ```java
-// Call registerAudioFrameObserver to register an audio observer and pass in an IAudioFrameObserver instance
+import io.agora.rtc2.Constants;
+import io.agora.rtc2.IAudioFrameObserver;
+import io.agora.rtc2.audio.AudioParams;
+import java.nio.ByteBuffer;
+
+final int SAMPLE_RATE = 48000;
+final int SAMPLE_NUM_OF_CHANNEL = 1;
+final int SAMPLES_PER_CALL = SAMPLE_RATE / 100 * SAMPLE_NUM_OF_CHANNEL;
+
+engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameBeforeMixingParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, SAMPLES_PER_CALL);
+engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+
 engine.registerAudioFrameObserver(new IAudioFrameObserver() {
-  // Implement the onRecordAudioFrame callback
-  @Override
-  public boolean onRecordAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-    if(isEnableLoopBack){
-      mAudioPlayer.play(samples, 0, numOfSamples * bytesPerSample);
+    @Override
+    public boolean onRecordAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        // Read or modify buffer here; make a deep copy before asynchronous processing.
+        return true;
     }
 
-    return false;
-  }
+    @Override
+    public boolean onPlaybackAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
+    }
 
-  // Implement the onPlaybackAudioFrame callback
-  @Override
-  public boolean onPlaybackAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-    return false;
-  }
+    @Override
+    public boolean onMixedAudioFrame(String channelId, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
+    }
 
-  // Implement the onPlaybackAudioFrameBeforeMixing callback
-  @Override
-  public boolean onPlaybackAudioFrameBeforeMixing(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec, int uid) {
-    return false;
-  }
+    @Override
+    public boolean onEarMonitoringAudioFrame(int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type) {
+        return true;
+    }
 
-  // Implement the onMixedAudioFrame callback
-  @Override
-  public boolean onMixedAudioFrame(byte[] samples, int numOfSamples, int bytesPerSample, int channels, int samplesPerSec) {
-    return false;
-  }
+    @Override
+    public boolean onPlaybackAudioFrameBeforeMixing(String channelId, int uid, int type, int samplesPerChannel, int bytesPerSample, int channels, int samplesPerSec, ByteBuffer buffer, long renderTimeMs, int avsync_type, int rtpTimestamp, long presentationMs) {
+        return true;
+    }
 
-  // Call methods with 'set' prefix to configure the audio frames captured by each callback
-  engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
-  engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL);
-  engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+    @Override
+    public int getObservedAudioFramePosition() {
+        return Constants.POSITION_RECORD | Constants.POSITION_PLAYBACK
+                | Constants.POSITION_MIXED | Constants.POSITION_BEFORE_MIXING;
+    }
+
+    @Override
+    public AudioParams getRecordAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getPlaybackAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getMixedAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, SAMPLES_PER_CALL);
+    }
+
+    @Override
+    public AudioParams getEarMonitoringAudioParams() {
+        return new AudioParams(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, SAMPLES_PER_CALL);
+    }
+
 });
 ```
 </CodeBlockTab>
 
 <CodeBlockTab value="kotlin">
 ```kotlin
-// Register an audio frame observer using registerAudioFrameObserver with an IAudioFrameObserver instance
+import io.agora.rtc2.Constants
+import io.agora.rtc2.IAudioFrameObserver
+import io.agora.rtc2.audio.AudioParams
+import java.nio.ByteBuffer
+
+val sampleRate = 48000
+val channels = 1
+val samplesPerCall = sampleRate / 100 * channels
+
+engine.setRecordingAudioFrameParameters(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
+engine.setMixedAudioFrameParameters(sampleRate, channels, samplesPerCall)
+engine.setPlaybackAudioFrameBeforeMixingParameters(sampleRate, channels, samplesPerCall)
+engine.setPlaybackAudioFrameParameters(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
+
 engine.registerAudioFrameObserver(object : IAudioFrameObserver {
-
-  // Implement the onRecordAudioFrame callback
-  override fun onRecordAudioFrame(
-    samples: ByteArray,
-    numOfSamples: Int,
-    bytesPerSample: Int,
-    channels: Int,
-    samplesPerSec: Int
-  ): Boolean {
-    if (isEnableLoopBack) {
-      mAudioPlayer.play(samples, 0, numOfSamples * bytesPerSample)
+    override fun onRecordAudioFrame(
+        channelId: String,
+        type: Int,
+        samplesPerChannel: Int,
+        bytesPerSample: Int,
+        channels: Int,
+        samplesPerSec: Int,
+        buffer: ByteBuffer,
+        renderTimeMs: Long,
+        avsync_type: Int
+    ): Boolean {
+        // Read or modify buffer here; make a deep copy before asynchronous processing.
+        return true
     }
-    return false
-  }
 
-  // Implement the onPlaybackAudioFrame callback
-  override fun onPlaybackAudioFrame(
-    samples: ByteArray,
-    numOfSamples: Int,
-    bytesPerSample: Int,
-    channels: Int,
-    samplesPerSec: Int
-  ): Boolean {
-    return false
-  }
+    override fun onPlaybackAudioFrame(
+        channelId: String,
+        type: Int,
+        samplesPerChannel: Int,
+        bytesPerSample: Int,
+        channels: Int,
+        samplesPerSec: Int,
+        buffer: ByteBuffer,
+        renderTimeMs: Long,
+        avsync_type: Int
+    ): Boolean {
+        return true
+    }
 
-  // Implement the onPlaybackAudioFrameBeforeMixing callback
-  override fun onPlaybackAudioFrameBeforeMixing(
-    samples: ByteArray,
-    numOfSamples: Int,
-    bytesPerSample: Int,
-    channels: Int,
-    samplesPerSec: Int,
-    uid: Int
-  ): Boolean {
-    return false
-  }
+    override fun onMixedAudioFrame(
+        channelId: String,
+        type: Int,
+        samplesPerChannel: Int,
+        bytesPerSample: Int,
+        channels: Int,
+        samplesPerSec: Int,
+        buffer: ByteBuffer,
+        renderTimeMs: Long,
+        avsync_type: Int
+    ): Boolean {
+        return true
+    }
 
-  // Implement the onMixedAudioFrame callback
-  override fun onMixedAudioFrame(
-    samples: ByteArray,
-    numOfSamples: Int,
-    bytesPerSample: Int,
-    channels: Int,
-    samplesPerSec: Int
-  ): Boolean {
-    return false
-  }
+    override fun onEarMonitoringAudioFrame(
+        type: Int,
+        samplesPerChannel: Int,
+        bytesPerSample: Int,
+        channels: Int,
+        samplesPerSec: Int,
+        buffer: ByteBuffer,
+        renderTimeMs: Long,
+        avsync_type: Int
+    ): Boolean {
+        return true
+    }
+
+    override fun onPlaybackAudioFrameBeforeMixing(
+        channelId: String,
+        uid: Int,
+        type: Int,
+        samplesPerChannel: Int,
+        bytesPerSample: Int,
+        channels: Int,
+        samplesPerSec: Int,
+        buffer: ByteBuffer,
+        renderTimeMs: Long,
+        avsync_type: Int,
+        rtpTimestamp: Int,
+        presentationMs: Long
+    ): Boolean {
+        return true
+    }
+
+    override fun getObservedAudioFramePosition(): Int =
+        Constants.POSITION_RECORD or Constants.POSITION_PLAYBACK or
+            Constants.POSITION_MIXED or Constants.POSITION_BEFORE_MIXING
+
+    override fun getRecordAudioParams(): AudioParams =
+        AudioParams(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
+
+    override fun getPlaybackAudioParams(): AudioParams =
+        AudioParams(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, samplesPerCall)
+
+    override fun getMixedAudioParams(): AudioParams =
+        AudioParams(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, samplesPerCall)
+
+    override fun getEarMonitoringAudioParams(): AudioParams =
+        AudioParams(sampleRate, channels, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_ONLY, samplesPerCall)
+
 })
-
-// Call methods with 'set' prefix to configure the audio frames captured by each callback
-engine.setRecordingAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL)
-engine.setMixedAudioFrameParameters(SAMPLE_RATE, SAMPLES_PER_CALL)
-engine.setPlaybackAudioFrameParameters(SAMPLE_RATE, SAMPLE_NUM_OF_CHANNEL, Constants.RAW_AUDIO_FRAME_OP_MODE_READ_WRITE, SAMPLES_PER_CALL)
 ```
 </CodeBlockTab>
 
@@ -201,10 +285,12 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 Follow these steps to implement raw audio data processing functionality in your app:
 
 1. Before joining a channel, call `setAudioFrameDelegate` to set the audio frame delegate.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
-1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive and process audio frames. If the return value of these callbacks is `false`, it indicates that the processing of the audio frames is invalid.
+1. Explicitly configure all four observation positions using the recording, playback, mixed-audio, and playback-before-mixing frame parameter methods.
+1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive audio frames at different processing positions. In SDK 4.6.3, the Boolean return value has no practical meaning. To modify audio data, update the buffer synchronously in a callback that supports read/write access, using the configured frame format.
 
 Refer to the following sample code to implement this logic:
+
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition. The four explicit parameter methods configure recording, playback, mixed audio, and playback before mixing; implementing a callback alone does not enable a missing position. At 44.1 kHz mono, `4410` samples represent 100 ms.
 
 ```swift
 class RawAudioDataMain: BaseViewController {
@@ -217,38 +303,39 @@ class RawAudioDataMain: BaseViewController {
 
   // ...
   // Initialize agoraKit and register the corresponding callbacks
-  agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+  // Call this method from controller initialization with your configured App ID.
+  func setupRawAudio(config: AgoraRtcEngineConfig) {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-  // Set the audio frame delegate.
-  // You need to implement the AgoraAudioFrameDelegate protocol in this method
-  agoraKit.setAudioFrameDelegate(self)
+    // Set the audio frame delegate.
+    // You need to implement the AgoraAudioFrameDelegate protocol in this method
+    agoraKit.setAudioFrameDelegate(self)
 
-  // Configure the audio frames captured by each callback
-  agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-  agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-  agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    // Configure the audio frames captured by each callback
+    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+  }
+}
 
-  // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
 
-  // Under the current class, implement the extension of the AgoraAudioFrameDelegat protocol
-  extension RawAudioDataMain: AgoraAudioFrameDelegate {
-
-    // Implement the onRecordAudioFrame callback
-    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrame callback
-    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onMixedAudioFrame callback
-    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrameBeforeMixing callback
-    func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-      return true
-    }
+  // Implement the onRecordAudioFrame callback
+  func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrame callback
+  func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onMixedAudioFrame callback
+  func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrameBeforeMixing callback
+  func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
+    return true
   }
 }
 ```
@@ -308,10 +395,12 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 Follow these steps to implement raw audio data processing functionality in your app:
 
 1. Before joining a channel, call `setAudioFrameDelegate` to set the audio frame delegate.
-1. Call `setRecordingAudioFrameParameters`, `setPlaybackAudioFrameParameters`, and `setMixedAudioFrameParameters` to configure the audio frame format.
-1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive and process audio frames. If the return value of these callbacks is `false`, it indicates that the processing of the audio frames is invalid.
+1. Explicitly configure all four observation positions using the recording, playback, mixed-audio, and playback-before-mixing frame parameter methods.
+1. Implement `onRecordAudioFrame`, `onPlaybackAudioFrame`, `onPlaybackAudioFrameBeforeMixing`, and `onMixedAudioFrame` callbacks. These callbacks receive audio frames at different processing positions. In SDK 4.6.3, the Boolean return value has no practical meaning. To modify audio data, update the buffer synchronously in a callback that supports read/write access, using the configured frame format.
 
 Refer to the following sample code to implement this logic:
+
+Call `setupRawAudio(config:)` from your controller's engine initialization flow with an `AgoraRtcEngineConfig` containing your App ID, before joining the channel. The method creates the engine and configures the delegate and frame format. Place the `AgoraAudioFrameDelegate` extension outside the class definition. The four explicit parameter methods configure recording, playback, mixed audio, and playback before mixing; implementing a callback alone does not enable a missing position. At 44.1 kHz mono, `4410` samples represent 100 ms.
 
 ```swift
 
@@ -326,38 +415,39 @@ class RawAudioDataMain: BaseViewController
 
   // ...
   // Initialize agoraKit and register the corresponding callbacks
-  agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
+  // Call this method from controller initialization with your configured App ID.
+  func setupRawAudio(config: AgoraRtcEngineConfig) {
+    agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-  // Set the audio frame delegate.
-  // You need to implement the AgoraAudioFrameDelegate protocol in this method
-  agoraKit.setAudioFrameDelegate(self)
+    // Set the audio frame delegate.
+    // You need to implement the AgoraAudioFrameDelegate protocol in this method
+    agoraKit.setAudioFrameDelegate(self)
 
-  // Configure the audio frames captured by each callback
-  agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
-  agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, samplesPerCall: 4410)
-  agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    // Configure the audio frames captured by each callback
+    agoraKit.setRecordingAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+    agoraKit.setMixedAudioFrameParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameBeforeMixingParametersWithSampleRate(44100, channel: 1, samplesPerCall: 4410)
+    agoraKit.setPlaybackAudioFrameParametersWithSampleRate(44100, channel: 1, mode: .readWrite, samplesPerCall: 4410)
+  }
+}
 
-  // ...
+extension RawAudioDataMain: AgoraAudioFrameDelegate {
 
-  // In the current class, implement an extension for the AgoraAudioFrameDelegate protocol
-  extension RawAudioDataMain: AgoraAudioFrameDelegate {
-
-    // Implement the onRecordAudioFrame callback
-    func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrame callback
-    func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onMixedAudioFrame callback
-    func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
-      return true
-    }
-    // Implement the onPlaybackAudioFrameBeforeMixing callback
+  // Implement the onRecordAudioFrame callback
+  func onRecordAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrame callback
+  func onPlaybackAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onMixedAudioFrame callback
+  func onMixedAudioFrame(_ frame: AgoraAudioFrame, channelId: String) -> Bool {
+    return true
+  }
+  // Implement the onPlaybackAudioFrameBeforeMixing callback
   func onPlaybackAudioFrame(beforeMixing frame: AgoraAudioFrame, channelId: String, uid: UInt) -> Bool {
-      return true
-    }
+    return true
   }
 }
 ```
