@@ -54,13 +54,13 @@ To connect your MCP client to the server, take the following steps:
    printf '%s' '<customer_id>:<customer_secret>' | base64 | tr -d '\r\n'
    ```
 
-   ```text tab="Windows (PowerShell)" tabGroup="os"
+   ```powershell tab="Windows (PowerShell)" tabGroup="os"
    [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('<customer_id>:<customer_secret>'))
    ```
 
-   The command removes line breaks so that the encoded credential fits on one line in the configuration.
+   On macOS or Linux, `tr -d '\r\n'` removes the line breaks that `base64` adds to long output, so the encoded credential fits on one line in the configuration.
 
-2. Add the Agora Analytics MCP Server to your MCP client. Replace `<base64_credentials>` with the value you generated in the previous step. In Cursor, save the configuration in your user-level `~/.cursor/mcp.json` file to make the server available in all projects on your machine.
+2. Add the Agora Analytics MCP Server to your MCP client. Replace `<base64_credentials>` with the value you generated in the previous step. If you use Cursor, save the configuration in your user-level `~/.cursor/mcp.json` file to make the server available in all projects on your machine.
 
    ```json tab="Cursor"
    {
@@ -87,25 +87,29 @@ To connect your MCP client to the server, take the following steps:
 
 ## Verify with a known call
 
-To verify that your assistant can retrieve your call data, use a call you can already find in [Call Inspector](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search#use-call-search):
+To verify that your assistant can retrieve your call data, compare its results with a call in Call Inspector:
 
-1. Select your project in Agora Console and find a recent call within your pricing plan's API data retention period. Note the project's App ID, channel name, call ID (`call_id`), and the call's time range, including the time zone. Open **Call Details** and note a user's UID and session time range.
+1. In Call Inspector, use [Call Search](/en/realtime-media/agora-analytics/build/explore-and-analyze-data/call-search#use-call-search) to find a recent call within the [available data window for your plan](/en/api-reference/api-ref/agora-analytics/analytics-rest-api#api-limits). Note the project's App ID, channel name, call ID (`call_id`), and the call's time range (with time zone).
 
-2. Ask your AI assistant to find that call, replacing each placeholder with your own values:
+2. Open **Call Details** and note a user's UID and session time range.
 
-   > Find calls for App ID `<app_id>` in channel `<channel_name>` between `<start_time>` and `<end_time>` (time zone: `<time_zone>`). Return the `call_id` and start and end times of each matching call.
+3. Ask your AI assistant to find that call, replacing each placeholder with your own values:
 
-3. Confirm that a returned `call_id` matches the call ID in Call Inspector, then ask for the user's sessions:
+   > Find calls for App ID `<app_id>` in channel `<channel_name>` between `<call_start_time>` and `<call_end_time>` (time zone: `<time_zone>`). Return the `call_id` and start and end times of each matching call.
 
-   > For App ID `<app_id>` and call ID `<call_id>`, show the session details for UID `<uid>` between `<session_start_time>` and `<session_end_time>` (time zone: `<time_zone>`).
+4. Confirm that a returned `call_id` matches the call ID in Call Inspector, then use the call's start and end times to look up the user's sessions:
 
-4. Confirm that the UID and session times match **Call Details**. You can then ask follow-up questions about the same call and user, such as: "Show the audio and video quality metrics for this user's session during this time range."
+   > For App ID `<app_id>` and call ID `<call_id>`, list the sessions for UID `<uid>` using the call's start time `<call_start_time>` and end time `<call_end_time>` (time zone: `<time_zone>`). Return each session ID (`sid`) and its join and leave times.
+
+5. Match the UID and join and leave times against **Call Details**. Use the matching session ID to ask about that user's quality metrics.
+
+   > Show the audio and video quality metrics for session ID `<sid>` using the same App ID, call ID, and call time range.
 
 :::note[Allow for data delay]
-On the **Standard** plan, session and quality-metric data have a 300-second (5-minute) delay. If you just finished a test call, wait for that data to become queryable before checking its sessions and metrics. See [API limits](/en/api-reference/api-ref/agora-analytics/analytics-rest-api#api-limits) for data delays and query limits for each plan.
+On the **Standard** plan, session and quality-metric data have a 300-second (5-minute) delay. If you just finished a test call, wait for that data to become queryable before checking its sessions and metrics. For data delays and query limits for each plan, see [API limits](/en/api-reference/api-ref/agora-analytics/analytics-rest-api#api-limits).
 :::
 
-If a query returns no data, check the App ID, channel name, time range and time zone, and UID against Call Inspector. Also check your plan's data delay and retention period before changing the MCP configuration.
+If a query returns no data, check the App ID, channel name, time range (with time zone), and UID against Call Inspector. Also check your plan's data delay, available data window, and maximum query range in [API limits](/en/api-reference/api-ref/agora-analytics/analytics-rest-api#api-limits) before changing the MCP configuration.
 
 ## Available tools
 
