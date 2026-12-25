@@ -1,0 +1,166 @@
+---
+title: Speko LLM
+description: Use LLMs through Speko with Agora Conversational AI Platform.
+---
+
+{/* Platform-only page, added 2026-12-23. On agents.api.agora.io (2026-12-23), the API accepted `vendor: "custom"` with `style: "openai"`, the Speko URL, and the key as `credential.fields.api_key`, rejected managed mode ("custom does not support managed mode"), and saved the REST example as written, also with model `baseten/deepseek-ai/DeepSeek-V4-Flash-0731`, `output_modalities`, and `top_p`. The Python (3.0.0b1), TypeScript (3.0.0), and Go (v3.0.0) examples produce the REST example's `llm` block. The SDKs set `reasoning_effort` to `none` when it isn't set. Agora sets streaming, so `stream` and `stream_options` from the Voice Agent payload aren't documented. */}
+
+Speko Router gives access to multiple language models through an OpenAI-compatible API and a single API key. Use a specific model from the Speko catalog, or let Speko choose the model.
+
+## Sample configuration
+
+The following example shows how to configure Speko as the agent's LLM when you create or update an agent. For a complete example, see [Create an agent and start a session](/en/ai/get-started/start-stop-agent#create-an-agent).
+
+Speko supports BYOK only. It isn't available in managed mode. Store your Speko API key in a secret set, and refer to it from the agent. For details, see [Use your own provider keys](/en/ai/build/use-your-own-keys).
+
+<Tabs defaultValue="python" groupId="ai-sdk-language" persist>
+<TabsList>
+  <TabsTrigger value="python">Python SDK</TabsTrigger>
+  <TabsTrigger value="typescript">TypeScript SDK</TabsTrigger>
+  <TabsTrigger value="go">Go SDK</TabsTrigger>
+  <TabsTrigger value="rest-api">REST API</TabsTrigger>
+</TabsList>
+
+<TabsContent value="python">
+
+```python
+from agora_agent import Agent, SpekoLLM, secret_ref
+
+# client is your configured Agora client
+agent = (
+    Agent(client=client)
+    .with_stt(...)  # configure your ASR vendor
+    .with_llm(
+        # SpekoLLM sets the vendor (custom), the style (openai), and the Speko URL
+        SpekoLLM(
+            api_key=secret_ref("support_prod", "speko"),
+            model="auto",  # default
+            reasoning_effort="none",  # default
+            max_history=15,
+            failure_message="Sorry, I need a moment.",
+            params={"max_tokens": 1024, "temperature": 0.7},
+        )
+    )
+    .with_instructions("You are a concise voice assistant. Keep responses short and natural.")
+    .with_tts(...)  # configure your TTS vendor
+)
+```
+
+</TabsContent>
+
+<TabsContent value="typescript">
+
+```ts
+import { Agent, SpekoLLM, secretRef } from 'agora-agents';
+
+// client is your configured Agora client
+const agent = new Agent({ client })
+  .withStt(/* configure your ASR vendor */)
+  .withLlm(
+    // SpekoLLM sets the vendor (custom), the style (openai), and the Speko URL
+    new SpekoLLM({
+      apiKey: secretRef('support_prod', 'speko'),
+      model: 'auto', // default
+      reasoningEffort: 'none', // default
+      maxHistory: 15,
+      failureMessage: 'Sorry, I need a moment.',
+      params: { max_tokens: 1024, temperature: 0.7 },
+    }),
+  )
+  .withInstructions('You are a concise voice assistant. Keep responses short and natural.')
+  .withTts(/* configure your TTS vendor */);
+```
+
+</TabsContent>
+
+<TabsContent value="go">
+
+```go
+// client is your configured Agora client
+maxHistory := 15
+agent := agentkit.NewAgent(client).
+	WithStt( /* configure your ASR vendor */ ).
+	// SpekoLLM sets the vendor (custom), the style (openai), and the Speko URL
+	WithLlm(vendors.NewSpekoLLM(vendors.SpekoLLMOptions{
+		APIKey:          agentkit.SecretRef("support_prod", "speko"),
+		Model:           "auto", // default
+		ReasoningEffort: "none", // default
+		MaxHistory:      &maxHistory,
+		FailureMessage:  "Sorry, I need a moment.",
+		Params:          map[string]any{"max_tokens": 1024, "temperature": 0.7},
+	})).
+	WithInstructions("You are a concise voice assistant. Keep responses short and natural.").
+	WithTts( /* configure your TTS vendor */ )
+```
+
+</TabsContent>
+
+<TabsContent value="rest-api">
+
+Set `credential.mode` to `byok` and `credential.fields.api_key` to a reference to your Speko API key in a secret set. In the following example, the key is stored as `speko` in the `support_prod` set:
+
+```json
+"llm": {
+  "credential": {
+    "mode": "byok",
+    "fields": {
+      "api_key": "$secrets.support_prod.speko"
+    }
+  },
+  "vendor": "custom",
+  "style": "openai",
+  "url": "https://router.speko.dev/v1/chat/completions",
+  "model": "auto",
+  "input_modalities": ["text"],
+  "max_history": 15,
+  "failure_message": "Sorry, I need a moment.",
+  "params": {
+    "reasoning_effort": "none",
+    "max_tokens": 1024,
+    "temperature": 0.7
+  }
+}
+```
+
+Set the system prompt and the greeting with the agent's `instructions` and `greeting`, not in the `llm` block.
+
+</TabsContent>
+</Tabs>
+
+## Key parameters
+
+The `llm` block takes the following fields.
+
+<ParameterList title="llm" required={true}>
+  <Parameter name="vendor" type="string" required={true}>
+    Set to `custom`.
+  </Parameter>
+  <Parameter name="credential" type="object" required={true}>
+    Set `mode` to `byok` and `fields.api_key` to a `$secrets.<set>.<key>` reference to your Speko API key. Create an API key on the [API keys](https://platform.speko.ai/gateway/keys) page of the Speko dashboard.
+  </Parameter>
+  <Parameter name="style" type="string" required={true}>
+    Set to `openai`. Speko uses the OpenAI Chat Completions protocol.
+  </Parameter>
+  <Parameter name="url" type="string" required={true}>
+    Set to `https://router.speko.dev/v1/chat/completions`.
+  </Parameter>
+  <Parameter name="model" type="string" required={true}>
+    The model to use. Set to `auto` to let Speko choose the model, or to a model ID from the Speko catalog, for example `baseten/deepseek-ai/DeepSeek-V4-Flash-0731`. For the catalog, see [Models](https://docs.speko.ai/relay/models) in the Speko documentation.
+  </Parameter>
+  <Parameter name="params" type="object" required={false}>
+    <Parameter name="reasoning_effort" type="string" required={false}>
+      How much reasoning the model does before it replies. Set to `none`, as in the example, to turn off reasoning. The SDKs set `none` when you don't set it.
+    </Parameter>
+    <Parameter name="max_tokens" type="number" required={false}>
+      The maximum number of tokens in each reply, for example `1024`.
+    </Parameter>
+    <Parameter name="temperature" type="number" required={false}>
+      The sampling temperature, for example `0.7`. Higher values make replies more varied.
+    </Parameter>
+    <Parameter name="top_p" type="number" required={false}>
+      The nucleus sampling threshold, for example `1.0`.
+    </Parameter>
+  </Parameter>
+</ParameterList>
+
+For complete `llm` block options, such as `max_history` and `failure_message`, see [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent). For the request options that Speko accepts, see [Chat completions](https://docs.speko.ai/relay/llm/chat-completions) in the Speko documentation.
