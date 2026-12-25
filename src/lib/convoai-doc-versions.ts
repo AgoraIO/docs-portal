@@ -27,8 +27,6 @@ function guideTopics(paths: readonly string[]) {
       'personalize-conversations',
     'build/shape-the-conversation/personalize-conversations':
       'personalize-conversations',
-    'studio/build/integrations': 'studio-mcp-servers',
-    'studio/build/mcp-servers': 'studio-mcp-servers',
     'studio/build/model-credentials': 'studio-credentials',
     'studio/build/secrets': 'studio-credentials',
     'studio/deploy/inbound': 'studio-deploy-inbound',
@@ -82,7 +80,12 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
           ...SDK_LANGUAGES.map((language) => `${SDK_ROOT}/${language}`),
           ...CONVOAI_DEVICE_KIT_PAGES.map((path) => `${GUIDE_ROOT}/${path}`),
         ],
-        pages: guideTopics(CONVOAI_GUIDE_PAGES.platform),
+        // Legacy has a whole integrations page, while Platform gives MCP its own page.
+        pages: {
+          ...guideTopics(CONVOAI_GUIDE_PAGES.platform),
+          'studio/build/integrations':
+            'studio/build/customize-agent#integrations',
+        },
       },
       {
         id: 'v1',
@@ -97,7 +100,10 @@ export const CONVOAI_DOC_VERSION_SCOPES = [
           ),
           ...TEN_EXTENSION_URLS,
         ],
-        pages: guideTopics(CONVOAI_GUIDE_PAGES.voice),
+        pages: {
+          ...guideTopics(CONVOAI_GUIDE_PAGES.voice),
+          'studio/build/mcp-servers': 'studio/build/integrations#mcp-servers',
+        },
       },
     ],
   },
