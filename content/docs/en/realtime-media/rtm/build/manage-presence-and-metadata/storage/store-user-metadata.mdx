@@ -3257,7 +3257,7 @@ To create a new metadata item for the user, or to update the `value` of am exist
 The following example saves a set of metadata items for a specified user. It configures the `options` parameter to add timestamp and modifier information to each metadata item.
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 
 // Define metadata items
 var name = new MetadataItem()
@@ -3277,8 +3277,7 @@ var avatar = new MetadataItem()
 };
 
 // Add metadata items to the metadata object
-metadata.metadataItems = new MetadataItem[] { name, age, avatar };
-metadata.metadataItemsSize = 3;
+metadata.items = new MetadataItem[] { name, age, avatar };
 
 // Configure metadata options
 var options = new MetadataOptions()
@@ -3315,12 +3314,12 @@ else
 {
     Debug.Log(string.Format("Get User :{0} metadata success!  ", result.Response.UserId));
     var data =  result.Response.Data;
-    if (data.metadataItemsSize != 0)
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for (int i = 0; i < (int)data.metadataItemsSize; i++)
+        for (int i = 0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The first item Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("The first item Key is:{1}, Value is {2} ! ", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -3370,7 +3369,9 @@ To modify existing metadata items, call `UpdateUserMetadataAsync`. If the metada
 The following example updates the value of an existing metadata item:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 
 // Define the metadata item
 var metadataItem = new MetadataItem()
@@ -3380,8 +3381,7 @@ var metadataItem = new MetadataItem()
 };
 
 // Add the metadata item to the metadata object
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 
 // Configure metadata options
 var options = new MetadataOptions()
@@ -3409,7 +3409,9 @@ Signaling triggers an `OnStorageEvent` notification of event type `UPDATE` withi
 To delete metadata items that are no longer required, call `RemoveUserMetadataAsync`. Refer to the following sample code:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 
 // Define the metadata item to be removed
 var metadataItem = new MetadataItem()
@@ -3418,8 +3420,7 @@ var metadataItem = new MetadataItem()
 };
 
 // Add the metadata item to the metadata object
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 
 var options = new MetadataOptions() {};
 
@@ -3442,7 +3443,9 @@ Signaling triggers an `OnStorageEvent` notification of event type `UPDATE` withi
 To delete the entire set of metadata for a user, do not add any metadata items when calling `RemoveUserMetadataAsync`. Refer to the following sample code:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var options = new MetadataOptions() {};
 
 // Remove user metadata and handle potential errors
@@ -3483,20 +3486,20 @@ CAS version control is useful in use-cases that require concurrency management. 
 
 The CAS version control feature provides two independent version control parameters. Set one or more of these values according to the needs of your business use-case:
 
-- `majorRevision` parameter in the `setMajorRevision` method: Enable version number verification of the entire set of user metadata.
+- `majorRevision` property in the `Metadata` class: Enable version number verification of the entire set of user metadata.
 
 - `revision` parameter of a `MetadataItem`: Enable version number verification of a single metadata item.
 
 When setting user metadata, or a single user metadata item, use the revision attribute to enable or disable version control as follows:
 
-- To disable CAS verification, use the default value of `-1` for the `revision` parameter.
+- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error.
 
 - To enable CAS verification, set the `majorRevision` or the `revision` parameter to a positive integer. The SDK updates the corresponding value after successfully verifying the revision number. If the specified revision number does not match the latest revision number in the database, the SDK returns an error.
 
 The following code snippet demonstrates how to employ `majorRevision` and `revision` for updating user metadata and metadata items:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 
 // Define the metadata item
@@ -3508,8 +3511,7 @@ var metadataItem = new MetadataItem()
 };
 
 // Add the metadata item to the metadata object
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 
 // Configure metadata options
 var options = new MetadataOptions()

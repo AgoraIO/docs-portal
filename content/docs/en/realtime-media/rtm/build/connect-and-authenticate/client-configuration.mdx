@@ -1965,8 +1965,11 @@ When initializing a Signaling client instance, configure any or all of the follo
 - **Geographical area access**
     When a user joins a channel, Signaling SDK automatically connects them to the closest geographical region of Agora SDRTN®. However, to comply with local laws and regulations, you may want to specify or restrict connections to a specific geographical area. Agora enables you to control and customize data routing in your app by specifying the Agora SDRTN® region users connect to.
 
-- **Custom proxy**
-    Route Signaling traffic through your own proxy server to help users connect from restricted networks.
+- **Proxy connections**
+    Agora provides Cloud Proxy to help users connect from restricted networks. You can also connect through your own proxy server. Configure either option when you initialize the Signaling client.
+
+- **Private deployment**
+    Private deployment enables you to deploy and manage the Signaling environment on your own infrastructure rather than using Agora services. The Unity SDK supports this feature since v2.3.1.
 
 - **Logging**
     Logging enables you to output detailed information from the SDK for locating and fixing problems during the development and testing phases. By configuring logging settings, you can control the amount and type of information logged by the SDK.
@@ -1989,6 +1992,22 @@ To specify a geographical area for Agora SDRTN® connections, refer to the follo
 ```csharp
 config.areaCode = Agora.Rtm.RTM_AREA_CODE.NA;
 ```
+
+### Cloud Proxy configuration
+
+Agora provides Cloud Proxy to help users connect from restricted networks. This feature requires Signaling SDK v2.3.1 or later. To enable Cloud Proxy, set the proxy type to `CLOUD_TCP` when you initialize the Signaling client:
+
+```csharp
+RtmConfig config = new RtmConfig();
+config.appId = "your_appId";
+config.userId = "your_userId";
+// [!code highlight]
+config.proxyConfig.proxyType = RTM_PROXY_TYPE.CLOUD_TCP;
+
+rtmClient = RtmClient.CreateAgoraRtmClient(config);
+```
+
+After you create the client, wait for login to succeed before you call `SubscribeAsync` or `PublishAsync` on a message channel.
 
 ### Custom proxy configuration
 
@@ -2029,6 +2048,44 @@ catch (RTMException e)
 
 :::warning[Caution]
 Keep your proxy username and password safe. The Signaling SDK does not parse, store, or forward your credentials. If you change proxy settings while the app is running, the new settings take effect only after you restart the Signaling client.
+:::
+
+### Private deployment configuration
+
+Agora is committed to offering its customers flexible, secure, and customizable solutions. Since v2.3.1, the Signaling SDK for Unity supports private deployments. This feature enables you to deploy and manage the Signaling environment yourself, giving you more control over your data and systems.
+
+Signaling provides `MESSAGE` and `STREAM` services. Choose one or both services based on your needs and budget. The following code shows you how to configure a private environment that deploys both services simultaneously:
+
+```csharp
+RtmPrivateConfig privateConfig = new RtmPrivateConfig();
+privateConfig.serviceType = RTM_SERVICE_TYPE.MESSAGE | RTM_SERVICE_TYPE.STREAM;
+privateConfig.accessPointHosts = new string[] { "your_server_address" };
+
+RtmConfig config = new RtmConfig();
+config.appId = "your_appId";
+config.userId = "your_userId";
+config.privateConfig = privateConfig;
+```
+
+:::info[Info]
+To deploy a private environment, you need to set up the backend service. For assistance, contact [technical support](mailto:support@agora.io).
+:::
+
+### Connection protocol
+
+To ensure connection stability and continuous service availability, the Signaling client establishes two transmission links for each service (`MESSAGE` service and `STREAM` service) when connecting to the edge server. By default, these links use the TCP and UDP protocols, respectively. This design ensures that network issues on one link do not affect the overall transmission.
+
+If your users' network does not support UDP, configure both links to use the TCP protocol. This setting requires Signaling SDK v2.3.1 or later:
+
+```csharp
+RtmConfig config = new RtmConfig();
+config.appId = "your_appId";
+config.userId = "your_userId";
+config.protocolType = RTM_PROTOCOL_TYPE.TCP_ONLY;
+```
+
+:::info[Info]
+The SDK does not support configuring both links to use the UDP protocol simultaneously.
 :::
 
 ### Log configuration
