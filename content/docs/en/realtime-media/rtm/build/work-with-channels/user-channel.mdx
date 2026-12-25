@@ -271,33 +271,37 @@ let message = "Hello Agora!"
 **Binary message**
 
 ```swift tab="Swift" tabGroup="language"
-let bytes: [UInt8] = [ /* your raw values */ ]
-    let rawMessage = Data(bytes: bytes, count: bytes.count)
+let bytes: [UInt8] = [0x48, 0x65, 0x6C, 0x6C, 0x6F]
+let rawMessage = Data(bytes)
+let user = "Tony"
 
-    streamChannel.publish(channelName: user, data: rawMessage, option: nil) { response, errorInfo in
-        if errorInfo == nil {
-            print("publish success!!")
-        } else {
-            print("publish failed, errorCode \(errorInfo!.errorCode), reason \(errorInfo!.reason)")
-        }
+let publishOption = AgoraRtmPublishOptions()
+publishOption.channelType = .user
+
+rtm.publish(channelName: user, data: rawMessage, option: publishOption) { _, errorInfo in
+    if let errorInfo = errorInfo {
+        print("Publish failed. Error code: \(errorInfo.errorCode), reason: \(errorInfo.reason)")
+    } else {
+        print("Publish succeeded.")
     }
+}
 ```
 
 ```objc tab="Objective-C" tabGroup="language"
-// Send string message
-    NSString* message = @"Hello Agora!";
-    NSString* user = @"Tony";
+const unsigned char bytes[] = {0x48, 0x65, 0x6C, 0x6C, 0x6F};
+NSData *rawMessage = [NSData dataWithBytes:bytes length:sizeof(bytes)];
+NSString *user = @"Tony";
 
-    AgoraRtmPublishOptions* publish_option = [[AgoraRtmPublishOptions alloc] init];
-    publish_option.channelType = AgoraRtmChannelTypeUser;
+AgoraRtmPublishOptions *publishOption = [[AgoraRtmPublishOptions alloc] init];
+publishOption.channelType = AgoraRtmChannelTypeUser;
 
-    [rtm publish:user message:message option:publish_option completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
-        if (errorInfo == nil) {
-            NSLog(@"publish success!!");
-        } else {
-            NSLog(@"publish failed, errorCode %d, reason %@", errorInfo.errorCode, errorInfo.reason);
-        }
-    }];
+[rtm publish:user data:rawMessage option:publishOption completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
+    if (errorInfo == nil) {
+        NSLog(@"Publish succeeded.");
+    } else {
+        NSLog(@"Publish failed. Error code: %ld, reason: %@", (long)errorInfo.errorCode, errorInfo.reason);
+    }
+}];
 ```
 
 :::info
@@ -411,33 +415,37 @@ let message = "Hello Agora!"
 **Binary message**
 
 ```swift tab="Swift" tabGroup="language"
-let bytes: [UInt8] = [ /* your raw values */ ]
-    let rawMessage = Data(bytes: bytes, count: bytes.count)
+let bytes: [UInt8] = [0x48, 0x65, 0x6C, 0x6C, 0x6F]
+let rawMessage = Data(bytes)
+let user = "Tony"
 
-    streamChannel.publish(channelName: user, data: rawMessage, option: nil) { response, errorInfo in
-        if errorInfo == nil {
-            print("publish success!!")
-        } else {
-            print("publish failed, errorCode \(errorInfo!.errorCode), reason \(errorInfo!.reason)")
-        }
+let publishOption = AgoraRtmPublishOptions()
+publishOption.channelType = .user
+
+rtm.publish(channelName: user, data: rawMessage, option: publishOption) { _, errorInfo in
+    if let errorInfo = errorInfo {
+        print("Publish failed. Error code: \(errorInfo.errorCode), reason: \(errorInfo.reason)")
+    } else {
+        print("Publish succeeded.")
     }
+}
 ```
 
 ```objc tab="Objective-C" tabGroup="language"
-// Send string message
-    NSString* message = @"Hello Agora!";
-    NSString* user = @"Tony";
+const unsigned char bytes[] = {0x48, 0x65, 0x6C, 0x6C, 0x6F};
+NSData *rawMessage = [NSData dataWithBytes:bytes length:sizeof(bytes)];
+NSString *user = @"Tony";
 
-    AgoraRtmPublishOptions* publish_option = [[AgoraRtmPublishOptions alloc] init];
-    publish_option.channelType = AgoraRtmChannelTypeUser;
+AgoraRtmPublishOptions *publishOption = [[AgoraRtmPublishOptions alloc] init];
+publishOption.channelType = AgoraRtmChannelTypeUser;
 
-    [rtm publish:user message:message option:publish_option completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
-        if (errorInfo == nil) {
-            NSLog(@"publish success!!");
-        } else {
-            NSLog(@"publish failed, errorCode %d, reason %@", errorInfo.errorCode, errorInfo.reason);
-        }
-    }];
+[rtm publish:user data:rawMessage option:publishOption completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
+    if (errorInfo == nil) {
+        NSLog(@"Publish succeeded.");
+    } else {
+        NSLog(@"Publish failed. Error code: %ld, reason: %@", (long)errorInfo.errorCode, errorInfo.reason);
+    }
+}];
 ```
 
 :::info

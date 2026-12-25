@@ -757,7 +757,7 @@ Refer to the following sample code for sending messages:
         NSString* channel = @"your_channel";
         AgoraRtmPublishOptions* publish_option = [[AgoraRtmPublishOptions alloc] init];
         publish_option.storeInHistory = YES;
-        [rtm publish:channel data:raw_message option:nil completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
+        [rtm publish:channel data:raw_message option:publish_option completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
             if (errorInfo == nil) {
                 NSLog(@"publish success!!");
             } else {
@@ -1106,7 +1106,7 @@ Refer to the following sample code for sending messages:
         NSString* channel = @"your_channel";
         AgoraRtmPublishOptions* publish_option = [[AgoraRtmPublishOptions alloc] init];
         publish_option.storeInHistory = YES;
-        [rtm publish:channel data:raw_message option:nil completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
+        [rtm publish:channel data:raw_message option:publish_option completion:^(AgoraRtmCommonResponse * _Nullable response, AgoraRtmErrorInfo * _Nullable errorInfo) {
             if (errorInfo == nil) {
                 NSLog(@"publish success!!");
             } else {
