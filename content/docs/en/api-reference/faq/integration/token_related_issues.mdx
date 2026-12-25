@@ -30,7 +30,9 @@ The token has expired.
 
 **Solution**
 
-If the join attempt fails because the token has expired, generate a new token on the server and retry the join method with that token, using the same user ID and channel name used to generate it. For a token that expires on an existing connection, follow the steps in [Token expiration event callback](#token-expiration-event-callback).
+If the initial join fails because the token has expired, generate a new token on the server. If the connection state is `FAILED`, call `leaveChannel`. Wait until the connection state is `DISCONNECTED` before calling `joinChannel` again. Use the new token and the same channel name and user ID you used to generate it.
+
+For a token that expires on an existing connection, follow the steps in [Token expiration event callback](#token-expiration-event-callback).
 
 ## 110: Token invalid
 

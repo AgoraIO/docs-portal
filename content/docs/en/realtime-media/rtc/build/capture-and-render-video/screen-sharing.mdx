@@ -842,6 +842,8 @@ let mediaOptions = AgoraRtcChannelMediaOptions()
 // Publish screen capture video in the channel
 // To publish a second screen capture video in the channel, replace the next line of code with the following: mediaOptions.publishSecondaryScreenTrack = true
 mediaOptions.publishScreenTrack = true
+// Do not publish the camera video
+mediaOptions.publishCameraTrack = false
 // Join the channel
 let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: mediaOptions)
 ```
