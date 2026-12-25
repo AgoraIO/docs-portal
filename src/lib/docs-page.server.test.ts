@@ -1,5 +1,6 @@
 import type { Root } from 'fumadocs-core/page-tree';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { zhCNApiReferenceCards } from './api-reference-cards-data.zh-cn';
 import type { DocsSidebarNode } from './docs-tree';
 
 const { resolveDocsLastUpdatedMetadataMock } = vi.hoisted(() => ({
@@ -1373,7 +1374,14 @@ function createOpenApiPage(): PageWithSource {
       type: 'openapi',
     },
     path: 'en/api-reference/api-ref/conversational-ai/v2/join.mdx',
-    slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'join'],
+    slugs: [
+      'en',
+      'api-reference',
+      'api-ref',
+      'conversational-ai',
+      'v2',
+      'join',
+    ],
     type: 'openapi',
     url: '/en/api-reference/api-ref/conversational-ai/v2/join',
   } as unknown as PageWithSource;
@@ -1656,8 +1664,9 @@ describe('loadDocsSearchIndex', () => {
       '/en/ai/v2/get-started/platform-split/android',
     );
     expect(
-      pages.find((page) => page.url === '/en/ai/v2/get-started/platform-split/ios')
-        ?.breadcrumbs,
+      pages.find(
+        (page) => page.url === '/en/ai/v2/get-started/platform-split/ios',
+      )?.breadcrumbs,
     ).toEqual(['AI', 'Get started', 'Split platform page']);
   });
 });
@@ -1752,10 +1761,24 @@ describe('loadDocsPagePayload', () => {
     },
   );
 
-  it.each(['zh-CN', 'en'])(
-    'preserves a missing sidebar header for %s API pages',
-    async (locale) => {
-      const path = `${locale}/api-reference/private-room/android/rtm/api/rtc-api.mdx`;
+  it.each(
+    ['rtc', 'cloud-recording'].flatMap((product) =>
+      ['zh-CN', 'en'].map((locale) => ({ product, locale })),
+    ),
+  )(
+    'preserves a missing sidebar header for $locale / $product API pages',
+    async ({ locale, product }) => {
+      const catalog = zhCNApiReferenceCards.all.find(
+        (entry) =>
+          entry.productId === product &&
+          entry.href.startsWith('/zh-CN/') &&
+          entry.apiType !== 'restful-api',
+      );
+      if (!catalog) throw new Error('Missing maintained local API catalog');
+      const root = catalog.href
+        .slice(0, catalog.href.lastIndexOf('/'))
+        .replace(/^\/zh-CN/, `/${locale}`);
+      const path = `${root.slice(1)}/unscoped-api.mdx`;
       const url = `/${path.slice(0, -4)}`;
       const base = createPage();
       const page = {
@@ -1783,13 +1806,11 @@ describe('loadDocsPagePayload', () => {
       );
       mockedGetPages.mockReturnValue([page]);
       const payload = unwrapPayload(
-        await loadDocsPagePayload(locale, 'api-reference', [
-          'private-room',
-          'android',
-          'rtm',
-          'api',
-          'rtc-api',
-        ]),
+        await loadDocsPagePayload(
+          locale,
+          'api-reference',
+          url.split('/').filter(Boolean).slice(2),
+        ),
       );
       expect(payload.sidebarHeader).toBeUndefined();
     },
@@ -2572,7 +2593,14 @@ Web body
         title: 'Conversational AI',
       },
       path: 'en/api-reference/api-ref/conversational-ai/v2/index.mdx',
-      slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'index'],
+      slugs: [
+        'en',
+        'api-reference',
+        'api-ref',
+        'conversational-ai',
+        'v2',
+        'index',
+      ],
       url: '/en/api-reference/api-ref/conversational-ai/v2',
     } as unknown as PageWithSource;
     const authenticationPage = {
@@ -5889,7 +5917,8 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/reference/release-notes',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/reference/release-notes',
       ),
     ).toBe(false);
 
@@ -5994,7 +6023,8 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/reference/event-types',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/reference/event-types',
       ),
     ).toBe(true);
     const tenAgentSection = softwareReferenceSection.children.find(
@@ -6059,7 +6089,8 @@ Web body
     expect(
       softwareSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/get-started/quickstart',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/get-started/quickstart',
       ),
     ).toBe(true);
     expect(payload.sidebar[0]).toEqual(

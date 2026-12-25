@@ -46,7 +46,7 @@ export function getRouter() {
     scrollToTopSelectors: [DOCS_MAIN_SCROLL_RESTORATION_SELECTOR],
     defaultNotFoundComponent: NotFound,
   });
-  if (typeof window !== 'undefined') {
+  if (chinese && typeof window !== 'undefined') {
     installDocsScrollRestoration(router.history, cancelDocsHashScroll);
     router.subscribe('onRendered', resumeDocsHistoryScrollAfterRender);
   }

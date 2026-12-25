@@ -81,7 +81,7 @@ describe('Chinese API switch outcome feedback', () => {
         targetCatalogHref: java.href,
         notice: {
           title: '已切换至 Java 目录',
-          description: '当前文档为各平台共用',
+          description: '当前文档保持不变',
         },
       });
     },
@@ -106,7 +106,7 @@ describe('Chinese API switch outcome feedback', () => {
       })?.notice,
     ).toEqual({
       title: '已切换至 PaaS 方案 · iOS 目录',
-      description: '当前服务端文档为各平台共用',
+      description: '当前文档保持不变',
       platformId: 'ios',
     });
   });

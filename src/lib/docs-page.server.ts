@@ -22,6 +22,7 @@ import {
   applyApiReferenceContext,
   collectApiSharedPages,
   resolveApiReferenceContext,
+  withApiSidebarReferences,
 } from './api-reference-context.zh-cn';
 import { getApiReferencePlatformVersions } from './api-reference-platform-versions.server';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
@@ -790,7 +791,7 @@ export async function loadDocsPagePayload(
 
   const pageTree = getCanonicalPageTree(source, locale);
   const supportedLocale = toSupportedLocale(locale);
-  const apiNavigation =
+  let apiNavigation =
     locale === 'zh-CN' && tab === OPENAPI_TAB
       ? resolveApiReferenceContext(page.url, {
           sharedPages: collectApiSharedPages(
@@ -884,6 +885,7 @@ export async function loadDocsPagePayload(
       ? resolveFocusedOpenApiLaneSidebarHeader(page.url, supportedLocale, tab)
       : undefined;
   const resolvedSidebarHeader = sidebarHeader ?? focusedOpenApiLaneHeader;
+  apiNavigation = withApiSidebarReferences(apiNavigation, sidebar);
   const apiReferenceEntry = apiNavigation?.articleCatalog;
   const breadcrumb = getSidebarBreadcrumb(sidebar, page.url);
   const apiReferenceBreadcrumb =
@@ -1079,7 +1081,7 @@ export async function loadDocsPagePayload(
     productScopes: getProductScopes(pageTree),
     sidebar,
     sidebarHeader:
-      resolvedSidebarHeader && apiReferenceEntry
+      resolvedSidebarHeader && apiNavigation
         ? {
             ...resolvedSidebarHeader,
             ...(apiContext ? { apiContext } : {}),
@@ -1087,12 +1089,16 @@ export async function loadDocsPagePayload(
             ...(platformVersions && Object.keys(platformVersions).length
               ? { platformVersions }
               : {}),
-            productTitle: apiReferenceEntry.product,
-            platform: {
-              id: apiReferenceEntry.platformId,
-              label: apiReferenceEntry.platform,
-            },
-            title: `${apiReferenceEntry.product} · ${apiReferenceEntry.platform}`,
+            ...(apiReferenceEntry
+              ? {
+                  productTitle: apiReferenceEntry.product,
+                  platform: {
+                    id: apiReferenceEntry.platformId,
+                    label: apiReferenceEntry.platform,
+                  },
+                  title: `${apiReferenceEntry.product} · ${apiReferenceEntry.platform}`,
+                }
+              : {}),
           }
         : resolvedSidebarHeader,
     slug: page.slugs.at(-1),
@@ -1704,9 +1710,7 @@ function resolveLegacyConversationalAiRestRedirect(
       normalizedPath.slice(`${prefix}/agent/`.length)
     ];
 
-  return routeLeaf
-    ? `${root}/${routeLeaf}`
-    : null;
+  return routeLeaf ? `${root}/${routeLeaf}` : null;
 }
 
 function resolveAiDocsRedirect(
@@ -5373,4 +5377,3 @@ function resolveDocsSidebarHeaderGlobal({
     },
   };
 }
-

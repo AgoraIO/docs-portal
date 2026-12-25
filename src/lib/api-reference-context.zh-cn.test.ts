@@ -6,7 +6,9 @@ import {
   collectApiSharedPages,
   resolveApiReferenceContext,
   sharedApiDestination,
+  withApiSidebarReferences,
 } from './api-reference-context.zh-cn';
+import type { DocsSidebarNode } from './docs-tree';
 
 function fixture(
   productId = 'rtc-server-sdk',
@@ -47,6 +49,152 @@ function fixture(
   return { catalogs, root, sharedPages, context, payload, common };
 }
 const select = (href: string) => `?apiCatalog=${encodeURIComponent(href)}`;
+
+describe('effective directory ownership', () => {
+  it.each(['rtc-server-sdk', 'cloud-recording'])(
+    'retains a single owning directory for unclassified %s pages',
+    (product) => {
+      const f = fixture(
+        product,
+        `/zh-CN/api-reference/${product}/unclassified-topic`,
+      );
+      const context = resolveApiReferenceContext(f.common, {
+        sharedPages: [
+          { url: f.common, title: 'Topic', catalogHrefs: [f.catalogs[0].href] },
+        ],
+      });
+      expect(context?.navigationCatalog?.href).toBe(f.catalogs[0].href);
+      expect(context?.articleCatalog).toBeUndefined();
+    },
+  );
+
+  it.each(['rtc-server-sdk', 'cloud-recording'])(
+    'validates %s cross-references against the effective source directory',
+    async (product) => {
+      const f = fixture(product);
+      const [source, target] = f.catalogs;
+      const article = resolveApiReferenceContext(target.href);
+      const sourceSidebar: DocsSidebarNode[] = [
+        {
+          id: 'configured-section',
+          type: 'section',
+          title: 'Configured override',
+          children: [
+            {
+              id: 'cross-reference',
+              type: 'page',
+              title: 'Other SDK',
+              url: target.href,
+            },
+          ],
+        },
+      ];
+      const sourceContext = withApiSidebarReferences(
+        resolveApiReferenceContext(source.href),
+        sourceSidebar,
+      );
+      const load = vi.fn(async () => ({
+        activePath: source.href,
+        sidebar: sourceSidebar,
+        sidebarHeader: { title: 'Source', apiNavigation: sourceContext },
+      }));
+      const payload = {
+        activePath: target.href,
+        body: { source: 'Actual target' },
+        sidebar: [],
+        sidebarHeader: { title: 'Target', apiNavigation: article },
+      };
+      const result = await applyApiReferenceContext(
+        payload,
+        select(source.href),
+        load,
+      );
+      expect(result.sidebarHeader.apiNavigation?.navigationCatalog?.href).toBe(
+        source.href,
+      );
+      expect(result.sidebarHeader.apiNavigation?.articleCatalog?.href).toBe(
+        target.href,
+      );
+      expect(result.body).toBe(payload.body);
+      expect(load).toHaveBeenCalledOnce();
+
+      const unrelated = vi.fn(async () => ({
+        activePath: source.href,
+        sidebar: [],
+        sidebarHeader: {
+          title: 'Source',
+          apiNavigation: resolveApiReferenceContext(source.href),
+        },
+      }));
+      const rejected = await applyApiReferenceContext(
+        payload,
+        select(source.href),
+        unrelated,
+      );
+      expect(
+        rejected.sidebarHeader.apiNavigation?.navigationCatalog?.href,
+      ).toBe(target.href);
+    },
+  );
+
+  it('removes raw-tree applicability when the effective source directory omits the cross-reference', async () => {
+    const f = fixture();
+    const source = f.catalogs[0];
+    const effective = withApiSidebarReferences(
+      resolveApiReferenceContext(source.href, { sharedPages: f.sharedPages }),
+      [],
+    );
+    expect(
+      effective?.sharedPages.some((page) =>
+        page.catalogHrefs.includes(source.href),
+      ),
+    ).toBe(false);
+    const result = await applyApiReferenceContext(
+      f.payload,
+      select(source.href),
+      async () => ({
+        activePath: source.href,
+        sidebar: [],
+        sidebarHeader: { title: 'Source' },
+      }),
+    );
+    expect(
+      result.sidebarHeader.apiNavigation?.navigationCatalog?.href,
+    ).not.toBe(source.href);
+  });
+
+  it('keeps a single intrinsic directory stable when its explicit context is repeated', async () => {
+    const f = fixture();
+    const source = f.catalogs[0];
+    const context = resolveApiReferenceContext(f.common, {
+      sharedPages: [
+        { url: f.common, title: 'Unlisted topic', catalogHrefs: [source.href] },
+      ],
+    });
+    const payload = {
+      ...f.payload,
+      sidebarHeader: { ...f.payload.sidebarHeader, apiNavigation: context },
+    };
+    const load = async () => ({
+      activePath: source.href,
+      sidebar: [],
+      sidebarHeader: { title: 'Source' },
+    });
+    const direct = await applyApiReferenceContext(payload, '', load);
+    const explicit = await applyApiReferenceContext(
+      payload,
+      select(source.href),
+      load,
+    );
+    expect(direct.sidebarHeader.apiNavigation?.navigationCatalog?.href).toBe(
+      source.href,
+    );
+    expect(explicit.sidebarHeader.apiNavigation?.navigationCatalog?.href).toBe(
+      source.href,
+    );
+    expect(explicit.body).toBe(payload.body);
+  });
+});
 
 describe('directory-driven API previous/next links', () => {
   it.each(['rtc-server-sdk', 'cloud-recording'])(
@@ -274,7 +422,9 @@ describe('article classification is independent of solution/platform navigation'
         async () => ({
           activePath: ios.href,
           title: 'iOS',
-          sidebar: [],
+          sidebar: [
+            { id: 'service', type: 'page', title: 'Service', url: common },
+          ],
           sidebarHeader: { title: 'iOS' },
         }),
       );
