@@ -22,7 +22,12 @@ Check that the App Id data type is string and reinitialize the service.
 
 **Problem**
 
-The SDK for native platforms triggers the `onError` event and returns the `ERR_TOKEN_EXPIRED` (109) error code when calling `joinChannel`.
+If you call `joinChannel` with an expired token, older SDK versions may report `ERR_TOKEN_EXPIRED` (109) through `onError`.
+
+In RTC SDK v4.x for Android, Windows, iOS, and macOS, error code 109 is deprecated. To detect token expiration, check the reason in the connection state callback.
+
+- **Android and Windows:** Check for `CONNECTION_CHANGED_TOKEN_EXPIRED` (9) in `onConnectionStateChanged`.
+- **iOS and macOS (Objective-C):** Check for `AgoraConnectionChangedReasonTokenExpired` (9) in `rtcEngine:connectionChangedToState:reason:`.
 
 **Cause**
 
