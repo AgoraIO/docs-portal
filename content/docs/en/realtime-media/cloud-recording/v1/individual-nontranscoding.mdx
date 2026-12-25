@@ -132,11 +132,12 @@ When a recording finishes, call [`stop`](/en/api-reference/api-ref/cloud-recordi
     "cname": "httpClient463224",
     "uid": "527841",
     "clientRequest": {
-      "resourceExpiredHour": 24,
-      "scene": 0
+      "async_stop": false
     }
   }
   ```
+
+  Set `async_stop` to `false` (the default) to wait for the recording files to upload before receiving a response. If the upload takes more than 20 seconds, the response returns error code `50`. Set it to `true` to receive a response as soon as the service receives the request without waiting for the upload.
 
 ## Recorded files
 
