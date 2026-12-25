@@ -163,11 +163,13 @@ export function DocsCopyMenu({
   className,
   locale,
   markdownUrl,
+  presentation = 'split',
   slug,
   title,
 }: DocsCopyPageAction & {
   className?: string;
   locale: string;
+  presentation?: 'split' | 'menu';
 }) {
   const { i18n } = useTranslation('common');
   const currentLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
@@ -251,65 +253,92 @@ export function DocsCopyMenu({
 
   return (
     <DropdownMenu>
-      <div
-        className={cn(
-          'inline-flex h-11 shrink-0 items-stretch rounded-md border border-[color:var(--line-soft)] bg-card sm:h-9',
-          className,
-        )}
-      >
-        <Button
-          aria-label={t('docs.copyPage')}
-          aria-live="polite"
-          className={cn(
-            'h-full gap-1.5 rounded-r-none border-0 px-2.5 text-xs font-medium text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)]',
-            isPrimaryCopied &&
-              'scale-[1.02] bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/35 hover:bg-emerald-500/12 hover:text-emerald-700 dark:text-emerald-300',
-          )}
-          data-copied={isPrimaryCopied ? 'true' : undefined}
-          onClick={() => void copyMarkdownPage()}
-          size="sm"
-          variant="ghost"
-        >
-          {isPrimaryCopied ? (
-            <CheckIcon className="size-3.5" />
-          ) : (
-            <BotIcon className="size-3.5" />
-          )}
-          <span className="inline-grid">
-            {/* Both labels size the same grid cell, keeping toolbar wrapping stable. */}
-            <span
-              aria-hidden="true"
-              className="invisible col-start-1 row-start-1"
+      {presentation === 'menu' ? (
+        <div className={className}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              aria-label="页面操作"
+              className="size-11 text-muted-foreground"
+              size="icon"
+              variant="ghost"
             >
-              {t('docs.copyPage')}
-            </span>
-            <span
-              aria-hidden="true"
-              className="invisible col-start-1 row-start-1"
-            >
-              {t('docs.copied')}
-            </span>
-            <span className="col-start-1 row-start-1">
-              {isPrimaryCopied ? t('docs.copied') : t('docs.copyPage')}
-            </span>
+              {isPrimaryCopied ? <CheckIcon /> : <EllipsisIcon />}
+            </Button>
+          </DropdownMenuTrigger>
+          <span aria-live="polite" className="sr-only">
+            {isPrimaryCopied ? t('docs.copied') : ''}
           </span>
-        </Button>
-        <DropdownMenuTrigger asChild>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'inline-flex h-11 shrink-0 items-stretch rounded-md border border-[color:var(--line-soft)] bg-card sm:h-9',
+            className,
+          )}
+        >
           <Button
-            aria-label={t('docs.copyPageMoreActions')}
-            className="h-full min-w-11 rounded-l-none border-0 border-l border-l-[color:var(--line-soft)] px-2 text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)] data-[state=open]:text-[color:var(--ink-1)] sm:min-w-0"
+            aria-label={t('docs.copyPage')}
+            aria-live="polite"
+            className={cn(
+              'h-full gap-1.5 rounded-r-none border-0 px-2.5 text-xs font-medium text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)]',
+              isPrimaryCopied &&
+                'scale-[1.02] bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/35 hover:bg-emerald-500/12 hover:text-emerald-700 dark:text-emerald-300',
+            )}
+            data-copied={isPrimaryCopied ? 'true' : undefined}
+            onClick={() => void copyMarkdownPage()}
             size="sm"
             variant="ghost"
           >
-            <EllipsisIcon className="size-3.5" />
+            {isPrimaryCopied ? (
+              <CheckIcon className="size-3.5" />
+            ) : (
+              <BotIcon className="size-3.5" />
+            )}
+            <span className="inline-grid">
+              {/* Both labels size the same grid cell, keeping toolbar wrapping stable. */}
+              <span
+                aria-hidden="true"
+                className="invisible col-start-1 row-start-1"
+              >
+                {t('docs.copyPage')}
+              </span>
+              <span
+                aria-hidden="true"
+                className="invisible col-start-1 row-start-1"
+              >
+                {t('docs.copied')}
+              </span>
+              <span className="col-start-1 row-start-1">
+                {isPrimaryCopied ? t('docs.copied') : t('docs.copyPage')}
+              </span>
+            </span>
           </Button>
-        </DropdownMenuTrigger>
-      </div>
+          <DropdownMenuTrigger asChild>
+            <Button
+              aria-label={t('docs.copyPageMoreActions')}
+              className="h-full min-w-11 rounded-l-none border-0 border-l border-l-[color:var(--line-soft)] px-2 text-[color:var(--ink-3)] hover:bg-transparent hover:text-[color:var(--ink-1)] data-[state=open]:text-[color:var(--ink-1)] sm:min-w-0"
+              size="sm"
+              variant="ghost"
+            >
+              <EllipsisIcon className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+        </div>
+      )}
       <DropdownMenuContent
-        align="start"
+        align={presentation === 'menu' ? 'end' : 'start'}
         aria-label={t('docs.copyPage')}
         className="w-64 rounded-lg p-1"
       >
+        {presentation === 'menu' ? (
+          <>
+            <DropdownMenuItem onSelect={() => void copyMarkdownPage()}>
+              <CopyIcon className="size-3.5" />
+              {t('docs.copyPage')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         <DropdownMenuLabel>{t('docs.copyMenuAiTools')}</DropdownMenuLabel>
         {isChinese ? (
           <p className="px-2 pb-2 text-xs text-[color:var(--ink-3)]">

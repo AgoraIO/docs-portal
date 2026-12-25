@@ -74,7 +74,6 @@ import {
   usePlatformPageContext,
 } from '../mdx/PlatformTabsGroup';
 import { FumadocsOpenApiContent } from '../openapi/FumadocsOpenApiContent';
-import { ApiPlatformControl } from './ApiPlatformControl';
 import { DocsContentBody } from './DocsContentBody';
 import { DocsMeasurementContext } from './DocsContentMeasurement';
 import { DocsSearchLandingEngagement } from './DocsSearchLandingEngagement';
@@ -204,15 +203,6 @@ export function DocsContent({
     hasApiPlatformShortcut &&
     (apiNavigation.navigationCatalog !== undefined ||
       apiNavigation.applicableCatalogHrefs.length > 1);
-  // Reuse the declared version model when the sidebar is hidden. Scope tabs
-  // already render below the header and must not gain a second control.
-  const apiVersionSwitcher = hasApiPlatformShortcut
-    ? (titleVersionSwitcher ?? sidebarHeader?.versionSwitcher)
-    : undefined;
-  const mobileApiVersionSwitcher =
-    apiVersionSwitcher?.presentation !== 'tabs'
-      ? apiVersionSwitcher
-      : undefined;
   const currentPageKey = getCurrentDocsPageKey();
   const searchLandingPathname =
     analyticsPageContext?.pathname ??
@@ -349,6 +339,10 @@ export function DocsContent({
           className={cn(
             'flex flex-col gap-4 border-b border-[color:var(--line-soft)]',
             platformTabs ? 'pb-0' : 'pb-4',
+            hasApiPlatformShortcut &&
+              !contentFillsWidth &&
+              !platformTabs &&
+              'max-lg:border-b-0 max-lg:pb-0',
           )}
         >
           {articleReturnLink ? (
@@ -407,8 +401,18 @@ export function DocsContent({
           ) : null}
           <div className="flex flex-col gap-3 min-[87.5rem]:flex-row min-[87.5rem]:items-start min-[87.5rem]:gap-6">
             <div className="min-w-0 flex-1">
-              <div className="flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 className="min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]">
+              <div
+                className={cn(
+                  'flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2',
+                  hasApiPlatformShortcut && 'max-lg:items-start',
+                )}
+              >
+                <h1
+                  className={cn(
+                    'min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]',
+                    hasApiPlatformShortcut && 'max-lg:flex-1',
+                  )}
+                >
                   {displayTitle}
                 </h1>
                 {currentLocale === 'zh-CN' && (
@@ -430,34 +434,19 @@ export function DocsContent({
                     versionSwitcher={titleVersionSwitcher}
                   />
                 )}
+                {hasApiPlatformShortcut &&
+                canCopyMarkdownContent &&
+                markdownUrl ? (
+                  <DocsCopyMenu
+                    className="ml-auto lg:hidden"
+                    locale={currentLocale}
+                    markdownUrl={markdownUrl}
+                    presentation="menu"
+                    slug={slug ?? ''}
+                    title={displayTitle ?? ''}
+                  />
+                ) : null}
               </div>
-              {hasApiPlatformShortcut && sidebarHeader ? (
-                <fieldset
-                  aria-label="API 平台与版本"
-                  className="mt-3 flex w-fit min-w-0 max-w-full items-center gap-2 lg:hidden"
-                >
-                  <div
-                    className="min-w-0 max-w-full"
-                    data-testid="api-title-platform-control"
-                  >
-                    <ApiPlatformControl
-                      header={sidebarHeader}
-                      locale={currentLocale}
-                      mode="mobile"
-                      sourceUrl={activePath ?? apiNavigation.pageUrl}
-                      presentation="sheet"
-                      triggerVariant="outline"
-                    />
-                  </div>
-                  {mobileApiVersionSwitcher ? (
-                    <DocsVersionDropdown
-                      className="h-11 shrink-0 px-3"
-                      locale={currentLocale}
-                      versionSwitcher={mobileApiVersionSwitcher}
-                    />
-                  ) : null}
-                </fieldset>
-              ) : null}
               {lastUpdatedMetadata.source !== 'fallback' && (
                 <p
                   className="mt-2 inline-flex items-center gap-1.5 text-[13px] leading-5 text-[color:var(--ink-4)]"
@@ -491,6 +480,9 @@ export function DocsContent({
               >
                 {!contentFillsWidth ? (
                   <DocsTableOfContents
+                    appearance={
+                      hasApiPlatformShortcut ? 'navigation' : 'button'
+                    }
                     className="min-[87.5rem]:hidden"
                     locale={currentLocale}
                     sourceLinks={sourceLinks}
@@ -502,7 +494,9 @@ export function DocsContent({
                 {canCopyMarkdownContent && markdownUrl ? (
                   <DocsCopyMenu
                     className={
-                      hasApiPlatformShortcut ? 'lg:ml-auto' : 'ml-auto'
+                      hasApiPlatformShortcut
+                        ? 'hidden lg:ml-auto lg:inline-flex'
+                        : 'ml-auto'
                     }
                     locale={currentLocale}
                     markdownUrl={markdownUrl}
@@ -1069,6 +1063,7 @@ function DocsContentSkeleton() {
 }
 
 export function DocsTableOfContents({
+  appearance = 'button',
   className,
   locale = DEFAULT_LOCALE,
   sourceLinks = null,
@@ -1076,6 +1071,7 @@ export function DocsTableOfContents({
   tocMaxDepth,
   variant = 'rail',
 }: {
+  appearance?: 'button' | 'navigation';
   className?: string;
   locale?: AppLocale | string;
   sourceLinks?: ReturnType<typeof getDocsSourceLinks>;
@@ -1264,7 +1260,11 @@ export function DocsTableOfContents({
     return (
       <aside
         aria-label={t('docs.toc')}
-        className={className}
+        className={cn(
+          className,
+          appearance === 'navigation' &&
+            'max-lg:w-full max-lg:border-y max-lg:border-border',
+        )}
         data-testid="docs-toc-menu"
       >
         <Popover
@@ -1277,11 +1277,20 @@ export function DocsTableOfContents({
           <PopoverTrigger asChild>
             <button
               aria-label={t('docs.toc')}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 text-xs font-medium text-[color:var(--ink-3)] outline-none transition-colors hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--ink-1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9"
+              className={cn(
+                'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 text-xs font-medium text-[color:var(--ink-3)] outline-none transition-colors hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--ink-1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9',
+                appearance === 'navigation' &&
+                  'max-lg:h-12 max-lg:w-full max-lg:justify-start max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0',
+              )}
               type="button"
             >
               <ListIcon aria-hidden="true" className="size-4" />
               <span>{t('docs.toc')}</span>
+              {appearance === 'navigation' ? (
+                <span className="ml-auto hidden min-w-0 text-right text-xs font-normal text-muted-foreground [overflow-wrap:anywhere] max-lg:block">
+                  {items.find((item) => item.url === primaryActiveUrl)?.title}
+                </span>
+              ) : null}
               <ChevronDownIcon
                 aria-hidden="true"
                 className={cn(

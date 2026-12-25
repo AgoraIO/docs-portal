@@ -2,9 +2,11 @@
 
 import { Link } from '@tanstack/react-router';
 import {
+  ArrowLeftIcon,
   ArrowLeftRightIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   FileSearchIcon,
   RefreshCwIcon,
 } from 'lucide-react';
@@ -45,12 +47,14 @@ import { resolveZhCnApiReferenceEntry } from '@/lib/api-reference-breadcrumb';
 import type { ApiReferenceCardEntry } from '@/lib/api-reference-cards-data.zh-cn';
 import type { ApiReferenceContext } from '@/lib/api-reference-context.zh-cn';
 import { cn } from '@/lib/cn';
+import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
 import { ApiPlatformList } from './ApiPlatformList';
 import {
   type ApiReadingStore,
   createApiReadingStore,
   useApiReadingStore,
 } from './ApiReadingContext';
+import { ApiVersionList } from './ApiVersionList';
 
 type Result = ReturnType<typeof resolveApiAlternatives>;
 type State =
@@ -83,6 +87,8 @@ export function ApiAlternatives({
   navigationContext,
   presentation = 'popover',
   triggerVariant = 'ghost',
+  navigationTrigger = false,
+  versionSwitcher,
 }: {
   context?: ApiPageContext;
   mode: 'desktop' | 'mobile';
@@ -96,6 +102,8 @@ export function ApiAlternatives({
   navigationContext?: ApiReferenceContext;
   presentation?: 'popover' | 'sheet';
   triggerVariant?: 'ghost' | 'outline';
+  navigationTrigger?: boolean;
+  versionSwitcher?: DocsSidebarHeader['versionSwitcher'];
 }) {
   const store = useApiReadingStore();
   const fallbackStore = useMemo(
@@ -105,7 +113,7 @@ export function ApiAlternatives({
   const sourceIdentity = context
     ? `${context.url}|${context.sourcePath}|${context.hasReviewedAlternatives}|${context.scope}|${context.version}|${context.schemaVersion}|${context.contentRevision}|${context.fingerprint}`
     : platforms.find((entry) => entry.platform === currentPlatform)?.href;
-  const sourceKey = `${navigationContext?.navigationCatalog?.href}|${sourceUrl}|${sourceIdentity}|${pageNavigation?.sourceUrl}|${pageNavigation?.contentRevision}|${pageNavigation?.sourceFingerprint}|${pageNavigation?.state}|${JSON.stringify(platformVersions ?? {})}`;
+  const sourceKey = `${navigationContext?.navigationCatalog?.href}|${sourceUrl}|${sourceIdentity}|${pageNavigation?.sourceUrl}|${pageNavigation?.contentRevision}|${pageNavigation?.sourceFingerprint}|${pageNavigation?.state}|${JSON.stringify(platformVersions ?? {})}|${JSON.stringify(versionSwitcher ?? {})}`;
   return (context && store) || platforms.length ? (
     <ApiAlternativesControl
       key={sourceKey}
@@ -113,6 +121,8 @@ export function ApiAlternatives({
       navigationContext={navigationContext}
       presentation={presentation}
       triggerVariant={triggerVariant}
+      navigationTrigger={navigationTrigger}
+      versionSwitcher={versionSwitcher}
       context={context}
       store={store ?? fallbackStore}
       mode={mode}
@@ -149,11 +159,15 @@ function ApiAlternativesControl({
   navigationContext,
   presentation,
   triggerVariant,
+  navigationTrigger,
+  versionSwitcher,
 }: {
   sourceKey: string;
   navigationContext?: ApiReferenceContext;
   presentation: 'popover' | 'sheet';
   triggerVariant: 'ghost' | 'outline';
+  navigationTrigger: boolean;
+  versionSwitcher?: DocsSidebarHeader['versionSwitcher'];
   currentCatalogHref?: string;
   context?: ApiPageContext;
   store: ApiReadingStore;
@@ -171,6 +185,25 @@ function ApiAlternativesControl({
     store.getServerSnapshot,
   );
   const [open, setOpen] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
+  const versionTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreVersionFocus = useRef(false);
+  const currentVersion =
+    versionSwitcher?.presentation !== 'tabs'
+      ? versionSwitcher?.versions.find(
+          (version) => version.id === versionSwitcher.currentId,
+        )
+      : undefined;
+  useEffect(() => {
+    if (open && !showVersions && restoreVersionFocus.current) {
+      restoreVersionFocus.current = false;
+      versionTriggerRef.current?.focus();
+    }
+  }, [open, showVersions]);
+  function returnToPlatforms() {
+    restoreVersionFocus.current = true;
+    setShowVersions(false);
+  }
   const [state, setState] = useState<State>({ kind: 'overview' });
   // A new open generation also distinguishes same-key retries and late failures.
   const generation = useRef(0);
@@ -231,6 +264,8 @@ function ApiAlternativesControl({
       isOpen.current = false;
       generation.current++;
       setOpen(false);
+      setShowVersions(false);
+      restoreVersionFocus.current = false;
       return;
     }
     const current = store.readNow();
@@ -241,6 +276,8 @@ function ApiAlternativesControl({
     )
       return;
     isOpen.current = true;
+    setShowVersions(false);
+    restoreVersionFocus.current = false;
     setOpen(true);
     if (context && current.status === 'ready' && current.member) {
       if (context.hasReviewedAlternatives === false)
@@ -252,6 +289,8 @@ function ApiAlternativesControl({
     isOpen.current = false;
     generation.current++;
     setOpen(false);
+    setShowVersions(false);
+    restoreVersionFocus.current = false;
     onSelectPath();
   }
   const title =
@@ -260,7 +299,9 @@ function ApiAlternativesControl({
       : (context?.members.find((member) => member.anchor === state.anchor)
           ?.name ?? '当前 API');
   const actionLabel = platforms.length
-    ? '切换平台'
+    ? currentVersion
+      ? '切换平台与版本'
+      : '切换平台'
     : reading.status === 'initializing'
       ? '正在识别当前 API'
       : reading.member
@@ -278,9 +319,14 @@ function ApiAlternativesControl({
       }
       className={cn(
         'h-auto min-h-8 w-fit max-w-full justify-start gap-1.5 whitespace-normal px-0 py-1 text-xs font-medium text-muted-foreground',
-        children && triggerVariant === 'ghost' && '-ml-1.5 px-1.5 text-left',
+        children &&
+          triggerVariant === 'ghost' &&
+          !navigationTrigger &&
+          '-ml-1.5 px-1.5 text-left',
         triggerVariant === 'outline' && 'px-3 text-[13px]',
         mode === 'mobile' && 'min-h-11',
+        navigationTrigger &&
+          'gap-2 px-0 py-2 text-left text-[13px] hover:bg-transparent',
       )}
       aria-label={children ? undefined : actionLabel}
       title={actionLabel}
@@ -481,7 +527,16 @@ function ApiAlternativesControl({
           side="bottom"
           closeLabel="关闭"
           onOpenAutoFocus={focusCurrentSelection}
-          className="max-h-[80dvh] gap-0 overflow-y-auto rounded-t-xl"
+          className={cn(
+            'max-h-[80dvh] gap-0 rounded-t-xl',
+            navigationTrigger ? 'overflow-hidden' : 'overflow-y-auto',
+            showVersions && 'h-[min(70dvh,35rem)] overflow-hidden',
+          )}
+          onEscapeKeyDown={(event) => {
+            if (!showVersions) return;
+            event.preventDefault();
+            returnToPlatforms();
+          }}
         >
           {platforms.length ? (
             <div
@@ -495,9 +550,30 @@ function ApiAlternativesControl({
               platforms.length > 0 && 'pt-3 pb-3',
             )}
           >
-            {platforms.length ? (
+            {showVersions ? (
+              <div className="flex min-w-0 items-center gap-1">
+                <Button
+                  aria-label="返回平台选择"
+                  autoFocus
+                  className="-ml-2 size-11 shrink-0"
+                  onClick={returnToPlatforms}
+                  size="icon"
+                  variant="ghost"
+                >
+                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                </Button>
+                <div className="min-w-0">
+                  <SheetTitle>选择版本</SheetTitle>
+                  <SheetDescription className="[overflow-wrap:anywhere]">
+                    {currentPlatform ?? navigationContext?.productTitle}
+                  </SheetDescription>
+                </div>
+              </div>
+            ) : platforms.length ? (
               <>
-                <SheetTitle>切换平台</SheetTitle>
+                <SheetTitle>
+                  {navigationTrigger ? '选择 API 文档' : '切换平台'}
+                </SheetTitle>
                 <SheetDescription>
                   {navigationContext?.productTitle ?? '查看其他平台文档'}
                 </SheetDescription>
@@ -511,13 +587,39 @@ function ApiAlternativesControl({
               </>
             )}
           </SheetHeader>
-          <div
-            className={cn(
-              platforms.length > 0 && 'flex min-h-0 flex-1 flex-col px-1 pb-2',
-            )}
-          >
-            {platformContent}
-          </div>
+          {showVersions && versionSwitcher ? (
+            <ApiVersionList
+              onSelect={navigate}
+              versionSwitcher={versionSwitcher}
+            />
+          ) : (
+            <div
+              className={cn(
+                navigationTrigger && 'overflow-y-auto overscroll-contain',
+                platforms.length > 0 &&
+                  'flex min-h-0 flex-1 flex-col px-1 pb-2',
+              )}
+            >
+              {currentVersion ? (
+                <div className="mx-2 border-b border-border py-1">
+                  <Button
+                    aria-label={`选择版本，当前为 ${currentVersion.label}`}
+                    className="min-h-12 w-full justify-between px-3 text-sm font-normal"
+                    onClick={() => setShowVersions(true)}
+                    ref={versionTriggerRef}
+                    variant="ghost"
+                  >
+                    <span className="text-muted-foreground">版本</span>
+                    <span className="ml-auto [overflow-wrap:anywhere]">
+                      {currentVersion.label}
+                    </span>
+                    <ChevronRightIcon aria-hidden="true" className="size-4" />
+                  </Button>
+                </div>
+              ) : null}
+              {platformContent}
+            </div>
+          )}
         </SheetContent>
       </Sheet>
     );

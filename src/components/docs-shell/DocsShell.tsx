@@ -61,6 +61,7 @@ import {
 } from '@/lib/i18n/i18n-config';
 import { getAppBranding, legacyDocsBannerConfig } from '@/lib/shared';
 import { ApiNavigationProvider } from './ApiNavigationProvider';
+import { ApiPlatformControl } from './ApiPlatformControl';
 import { ApiReadingProvider } from './ApiReadingContext';
 import { DocsConfiguredIcon } from './DocsConfiguredIcon';
 import { DocsMainColumn } from './DocsMainColumn';
@@ -176,6 +177,7 @@ export function DocsShell({
   productScopes,
   sidebar,
   sidebarHeader,
+  titleVersionSwitcher,
   tabs: sourceTabs,
   toc,
   tocMaxDepth,
@@ -196,6 +198,7 @@ export function DocsShell({
   productScopes?: ProductScope[];
   sidebar: DocsSidebarNode[];
   sidebarHeader?: DocsSidebarHeader;
+  titleVersionSwitcher?: DocsSidebarHeader['versionSwitcher'];
   tabs: TabSummary[];
   toc: TOCItemType[];
   tocMaxDepth?: number;
@@ -207,6 +210,12 @@ export function DocsShell({
     url: getDocVersionEntryHref(tab.url, entrySelections),
   }));
   const currentLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
+  const apiNavigation =
+    currentLocale === 'zh-CN' ? sidebarHeader?.apiNavigation : undefined;
+  // Title versions already use a dropdown; sidebar scope tabs remain in the article.
+  const apiVersionSwitcher = titleVersionSwitcher
+    ? { ...titleVersionSwitcher, presentation: 'dropdown' as const }
+    : sidebarHeader?.versionSwitcher;
   const sourceLinks = getDocsSourceLinks(contentPath);
   const t = i18n.getFixedT(currentLocale, 'common');
   const { resolvedTheme, setTheme } = useTheme();
@@ -702,6 +711,32 @@ export function DocsShell({
                   </Tabs>
                 </div>
               </nav>
+              {apiNavigation?.catalogs.length &&
+              sidebarHeader &&
+              !isSearchLayout ? (
+                <nav
+                  aria-label="API 平台与版本"
+                  className="border-t border-border/60 bg-muted/20 lg:hidden"
+                  data-testid="api-mobile-navigation"
+                >
+                  <div
+                    className={cn(
+                      'mx-auto min-w-0 px-8 sm:px-10',
+                      shellWidthClassName,
+                    )}
+                  >
+                    <ApiPlatformControl
+                      header={sidebarHeader}
+                      locale={currentLocale}
+                      mode="mobile"
+                      placement="navigation"
+                      presentation="sheet"
+                      sourceUrl={activePath}
+                      versionSwitcher={apiVersionSwitcher}
+                    />
+                  </div>
+                </nav>
+              ) : null}
             </header>
             <div
               className={cn(

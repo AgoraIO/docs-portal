@@ -13,7 +13,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlatformPanel } from '@/components/mdx/PlatformTabsGroup';
@@ -29,6 +29,7 @@ import { PLATFORM_DATASET_KEY } from '@/lib/platforms/preference';
 import { PLATFORM_PREFERENCE_STORAGE_KEY } from '@/lib/platforms/registry';
 import { DocsContent, DocsTableOfContents } from './DocsContent';
 import { DocsMainColumn } from './DocsMainColumn';
+import { DocsShell } from './DocsShell';
 import { DocsCopyMenu } from './docs-copy-menu';
 
 const clipboardWriteText = vi.fn();
@@ -158,6 +159,26 @@ function renderWithRouter(
   return render(<RouterProvider router={router} />);
 }
 
+function ApiPageContent(props: ComponentProps<typeof DocsContent>) {
+  return (
+    <DocsShell
+      activePath={props.activePath ?? '/zh-CN/api-reference/source'}
+      activeTab="api-reference"
+      contentPath={props.contentPath}
+      loadPages={async () => []}
+      locale={props.locale ?? 'zh-CN'}
+      localeLinks={[]}
+      sidebar={[]}
+      sidebarHeader={props.sidebarHeader}
+      titleVersionSwitcher={props.titleVersionSwitcher}
+      tabs={[]}
+      toc={props.toc}
+    >
+      <DocsContent {...props} />
+    </DocsShell>
+  );
+}
+
 describe('DocsContent', () => {
   it.each(['sidebar', 'title'] as const)(
     'exposes the declared %s version menu alongside the narrow-screen platform control',
@@ -176,53 +197,110 @@ describe('DocsContent', () => {
         ],
       };
       renderWithRouter(
-        <DocsContent
+        <ApiPageContent
           locale="zh-CN"
           activePath={activePath}
           title="API 概览"
           titleVersionSwitcher={
-            source === 'title' ? versionSwitcher : undefined
+            source === 'title'
+              ? { ...versionSwitcher, presentation: 'tabs' }
+              : undefined
           }
           sidebarHeader={{
             title: 'RTC',
             apiNavigation: resolveApiReferenceContext(activePath),
-            versionSwitcher,
+            versionSwitcher:
+              source === 'title'
+                ? {
+                    currentId: 'sidebar-only',
+                    versions: [
+                      { id: 'sidebar-only', label: 'v1.0.0', href: activePath },
+                    ],
+                  }
+                : versionSwitcher,
           }}
           toc={[]}
         />,
         '/zh-CN/api-reference/source',
       );
-      const controls = await screen.findByRole('group', {
+      const controls = await screen.findByRole('navigation', {
         name: 'API 平台与版本',
       });
       expect(
         within(controls).getByRole('button', { name: /iOS.*切换平台/ }),
       ).toBeEnabled();
       const trigger = within(controls).getByRole('button', {
-        name: '选择文档版本',
+        name: /iOS.*切换平台/,
       });
       expect(trigger).toHaveTextContent('v4.7.1');
-      expect(within(controls).getAllByRole('button')).toHaveLength(2);
-      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
-      const menu = await screen.findByRole('menu');
+      expect(within(controls).getAllByRole('button')).toHaveLength(1);
+      fireEvent.click(trigger);
+      const picker = await screen.findByRole('dialog', {
+        name: '选择 API 文档',
+      });
+      const versionsButton = within(picker).getByRole('button', {
+        name: /^选择版本/,
+      });
+      fireEvent.click(versionsButton);
+      const menu = await screen.findByRole('dialog', { name: '选择版本' });
       expect(
-        within(menu).getByRole('menuitem', { name: 'v4.7.1' }),
+        within(menu).getByRole('link', { name: /v4.7.1.*当前版本/ }),
       ).toHaveAttribute('aria-current', 'page');
       expect(
-        within(menu).getByRole('menuitem', { name: 'v4.6.0' }),
+        within(menu).getByRole('link', { name: 'v4.6.0' }),
       ).toHaveAttribute(
         'href',
         '/zh-CN/api-reference/rtc/ios-4.6.0/rtc-api-overview?utm_source=review',
       );
       fireEvent.keyDown(menu, { key: 'Escape' });
+      await waitFor(() =>
+        expect(
+          within(picker).getByRole('button', { name: /^选择版本/ }),
+        ).toHaveFocus(),
+      );
+      fireEvent.keyDown(picker, { key: 'Escape' });
       await waitFor(() => expect(trigger).toHaveFocus());
     },
   );
 
+  it('keeps Copy Page available inside the compact Chinese API page actions', async () => {
+    const activePath = '/zh-CN/api-reference/rtc/ios/rtc-api-overview';
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      headers: new Headers({ 'content-type': 'text/markdown' }),
+      text: async () => '# API 概览\n\nCurrent documentation',
+    });
+    renderWithRouter(
+      <DocsContent
+        activePath={activePath}
+        locale="zh-CN"
+        markdownUrl={`${activePath}.md`}
+        sidebarHeader={{
+          title: 'RTC',
+          apiNavigation: resolveApiReferenceContext(activePath),
+        }}
+        title="API 概览"
+        toc={[]}
+      />,
+      '/zh-CN/api-reference/source',
+    );
+    fireEvent.pointerDown(
+      await screen.findByRole('button', { name: '页面操作' }),
+      { button: 0 },
+    );
+    const menu = await screen.findByRole('menu');
+    fireEvent.click(within(menu).getByRole('menuitem', { name: '复制页面' }));
+    await waitFor(() =>
+      expect(clipboardWriteText).toHaveBeenCalledWith(
+        '# API 概览\n\nCurrent documentation',
+      ),
+    );
+  });
+
   it('keeps scope tabs without adding a duplicate narrow-screen version dropdown', async () => {
     const activePath = '/zh-CN/api-reference/rtc/ios/rtc-api-overview';
     renderWithRouter(
-      <DocsContent
+      <ApiPageContent
         locale="zh-CN"
         activePath={activePath}
         title="API 概览"
@@ -241,7 +319,7 @@ describe('DocsContent', () => {
       />,
       '/zh-CN/api-reference/source',
     );
-    const controls = await screen.findByRole('group', {
+    const controls = await screen.findByRole('navigation', {
       name: 'API 平台与版本',
     });
     expect(
@@ -252,7 +330,7 @@ describe('DocsContent', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the mobile title selector with the same versions and corresponding-document targets as the sidebar', async () => {
+  it('opens the mobile navigation selector with the same versions and corresponding-document targets as the sidebar', async () => {
     const ios = zhCNApiReferenceCards.all.find(
       (e) => e.productId === 'rtc' && e.platform === 'iOS',
     );
@@ -265,7 +343,7 @@ describe('DocsContent', () => {
     const target =
       '/zh-CN/api-reference/rtc/android/audio/audio-prenpost/spatial-audio';
     renderWithRouter(
-      <DocsContent
+      <ApiPageContent
         locale="zh-CN"
         activePath={activePath}
         title="空间音频"
@@ -295,13 +373,13 @@ describe('DocsContent', () => {
       />,
       '/zh-CN/api-reference/source',
     );
-    const shortcut = await screen.findByTestId('api-title-platform-control');
+    const shortcut = await screen.findByTestId('api-mobile-navigation');
     const trigger = within(shortcut).getByRole('button', {
       name: /iOS.*切换平台/,
     });
     expect(screen.getByLabelText('适用平台')).toHaveClass('hidden', 'lg:flex');
     fireEvent.click(trigger);
-    const menu = await screen.findByRole('dialog', { name: '切换平台' });
+    const menu = await screen.findByRole('dialog', { name: '选择 API 文档' });
     const link = within(menu).getByRole('link', { name: /Android.*对应页/ });
     expect(link).toHaveAttribute('href', target.replace('/zh-CN', ''));
     expect(link).toHaveTextContent('v4.7.1');
@@ -309,7 +387,7 @@ describe('DocsContent', () => {
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() =>
       expect(
-        screen.queryByRole('dialog', { name: '切换平台' }),
+        screen.queryByRole('dialog', { name: '选择 API 文档' }),
       ).not.toBeInTheDocument(),
     );
     expect(trigger).toHaveFocus();
@@ -321,11 +399,11 @@ describe('DocsContent', () => {
     ['conversational-ai/restclient-go/overview', 'go', 'Go'],
     ['conversational-ai/restclient-java/overview', 'java', 'Java'],
   ] as const)(
-    'keeps the mobile platform badge beside the generic selector on %s',
+    'keeps the mobile platform badge when navigation has a generic selector on %s',
     async (slug, platform, label) => {
       const activePath = `/zh-CN/api-reference/${slug}`;
       renderWithRouter(
-        <DocsContent
+        <ApiPageContent
           locale="zh-CN"
           activePath={activePath}
           title="API"
@@ -339,7 +417,7 @@ describe('DocsContent', () => {
         />,
         '/zh-CN/api-reference/source',
       );
-      const shortcut = await screen.findByTestId('api-title-platform-control');
+      const shortcut = await screen.findByTestId('api-mobile-navigation');
       expect(
         within(shortcut).getByRole('button', { name: /选择平台/ }),
       ).toBeEnabled();
@@ -362,7 +440,7 @@ describe('DocsContent', () => {
             }
           : undefined;
       renderWithRouter(
-        <DocsContent
+        <ApiPageContent
           locale={locale}
           title="API"
           titlePlatforms={['ios']}
@@ -374,10 +452,10 @@ describe('DocsContent', () => {
       );
       await screen.findByRole('heading', { name: 'API' });
       expect(
-        screen.queryByTestId('api-title-platform-control'),
+        screen.queryByTestId('api-mobile-navigation'),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('group', { name: 'API 平台与版本' }),
+        screen.queryByRole('navigation', { name: 'API 平台与版本' }),
       ).not.toBeInTheDocument();
     },
   );
@@ -397,7 +475,7 @@ describe('DocsContent', () => {
       ],
     });
     renderWithRouter(
-      <DocsContent
+      <ApiPageContent
         locale="zh-CN"
         activePath={common}
         title="通用错误码"
@@ -407,14 +485,14 @@ describe('DocsContent', () => {
       />,
       '/zh-CN/api-reference/source',
     );
-    const shortcut = await screen.findByTestId('api-title-platform-control');
+    const shortcut = await screen.findByTestId('api-mobile-navigation');
     expect(
       screen.queryByRole('button', { name: '选择文档版本' }),
     ).not.toBeInTheDocument();
     fireEvent.click(
       within(shortcut).getByRole('button', { name: /各平台通用.*切换平台/ }),
     );
-    const menu = await screen.findByRole('dialog', { name: '切换平台' });
+    const menu = await screen.findByRole('dialog', { name: '选择 API 文档' });
     const java = catalogs.find((e) => e.platformId === 'java');
     if (!java) throw Error('Missing Java');
     const href = new URL(

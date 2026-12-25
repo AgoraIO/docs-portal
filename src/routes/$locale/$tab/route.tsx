@@ -95,6 +95,7 @@ function DocsTabLayout() {
     productScopes,
     sidebar,
     sidebarHeader,
+    titleVersionSwitcher,
     tabs,
     toc,
     tocMaxDepth,
@@ -115,6 +116,7 @@ function DocsTabLayout() {
       productScopes={productScopes}
       sidebar={sidebar}
       sidebarHeader={sidebarHeader}
+      titleVersionSwitcher={titleVersionSwitcher}
       tabs={tabs}
       toc={toc}
       tocMaxDepth={tocMaxDepth}

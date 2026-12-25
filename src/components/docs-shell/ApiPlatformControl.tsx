@@ -21,6 +21,8 @@ export function ApiPlatformControl({
   onSelectPath = noSelectionCallback,
   presentation = 'popover',
   triggerVariant = 'ghost',
+  placement = 'sidebar',
+  versionSwitcher,
 }: {
   header: DocsSidebarHeader;
   locale: AppLocale;
@@ -29,6 +31,8 @@ export function ApiPlatformControl({
   onSelectPath?: () => void;
   presentation?: 'popover' | 'sheet';
   triggerVariant?: 'ghost' | 'outline';
+  placement?: 'sidebar' | 'navigation';
+  versionSwitcher?: DocsSidebarHeader['versionSwitcher'];
 }) {
   const navigation = locale === 'zh-CN' ? header.apiNavigation : undefined;
   const platform = navigation
@@ -38,6 +42,12 @@ export function ApiPlatformControl({
       }
     : header.platform;
   const icon = platform ? getPlatformIconSrc(platform.id) : undefined;
+  const currentVersion =
+    placement === 'navigation' && versionSwitcher?.presentation !== 'tabs'
+      ? versionSwitcher?.versions.find(
+          (version) => version.id === versionSwitcher.currentId,
+        )
+      : undefined;
   const platforms =
     navigation?.catalogs ??
     (locale === 'zh-CN' && platform
@@ -58,12 +68,14 @@ export function ApiPlatformControl({
       currentPlatform={platform?.label}
       presentation={presentation}
       triggerVariant={triggerVariant}
+      navigationTrigger={placement === 'navigation'}
+      versionSwitcher={currentVersion ? versionSwitcher : undefined}
     >
       {platform && icon ? (
         <span
           className={cn(
             'flex min-w-0 flex-1 items-start gap-1.5 leading-[18px] font-medium text-muted-foreground',
-            triggerVariant === 'outline'
+            triggerVariant === 'outline' || placement === 'navigation'
               ? 'text-left text-[13px]'
               : 'text-[12px]',
           )}
@@ -92,6 +104,11 @@ export function ApiPlatformControl({
           {navigation.applicableCatalogHrefs.length > 1
             ? '各平台通用'
             : '选择平台'}
+        </span>
+      ) : null}
+      {currentVersion ? (
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">
+          {currentVersion.label}
         </span>
       ) : null}
     </ApiAlternatives>
