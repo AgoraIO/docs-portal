@@ -1284,17 +1284,26 @@ export function DocsTableOfContents({
               )}
               type="button"
             >
-              <ListIcon aria-hidden="true" className="size-4" />
-              <span>{t('docs.toc')}</span>
-              {appearance === 'navigation' ? (
-                <span className="ml-auto hidden min-w-0 text-right text-xs font-normal text-muted-foreground [overflow-wrap:anywhere] max-lg:block">
-                  {items.find((item) => item.url === primaryActiveUrl)?.title}
-                </span>
-              ) : null}
+              <ListIcon
+                aria-hidden="true"
+                className={cn(
+                  'size-4',
+                  appearance === 'navigation' && 'max-lg:shrink-0',
+                )}
+              />
+              <span
+                className={
+                  appearance === 'navigation' ? 'max-lg:shrink-0' : undefined
+                }
+              >
+                {t('docs.toc')}
+              </span>
               <ChevronDownIcon
                 aria-hidden="true"
                 className={cn(
                   'size-3.5 transition-transform',
+                  appearance === 'navigation' &&
+                    'max-lg:ml-auto max-lg:shrink-0',
                   isMobileOpen && 'rotate-180',
                 )}
               />
