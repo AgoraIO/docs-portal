@@ -3,9 +3,11 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useLocation,
 } from '@tanstack/react-router';
-import type { PropsWithChildren } from 'react';
+import { type PropsWithChildren, useEffect } from 'react';
 import { AppProviders } from '@/components/providers/AppProviders';
+import { loadDocsNavigationIndex } from '@/lib/docs-navigation-preload';
 import { DEFAULT_LOCALE } from '@/lib/i18n/i18n-config';
 import { appDescription, appName } from '@/lib/shared';
 import globalCss from '@/styles/app.css?url';
@@ -66,6 +68,24 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  useEffect(() => {
+    if (
+      DEFAULT_LOCALE !== 'en' ||
+      import.meta.env.VITE_TSS_SPA_STATIC_EXPERIMENT !== 'true'
+    )
+      return;
+    const load = () => {
+      void loadDocsNavigationIndex(pathname);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(load, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(load, 0);
+    return () => window.clearTimeout(id);
+  }, [pathname]);
+
   return (
     <RootDocument>
       <p
