@@ -44,12 +44,13 @@ export function DocsCodeBlock({
     ? t('docs.unwrapCode', 'Unwrap code')
     : t('docs.wrapCode', 'Wrap code');
 
-  const repeatsTabLanguage =
-    tab &&
-    typeof tab.label === 'string' &&
+  // Code-only tabs already have a header. Mixed-content tabs may need a language hint.
+  const hideLanguageLabel =
     languageLabel &&
-    isSameCodeLanguage(tab.label, languageLabel);
-  const blockTitle = repeatsTabLanguage ? undefined : languageLabel ? (
+    (sharedFrame ||
+      (typeof tab?.label === 'string' &&
+        isSameCodeLanguage(tab.label, languageLabel)));
+  const blockTitle = hideLanguageLabel ? undefined : languageLabel ? (
     <span className="docs-code-language">{languageLabel}</span>
   ) : (
     title
