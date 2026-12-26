@@ -224,7 +224,7 @@ func initializeAgoraEngine() {
 
 ### Exclude a media zone
 
-To exclude servers in a zone, such as Mainland China, set `config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)！` before creating the `AgoraRtcEngineKit` instance.
+To exclude servers in a zone, such as Mainland China, set `config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)!` before creating the `AgoraRtcEngineKit` instance.
 
 ```swift
 // Initialize AgoraEngine
@@ -234,7 +234,7 @@ func initializeAgoraEngine() {
   config.appId = "YourAppId"
   config.channelProfile = .liveBroadcasting
   // Exclude Mainland China from access area
-  config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)！
+  config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)!
   agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 }
 ```
@@ -316,7 +316,7 @@ func initializeAgoraEngine() {
 
 ### Exclude a media zone
 
-To exclude servers in a zone, such as Mainland China, set `config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)！` before creating the `AgoraRtcEngineKit` instance.
+To exclude servers in a zone, such as Mainland China, set `config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)!` before creating the `AgoraRtcEngineKit` instance.
 
 ```swift
 // Initialize AgoraEngine
@@ -326,7 +326,7 @@ func initializeAgoraEngine() {
   config.appId = "YourAppId"
   config.channelProfile = .liveBroadcasting
   // Exclude Mainland China from access area
-  config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)！
+  config.areaCode = AgoraAreaCodeType(rawValue: AgoraAreaCodeType.global.rawValue ^ AgoraAreaCodeType.CN.rawValue)!
   agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 }
 ```
@@ -466,6 +466,7 @@ bool CAgoraRegionConnDlg::InitAgora() {
 	} else
 		m_initialize = true;
 	m_lstInfo.InsertString(m_lstInfo.GetCount(), _T("initialize success"));
+	return true;
 }
 ```
 
@@ -736,30 +737,20 @@ You can set the area to:
 * `JAPAN`: Japan
 * `NORTH_AMERICA`: North America
 
-:::info
-Media zones support bitwise operations.
-
-:::
-Refer to the following sample code:
+Configure the media zones in your browser entry point before calling `root.render`. This sets the region before child components initialize the client.
 
 ```javascript
-const useMediaZones = () => {
-  useEffect(() => {
+import AgoraRTC from "agora-rtc-sdk-ng";
+
+const { AREAS } = AgoraRTC;
+
+function configureMediaZones() {
     AgoraRTC.setArea({
       areaCode: [AREAS.NORTH_AMERICA, AREAS.ASIA],
     });
-  }, []);
-};
-
-function EnableMediaZones() {
-  useMediaZones();
-
-  return (
-    <div>
-      <App />
-    </div>
-  );
 }
+
+configureMediaZones();
 ```
 
 ## Reference

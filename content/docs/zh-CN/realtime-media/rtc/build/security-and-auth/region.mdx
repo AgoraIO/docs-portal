@@ -78,8 +78,9 @@ private void initializeAndJoinChannel() {
         config.mAreaCode = AREA_CODE_NA;
         mRtcEngine = RtcEngine.create(config);
     } catch (Exception e) {
-            throw new RuntimeException("Check the error.");
+        throw new RuntimeException(e);
     }
+}
 ```
 
 ### 排除区域
@@ -98,8 +99,9 @@ private void initializeAndJoinChannel() {
         config.mAreaCode = AREA_CODE_GLOB ^ AREA_CODE_CN;
         mRtcEngine = RtcEngine.create(config);
     } catch (Exception e) {
-            throw new RuntimeException("Check the error.");
+        throw new RuntimeException(e);
     }
+}
 ```
 
 ## 参考信息
@@ -537,6 +539,7 @@ bool CAgoraRegionConnDlg::InitAgora() {
     } else
         m_initialize = true;
     m_lstInfo.InsertString(m_lstInfo.GetCount(), _T("initialize success"));
+    return true;
 }
 ```
 
@@ -577,6 +580,7 @@ bool CAgoraRegionConnDlg::InitAgora() {
     } else
         m_initialize = true;
     m_lstInfo.InsertString(m_lstInfo.GetCount(), _T("initialize success"));
+    return true;
 }
 ```
 
