@@ -1,0 +1,17 @@
+---
+title: 通过 WebRTC 接入
+description: 已有 WebRTC 能力的设备，可根据是否需要接收远端音频选择接入路径。
+---
+
+## 单向推流
+
+摄像头回传画面、眼镜直播第一视角时，设备只需向外发送音视频。确认设备支持 WHIP 信令和媒体协商后，参考[使用 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。
+
+## 双向语音
+
+要让设备听到对端的回答，还需支持双向音频协商和远端音轨播放。接入前请向[技术支持](https://ticket.shengwang.cn/)确认项目权限、接入地址和可用的编解码格式。
+
+- **与智能体对话**。参考 [Rokid Glasses](/zh-CN/solutions/smart-hardware/rokid)，了解眼镜如何发送麦克风音频并播放智能体的回答。
+- **与手机或浏览器通话**。如需实现门铃对讲，先确认项目是否支持独立于对话式 AI 的 RTC 互通，以及可用的客户端和媒体收发方向。
+
+[比较其他接入方式](/zh-CN/solutions/smart-hardware/choose) · [服务开通与计费](/zh-CN/solutions/smart-hardware/services)

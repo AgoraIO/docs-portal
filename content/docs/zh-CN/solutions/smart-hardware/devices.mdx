@@ -1,0 +1,92 @@
+---
+title: 按厂商和型号查找
+description: 搜索设备名称或芯片型号，查看对应的集成指南、厂商资料和示例工程。
+---
+
+<RecipesCatalog
+  searchPlaceholder="搜索厂商、型号或芯片，如 StackChan"
+  allProductsLabel="全部"
+  productFilterLabel="厂商"
+  allStacksLabel="全部"
+  stackFilterLabel="设备类型"
+  allCategoriesLabel="全部"
+  categoryFilterLabel="资料类型"
+  showCategoryFilter={false}
+  showTags={false}
+  clearFiltersLabel="清除筛选"
+  emptyMessage="未找到匹配的设备，请更换关键词或清除筛选。"
+  items={[
+    {
+      title: 'Rokid Glasses',
+      product: 'Rokid',
+      stack: '智能眼镜',
+      category: '集成指南',
+      description: '在已有眼镜应用中加入语音对话，或运行首尔向导体验字幕和拍照问答。',
+      tags: ['AIUI', '双向 WHIP', '首尔向导', 'Ink'],
+      links: [
+        { label: '集成指南', href: '/solutions/smart-hardware/rokid' },
+        { label: '首尔向导', href: '/solutions/smart-hardware/examples#ai-智能导游' },
+      ],
+    },
+    {
+      title: 'ESP32-S3-Korvo V2',
+      product: '乐鑫 Espressif',
+      stack: '开发板',
+      category: '示例工程',
+      description: '使用指定的 Korvo V2 开发板和 Bot Station 配对语音智能体。',
+      tags: ['双向 WHIP', 'ESP-IDF', 'Opus'],
+      links: [
+        { label: '固件与配对步骤', href: 'https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo' },
+      ],
+    },
+    {
+      title: 'ESP32-P4',
+      product: '乐鑫 Espressif',
+      stack: '开发板',
+      category: '厂商资料',
+      description: '先按乐鑫指南搭建开发环境。声网接入方式需根据具体板型和音频外设确认。',
+      tags: ['ESP-IDF'],
+      links: [
+        { label: '乐鑫入门指南', href: 'https://docs.espressif.com/projects/esp-idf/zh_CN/stable/esp32p4/get-started/index.html' },
+      ],
+    },
+    {
+      title: 'M5StickS3',
+      product: 'M5Stack',
+      stack: '开发板',
+      category: '示例工程',
+      description: '搭配 Python 后端，在掌上设备上体验半双工语音问答。',
+      tags: ['ESP32-S3', 'RTSA Lite', 'FastAPI'],
+      links: [
+        { label: '示例工程', href: 'https://github.com/Ocean-lhy/RTE2026-StickS3-Demo' },
+        { label: '语音助手教程', href: '/solutions/smart-hardware/examples#智能语音助手' },
+      ],
+    },
+    {
+      title: 'StackChan',
+      product: 'M5Stack',
+      stack: '桌面机器人',
+      category: '示例工程',
+      description: '点击机器人开始 AI 对话，或从浏览器呼叫机器人。该示例为开发预览版。',
+      tags: ['ESP32', 'AI 玩具', 'Stack Chan'],
+      links: [
+        { label: '示例工程', href: 'https://github.com/SyunWong/agora-esp32-stackchan' },
+        { label: 'AI 玩具教程', href: '/solutions/smart-hardware/examples#ai-玩具' },
+      ],
+    },
+    {
+      title: 'R1 开发套件',
+      product: '声网 × 博通集成',
+      stack: '开发板',
+      category: '示例工程',
+      description: '使用 Android 应用配网，连接 Python 服务端验证语音对话。',
+      tags: ['BK7258', 'RTSA', 'AI 玩具'],
+      links: [
+        { label: '运行示例', href: '/ai/device-kit/build/run-r1-demo' },
+        { label: '三端源码', href: 'https://github.com/Shengwang-Community/Conversational-AI-IOT-Sample/tree/bk7258/v2.0.1' },
+      ],
+    },
+  ]}
+/>
+
+自研设备或没有找到对应的型号？[按设备条件选择接入方式](/zh-CN/solutions/smart-hardware/choose)。
