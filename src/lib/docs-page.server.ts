@@ -9,10 +9,22 @@ import {
   type DocsPageType,
   inferDocsPageType,
 } from './analytics/docs-page-type';
+import { getApiPageContext } from './api-correspondence/page-context.server';
+import { isApiPageNavigationEntry } from './api-correspondence/page-navigation';
+import { getApiPageNavigation } from './api-correspondence/page-navigation.server';
+import { resolveCurrentRtcApiScope } from './api-correspondence/scopes.server';
 import {
   resolveZhCnApiReferenceBreadcrumb,
   resolveZhCnApiReferenceEntry,
 } from './api-reference-breadcrumb';
+import {
+  type ApiNavigationPayload,
+  applyApiReferenceContext,
+  collectApiSharedPages,
+  resolveApiReferenceContext,
+  withApiSidebarReferences,
+} from './api-reference-context.zh-cn';
+import { getApiReferencePlatformVersions } from './api-reference-platform-versions.server';
 import { resolveZhCnApiReferenceProductDocsHref } from './api-reference-product-docs';
 import { CONVOAI_GUIDE_ROOT } from './convoai-doc-versions';
 import { resolveDocVersion } from './doc-versions';
@@ -41,6 +53,7 @@ import {
 } from './docs-sidebar-context';
 import { filterDocsToc, resolveDocsTocMaxDepth } from './docs-toc';
 import {
+  type DocsPageNavigation,
   type DocsSidebarNode,
   type DocsSidebarSectionNode,
   filterSidebarNodes,
@@ -778,6 +791,16 @@ export async function loadDocsPagePayload(
 
   const pageTree = getCanonicalPageTree(source, locale);
   const supportedLocale = toSupportedLocale(locale);
+  let apiNavigation =
+    locale === 'zh-CN' && tab === OPENAPI_TAB
+      ? resolveApiReferenceContext(page.url, {
+          sharedPages: collectApiSharedPages(
+            pageTree,
+            (node) => source.getNodeMeta(node, locale)?.path,
+          ),
+          search,
+        })
+      : undefined;
   const sourcePageUrls =
     locale === 'zh-CN' && tab === OPENAPI_TAB
       ? new Set(
@@ -862,16 +885,15 @@ export async function loadDocsPagePayload(
       ? resolveFocusedOpenApiLaneSidebarHeader(page.url, supportedLocale, tab)
       : undefined;
   const resolvedSidebarHeader = sidebarHeader ?? focusedOpenApiLaneHeader;
-  const apiReferenceEntry =
-    locale === 'zh-CN' && tab === OPENAPI_TAB
-      ? resolveZhCnApiReferenceEntry(page.url)
-      : undefined;
+  apiNavigation = withApiSidebarReferences(apiNavigation, sidebar);
+  const apiReferenceEntry = apiNavigation?.articleCatalog;
   const breadcrumb = getSidebarBreadcrumb(sidebar, page.url);
   const apiReferenceBreadcrumb =
     locale === 'zh-CN' && tab === 'api-reference'
       ? resolveZhCnApiReferenceBreadcrumb({
           activePath: page.url,
           title,
+          context: apiNavigation,
         })
       : null;
   const platformGroup = resolvePlatformGroupDefinition(page, localePages);
@@ -969,7 +991,33 @@ export async function loadDocsPagePayload(
         }
       : (navScope?.sidebarRoot ?? pageTree);
 
-  const apiPayload = {
+  let apiContext: ReturnType<typeof getApiPageContext>;
+  let apiPageNavigation: ReturnType<typeof getApiPageNavigation>;
+  if (
+    isApiPageNavigationEntry(apiReferenceEntry) &&
+    body.kind === 'mdx' &&
+    'load' in page.data &&
+    typeof page.data.load === 'function'
+  ) {
+    const compiled = await page.data.load();
+    apiPageNavigation = getApiPageNavigation(
+      page.url,
+      page.path,
+      compiled._exports?.apiPageMetadata,
+    );
+    if (resolveCurrentRtcApiScope(page.url, page.path))
+      apiContext = getApiPageContext(
+        page.url,
+        compiled._exports?.rtcApiMembers,
+        page.path,
+      );
+  }
+
+  const platformVersions = apiNavigation
+    ? getApiReferencePlatformVersions(apiNavigation.productId)
+    : undefined;
+
+  const baseApiPayload = {
     activePath: page.url,
     activeTab: tab,
     analyticsPageContext,
@@ -1033,10 +1081,24 @@ export async function loadDocsPagePayload(
     productScopes: getProductScopes(pageTree),
     sidebar,
     sidebarHeader:
-      resolvedSidebarHeader && apiReferenceEntry
+      resolvedSidebarHeader && apiNavigation
         ? {
             ...resolvedSidebarHeader,
-            title: `${apiReferenceEntry.product} · ${apiReferenceEntry.platform}`,
+            ...(apiContext ? { apiContext } : {}),
+            ...(apiPageNavigation ? { apiPageNavigation } : {}),
+            ...(platformVersions && Object.keys(platformVersions).length
+              ? { platformVersions }
+              : {}),
+            ...(apiReferenceEntry
+              ? {
+                  productTitle: apiReferenceEntry.product,
+                  platform: {
+                    id: apiReferenceEntry.platformId,
+                    label: apiReferenceEntry.platform,
+                  },
+                  title: `${apiReferenceEntry.product} · ${apiReferenceEntry.platform}`,
+                }
+              : {}),
           }
         : resolvedSidebarHeader,
     slug: page.slugs.at(-1),
@@ -1047,6 +1109,26 @@ export async function loadDocsPagePayload(
     toc,
     ...(tocMaxDepth === undefined ? {} : { tocMaxDepth }),
   };
+
+  const apiPayload = await applyApiReferenceContext(
+    {
+      ...baseApiPayload,
+      sidebarHeader:
+        baseApiPayload.sidebarHeader && apiNavigation
+          ? { ...baseApiPayload.sidebarHeader, apiNavigation }
+          : baseApiPayload.sidebarHeader,
+    },
+    search,
+    async (href): Promise<ApiNavigationPayload | null> => {
+      const segments = href.split('/').filter(Boolean);
+      const loaded = await loadDocsPagePayload(
+        segments[0],
+        segments[1],
+        segments.slice(2),
+      );
+      return loaded && !('redirectUrl' in loaded) ? loaded : null;
+    },
+  );
 
   const productSidebarContext =
     supportedLocale === 'zh-CN' && tab === OPENAPI_TAB
@@ -1098,7 +1180,10 @@ function getTitlePlatforms({
     availablePlatforms: structuredPlatforms,
     defaultPlatform,
     explicitTitlePlatforms: getExplicitTitlePlatforms(page),
-    pathPlatforms: getPathTitlePlatforms(page),
+    pathPlatforms:
+      resolveZhCnApiReferenceEntry(page.url)?.apiType === 'restful-api'
+        ? []
+        : getPathTitlePlatforms(page),
     requestedPlatform,
   }).titlePlatforms;
 }
@@ -1625,9 +1710,7 @@ function resolveLegacyConversationalAiRestRedirect(
       normalizedPath.slice(`${prefix}/agent/`.length)
     ];
 
-  return routeLeaf
-    ? `${root}/${routeLeaf}`
-    : null;
+  return routeLeaf ? `${root}/${routeLeaf}` : null;
 }
 
 function resolveAiDocsRedirect(
@@ -5103,7 +5186,7 @@ function getOpenApiPrevNextLinks(
   lane: OpenApiLane,
   locale: AppLocale,
   operationId: string,
-) {
+): DocsPageNavigation {
   const operationIds = getOpenApiOperationIds(lane);
   const currentIndex = operationIds.indexOf(operationId);
 
@@ -5294,4 +5377,3 @@ function resolveDocsSidebarHeaderGlobal({
     },
   };
 }
-

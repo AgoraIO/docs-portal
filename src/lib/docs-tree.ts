@@ -144,6 +144,17 @@ export type DocsBreadcrumbItem = {
   url?: string;
 };
 
+export type DocsNavigationLink = {
+  title: string;
+  url: string;
+  search?: Record<string, string>;
+};
+
+export type DocsPageNavigation = {
+  next?: DocsNavigationLink;
+  previous?: DocsNavigationLink;
+};
+
 export type DocsSidebarGroupMetadata = {
   collapsible?: boolean;
   sidebarHidden?: boolean;
@@ -643,7 +654,7 @@ export function getPrevNextLinks(
   root: Root,
   currentUrl: string,
   isValidPageUrl?: PageUrlPredicate,
-) {
+): DocsPageNavigation {
   if (!isValidPageUrl) {
     const neighbours = findNeighbour(root, currentUrl);
     const next =

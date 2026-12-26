@@ -1,5 +1,6 @@
 import type { Root } from 'fumadocs-core/page-tree';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { zhCNApiReferenceCards } from './api-reference-cards-data.zh-cn';
 import type { DocsSidebarNode } from './docs-tree';
 
 const { resolveDocsLastUpdatedMetadataMock } = vi.hoisted(() => ({
@@ -1373,7 +1374,14 @@ function createOpenApiPage(): PageWithSource {
       type: 'openapi',
     },
     path: 'en/api-reference/api-ref/conversational-ai/v2/join.mdx',
-    slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'join'],
+    slugs: [
+      'en',
+      'api-reference',
+      'api-ref',
+      'conversational-ai',
+      'v2',
+      'join',
+    ],
     type: 'openapi',
     url: '/en/api-reference/api-ref/conversational-ai/v2/join',
   } as unknown as PageWithSource;
@@ -1656,8 +1664,9 @@ describe('loadDocsSearchIndex', () => {
       '/en/ai/v2/get-started/platform-split/android',
     );
     expect(
-      pages.find((page) => page.url === '/en/ai/v2/get-started/platform-split/ios')
-        ?.breadcrumbs,
+      pages.find(
+        (page) => page.url === '/en/ai/v2/get-started/platform-split/ios',
+      )?.breadcrumbs,
     ).toEqual(['AI', 'Get started', 'Split platform page']);
   });
 });
@@ -1679,6 +1688,133 @@ describe('loadDocsPagePayload', () => {
     mockedGetPageTree.mockReturnValue(pageTree);
     mockedGetNodeMeta.mockReturnValue(undefined);
   });
+
+  it.each(['go', 'java'])(
+    'includes page navigation context for cloud recording %s server SDKs',
+    async (platform) => {
+      const path = `zh-CN/api-reference/cloud-recording/${platform}-api/struct.${platform}.mdx`;
+      const url = `/${path.slice(0, -4)}`;
+      const base = createPage();
+      const page = {
+        ...base,
+        path,
+        url,
+        slugs: url.slice(1).split('/'),
+        data: {
+          ...base.data,
+          title: '结构体',
+          info: { path, fullPath: `/virtual/content/docs/${path}` },
+          load: async () => ({
+            _exports: {
+              apiPageMetadata: {
+                schemaVersion: 1,
+                sourcePath: path,
+                fingerprint: 'a'.repeat(64),
+              },
+            },
+          }),
+        },
+      } as unknown as PageWithSource;
+      mockedGetPage.mockImplementation((_slugs, locale) =>
+        locale === 'zh-CN' ? page : undefined,
+      );
+      mockedGetPages.mockReturnValue([page]);
+      mockedGetPageTree.mockReturnValue({
+        name: 'Docs',
+        children: [
+          {
+            $id: 'api-reference-root',
+            type: 'folder',
+            name: 'API 参考',
+            root: true,
+            children: [
+              {
+                $id: 'cloud-sdk',
+                type: 'folder',
+                name: '云端录制',
+                children: [{ type: 'page', name: '结构体', url }],
+                index: {
+                  type: 'page',
+                  name: 'API 概览',
+                  url: `/zh-CN/api-reference/cloud-recording/${platform}-api/overview.${platform}`,
+                },
+              },
+            ],
+          },
+        ],
+      });
+      mockedGetNodeMeta.mockImplementation((node) =>
+        node.$id === 'cloud-sdk'
+          ? { data: { title: '云端录制', navScope: {} } }
+          : undefined,
+      );
+      const payload = unwrapPayload(
+        await loadDocsPagePayload('zh-CN', 'api-reference', [
+          'cloud-recording',
+          `${platform}-api`,
+          `struct.${platform}`,
+        ]),
+      );
+      expect(payload.sidebarHeader?.apiPageNavigation).toMatchObject({
+        sourceUrl: url,
+      });
+    },
+  );
+
+  it.each(
+    ['rtc', 'cloud-recording'].flatMap((product) =>
+      ['zh-CN', 'en'].map((locale) => ({ product, locale })),
+    ),
+  )(
+    'preserves a missing sidebar header for $locale / $product API pages',
+    async ({ locale, product }) => {
+      const catalog = zhCNApiReferenceCards.all.find(
+        (entry) =>
+          entry.productId === product &&
+          entry.href.startsWith('/zh-CN/') &&
+          entry.apiType !== 'restful-api',
+      );
+      if (!catalog) throw new Error('Missing maintained local API catalog');
+      const root = catalog.href
+        .slice(0, catalog.href.lastIndexOf('/'))
+        .replace(/^\/zh-CN/, `/${locale}`);
+      const path = `${root.slice(1)}/unscoped-api.mdx`;
+      const url = `/${path.slice(0, -4)}`;
+      const base = createPage();
+      const page = {
+        ...base,
+        path,
+        url,
+        slugs: url.slice(1).split('/'),
+        data: {
+          ...base.data,
+          title: 'RTC API',
+          info: { path, fullPath: `/virtual/content/docs/${path}` },
+          load: async () => ({
+            _exports: {
+              apiPageMetadata: {
+                schemaVersion: 1,
+                sourcePath: path,
+                fingerprint: 'a'.repeat(64),
+              },
+            },
+          }),
+        },
+      } as unknown as PageWithSource;
+      mockedGetPage.mockImplementation((_slugs, selected) =>
+        selected === locale ? page : undefined,
+      );
+      mockedGetPages.mockReturnValue([page]);
+      const payload = unwrapPayload(
+        await loadDocsPagePayload(
+          locale,
+          'api-reference',
+          url.split('/').filter(Boolean).slice(2),
+        ),
+      );
+      expect(payload.sidebarHeader).toBeUndefined();
+    },
+  );
 
   it('redirects an OpenAPI product root to its first endpoint when no index exists', async () => {
     await expect(
@@ -2457,7 +2593,14 @@ Web body
         title: 'Conversational AI',
       },
       path: 'en/api-reference/api-ref/conversational-ai/v2/index.mdx',
-      slugs: ['en', 'api-reference', 'api-ref', 'conversational-ai', 'v2', 'index'],
+      slugs: [
+        'en',
+        'api-reference',
+        'api-ref',
+        'conversational-ai',
+        'v2',
+        'index',
+      ],
       url: '/en/api-reference/api-ref/conversational-ai/v2',
     } as unknown as PageWithSource;
     const authenticationPage = {
@@ -2755,10 +2898,13 @@ Web body
     );
 
     expect(unscopedPayload.sidebarHeader).toEqual({
+      apiNavigation: expect.objectContaining({ productId: 'console' }),
       backHref: '/zh-CN/api-reference/api',
       backLabel: 'API 参考',
       productDocsHref: '/zh-CN/introduction/quickstart',
       title: '控制台 · RESTful API',
+      productTitle: '控制台',
+      platform: { id: 'restful-api', label: 'RESTful API' },
     });
   });
 
@@ -4824,10 +4970,18 @@ Web body
       receivePage.url,
     ]);
     expect(payload.sidebarHeader).toEqual({
+      apiNavigation: expect.objectContaining({ productId: 'rtm' }),
       backHref: '/zh-CN/realtime-media/rtm',
       backLabel: '实时消息 RTM',
       productDocsHref: '/zh-CN/realtime-media/rtm',
       title: '实时消息 RTM · RESTful API',
+      productTitle: '实时消息 RTM',
+      platform: { id: 'restful-api', label: 'RESTful API' },
+      platformVersions: expect.objectContaining({
+        '/zh-CN/api-reference/rtm/android/configuration': 'v2.3.1',
+        '/zh-CN/api-reference/rtm/flutter/configuration': 'v2.2.6',
+        '/zh-CN/api-reference/rtm/web/configuration': 'v2.3.0',
+      }),
     });
     expect(payload.breadcrumb).toEqual([
       {
@@ -5763,7 +5917,8 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/reference/release-notes',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/reference/release-notes',
       ),
     ).toBe(false);
 
@@ -5868,7 +6023,8 @@ Web body
     expect(
       softwareReferenceSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/reference/event-types',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/reference/event-types',
       ),
     ).toBe(true);
     const tenAgentSection = softwareReferenceSection.children.find(
@@ -5933,7 +6089,8 @@ Web body
     expect(
       softwareSection.children.some(
         (node) =>
-          node.type === 'page' && node.url === '/zh-CN/ai/get-started/quickstart',
+          node.type === 'page' &&
+          node.url === '/zh-CN/ai/get-started/quickstart',
       ),
     ).toBe(true);
     expect(payload.sidebar[0]).toEqual(

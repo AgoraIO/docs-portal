@@ -38,6 +38,9 @@ export function DocsSidebar({
 }) {
   const { isScrollbarVisible, scrollContainerRef, scrollToTop } =
     useTransientScrollbar<HTMLDivElement>();
+  const productDocsHref =
+    (locale === 'zh-CN' ? header?.apiNavigation?.productDocsHref : undefined) ??
+    header?.productDocsHref;
   const sidebarMode = getDocsSidebarMode(activePath, locale);
   const hasPrimaryResourceLinks = sidebarMode === 'reference';
   const hasApiProductNav = sidebarMode === 'api';
@@ -103,6 +106,7 @@ export function DocsSidebar({
             <div>
               {header ? (
                 <DocsSidebarHeaderBlock
+                  sourceUrl={activePath}
                   header={header}
                   locale={locale}
                   mode="desktop"
@@ -122,9 +126,9 @@ export function DocsSidebar({
               />
             </div>
           )}
-          {header?.productDocsHref ? (
+          {productDocsHref ? (
             <DocsSidebarProductLink
-              href={header.productDocsHref}
+              href={productDocsHref}
               locale={locale}
               mode="desktop"
               onSelectPath={onSelectPath}
