@@ -16,7 +16,7 @@ describe('RTC voice-only quickstart platform entry', () => {
       'description: "Build a voice-only app using the Agora RTC SDK."',
     );
     expect(voiceQuickstart).toContain(
-      'This page provides a step-by-step guide on how to create a voice-only app using the Agora RTC SDK.',
+      'This guide shows how to integrate the Agora RTC SDK in an Android app and implement voice calling.',
     );
     expect(voiceQuickstart).not.toContain(
       'Explore sample implementations to quickly integrate Conversational AI.',
