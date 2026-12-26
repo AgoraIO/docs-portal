@@ -69,7 +69,7 @@ rtcEngine.setInEarMonitoringVolume(volume);
 
         ...
 
-        @override
+        @Override
         public void onAudioVolumeIndication(AudioVolumeInfo[] speakers, int totalVolume) {
         // 获取瞬时说话音量最高的三个用户（即说话者）的用户 ID、他们的音量及本地用户是否在说话
         }
@@ -182,14 +182,14 @@ agoraKit.adjustUserPlaybackSignalVolume(uid, volume: 50)
 
 ```objc tab="Objective-C"
 // 开启耳返功能
-[agoraKit enableInEarMonitoring(true)];
+[agoraKit enableInEarMonitoring:YES];
 // 调整耳返音量
 [agoraKit setInEarMonitoringVolume: 50];
 ```
 
 ```swift tab="Swift"
 // 开启耳返功能
-agoraKit.enableInearMonitoring(true)
+agoraKit.enable(inEarMonitoring: true)
 // 调整耳返音量
 agoraKit.setInEarMonitoringVolume(50)
 ```
@@ -266,7 +266,7 @@ agoraKit.adjustRecordingSignalVolume(50)
 - [`adjustPlaybackSignalVolume`](/zh-CN/api-reference/rtc/ios/audio/audio-basic#api_irtcengine_adjustplaybacksignalvolume)
 - [`adjustUserPlaybackSignalVolume`](/zh-CN/api-reference/rtc/ios/audio/audio-basic#api_irtcengine_adjustuserplaybacksignalvolume)
 - [`adjustAudioMixingPlayoutVolume`](/zh-CN/api-reference/rtc/ios/play/audio-mixing#api_irtcengine_adjustaudiomixingplayoutvolume)
-- [`enableInEarMonitoring`[2/2]](/zh-CN/api-reference/rtc/ios/audio/audio-capture#api_irtcengine_enableinearmonitoring2)
+- [`enableInEarMonitoring`[1/2]](/zh-CN/api-reference/rtc/ios/audio/audio-capture#api_irtcengine_enableinearmonitoring)
 - [`setInEarMonitoringVolume`](/zh-CN/api-reference/rtc/ios/audio/audio-capture#api_irtcengine_setinearmonitoringvolume)
 - [`reportAudioVolumeIndicationOfSpeakers`](/zh-CN/api-reference/rtc/ios/audio/audio-basic#callback_irtcengineeventhandler_onaudiovolumeindication)
 
@@ -994,7 +994,7 @@ onAudioVolumeIndication: (RtcConnection connection,
 ```dart
 // 调整采集信号音量为 50
 int vol = 50;
-await _rtcEngine->adjustRecordingSignalVolume(vol);
+await rtcEngine.adjustRecordingSignalVolume(vol);
 ```
 
 ## 参考信息
@@ -1289,9 +1289,7 @@ m_rtcEngine->adjustRecordingSignalVolume(vol);
   |:-------|:--------|:---------|
   | `Value` | Float | 播放音量。 |
 
-触发该回调后，会获取并处理用户指定的播放音量、将该音量赋值给 **Adjust Playback Signal Volume** 的 **Volume** 参数，并调用 **Adjust Playback Signal Volume** 方法调节播放音量。如下图所示：
-
-![播放音量回调处理示意图](https://web-cdn.agora.io/docs-portal/img/rtc/volume-playback-callback.png)
+将 `Value` 连接到 **Truncate** 节点，将得到的整数传给 **Adjust Playback Signal Volume** 的 **Volume** 参数。界面显示和日志输出也使用这个整数。
 
 ### 调整采集音量
 
@@ -1317,9 +1315,7 @@ m_rtcEngine->adjustRecordingSignalVolume(vol);
   |:-------|:--------|:---------|
   | `Value` | Float | 采集音量。 |
 
-触发该回调后，会获取并处理用户指定的采集音量、将该音量赋值给 **Adjust Recording Signal Volume** 的 **Volume** 参数，并调用 **Adjust Recording Signal Volume** 方法调节采集音量。如下图所示：
-
-![采集音量回调处理示意图](https://web-cdn.agora.io/docs-portal/img/rtc/volume-recording-callback.png)
+将 `Value` 连接到 **Truncate** 节点，将得到的整数传给 **Adjust Recording Signal Volume** 的 **Volume** 参数。界面显示和日志输出也使用这个整数。
 
 ### 获取用户音量（回调）
 
@@ -1349,16 +1345,14 @@ m_rtcEngine->adjustRecordingSignalVolume(vol);
 
     | 输入参数 | 数据类型 | 参数描述 |
     |:-------|:--------|:---------|
-    | `speakers` | Structure | 用户音量信息，详见 [`FAudioVolumeInfo`](/zh-CN/api-reference/rtc/unreal-blueprint/class-audiovolumeinfo)。 |
+    | `speakers` | 结构体数组 | 用户音量信息，详见 [`FAudioVolumeInfo`](/zh-CN/api-reference/rtc/unreal-blueprint/class-audiovolumeinfo)。 |
     | `totalVolume` | Integer | 混音后的总音量。 |
 
 2. 添加对 **OnAudioVolumeIndication** 回调的监听，如下图所示：
 
-![用户音量回调事件监听示意图](https://web-cdn.agora.io/docs-portal/img/rtc/volume-indication-event.png)
+   ![用户音量回调事件监听示意图](https://web-cdn.agora.io/docs-portal/img/rtc/volume-indication-event.png)
 
-3. 按指定的时间间隔触发 **OnAudioVolumeIndication** 回调时，打印监听到的用户音量信息。如下图所示：
-
-![用户音量回调日志示意图](https://web-cdn.agora.io/docs-portal/img/rtc/volume-indication-log.png)
+3. 将 `speakers` 连接到 **For Each Loop** 节点。在循环体中拆分 **Array Element** 结构体，用 **Print String** 打印每个用户的 UID 和音量。数组为空时，循环体不会执行。
 
 ## 参考信息
 

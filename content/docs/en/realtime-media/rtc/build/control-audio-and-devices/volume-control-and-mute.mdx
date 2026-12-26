@@ -433,13 +433,13 @@ Use one or more of the following volume control methods to adjust volume setting
 
 To mute or unmute the local audio stream, call `muteLocalAudioStream`:
 
-    ```typescript
-    // Stop publishing the local audio stream
-    engine.muteLocalAudioStream(true);
+```typescript
+// Stop publishing the local audio stream
+engine.muteLocalAudioStream(true);
 
-    // Resume publishing the local audio stream
-    engine.muteLocalAudioStream(true);
-    ```
+// Resume publishing the local audio stream
+engine.muteLocalAudioStream(false);
+```
 
 To mute or unmute a remote user, call `muteRemoteAudioStream` with the `uid` of the remote user:
 
@@ -685,7 +685,7 @@ During the process of audio capture, mixing, and playback, Agora enables you to 
 <CodeBlockTab value="swift">
 ```swift
 // Enable in-ear monitoring
-agoraKit.enableInEarMonitoring(true)
+agoraKit.enable(inEarMonitoring: true)
 // Adjust in-ear monitoring volume
 agoraKit.setInEarMonitoringVolume(50)
 ```
@@ -833,7 +833,7 @@ To mute remote users without unsubscribing, set their [playback volume](#adjust-
 
 ### Adjust the playback volume
 
-Call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume` to adjust the volume of the audio playback signal.
+To change the system volume of the playback device, call `setDeviceVolume` with `.audioPlayout`. To adjust the playback signal in your app, call `adjustPlaybackSignalVolume` or `adjustUserPlaybackSignalVolume`.
 
 To adjust playback for a specific remote user, pass that user's UID to the `uid` parameter of `adjustUserPlaybackSignalVolume` and set the level with `volume`.
 
@@ -865,7 +865,7 @@ agoraKit.adjustUserPlaybackSignalVolume(uid, volume: 50)
 
 ### Adjust the in-ear monitoring volume
 
-During the process of audio capture, mixing, and playback, Agora enables you to adjust the volume of in-ear monitoring. Enable and set the in-ear monitoring through `enableInEarMonitoring` and `setInEarMonitoringVolume`.
+In-ear monitoring on macOS requires wired or Bluetooth headphones. Enable it with `enableInEarMonitoring`, then set the volume with `setInEarMonitoringVolume`.
 
 <CodeBlockTabs defaultValue="objc">
 <CodeBlockTabsList>
@@ -885,7 +885,7 @@ During the process of audio capture, mixing, and playback, Agora enables you to 
 <CodeBlockTab value="swift">
 ```swift
 // Enable in-ear monitoring
-agoraKit.enableInEarMonitoring(true)
+agoraKit.enable(inEarMonitoring: true)
 // Adjust in-ear monitoring volume
 agoraKit.setInEarMonitoringVolume(50)
 ```
@@ -895,7 +895,7 @@ agoraKit.setInEarMonitoringVolume(50)
 
 ### Adjust the recording volume
 
-Call `adjustRecordingSignalVolume` to adjust the volume of the audio recording signal.
+To change the system volume of the recording device, call `setDeviceVolume` with `.audioRecording`. To adjust the recording signal in your app, call `adjustRecordingSignalVolume`.
 
 <CodeBlockTabs defaultValue="objc">
 <CodeBlockTabsList>
@@ -973,7 +973,7 @@ agoraKit.enableAudioVolumeIndication(200, smooth: 3, reportVad: true)
 <PlatformStructured platform="react-js">
 Use one or more of the following volume control methods to adjust volume settings.
 
-### Adjust the capture volume of remote audio
+### Adjust the playback volume of remote audio
 
 To set the volume, mute, or unmute a remote user, call `setVolume` on the remote audio track:
 ```typescript
@@ -1026,12 +1026,12 @@ return (
                 Unmute local user
             </button>
             <button
-                onClick={() => muteRemoteAudio(remoteUsers[0].audioTrack || null)}
+                onClick={() => muteRemoteAudio(remoteUsers[0]?.audioTrack ?? null)}
             >
                 Mute remote user
             </button>
             <button
-                onClick={() => unmuteRemoteAudio(remoteUsers[0].audioTrack || null)}
+                onClick={() => unmuteRemoteAudio(remoteUsers[0]?.audioTrack ?? null)}
             >
                 Unmute remote user
             </button>
@@ -1276,7 +1276,7 @@ int uid = 123456;
 // Set the local playback volume for all remote users
 m_rtcEngine->adjustPlaybackSignalVolume(volume);
 // Set the local playback volume for a specific remote user. For example, user 123456
-m_rtcEngine->adjustUserPlaybackSignalVolume(uid, volume)
+m_rtcEngine->adjustUserPlaybackSignalVolume(uid, volume);
 ```
 
 ### Adjust the recording volume
@@ -1337,9 +1337,7 @@ This section shows you how to adjust the audio playback signal volume using `Adj
     | -------- | ------------- | ------------ |
     | `value` | Float | Playback Volume |
 
-    When this callback is triggered, the specified playback volume is obtained and assigned to the Volume parameter of **Adjust Playback Signal Volume**. The **AdjustPlaybackSignalVolume** method is called to adjust the playback volume, as shown in the following figure:
-
-    ![VolumeControlMute](https://assets-docs.agora.io/images/video-sdk/volume-control-mute-implementation-blueprint-3.png)
+   Connect `value` to **Truncate**. Use the resulting integer for the **Volume** input of **Adjust Playback Signal Volume**, the displayed value, and the log message.
 
 ### Adjust recording volume
 
@@ -1365,8 +1363,7 @@ This section shows you how to adjust the audio recording signal volume using `Ad
     | -------- | ------------- | ------------ |
     | `value` | Float | Recording Volume |
 
-    When the callback is triggered, the specified recording volume is obtained and assigned to the Volume parameter of **Adjust Recording Signal Volume**. The **AdjustRecordingSignalVolume** method is called to adjust the recording volume, as shown in the following figure:
-    ![VolumeControlMute](https://assets-docs.agora.io/images/video-sdk/volume-control-mute-implementation-blueprint-6.png)
+   Connect `value` to **Truncate**. Use the resulting integer for the **Volume** input of **Adjust Recording Signal Volume**, the displayed value, and the log message.
 
     When configuring audio settings, it's essential to understand the default behavior and the options available. Here are the key points to keep in mind:
 
@@ -1400,20 +1397,19 @@ Throughout the process of audio recording, mixing, and playback, you can obtain 
 
 4. Add Callback Event
 
-    1. Create the **OnAudioVolumeIndication** callback function with the following parameters:
+   1. Create the **OnAudioVolumeIndication** callback function with the following parameters:
 
-        | Input parameter | Data type | Parameter description |
-        | -------- | ------------- | ------------ |
-        | `speaker` | Float | Structure Volume information of users, see [FAudioVolumeInfo](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onaudiovolumeindication) for details. |
-        | `totalVolume` | Integer | The total volume after mixing |
+      | Input parameter | Data type | Parameter description |
+      | -------- | ------------- | ------------ |
+      | `speakers` | Array of `FAudioVolumeInfo` structures | Volume information for each user reported by [OnAudioVolumeIndication](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onaudiovolumeindication). |
+      | `totalVolume` | Integer | The total volume after mixing |
 
-    1. Enable listening to the **OnAudioVolumeIndication** callback, as shown in the following figure:
+   1. Enable listening to the **OnAudioVolumeIndication** callback, as shown in the following figure:
 
-        ![VolumeControlMute](https://assets-docs.agora.io/images/video-sdk/volume-control-mute-implementation-blueprint-10.png)
+      ![VolumeControlMute](https://assets-docs.agora.io/images/video-sdk/volume-control-mute-implementation-blueprint-10.png)
 
-    1. When the **OnAudioVolumeIndication** callback is triggered, print the received user volume information, as shown in the following figure:
+   1. Connect `speakers` to a **For Each Loop** node. In the loop body, break **Array Element** into its fields and use **Print String** to log each user’s UID and volume. An empty array produces no entries.
 
-        ![VolumeControlMute](https://assets-docs.agora.io/images/video-sdk/volume-control-mute-implementation-blueprint-11.png)
 </PlatformStructured>
 <PlatformStructured platform="web">
 Use one or more of the following volume control methods to adjust volume settings.
@@ -1499,7 +1495,7 @@ int uid = 123456;
 // Set the local playback volume for all remote users
 m_rtcEngine->adjustPlaybackSignalVolume(volume);
 // Set the local playback volume for a specific remote user. For example, user 123456
-m_rtcEngine->adjustUserPlaybackSignalVolume(uid, volume)
+m_rtcEngine->adjustUserPlaybackSignalVolume(uid, volume);
 ```
 
 ### Adjust the recording volume
@@ -1617,12 +1613,12 @@ For adjusting the playback volume of mixing or audio effect files, refer to the 
 
 - [`adjustRecordingSignalVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/adjustrecordingsignalvolume(_:))
 - [`adjustPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/adjustplaybacksignalvolume(_:))
-- [`adjustUserPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/adjustuserplaybacksignalvolumeex(_:volume:connection:))
+- [`adjustUserPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/adjustuserplaybacksignalvolume(_:volume:))
 - [`adjustAudioMixingPlayoutVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/adjustaudiomixingplayoutvolume(_:))
-- [`enableInEarMonitoring`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/enable(inearmonitoring:includeaudiofilters:))
+- [`enableInEarMonitoring`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/enable(inearmonitoring:))
 - [`setInEarMonitoringVolume`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setinearmonitoringvolume(_:))
 - [`enableaudiovolumeindication`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/enableaudiovolumeindication(_:smooth:reportvad:))
-- [`muteLocalAudioStream`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agoraspatialaudiokitbase/mutelocalaudiostream(_:))
+- [`muteLocalAudioStream`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/mutelocalaudiostream(_:))
 - [`muteRemoteAudioStream`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/muteremoteaudiostream(_:mute:))
 
 ### Sample projects
@@ -1642,13 +1638,13 @@ For adjusting the playback volume of mixing or audio effect files, refer to the 
 <PlatformStructured platform="macos">
 ### API reference
 
-- [`setdevicevolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setdevicevolume(_:volume:))
+- [`setDeviceVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setdevicevolume(_:volume:))
 - [`adjustRecordingSignalVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/adjustrecordingsignalvolume(_:))
 - [`adjustPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/adjustplaybacksignalvolume(_:))
-- [`adjustUserPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/adjustuserplaybacksignalvolumeex(_:volume:connection:))
+- [`adjustUserPlaybackSignalVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/adjustuserplaybacksignalvolume(_:volume:))
 - [`adjustAudioMixingPlayoutVolume`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/adjustaudiomixingplayoutvolume(_:))
 - [`enableaudiovolumeindication`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/enableaudiovolumeindication(_:smooth:reportvad:))
-- [`muteLocalAudioStream`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agoraspatialaudiokitbase/mutelocalaudiostream(_:))
+- [`muteLocalAudioStream`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/mutelocalaudiostream(_:))
 - [`muteRemoteAudioStream`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/muteremoteaudiostream(_:mute:))
 
 ### Sample projects
