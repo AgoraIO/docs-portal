@@ -20,19 +20,19 @@ An agent is a saved configuration. A session is a single conversation that runs 
 
 ## Prerequisites
 
-Use the [Agora CLI](/en/introduction/agora-cli) to create or select an Agora project, verify project readiness, and export local credentials:
+Use the [Agora CLI](/en/introduction/agora-cli) to set up your project in Bash or Zsh. Run the server examples in the same terminal so they can read the credentials.
 
 ```bash
 agora login
 agora project create conv-ai-tutorial
 agora project use conv-ai-tutorial
 agora project doctor
-agora project env --format shell --with-secrets
+eval "$(agora project env --format shell --with-secrets)"
 ```
 
 You also need:
 
-- An [RTC token](/en/realtime-media/rtc/build/authenticate-users/integrate-token-generation) for the agent's UID in the channel.
+- Two RTC tokens for the same channel. [Generate the tokens](/en/api-reference/api-ref/server-sdk/python#tokens) on your server, one for the user (UID `1001`) and one for the agent (UID `1002`).
 - A client app that can join an Agora RTC channel, such as the [Voice Calling](/en/realtime-media/rtc/voice-quickstart) or [Video Calling](/en/realtime-media/rtc/get-started-sdk) quickstart.
 
 <Tabs defaultValue="python" groupId="ai-sdk-language" persist>
@@ -91,12 +91,11 @@ const client = new AgoraClient({
 
 <TabsContent value="go">
 
-Add version 3 of the SDK to your Go module. You need Go 1.21 or later.
+Add version 3 of the SDK to your Go module. You need Go 1.21 or later. Run `go mod tidy` after you add the imports below.
 
 ```bash
 cd <your_project_folder>
 go get github.com/AgoraIO/agora-agents-go/v3@v3.0.0
-go mod tidy
 ```
 
 Create a client with your App ID and App Certificate. The SDK uses them to generate a token for each request. The Go examples on this page use this `client` and `ctx`, and these imports:
@@ -301,7 +300,7 @@ This agent uses managed mode for its ASR, LLM, and TTS models. Agora provides ac
 To start a conversation, start a session with the agent ID and the following details:
 
 - The RTC channel for the conversation.
-- The RTC token for the agent's UID.
+- The agent's RTC token for UID `1002`. Replace `<your_rtc_token>` with this token.
 - The UID the agent uses in the channel. It must be different from the user's UID.
 - The UID of the user the agent talks to.
 - A value for each required variable that you defined when you created the agent, such as `customer_name`.
@@ -316,12 +315,9 @@ To start a conversation, start a session with the agent ID and the following det
 
 <TabsContent value="python">
 
-Load the saved agent and call `create_session()`.
+Use `saved_agent` from the previous step. In a new process, load it with `SavedAgent.get(client, agent_id)` from `agora_agent`.
 
 ```python
-from agora_agent import SavedAgent
-
-saved_agent = SavedAgent.get(client, "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10")
 session = saved_agent.create_session(
     channel="<your_channel_name>",
     token="<your_rtc_token>",
@@ -338,12 +334,9 @@ print(session_id)  # The agent_session_id
 
 <TabsContent value="typescript">
 
-Load the saved agent and call `createSession()`.
+Use `savedAgent` from the previous step. In a new process, load it with `await SavedAgent.get(client, agentId)` from `agora-agents`.
 
 ```ts
-import { SavedAgent } from 'agora-agents';
-
-const savedAgent = await SavedAgent.get(client, '3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10');
 const session = savedAgent.createSession({
   channel: '<your_channel_name>',
   token: '<your_rtc_token>',
@@ -360,13 +353,9 @@ console.log(sessionId); // The agent_session_id
 
 <TabsContent value="go">
 
-Load the saved agent and call `CreateSession()`.
+Use `savedAgent` from the previous step. In a new process, load it with `agentkit.GetSavedAgent(ctx, client, agentID)`.
 
 ```go
-savedAgent, err := agentkit.GetSavedAgent(ctx, client, "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10")
-if err != nil {
-	log.Fatal(err)
-}
 session := savedAgent.CreateSession(agentkit.CreateSessionOptions{
 	Channel:    "<your_channel_name>",
 	Token:      "<your_rtc_token>",
@@ -406,7 +395,7 @@ curl --request POST \
   --header 'Idempotency-Key: <your_unique_key>' \
   --data '
 {
-  "agent_id": "3f6c2a9e-8d1b-4e7a-9c55-0b2f7d1e4a10",
+  "agent_id": "<agent_id>",
   "values": {
     "customer_name": "Ada"
   },
@@ -439,7 +428,7 @@ If the request is successful, the response contains the session ID and its [stat
 </TabsContent>
 </Tabs>
 
-Store the session ID. You use it to check and stop the session.
+Use the returned session ID to check and stop the session. In the REST examples, replace `<agent_session_id>` with this ID.
 
 ## Check the session status
 
@@ -456,7 +445,7 @@ A session starts asynchronously. Starting a session successfully confirms that t
 <TabsContent value="python">
 
 ```python
-info = client.sessions.get(agent_session_id="<agent_session_id>")
+info = client.sessions.get(agent_session_id=session_id)
 print(info["status"])
 ```
 
@@ -467,7 +456,7 @@ If you still have the `session` object from Start a session, you can call `sessi
 <TabsContent value="typescript">
 
 ```ts
-const info = await client.sessions.get({ agentSessionId: '<agent_session_id>' });
+const info = await client.sessions.get({ agentSessionId: sessionId });
 console.log(info.status);
 ```
 
@@ -478,7 +467,7 @@ If you still have the `session` object from Start a session, you can call `await
 <TabsContent value="go">
 
 ```go
-info, err := client.Sessions.Get(ctx, "<agent_session_id>")
+info, err := client.Sessions.Get(ctx, sessionID)
 if err != nil {
 	log.Fatal(err)
 }
@@ -531,6 +520,8 @@ When the agent is in the channel, `status` is `running`. A session has one of th
 
 {/* TODO(platform-confirm): Confirm when a session is `idle` and how it differs from `starting`. The launch contract describes it only as "The session is idle." */}
 
+Once the session is `running`, join the same channel with the user's token and publish microphone audio. In the [Web example](/en/realtime-media/rtc/voice-quickstart/web#complete-sample-code-3), change `uid` from `0` to `1001` so the agent can hear you. Wait for the greeting and ask a question before stopping the session.
+
 ## Stop the session
 
 When the conversation ends, stop the session with its session ID. The agent leaves the channel.
@@ -546,7 +537,7 @@ When the conversation ends, stop the session with its session ID. The agent leav
 <TabsContent value="python">
 
 ```python
-client.sessions.stop(agent_session_id="<agent_session_id>")
+client.sessions.stop(agent_session_id=session_id)
 ```
 
 If you still have the `session` object from Start a session, you can call `session.stop()` instead.
@@ -556,7 +547,7 @@ If you still have the `session` object from Start a session, you can call `sessi
 <TabsContent value="typescript">
 
 ```ts
-await client.sessions.stop({ agentSessionId: '<agent_session_id>' });
+await client.sessions.stop({ agentSessionId: sessionId });
 ```
 
 If you still have the `session` object from Start a session, you can call `await session.stop()` instead.
@@ -566,7 +557,7 @@ If you still have the `session` object from Start a session, you can call `await
 <TabsContent value="go">
 
 ```go
-if _, err := client.Sessions.Stop(ctx, "<agent_session_id>"); err != nil {
+if _, err := client.Sessions.Stop(ctx, sessionID); err != nil {
 	log.Fatal(err)
 }
 ```
