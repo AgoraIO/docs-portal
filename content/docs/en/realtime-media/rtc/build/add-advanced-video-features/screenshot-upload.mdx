@@ -143,8 +143,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -199,8 +199,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -378,8 +378,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -434,8 +434,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -613,8 +613,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -669,8 +669,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -995,8 +995,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -1051,8 +1051,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1240,8 +1240,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -1296,8 +1296,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1485,8 +1485,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -1541,8 +1541,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |
@@ -1726,8 +1726,8 @@ The request body is a JSON Object, containing the following fields:
 | `object` | String | <Slot name="object" /> |
 | `code` | Number | Status code of this screenshot. `200` indicates that the screenshot is completed. |
 | `msg` | String | Status of this screenshot. `"Supervise complete"` indicates that the screenshot is completed. |
-| `channelName` | String | Channel name to which the user being screenshotted belongs. Consistent with `object.cname`. |
-| `userId` | String | User ID of the user being screenshotted. Consistent with `object.uid`. |
+| `channelName` | String | Channel name of the user whose video was captured. The channel name is part of the filename in the `object` string. |
+| `userId` | String | User ID of the user whose video was captured. The user ID is part of the filename in the `object` string. |
 | `timestamp` | Int | Unix timestamp (milliseconds) of this screenshot. UTC time, consistent with `object.utc`. |
 
 <Slot for="object">
@@ -1782,8 +1782,8 @@ At the end of each month, Agora calculates:
 **Billing formula:**
 
 ```md
-Monthly fee = (Number of screenshots - free quota) × Screenshot unit price
-      + (Monthly peak QPS - free QPS) × QPS overage unit price
+Monthly fee = max(Number of screenshots - free quota, 0) ÷ 10,000 × Price per 10,000 images
+            + max(Monthly peak QPS - free QPS, 0) × QPS overage unit price
 ```
 
 | Billing Type | Unit Price | Discount Policy |

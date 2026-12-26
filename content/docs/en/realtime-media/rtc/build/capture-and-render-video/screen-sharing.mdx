@@ -1415,7 +1415,7 @@ option.publishMicrophoneTrack = true;
 // To publish a second screen video in the channel, replace the next line of code with option.publishSecondaryScreenTrack = true;
 option.publishScreenTrack = true;
 // Join the channel
-m_rtcEngine->joinChannel("Your Token", "Your ChannelId", 0, option)
+m_rtcEngine->joinChannel("Your Token", "Your ChannelId", 0, option);
 ```
 
 #### Additional notes
@@ -1440,7 +1440,7 @@ To dynamically update the screen sharing area or parameters in the channel, call
 int ret = m_rtcEngine->updateScreenCaptureRegion(rect);
 
 // Update screen sharing parameters
-int ret = m_rtcEngine->updateScreenCaptureParameters(m_screenParam);
+ret = m_rtcEngine->updateScreenCaptureParameters(m_screenParam);
 ```
 
 ### Stroke the screen (Optional)
@@ -1864,19 +1864,13 @@ This section shows you how to implement screen sharing in your project. Choose t
 
      - Use Apple's new [RPSystemBroadcastPickerView](https://developer.apple.com/documentation/replaykit/rpsystembroadcastpickerview) in iOS 12.0 to make the **Enable Screen Sharing** button pop up on the app interface, prompting the user to click the button to start recording.
 
-- Stop screen sharing
-
-  Call `stopScreenCapture` to stop screen sharing within the channel.
-
-    ``` dart
-    await _engine.stopScreenCapture();
-    ```
+3. Publish the captured tracks as described in [Publish and stop screen sharing on Android and iOS](#publish-and-stop-screen-sharing-on-android-and-ios).
 
 </TabsContent>
 
 <TabsContent value="android">
 
-When enabling screen sharing on Android, you only need to call the `startScreenCapture` method. Refer to the `screen_sharing.dart` file in the Agora RTC SDK to implement screen sharing.
+Call `startScreenCapture` to start capturing the screen. Then [publish the captured tracks](#publish-and-stop-screen-sharing-on-android-and-ios).
 
 </TabsContent>
 
@@ -1973,6 +1967,32 @@ When enabling screen sharing on Android, you only need to call the `startScreenC
 </TabsContent>
 
 </Tabs>
+
+### Publish and stop screen sharing on Android and iOS [#publish-and-stop-screen-sharing-on-android-and-ios]
+
+To publish the screen alongside the camera, use a separate UID for the screen sharing connection in the same channel. Use a token for that channel and UID. The following example assumes that you enabled both audio and video capture.
+
+```dart
+final screenConnection = RtcConnection(channelId: channelId, localUid: screenUid);
+const screenOptions = ChannelMediaOptions(
+  clientRoleType: ClientRoleType.clientRoleBroadcaster,
+  publishScreenCaptureVideo: true,
+  publishScreenCaptureAudio: true,
+  publishCameraTrack: false,
+  publishMicrophoneTrack: false,
+  autoSubscribeVideo: false,
+  autoSubscribeAudio: false,
+);
+await rtcEngine.joinChannelEx(
+  token: screenToken,
+  connection: screenConnection,
+  options: screenOptions,
+);
+```
+
+If the screen sharing connection has already joined the channel, call `rtcEngine.updateChannelMediaOptionsEx(options: screenOptions, connection: screenConnection)` instead of joining again.
+
+To stop sharing, call `await rtcEngine.stopScreenCapture()`. If you keep the screen sharing connection in the channel, call `updateChannelMediaOptionsEx` for that connection with `publishScreenCaptureVideo` and `publishScreenCaptureAudio` set to `false`.
 
 ### Limitations
 
@@ -2105,15 +2125,15 @@ Take the following steps to set up your screen sharing project:
 
         ![Select Broadcast Upload Extension](https://assets-docs.agora.io/images/video-sdk/screen-sharing-ios-select-broadcast-upload-extension.png)
 
-    1. Fill in the **Product Name** and other information in the popup window, uncheck **Include UI Extension**, and click **Finish**. Xcode automatically creates a folder for the extension that contains the `SampleHandler.h` files.
+    1. Fill in the **Product Name** and other information in the popup window, uncheck **Include UI Extension**, and click **Finish**. Xcode automatically creates a folder for the extension that contains the `SampleHandler.h` and `SampleHandler.m` files.
     1. Under **Target**, select the newly created extension. Click **General** and set the iOS version to 12.0 or later under **Deployment Info**.
     1. Modify project settings to implement the screen sharing code logic, and choose one of the following methods according to your business needs:
 
-       - To use the functionality in the `AgoraReplayKitExtension.xcframework` dynamic library provided by Agora, select **Target** as the extension you just created, and change the **Value** in **Info** corresponding to **NSExtension > NSExtensionPrincipalClass** from **$(PRODUCT_MODULE_NAME}.SampleHandler** to **AgoraReplayKitHandler**:
+       - To use the functionality in the `AgoraReplayKitExtension.xcframework` dynamic library provided by Agora, select **Target** as the extension you just created, and change the **Value** in **Info** corresponding to **NSExtension > NSExtensionPrincipalClass** from **$(PRODUCT_MODULE_NAME).SampleHandler** to **AgoraReplayKitHandler**:
 
          ![Use AgoraReplayKitHandler](https://assets-docs.agora.io/images/video-sdk/screen-sharing-ios-use-agorareplaykithandler.png)
 
-       - To implement additional business logic, refer to the following code to modify the `SampleHandler.h` file:
+       - To implement additional business logic, refer to the following code to modify the `SampleHandler.m` file:
 
          ```objc
          #import "SampleHandler.h"
@@ -2376,7 +2396,7 @@ Take the following steps to set up your screen sharing project:
     1. Under **Target**, select the newly created extension. Click **General** and set the iOS version to 12.0 or later under **Deployment Info**.
     1. Modify project settings to implement the screen sharing code logic, and choose one of the following two methods according to your business needs:
 
-       - If you only need to use the functionality in the `AgoraReplayKitExtension.xcframework` dynamic library provided by Agora, select **Target** as the extension you just created, and change the **Value** in **Info** corresponding to **NSExtension > NSExtensionPrincipalClass** from **$(PRODUCT_MODULE_NAME}.SampleHandler** to **AgoraReplayKitHandler**:
+       - If you only need to use the functionality in the `AgoraReplayKitExtension.xcframework` dynamic library provided by Agora, select **Target** as the extension you just created, and change the **Value** in **Info** corresponding to **NSExtension > NSExtensionPrincipalClass** from **$(PRODUCT_MODULE_NAME).SampleHandler** to **AgoraReplayKitHandler**:
 
          ![Use AgoraReplayKitHandler](https://assets-docs.agora.io/images/video-sdk/screen-sharing-ios-use-agorareplaykithandler.png)
 
@@ -2675,28 +2695,28 @@ Depending on your application use-case, choose one of the following screen shari
 
 Call `startScreenCaptureByDisplayId` with the following parameters to start sharing the whole screen:
 
-- Set `sourceId` to the `displayId` (screen ID) obtained in the resource list.
+- Set `displayId` to the `sourceId` of the selected screen in the source list.
 - Set your desired video encoding properties in `captureParams`:
   - In document scenes or remote control scenes, it is recommended to set `dimensions` to **1920 × 1080** and `frameRate` as **10 FPS**.
   - In game scenes or video scenes, it is recommended to set `dimensions` to **960 × 720** and `frameRate` to **15 FPS**.
 
 ``` cpp
 // Start sharing the specified screen
-m_rtcEngine->startScreenCaptureByDisplayId(id, regionRect, capParam);
+m_rtcEngine->startScreenCaptureByDisplayId(info.sourceId, regionRect, capParam);
 ```
 
 #### Share app window
 
 Call `startScreenCaptureByWindowId` with the following parameters to start sharing an app window:
 
-- Set `sourceId` to the `windowId` obtained in the resource list.
+- Set `windowId` to the `sourceId` of the selected window in the source list.
 - Set your desired video encoding properties in `captureParams`:
   - In document scenes or remote control scenes, it is recommended to set `dimensions` to **1920 × 1080** and `frameRate` as **10 FPS**.
   - In game scenes or video scenes, it is recommended to set `dimensions` to **960 × 720** and `frameRate` to **15 FPS**.
 
 ``` cpp
 // Start sharing a specified app window
-ret = m_rtcEngine->startScreenCaptureByWindowId(hWnd, rcCapWnd, capParam);
+m_rtcEngine->startScreenCaptureByWindowId(info.sourceId, rcCapWnd, capParam);
 ```
 
 #### Share a designated area
@@ -2708,7 +2728,7 @@ Call `startScreenCaptureByDisplayId` or `startScreenCaptureByWindowId` method to
 m_screenRegion = { 0,0,heightX,heightY };
 agora::rtc::Rectangle rcCapWnd = { m_screenRegion.x, m_screenRegion.y, (int)(m_screenRegion.width * scale), (int)(m_screenRegion.height * scale) };
 ...
-m_rtcEngine->startScreenCaptureByDisplayId(id, rcCapWnd, m_screenParam);
+m_rtcEngine->startScreenCaptureByDisplayId(info.sourceId, rcCapWnd, m_screenParam);
 ```
 :::note
 If the sharing area is set to extend beyond the boundaries of the screen, only the content within the screen is shared. If the width or height is set to 0, the entire screen is shared.
@@ -2746,7 +2766,7 @@ option.publishMicrophoneTrack = true;
 // To publish a second screen captured video in the channel, replace the next line of code with option.publishSecondaryScreenTrack = true；
 option.publishScreenTrack = true;
 // Join the channel
-m_rtcEngine->joinChannel("Your Token", "Your ChannelId", 0, option)
+m_rtcEngine->joinChannel("Your Token", "Your ChannelId", 0, option);
 ```
 
 #### Additional notes
@@ -2771,7 +2791,7 @@ window, call the `updateScreenCaptureParameters` method and update the `captureP
 int ret = m_rtcEngine->updateScreenCaptureRegion(rect);
 
 // Update screen sharing parameters
-int ret = m_rtcEngine->updateScreenCaptureParameters(m_screenParam);
+ret = m_rtcEngine->updateScreenCaptureParameters(m_screenParam);
 ```
 
 ### Stroke the screen
@@ -2832,7 +2852,7 @@ This section contains content that completes the information on this page, or po
 
 ### Sample project
 
-Agora provides an open source Unreal Engine [sample project](https://github.com/AgoraIO/API-Examples/blob/main/windows/APIExample/APIExample/Advanced/ScreenShare/AgoraScreenCapture.cpp) on GitHub. Download and explore this project for a more detailed example.
+See [ScreenShareWidget.cpp](https://github.com/AgoraIO-Extensions/Agora-Unreal-RTC-SDK/blob/main/Agora-Unreal-SDK-CPP-Example/Source/AgoraExample/Examples/Advanced/ScreenShare/ScreenShareWidget.cpp) in the Unreal Engine C++ sample project for a complete example.
 
 ### API reference
 
@@ -2938,7 +2958,7 @@ Refer to the following steps to join a channel and publish a screen sharing stre
         - Set **Publish Screen Capture Audio** to `AGORA TRUE VALUE` to publish the screen-captured audio stream.
         - Set **Auto Subscribe Video** to `AGORA TRUE VALUE` to automatically subscribe to all video streams.
         - Set **Auto Subscribe Audio** to `AGORA TRUE VALUE` to automatically subscribe to all audio streams.
-        - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` to set the user role as host or audience.
+        - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` to publish the screen sharing stream as a host.
         - Check **Channel Profile Set Value** and set **Channel Profile** to `CHANNEL_PROFILE_LIVE_BROADCASTING` to set the channel scene to live broadcast scene as shown below:
 
         ![Join Channel and Publish Screen Sharing Stream](https://assets-docs.agora.io/images/video-sdk/screen-sharing-blueprint-android-ios-mobile-start.png)
@@ -3035,7 +3055,7 @@ Save this configuration for subsequent use when starting screen capture. Refer t
        - Set **Publish Screen Track** to `AGORA TRUE VALUE` to publish screen-captured video streams.
        - Set **Auto Subscribe Video** to `AGORA TRUE VALUE` to automatically subscribe to all video streams.
        - Set **Auto Subscribe Audio** to `AGORA TRUE VALUE` to automatically subscribe to all audio streams.
-       - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` or `CLIENT_ROLE_AUDIENCE` to set the user's role as anchor or audience.
+       - Check **Client Role Type Set Value** and set **Client Role Type** to `CLIENT_ROLE_BROADCASTER` to publish the screen sharing stream as a host.
        - Check **Channel Profile Set Value** and set **Channel Profile** to `CHANNEL_PROFILE_LIVE_BROADCASTING`.
 
        ![Call Join Channel](https://assets-docs.agora.io/images/video-sdk/screen-sharing-blueprint-windows-macos-call-join-channel.png)
