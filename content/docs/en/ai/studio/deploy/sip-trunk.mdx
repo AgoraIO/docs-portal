@@ -183,7 +183,7 @@ When you import the number in Agent Studio:
 
 - **SIP host**: Required even for inbound-only numbers. Enter your trunk's Termination SIP URI (see [Configure the Termination URI](#configure-the-termination-uri)).
 - **SIP protocol** and **SIP port**: Match your trunk's Secure Trunking setting (**TLS** on `5061`, or **TCP** or **UDP** on `5060`).
-- **Allowed IPs**: Enter your carrier's inbound SIP signaling IPv4 addresses or CIDR ranges. For Twilio, see [Twilio's Elastic SIP Trunking signaling IP gateways](https://www.twilio.com/docs/sip-trunking/ip-addresses#regional-signaling-ip-gateways). If you leave **Allowed IPs** blank or enter `*`, Agora accepts inbound SIP traffic from any IPv4 address.
+- **Allowed IPs**: Enter your carrier's individual IPv4 addresses for inbound SIP signaling, separated by commas or new lines. For Twilio, see [Twilio's regional signaling IP gateways](https://www.twilio.com/docs/sip-trunking/ip-addresses#regional-signaling-ip-gateways) and enter each individual IP address listed for each applicable region. If you leave **Allowed IPs** blank or enter `*`, Agora accepts inbound SIP traffic from any IPv4 address.
 
 ## Configuration checklist
 
