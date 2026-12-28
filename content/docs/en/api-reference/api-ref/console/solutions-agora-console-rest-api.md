@@ -34,8 +34,6 @@ The Agora Console RESTful APIs only support HTTPS. Before sending HTTP requests,
 
 To create a Customer ID and Customer Secret in Agora Console, and to learn about account-level and project-level keys, see [RESTful API keys](/en/introduction/console-setup#restful-api-keys).
 
-<!-- TODO(project-level-keys): State whether these APIs accept project-level keys. -->
-
 #### Call frequency limit
 
 For each Agora account (not each App ID), the call frequency of each API on this page is no more than 10 queries per second.
