@@ -1,139 +1,171 @@
 ---
 title: "应对防火墙限制"
-description: "了解实时互动 RTC 在不同平台上的应对防火墙限制方式，包括接入流程、关键配置和平台差异。"
+description: "了解如何选择云代理模式、配置防火墙白名单，并在受限网络中使用声网 RTC SDK。"
 ---
+
 <PlatformStructured platform="android">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `Constants.TRANSPORT_TYPE_NONE_PROXY` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `Constants.TRANSPORT_TYPE_UDP_PROXY` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `Constants.TRANSPORT_TYPE_TCP_PROXY` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `Constants.TRANSPORT_TYPE_TCP_PROXY`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_UDP_PROXY`（强制 UDP）或 `Constants.TRANSPORT_TYPE_TCP_PROXY`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `Constants.TRANSPORT_TYPE_UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/android/network#api_irtcengine_setcloudproxy)
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+`proxyType` 的类型为 `AgoraCloudProxyType`。根据项目使用的语言选择对应的枚举值。
+
+| 模式 | 连接行为 | Objective-C | Swift |
+| --- | --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `AgoraNoneProxy` | `AgoraCloudProxyType.noneProxy` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `AgoraUdpProxy` | `AgoraCloudProxyType.udpProxy` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `AgoraTcpProxy` | `AgoraCloudProxyType.tcpProxy` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy:`，将 `AgoraCloudProxyType` 类型的参数 `proxyType` 设为 `AgoraUdpProxy`（1）以强制使用 UDP 云代理，或设为 `AgoraTcpProxy`（2）以强制使用 TCP 云代理。在 Swift 中，对应的枚举值分别为 `AgoraCloudProxyType.udpProxy` 和 `AgoraCloudProxyType.tcpProxy`。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（0，Swift 中为 `AgoraCloudProxyType.noneProxy`）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraUdpProxy`（强制 UDP）或 `AgoraTcpProxy`（强制 TCP）。使用 Swift 时，请传入表中对应的 Swift 枚举值。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy:` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy:`。设置在 `AgoraRtcEngineKit` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy:`](/zh-CN/api-reference/rtc/ios/network#api_irtcengine_setcloudproxy)
+- [`AgoraCloudProxyType`](/zh-CN/api-reference/rtc/ios/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="macos">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+`proxyType` 的类型为 `AgoraCloudProxyType`。根据项目使用的语言选择对应的枚举值。
+
+| 模式 | 连接行为 | Objective-C | Swift |
+| --- | --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `AgoraNoneProxy` | `AgoraCloudProxyType.noneProxy` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `AgoraUdpProxy` | `AgoraCloudProxyType.udpProxy` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `AgoraTcpProxy` | `AgoraCloudProxyType.tcpProxy` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy:`，将 `AgoraCloudProxyType` 类型的参数 `proxyType` 设为 `AgoraUdpProxy`（1）以强制使用 UDP 云代理，或设为 `AgoraTcpProxy`（2）以强制使用 TCP 云代理。在 Swift 中，对应的枚举值分别为 `AgoraCloudProxyType.udpProxy` 和 `AgoraCloudProxyType.tcpProxy`。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（0，Swift 中为 `AgoraCloudProxyType.noneProxy`）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraUdpProxy`（强制 UDP）或 `AgoraTcpProxy`（强制 TCP）。使用 Swift 时，请传入表中对应的 Swift 枚举值。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy:` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy:`。设置在 `AgoraRtcEngineKit` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy:`](/zh-CN/api-reference/rtc/macos/network#api_irtcengine_setcloudproxy)
+- [`AgoraCloudProxyType`](/zh-CN/api-reference/rtc/macos/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="web">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网 Web SDK 提供两种解决方案：
+## 功能介绍
 
-- 声网云代理方案：你需要在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
-- 防火墙白名单方案：你需要添加域名白名单，开放相应端口且不对 IP 地址设限。
+当企业防火墙限制 Web SDK 直连 SD-RTN™ 时，你可以根据网络策略选择接入方案。
+
+- 如果企业只允许访问指定的 IP 地址和端口，请使用**云代理方案**，将指定的 IP 地址和端口加入白名单并调用 SDK 的云代理 API。
+- 如果企业允许按域名放行，请使用**防火墙白名单方案**，允许访问相应域名和端口，并取消对 IP 地址的限制。
 
 :::warning[注意]
 如果你想通过 VPN 使用声网的服务，请确保已联系 VPN 运营商将对应端口添加到白名单中，否则可能会遇到通话失败等未定义行为。
@@ -141,28 +173,39 @@ description: "了解实时互动 RTC 在不同平台上的应对防火墙限制�
 
 ## 云代理方案
 
+### 工作原理
+
+<DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
+
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
+
+### Web SDK 前提条件
+
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/web)集成声网 Web SDK 并实现基本通话功能。
+
 使用云代理服务时，建议使用 Chrome、Firefox 和 Safari 浏览器的最新版本。
 
 :::info[信息]
 云代理服务暂不支持移动端。
 :::
 
-### 工作原理
+### 云代理模式
 
-声网云代理的工作原理如下：
+Web SDK 使用 `startProxyServer(mode)` 选择云代理模式。自 v4.15.0 起，省略 `mode` 时默认使用 `3`。
 
-![云代理](https://web-cdn.agora.io/docs-files/1673942497571)
+| 模式（`mode`） | 连接行为 | 支持版本 |
+| --- | --- | --- |
+| `3` 强制 UDP | 始终通过 UDP 云代理传输数据。 | v4.3.0 及以上 |
+| `5` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | v4.9.0 及以上 |
 
-1. 声网 SDK 在连接声网 SD-RTN™ 之前，向云代理发起请求。
-2. 云代理发送相应代理信息。
-3. 声网 SDK 向云代理发送数据，云代理将接收到的数据透传给声网 SD-RTN™。
-4. 声网 SD-RTN™ 向云代理返回数据，云代理再将接收到的数据发送给声网 SDK。
+如果你使用 v4.0.0 至 v4.2.1，请按旧版接入步骤调用 `startProxyServer()`，无需传入 `mode`。
 
 ### 实现方法
 
-根据你使用的 Web SDK 版本，参考对应的实现方法使用云代理服务。
-
-自 Web SDK v4.3.0 起，声网优化了云代理架构，进一步加强了有网络访问限制的环境中 SDK 的连通性，同时支持限定访问区域。声网推荐你升级到 v4.3.0 或以上版本。
+声网推荐使用 v4.3.0 或以上版本。自 v4.3.0 起，云代理支持限定访问区域。以下示例使用项目中的 `appId`、频道名 `channel`、`token` 和用户 ID `uid`。请在异步函数中运行示例。
 
 <Tabs defaultValue="new" groupId="sdk-version" persist>
 <TabsList>
@@ -183,22 +226,16 @@ description: "了解实时互动 RTC 在不同平台上的应对防火墙限制�
 
 #### 2. 客户端开启云代理功能
 
-成功开通后，在加入频道前调用 [`startProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver) 方法打开云代理功能并设置 `mode` 参数：
+在加入频道前调用 [`startProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver)。以下示例将 `mode` 设为 `3`。如需使用强制 TCP 模式，请将其改为 `5`。
 
-- 设为 `3`：使用 UDP 协议的云代理，即 Force UDP 云代理模式。在该模式下，SDK 始终通过 UDP 协议传输数据。
-- 设为 `5`：（自 v4.9.0 起支持）使用 TCP（加密）协议的云代理，即 Force TCP 云代理模式。在该模式下，SDK 始终通过 TLS 443 传输数据。
-
-开启云代理后，测试是否能正常实现音视频通话或直播。SDK 提供 `client.on("is-using-cloud-proxy")` 事件，会在本地成功发布媒体流后触发该回调，提示当前媒体流是否经云代理服务转发。
+加入频道后，测试音视频通话或直播是否正常。本地成功发布媒体流后，SDK 会触发 `is-using-cloud-proxy` 事件，告知当前媒体流是否经云代理转发。
 
 ```javascript
-const client = AgoraRTC.createClient({mode: 'live',codec: 'vp8'});
+const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
 
-// 开启云代理
+// 在加入频道前启用强制 UDP 模式。
 client.startProxyServer(3);
-// 加入频道
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-  /** ... **/
-});
+await client.join(appId, channel, token, uid);
 ```
 
 #### 3. 客户端关闭云代理功能
@@ -206,19 +243,9 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 如果需要关闭代理，请在离开频道后调用 [`stopProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#stopproxyserver)。
 
 ```javascript
-// 开启云代理并加入频道后
-/** ... **/
-
-// 离开频道
-client.leave();
-
-// 关闭云代理服务
+await client.leave();
 client.stopProxyServer();
-
-// 重新加入频道
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-  /** ... **/
-});
+await client.join(appId, channel, token, uid);
 ```
 
 </TabsContent>
@@ -313,14 +340,11 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 在加入频道前调用 [`startProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver) 方法打开云代理功能，测试是否能正常实现音视频通话或直播。
 
 ```javascript
-const client = AgoraRTC.createClient({mode: 'live',codec: 'vp8'});
+const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
 
-// 开启云代理
+// 在加入频道前开启云代理。
 client.startProxyServer();
-// 加入频道
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-  /** ... **/
-});
+await client.join(appId, channel, token, uid);
 ```
 
 测试完成后，声网会为你部署云代理服务正式环境，并提供相应的 IP 和端口。你需要将声网提供的 IP 和端口添加到企业防火墙的白名单。
@@ -330,19 +354,9 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 如果需要关闭云代理，请在离开频道后调用 [`stopProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#stopproxyserver)。
 
 ```javascript
-// 开启云代理并加入频道后
-/** ... **/
-
-// 离开频道
-client.leave();
-
-// 关闭云代理服务
+await client.leave();
 client.stopProxyServer();
-
-// 重新加入频道
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-  /** ... **/
-});
+await client.join(appId, channel, token, uid);
 ```
 
 </TabsContent>
@@ -350,7 +364,12 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 ### 开发注意事项
 
-`startProxyServer` 必须在加入频道前调用，`stopProxyServer` 必须在离开频道后调用。
+请在加入频道前或离开频道后调用 `startProxyServer` 和 `stopProxyServer`。如果已经加入频道，请先等待 `leave()` 完成。
+
+### API 参考
+
+- [`startProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#startproxyserver)
+- [`stopProxyServer`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#stopproxyserver)
 
 ## 防火墙白名单方案
 
@@ -441,44 +460,53 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 <PlatformStructured platform="windows">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
-<DocsImage alt="声网云代理工作原理示意图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
+<DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CLOUD_PROXY_TYPE::NONE_PROXY` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CLOUD_PROXY_TYPE::UDP_PROXY` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CLOUD_PROXY_TYPE::TCP_PROXY` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE::TCP_PROXY`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（强制 UDP）或 `CLOUD_PROXY_TYPE::TCP_PROXY`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE::UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/cpp-all-platforms/network#api_irtcengine_setcloudproxy)
+- [`CLOUD_PROXY_TYPE`](/zh-CN/api-reference/rtc/cpp-all-platforms/enum-cloudproxytype)
 
 </PlatformStructured>
 
@@ -528,252 +556,312 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 <PlatformStructured platform="electron">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CloudProxyType.NoneProxy` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CloudProxyType.UdpProxy` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CloudProxyType.TcpProxy` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.TcpProxy`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（强制 UDP）或 `CloudProxyType.TcpProxy`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/electron/network#api_irtcengine_setcloudproxy)
+- [`CloudProxyType`](/zh-CN/api-reference/rtc/electron/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="unity">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
-<DocsImage alt="声网云代理工作原理示意图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
+<DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CLOUD_PROXY_TYPE.NONE_PROXY` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CLOUD_PROXY_TYPE.UDP_PROXY` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CLOUD_PROXY_TYPE.TCP_PROXY` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE.TCP_PROXY`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.UDP_PROXY`（强制 UDP）或 `CLOUD_PROXY_TYPE.TCP_PROXY`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `SetCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
+- 请在加入频道前或离开频道后调用 `SetCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE.UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+## API 参考
+
+- [`SetCloudProxy`](/zh-CN/api-reference/rtc/unity/network#api_irtcengine_setcloudproxy)
+- [`CLOUD_PROXY_TYPE`](/zh-CN/api-reference/rtc/unity/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="flutter">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CloudProxyType.noneProxy` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CloudProxyType.udpProxy` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CloudProxyType.tcpProxy` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.udpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.tcpProxy`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.noneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.udpProxy`（强制 UDP）或 `CloudProxyType.tcpProxy`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.noneProxy`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.udpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/flutter/network#api_irtcengine_setcloudproxy)
+- [`CloudProxyType`](/zh-CN/api-reference/rtc/flutter/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="react-native">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
 <DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CloudProxyType.NoneProxy` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CloudProxyType.UdpProxy` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CloudProxyType.TcpProxy` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.TcpProxy`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（强制 UDP）或 `CloudProxyType.TcpProxy`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/react-native/network#api_irtcengine_setcloudproxy)
+- [`CloudProxyType`](/zh-CN/api-reference/rtc/react-native/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="unreal">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
-<DocsImage alt="声网云代理工作原理示意图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
+<DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `CLOUD_PROXY_TYPE::NONE_PROXY` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `CLOUD_PROXY_TYPE::UDP_PROXY` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `CLOUD_PROXY_TYPE::TCP_PROXY` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE::TCP_PROXY`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（强制 UDP）或 `CLOUD_PROXY_TYPE::TCP_PROXY`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE::UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`setCloudProxy`](/zh-CN/api-reference/rtc/unreal-cpp/network#api_irtcengine_setcloudproxy)
+- [`CLOUD_PROXY_TYPE`](/zh-CN/api-reference/rtc/unreal-cpp/enum-cloudproxytype)
 
 </PlatformStructured>
 
 <PlatformStructured platform="blueprint">
 
-大型企业、医院、高校、银行等安全需求较高的机构会部署防火墙将办公环境与外网隔离开来，保护内部信息安全。为避免这些企业用户因防火墙无法使用声网的服务，声网提供防火墙白名单和云代理服务。
+## 功能介绍
 
-为允许用户在有网络访问限制的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供云代理服务。用户只需在防火墙上将特定的 IP 地址和端口加入白名单，并调用 API 配置声网云代理服务。
+当企业防火墙限制[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept) 直连 SD-RTN™ 时，你可以使用云代理转发音视频数据。如果企业只允许访问指定的 IP 地址和端口，请先配置防火墙白名单，再根据网络策略选择云代理模式。
 
 ## 技术原理
 
-<DocsImage alt="声网云代理工作原理示意图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
+<DocsImage alt="声网云代理工作原理图" src="https://web-cdn.agora.io/docs-files/1673942497571" displayWidth="80%" />
 
-1. 声网 SDK 向声网云代理发起请求。
-2. 声网云代理返回相应代理信息。
-3. 声网 SDK 向声网云代理发送数据。声网云代理接收数据并将数据透传给[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)（Software Defined Real-time Network）。
-4. 声网 SD-RTN™ 向声网云代理返回数据。声网云代理接收数据并将数据发送给声网 SDK。
+1. SDK 向云代理请求连接信息。
+2. 云代理将连接信息返回给 SDK。
+3. SDK 将音视频数据发送给云代理，云代理再将数据转发到[声网 SD-RTN™](/zh-CN/introduction/glossary#sd-rtn)。
+4. 云代理接收 SD-RTN™ 返回的数据，并转发给 SDK。
 
 ## 前提条件
 
-1. 下载声网 RTC SDK。
-2. 完成开发环境准备，详见[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)。
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
+
+## 云代理模式
+
+根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
+
+| 模式 | 连接行为 | `proxyType` |
+| --- | --- | --- |
+| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `ECLOUD_PROXY_TYPE.NONE_PROXY` |
+| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `ECLOUD_PROXY_TYPE.UDP_PROXY` |
+| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `ECLOUD_PROXY_TYPE.TCP_PROXY` |
 
 ## 实现步骤
 
-1. 联系 sales@shengwang.cn，提供以下信息申请开通云代理服务。
-   - App ID
-   - 代理服务使用区域
-   - 并发规模
-   - 网络运营商等信息
-
-2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
-3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 在加入频道前使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `ECLOUD_PROXY_TYPE.TCP_PROXY`（2）以强制使用 TCP 云代理。
-5. 测试是否能正常实现音视频通话或直播。
-6. 如需恢复默认的自动模式，请使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+2. 获取声网提供的云代理 IP 地址和端口。
+3. 将这些 IP 地址和端口添加到企业防火墙白名单。
+4. 在加入频道前使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.UDP_PROXY`（强制 UDP）或 `ECLOUD_PROXY_TYPE.TCP_PROXY`（强制 TCP）。
+5. 加入频道，测试音视频通话或直播是否正常。
+6. 如需恢复自动模式，请在频道外使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
 7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `ECLOUD_PROXY_TYPE.UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 请在加入频道前或离开频道后调用 `SetCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
+- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
+- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+
+## API 参考
+
+- [`SetCloudProxy`](/zh-CN/api-reference/rtc/unreal-blueprint/network#api_irtcengine_setcloudproxy)
+- [`ECLOUD_PROXY_TYPE`](/zh-CN/api-reference/rtc/unreal-blueprint/enum-cloudproxytype)
 
 </PlatformStructured>
