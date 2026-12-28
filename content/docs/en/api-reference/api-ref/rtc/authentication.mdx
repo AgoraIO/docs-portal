@@ -9,15 +9,11 @@ RTC REST APIs require Basic HTTP authentication. Generate a Base64-encoded crede
 Implement authentication on your server to reduce the risk of credential leakage.
 :::
 
-## Generate a customer ID and customer secret
+## Implement basic HTTP authentication
 
-1. In [Agora Console](https://console.agora.io), click the username at the bottom of the navigation sidebar to open the account menu, then select **RESTful API Keys**.
+Generate a RESTful API key, then use it to build the `Authorization` header.
 
-    ![RESTful API keys](https://assets-docs.agora.io/images/console/restful-api-keys.png)
-
-2. Select **Create API Key**. Agora generates a customer ID and customer secret.
-3. Select **Download** and save the file somewhere secure — you can download it only once. In the file, **Key** is your customer ID and **Secret** is your customer secret.
-5. Use the customer ID (**Key**) and customer secret (**Secret**) to generate a Base64-encoded credential, then pass it to the `Authorization` request header.
+<include cwd>content/includes/en/shared/console/restful-credentials.mdx</include>
 
 ## Authorization header
 
