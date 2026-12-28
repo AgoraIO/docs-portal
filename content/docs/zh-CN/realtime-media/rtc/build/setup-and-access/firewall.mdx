@@ -7,7 +7,110 @@ description: "了解如何选择云代理模式、配置防火墙白名单，并
 
 ## 功能介绍
 
-大型企业、医院、高校、银行等机构通常会部署防火墙，限制对外网的访问，以保护内部信息安全。为帮助用户在网络受限的环境中使用[声网 SDK](/zh-CN/realtime-media/rtc/reference/key-concept)，声网提供防火墙白名单和云代理两种方案。使用云代理时，你需要将指定的 IP 地址和端口添加到防火墙白名单，并调用 SDK 提供的 API 配置云代理服务。
+如果企业防火墙只允许访问指定的 IP 地址和端口，导致 Android SDK 无法直连声网 SD-RTN™，你可以通过云代理收发音视频数据。接入时，网络管理员需要放行声网提供的 IP 地址和端口，你需要在加入频道前配置 SDK。
+
+## 选择云代理模式 [#云代理模式]
+
+如果网络允许直连，且企业没有强制使用代理的要求，保留默认的自动模式即可，无需调用 `setCloudProxy`。如果企业要求所有音视频数据都经过云代理，请先向网络管理员确认允许使用的协议。
+
+| 模式 | 适用场景与连接方式 |
+| --- | --- |
+| 自动（默认，`0`） | 允许直连。SDK 优先直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 |
+| 强制 UDP（`1`） | 必须使用代理，且允许 UDP 通信。SDK 始终通过 UDP 云代理传输数据。 |
+| 强制 TCP（`2`） | 必须使用代理，且防火墙禁止 UDP、允许 TCP 443。SDK 始终通过 TCP 云代理传输数据，使用 TLS 加密。 |
+
+## 前提条件
+
+按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/android)集成声网 RTC SDK，并实现基本通话功能。下文沿用该示例中的引擎实例 `mRtcEngine` 和事件处理器 `mRtcEventHandler`。
+
+## 接入云代理 [#实现步骤]
+
+### 1. 开通服务并配置防火墙
+
+联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+
+收到声网提供的 IP 地址和端口后，请网络管理员将它们添加到企业防火墙白名单，并确认所选模式对应的协议已放行。
+
+### 2. 监听代理连接状态
+
+在创建 `RtcEngine` 前，将以下方法添加到已有的 `IRtcEngineEventHandler` 实现中。确保创建引擎时已将 `mRtcEventHandler` 赋给 `RtcEngineConfig.mEventHandler`。
+
+```java
+@Override
+public void onProxyConnected(String channel, int uid, int proxyType,
+                             String localProxyIp, int elapsed) {
+    android.util.Log.i("CloudProxy", "proxyType=" + proxyType);
+}
+```
+
+### 3. 设置模式并加入频道
+
+在 `RtcEngine.create` 成功后、调用 `joinChannel` 前，调用 [`setCloudProxy`](/zh-CN/api-reference/rtc/android/network#api_irtcengine_setcloudproxy)。根据防火墙策略选择一种模式。
+
+```java tab="强制 UDP" tabGroup="android-cloud-proxy-mode"
+int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_UDP_PROXY);
+if (result != 0) {
+    android.util.Log.e("CloudProxy", "setCloudProxy failed: " + result);
+    return;
+}
+```
+```java tab="强制 TCP" tabGroup="android-cloud-proxy-mode"
+int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_TCP_PROXY);
+if (result != 0) {
+    android.util.Log.e("CloudProxy", "setCloudProxy failed: " + result);
+    return;
+}
+```
+
+返回 `0` 表示 SDK 已接受配置。此时，继续调用原有的 `joinChannel` 加入频道。
+
+## 验证连接
+
+在目标防火墙环境中成功加入频道后，在 Android Studio 的 Logcat 中搜索 `CloudProxy`，查看 [`onProxyConnected`](/zh-CN/api-reference/rtc/android/network#callback_irtcengineeventhandler_onproxyconnected) 回调输出的 `proxyType`。
+
+| 日志 | 连接类型 |
+| --- | --- |
+| `proxyType=1` | 已连接到 UDP 云代理。 |
+| `proxyType=2` | 已连接到 TCP 云代理。 |
+| `proxyType=4` | 自动模式下，直连失败后回落到 TCP/TLS 443。 |
+
+确认连接类型符合预期后，再与另一名用户进行音视频通话，检查双方能否正常收发音视频。
+
+:::note[区分配置值和回调值]
+`setCloudProxy` 的入参表示希望使用的模式，`onProxyConnected` 报告实际连接的代理类型。恢复自动模式时传入 `Constants.TRANSPORT_TYPE_NONE_PROXY`（`0`）。回调中的 `4` 仅用于报告自动回落，不能传给 `setCloudProxy`。
+:::
+
+## 切换云代理模式
+
+请在加入频道前或离开频道后切换模式。设置在当前 `RtcEngine` 实例的生命周期内有效。
+
+- **恢复自动模式**。调用以下方法取消强制代理。SDK 会先尝试直连 SD-RTN™，直连失败后仍会自动切换到 TCP/TLS 443。
+
+  ```java
+  int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_NONE_PROXY);
+  ```
+
+- **在强制 UDP 和强制 TCP 之间切换**。先恢复自动模式，确认返回值为 `0`，再调用 `setCloudProxy` 设置新的强制模式。设置成功后重新加入频道并验证连接。
+
+## 开发注意事项
+
+- 在内网防火墙环境下使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
+- 使用强制 TCP 模式时，调用 `startAudioMixing` 播放通过 HTTP 访问的在线音频文件会报错。
+
+## 常见问题
+
+### 为什么设置模式后返回负数？
+
+- 返回 `-2` 表示参数无效。请检查传入的模式值是否为 `0`、`1` 或 `2`。
+- 返回 `-7` 表示 SDK 尚未初始化。请在成功创建 `RtcEngine` 后再设置模式。
+
+### 为什么通话正常，却没有看到代理连接日志？
+
+自动模式下，SDK 可能已直连成功。若你选择了强制模式，请检查是否在加入频道前设置了模式、方法是否返回 `0`，以及回调是否注册到了当前引擎实例。
+
+### 为什么设置了代理仍无法加入频道？
+
+请网络管理员核对实际放行的 IP 地址、端口和协议。若防火墙禁止 UDP，请确认已放行声网提供的 TCP 代理地址和 443 端口，再切换到强制 TCP 模式。
 
 ## 技术原理
 
@@ -30,39 +133,10 @@ description: "了解如何选择云代理模式、配置防火墙白名单，并
 
 </Accordions>
 
-## 前提条件
-
-按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start)集成声网 RTC SDK 并实现基本通话功能。
-
-## 云代理模式
-
-根据防火墙允许的协议选择连接模式，并将 `proxyType` 设为表中对应的值。
-
-| 模式 | 连接行为 | `proxyType` |
-| --- | --- | --- |
-| `0` 自动（默认） | 先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。 | `Constants.TRANSPORT_TYPE_NONE_PROXY` |
-| `1` 强制 UDP | 始终通过 UDP 云代理传输数据。 | `Constants.TRANSPORT_TYPE_UDP_PROXY` |
-| `2` 强制 TCP | 始终通过 TCP 云代理传输数据，使用 TLS 加密，端口为 443。 | `Constants.TRANSPORT_TYPE_TCP_PROXY` |
-
-## 实现步骤
-
-1. 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
-2. 获取声网提供的云代理 IP 地址和端口。
-3. 将这些 IP 地址和端口添加到企业防火墙白名单。
-4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_UDP_PROXY`（强制 UDP）或 `Constants.TRANSPORT_TYPE_TCP_PROXY`（强制 TCP）。
-5. 加入频道，测试音视频通话或直播是否正常。
-6. 如需恢复自动模式，请在频道外调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_NONE_PROXY`（`0`）。SDK 会先尝试直连 SD-RTN™，直连失败后自动切换到 TCP/TLS 443。
-7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
-
-## 开发注意事项
-
-- 请在加入频道前或离开频道后调用 `setCloudProxy`。设置在 `RtcEngine` 的生命周期内有效。
-- 恢复自动模式后，SDK 在直连失败时仍可能使用云代理。
-- 在内网防火墙环境下，使用强制 UDP 模式时，旁路推流和跨频道媒体流转发不可用。
-
 ## API 参考
 
 - [`setCloudProxy`](/zh-CN/api-reference/rtc/android/network#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](/zh-CN/api-reference/rtc/android/network#callback_irtcengineeventhandler_onproxyconnected)
 
 </PlatformStructured>
 
