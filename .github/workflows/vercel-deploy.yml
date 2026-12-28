@@ -18,7 +18,6 @@ on:
       - "AGENTS.md"
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/workflows/vercel-deploy.yml"
-      - ".github/workflows/global-search.yml"
       - "vercel.json"
       - "vercel.cn.json"
       - "vercel.base.json"
@@ -45,7 +44,6 @@ on:
       - "AGENTS.md"
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/workflows/vercel-deploy.yml"
-      - ".github/workflows/global-search.yml"
       - "vercel.json"
       - "vercel.cn.json"
       - "vercel.base.json"
@@ -391,7 +389,6 @@ jobs:
     name: Deploy Production to Vercel
     permissions:
       contents: read
-      actions: write
     if: |
       github.repository == 'AgoraIO/docs-portal' &&
       (
@@ -501,19 +498,3 @@ jobs:
             echo
             echo "Production URL: ${DEPLOY_URL}"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Start Global search sync
-        id: start-search
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
-        run: gh workflow run global-search.yml --ref release/prod -f "release_sha=$RELEASE_SHA"
-
-      - name: Report search dispatch failure
-        if: steps.start-search.outcome == 'failure'
-        env:
-          RELEASE_SHA: ${{ inputs.release_sha || github.sha }}
-        run: |
-          echo "::warning::Site deployed. Start Global search sync manually for $RELEASE_SHA."
-          echo "Retry search with \`gh workflow run global-search.yml --ref release/prod -f release_sha=$RELEASE_SHA\`." >> "$GITHUB_STEP_SUMMARY"

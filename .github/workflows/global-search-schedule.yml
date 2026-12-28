@@ -1,0 +1,62 @@
+name: Schedule Global production search
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 02:00 Asia/Shanghai
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  schedule-search:
+    if: github.repository == 'AgoraIO/docs-portal' && vars.GLOBAL_SEARCH_SCHEDULE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Dispatch search for changed production inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          skip() {
+            echo "Skipped Global search sync — $1" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          api="repos/$GITHUB_REPOSITORY"
+          release=$(gh api "$api/branches/release%2Fprod" --jq .commit.sha)
+          # A successful preview on the same branch is not a production deploy.
+          runs=$(gh api "$api/actions/workflows/vercel-deploy.yml/runs?branch=release%2Fprod&head_sha=$release&status=success" --jq '.workflow_runs[].id')
+          deployed=false
+          for id in $runs; do
+            deployed=$(gh api "$api/actions/runs/$id/jobs?filter=latest" --jq 'any(.jobs[]; .name == "Deploy Production to Vercel" and .conclusion == "success")')
+            if [[ "$deployed" == true ]]; then break; fi
+          done
+          [[ "$deployed" == true ]] || skip "no successful production deployment for $release"
+
+          active=$(gh api "$api/actions/workflows/global-search.yml/runs?branch=release%2Fprod&head_sha=$release" --jq 'any(.workflow_runs[]; .status != "completed")')
+          [[ "$active" == false ]] || skip "sync already pending for $release"
+          latest=$(bash .github/scripts/last-global-search.sh)
+          [[ "$latest" != "$release" ]] || skip "$release already published"
+          if [[ -n "$latest" ]]; then
+            # Compare trees directly, including deletions and reverted changes.
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$latest" "$release"
+            if git diff --quiet --no-renames "$latest" "$release" -- \
+              content/docs/en content/includes/en content/openapi ':!content/openapi/**/*.zh-CN.*' \
+              ':!content/openapi/speech-to-text/v7.yaml' \
+              src scripts package.json bun.lock source.config.ts vite.config.ts tsconfig.json \
+              vercel.json vercel.base.json vercel-legacy-redirects.json .github/workflows/global-search.yml; then
+              skip "no English search input changes since $latest"
+            else
+              status=$?
+              [[ "$status" == 1 ]] || exit "$status"
+            fi
+          fi
+
+          # Keep the publisher and its run SHA on release/prod for the monitor.
+          gh workflow run global-search.yml --ref release/prod -f "release_sha=$release" -f scheduled=true
+          echo "Requested Global search sync for $release." >> "$GITHUB_STEP_SUMMARY"

@@ -950,6 +950,9 @@ The SDK also includes named helpers for the remaining Agora-supported LLM provid
 | `NewDify` | `DifyOptions` | `APIKey`, `URL`, `Model` |
 | `NewCustomLLM` | `CustomLLMOptions` | `APIKey`, `BaseURL`, `Model` |
 | `NewXaiLLM` | `XaiLLMOptions` | `APIKey`, `Model`, `BaseURL` |
+| `NewSpekoLLM` | `SpekoLLMOptions` | `APIKey` |
+
+`NewSpekoLLM` requires SDK v2.19.0 or later and sends `llm.vendor`: `"custom"`. `SpekoLLMOptions` also accepts `BaseURL`, `Model` (default `"auto"`), `ReasoningEffort` (default `"none"`), and `Params`. Set the system prompt, greeting, failure message, and history length on the agent. For details, see [Speko](/en/ai/v2/models/llm/speko).
 
 The `Tools` field in LLM vendor options declares custom tools the LLM can choose to call. Each tool includes a model-visible function definition and the server configuration for a synchronous `GET` or `POST` request. `WithTools(true)` applies to both `Tools` and `McpServers`. For more information, see [Call custom tools](/en/ai/v2/build/tools/custom-tools).
 
@@ -1296,6 +1299,23 @@ Panics if `APIKey` is empty.
 
 Voice identifiers are model-specific, so `VoiceID` must belong to the model set in `Model`. For details, see [Smallest AI](/en/ai/v2/models/tts/smallest-ai).
 
+#### `NewSpekoTTS`
+
+```go
+func NewSpekoTTS(opts SpekoTTSOptions) *SpekoTTS
+```
+
+Panics if `APIKey` is empty or `SampleRate` isn't positive. Requires SDK v2.19.0 or later.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `APIKey` | `string` | Yes | Speko API key |
+| `SampleRate` | `SampleRate` | Yes | Output audio sample rate. Use `vendors.SampleRate24kHz` for 24 kHz output |
+| `SkipPatterns` | `[]int` | No | Patterns to skip |
+| `AdditionalParams` | `map[string]any` | No | Additional Speko parameters, such as `routing`, `language`, and `voice` |
+
+For details, see [Speko](/en/ai/v2/models/tts/speko).
+
 ### STT vendors
 
 Use with [`WithStt()`](#withsttvendor).
@@ -1514,6 +1534,21 @@ Panics if `APIKey` is empty.
 
 Boolean options are serialized as the strings `"true"` or `"false"` for the Smallest AI wire protocol. Unlike the other SDKs, these fields are plain `bool` rather than pointers, so every one of
 them is sent on each request. For details, see [Smallest AI](/en/ai/v2/models/asr/smallest-ai).
+
+#### `NewSpekoSTT`
+
+```go
+func NewSpekoSTT(opts SpekoSTTOptions) *SpekoSTT
+```
+
+Panics if `APIKey` is empty. Requires SDK v2.19.0 or later.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `APIKey` | `string` | Yes | Speko API key |
+| `AdditionalParams` | `map[string]any` | No | Additional Speko parameters, such as `routing` |
+
+Set the recognition language with [`WithTurnDetection()`](#withturndetectionconfig). For details, see [Speko](/en/ai/v2/models/asr/speko).
 
 ### MLLM vendors
 

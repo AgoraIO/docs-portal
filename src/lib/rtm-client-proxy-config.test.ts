@@ -51,13 +51,10 @@ describe('English RTM client configuration page', () => {
 
   it.each(platforms)('shows the supported proxy sections for %s', (sdk) => {
     const markdown = selectPlatformMarkdown(english, sdk);
-    // Unity does not support Cloud Proxy; Web does not support a custom proxy server.
-    expect(markdown.includes('### Cloud Proxy configuration')).toBe(
-      sdk !== 'unity',
-    );
+    // Web does not support a custom proxy server.
+    expect(markdown.includes('### Cloud Proxy configuration')).toBe(true);
     expect(markdown.includes('### Custom proxy configuration')).toBe(
       sdk !== 'web',
     );
-    if (sdk === 'unity') expect(markdown).not.toMatch(/cloud\s*proxy/i);
   });
 });
