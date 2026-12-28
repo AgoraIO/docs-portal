@@ -152,11 +152,42 @@ Select an extension from the list, then click **View details** to open the confi
 
 ### RESTful API keys
 
-This page lists your RESTful API keys, used to authenticate with Agora's RESTful API.
+Use the **RESTful API Keys** page to manage the keys that authenticate your server's requests to Agora RESTful APIs. Each key consists of a Customer ID and a Customer Secret.
 
-Each key consists of a Customer ID and Customer Secret. Select **Create API Key** to generate a new key. You can download the Customer Secret only once, so save it somewhere secure. Add a note to a key to help identify it. Select the trash icon to delete a key. You can have a maximum of 10 keys per account.
+![RESTful API keys](/console-tmp/restful-api-keys.png)
 
-![RESTful API keys](https://assets-docs.agora.io/images/console/restful-api-keys.png)
+{/* TODO(project-level-keys): Upload public/console-tmp/restful-api-keys.png over the hosted images/console/restful-api-keys.png, restore the hosted link, and delete the local copy. */}
+
+There are two types of keys, each with its own tab:
+
+| Key type | Works with | Limit |
+| --- | --- | --- |
+| **Account-level keys** | All projects in your account | 10 active keys per account |
+| **Project-level keys** | One project | 10 keys per project, including disabled keys |
+
+{/* TODO(project-level-keys): Confirm which products and endpoints accept project-level keys and which roles can create them. */}
+
+Use a project-level key to limit a server's access to a single project. Use an account-level key when a server needs access to more than one project.
+
+The Customer Secret is available only during the first successful download. Save it somewhere secure. If you lose it, create a new key.
+
+#### Account-level keys
+
+On the **Account-level keys** tab, select **Create API Key** to generate a key, then select **Download** to save the Customer Secret. Add a note to help identify the key. Use the **Disable/Enable** toggle to disable the key without deleting it, or to enable it again. Select the trash icon to delete the key.
+
+#### Project-level keys
+
+To create a project-level key, do the following:
+
+1. On the **Project-level keys** tab, select **Create API Key**.
+1. Select a project, then select **Create**.
+1. In the **Customer Secret** column, select **Download**.
+
+To find a key, filter the list by project or search by Customer ID. To manage a key, use the following options:
+
+- **Disable/Enable**: Turn off the toggle to disable the key without deleting it. Turn it on to enable the key again.
+- **Add note**: Add a note to help identify the key.
+- **Trash icon**: Delete the key. Disabled keys count toward the limit. If a project reaches 10 keys, delete one before you create another.
 
 ### Settings
 

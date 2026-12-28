@@ -32,6 +32,10 @@ The `Content-Type` field in all HTTP request headers is `application/json`. All 
 
 The Agora Console RESTful APIs only support HTTPS. Before sending HTTP requests, you must generate a Base64-encoded credential with the **Customer ID** and **Customer Secret** provided by Agora, and pass the credential to the `Authorization` field in the HTTP request header.
 
+To create a Customer ID and Customer Secret in Agora Console, and to learn about account-level and project-level keys, see [RESTful API keys](/en/introduction/console-setup#restful-api-keys).
+
+<!-- TODO(project-level-keys): State whether these APIs accept project-level keys. -->
+
 #### Call frequency limit
 
 For each Agora account (not each App ID), the call frequency of each API on this page is no more than 10 queries per second.
