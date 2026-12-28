@@ -2802,7 +2802,7 @@ To join a channel, call `join` with the following parameters:
 
 - **Authentication token**: A dynamic key that authenticates a user when the client joins a channel. In a production environment, you obtain a token from a [token server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) in your security infrastructure. For the purpose of this guide [Generate a temporary token](/en/introduction/account#generate-temporary-tokens).
 
-- **User ID**: A 32-bit unsigned integer or a string that uniquely identifies a user in the channel. Use the user ID and channel name authorized by your Token. With a Token that permits wildcard user IDs, you can pass `null` to let the server assign a numeric user ID; `join` resolves with that ID.
+- **User ID**: A 32-bit unsigned integer or a string that uniquely identifies a user in the channel. Use the user ID and channel name authorized by your token. With a token that permits wildcard user IDs, you can pass `null` to let the server assign a numeric user ID; `join` resolves with that ID.
 
 When you join as a host, you can publish local media streams in the channel; you can also subscribe to streams published by other hosts. As an audience member, you may only subscribe to media streams published by hosts.
 
@@ -2824,7 +2824,7 @@ async function joinChannel() {
 }
 ```
 
-For an audience client in `live` mode, set `role` to `"audience"` before initialization. Configure its latency before calling `join`, as shown in `joinChannel` above. Audience clients skip local media capture and publication:
+For an audience client in `live` mode, set `role` to `"audience"` before initialization. To set the latency level, call `setClientRole` before you call `join`. Audience clients skip local media capture and publication:
 
 ```javascript
 if (mode === "live" && role === "audience") {
@@ -2982,7 +2982,7 @@ let localVideoTrack = null;
 let appId = "<-- Insert app ID -->";
 let channel = "<-- Insert channel name -->";
 let token = "<-- Insert token -->";
-let uid = 12345; // Use a unique user ID authorized by the Token.
+let uid = 12345; // Use a unique user ID authorized by the token.
 
 // Initialize the AgoraRTC client
 function initializeClient() {
@@ -3136,7 +3136,7 @@ Open `index.html` in the project's root folder and replace the contents with the
 
 Take the following steps to run and test the sample code:
 
-1. In your `.js` file, set `appId`, `channel`, `uid`, and `token`. The Token must authorize the configured user ID and channel name. Use a different user ID for each client in the channel.
+1. In your `.js` file, set `appId`, `channel`, `uid`, and `token`. The token must authorize the configured user ID and channel name. Use a different user ID for each client in the channel.
 
 1. To start the development server, use the following command:
 
@@ -3150,9 +3150,9 @@ Take the following steps to run and test the sample code:
 
     <DocsImage alt="" src="https://assets-docs.agora.io/images/video-sdk/quickstart-ui-web.png" displayHeight="min(480px, 60vh)" />
 
-1. On a second device, configure another copy of the app with the same App ID and channel name, a different user ID, and a Token that authorizes that user. Start the app, then click **Join** in both clients. The local sample reads these values from code; its page only contains **Join** and **Leave** buttons.
+1. On a second device, configure another copy of the app with the same App ID and channel name, a different user ID, and a token that authorizes that user. Start the app, then click **Join** in both clients. The local sample reads these values from code; its page only contains **Join** and **Leave** buttons.
 
-    You can instead use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or the [sample project on GitHub](https://github.com/AgoraIO/API-Examples-Web) as the second client. Follow that client's connection controls and provide a Token matching its user ID and channel.
+    You can instead use the [Web demo](https://webdemo-global.agora.io/example/quickStart/videoAndVoiceCalling/index.html) or the [sample project on GitHub](https://github.com/AgoraIO/API-Examples-Web) as the second client. Follow that client's connection controls and provide a token matching its user ID and channel.
 
     :::info[Secure context]
     Use HTTPS when deploying the app. For local development, browsers also permit `http://localhost` and `http://127.0.0.1`.
@@ -3206,7 +3206,7 @@ The `codec` parameter of `createClient` accepts `"vp8"` (VP8), `"h264"` (H.264),
 
 This setting only affects the video encoding format of the host. For the audience, as long as their device and browser support the decoding of this format, the subscription can be completed normally.
 
-The following table covers VP8, H.264, and VP9 in selected browsers. See the API reference above for AV1 and H.265 conditions:
+The following table covers VP8, H.264, and VP9 in selected browsers. For AV1 and H.265 conditions, see [`SDK_CODEC`](https://api-ref.agora.io/en/video-sdk/web/4.x/globals.html#sdk_codec).
 
 | Browser             | VP8 | H.264        | VP9               |
 |:---------------------|-----|---------------|-------------------|

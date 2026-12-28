@@ -970,7 +970,7 @@ This section shows you how to implement screen sharing in your Web project.
 
 When sharing documents, presentations, or spreadsheets, set [`screenScenarioType`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) to `"Document"` to optimize text and chart clarity.
 
-The following example assumes that `client` has joined a channel and is not publishing another video track. If it is publishing camera video, call and await `unpublish` with the published camera video track before publishing the screen track. To send both sources, see [Share screen and start video simultaneously](#share-screen-and-camera).
+The following example assumes that `client` has joined a channel and is not publishing another video track. If it is publishing camera video, call and await `unpublish` with the published camera video track before publishing the screen track. To send both sources, see [Share screen and start video simultaneously](#share-screen-and-start-video-simultaneously).
 
 ```javascript
 const screenTrack = await AgoraRTC.createScreenVideoTrack(
@@ -985,7 +985,7 @@ await client.publish(screenTrack);
 
 ### Chrome browser
 
-On Chrome 72 or later, call `createScreenVideoTrack` directly to create a screen-sharing track without an extension. Sharing audio additionally requires Chrome 74 or later; see the next section.
+On Chrome 72 or later, call `createScreenVideoTrack` directly to create a screen-sharing track without an extension. Sharing audio requires Chrome 74 or later. For details, see [Share audio](#share-audio).
 
 The legacy extension flow for Chrome 58–71 differs from native screen capture. See [Supported platforms](/en/realtime-media/rtc/reference/supported-platforms?platform=web) for browser support.
 
@@ -1170,18 +1170,17 @@ To customize the selection interface, refer to the following steps:
 - In this custom interface, `desktopCapturer.getSources` runs in the main process. The preload bridge exposes only the serializable `id`, `name`, and `thumbnail` properties of each source. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer) for the Electron API.
 - Passing in a non-Electron `sourceId` is ignored.
 
-<a id="share-screen-and-camera"></a>
-
 ### Share screen and start video simultaneously
 
 An `AgoraRTCClient` object can only send one video track at a time. If you need to share the screen and turn on camera video capture at the same time, create two `AgoraRTCClient`s, one to send the screen sharing track and the other to send the camera track.
 
-Configure a different user ID for each client, with a Token authorizing that ID and the same channel. This example saves both IDs returned by `join` in `localUserIds` so the app can identify media published by its own clients.
+Configure a different user ID for each client, with a token authorizing that ID and the same channel. This example saves both IDs returned by `join` in `localUserIds` so the app can identify media published by its own clients.
 
 ```javascript
 const APP_ID = "YOUR_APP_ID";
 const CHANNEL_NAME = "YOUR_CHANNEL_NAME";
-// Each Token must authorize its matching user ID and channel.
+// Use IDs that are unique in the channel. Do not reuse these sample values for every user.
+// Each token must authorize its matching user ID and channel.
 const screenUid = 12345;
 const screenToken = "YOUR_SCREEN_TOKEN";
 const cameraUid = 12346;
@@ -1228,6 +1227,8 @@ Be aware of the following limitations:
 - When screen sharing on the Windows platform, sharing the QQ chat window causes a black screen.
 
 ## Reference
+
+For more information, see the following resources:
 
 ### Sample project
 

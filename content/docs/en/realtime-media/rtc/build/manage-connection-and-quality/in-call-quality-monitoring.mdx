@@ -501,7 +501,7 @@ extension JoinChannelVideoMain: AgoraRtcEngineDelegate {
 
 ## Understand the tech
 
-After a user joins a channel, the Web SDK reports last-mile network quality through `network-quality`. Call `getRTCStats()` and the track statistics methods to retrieve channel and media statistics. Your application can poll these methods at an interval suited to its monitoring requirements.
+After a user joins a channel, the Web SDK triggers the `network-quality` event every 2 seconds to report last-mile network quality. Call `getRTCStats()` and the track statistics methods to retrieve channel and media statistics. Your application can poll these methods at an interval suited to its monitoring requirements.
 
 Use these statistics and the `exception` event to investigate media quality issues. The following figure shows the audio transmission process between clients:
 
@@ -525,9 +525,6 @@ Complete the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=we
 | Local audio and video | `getLocalAudioStats()`, `getLocalVideoStats()` | Published local tracks |
 | Remote audio and video | `getRemoteAudioStats()`, `getRemoteVideoStats()` | Subscribed remote tracks |
 | Abnormal events and recovery | `exception` | User identified by the event's `uid` |
-
-<a id="additional-quality-metrics-in-v4250"></a>
-<a id="monitor-audio-and-video-quality-metrics"></a>
 
 The following example assumes that `client` has joined a channel and `remoteUid` identifies a subscribed remote user:
 
@@ -559,6 +556,17 @@ const remoteVideoStats = client.getRemoteVideoStats()[remoteUid];
 console.log("Remote user video statistics:", remoteVideoStats);
 
 ```
+
+In Web SDK v4.25.0 and later, the track statistics include additional fields for retransmissions, available uplink bandwidth, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video:
+
+| Method | Statistics type | Added fields |
+| --- | --- | --- |
+| `getLocalAudioStats()` | [`LocalAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localaudiotrackstats.html) | [`retransmittedBytesSent`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localaudiotrackstats.html#retransmittedbytessent) |
+| `getLocalVideoStats()` | [`LocalVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html) | [`nackCount`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#nackcount), [`retransmittedPacketsSent`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#retransmittedpacketssent), [`availableOutgoingBitrate`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#availableoutgoingbitrate) |
+| `getRemoteAudioStats()` | [`RemoteAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html) | [`retransmittedPacketsReceived`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#retransmittedpacketsreceived), [`concealedSamples`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#concealedsamples), [`concealmentEvents`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#concealmentevents) |
+| `getRemoteVideoStats()` | [`RemoteVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html) | [`framesDropped`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#framesdropped), [`framesDecoded`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#framesdecoded), [`totalInterFrameDelay`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#totalinterframedelay), [`totalSquaredInterFrameDelay`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#totalsquaredinterframedelay) |
+
+Some fields are `undefined` or `0` when the browser does not report the metric. For details, see the API reference for each field.
 
 The SDK reports abnormal events in the channel through the `AgoraRTCClient.on("exception")` callback. Unusual events are not errors, but often cause call quality issues. After an abnormal event occurs, if the situation returns to normal, you receive this callback again.
 
