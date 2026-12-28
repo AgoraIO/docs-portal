@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1408" viewBox="0 0 1200 1408" role="img" aria-labelledby="title description">
   <title id="title">Fast channel entry workflow</title>
-  <desc id="description">Prepare an audience client, token, and video container, and retain subscription and playback in user-published. Join with preSubOptions. When pre-subscription takes effect, the server sends video on entry and the SDK plays it directly. Leave before joining another channel, and leave when exiting.</desc>
+  <desc id="description">Prepare an audience client, token, and video element, and retain subscription and playback in user-published. Join with preSubOptions. When pre-subscription takes effect, Agora sends video on entry and the SDK plays it directly. Leave before joining another channel, and leave when exiting.</desc>
   <defs>
     <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="28" refY="14" orient="auto">
       <path d="M0 0 L28 14 L0 28 Z" fill="#9aa5b4" />
@@ -53,19 +53,19 @@
   </g>
 
   <text x="240" y="260" class="action">Prepare to enter</text>
-  <text x="240" y="576" class="action">Enter live room</text>
+  <text x="240" y="576" class="action">Enter channel</text>
   <text x="240" y="860" class="action">Host video appears</text>
-  <text x="240" y="1120" class="action">Switch live room</text>
-  <text x="240" y="1328" class="action">Leave live room</text>
+  <text x="240" y="1120" class="action">Switch channel</text>
+  <text x="240" y="1328" class="action">Leave channel</text>
 
   <text x="264" y="435" class="label">Click to enter</text>
   <text x="264" y="716" class="label">Video arrives</text>
-  <text x="264" y="1003" class="label" style="font-size:24px">Choose another room</text>
+  <text x="264" y="1003" class="label" style="font-size:24px">Choose another channel</text>
   <text x="264" y="1238" class="label">Exit</text>
 
   <g id="prepare-details">
     <text x="560" y="169"><tspan class="code">createClient</tspan><tspan> (audience role)</tspan></text>
-    <text x="560" y="221" class="detail">Prepare token and video container</text>
+    <text x="560" y="221" class="detail">Prepare token and video element</text>
     <path d="M560 248 H1120" stroke="#dce2eb" stroke-width="2" />
     <text x="560" y="286" class="detail">Listen for <tspan class="code">user-published</tspan></text>
     <text x="560" y="326" class="strong" style="font-size:26px">Keep existing subscription and</text>
@@ -74,13 +74,13 @@
   <g id="join-details">
     <text x="560" y="518" class="detail">Call <tspan class="code blue">join</tspan> to enter the channel</text>
     <text x="560" y="570" class="detail">Use <tspan class="code blue">preSubOptions</tspan> to specify</text>
-    <text x="560" y="622" class="detail">the host UID and video container</text>
+    <text x="560" y="622" class="detail">the host UID and video element</text>
   </g>
   <text x="864" y="697" class="blue" style="font-size:25px">Pre-subscription</text>
   <text x="864" y="730" class="blue" style="font-size:25px">takes effect</text>
   <g id="video-details">
-    <text x="560" y="805" class="detail">Server sends video as the viewer joins</text>
-    <text x="560" y="856" class="detail">SDK plays it directly in the container</text>
+    <text x="560" y="805" class="detail">Agora sends video as the viewer joins</text>
+    <text x="560" y="856" class="detail">SDK plays it directly in the element</text>
     <rect x="560" y="878" width="510" height="48" rx="24" fill="#1677ff" />
     <text x="815" y="910" class="strong" text-anchor="middle" style="font-size:24px;fill:#fff">Receive and play host video early</text>
   </g>

@@ -4,7 +4,7 @@ description: 'Learn how to implement fast channel entry in RTC, including how it
 excluded_platforms: ['react-js', 'blueprint', 'unreal', 'android', 'ios', 'macos', 'windows', 'electron', 'flutter', 'react-native', 'unity']
 ---
 
-**Fast channel entry** lets viewers see the host's video quickly when entering or switching live rooms, reducing loading time and making viewing smoother and more continuous.
+**Fast channel entry** reduces the time viewers wait to see the host's video when they enter or switch channels.
 
 Watch the following video to see fast channel entry:
 
@@ -21,14 +21,14 @@ Watch the following video to see fast channel entry:
 This guide explains how to implement fast channel entry in your app. After integration, the time to display the first frame can be under 100 milliseconds in Chrome on macOS.
 
 :::info[SDK version]
-This guide applies to Web SDK 4.25.0 or later. Fast channel entry does not require calling `preload` to preload channels.
+This guide applies to Web SDK v4.25.0 or later. Fast channel entry replaces channel preloading, and the `preload` method is deprecated.
 
 For Android, iOS, macOS, and Windows, see [Optimize first-frame rendering](/en/realtime-media/rtc/build/capture-and-render-video/optimize-frame-rendering).
 :::
 
 ## How it works
 
-The following diagram shows how the application interacts with the SDK when a viewer enters, switches, or leaves a live room.
+The following diagram shows how the app interacts with the SDK when a viewer enters, switches, or leaves a channel.
 
 <DocsImage
   alt="Fast channel entry workflow: join on click with preSubOptions, render incoming media immediately, retain subscription and playback in user-published, and leave before switching channels."
@@ -38,21 +38,19 @@ The following diagram shows how the application interacts with the SDK when a vi
 
 Fast channel entry relies on two optimizations:
 
-- **Fast connection path:** Starting with 4.25.0, the SDK uses a fast path whenever possible to establish audio and video connections sooner, without preloading the channel.
+- **Fast connection path:** Starting with v4.25.0, the SDK uses a fast path whenever possible to establish audio and video connections sooner, without preloading the channel.
 - **Video appears on entry:** Specify the host and video element through `preSubOptions`. When pre-subscription takes effect, Agora starts sending the host's media as the viewer joins the channel. The SDK plays the media directly in the specified element as it arrives, reducing the time to display the first frame.
 
 ## Prerequisites and supported environments
 
-This guide combines the fast connection path and pre-subscription to implement fast channel entry.
-
 - Use the default or full Web SDK package, v4.25.0 or later.
 - Complete the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk?platform=web) so that audience members can join a channel, subscribe to the host's media, and play it.
 
-This solution does not apply to Firefox, Chrome versions earlier than 87, or applications using cloud proxy, a custom signaling proxy, or private deployment access points.
+Fast channel entry is not supported in Firefox or Chrome versions earlier than 87, or in apps that use cloud proxy, a custom signaling proxy, or private deployment access points.
 
 ## Implementation
 
-The following steps use a live room with a single host as an example.
+The following steps use a channel with a single host as an example.
 
 ### 1. Prepare to join
 
@@ -84,12 +82,14 @@ client.on("user-published", async (user, mediaType) => {
 After adding fast channel entry, **retain the existing audio and video subscription and playback logic in the `user-published` handler.**
 :::
 
+Keep this logic for the following reasons:
+
 - When pre-subscription does not take effect, the SDK relies on the existing workflow to play audio and video.
 - You can obtain `user.videoTrack` and `user.audioTrack` only after subscribing successfully. Use these tracks for operations such as adjusting volume and stopping playback.
 
 ### 2. Enter the channel
 
-When the viewer enters a live room, call `join` to join the channel. If the token is bound to the viewer's user ID, pass that ID (`room.viewerUid`) as the fourth argument, `uid`. If the token allows any user ID, you can pass `null` to let the server assign one.
+When the viewer selects a channel, call `join` to join it. If the token is bound to the viewer's user ID, pass that ID (`room.viewerUid`) as the fourth argument, `uid`. If the token allows any user ID, you can pass `null` to let the server assign one.
 
 In the fifth argument, `options`, set `preSubOptions` to specify the host's user ID (`room.hostUid`) and the video element you created.
 
@@ -109,7 +109,7 @@ Each entry in `preSubOptions` represents one remote user:
 | --- | --- |
 | `uid` | The host's user ID. When pre-subscribing to only one user, omit it to select one remote user in the channel automatically. For multiple hosts, specify a user ID in every entry. |
 | `element` | The element or element ID that displays the host's video. Use the same element in subsequent `videoTrack.play` calls to avoid restarting video rendering. |
-| `playAudio` | Whether to play the host's audio early. Defaults to `false`. Browser autoplay policies require user interaction before the page first plays audio; clicking to enter the live room satisfies this requirement. |
+| `playAudio` | Whether to play the host's audio early. Defaults to `false`. Browser autoplay policies require user interaction before the page first plays audio; clicking to enter the channel satisfies this requirement. |
 | `config` | Video playback settings: `fit` for the fitting mode and `mirror` for mirroring, for example `{ fit: "cover" }`. |
 
 :::caution[Billing]
@@ -126,15 +126,15 @@ The following table compares the process from joining a channel to displaying th
 
 1. The viewer joins the channel.
 2. The SDK receives a notification that the host has published video and triggers `user-published`.
-3. The application calls `subscribe` in the handler to subscribe to the host's video.
+3. The app calls `subscribe` in the handler to subscribe to the host's video.
 4. Agora starts sending the host's media.
-5. The application calls `play` to play video and display the first frame.
+5. The app calls `play` to play video and display the first frame.
 
 </Slot>
 
 <Slot for="after-presub">
 
-1. The application specifies the host and video element in `join`, and the SDK joins through the fast connection path.
+1. The app specifies the host and video element in `join`, and the SDK joins through the fast connection path.
 2. Agora immediately sends the host's media.
 3. The SDK receives the media and renders it directly in the specified element. The host's video appears.
 
@@ -159,15 +159,15 @@ If viewers need to switch channels frequently, alternate between two clients. Jo
 
 ### 4. Leave the channel
 
-Call `leave` when the viewer exits the live room.
+Call `leave` when the viewer exits the channel.
 
 ## Considerations
 
-- To reduce the wait for the first frame, call `join` as soon as the target channel is known and the token and video element are ready. Avoid delaying channel entry with other application operations.
-- Wildcard tokens eliminate the wait for a token request after a click, but can increase the risk of unauthorized users disrupting a room. Decide whether to use them based on your application's needs.
+- To reduce the wait for the first frame, call `join` as soon as the target channel is known and the token and video element are ready. Avoid delaying channel entry with other app operations.
+- Wildcard tokens eliminate the wait for a token request after a click, but can increase the risk of unauthorized users disrupting a channel. Decide whether to use them based on your app's needs.
 - Use integer UIDs where possible. String UIDs require an additional request before joining the channel.
 - With pre-subscription, `first-frame-decoded` fires only when `play` is called, after the video has actually appeared. Do not use it to measure first-frame display time.
-- If your app calls `preload` based on an earlier version of this guide, the fast connection path no longer needs preloading. `preload` may return immediately without an error, and you can remove these calls.
+- If your app calls `preload`, you can remove those calls. In v4.25.0 and later, `preload` may return immediately without an error.
 
 ## Related APIs
 
