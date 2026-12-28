@@ -114,6 +114,41 @@ async function resolve(
 }
 
 describe('API Center source resolver', () => {
+  it('imports Web TypeDoc into the current version without changing public URLs', async () => {
+    const sourceIndex = baseIndex();
+    sourceIndex.platforms.set('api-ref/rtc/javascript', {
+      platformMeta: { docType: 'typedoc' },
+    });
+    sourceIndex.generatedFiles.set(
+      'api-ref/rtc/javascript',
+      new Map([
+        [
+          'interfaces/client.html',
+          {
+            absolute: '/legacy/html-docs/rtc/Web/interfaces/client.html',
+            relative: 'interfaces/client.html',
+          },
+        ],
+      ]),
+    );
+    const result = await resolveLegacyPage({
+      page: {
+        requestedUrl:
+          'https://doc.shengwang.cn/api-ref/rtc/javascript/interfaces/client',
+        status: 'resolved',
+      },
+      sourceIndex,
+      pathMap: noPathMap,
+      lanes: [],
+      newRoot: '/new',
+    });
+    expect(result).toMatchObject({
+      targetPath:
+        'content/docs/zh-CN/api-reference/rtc/web/(current)/interfaces/client.mdx',
+      targetRoute: '/zh-CN/api-reference/rtc/web/interfaces/client',
+    });
+  });
+
   it.each([
     ['java', 'agoraservice', 'agoraservice.java'],
     ['java', 'agoramediartcrecorder', 'agoramediartcrecorder.java'],
@@ -472,7 +507,7 @@ describe('API Center source resolver', () => {
         'https://doc.shengwang.cn/api-ref/rtc/javascript/interfaces/iagorartcserviceplugin',
     );
     const targetPath =
-      'content/docs/zh-CN/api-reference/rtc/web/interfaces/iagorartcserviceplugin.mdx';
+      'content/docs/zh-CN/api-reference/rtc/web/(current)/interfaces/iagorartcserviceplugin.mdx';
     expect(servicePlugin).toMatchObject({
       discoveredFrom: 'source-pr-delta',
       sourceDelta: {
@@ -493,7 +528,9 @@ describe('API Center source resolver', () => {
     );
     const rtcNavigation = JSON.parse(
       await fs.readFile(
-        path.resolve('content/docs/zh-CN/api-reference/rtc/web/meta.json'),
+        path.resolve(
+          'content/docs/zh-CN/api-reference/rtc/web/(current)/meta.json',
+        ),
         'utf8',
       ),
     ) as { pages: string[] };

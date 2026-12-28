@@ -17,8 +17,8 @@ const sdkPlatforms: Record<string, string> = {
   'unreal-blueprint': 'unreal-engine',
 };
 
-// The original fixture remains frozen. Only the two mobile current releases
-// advance to 4.7.1; their 4.7.0 destinations and metadata remain in the catalog.
+// The original fixture remains frozen. Approved releases advance the current
+// cards while their prior destinations and metadata remain in the catalog.
 const release471Md5: Record<string, Record<string, string>> = {
   android: {
     FULL: 'c3b3cbfae32ca1fe12d464e2577843b3',
@@ -107,6 +107,20 @@ describe('RTC resource cards preserve legacy content and approved release update
                   .replace(/[\d.]+ MB/g, `${ios471Sizes[variant]} MB`),
                 footer: '发布日期：2026 年 11 月 18 日',
                 href: original.href.replace('_v4.7.0_', '_v4.7.1_'),
+              };
+            }
+            if (platform === 'web') {
+              const historical = zhCNSdkDownloadPlatforms
+                .find((entry) => entry.id === platform)
+                ?.core.flatMap((sdk) => sdk.versions)
+                .find((version) => version.downloadLink === original.href);
+              expect(historical?.label).toBe('版本 4.24.10');
+              expect(historical?.releaseDate).toBe('2026 年 11 月 16 日');
+              card = {
+                ...original,
+                body: original.body.replace('v4.24.10', 'v4.25.0'),
+                footer: '发布日期：2026 年 12 月 24 日',
+                href: original.href.replace('4_24_10', '4_25_0'),
               };
             }
             expect(compact(article.textContent ?? '')).toBe(

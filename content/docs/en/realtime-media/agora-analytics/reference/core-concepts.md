@@ -1,6 +1,6 @@
 ---
 title: "Core concepts"
-description: "Ideas that are central to developing with Agora."
+description: "How RTC channels, users, and media streams work together."
 ---
 
 RTC (Real-Time Communication) refers to real-time communication technology, that allows almost instant exchange of audio, video, and other data between the sender and the receiver.

@@ -300,7 +300,7 @@ AgoraRTC.use(LiveStreamingService);
 
   it('is idempotent on complete real Web source and preserves unrelated methods', () => {
     const path =
-      'content/docs/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient.mdx';
+      'content/docs/zh-CN/api-reference/rtc/web/(current)/interfaces/iagorartcclient.mdx';
     const source = readFileSync(path, 'utf8');
     const first = stripRetiredCnClientRtmpMarkdown(source, path).body;
     expect(first).not.toMatch(

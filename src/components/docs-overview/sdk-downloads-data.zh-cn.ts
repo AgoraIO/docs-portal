@@ -5,12 +5,12 @@ import type {
 } from './sdk-downloads-data';
 
 const latestWebRtcSdkVersion: SdkDownloadVersion = {
-  id: '4.24.10',
-  label: '版本 4.24.10（最新）',
+  id: '4.25.0',
+  label: '版本 4.25.0（最新）',
   downloadLink:
-    'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
-  packageManager: 'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10',
-  releaseDate: '2026 年 11 月 16 日',
+    'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_25_0_FULL.zip',
+  packageManager: 'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.25.0',
+  releaseDate: '2026 年 12 月 24 日',
 };
 
 const zhCNSdkDownloadSourcePlatforms: readonly SdkDownloadPlatform[] = [
@@ -1778,6 +1778,15 @@ const zhCNSdkDownloadSourcePlatforms: readonly SdkDownloadPlatform[] = [
             id: `${latestWebRtcSdkVersion.id}-video-sdk-web`,
           },
           {
+            id: '4.24.10-video-sdk-web',
+            label: '版本 4.24.10',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10',
+            releaseDate: '2026 年 11 月 16 日',
+          },
+          {
             id: '4.24.6-video-sdk-web',
             label: '版本 4.24.6',
             downloadLink:
@@ -2166,6 +2175,15 @@ const zhCNSdkDownloadSourcePlatforms: readonly SdkDownloadPlatform[] = [
           {
             ...latestWebRtcSdkVersion,
             id: `${latestWebRtcSdkVersion.id}-voice-sdk-web`,
+          },
+          {
+            id: '4.24.10-voice-sdk-web',
+            label: '版本 4.24.10',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.24.10',
+            releaseDate: '2026 年 11 月 16 日',
           },
           {
             id: '4.24.6-voice-sdk-web',

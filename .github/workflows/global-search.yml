@@ -7,9 +7,14 @@ on:
         description: Full commit SHA deployed to Global production
         type: string
         required: true
+      scheduled:
+        description: Skip this sync if the scheduled release has already been published
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: global-production-search
@@ -37,20 +42,39 @@ jobs:
             exit 1
           fi
 
+      # The workflow holds the production search concurrency slot here.
+      - name: Check for a publication while this sync was queued
+        id: publication
+        if: inputs.scheduled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          latest=$(bash .github/scripts/last-global-search.sh)
+          if [[ "$latest" == "$RELEASE_SHA" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Skipped scheduled sync — $RELEASE_SHA already published." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Setup Bun
+        if: steps.publication.outputs.skip != 'true'
         uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Setup Node.js
+        if: steps.publication.outputs.skip != 'true'
         uses: actions/setup-node@v7.1.0
         with:
           node-version: 26.13.0
 
       - name: Install dependencies
+        if: steps.publication.outputs.skip != 'true'
         run: bun install --frozen-lockfile
 
       - name: Sync Algolia search index
+        if: steps.publication.outputs.skip != 'true'
         id: sync
         env:
           VITE_DOCS_REGION: global
@@ -85,7 +109,7 @@ jobs:
         run: bun run search:replay -- --out=global-search-replay.json
 
       - name: Upload Global search replay evidence
-        if: always()
+        if: always() && steps.sync.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: global-search-replay

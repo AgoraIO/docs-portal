@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { docsMetaSchema } from '../src/lib/docs-meta-schema';
 
 const contentRoot = 'content/docs/zh-CN/api-reference';
+const retainedLocalVersions: Record<string, string[]> = {
+  'rtc/web': ['4.24.10'],
+};
 const { apiHistoricalAdditions } = JSON.parse(
   readFileSync('docs/migration/cn-master-sync-20261023.json', 'utf8'),
 ) as {
@@ -173,8 +176,20 @@ describe('Chinese API Reference historical archives', () => {
       const versions = meta.navScope?.versions ?? [];
       expect(versions[0]?.id).toBe('current');
       expect(versions[0]?.href ?? '').not.toMatch(/^https?:/);
+      const localIds = retainedLocalVersions[directory] ?? [];
+      for (const id of localIds) {
+        const version = versions.find((entry) => entry.id === id);
+        expect(version).toMatchObject({ id, label: `v${id}`, path: id });
+        expect(version?.href).toBeUndefined();
+        expect(
+          existsSync(path.join(contentRoot, directory, id, 'overview.mdx')),
+        ).toBe(true);
+      }
+      const archiveVersions = versions
+        .slice(1)
+        .filter((entry) => !localIds.includes(entry.id));
       expect(
-        versions.slice(1).map(({ label, href }) => ({ label, href })),
+        archiveVersions.map(({ label, href }) => ({ label, href })),
       ).toEqual(
         [
           ...positionedAdditions
@@ -203,7 +218,7 @@ describe('Chinese API Reference historical archives', () => {
       expect(new Set(versions.map((version) => version.id)).size).toBe(
         versions.length,
       );
-      for (const version of versions.slice(1)) {
+      for (const version of archiveVersions) {
         expect(version.href).toMatch(
           /^https:\/\/doc-archive\.shengwang\.cn\/archive\//,
         );

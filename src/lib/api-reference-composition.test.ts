@@ -78,6 +78,33 @@ describe('api reference composition', () => {
     expect(API_REFERENCE_OVERVIEW).not.toContain('sdk: "Voice SDK"');
   });
 
+  it('opens the current recording reference for each Linux platform in the sidebar', () => {
+    const recording = buildApiReferenceRail()
+      .flatMap((node) =>
+        node.type === 'section' ? [node, ...node.children] : [node],
+      )
+      .find((node) => node.title === 'On-Premise Recording');
+
+    expect(recording).toMatchObject({
+      type: 'section',
+      children: [
+        {
+          title: 'Linux C++',
+          url: '/en/api-reference/api-ref/on-premise-recording/linux-cpp',
+        },
+        {
+          title: 'Linux Java',
+          url: '/en/api-reference/api-ref/on-premise-recording/linux-java',
+        },
+      ],
+    });
+    if (recording?.type === 'section') {
+      for (const link of recording.children) {
+        expect(link).not.toHaveProperty('external', true);
+      }
+    }
+  });
+
   it('gives each mapped product a REST API leaf at the right url, and SDK-only products none', () => {
     const rail = buildApiReferenceRail();
     const flat = rail.flatMap((n) =>

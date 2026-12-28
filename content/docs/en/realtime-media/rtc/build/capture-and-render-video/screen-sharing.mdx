@@ -830,15 +830,20 @@ After you call this method, the audio played by other processes in the system is
 
 Call `joinChannelByToken`[2/4] to join the channel and set the channel media options.
 
+Create an `AgoraRtcChannelMediaOptions` instance, set its screen-sharing options, and pass that same instance to the join call.
+
 ``` swift
 // Set the channel profile
 agoraKit.setChannelProfile(.liveBroadcasting)
 // Set the user role
 agoraKit.setClientRole(.broadcaster)
 // Set channel media options
+let mediaOptions = AgoraRtcChannelMediaOptions()
 // Publish screen capture video in the channel
 // To publish a second screen capture video in the channel, replace the next line of code with the following: mediaOptions.publishSecondaryScreenTrack = true
 mediaOptions.publishScreenTrack = true
+// Do not publish the camera video
+mediaOptions.publishCameraTrack = false
 // Join the channel
 let result = self.agoraKit.joinChannel(byToken: token, channelId: channel, uid: 0, mediaOptions: mediaOptions)
 ```
@@ -1131,13 +1136,11 @@ contextBridge.exposeInMainWorld("screenSources", {
 
 To customize the selection interface, refer to the following steps:
 
-1. Call `window.screenSources.getSources()` in the renderer to get information about the screens that can be shared. Each item in `sources` contains the following properties:
+1. Call `window.screenSources.getSources()` in the renderer to get the shareable sources. The preload bridge returns an array of objects with these properties:
 
-    <DocsImage alt="Electron Screen Share Custom Interface Source Properties" src="https://assets-docs.agora.io/images/video-sdk/screen-sharing-web-electron-custom-interface-source-properties.png" displayHeight="min(480px, 60vh)" />
-
-   - `id`: The source identifier. Pass the selected ID as `electronScreenSourceId`.
-   - `name`: The name of the screen source.
-   - `thumbnail`: A data URL string that can be assigned to an image element's `src`.
+   - **`id`**: The source identifier to pass as `electronScreenSourceId`.
+   - **`name`**: The name of the screen source.
+   - **`thumbnail`**: A snapshot encoded as a data URL string. Assign it directly to an image element's `src` attribute.
 
    ```javascript
    window.screenSources.getSources().then(sources => {
@@ -1149,9 +1152,9 @@ To customize the selection interface, refer to the following steps:
 
     <DocsImage alt="Electron Screen Share Custom Interface Thumbnail Name Relationship" src="https://assets-docs.agora.io/images/video-sdk/tmp_screen-sharing-web-electron-custom-interface-thumbnail-name.jpg" displayHeight="min(480px, 60vh)" />
 
-3. Get the `sourceId` selected by the user.
+3. Save the selected source object's `id` as `sourceId`.
 
-4. Call the `createScreenVideoTrack` method and fill in `sourceId` with `electronScreenSourceId` to create the corresponding screen share stream.
+4. Call `createScreenVideoTrack` with `electronScreenSourceId` set to `sourceId` to create the corresponding screen-sharing track.
 
    ``` javascript
    AgoraRTC.createScreenVideoTrack({
@@ -1164,7 +1167,7 @@ To customize the selection interface, refer to the following steps:
 
 ##### Additional notes
 
-- This example calls `desktopCapturer.getSources` in the main process and exposes serializable source properties through the preload bridge. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer).
+- In this custom interface, `desktopCapturer.getSources` runs in the main process. The preload bridge exposes only the serializable `id`, `name`, and `thumbnail` properties of each source. See [desktopCapturer](https://electronjs.org/docs/api/desktop-capturer) for the Electron API.
 - Passing in a non-Electron `sourceId` is ignored.
 
 <a id="share-screen-and-camera"></a>

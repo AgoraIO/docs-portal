@@ -3362,6 +3362,8 @@ Conflicts occur with the following versions of RTC SDK:
 - **CocoaPods**: v4.3.0 through v4.5.2
 - **Swift Package Manager**: v4.3.0 through v4.4.0
 
+RTC SDK versions earlier than v4.6.0 use `aosl` 1.2.x and are not supported with Chat SDK v1.4.0 or later, even when the build succeeds.
+
 To resolve the issue, upgrade to RTC SDK v4.6.0 or later. If your project also uses Signaling SDK v2.3.0 or later, upgrade to RTC SDK v4.6.2 or later.
 
 #### Resolve conflicts with Signaling SDK
@@ -3392,6 +3394,20 @@ Use CocoaPods to integrate Signaling SDK v2.2.2 or later, and install only the `
 1. Run `pod install`, then rebuild your project.
 
 The Signaling Swift package always includes `aosl.xcframework` and conflicts with the Chat Swift package. If you use Swift Package Manager, integrate both SDKs using CocoaPods instead.
+
+#### Add aosl for manual integration
+
+The Chat SDK zip file does not include `aosl.xcframework`. If you integrate the SDK manually, add the library to your project:
+
+1. Download `aosl.xcframework` v1.3.0 or later in the 1.3 series. In the following URL, replace `x.y.z` with the version, such as `1.3.16`:
+
+    ```text
+    https://download.agora.io/swiftpm/AgoraInfra_iOS/x.y.z/aosl.xcframework.zip
+    ```
+
+1. Unzip the file. In Xcode, add `aosl.xcframework` to **Frameworks, Libraries, and Embedded Content** of your app target, and set it to **Embed & Sign**.
+
+Your app must include only one copy of `aosl.xcframework`. If you also integrate RTC SDK or Signaling SDK manually, keep the copy with the latest 1.3.x version and delete the others.
 
 ### Add a privacy manifest file
 

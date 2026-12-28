@@ -56,20 +56,51 @@ ALGOLIA_INDEX_NAME=docs_portal_en
 
 ## Sync
 
-After Vercel publishes a Global release, GitHub Actions starts the
-`Global production search` workflow for the deployed commit. While the index updates,
-direct page links serve the release and search results can reflect earlier content.
+Global site deployments and search publication run independently. Direct
+links serve new content as soon as Vercel publishes it. Search results may
+reflect the previous release until the next successful index sync.
 
-To retry a failed sync or replay, rerun the failed search job in GitHub Actions.
-If the deploy summary reports a dispatch failure, use the full SHA from the
-successful production deployment as `DEPLOYED_SHA`.
+### Daily schedule
+
+The schedule is **off by default**. After confirming the Algolia Rules quota
+allows publication, set the GitHub Actions repository variable
+`GLOBAL_SEARCH_SCHEDULE_ENABLED` to `true`. Set it to `false` or remove it to
+pause automatic indexing. Manual sync and read-only monitoring remain available.
+
+At 02:00 Asia/Shanghai (18:00 UTC), the scheduler on `main` checks that the
+current `release/prod` commit has a successful **Deploy Production to Vercel**
+job. It skips unconfirmed releases and revisions with a sync already in progress.
+It compares this commit with the last confirmed index publication. A successful
+index swap counts even if a later replay or a rerun of the same workflow fails.
+The scheduler and monitor check all attempts for the publication step.
+
+Changes to English docs, includes, OpenAPI sources, application code, scripts,
+build configuration or the publisher can trigger a sync. Changes confined to
+Chinese docs or repository notes do not. For speech-to-text, the English index
+uses `v7.en.yaml` and ignores the legacy Chinese `v7.yaml`. If no publication
+is recorded, the first eligible run requests a full sync.
+
+The scheduler sets `scheduled=true`. Once the queued sync starts, it checks
+the publication history again before installing dependencies. If a manual
+sync already published the same SHA, the scheduled run skips the rebuild.
+
+### Manual sync
+
+For urgent updates or retries, run **Global production search** on
+`release/prod` with the full SHA from the successful Global production
+deployment. Leave `scheduled` at its default of `false` to force a manual
+rebuild even if the schedule is off or the SHA has already been published.
 
 ```shell
 gh workflow run global-search.yml --ref release/prod -f release_sha="$DEPLOYED_SHA"
 ```
 
-The workflow checks the requested SHA against the current release branch before
-writing to Algolia. Run the sync locally with the following command.
+Both paths use the same publisher. It verifies that the branch still points to
+the requested SHA before writing to Algolia. If only the post-publication
+checks failed, run **English search quality monitor** to check the live index
+without rebuilding it.
+
+### Local sync
 
 ```shell
 bun run search:sync

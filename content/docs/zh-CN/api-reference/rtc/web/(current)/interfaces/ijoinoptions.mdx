@@ -1,0 +1,100 @@
+---
+title: Interface IJoinOptions
+description: 加入频道选项。
+_migration:
+  type: generated-html
+  status: warning
+  sourceUrl: https://doc.shengwang.cn/api-ref/rtc/javascript/interfaces/ijoinoptions.html
+  sourcePath: html-docs/rtc/Web/interfaces/ijoinoptions.html
+  generator: typedoc
+  warnings:
+    - code: unresolved-link
+      severity: warning
+      message: No local target route for /doc/rtc/javascript/best-practice/preload.
+---
+
+:::info[自从]
+*4.24.0*
+:::
+
+## Properties
+
+<a id="autoreceiveandplayaudio"></a>
+
+<a id="optional-autoreceiveandplayaudio"></a>
+
+### autoReceiveAndPlayAudio
+
+<ApiSignature labels="Optional">
+
+autoReceiveAndPlayAudio: boolean
+
+</ApiSignature>
+
+是否在加入频道时自动接收并尝试播放远端音频。
+
+- `true`：是
+- `false`：（默认）否
+
+设置该参数为 `true` 后，SDK 会在用户加入频道时自动接收并尝试播放远端音频，减少入会后等待声音出现的时间。
+
+该功能适用于语聊房、在线会议等需要入会后尽快听到声音的场景，直播观众端等默认需要接收频道内音频的场景，以及对远端音频首帧速度有较高要求的场景。
+
+:::note[注意]
+受浏览器自动播放策略影响，页面首次播放音频时仍可能需要用户进行点击或触摸操作。
+:::
+
+**自从**
+
+   *4.24.6*
+
+<a id="autosubscribe"></a>
+
+<a id="optional-autosubscribe"></a>
+
+### autoSubscribe
+
+<ApiSignature labels="Optional">
+
+autoSubscribe: boolean
+
+</ApiSignature>
+
+是否自动订阅主播的媒体流。
+
+- `true`：是
+- `false`：（默认）否
+
+在一对一或一对多实时互动场景中，设置该参数为 `true` 可以减少等待主播视频首桢渲染出图的时间。详见频道秒开。
+
+:::note[注意]
+如果设置自动订阅主播的媒体流，声网后台会在用户加入频道时就开始下发媒体流，并开始计费。
+:::
+
+<a id="presuboptions"></a>
+
+<a id="optional-presuboptions"></a>
+
+### preSubOptions
+
+<ApiSignature labels="Optional">
+
+preSubOptions: [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)[]
+
+</ApiSignature>
+
+可选的音视频预订阅配置，用于在加入频道时提前接收并尝试播放媒体，普通音视频接入无需设置。
+
+- 每个用户设置一项，指定 `uid`、提供 `element` 或设置 `playAudio: true` 即为有效配置。SDK 忽略空项和仅包含 `config` 的项。
+- 省略 `uid` 时，SDK 自动选择一个远端用户。预订阅多个用户时，必须为每个用户指定 `uid`。
+- 有效配置优先于 `autoSubscribe` 和 `autoReceiveAndPlayAudio`。服务端开始下发媒体流时即开始计费。
+- SDK 尝试在指定的 `element` 中提前播放视频，仅在 `playAudio` 为 `true` 时尝试提前播放音频。
+- 预订阅受浏览器能力和接入方式限制。Firefox 和 Chrome 87 之前的版本不支持预订阅；音频播放仍受浏览器自动播放策略限制。
+
+字段说明详见 [PreSubOptions](/zh-CN/api-reference/rtc/web/interfaces/presuboptions)。
+
+请继续在 `user-published` 回调中调用 [subscribe](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#subscribe) 并播放远端轨道，以兼容不支持预订阅的浏览器。
+
+:::info[自从]
+*4.25.0*
+:::

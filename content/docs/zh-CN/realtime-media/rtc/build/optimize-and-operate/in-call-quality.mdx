@@ -547,11 +547,9 @@ extension JoinChannelVideoMain: AgoraRtcEngineDelegate {
 - 远端轨道的统计数据
 - 频道内的异常事件
 
-点击[在线体验](https://webdemo.agora.io/example/advanced/displayCallStats/index.html)试用通话中质量监测功能。
-
 ## 前提条件
 
-开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start)在你的项目中实现基本的实时音视频功能。
+已参考[快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start?platform=web)完成 SDK 集成并加入频道。统计查询方法在加入频道后调用；查询本地轨道前需发布该轨道，查询远端轨道前需订阅对应媒体。
 
 ## 实现方法
 
@@ -594,6 +592,9 @@ const remoteNetworkQuality = client.getRemoteNetworkQuality();
 const clientStats = client.getRTCStats();
 ```
 
+<a id="使用-v4250-新增的质量指标"></a>
+<a id="获取音视频质量指标"></a>
+
 ### 获取本地音视频轨道的统计数据
 
 调用 [`AgoraRTCClient.getLocalAudioStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getlocalaudiostats) 和 [`AgoraRTCClient.getLocalVideoStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getlocalvideostats) 方法分别获取本地发布的音频轨道和视频轨道的统计数据。数据说明详见 [`LocalAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localaudiotrackstats) 和 [`LocalVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/localvideotrackstats)。
@@ -609,18 +610,20 @@ const localStats = {
 
 调用 [`AgoraRTCClient.getRemoteAudioStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getremoteaudiostats) 和 [`AgoraRTCClient.getRemoteVideoStats`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#getremotevideostats) 方法获取订阅的远端音频轨道和远端视频轨道的统计数据。其中，你可参考下图理解 `end2EndDelay`、`receiveDelay` 和 `transportDelay` 字段，其他数据说明详见 [`RemoteAudioTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remoteaudiotrackstats) 和 [`RemoteVideoTrackStats`](/zh-CN/api-reference/rtc/web/interfaces/remotevideotrackstats)。
 
-![延时示意图](https://web-cdn.agora.io/doc-cms/uploads/1727168872087-远端音视频轨道数据.png)
+<DocsImage alt="延时示意图" src="https://web-cdn.agora.io/doc-cms/uploads/1727168872087-远端音视频轨道数据.png" displayHeight="min(480px, 60vh)" />
 
 | 字段             | 描述                                                         |
 | :--------------- | :----------------------------------------------------------- |
-| `end2EndDelay`   | 端到端延时（毫秒），从远端采集音频或视频到本地播放音频或视频的延时。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
-| `receiveDelay`   | 接收音频延时（毫秒），从远端发送音频或视频到本地播放音频或视频的延时，图中阶段 2 + 3 + 4 + 5 + 6。 |
-| `transportDelay` | 传输延时（毫秒），从远端发送音频或视频到本地接收音频或视频的延时。图中阶段 2 + 3 + 4。 |
+| `end2EndDelay`   | 端到端延迟，单位为毫秒（ms），从远端采集音频或视频到本地播放音频或视频的延迟。图中阶段 1 + 2 + 3 + 4 + 5 + 6。 |
+| `receiveDelay`   | 接收延迟，单位为毫秒（ms），从远端发送音频或视频到本地播放音频或视频的延迟，图中阶段 2 + 3 + 4 + 5 + 6。 |
+| `transportDelay` | 传输延迟，单位为毫秒（ms），从远端发送音频或视频到本地接收音频或视频的延迟。图中阶段 2 + 3 + 4。 |
+
+以下示例中的 `remoteUid` 为已订阅远端用户的用户 ID，可通过 `user-published` 回调的 `user.uid` 获取。
 
 ```javascript
 const remoteTracksStats = {
-  video: client.getRemoteVideoStats()[uid],
-  audio: client.getRemoteAudioStats()[uid]
+  video: client.getRemoteVideoStats()[remoteUid],
+  audio: client.getRemoteAudioStats()[remoteUid]
 };
 ```
 
@@ -640,11 +643,18 @@ client.on("exception", function(evt) {
 
 每个异常事件都有对应的恢复事件，详见下表：
 
-![异常事件和恢复事件](https://web-cdn.agora.io/docs-files/1547180167044)
+| 异常事件码 | 提示消息 | 异常说明 | 恢复事件码 | 恢复消息 | 恢复说明 |
+| --- | --- | --- | --- | --- | --- |
+| 1001 | `FRAMERATE_INPUT_TOO_LOW` | 视频采集帧率过低 | 3001 | `FRAMERATE_INPUT_TOO_LOW_RECOVER` | 视频采集帧率恢复正常 |
+| 1002 | `FRAMERATE_SENT_TOO_LOW` | 视频发送帧率过低 | 3002 | `FRAMERATE_SENT_TOO_LOW_RECOVER` | 视频发送帧率恢复正常 |
+| 1003 | `SEND_VIDEO_BITRATE_TOO_LOW` | 视频发送码率过低 | 3003 | `SEND_VIDEO_BITRATE_TOO_LOW_RECOVER` | 视频发送码率恢复正常 |
+| 1005 | `RECV_VIDEO_DECODE_FAILED` | 接收视频解码失败 | 3005 | `RECV_VIDEO_DECODE_FAILED_RECOVER` | 接收视频解码恢复正常 |
+| 2001 | `AUDIO_INPUT_LEVEL_TOO_LOW` | 发送音量过低 | 4001 | `AUDIO_INPUT_LEVEL_TOO_LOW_RECOVER` | 发送音量恢复正常 |
+| 2002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW` | 接收音量过低 | 4002 | `AUDIO_OUTPUT_LEVEL_TOO_LOW_RECOVER` | 接收音量恢复正常 |
+| 2003 | `SEND_AUDIO_BITRATE_TOO_LOW` | 音频发送码率过低 | 4003 | `SEND_AUDIO_BITRATE_TOO_LOW_RECOVER` | 音频发送码率恢复正常 |
+| 2004 | `VIDEO_ENCODE_FAILED` | 本地视频编码失败 | 4004 | `VIDEO_ENCODE_FAILED_RECOVER` | 本地视频编码恢复正常 |
 
-## 开发注意事项
-
-上述所有方法必须在成功加入频道之后调用。
+<a id="开发注意事项"></a>
 
 </PlatformStructured>
 

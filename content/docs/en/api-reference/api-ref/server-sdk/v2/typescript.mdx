@@ -711,8 +711,11 @@ new Gemini(options: GeminiOptions)
 | `AmazonBedrock` | Amazon Bedrock | `accessKey`, `secretKey`, `region`, `model` |
 | `Dify` | Dify | `apiKey`, `url`, `model`, `user?`, `conversationId?` |
 | `CustomLLM` | OpenAI-compatible LLM | `apiKey`, `model`, `url` |
+| `SpekoLLM` | Speko | `apiKey`, `model?`, `url?`, `reasoningEffort?`. Requires SDK v2.19.0 or later |
 
 `Groq` and `CustomLLM` share `OpenAI`'s option shape; `VertexAILLM` mirrors `Gemini`. All accept common LLM fields, such as `systemMessages`, `greetingMessage`, `failureMessage`, `maxHistory`, `params`, `headers`, and `tools`.
+
+`SpekoLLM` accepts the same options as `CustomLLM`, plus `reasoningEffort`, and sends `llm.vendor`: `"custom"`. `model` defaults to `'auto'`, and `reasoningEffort` defaults to `'none'`. For details, see [Speko](/en/ai/v2/models/llm/speko).
 
 `tools` declares custom tools the LLM can choose to call. Each tool includes a model-visible function definition and the server configuration for a synchronous `GET` or `POST` request. `withTools(true)` applies to both `tools` and MCP server configuration. For more information, see [Call custom tools](/en/ai/v2/build/tools/custom-tools).
 
@@ -809,6 +812,7 @@ new CartesiaTTS<SR extends CartesiaSampleRate>(options: CartesiaTTSOptions<SR>)
 | `TypecastTTS` | `apiKey`, `voiceId`, `model`, `additionalParams?` |
 | `XAiTTS` | `apiKey`, `language`, `voiceId?`, `sampleRate?`, `additionalParams?` |
 | `SmallestAITTS` | `apiKey`, `url?`, `model?`, `voiceId?`, `sampleRate?`, `speed?`, `language?`, `additionalParams?` |
+| `SpekoTTS` | `apiKey`, `sampleRate`, `additionalParams?`, `skipPatterns?`. Requires SDK v2.19.0 or later. For details, see [Speko](/en/ai/v2/models/tts/speko) |
 
 `SmallestAITTS` also accepts `numberPronunciationLanguage?`, `mathNotation?`, `pronunciationDicts?`, `sessionId?`, and `requestId?`. Voice identifiers are model-specific, so `voiceId` must belong to the model set in `model`. For details, see [Smallest AI](/en/ai/v2/models/tts/smallest-ai).
 
@@ -875,6 +879,7 @@ For `nova-2` and `nova-3`, omit `apiKey` to use Agora-managed credentials. For a
 | `XAiSTT` | `apiKey`, `language?`, `baseUrl?`, `sampleRate?`, `additionalParams?` |
 | `SarvamSTT` | `apiKey`, `language`, `model?` |
 | `SmallestAISTT` | `apiKey`, `language?`, `url?`, `sampleRate?`, `encoding?`, `keywords?`, `additionalParams?` |
+| `SpekoSTT` | `apiKey`, `additionalParams?`. Requires SDK v2.19.0 or later. Set the recognition language with [`withTurnDetection()`](#withturndetectionconfig). For details, see [Speko](/en/ai/v2/models/asr/speko) |
 
 `SmallestAISTT` also accepts the boolean options `wordTimestamps?`, `sentenceTimestamps?`, `diarize?`, `vadEvents?`, `endpointing?`, `format?`, `finalizeOnWords?`, `punctuate?`, `capitalize?`, `itnNormalize?`, `fullTranscript?`, `redactPii?`, and `redactPci?`, plus `eouTimeoutMs?` and `maxWords?`. Boolean options are serialized as the strings `"true"` or `"false"` for the Smallest AI wire protocol. For details, see [Smallest AI](/en/ai/v2/models/asr/smallest-ai).
 

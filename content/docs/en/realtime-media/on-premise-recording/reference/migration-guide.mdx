@@ -58,7 +58,7 @@ The following table compares key APIs between version 4.x and 3.x:
 | Create and initialize a recording instance | - `createAgoraService`<br/>- `IAgoraService::initialize`<br/>- `createAgoraMediaComponentFactory`<br/>- `createMediaRtcRecorder`<br/>- `IAgoraMediaRtcRecorder::initialize` | `createAgoraRecordingEngine`                                                             |
 | Join a channel                         | `joinChannel`<br/>If the String UID function is enabled, you can directly use the String UID to pass parameters when calling `joinChannel`, without calling other APIs.         | - `joinChannel`<br/>- `joinChannelWithUserAccount`<br/>- `getUserInfoByUserAccount`<br/>- `getUserInfoByUid` |
 | Implement subscription logic           | - `subscribeAllAudio`<br/>- `unsubscribeAllAudio`<br/>- `subscribeAllVideo`<br/>- `unsubscribeAllVideo`<br/>- `subscribeAudio`<br/>- `unsubscribeAudio`<br/>- `subscribeVideo`<br/>- `unsubscribeVideo` | Use the following fields in `RecordingConfig` when calling `joinChannel`:<br/>- `autoSubscribe`<br/>- `subscribeVideoUids`<br/>- `subscribeAudioUids` |
-| Start or stop recording                | **Individual recording:**<br/>- `startSingleRecordingByUid`<br/>- `stopSingleRecordingByUid`<br/>- `setRecorderConfigByUid`<br/><br/>**Composite recording:**<br/>- `startRecording`<br/>- `stopRecording`<br/>- `setRecordingConfig`<br/>Use with `enable_mix` set in `initialize` | - `startService`<br/>- `stopService`<br/>Use with `isMixingEnabled` in `RecordingConfig` |
+| Start or stop recording                | **Individual recording:**<br/>- `startSingleRecordingByUid`<br/>- `stopSingleRecordingByUid`<br/>- [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfigbyuid)<br/><br/>**Composite recording:**<br/>- `startRecording`<br/>- `stopRecording`<br/>- [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-cpp#setrecorderconfig)<br/>Use with `enable_mix` set in `initialize` | - `startService`<br/>- `stopService`<br/>Use with `isMixingEnabled` in `RecordingConfig` |
 | Watermark                              | - `enableAndUpdateVideoWatermarks`<br/>- `disableVideoWatermarks`<br/>- `enableAndUpdateVideoWatermarksByUid`<br/>- `disableVideoWatermarksByUid` | Use `updateWatermarkConfigs` with `wm_num` and `wm_configs` in `VideoMixingLayout`       |
 
 ## Callback comparison
@@ -75,7 +75,7 @@ The following table compares key callbacks between version 4.x and 3.x:
 | Remote user's audio state changes         | `onUserAudioStateChanged`    | `onRemoteAudioStreamStateChanged` |
 | Remote user's video state changes         | `onUserVideoStateChanged`    | `onRemoteVideoStreamStateChanged` |
 
-For more information, refer to the [API reference](/en/api-reference/api-ref/on-premise-recording).
+For more information, refer to the [API reference](/en/api-reference/api-ref/on-premise-recording/linux-cpp).
 
 </PlatformStructured>
 
@@ -134,7 +134,7 @@ The following table compares key APIs between version 4.x and 3.x:
 | Create and initialize a recording instance | - `AgoraService`<br/> - `AgoraService.initialize`<br/> - `createAgoraMediaComponentFactory`<br/> - `createMediaRtcRecorder`<br/> - `AgoraMediaRtcRecorder.initialize`          | `RecordingSDK`|
 | Join a channel          | `joinChannel`<br/>If the String UID function is enabled, you can directly use the String UID to pass parameters when calling `joinChannel`, without calling other APIs.           |  - `createChannel`<br/> - `createChannelWithUserAccount`<br/> - `getUidByUserAccount`<br/> - `getUserAccountByUid`  |
 | Implement subscription logic        | - `subscribeAllAudio`<br/> - `unsubscribeAllAudio`<br/> - `subscribeAllVideo`<br/> - `unsubscribeAllVideo`<br/> - `subscribeAudio`<br/> - `unsubscribeAudio`<br/> - `subscribeVideo`<br/> - `unsubscribeVideo`     | The following fields of the `RecordingConfig` object in the `create` method:<br/> - `autoSubscribe`<br/> - `subscribeVideoUids` <br/> - `subscribeAudioUids`|
-| Start or stop recording| **Individual recording:**<br/> - `startSingleRecordingByUid`<br/> - `stopSingleRecordingByUid`<br/> - `setRecorderConfigByUid`<br/><br/>**Composite recording:**<br/> - `startRecording`<br/> - `stopRecording`<br/> - `setRecordingConfig`<br/>Use with `enableMix` set to `true` when calling `initialize` |  - `startService`<br/> - `stopService`<br/>Use with `isMixingEnabled` in `RecordingConfig`       |
+| Start or stop recording| **Individual recording:**<br/> - `startSingleRecordingByUid`<br/> - `stopSingleRecordingByUid`<br/> - [`setRecorderConfigByUid`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfigbyuid)<br/><br/>**Composite recording:**<br/> - `startRecording`<br/> - `stopRecording`<br/> - [`setRecorderConfig`](/en/api-reference/api-ref/on-premise-recording/linux-java#setrecorderconfig)<br/>Use with `enableMix` set to `true` when calling `initialize` |  - `startService`<br/> - `stopService`<br/>Use with `isMixingEnabled` in `RecordingConfig`       |
 | Watermark | - `enableAndUpdateVideoWatermarks`<br/> - `disableVideoWatermarks`<br/> - `enableAndUpdateVideoWatermarksByUid`<br/> - `disableVideoWatermarksByUid`       | `updateWatermarkConfigs`    |
 
 ## Callback comparison
@@ -151,6 +151,6 @@ The following table compares key callbacks between version 4.x and 3.x:
 | Remote user's audio state changes         | `onUserAudioStateChanged`    | `onRemoteAudioStreamStateChanged` |
 | Remote user's video state changes         | `onUserVideoStateChanged`    | `onRemoteVideoStreamStateChanged` |
 
-For more information, refer to the [API reference](/en/api-reference/api-ref/on-premise-recording).
+For more information, refer to the [API reference](/en/api-reference/api-ref/on-premise-recording/linux-java).
 
 </PlatformStructured>

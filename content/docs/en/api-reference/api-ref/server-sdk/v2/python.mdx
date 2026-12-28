@@ -876,8 +876,11 @@ The SDK also includes named helpers for the remaining Agora-supported LLM provid
 | `AmazonBedrock` | Amazon Bedrock | `access_key`, `secret_key`, `region`, `model`, `url?` |
 | `Dify` | Dify | `api_key`, `url`, `model`, `user?`, `conversation_id?` |
 | `CustomLLM` | OpenAI-compatible LLM | `api_key`, `base_url`, `model` |
+| `SpekoLLM` | Speko | `api_key`, `model?`, `base_url?`, `reasoning_effort?`. Requires SDK v2.19.0 or later |
 
-These helpers also accept common LLM fields, such as `system_messages`, `greeting_message`, `failure_message`, `max_history`, `params`, and `headers`. `Groq` and `CustomLLM` use the OpenAI request style, and `VertexAILLM` uses the Gemini request style.
+These helpers also accept common LLM fields, such as `system_messages`, `greeting_message`, `failure_message`, `max_history`, `params`, and `headers`. `Groq`, `CustomLLM`, and `SpekoLLM` use the OpenAI request style, and `VertexAILLM` uses the Gemini request style.
+
+`SpekoLLM` sends `llm.vendor`: `"custom"`. `model` defaults to `'auto'`, and `reasoning_effort` defaults to `'none'`. For details, see [Speko](/en/ai/v2/models/llm/speko).
 
 The LLM vendor `template_variables` parameter declares fixed string values known when you create the agent. Custom tools can reference these values in `server.url`, `server.headers`, or `server.body` with `{{template_variables.<name>}}`. The model and engine supply `{{args.<name>}}` and `{{tool_call_id}}` at runtime, so you don't need to declare them in `template_variables`.
 
@@ -1203,6 +1206,23 @@ from agora_agent.agentkit.vendors import SmallestAITTS
 
 Voice identifiers are model-specific, so `voice_id` must belong to the model set in `model`. For details, see [Smallest AI](/en/ai/v2/models/tts/smallest-ai).
 
+#### SpekoTTS
+
+Requires SDK v2.19.0 or later.
+
+```python
+from agora_agent.agentkit.vendors import SpekoTTS
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Speko API key |
+| `sample_rate` | `int` | Yes | — | Output audio sample rate in Hz. Use `24000` for 24 kHz output |
+| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Speko parameters, such as `routing`, `language`, and `voice` |
+| `skip_patterns` | `List[int]` | No | `None` | Skip patterns for bracketed content |
+
+For details, see [Speko](/en/ai/v2/models/tts/speko).
+
 ### STT vendors
 
 Use with [`with_stt()`](#with_sttvendor).
@@ -1400,6 +1420,21 @@ from agora_agent.agentkit.vendors import SmallestAISTT
 | `additional_params` | `Dict[str, Any]` | No | `None` | Additional Smallest AI parameters |
 
 Boolean options are serialized as the strings `"true"` or `"false"` for the Smallest AI wire protocol. For details, see [Smallest AI](/en/ai/v2/models/asr/smallest-ai).
+
+#### SpekoSTT
+
+Requires SDK v2.19.0 or later.
+
+```python
+from agora_agent.agentkit.vendors import SpekoSTT
+```
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `api_key` | `str` | Yes | — | Speko API key |
+| `additional_params` | `Dict[str, Any]` | No | `None` | Additional Speko parameters, such as `routing` |
+
+Set the recognition language with [`with_turn_detection()`](#with_turn_detectionconfig). For details, see [Speko](/en/ai/v2/models/asr/speko).
 
 ### MLLM vendors
 

@@ -413,8 +413,7 @@ const PRODUCT_SPECIFIC_TARGETS = {
       '/en/api-reference/api-ref/whiteboard/file-conversion-deprecated',
   },
   'on-premise-recording': {
-    'reference/api-reference':
-      '/en/realtime-media/on-premise-recording/reference/sunset',
+    'reference/api-reference': '/en/api-reference/api-ref/on-premise-recording',
   },
   'open-ai-integration': {
     'get-started/manage-agora-account':

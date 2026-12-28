@@ -2037,11 +2037,19 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 
 </ApiSignature>
 
-使用`appid`、`channel`、`token`、`uid` 预加载频道。
+<a id="preload-deprecated"></a>
 
-调用该方法可以减少观众频繁切换频道时加入频道的时间，从而缩短观众听到主播首帧音频以及看到首帧画面的耗时，提升观众端的视频体验。
+:::warning[废弃]
+自 v4.25.0 起废弃，加入频道无需再提前预加载。如需预订阅以缩短首帧等待时间，可在 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join) 的 `options` 参数中设置可选配置 [IJoinOptions.preSubOptions](/zh-CN/api-reference/rtc/web/interfaces/ijoinoptions#presuboptions)。普通音视频接入无需配置预订阅。接入步骤和旧代码迁移详见[新版接入与预加载迁移](https://docs.shengwang.cn/realtime-media/rtc/build/optimize-and-operate/preload)。
+:::
 
-如果当前频道已经成功预加载，观众加入、离开频道后如需再次加入该频道，只要预加载时传入的 Token 仍在有效期内，则无需重新预加载。
+使用 `appid`、`channel`、`token` 和 `uid` 预加载频道。
+
+本方法在观众加入频道前请求并缓存频道信息，仍保留以兼容既有代码。
+ 新接入代码请直接调用 [IAgoraRTCClient.join](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#join)，然后订阅和播放远端音视频。
+
+如果当前频道已经成功预加载，观众再次加入该频道时，在预加载缓存仍有效且 Token 未过期的情况下，无需再次预加载。
+ 缓存有效期独立于 Token 有效期。
 
 :::caution[注意]
 - 预加载的有效时间只有两分钟。
@@ -2069,11 +2077,11 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 </Parameter>
 <Parameter name="token" type="string | null" required>
 
-用于鉴权的 token。
+用于鉴权的 Token。
 
-- 如果你的项目没有开启 token 鉴权，这里填 `null`。
-- 安全要求不高: 你可以使用控制台生成的临时 token，详见[获取 RTC 临时 Token](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
-- 安全要求高：传入从你的服务端获得的正式 token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
+- 如果你的项目没有开启 Token 鉴权，这里填 `null`。
+- 安全要求不高：你可以使用控制台生成的临时 Token，详见[获取 RTC 临时 Token](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)。
+- 安全要求高：传入从你的服务端获得的正式 Token，详见[使用 Token 鉴权](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。
 
 </Parameter>
 <Parameter name="uid" optional>
@@ -2089,7 +2097,7 @@ preload(appid: string, channel: string, token: string | null, uid?: [UID](/zh-CN
 - 如果使用整数作为用户 ID，需为 32 位无符号整数。建议设置范围：0 到 (2³² - 1)。
 - 如果使用字符串作为用户 ID，长度不超过 255 个字符。
 
-为保证最佳的用户体验，声网强烈建议你不要使用字符串作为用户 ID。
+声网建议优先使用数字型用户 ID。
 
 :::note[注意事项]
 - 一个频道内的所有用户必须使用同样类型的 `uid`，即必须都为整数或都为字符串。
@@ -2259,7 +2267,7 @@ void
 
 <ApiSignature>
 
-setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | object): void
+setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | [AreaOptions](/zh-CN/api-reference/rtc/web/interfaces/areaoptions)): void
 
 </ApiSignature>
 
@@ -2276,20 +2284,24 @@ setArea(area: [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | object): voi
 ```javascript
 // 指定仅访问北美的服务器。
 AgoraRTC.setArea({
-  areaCode:"NORTH_AMERICA"
+  areaCode: [AgoraRTC.AREAS.NORTH_AMERICA]
 })
 ```
+
+自 v4.25.0 起，区域配置对象支持可选的 [AreaOptions.domainSuffix](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix) 字段。
+ 使用 `domainSuffix` 前，请联系声网技术支持注册对应区域的域名，确认域名生效后再调用该接口。
+ 后缀格式、默认行为及错误条件详见 [AreaOptions.domainSuffix](/zh-CN/api-reference/rtc/web/interfaces/areaoptions#domainsuffix)。
 
 <ParameterList title="Parameters">
 <Parameter name="area" required>
 
 <ParameterType>
 
-[AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | object
+[AREAS](/zh-CN/api-reference/rtc/web/enums/areas)[] | [AreaOptions](/zh-CN/api-reference/rtc/web/interfaces/areaoptions)
 
 </ParameterType>
 
-服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)。你可以设置 `areaCode` 参数指定单个访问区域。
+服务器的访问区域。区域码详见 [AREAS](/zh-CN/api-reference/rtc/web/enums/areas)。传入区域数组，或使用配置对象的 `areaCode` 字段指定区域数组。
 
 </Parameter>
 </ParameterList>

@@ -57,7 +57,6 @@ const TARGET_PLATFORM_NAMES = {
 };
 
 const NON_VERSIONED_GENERATED_SCOPES = new Set([
-  'api-ref/rtc/javascript',
   'api-ref/rtc/mini-program',
   'api-ref/rtc/react',
 ]);

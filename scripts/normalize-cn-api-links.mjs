@@ -351,7 +351,7 @@ const EXACT_FRAGMENT_ALIAS_TARGETS = new Map([
     'api_irtcengine_leavechannel2',
   ],
   [
-    'content/docs/zh-CN/api-reference/rtc/web/interfaces/iagorartc.mdx#createmicrophoneaudiotrackm',
+    'content/docs/zh-CN/api-reference/rtc/web/(current)/interfaces/iagorartc.mdx#createmicrophoneaudiotrackm',
     'createmicrophoneaudiotrack',
   ],
   [
