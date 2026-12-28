@@ -32,15 +32,15 @@ description: "了解实时互动 RTC 在不同平台上的应对防火墙限制�
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `setCloudProxy` 方法，将 `proxyType` 设为 `UDP_PTRANSPORT_TYPE_UDP_PROXYROXY`(1) 或 `TCPTRANSPORT_TYPE_TCP_PROXY_PROXY`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `Constants.TRANSPORT_TYPE_TCP_PROXY`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `TRANSPORT_TYPE_NONE_PROXY`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(TRANSPORT_TYPE_NONE_PROXY)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `Constants.TRANSPORT_TYPE_NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
 - `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UDP_PTRANSPORT_TYPE_UDP_PROXYROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `Constants.TRANSPORT_TYPE_UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -74,15 +74,15 @@ description: "了解实时互动 RTC 在不同平台上的应对防火墙限制�
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `setCloudProxy` 方法，将 `proxyType` 设为 `AgoraUdpProxyType`(1) 或 `TCP_PAgoraTcpProxyTypeROXY`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy:`，将 `AgoraCloudProxyType` 类型的参数 `proxyType` 设为 `AgoraUdpProxy`（1）以强制使用 UDP 云代理，或设为 `AgoraTcpProxy`（2）以强制使用 TCP 云代理。在 Swift 中，对应的枚举值分别为 `AgoraCloudProxyType.udpProxy` 和 `AgoraCloudProxyType.tcpProxy`。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `AgoraNoneProxyType`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(AgoraNoneProxyType)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（0，Swift 中为 `AgoraCloudProxyType.noneProxy`）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxyType`）时，旁路推流和跨频道媒体流转发功能不可用。
+- `setCloudProxy:` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -116,15 +116,15 @@ description: "了解实时互动 RTC 在不同平台上的应对防火墙限制�
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `setCloudProxy` 方法，将 `proxyType` 设为 `AgoraUdpProxyType`(1) 或 `TCP_PAgoraTcpProxyTypeROXY`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy:`，将 `AgoraCloudProxyType` 类型的参数 `proxyType` 设为 `AgoraUdpProxy`（1）以强制使用 UDP 云代理，或设为 `AgoraTcpProxy`（2）以强制使用 TCP 云代理。在 Swift 中，对应的枚举值分别为 `AgoraCloudProxyType.udpProxy` 和 `AgoraCloudProxyType.tcpProxy`。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `AgoraNoneProxyType`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(AgoraNoneProxyType)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy:`，将 `proxyType` 设为 `AgoraNoneProxy`（0，Swift 中为 `AgoraCloudProxyType.noneProxy`）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `setCloudProxy` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxyType`）时，旁路推流和跨频道媒体流转发功能不可用。
+- `setCloudProxy:` 需要在频道外调用，其设置在 `AgoraRtcEngineKit` 生命周期内有效。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `AgoraUdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -469,18 +469,16 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-
-4. 调用 `setCloudProxy` 方法，将 `proxyType` 设为 `UDP_PROXY`(1) 或 `TCP_PROXY`(2) 来开启云代理。
-
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE::TCP_PROXY`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `NONE_PROXY`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(NONE_PROXY)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
 - `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE::UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -558,15 +556,15 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `SetCloudProxy` 方法，将 `proxyType` 设为 `UdpProxy`(1) 或 `TcpProxy`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.TcpProxy`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `SetCloudProxy`，并将 `proxyType` 设为 `NoneProxy`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `SetCloudProxy(NoneProxy)`，再重新调用 `SetCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `SetCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -600,18 +598,16 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-
-4. 调用 `SetCloudProxy` 方法，将 `proxyType` 设为 `UDP_PROXY`(1) 或 `TCP_PROXY`(2) 来开启云代理。
-
+4. 在加入频道前调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE.TCP_PROXY`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `NONE_PROXY`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(NONE_PROXY)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `SetCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE.NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
 - `SetCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE.UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -645,16 +641,16 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `setCloudProxy` 方法，将 `proxyType` 设为 `udpProxy`(1) 或 `tcpProxy`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.udpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.tcpProxy`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `noneProxy`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(noneProxy)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.noneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
 - `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `udpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.udpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -688,15 +684,15 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-4. 调用 `SetCloudProxy` 方法，将 `proxyType` 设为 `UdpProxy`(1) 或 `TcpProxy`(2) 来开启云代理。
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.UdpProxy`（1）以强制使用 UDP 云代理，或设为 `CloudProxyType.TcpProxy`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `SetCloudProxy`，并将 `proxyType` 设为 `NoneProxy`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `SetCloudProxy(NoneProxy)`，再重新调用 `SetCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CloudProxyType.NoneProxy`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- `SetCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
+- `setCloudProxy` 需要在频道外调用，其设置在 `RtcEngine` 生命周期内有效。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CloudProxyType.UdpProxy`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -730,14 +726,14 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-
+4. 在加入频道前调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `CLOUD_PROXY_TYPE::TCP_PROXY`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `NONE_PROXY`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(NONE_PROXY)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请调用 `setCloudProxy`，将 `proxyType` 设为 `CLOUD_PROXY_TYPE::NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `CLOUD_PROXY_TYPE::UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
 
@@ -771,13 +767,13 @@ client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
 
 2. 声网在收到申请后，会提供用于云代理的 IP 地址和端口。
 3. 将声网提供的 IP 地址和端口添加到防火墙白名单。
-
+4. 在加入频道前使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.UDP_PROXY`（1）以强制使用 UDP 云代理，或设为 `ECLOUD_PROXY_TYPE.TCP_PROXY`（2）以强制使用 TCP 云代理。
 5. 测试是否能正常实现音视频通话或直播。
-6. 如需关闭已设置的云代理服务，调用 `setCloudProxy`，并将 `proxyType` 设为 `NONE_PROXY`(0)。
-7. 如果你想更改已设置的云代理类型，请先调用 `setCloudProxy(NONE_PROXY)`，再重新调用 `setCloudProxy` 并设置云代理类型。
+6. 如需恢复默认的自动模式，请使用 `SetCloudProxy` 节点，将 `proxyType` 设为 `ECLOUD_PROXY_TYPE.NONE_PROXY`（0）。SDK 会先尝试直连 SD-RTN™。如果直连失败，SDK 会自动切换到 TCP/TLS 443。
+7. 如需在强制 UDP 和强制 TCP 模式之间切换，请先按步骤 6 恢复自动模式，再按步骤 4 设置新模式。
 
 ## 开发注意事项
 
-- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
+- 如果用户处于内网防火墙环境下，使用 Force UDP 云代理（即 `ECLOUD_PROXY_TYPE.UDP_PROXY`）时，旁路推流和跨频道媒体流转发功能不可用。
 
 </PlatformStructured>
