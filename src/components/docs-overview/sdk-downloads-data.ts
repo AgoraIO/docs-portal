@@ -3639,8 +3639,14 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-unity',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_20261204_694_2.3.1.zip',
+          },
+          {
             id: '2.1.9-rtm-sdk-unity',
-            label: 'Version 2.1.9 (Latest)',
+            label: 'Version 2.1.9',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip',
           },

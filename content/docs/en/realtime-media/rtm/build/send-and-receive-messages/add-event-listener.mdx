@@ -1217,18 +1217,23 @@ rtmClient.OnLockEvent += newLockEvent =>
     }
 };
 
-// Add a OnConnectionStateChange event listener
-rtmClient.OnConnectionStateChanged +=(channelName, state, reason ) =>
+// Add a link state event listener
+rtmClient.OnLinkStateEvent += newLinkStateEvent =>
 {
-    Debug.Log(string.Format("OnConnectionStateChanged channelName {0}: state:{1} reason:{2}", channelName, state, reason));
+    var currentState = newLinkStateEvent.currentState;
+    var previousState = newLinkStateEvent.previousState;
+    var operation = newLinkStateEvent.operation;
+    var reason = newLinkStateEvent.reason;
     // your logic
 };
 
-// Add a OnTokenPrivilegeWillExpire event listener
-rtmClient.OnTokenPrivilegeWillExpire += channelName =>
+// Add a token event listener
+rtmClient.OnTokenEvent += newTokenEvent =>
 {
-    Debug.Log(string.Format("OnTokenPrivilegeWillExpire channelName {0}", channelName));
-    // your logic
+    if (newTokenEvent.eventType == RTM_TOKEN_EVENT_TYPE.WILL_EXPIRE)
+    {
+        // Get a new token and call RenewTokenAsync
+    }
 };
 ```
 
@@ -1244,8 +1249,8 @@ private void AddEventsListener()
     rtmClient.OnTopicEvent += OnTopicEvent;
     rtmClient.OnStorageEvent += OnStorageEvent;
     rtmClient.OnLockEvent += OnLockEvent;
-    rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire += OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent += OnLinkStateEvent;
+    rtmClient.OnTokenEvent += OnTokenEvent;
 }
 
 private void RemoveEventsListener()
@@ -1255,8 +1260,8 @@ private void RemoveEventsListener()
     rtmClient.OnTopicEvent -= OnTopicEvent;
     rtmClient.OnStorageEvent -= OnStorageEvent;
     rtmClient.OnLockEvent -= OnLockEvent;
-    rtmClient.OnConnectionStateChanged -= OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire -= OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent -= OnLinkStateEvent;
+    rtmClient.OnTokenEvent -= OnTokenEvent;
 }
 
 private void OnMessageEvent( MessageEvent Event) { }
@@ -1264,6 +1269,14 @@ private void OnMessageEvent( MessageEvent Event) { }
 private void OnPresenceEvent( PresenceEvent Event) { }
 
 private void OnTopicEvent( TopicEvent Event) { }
+
+private void OnStorageEvent( StorageEvent Event) { }
+
+private void OnLockEvent( LockEvent Event) { }
+
+private void OnLinkStateEvent( LinkStateEvent Event) { }
+
+private void OnTokenEvent( TokenEvent Event) { }
 ```
 
 The `RtmClient` automatically destroys event handlers when you call `Dispose`.
@@ -1279,8 +1292,12 @@ Signaling SDK offers the following callbacks:
 | `OnTopicEvent`   | Receive notifications of topic change events in the message channels you have subscribed to and stream channels you have joined. The event payload data includes information such as channel name, event type, topic name, and event sender.|
 | `OnStorageEvent` | Receive all channel metadata event notifications in the message channels you have subscribed to and stream channels you have joined, as well as user metadata event notifications from all subscribed users. The event payload data includes information such as channel name, channel type, and event type. |
 | `OnLockEvent` | Receive all lock event notifications in the message channels you have subscribed to and stream channels you have joined. The event payload data contains information such as channel name, channel type, event type, and lock details. |
-| `OnConnectionStateChanged` | Receive event notifications for client network connection status changes, including channel name, connection status, reason for change, and other information. |
-| `OnTokenPrivilegeWillExpire`| Receive event notifications when the client token is about to expire.|
+| `OnLinkStateEvent` | Receive event notifications for client connection status changes. The event payload data includes the current and previous link states, the operation that triggered the change, the reason, and the affected channels. |
+| `OnTokenEvent` | Receive event notifications when the client token is about to expire or when the token's read permission is revoked. |
+
+:::warning
+Starting from v2.3.1, the SDK no longer triggers `OnConnectionStateChanged`. Use `OnLinkStateEvent` instead.
+:::
 
 For details on the parameters passed in by each event, refer to [Event listeners](/en/api-reference/api-ref/signaling/unity#event-listeners) in the API reference.
 
