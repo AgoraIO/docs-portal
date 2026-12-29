@@ -57,6 +57,92 @@ function stepIndex(steps: WorkflowStep[], name: string): number {
 }
 
 describe('Vercel deployment workflow', () => {
+  it('sets the same asset policy after static output checks on both Global deploy paths', async () => {
+    const preview = await previewSteps();
+    for (const steps of [preview, await productionSteps()]) {
+      const index = stepIndex(steps, 'Set Global asset cache headers');
+      expect(index).toBeGreaterThan(stepIndex(steps, 'Verify Vercel output'));
+      expect(index).toBeLessThan(stepIndex(steps, 'Deploy prebuilt output'));
+      expect(steps[index].run).toBe('node scripts/set-asset-cache-headers.mjs');
+      expect(steps[index].if).toBe(
+        steps === preview
+          ? "steps.preview-context.outputs.should_deploy == 'true' && steps.vercel-config.outputs.path == 'vercel.json'"
+          : undefined,
+      );
+    }
+  });
+
+  it('limits cache headers to fingerprinted JS and CSS hits without moving redirects or errors', async () => {
+    const cwd = await mkdtemp(resolve(tmpdir(), 'asset-headers-'));
+    const path = resolve(cwd, '.vercel/output/config.json');
+    const run = () =>
+      execFileSync(
+        process.execPath,
+        [resolve('scripts/set-asset-cache-headers.mjs')],
+        {
+          cwd,
+          stdio: 'pipe',
+        },
+      );
+    const redirect = {
+      src: '^/old$',
+      status: 301,
+      headers: { Location: '/new' },
+    };
+    const errors = [
+      { handle: 'error' },
+      { src: '^/.*$', status: 404, dest: '/404.html' },
+    ];
+    try {
+      await mkdir(dirname(path), { recursive: true });
+      for (const tail of [errors, []]) {
+        const input = {
+          version: 3,
+          routes: [redirect, ...tail],
+          overrides: {},
+        };
+        await writeFile(path, JSON.stringify(input));
+        run();
+        const output = JSON.parse(await readFile(path, 'utf8'));
+        const rule = output.routes[2];
+        expect(output).toEqual({
+          ...input,
+          routes: [redirect, { handle: 'hit' }, rule, ...tail],
+        });
+        expect(rule).toEqual({
+          src: expect.any(String),
+          methods: ['GET', 'HEAD'],
+          headers: {
+            'Cache-Control':
+              'public, max-age=60, s-maxage=3600, must-revalidate',
+            'Vercel-CDN-Cache-Control': 'public, max-age=3600',
+          },
+          continue: true,
+        });
+        const pattern = new RegExp(rule.src);
+        expect('/assets/index-A1_B-c9D.js').toMatch(pattern);
+        expect('/assets/app.min-abcdef12.css').toMatch(pattern);
+        for (const url of [
+          '/assets/app.js',
+          '/assets/app-abcdef1.css',
+          '/assets/app-abcdef123.js',
+          '/assets/app-abcdef12.js.map',
+          '/assets/app-abcdef12.json',
+          '/assets/nested/app-abcdef12.js',
+          '/api/app-abcdef12.js',
+          '/en/introduction',
+          '/en/introduction.md',
+        ]) {
+          expect(url).not.toMatch(pattern);
+        }
+        expect(run).toThrow(/existing hit rules/);
+        expect(JSON.parse(await readFile(path, 'utf8'))).toEqual(output);
+      }
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it('selects the CN config only for CN previews and uses it for build and deploy', async () => {
     const steps = await previewSteps();
     const selectIndex = stepIndex(steps, 'Select Vercel configuration');
