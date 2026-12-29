@@ -1,0 +1,100 @@
+---
+title: Rokid Glasses 接入声网
+description: 在自己的 Rokid AIUI 应用中接通眼镜麦克风和扬声器，再按需添加通话、智能体、字幕和拍照问答。
+searchAliases:
+  - Rokid
+  - Rokid 智能眼镜
+  - Agora AIUI SDK
+---
+
+眼镜上的 AIUI 应用通过 Ink 采集和播放音频。业务后端负责鉴权、签发临时凭证和管理会话，音频在设备和声网之间直接传输。
+
+## 接入眼镜
+
+### 准备项目和设备
+
+1. 在[声网控制台](https://console.shengwang.cn/)创建安全模式项目，记录 App ID。将 App Certificate 保存在服务端，勿写入眼镜应用。
+2. 向[技术支持](https://ticket.shengwang.cn/)确认项目所在区域已开通双向 WHIP，获取接入地址并核对计费方式。仅支持推流的地址无法接收远端声音。
+3. 准备支持 WHIP、WebRTC、Web Audio 和麦克风采集的 Ink 运行环境。在 AIUI 应用的 `app.json` 中声明 `"permissions": ["RECORD_AUDIO"]`，并在设备上允许录音。
+
+### 配置会话后端
+
+已有业务后端时，由后端按次签发临时凭证，向已登录的设备返回接入地址、频道名、字符串 UID 和短期 Token。参见 [SDK 身份与凭证说明](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/backend.md#身份与凭证)。
+
+如果想先验证语音助手，可用 Node.js 22 或更高版本运行 [SDK 参考后端](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/getting-started.md)。先按下文[配置智能体](#与智能体对话)，再准备工程。
+
+```sh
+git clone https://github.com/yodaos-project/agora-aiui-sdk.git
+cd agora-aiui-sdk
+npm ci
+npm run example:prepare
+cp examples/server/.env.example examples/server/.env.shengwang
+```
+
+在 `examples/server/.env.shengwang` 中填写项目 App ID、证书、已发布的 Pipeline ID 和测试口令。将 `AGORA_AREA` 设为 `CN`，`AGORA_AGENTS_API_BASE_URL` 设为 `https://api.sd-rtn.com`，`AGORA_WHIP_BASE_URL` 填写项目实际开通的地址。运行 `npm run example:server:cn` 启动服务。
+
+### 在自己的应用中连接
+
+在 AIUI 应用目录执行以下命令安装 SDK。
+
+```sh
+npm install github:yodaos-project/agora-aiui-sdk
+```
+
+如果后端已签发临时凭证，在用户点击连接时把凭证传给 `connect`。每次连接都创建新会话，挂断或离开页面时调用 `stop`。
+
+```js
+import { createAgoraVoiceSession } from '@yodaos-pkg/agora-aiui-sdk/voice';
+
+let voice;
+
+async function connect({ baseURL, channel, uid, token }) {
+  if (voice) return;
+  const session = createAgoraVoiceSession({
+    connection: { baseURL, channel, uid, token },
+  });
+  voice = session;
+  try {
+    await session.start();
+  } catch (error) {
+    if (voice === session) voice = undefined;
+    throw error;
+  }
+}
+
+async function stop() {
+  const session = voice;
+  voice = undefined;
+  await session?.stop();
+}
+```
+
+使用参考后端时，改用 [SDK 的 HTTP 会话示例](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/integration.md#接入页面)创建会话。将 `backendURL` 设为眼镜可访问的 HTTPS 地址，`authorization()` 返回业务登录凭证。桌面测试用的共享口令仅限私下调试。
+
+### 真机验证
+
+按 [Rokid 真机调试指南](https://open.rokid.com/aiui/guide/debug/real_device_debug?lang=zh-CN&version=latest)在前台打开应用。选择下方一种通话方式，确认对端能听见你说话，你也能听到回答。挂断后再连接一次，检查麦克风和扬声器能否正常工作。若只有上行声音，检查接入地址、播放权限和[音频状态](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/troubleshooting.md)。
+
+## 与人通话
+
+先确认项目支持双向 WHIP 与目标 RTC 客户端互通。确认支持后，在手机或浏览器端按 [RTC 快速开始](/zh-CN/realtime-media/rtc/get-started/quick-start)加入同一项目的同一频道。为两端分配不同的用户 ID，分别验证收音和播放。
+
+[开通 RTC](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service) · [RTC 计费](/zh-CN/realtime-media/rtc/reference/billing-strategy)
+
+## 与智能体对话
+
+[开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)，在 AI Studio 中配置、测试并发布智能体，将 Pipeline ID 填入参考后端。使用临时凭证直连时，由业务后端在同一频道[启动和停止智能体](/zh-CN/ai/get-started/quick-start)，为智能体分配独立的 UID。向眼镜提问，确认能听到与问题相关的回答。
+
+[智能体用量与计费](/zh-CN/ai/reference/pricing)
+
+## 显示字幕
+
+在同一项目下[开通 RTM](/zh-CN/realtime-media/rtm/build/rtm-initialization/enable-service)，根据[实时字幕](/zh-CN/ai/build/transcripts)配置消息接收。先用一句短语验证识别结果，再将更新中的文字显示在镜片上。参见 [RTM 计费](/zh-CN/realtime-media/rtm/reference/billing/billing-strategy)。
+
+## 拍照问答
+
+用户授权拍照后，按[发送多模态消息](/zh-CN/ai/build/send-multimodal-messages)将照片和问题交给智能体。先拍一张有清晰文字的菜单，询问其中一道菜的价格，检查回答与照片是否一致。
+
+## 体验完整应用
+
+[首尔向导教程](https://recipes.agora.io/zh-Hans/recipes/rokid-agora-seoul-guide) · [国内版配置](https://github.com/shczhen/rokid-agora-seoul-guide/blob/main/README.zh-CN.md#国内版使用声网和-rokid-国内账号) · [字幕示例](https://github.com/shczhen/rokid-agora-seoul-guide/blob/main/src/rtm-transcripts.js) · [拍照示例](https://github.com/shczhen/rokid-agora-seoul-guide/blob/main/examples/agent/pages/call/photo.js)

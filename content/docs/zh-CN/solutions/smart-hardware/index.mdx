@@ -1,20 +1,37 @@
 ---
 title: 智能硬件接入
-description: 为自研设备选择接入方式，按手里的设备查找集成指南，或从一个可运行的应用开始。
+description: 将智能眼镜、开发板或自研终端接入声网，实现实时通话、语音助手和拍照问答。
 ---
 
 <Cards columns={3}>
-  <Card title="接入方案" href="/zh-CN/solutions/smart-hardware/choose" description="正在自研硬件？根据设备系统和音视频收发需求选择接入方式。" />
-  <Card title="伙伴集成" href="/zh-CN/solutions/smart-hardware/devices" description="已经有设备？按厂商和型号查找开发环境、集成指南和示例工程。" />
-  <Card title="应用实践" href="/zh-CN/solutions/smart-hardware/examples" description="想先做出一个应用？从 AI 导游、语音玩具、随身助手或实时翻译开始。" />
+  <Card title="伙伴与设备" href="/zh-CN/solutions/smart-hardware/integrations" description="手上已有设备？按厂商或型号查找集成指南和示例工程。" />
+  <Card title="接入方式" href="/zh-CN/solutions/smart-hardware/choose" description="正在自研硬件？根据操作系统和音视频收发需求选择协议或 SDK。" />
+  <Card title="应用场景" href="/zh-CN/solutions/smart-hardware/examples" description="想先体验效果？从 AI 导游、语音玩具或随身助手的教程开始。" />
 </Cards>
 
-## 按设备开始
+## 从接入设备到实现应用
 
-| 手里的设备 | 接入或调试 | 体验应用 |
-| --- | --- | --- |
-| Rokid Glasses | [集成到自己的应用](/zh-CN/solutions/smart-hardware/rokid) | [运行首尔向导](/zh-CN/solutions/smart-hardware/examples#ai-智能导游) |
-| M5Stack StackChan | [查看机器人固件和服务端](https://github.com/SyunWong/agora-esp32-stackchan) | [让机器人开口对话](/zh-CN/solutions/smart-hardware/examples#ai-玩具) |
-| 乐鑫 ESP32-S3-Korvo V2 | [查看开发板准备步骤](https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo) | [体验语音助手](/zh-CN/solutions/smart-hardware/examples#智能语音助手) |
+<Steps>
 
-[查找更多型号](/zh-CN/solutions/smart-hardware/devices) · [服务开通与计费](/zh-CN/solutions/smart-hardware/services) · [参考资料库](/zh-CN/solutions/smart-hardware/resources)
+### 选择接入方式
+
+已有 WebRTC 能力的设备可先核对 [WHIP 接入条件](/zh-CN/solutions/smart-hardware/whip)。嵌入式系统和 Android 等应用平台可[比较 RTSA SDK 与 RTC SDK](/zh-CN/solutions/smart-hardware/choose)。
+
+### 接通设备
+
+按[设备指南](/zh-CN/solutions/smart-hardware/integrations)配置运行环境和项目凭证。先验证对端能收到设备采集的声音或画面。需要双向通话时，再验证设备能播放对端的声音。
+
+### 添加业务能力
+
+让用户通过手机与设备[实时通话](/zh-CN/realtime-media/rtc/get-started/quick-start)，或通过业务后端[启动智能体](/zh-CN/ai/get-started/quick-start-agent)。配有屏幕或摄像头的设备还可以[显示字幕](/zh-CN/ai/build/transcripts)或[发送图片](/zh-CN/ai/build/send-multimodal-messages)。
+
+### 运行完整应用
+
+在[应用场景](/zh-CN/solutions/smart-hardware/examples)中选择示例，了解设备端、业务后端和声网服务如何配合。
+
+</Steps>
+
+## 参考
+
+- **协议与 SDK**　[WHIP 标准](https://www.rfc-editor.org/rfc/rfc9725.html) · [RTSA SDK 下载](/zh-CN/realtime-media/rtsa/reference/downloads) · [RTC SDK 支持平台](/zh-CN/realtime-media/rtc/reference/supported-platforms)
+- **互通与消息**　[RTSA 与 RTC 互通](/zh-CN/realtime-media/rtsa/build/rtc-interoperability/interoperate-rtc) · [RTM 收发消息](/zh-CN/realtime-media/rtm/get-started/quick-start)
