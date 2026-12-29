@@ -6,6 +6,7 @@ import { DocVersionNotice, DocVersionSelector } from './DocVersionControls';
 
 const location = vi.hoisted(() => ({ hash: '', searchStr: '' }));
 vi.mock('@tanstack/react-router', () => ({
+  useHydrated: () => true,
   useLocation: () => location,
   Link: ({
     to,
