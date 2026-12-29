@@ -445,16 +445,19 @@ Pass a summary rather than the full transcript when you can. It keeps the instru
 
 {/* TODO(platform-confirm): The Voice Agent page also covers updating memory while the agent is running. In pre-release testing (2026-10-27), Update a session accepted `agent.overrides.messages` (200), while Inject context returned 404. Add a section on updating memory with Update a session once its behavior is confirmed. The Voice Agent page also explains which memory fields a custom LLM receives; add that when the custom LLM page is rewritten. */}
 
-## Reference
-
-For more information, see the following pages:
-
-- [Personalize conversations](/en/ai/build/shape-the-conversation/personalize-conversations)
-- [Notification event types](/en/ai/reference/event-types)
-
-### API reference
+## API reference
 
 - [Create an agent](/en/api-reference/api-ref/conversational-ai/create-agent)
 - [Update an agent](/en/api-reference/api-ref/conversational-ai/update-agent)
 - [Start a session](/en/api-reference/api-ref/conversational-ai/start-session)
+- [Update a session](/en/api-reference/api-ref/conversational-ai/update-session)
 - [Read conversation history](/en/api-reference/api-ref/conversational-ai/get-session-history)
+
+## More resources
+
+The blog posts use the Voice Agent API (v2). On the Platform, [pass saved context as a variable](#carry-context-into-later-sessions) when you start a session. For mid-call prompt changes, [update the session](/en/api-reference/api-ref/conversational-ai/update-session) with `agent.overrides.messages`, which replaces both instructions and conversation history.
+
+- [Personalize conversations](/en/ai/build/shape-the-conversation/personalize-conversations)
+- [Notification event types](/en/ai/reference/event-types)
+- [Add Cross-Session Memory to an Agora Voice Agent](https://www.agora.io/en/blog/voice-agent-cross-session-memory-agora/)
+- [How to update a voice agent's system prompt mid-call (and keep it on script)](https://www.agora.io/en/blog/update-voice-agent-system-prompt-mid-call/)
