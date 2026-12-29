@@ -51,6 +51,7 @@ import {
   getSidebarBreadcrumb,
   getSidebarNodes,
   getTabSummaries,
+  isProductScopeTab,
 } from './docs-tree';
 import { type AppLocale, SUPPORTED_LOCALES } from './i18n/i18n-config';
 import { resolveLegacySitemapRedirectPath } from './legacy-sitemap/redirects';
@@ -1002,11 +1003,18 @@ export async function loadDocsPagePayload(
               navScope?.header.title ??
               productScopes.find(
                 ({ scope }) =>
-                  (tab === 'realtime-media' || tab === 'solutions') &&
+                  isProductScopeTab(tab) &&
                   scope.field === 'product' &&
                   page.url.startsWith(`/en/${tab}/${scope.value}/`),
               )?.label,
             edition: edition?.description,
+            apiVersion:
+              tab === OPENAPI_TAB
+                ? breadcrumb
+                    .slice(0, -1)
+                    .find(({ title }) => /^v\d+(?:\.(?:\d+|x))*\b/i.test(title))
+                    ?.title
+                : undefined,
             repeated: localePages.some(
               (candidate) =>
                 candidate.url !== page.url && candidate.data.title === title,

@@ -4,6 +4,7 @@ import { getAppBranding } from './shared';
 export type SeoContext = {
   product?: string;
   edition?: string;
+  apiVersion?: string;
   repeated?: boolean;
   override?: string;
 };
@@ -25,12 +26,10 @@ export function englishSeoTitle(
 ) {
   const override = context?.override?.replace(/\s+/g, ' ').trim();
   const brand = getAppBranding('en').name;
-  const parts = (override || title).split('|').map((part) => part.trim());
-  while (
-    parts.length > 1 &&
-    parts.at(-1)?.toLowerCase() === brand.toLowerCase()
-  )
-    parts.pop();
+  const parts = (override || title)
+    .split('|')
+    .map((part) => part.trim())
+    .filter((part) => part && part.toLowerCase() !== brand.toLowerCase());
   let label = parts.join(' | ') || brand;
   if (override || label === brand) return label;
 
@@ -59,6 +58,13 @@ export function englishSeoTitle(
     !includesLabel(label, product)
   ) {
     label += ` | ${product}`;
+  }
+  if (
+    !context?.edition &&
+    context?.apiVersion &&
+    !includesLabel(label, context.apiVersion)
+  ) {
+    label += ` ${context.apiVersion}`;
   }
   if (platform) {
     const name = getPlatformLabel(platform, 'en');

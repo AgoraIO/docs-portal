@@ -37,6 +37,16 @@ it.each([
     { edition: 'Voice Agent API (v2 Engine)' },
     'Voice Agent API (v2 Engine)',
   ],
+  ['Pricing', { override: 'Agora Docs | Costs' }, 'Costs'],
+  [
+    'Query the task status',
+    {
+      product: 'Speech-to-Text',
+      apiVersion: 'v5.x (Deprecated)',
+      repeated: true,
+    },
+    'Query the task status | Speech-to-Text v5.x (Deprecated)',
+  ],
   ['Custom task', {}, 'Custom task'],
 ])('resolves %s with %j', (title, seo, expected) => {
   const [page] = createStaticSeoManifest({
