@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="792" viewBox="0 0 880 792">
+  <title>合流录制调用时序</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#2366be"/>
+    </marker>
+  </defs>
+  <rect width="880" height="792" rx="16" fill="#f7faff"/>
+  <g text-anchor="middle" font-family="system-ui, sans-serif" font-size="23" fill="#163458">
+    <path d="M104 65V774 M776 65V774" stroke="#9db5d0" stroke-width="2" stroke-dasharray="6 5"/>
+    <rect x="22" y="16" width="164" height="48" rx="9" fill="#163458"/>
+    <rect x="694" y="16" width="164" height="48" rx="9" fill="#163458"/>
+    <text x="104" y="47" fill="white">录制应用</text>
+    <text x="776" y="47" fill="white">录制 SDK</text>
+    <text x="440" y="102">createMediaRtcRecorder</text>
+    <path d="M104 112H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="156">initialize(service, true)</text>
+    <path d="M104 166H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="210">注册事件处理器</text>
+    <path d="M104 220H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="264">subscribeAllAudio()</text>
+    <path d="M104 274H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="318">subscribeAllVideo(options)</text>
+    <path d="M104 328H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="372">setRecorderConfig</text>
+    <path d="M104 382H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="426">setVideoMixingLayout</text>
+    <path d="M104 436H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="480">joinChannel</text>
+    <path d="M104 490H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="534">startRecording</text>
+    <path d="M104 544H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <rect x="104" y="566" width="672" height="44" rx="6" fill="#deedff"/>
+    <text x="440" y="595" fill="#18559a">录制结束时</text>
+    <text x="440" y="642">stopRecording</text>
+    <path d="M104 652H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="696">注销事件处理器</text>
+    <path d="M104 706H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="440" y="750">leaveChannel</text>
+    <path d="M104 760H776" stroke="#2366be" stroke-width="2" marker-end="url(#arrow)"/>
+  </g>
+</svg>
