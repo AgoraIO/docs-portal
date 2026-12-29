@@ -11,10 +11,14 @@ import { getMDXComponents } from '@/components/mdx';
 import { createDocsMdxOptions } from '@/lib/mdx/docs-preset';
 import { createStaticRouteHtml } from '@/lib/static-route-html';
 
-async function renderMarkdown(markdown: string, defaults = false) {
-  const preset = defaults
-    ? applyMdxPreset({ rehypeCodeOptions: rehypeCodeDefaultOptions })
-    : await createDocsMdxOptions('cn')('bundler');
+async function renderMarkdown(
+  markdown: string,
+  region: 'cn' | 'global' | 'defaults' = 'cn',
+) {
+  const preset =
+    region === 'defaults'
+      ? applyMdxPreset({ rehypeCodeOptions: rehypeCodeDefaultOptions })
+      : await createDocsMdxOptions(region)('bundler');
   const options =
     typeof preset === 'function' ? await preset('bundler') : preset;
   const compiled = await compile(markdown, {
@@ -34,7 +38,7 @@ async function renderMarkdown(markdown: string, defaults = false) {
           {
             a: (props: ComponentProps<'a'>) => <a {...props} />,
           },
-          { locale: 'zh-CN' },
+          { locale: region === 'global' ? 'en' : 'zh-CN' },
         )}
       />,
     ),
@@ -65,16 +69,20 @@ describe('shared code highlighting', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps the language label inside SDK code tabs', async () => {
+  it('uses SDK tabs as the only caption and retains the code language', async () => {
     const { html } = await renderMarkdown(
       '```ruby tab="视频 SDK"\npod "ShengwangRtcEngine_iOS"\n```\n\n```ruby tab="音频 SDK"\npod "ShengwangAudio_iOS"\n```',
     );
     const $ = load(html);
     expect($('[role="tab"]').first().text()).toBe('视频 SDK');
-    expect($('[role="tabpanel"] figcaption').first().text()).toBe('Ruby');
+    expect($('[role="tabpanel"] figcaption')).toHaveLength(0);
+    expect($('figure').first().attr('data-code-language')).toBe('ruby');
+    expect($('pre').first().text()).toBe('pod "ShengwangRtcEngine_iOS"');
   });
 
   it.each([
+    ['kotlin', 'Kotlin DSL'],
+    ['groovy', 'Groovy'],
     ['go', 'Go'],
     ['go', 'Golang'],
     ['javascript', 'Node.js'],
@@ -97,6 +105,30 @@ describe('shared code highlighting', () => {
       expect($('.docs-code-tab-actions')).toHaveLength(2);
     },
   );
+
+  it.each(['cn', 'global'] as const)(
+    'shows only the version tabs above JavaScript examples in %s',
+    async (region) => {
+      const { html } = await renderMarkdown(
+        '```javascript tab="v4.4.0+"\nclient.startProxyServer(3);\n```\n\n```javascript tab="v4.0.0"\nclient.startProxyServer();\n```',
+        region,
+      );
+      const $ = load(html);
+      expect($('[role="tab"]')).toHaveLength(2);
+      expect($('[role="tabpanel"] figcaption')).toHaveLength(0);
+      expect($('[role="tabpanel"] pre').first().text()).toBe(
+        'client.startProxyServer(3);',
+      );
+    },
+  );
+
+  it('keeps a language hint when a mixed-content tab names a platform', async () => {
+    const { html } = await renderMarkdown(
+      '<Tabs defaultValue="web">\n<TabsList>\n<TabsTrigger value="web">Web</TabsTrigger>\n</TabsList>\n<TabsContent value="web">\n\nRun this example.\n\n```js\nexample()\n```\n\n</TabsContent>\n</Tabs>',
+    );
+    const $ = load(html);
+    expect($('[role="tabpanel"] figcaption').text()).toBe('JavaScript');
+  });
 
   it('keeps an explicit filename inside code tabs', async () => {
     const { html } = await renderMarkdown(
@@ -271,7 +303,7 @@ EOF`;
   it('leaves processed Markdown for llms and .md exports identical to Fumadocs defaults', async () => {
     const markdown =
       '# Example\n\n[API reference](/en/api-reference)\n\n```ts title="client.ts"\n// highlight-start\nconst value = "<value>&"; // [!code highlight]\n// highlight-end\n```';
-    const before = await renderMarkdown(markdown, true);
+    const before = await renderMarkdown(markdown, 'defaults');
     const after = await renderMarkdown(markdown);
     expect(after.markdown).toBe(before.markdown);
     expect(after.markdown).toContain('const value = "<value>&";');
