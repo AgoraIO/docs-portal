@@ -6555,6 +6555,69 @@ The image enhancement algorithm can reduce mobile device performance below accep
 
 <Accordions type="multiple" openFirst>
 
+<Accordion title="v4.25.0" id="web-sdk-v4-25-0" headingLevel={3} value="v4250">
+
+Released on December 29, 2026.
+
+#### New features
+
+**Pre-subscription when joining a channel**
+
+This release adds the optional [`preSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/ijoinoptions.html#presuboptions) setting to [`join`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#join). Use it to subscribe to remote users' audio and video as you join a channel, which can reduce the time to the first frame when you enter or switch channels. Each entry uses the [`PreSubOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/presuboptions.html) type.
+
+If you use `preSubOptions`, keep your existing subscription and playback logic in the `user-published` handler. The SDK relies on it when pre-subscription does not take effect.
+
+This release also deprecates [`IAgoraRTC.preload`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#preload). To migrate to pre-subscription, see [Fast channel entry](/en/realtime-media/rtc/build/join-and-manage-channels/preload-channels?platform=web).
+
+**Audio and video quality statistics**
+
+This release adds 11 quality metrics for available uplink bandwidth, retransmissions, audio concealment, dropped video frames, and frame intervals. Use them to investigate interrupted audio or choppy video:
+
+- [`LocalAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localaudiotrackstats.html): [`retransmittedBytesSent`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localaudiotrackstats.html#retransmittedbytessent).
+- [`LocalVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html): [`nackCount`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#nackcount), [`retransmittedPacketsSent`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#retransmittedpacketssent), and [`availableOutgoingBitrate`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/localvideotrackstats.html#availableoutgoingbitrate).
+- [`RemoteAudioTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html): [`retransmittedPacketsReceived`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#retransmittedpacketsreceived), [`concealedSamples`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#concealedsamples), and [`concealmentEvents`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remoteaudiotrackstats.html#concealmentevents).
+- [`RemoteVideoTrackStats`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html): [`framesDropped`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#framesdropped), [`framesDecoded`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#framesdecoded), [`totalInterFrameDelay`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#totalinterframedelay), and [`totalSquaredInterFrameDelay`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/remotevideotrackstats.html#totalsquaredinterframedelay).
+
+For more information, see [In-call quality monitoring](/en/realtime-media/rtc/build/manage-connection-and-quality/in-call-quality-monitoring?platform=web).
+
+**Regional domain suffix configuration**
+
+To support HIPAA compliance, this release adds an optional [`domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) field to [`AreaOptions`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html), the area configuration object for [`setArea`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartc.html#setarea). To enable this feature, contact [technical support](mailto:support@agora.io). For configuration details, see [Geofencing](/en/realtime-media/rtc/build/manage-connection-and-quality/geofencing?platform=web).
+
+#### Improvements
+
+**Channel connection flow**
+
+The SDK optimizes connection establishment to reduce the time from calling `join` to displaying the first remote video frame.
+
+**Screen sharing quality**
+
+The SDK improves sharing of documents, spreadsheets, and presentations. It reduces brief blurring when pages change and helps quality recover faster after network fluctuations. When you share this content, use the existing [`screenScenarioType: "Document"`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/screenvideotrackinitconfig.html#screenscenariotype) setting.
+
+**Dual-stream video quality**
+
+Video quality recovers faster when the receiver switches from the low-quality stream to the high-quality stream.
+
+**Domain connection strategy**
+
+If the primary domain is unreachable, the SDK automatically tries to connect to a backup domain.
+
+**SDK dependencies**
+
+The SDK improves third-party dependency management to reduce dependency deprecation warnings during npm installation.
+
+#### Fixed issues
+
+This release fixes the following issues:
+
+- In Conversational AI use cases, word-by-word captions could become out of sync with speech during long agent responses.
+- Remote audio could occasionally sound abnormal when sending regular Opus audio with Multiopus enabled.
+- In some use cases, the SDK could not automatically switch to another video codec when the browser did not support the preferred codec.
+- The frame rate or bitrate limit of the low-quality stream could occasionally fail to take effect when calling `setLowStreamParameter` immediately after enabling dual streams.
+- Custom audio tracks could play automatically in Quark Browser before the application called `play`.
+
+</Accordion>
+
 <Accordion title="v4.24.10" id="web-sdk-v4-24-10" headingLevel={3} value="v42410">
 
 Released on November 16, 2026.
