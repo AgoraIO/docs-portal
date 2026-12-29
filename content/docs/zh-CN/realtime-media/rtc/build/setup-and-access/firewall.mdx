@@ -567,26 +567,52 @@ const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
 
 <a id="2-客户端开启云代理功能"></a>
 
-<a id="3-客户端开启云代理功能"></a>
-
 #### 3. 设置模式并加入频道
 
-在加入频道前调用 `startProxyServer`。请根据 SDK 版本和防火墙策略选择一种配置。
+在加入频道前调用 `startProxyServer`。v4.3.0 及以上版本请根据防火墙策略选择代理模式。旧版本请查看 [v4.0.0 – v4.2.1 的无参示例](#3-客户端开启云代理功能)。
 
-```javascript tab="强制 UDP" tabGroup="web-cloud-proxy-mode"
+<Tabs defaultValue="udp" groupId="web-cloud-proxy-mode">
+<TabsList>
+<TabsTrigger value="udp">强制 UDP</TabsTrigger>
+<TabsTrigger value="tcp">强制 TCP</TabsTrigger>
+<TabsTrigger value="legacy">v4.0.0 – v4.2.1</TabsTrigger>
+</TabsList>
+
+<TabsContent value="udp">
+
+v4.3.0 及以上版本支持强制 UDP 模式。请确认防火墙已放行 TCP 443 和 UDP 443。
+
+```javascript
 client.startProxyServer(3);
 await client.join(appId, channel, token, uid);
 ```
 
-```javascript tab="强制 TCP" tabGroup="web-cloud-proxy-mode"
+</TabsContent>
+
+<TabsContent value="tcp">
+
+v4.9.0 及以上版本支持强制 TCP 模式。如果防火墙禁止 UDP，请确认已放行 TCP 443。
+
+```javascript
 client.startProxyServer(5);
 await client.join(appId, channel, token, uid);
 ```
 
-```javascript tab="v4.0.0 - v4.2.1" tabGroup="web-cloud-proxy-mode"
+</TabsContent>
+
+<TabsContent value="legacy">
+
+<a id="3-客户端开启云代理功能"></a>
+
+在 v4.0.0 至 v4.2.1 中，调用 `startProxyServer()` 时不要传入 `mode` 参数。
+
+```javascript
 client.startProxyServer();
 await client.join(appId, channel, token, uid);
 ```
+
+</TabsContent>
+</Tabs>
 
 ### 验证连接
 
@@ -610,7 +636,15 @@ await client.join(appId, channel, token, uid);
 
 <TabsContent value="publish">
 
-仅加入频道不会触发 `is-using-cloud-proxy` 事件。`join` 成功后，调用 `publish` 发布本地音视频轨道。如果已创建轨道，请直接将已有轨道传给 `publish`。
+仅加入频道不会触发 `is-using-cloud-proxy` 事件。`join` 成功后，请在发布端完成以下操作。
+
+如果使用直播模式（`mode: 'live'`），客户端默认以观众身份加入频道。发布前，请先将角色切换为主播。上文的通话示例使用 `mode: 'rtc'`，可跳过这一步。
+
+```javascript
+await client.setClientRole('host');
+```
+
+调用 `publish` 发布本地音视频轨道。如果已创建轨道，请直接将已有轨道传给 `publish`。
 
 ```javascript
 const localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
