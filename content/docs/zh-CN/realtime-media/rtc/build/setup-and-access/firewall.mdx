@@ -162,7 +162,7 @@ int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_NONE_PROXY);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/ios)集成声网 RTC SDK，并实现基本通话功能。下文使用 Swift，假设你已导入 `AgoraRtcKit` 并将引擎实例命名为 `agoraKit`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-1]
 
 ### 1. 开通服务并配置防火墙
 
@@ -299,7 +299,7 @@ Objective-C 项目请传入 `AgoraNoneProxy`。
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/macos)集成声网 RTC SDK，并实现基本通话功能。下文使用 Swift，假设你已导入 `AgoraRtcKit` 并将引擎实例命名为 `agoraKit`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-2]
 
 ### 1. 开通服务并配置防火墙
 
@@ -455,9 +455,15 @@ Web SDK 的云代理服务暂不支持移动浏览器。
 
 ### 接入云代理 [#实现方法]
 
+<a id="1-申请开通云代理服务"></a>
+
+<a id="1-申请开通云代理服务-1"></a>
+
 #### 1. 开通服务并配置防火墙
 
 联系 [sales@shengwang.cn](mailto:sales@shengwang.cn) 或技术支持申请开通云代理服务。请提供 App ID、使用区域、预计并发用户数和网络运营商信息。
+
+<a id="2-添加防火墙白名单"></a>
 
 收到声网提供的 IP 地址和端口后，请网络管理员将它们添加到企业防火墙白名单，并确认所选模式对应的协议已放行。
 
@@ -559,6 +565,10 @@ client.on('is-using-cloud-proxy', (isUsingProxy) => {
 const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
 ```
 
+<a id="2-客户端开启云代理功能"></a>
+
+<a id="3-客户端开启云代理功能"></a>
+
 #### 3. 设置模式并加入频道
 
 在加入频道前调用 `startProxyServer`。请根据 SDK 版本和防火墙策略选择一种配置。
@@ -580,26 +590,90 @@ await client.join(appId, channel, token, uid);
 
 ### 验证连接
 
-在浏览器控制台查看 `isUsingProxy`。`true` 表示媒体流经云代理转发，`false` 表示未通过云代理转发。
+选择你使用的 Web SDK 版本，查看如何验证连接。
 
-- v4.10.0 及以上版本在 `join` 成功后触发事件。
-- v4.4.0 至 v4.9.x 在 `publish` 成功后触发事件。直播时，请在主播端查看该事件。只订阅、不发布的观众端不会触发该事件。
-- v4.4.0 之前的版本不支持此事件。
+<Tabs defaultValue="join" groupId="web-cloud-proxy-verification">
+<TabsList>
+<TabsTrigger value="join">v4.10.0 及以上</TabsTrigger>
+<TabsTrigger value="publish">v4.4.0 – v4.9.x</TabsTrigger>
+<TabsTrigger value="legacy">v4.4.0 之前</TabsTrigger>
+</TabsList>
+
+<TabsContent value="join">
+
+`join` 成功后，SDK 会触发 `is-using-cloud-proxy` 事件。在浏览器控制台查看 `isUsingProxy` 的值。
+
+- `true`：媒体流经云代理转发。
+- `false`：媒体流未通过云代理转发。
+
+</TabsContent>
+
+<TabsContent value="publish">
+
+仅加入频道不会触发 `is-using-cloud-proxy` 事件。`join` 成功后，调用 `publish` 发布本地音视频轨道。如果已创建轨道，请直接将已有轨道传给 `publish`。
+
+```javascript
+const localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
+await client.publish(localTracks);
+```
+
+`publish` 成功后，SDK 会触发该事件。在浏览器控制台查看 `isUsingProxy` 的值。
+
+- `true`：媒体流经云代理转发。
+- `false`：媒体流未通过云代理转发。
+
+直播时，请在主播端查看该事件。只订阅、不发布的观众端不会触发该事件。
+
+</TabsContent>
+
+<TabsContent value="legacy">
+
+这些版本不支持 `is-using-cloud-proxy` 事件。请按下方的通话或直播步骤直接验证音视频传输。
+
+</TabsContent>
+</Tabs>
 
 在目标网络中，根据业务场景验证音视频传输。
 
 - **通话**：确认双方都能正常收发音视频。
 - **直播**：确认主播能发布音视频，观众能订阅并播放主播的音视频。
 
+<a id="3-客户端关闭云代理功能"></a>
+
+<a id="4-客户端关闭云代理功能"></a>
+
 ### 切换或停用云代理
 
-要停用云代理，请先等待 `leave()` 完成，再调用 `stopProxyServer()`。以下示例停用代理并重新加入频道。如需切换模式，请在 `stopProxyServer()` 和 `join` 之间调用 `startProxyServer`，传入新模式。
+要停用手动配置的强制代理，请等待 `leave()` 完成，再调用 `stopProxyServer()`。以下示例清除强制代理配置后重新加入频道。
 
 ```javascript
 await client.leave();
 client.stopProxyServer();
 await client.join(appId, channel, token, uid);
 ```
+
+如需切换强制代理模式，请在 `stopProxyServer()` 和 `join` 之间调用 `startProxyServer(mode)` 设置新模式。
+
+自 [v4.11.0](/zh-CN/realtime-media/rtc/reference/release-notes/web#v4110) 起，停用强制代理后，SDK 默认恢复自动模式。重新加入频道时，SDK 会先尝试直连 SD-RTN™。直连失败后是否使用代理取决于 SDK 版本。
+
+<Tabs defaultValue="direct" groupId="web-cloud-proxy-fallback">
+<TabsList>
+<TabsTrigger value="direct">v4.19.0 及以上</TabsTrigger>
+<TabsTrigger value="proxy">v4.11.0 – v4.18.x</TabsTrigger>
+</TabsList>
+
+<TabsContent value="direct">
+
+直连失败后，SDK 会切换到 TCP/TLS 443，**不再通过代理连接**。详见 [v4.19.0 发版说明](/zh-CN/realtime-media/rtc/reference/release-notes/web#v4190)。
+
+</TabsContent>
+
+<TabsContent value="proxy">
+
+直连失败后，SDK **仍可能通过 TCP/TLS 443 代理加入频道**。这是自动模式下的回落行为，并不表示 `stopProxyServer()` 调用失败。
+
+</TabsContent>
+</Tabs>
 
 ### 开发注意事项
 
@@ -745,7 +819,7 @@ await client.join(appId, channel, token, uid);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/windows)集成声网 RTC SDK，并实现基本通话功能。下文使用 `agora::rtc` 中的类型，假设引擎实例名为 `m_rtcEngine`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-3]
 
 ### 1. 开通服务并配置防火墙
 
@@ -936,7 +1010,7 @@ int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::NONE_PROXY
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/electron)集成声网 RTC SDK，并实现基本通话功能。下文使用 `agora-electron-sdk` 中的类型，假设引擎实例名为 `rtcEngine`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-4]
 
 ### 1. 开通服务并配置防火墙
 
@@ -1069,7 +1143,7 @@ const result = rtcEngine.setCloudProxy(CloudProxyType.NoneProxy);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/unity)集成声网 RTC SDK，并实现基本通话功能。下文使用 `Agora.Rtc` 中的类型，假设引擎实例名为 `RtcEngine`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-5]
 
 ### 1. 开通服务并配置防火墙
 
@@ -1202,7 +1276,7 @@ int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.NONE_PROXY);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/flutter)集成声网 RTC SDK，并实现基本通话功能。下文使用 `agora_rtc_engine` 中的类型，假设引擎实例名为 `_engine`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-6]
 
 ### 1. 开通服务并配置防火墙
 
@@ -1350,7 +1424,7 @@ await _engine.setCloudProxy(CloudProxyType.noneProxy);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/react-native)集成声网 RTC SDK，并实现基本通话功能。下文使用 `react-native-agora` 中的类型，假设引擎实例名为 `agoraEngine`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-7]
 
 ### 1. 开通服务并配置防火墙
 
@@ -1483,7 +1557,7 @@ const result = agoraEngine.setCloudProxy(CloudProxyType.NoneProxy);
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/unreal)集成声网 RTC SDK，并实现基本通话功能。下文使用 `agora::rtc` 中的类型，假设引擎实例名为 `RtcEngineProxy`。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-8]
 
 ### 1. 开通服务并配置防火墙
 
@@ -1615,7 +1689,7 @@ int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::NONE_PR
 
 按照[实现音视频互动](/zh-CN/realtime-media/rtc/get-started/quick-start/blueprint)集成声网 RTC SDK，并实现基本通话功能。下文使用蓝图中的 `RtcEngine` 和 `EventHandler` 变量。
 
-## 接入云代理
+## 接入云代理 [#实现步骤-9]
 
 ### 1. 开通服务并配置防火墙
 
