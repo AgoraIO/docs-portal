@@ -306,8 +306,10 @@ describe('RTSA #2083 frozen source delta', () => {
         'utf8',
       );
       for (const entry of contract.entries) {
+        const symbol =
+          entry.symbol === '__agora_api__' ? '`__agora_api__`' : entry.symbol;
         expect(body, `${contract.source}: ${entry.symbol}`).toContain(
-          `- ${entry.symbol}:`,
+          `- ${symbol}:`,
         );
         for (const href of entry.hrefs) {
           // The array declaration changed in 1.10.2. The old fragment remains
@@ -381,6 +383,59 @@ describe('RTSA #2083 frozen source delta', () => {
     }
   });
 
+  it('links each public RTSA method once from the overview to its own heading', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    const overview = read(`${api}overview.mdx`);
+    // Unescaped double underscores are rendered as emphasis, dropping part of the C identifier.
+    const macro = String.raw`\_\_agora_api\_\_`;
+    expect(header).toContain(`#define ${macro}`);
+    expect(header.split(`[${macro}](`).length - 1).toBe(37);
+    const methods = [...header.matchAll(/^### (agora_\w+)\(\)$/gm)].map(
+      (match) => match[1],
+    );
+    const links = [
+      ...overview.matchAll(
+        /^\| \[(agora_\w+)\]\(\/zh-CN\/api-reference\/rtsa\/c\/agora-rtc-api-8h#(\w+)\) \| (.*) \|$/gm,
+      ),
+    ];
+    expect(methods).toHaveLength(38);
+    expect(links.map((link) => link[1]).sort()).toEqual(methods.sort());
+    for (const [, name, id, description] of links) {
+      const anchor = `<a id="${id}"></a>`;
+      expect(header.split(anchor), name).toHaveLength(2);
+      const next = header.slice(header.indexOf(anchor) + anchor.length);
+      expect(
+        next.match(/^\s*(?:<a id="[^"]+"><\/a>\s*)*### (\w+)\(\)/)?.[1],
+      ).toBe(name);
+      if (/^agora_rtc_license_(gen_credential|verify)$/.test(name)) {
+        expect(description).toContain('自 v1.9.0 起已废弃');
+      }
+    }
+  });
+
+  it('documents conn_id in signature order and keeps RTM callback names inside the pointer declarator', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    for (const [name, params] of Object.entries({
+      agora_rtc_send_stream_message: ['conn_id', 'stream_id', 'data', 'length'],
+      agora_rtc_set_params: ['conn_id', 'params'],
+    })) {
+      const body = member(header, `${name}()`);
+      expect(
+        [...body.matchAll(/<Parameter name="([^"]+)"/g)].map((m) => m[1]),
+      ).toEqual(params);
+    }
+    const rtm = read(`${api}structagora-rtm-handler-t.mdx`);
+    const callbacks = [...rtm.matchAll(/^### (on_rtm_\w+)$/gm)];
+    expect(callbacks).toHaveLength(6);
+    for (const [, name] of callbacks) {
+      expect(member(rtm, name)).toMatch(
+        new RegExp(
+          `<ApiSignature>\\s*void\\s*\\(\\s*\\*\\s*${name}\\s*\\)\\s*\\(`,
+        ),
+      );
+    }
+  });
+
   it('publishes the 1.10.2 limits and preserves both account anchors', () => {
     const header = read(`${api}agora-rtc-api-8h.mdx`);
     expect(member(header, 'AGORA_RTC_USER_ACCOUNT_MAX_LEN')).toContain(
@@ -407,13 +462,21 @@ describe('RTSA #2083 frozen source delta', () => {
     for (const delta of evidence.sourceInlineLinkDeltas) {
       const body = readFileSync(resolve(process.cwd(), delta.target), 'utf8');
       // Keep the frozen migration evidence, while accepting the later repair
-      // that removes Doxygen's hidden anti-spam spans from visible link text.
+      // to visible email text and the v1.10.2 links to actual RDT enum values.
       const expected = delta.after
         .replaceAll(
           'sales.nosp@m.@she.nosp@m.ngwan.nosp@m.g.cn',
           '[sales@shengwang.cn](mailto:sales@shengwang.cn)',
         )
-        .replaceAll('232-1', '2³² - 1');
+        .replaceAll('232-1', '2³² - 1')
+        .replace(
+          'RTC_ERR_RDT_USER_NOT_READY(601)',
+          '[ERR_RDT_USER_NOT_READY(601)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa5670dc5ba8b5f4f6ed372576b8bd342c)',
+        )
+        .replace(
+          'RTC_ERR_RDT_DATA_BLOCKED(602)',
+          '[ERR_RDT_DATA_BLOCKED(602)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa1eb07a0d4f19239c2626e2b956a8bde1)',
+        );
       expect(body.includes(expected), `${delta.source}: ${expected}`).toBe(
         true,
       );
