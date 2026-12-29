@@ -23,6 +23,7 @@ export function englishSeoTitle(
   title: string,
   context?: SeoContext,
   platform?: PlatformKey,
+  isFaq = false,
 ) {
   const override = context?.override?.replace(/\s+/g, ' ').trim();
   const brand = getAppBranding('en').name;
@@ -31,10 +32,28 @@ export function englishSeoTitle(
     .map((part) => part.trim())
     .filter((part) => part && part.toLowerCase() !== brand.toLowerCase());
   let label = parts.join(' | ') || brand;
-  if (override || label === brand) return label;
+  if (label === brand) return label;
+  if (!override) label = qualifyTask(label, context);
+  if (!platform) return label;
+  const name = getPlatformLabel(platform, 'en');
+  if (includesLabel(label, name)) return label;
+  return isFaq ? qualify(label, name) : `${name} | ${label}`;
+}
 
+function qualifyTask(label: string, context?: SeoContext) {
   // Prefix short, generic task names only. Never infer a product from a URL slug.
   const product = context?.edition ?? context?.product;
+  if (
+    !context?.edition &&
+    context?.apiVersion &&
+    !includesLabel(label, context.apiVersion)
+  ) {
+    const prefix =
+      product && !includesLabel(label, product)
+        ? `${product} ${context.apiVersion}`
+        : context.apiVersion;
+    return `${prefix} | ${label}`;
+  }
   if (
     context?.edition &&
     /^platform release notes$/i.test(label) &&
@@ -58,17 +77,6 @@ export function englishSeoTitle(
     !includesLabel(label, product)
   ) {
     label += ` | ${product}`;
-  }
-  if (
-    !context?.edition &&
-    context?.apiVersion &&
-    !includesLabel(label, context.apiVersion)
-  ) {
-    label += ` ${context.apiVersion}`;
-  }
-  if (platform) {
-    const name = getPlatformLabel(platform, 'en');
-    if (!includesLabel(label, name)) label = qualify(label, name);
   }
   return label;
 }

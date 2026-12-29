@@ -45,7 +45,7 @@ it.each([
       apiVersion: 'v5.x (Deprecated)',
       repeated: true,
     },
-    'Query the task status | Speech-to-Text v5.x (Deprecated)',
+    'Speech-to-Text v5.x (Deprecated) | Query the task status',
   ],
   ['Custom task', {}, 'Custom task'],
 ])('resolves %s with %j', (title, seo, expected) => {
@@ -73,7 +73,7 @@ it('uses the explicit platform on static and client routes without changing cano
     activePath,
     body: { kind: 'mdx', platformTabs: { initialPlatform: 'android' } },
   });
-  expect(page.title).toBe('RTC Quickstart for Android | Agora Docs');
+  expect(page.title).toBe('Android | RTC Quickstart | Agora Docs');
   expect(head.meta).toContainEqual({ title: page.title });
   expect(head.links).toContainEqual({
     rel: 'canonical',
@@ -118,7 +118,13 @@ it.each([
   ['Start a call on iOS', 'Start a call on iOS'],
 ])('keeps platform labels readable for %s', (title, expected) => {
   const [page] = createStaticSeoManifest({
-    pages: [{ title, platform: 'ios', url: '/en/example/ios' }],
+    pages: [
+      {
+        title,
+        platform: 'ios',
+        url: '/en/api-reference/faq/integration/mirror_mode/ios',
+      },
+    ],
   });
   expect(page.title).toBe(`${expected} | Agora Docs`);
 });
@@ -135,4 +141,59 @@ it('qualifies repeated task names without replacing the original subject', () =>
     });
     expect(page.title).toBe(`${expected} | Agora Docs`);
   }
+});
+
+it.each([
+  ['web', 'Build a video app | Agora Docs', 'Web | Build a video app'],
+  ['android', 'Build a video app | Agora Docs', 'Android | Build a video app'],
+  ['ios', 'Call on iOS', 'Call on iOS'],
+  ['web', 'Configure Webhooks', 'Web | Configure Webhooks'],
+  ['react-native', 'React Native SDK', 'React Native SDK'],
+  ['web', '  ', 'Web | RTC Quickstart'],
+] as const)(
+  'keeps the explicit platform %s with override %s',
+  (platform, override, expected) => {
+    const activePath = '/en/realtime-media/rtc/get-started-sdk';
+    const data = { title: 'Quickstart', seo: { product: 'RTC', override } };
+    const [page] = createStaticSeoManifest({
+      pages: [
+        {
+          ...data,
+          platform,
+          url: `${activePath}/${platform}`,
+          canonicalPath: activePath,
+        },
+      ],
+    });
+    const head = createDocsRouteSeoHead({
+      ...data,
+      activePath,
+      body: { kind: 'mdx', platformTabs: { initialPlatform: platform } },
+    });
+    expect(page.title).toBe(`${expected} | Agora Docs`);
+    expect(head.meta).toContainEqual({ title: page.title });
+    expect(head.meta).toContainEqual({
+      name: 'twitter:title',
+      content: page.title,
+    });
+    expect(head.meta).toContainEqual({
+      property: 'og:title',
+      content: page.title,
+    });
+  },
+);
+
+it('prefixes a historical version even for a unique API task without repeating its product', () => {
+  const [page] = createStaticSeoManifest({
+    pages: [
+      {
+        title: 'Use Speech-to-Text',
+        seo: { product: 'Speech-to-Text', apiVersion: 'v6.x (Deprecated)' },
+        url: '/en/api-reference/api-ref/stt/task',
+      },
+    ],
+  });
+  expect(page.title).toBe(
+    'v6.x (Deprecated) | Use Speech-to-Text | Agora Docs',
+  );
 });

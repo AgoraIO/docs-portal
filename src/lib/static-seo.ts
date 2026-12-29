@@ -236,7 +236,12 @@ function createStaticSeoMetadata(
   const branding = getAppBranding(normalizePathname(page.url).split('/')[1]);
   const rawTitle = normalizeText(page.title) ?? branding.name;
   const title = page.url.startsWith('/en/')
-    ? englishSeoTitle(rawTitle, page.seo, page.platform)
+    ? englishSeoTitle(
+        rawTitle,
+        page.seo,
+        page.platform,
+        page.url.startsWith('/en/api-reference/faq/'),
+      )
     : rawTitle;
   const description = normalizeText(page.description) ?? branding.description;
   const publicPath = (path: string) =>
