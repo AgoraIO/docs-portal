@@ -100,3 +100,33 @@ it('escapes untrusted Markdown, keeps actual preview links, and caps long report
     renderSeoComment(Array(400).fill(issues[0]), 1807).length,
   ).toBeLessThan(60000);
 });
+
+it('uses the same checked-out merge parent for the source and published comparisons', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { load } = await import('js-yaml');
+  const workflow = load(
+    readFileSync('.github/workflows/english-search-pr.yml', 'utf8'),
+  ) as {
+    jobs: Record<
+      string,
+      {
+        steps: { id?: string; run?: string; env?: Record<string, string> }[];
+        permissions?: Record<string, string>;
+      }
+    >;
+  };
+  const { steps } = workflow.jobs.candidate;
+  const base = steps.find((step) => step.id === 'baseline');
+  expect(base?.run).toContain('git rev-parse HEAD^1');
+  expect(base?.run).toContain('git rev-parse HEAD^2');
+  expect(steps.flatMap((step) => step.env?.SEO_BASE_SHA ?? [])).toEqual([
+    expect.stringContaining('steps.baseline.outputs.sha'),
+    expect.stringContaining('steps.baseline.outputs.sha'),
+  ]);
+  expect(workflow.jobs['seo-comment'].permissions).toEqual({
+    'pull-requests': 'write',
+  });
+  expect(JSON.stringify(workflow.jobs['seo-comment'])).not.toContain(
+    'actions/checkout',
+  );
+});

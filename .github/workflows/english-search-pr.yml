@@ -64,6 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
+      base: ${{ steps.baseline.outputs.sha }}
       comment: ${{ steps.review.outputs.comment }}
       report: ${{ steps.artifact.outputs.artifact-url }}
     steps:
@@ -71,6 +72,15 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Identify the base actually used by the test merge
+        id: baseline
+        if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The base branch can advance after the PR event was created.
+          test "$(git rev-parse HEAD^2)" = "$PR_HEAD"
+          echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -83,7 +93,7 @@ jobs:
         # Finish the comparison before failing so reviewers see the generated title.
         continue-on-error: true
         env:
-          SEO_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SEO_BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: bun scripts/search/check-english-seo.ts
       - name: Build the English publication catalog from this revision
         env:
@@ -93,7 +103,7 @@ jobs:
       - name: Build the exact PR base for SEO comparison
         if: github.event_name == 'pull_request'
         env:
-          SEO_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SEO_BASE_SHA: ${{ steps.baseline.outputs.sha }}
           VITE_DOCS_REGION: global
         run: |
           git worktree add --detach "$RUNNER_TEMP/seo-base" "$SEO_BASE_SHA"
@@ -150,6 +160,7 @@ jobs:
       # Never check out or execute PR files in the write-capable job.
       - uses: actions/github-script@v9.0.0
         env:
+          REVIEW_BASE: ${{ needs.candidate.outputs.base }}
           REVIEW_JSON: ${{ needs.candidate.outputs.comment }}
           REPORT_URL: ${{ needs.candidate.outputs.report }}
         with:
@@ -163,11 +174,13 @@ jobs:
             const summary = process.env.REVIEW_JSON
               ? JSON.parse(process.env.REVIEW_JSON)
               : 'SEO comparison unavailable. Check the build and source checks before reviewing.';
+            const base = process.env.REVIEW_BASE;
+            const comparison = base ? `Compared with ${base.slice(0, 8)}. ` : '';
             const body = [
               marker,
               `## English SEO review · ${pr.head.sha.slice(0, 8)}`,
               summary,
-              `[Full report](${report}) · Compared with ${pr.base.sha.slice(0, 8)}. Page links require the matching Vercel preview.`,
+              `[Full report](${report}) · ${comparison}Page links require the matching Vercel preview.`,
             ].join('\n\n');
             const params = {owner, repo, issue_number: pr.number};
             const comments = await github.paginate(github.rest.issues.listComments, {...params, per_page: 100});
