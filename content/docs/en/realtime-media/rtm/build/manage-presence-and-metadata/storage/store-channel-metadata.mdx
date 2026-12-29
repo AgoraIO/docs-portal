@@ -3259,7 +3259,9 @@ To create a new metadata item for the channel, or to update the `value` of an ex
 The following example saves a set of metadata items for a message channel named `channel1`. Signaling adds `timestamp` and `authorUid` information to each metadata item it stores.
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var apple = new MetadataItem()
             {
                 key = "Apple",
@@ -3270,8 +3272,7 @@ var banana = new MetadataItem()
                 key = "Banana",
                 value = "200",
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var metadataOptions = new MetadataOptions()
             {
                 recordUserId = true,
@@ -3306,12 +3307,12 @@ else
 {
     Debug.Log(string.Format("Get Channel :{0} metadata success! Channel Type is :{1}! ", result.Response.ChannelName, result.Response.ChannelType));
     var data =  result.Response.Data;
-    if (data.metadataItemsSize != 0)
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for (int i = 0; i < (int)data.metadataItemsSize; i++)
+        for (int i = 0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -3357,7 +3358,9 @@ To modify existing metadata items for a specified channel, call `UpdateChannelMe
 The following example updates the value of a metadata item:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var apple = new MetadataItem()
 {
     key = "Apple",
@@ -3368,8 +3371,7 @@ var banana = new MetadataItem()
     key = "Banana",
     value = "220",
 };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 
 var options = new MetadataOptions()
 {
@@ -3404,13 +3406,14 @@ Signaling triggers an `OnStorageEvent` notification of event type `UPDATE` withi
 To delete metadata items that are no longer required, call `RemoveChannelMetadataAsync`. Refer to the following sample code:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var metadataItem = new MetadataItem()
             {
                 key = "Apple",
             };
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 var options = new MetadataOptions() { };
 
 var result = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
@@ -3431,7 +3434,9 @@ Signaling triggers an `OnStorageEvent` notification of event type `UPDATE` withi
 To delete the entire set of metadata for a channel, do not specify any metadata items when calling `RemoveChannelMetadataAsync`. Refer to the following sample code:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var options = new MetadataOptions() { };
 
 var result = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
@@ -3467,20 +3472,20 @@ To help resolve issues arising from concurrent updates to storage, Signaling off
 
 The Compare and Set (CAS) version control feature in channel metadata storage provides two independent version control parameters. Set one or more of these values according to the needs of your business use-case:
 
-- `majorRevision` property in the `RtmMetadata` class: Enable version number verification of the entire set of channel metadata.
+- `majorRevision` property in the `Metadata` class: Enable version number verification of the entire set of channel metadata.
 
 - `revision` property of a `MetadataItem`: Enable version number verification of a single metadata item.
 
 When setting channel metadata, or a single channel metadata item, use the revision attribute to enable or disable version control as follows:
 
-- To disable CAS verification, use the default value of `-1` for the `revision` parameter. If the channel metadata or channel metadata item already exists, the value is overwritten. If it does not exist, the SDK creates a metadata item and updates the value.
+- To disable CAS verification, set `majorRevision` to `-1` and use the default value of `-1` for the `revision` parameter. The default value of `majorRevision` is `0`. If you do not change it, the update and remove methods return an error, and the set method returns an error when the metadata already exists. If the channel metadata or channel metadata item already exists, the value is overwritten. If it does not exist, the SDK creates a metadata item and updates the value.
 
 - To enable CAS verification, set the `majorRevision` or the `revision` parameter to a positive integer. If the channel metadata or channel metadata item already exists, the SDK updates the corresponding value after successfully verifying the revision number. If the specified revision number does not match the latest revision number in the database, the SDK returns an error code.
 
 The following sample shows how to use `majorRevision` and `revision` to update channel metadata and a metadata item:
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270 ;
 var apple = new MetadataItem()
             {
@@ -3494,8 +3499,7 @@ var banana = new MetadataItem()
                 value = "220",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
@@ -3537,7 +3541,9 @@ Compared to CAS, which controls the version of channel metadata, locks offer a h
 The following code demonstrates using a lock to update channel metadata. The user calling `UpdateChannelMetadataAsync` must acquire the lock first for the call to succeed.
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
+// Disable version verification for the entire set of metadata
+metadata.majorRevision = -1;
 var apple = new MetadataItem()
 {
     key = "Apple",
@@ -3548,8 +3554,7 @@ var banana = new MetadataItem()
     key = "Banana",
     value = "220",
 };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 
 var options = new MetadataOptions()
 {
