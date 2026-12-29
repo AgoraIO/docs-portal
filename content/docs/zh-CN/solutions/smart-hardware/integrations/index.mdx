@@ -3,8 +3,6 @@ title: 伙伴与设备
 description: 按厂商、型号或芯片查找设备，查看集成步骤、示例工程和调试方法。
 ---
 
-import { boards } from './boards'
-
 没有找到你的设备？可根据设备的系统、音频外设和网络协议[选择接入方式](/zh-CN/solutions/smart-hardware/choose)。
 
 <RecipesCatalog
@@ -29,11 +27,44 @@ import { boards } from './boards'
       tags: ['AIUI', '双向 WHIP', '首尔向导', 'Ink'],
       href: '/solutions/smart-hardware/integrations/rokid',
     },
-    ...Object.entries(boards).map(([id, board]) => ({
-      ...board,
-      category: 'ESP32',
-      href: '/solutions/smart-hardware/integrations/esp32#' + id,
-    })),
+    {
+      "title": "ESP32-S3-Korvo V2",
+      "product": "乐鑫 Espressif",
+      "stack": "开发板",
+      "description": "烧录固件后，通过 Bot Station 配对语音智能体。",
+      "tags": [
+        "ESP-IDF",
+        "WHIP",
+        "Opus"
+      ],
+      "category": "ESP32",
+      "href": "/solutions/smart-hardware/integrations/esp32#korvo"
+    },
+    {
+      "title": "M5StickS3",
+      "product": "M5Stack",
+      "stack": "开发板",
+      "description": "搭配 Python 后端，在掌上设备上体验半双工语音问答。",
+      "tags": [
+        "ESP32-S3",
+        "RTSA Lite",
+        "FastAPI"
+      ],
+      "category": "ESP32",
+      "href": "/solutions/smart-hardware/integrations/esp32#stick"
+    },
+    {
+      "title": "StackChan",
+      "product": "M5Stack",
+      "stack": "桌面机器人",
+      "description": "轻触机器人发起对话，或从浏览器呼叫机器人。示例为开发预览版。",
+      "tags": [
+        "AI 玩具",
+        "Stack Chan"
+      ],
+      "category": "ESP32",
+      "href": "/solutions/smart-hardware/integrations/esp32#stackchan"
+    },
     {
       title: 'R1 开发套件',
       product: '声网 × 博通集成',

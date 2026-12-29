@@ -8,8 +8,6 @@ searchAliases:
   - StackChan
 ---
 
-import { boards } from './boards'
-
 ## 开发板与示例
 
 核对开发板型号、麦克风和扬声器配置。即使芯片相同，不同板型的音频驱动和引脚配置也可能不同。
@@ -19,9 +17,9 @@ import { boards } from './boards'
 <tr><th>厂商</th><th>型号</th><th>运行效果</th><th>接入资料</th></tr>
 </thead>
 <tbody>
-<tr><td>{boards.korvo.product}</td><td><span id="korvo" className="scroll-mt-36">{boards.korvo.title}</span></td><td>{boards.korvo.description}</td><td><a href={boards.korvo.example}>示例工程</a></td></tr>
-<tr><td>{boards.stick.product}</td><td><span id="stick" className="scroll-mt-36">{boards.stick.title}</span></td><td>{boards.stick.description}</td><td><a href={boards.stick.example}>示例工程</a></td></tr>
-<tr><td>{boards.stackchan.product}</td><td><span id="stackchan" className="scroll-mt-36">{boards.stackchan.title}</span></td><td>{boards.stackchan.description}</td><td><a href={boards.stackchan.example}>示例工程</a></td></tr>
+<tr><td>乐鑫 Espressif</td><td><span id="korvo" className="scroll-mt-36">ESP32-S3-Korvo V2</span></td><td>烧录固件后，通过 Bot Station 配对语音智能体。</td><td><a href="https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo">示例工程</a></td></tr>
+<tr><td>M5Stack</td><td><span id="stick" className="scroll-mt-36">M5StickS3</span></td><td>搭配 Python 后端，在掌上设备上体验半双工语音问答。</td><td><a href="https://github.com/Ocean-lhy/RTE2026-StickS3-Demo">示例工程</a></td></tr>
+<tr><td>M5Stack</td><td><span id="stackchan" className="scroll-mt-36">StackChan</span></td><td>轻触机器人发起对话，或从浏览器呼叫机器人。示例为开发预览版。</td><td><a href="https://github.com/SyunWong/agora-esp32-stackchan">示例工程</a></td></tr>
 </tbody>
 </DocsTable>
 
