@@ -222,7 +222,8 @@ Add the following test IP addresses and ports to your corporate firewall whiteli
 
 | Protocol | Target Address | Port | Port Usage |
 |----------|----------------|------|------------|
-| TCP      | 150.138.153.78 | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
+| TCP | 150.138.153.78 | 443, 4000 | Message data transmission |
+| TCP | 150.138.153.78 | 3433–3460 | Media data exchange |
 | TCP      | 47.74.211.17   | 443  | Edge node communication |
 | TCP      | 52.80.192.229  | 443  | Edge node communication |
 | TCP      | 52.52.84.170   | 443  | Edge node communication |
@@ -233,8 +234,10 @@ Add the following test IP addresses and ports to your corporate firewall whiteli
 
 | Protocol | Target Address  | Port             | Port Usage                     |
 |----------|-----------------|------------------|--------------------------------|
-| TCP      | 23.236.115.138  | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
-| TCP      | 148.153.66.218  | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
+| TCP | 23.236.115.138 | 443, 4000 | Message data transmission |
+| TCP | 23.236.115.138 | 3433–3460 | Media data exchange |
+| TCP | 148.153.66.218 | 443, 4000 | Message data transmission |
+| TCP | 148.153.66.218 | 3433–3460 | Media data exchange |
 | TCP      | 47.74.211.17    | 443              | Edge node communication        |
 | TCP      | 52.80.192.229   | 443              | Edge node communication        |
 | TCP      | 52.52.84.170    | 443              | Edge node communication        |
@@ -671,6 +674,8 @@ If `result` is `0`, the SDK accepted the configuration. You can now call `joinCh
 
 <PlatformStructured platform="android">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, filter Logcat in Android Studio by `CloudProxy`. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -679,7 +684,7 @@ After joining from behind the target firewall, filter Logcat in Android Studio b
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `Constants.TRANSPORT_TYPE_NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -689,6 +694,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="electron">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -697,7 +704,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -707,6 +714,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="flutter">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in the debug console. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -715,7 +724,7 @@ After joining from behind the target firewall, look for `CloudProxy` in the debu
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -725,6 +734,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="ios">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:)).
 
 | Log output | Connection type |
@@ -733,7 +744,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -743,6 +754,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="macos">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:)).
 
 | Log output | Connection type |
@@ -751,7 +764,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -761,6 +774,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="react-native">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -769,7 +784,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -779,6 +794,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="unity">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -787,7 +804,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE.NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
@@ -797,6 +814,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="unreal">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -805,7 +824,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -815,6 +834,8 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="blueprint">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, check the output of `Print String`. Check the `proxyType` reported by [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -823,7 +844,7 @@ After joining from behind the target firewall, check the output of `Print String
 | `TCP_PROXY_TYPE` | Connected to Cloud Proxy over TCP. |
 | `TCP_PROXY_AUTO_FALLBACK_TYPE` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
@@ -888,6 +909,8 @@ These versions do not support `is-using-cloud-proxy`. Verify media delivery usin
 
 <PlatformStructured platform="windows">
 
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
 After joining from behind the target firewall, look for `CloudProxy` in the Visual Studio Output window. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
 
 | Log output | Connection type |
@@ -896,7 +919,7 @@ After joining from behind the target firewall, look for `CloudProxy` in the Visu
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration.
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -1050,6 +1073,8 @@ await client.join(appId, channel, token, uid);
 ```
 
 To switch to another forced mode, call `startProxyServer(mode)` after `stopProxyServer()` and before calling `join` again.
+
+To resume a call or live stream after rejoining, call `publish` again on each publishing client to publish its local audio and video tracks. On receiving clients, resubscribe to and play the remote streams as needed.
 
 Starting with [v4.11.0](/en/realtime-media/rtc/reference/release-notes/web#v4110), clearing the forced proxy setting restores automatic mode. When you rejoin, the SDK first tries to connect directly to SD-RTN™. Select your version to see what happens if that connection fails.
 
