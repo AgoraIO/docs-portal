@@ -125,7 +125,7 @@ Use `startProxyServer(mode)` to select the protocol your firewall allows. As of 
 
 | Mode | When to use it and how it connects |
 | --- | --- |
-| Force UDP (`3`) | The firewall allows UDP. The SDK always sends media through Cloud Proxy over UDP. Available in v4.3.0 or later. |
+| Force UDP (`3`) | The firewall allows both TCP and UDP on port 443. The SDK sends media through Cloud Proxy over UDP. Available in v4.3.0 or later. |
 | Force TCP (`5`) | The firewall blocks UDP but allows TCP port 443. The SDK uses TLS on TCP port 443. Available in v4.9.0 or later. |
 
 For v4.0.0 through v4.2.1, call `startProxyServer()` without an argument.
@@ -204,7 +204,11 @@ Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate
 
 Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling.
 
-Agora recommends Web SDK v4.3.0 or later, which supports restricting access to specific regions.
+Agora recommends Web SDK v4.3.0 or later, which supports restricting access to specific regions. For Web SDK Cloud Proxy, use a desktop browser. Agora recommends the latest version of Chrome, Firefox, or Safari.
+
+:::warning[VPN access]
+If users connect through a VPN, ask the VPN provider to allow the required ports.
+:::
 
 <Accordions>
 
@@ -382,7 +386,11 @@ void onProxyConnected(const char* channel, agora::rtc::uid_t uid,
 
 <PlatformStructured platform="blueprint">
 
-Implement the `OnProxyConnected` event in your `EventHandler` Blueprint. Convert the `proxyType` output enum to a string and pass it to a `Print String` node.
+Bind the `OnProxyConnected` event before joining the channel.
+
+1. Open the quickstart’s `Bind Event` function. Drag from `EventHandler` to create a `Bind Event to OnProxyConnected` node. Connect a new execution output on `Sequence` to this node.
+2. Drag from the binding node’s `Event` pin and select `Create Event`. Select or create a function that matches the delegate signature.
+3. In that function, convert the `proxyType` enum value to a string and pass it to a `Print String` node.
 
 </PlatformStructured>
 
@@ -399,6 +407,7 @@ client.on('is-using-cloud-proxy', (isUsingProxy) => {
   console.log('CloudProxy isUsingProxy=' + isUsingProxy);
 });
 ```
+
 ```javascript tab="Before v4.4.0" tabGroup="web-proxy-event"
 const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
 ```
@@ -433,6 +442,7 @@ if (result != 0) {
     return;
 }
 ```
+
 ```java tab="Force TCP" tabGroup="android-cloud-proxy-mode"
 int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_TCP_PROXY);
 if (result != 0) {
@@ -452,6 +462,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```javascript tab="Force UDP" tabGroup="electron-cloud-proxy-mode"
 const result = rtcEngine.setCloudProxy(CloudProxyType.UdpProxy);
 ```
+
 ```javascript tab="Force TCP" tabGroup="electron-cloud-proxy-mode"
 const result = rtcEngine.setCloudProxy(CloudProxyType.TcpProxy);
 ```
@@ -472,6 +483,7 @@ try {
   rethrow;
 }
 ```
+
 ```dart tab="Force TCP" tabGroup="flutter-cloud-proxy-mode"
 try {
   await _engine.setCloudProxy(CloudProxyType.tcpProxy);
@@ -492,6 +504,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```swift tab="Force UDP" tabGroup="ios-cloud-proxy-mode"
 let result = agoraKit.setCloudProxy(AgoraCloudProxyType.udpProxy)
 ```
+
 ```swift tab="Force TCP" tabGroup="ios-cloud-proxy-mode"
 let result = agoraKit.setCloudProxy(AgoraCloudProxyType.tcpProxy)
 ```
@@ -509,6 +522,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```swift tab="Force UDP" tabGroup="macos-cloud-proxy-mode"
 let result = agoraKit.setCloudProxy(AgoraCloudProxyType.udpProxy)
 ```
+
 ```swift tab="Force TCP" tabGroup="macos-cloud-proxy-mode"
 let result = agoraKit.setCloudProxy(AgoraCloudProxyType.tcpProxy)
 ```
@@ -526,6 +540,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```typescript tab="Force UDP" tabGroup="react-native-cloud-proxy-mode"
 const result = agoraEngine.setCloudProxy(CloudProxyType.UdpProxy);
 ```
+
 ```typescript tab="Force TCP" tabGroup="react-native-cloud-proxy-mode"
 const result = agoraEngine.setCloudProxy(CloudProxyType.TcpProxy);
 ```
@@ -541,6 +556,7 @@ After initializing the engine and before calling `JoinChannel`, call [`SetCloudP
 ```csharp tab="Force UDP" tabGroup="unity-cloud-proxy-mode"
 int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.UDP_PROXY);
 ```
+
 ```csharp tab="Force TCP" tabGroup="unity-cloud-proxy-mode"
 int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.TCP_PROXY);
 ```
@@ -556,6 +572,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```cpp tab="Force UDP" tabGroup="unreal-cloud-proxy-mode"
 int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::UDP_PROXY);
 ```
+
 ```cpp tab="Force TCP" tabGroup="unreal-cloud-proxy-mode"
 int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::TCP_PROXY);
 ```
@@ -568,8 +585,8 @@ If `result` is `0`, the SDK accepted the configuration. You can now call `joinCh
 
 After `Initialize` succeeds and before joining, drag from `RtcEngine` to create a `SetCloudProxy` node. Select one value for the `proxyType` pin.
 
-- For Force UDP, select `ECLOUD_PROXY_TYPE.UDP_PROXY`.
-- For Force TCP, select `ECLOUD_PROXY_TYPE.TCP_PROXY`.
+- For Force UDP, select `UDP_PROXY`.
+- For Force TCP, select `TCP_PROXY`.
 
 Compare `Return Value` with `0` and connect the result to a `Branch` node. Join the channel only if the return value is `0`.
 
@@ -583,10 +600,12 @@ Call `startProxyServer` before joining. Select one configuration based on the SD
 client.startProxyServer(3);
 await client.join(appId, channel, token, uid);
 ```
+
 ```javascript tab="Force TCP" tabGroup="web-cloud-proxy-mode"
 client.startProxyServer(5);
 await client.join(appId, channel, token, uid);
 ```
+
 ```javascript tab="v4.0.0 - v4.2.1" tabGroup="web-cloud-proxy-mode"
 client.startProxyServer();
 await client.join(appId, channel, token, uid);
@@ -601,6 +620,7 @@ After initializing the engine and before calling `joinChannel`, call [`setCloudP
 ```cpp tab="Force UDP" tabGroup="windows-cloud-proxy-mode"
 int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::UDP_PROXY);
 ```
+
 ```cpp tab="Force TCP" tabGroup="windows-cloud-proxy-mode"
 int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::TCP_PROXY);
 ```
@@ -621,7 +641,7 @@ After joining from behind the target firewall, filter Logcat in Android Studio b
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `Constants.TRANSPORT_TYPE_NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -639,7 +659,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -657,7 +677,7 @@ After joining from behind the target firewall, look for `CloudProxy` in the debu
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -675,7 +695,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -693,7 +713,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -711,7 +731,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -729,7 +749,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE.NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
@@ -747,7 +767,7 @@ After joining from behind the target firewall, look for `CloudProxy` in your deb
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
@@ -765,10 +785,10 @@ After joining from behind the target firewall, check the output of `Print String
 | `TCP_PROXY_TYPE` | Connected to Cloud Proxy over TCP. |
 | `TCP_PROXY_AUTO_FALLBACK_TYPE` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
-`SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `ECLOUD_PROXY_TYPE.NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
+`SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
 :::
 
 </PlatformStructured>
@@ -778,10 +798,8 @@ Confirm that the connection type matches your configuration. Then make a call wi
 Check `isUsingProxy` in the browser console. A value of `true` means Cloud Proxy forwards the media stream. A value of `false` means it does not.
 
 - In v4.10.0 or later, the event fires after `join` succeeds.
-- From v4.4.0 through v4.9.x, the event fires after `publish` succeeds. Continue with your existing local publishing flow.
+- From v4.4.0 through v4.9.x, the event fires after `publish` succeeds. For live streaming, check this event on the host’s client. Audience members who only subscribe do not receive it.
 - Versions earlier than v4.4.0 do not support this event.
-
-Make a call with another user on the target network and verify that both users can send and receive audio and video.
 
 </PlatformStructured>
 
@@ -795,13 +813,18 @@ After joining from behind the target firewall, look for `CloudProxy` in the Visu
 | `proxyType=2` | Connected to Cloud Proxy over TCP. |
 | `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TCP/TLS 443. |
 
-Confirm that the connection type matches your configuration. Then make a call with another user and verify that both users can send and receive audio and video.
+Confirm that the connection type matches your configuration.
 
 :::note[Configuration and callback values]
 `setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
 :::
 
 </PlatformStructured>
+
+On the target network, verify media delivery for your use case.
+
+- **Calls** — Check that both users can send and receive audio and video.
+- **Live streaming** — Check that the host can publish audio and video and that an audience member can subscribe to and play the host’s streams.
 
 ## Switch Cloud Proxy modes
 
@@ -927,7 +950,7 @@ Change modes before joining or after leaving a channel. The setting applies for 
 
 Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SD-RTN™ and still falls back to TCP/TLS 443 if the connection fails.
 
-Set the `proxyType` pin on the `SetCloudProxy` node to `ECLOUD_PROXY_TYPE.NONE_PROXY`.
+Set the `proxyType` pin on the `SetCloudProxy` node to `NONE_PROXY`.
 
 To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `SetCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
 
@@ -963,62 +986,80 @@ To switch between Force UDP and Force TCP, restore automatic mode, verify that t
 
 <PlatformStructured platform="android">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force TCP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="electron">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force UDP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="flutter">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force UDP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="ios">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force TCP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="macos">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force TCP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="react-native">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force UDP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="unity">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force UDP mode, `StartAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="unreal">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+:::
 
 </PlatformStructured>
 
 <PlatformStructured platform="blueprint">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+:::
 
 </PlatformStructured>
 
@@ -1030,8 +1071,10 @@ Call `startProxyServer` and `stopProxyServer` before joining or after leaving a 
 
 <PlatformStructured platform="windows">
 
+:::warning[Cloud Proxy limitations]
 - Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
 - In Force TCP mode, `startAudioMixing` cannot play online audio files over HTTP.
+:::
 
 </PlatformStructured>
 
@@ -1075,7 +1118,7 @@ Ask your network administrator to check the allowed IP addresses, ports, and pro
 
 ### Why does setting the mode throw an exception?
 
-Catch `AgoraRtcException` and check the error code and message. Verify that the engine is initialized and the value belongs to `CloudProxyType`.
+Catch `AgoraRtcException` and check `e.code`. If `e.message` is available, use it for additional details. Verify that the engine is initialized and the value belongs to `CloudProxyType`.
 
 ### Why does the call work without a proxy log?
 
@@ -1193,7 +1236,7 @@ Ask your network administrator to check the allowed IP addresses, ports, and pro
 
 ### Why didn’t I receive the proxy event?
 
-Check that your SDK version supports the event. Register the listener on the same `client` that joins the channel. For v4.4.0 through v4.9.x, verify that the local stream was published successfully.
+Check that your SDK version supports the event. Register the listener on the same `client` that joins the channel. For v4.4.0 through v4.9.x, check that the publishing client successfully published a stream. On an audience client, verify that you can subscribe to and play the host’s streams.
 
 ### Why can’t I join the channel?
 
@@ -1315,8 +1358,8 @@ Ask your network administrator to check the allowed IP addresses, ports, and pro
 
 - [`SetCloudProxy`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
 - [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
-- [`ECLOUD_PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_cloudproxytype.html)
-- [`EPROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_proxytype.html)
+- [Cloud Proxy modes](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_cloudproxytype.html)
+- [Proxy connection types](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_proxytype.html)
 
 </PlatformStructured>
 
@@ -1348,7 +1391,7 @@ Alternatively, you can whitelist the following domains and ports to ensure seaml
 *.edge.sd-rtn.com
 ```
 
-```text tab="v4.0.0 - v4.4.0" tabGroup="web-sdk-version"
+```text tab="v4.0.0 - v4.3.x" tabGroup="web-sdk-version"
 *.agora.io
 *.edge.agora.io
 *.agoraio.cn
@@ -1361,7 +1404,7 @@ To improve connectivity over public networks, we recommend adding the domains li
 
 | Target Ports | Protocol | Action |
 |:-------------|----------|---------|
-| 80; 443; 3433; 4700 - 5000; 5668; 5669; 6080; 6443; 8667; 9667; 30011 - 30013 (for bypass push flow) | TCP | allow |
+| 80; 443; 3433; 3478 (for TURN over TCP); 4700 - 5000; 5668; 5669; 6080; 6443; 8667; 9667; 30011 - 30013 (for bypass push flow) | TCP | allow |
 | 3478; 4700 - 5000 (version 2.9.0 and later); 10000 - 65535 (version before 2.9.0) | UDP | allow |
 
 </PlatformStructured>
