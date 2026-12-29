@@ -1623,7 +1623,15 @@ int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::UDP_PRO
 int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::TCP_PROXY);
 ```
 
-如果 `result` 为 `0`，说明 SDK 已接受配置。此时，调用 `joinChannel` 加入频道。
+如果 `result` 为 `0`，说明 SDK 已接受配置。调用 `joinChannel` 前，请在快速开始示例的 `ChannelMediaOptions` 中设置用户角色。
+
+双向通话时，双方都要设置为主播。直播时，仅在发布音视频的主播端使用以下设置。
+
+```cpp
+options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
+```
+
+只订阅、不发布的直播观众使用 `CLIENT_ROLE_AUDIENCE`。设置好角色后，将 `options` 传给 `joinChannel` 加入频道。
 
 ## 验证连接
 
