@@ -143,7 +143,15 @@ describe('ConvoAI documentation integration', () => {
       '/en/ai/v2/studio/build/customize-agent',
       '/en/ai/studio/build/customize-agent',
     ],
-    ['/en/ai/v2/studio/build/integrations', '/en/ai/studio/build/mcp-servers'],
+    [
+      '/en/ai/v2/studio/build/integrations',
+      '/en/ai/studio/build/customize-agent#integrations',
+    ],
+    [
+      '/en/ai/v2/studio/build/integrations#mcp-servers',
+      '/en/ai/studio/build/mcp-servers',
+    ],
+    ['/en/ai/v2/studio/build/custom-tools', '/en/ai/studio/build/custom-tools'],
     ['/en/ai/v2/studio/deploy/inbound', '/en/ai/studio/deploy/deploy-inbound'],
     [
       '/en/ai/v2/studio/observe/analytics',
