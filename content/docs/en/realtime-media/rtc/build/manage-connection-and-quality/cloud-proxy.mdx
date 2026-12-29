@@ -594,22 +594,52 @@ Compare `Return Value` with `0` and connect the result to a `Branch` node. Join 
 
 <PlatformStructured platform="web">
 
-Call `startProxyServer` before joining. Select one configuration based on the SDK version and firewall policy.
+<a id="v430-or-above"></a>
 
-```javascript tab="Force UDP" tabGroup="web-cloud-proxy-mode"
+Call `startProxyServer` before joining. For v4.3.0 or later, choose a mode based on your firewall policy. For [v4.0.0 through v4.2.1](#v400-v421), use the example without a mode argument.
+
+<Tabs defaultValue="udp" groupId="web-cloud-proxy-mode">
+<TabsList>
+<TabsTrigger value="udp">Force UDP</TabsTrigger>
+<TabsTrigger value="tcp">Force TCP</TabsTrigger>
+<TabsTrigger value="legacy">v4.0.0 – v4.2.1</TabsTrigger>
+</TabsList>
+
+<TabsContent value="udp">
+
+Force UDP requires v4.3.0 or later. Make sure the firewall allows both TCP and UDP on port 443.
+
+```javascript
 client.startProxyServer(3);
 await client.join(appId, channel, token, uid);
 ```
 
-```javascript tab="Force TCP" tabGroup="web-cloud-proxy-mode"
+</TabsContent>
+
+<TabsContent value="tcp">
+
+Force TCP requires v4.9.0 or later. If the firewall blocks UDP, make sure it allows TCP on port 443.
+
+```javascript
 client.startProxyServer(5);
 await client.join(appId, channel, token, uid);
 ```
 
-```javascript tab="v4.0.0 - v4.2.1" tabGroup="web-cloud-proxy-mode"
+</TabsContent>
+
+<TabsContent value="legacy">
+
+<a id="v400-v421"></a>
+
+For v4.0.0 through v4.2.1, omit the `mode` argument when calling `startProxyServer()`.
+
+```javascript
 client.startProxyServer();
 await client.join(appId, channel, token, uid);
 ```
+
+</TabsContent>
+</Tabs>
 
 </PlatformStructured>
 
@@ -815,7 +845,15 @@ The SDK fires `is-using-cloud-proxy` after `join` succeeds. Check `isUsingProxy`
 
 <TabsContent value="publish">
 
-Joining alone does not trigger `is-using-cloud-proxy`. After `join` succeeds, call `publish` to publish your local audio and video tracks. If you already created tracks, pass them directly to `publish`.
+Joining alone does not trigger `is-using-cloud-proxy`. After `join` succeeds, complete the following steps on the publishing client.
+
+In live streaming mode (`mode: 'live'`), clients join as audience members by default. Switch to the host role before publishing. Skip this step if you use `mode: 'rtc'` as in the preceding example.
+
+```javascript
+await client.setClientRole('host');
+```
+
+Call `publish` to publish your local audio and video tracks. If you already created tracks, pass them directly to `publish`.
 
 ```javascript
 const localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
