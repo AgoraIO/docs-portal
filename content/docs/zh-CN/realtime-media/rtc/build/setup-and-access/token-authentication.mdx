@@ -11,6 +11,8 @@ description: "了解实时互动 RTC 在不同平台上的 Token 鉴权方式，
 - **统一设置权限**：统一设置加入频道并发流的权限，适用于绝大多数场景，详见[实现 Token 鉴权](#basic-token)。
 - **精细控制发布不同流的权限**：开通连麦鉴权功能，分别设置在频道内发布音频流、视频流、数据流的权限，适用于对安全要求较高的场景，详见[使用连麦鉴权](#advanced)。
 
+如果需要通过 Token 限制用户的发流权限，无论采用统一设置还是精细设置，都需要开启[连麦鉴权](/zh-CN/reference/faq/integration/token_cohost)。在直播场景下，Token 中的发布授权与客户端角色是两个条件：用户需要具备相应的发布权限，并在客户端设为主播，才能发布对应的流。
+
 :::info[信息]
 本文仅适用于 AccessToken2，如果你使用的是 AccessToken，请先参考 [AccessToken 升级指南](/zh-CN/realtime-media/rtc/build/setup-and-access/token-server-upgrade)将 AccessToken 升级至 AccessToken2。
 :::
@@ -87,7 +89,7 @@ int main(int argc, char const *argv[]) {
     // 将 channelName 替换为需要加入的频道名
     std::string channel_name = "channelName";
     // 填入你实际的用户 ID
-    uint32_t uid = "uid";
+    uint32_t uid = 12345;
     // Token 的有效时间，单位秒
     uint32_t token_expiration_in_seconds = 3600;
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -136,7 +138,7 @@ func main() {
     // 将 channelName 替换为需要加入的频道名
     channelName := "channelName"
     // 填入你实际的用户 ID
-    uid := uint32(uid)
+    uid := uint32(12345)
     // Token 的有效时间，单位秒
     tokenExpirationInSeconds := uint32(3600)
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -176,7 +178,7 @@ public class RtcTokenBuilder2Sample {
     // 将 channelName 替换为需要加入的频道名
     static String channelName = "channelName";
     // 填入你实际的用户 ID
-    static int uid = 2082341273;
+    static int uid = 12345;
     // Token 的有效时间，单位秒
     static int tokenExpirationInSeconds = 3600;
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -212,7 +214,7 @@ const appCertificate = process.env.AGORA_APP_CERTIFICATE;
 // 将 channelName 替换为需要加入的频道名
 const channelName = "channelName";
 // 填入你实际的用户 ID
-const uid = "uid";
+const uid = 12345;
 // 设为具有发流权限
 const role = RtcRole.PUBLISHER;
 // Token 的有效时间，单位秒
@@ -247,7 +249,7 @@ $appCertificate = getenv("AGORA_APP_CERTIFICATE");
 // 将 channelName 替换为需要加入的频道名
 $channelName = "channelName";
 // 填入你实际的用户 ID
-$uid = "uid";
+$uid = 12345;
 // Token 的有效时间，单位秒
 $tokenExpirationInSeconds = 3600;
 // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -283,9 +285,9 @@ def main():
     # 获取环境变量 AGORA_APP_CERTIFICATE 的值。请确保你将该变量设为你在声网控制台获取的 App 证书
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
     # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -325,9 +327,9 @@ def main():
     # 获取环境变量 AGORA_APP_CERTIFICATE 的值。请确保你将该变量设为你在声网控制台获取的 App 证书
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
     # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -365,48 +367,50 @@ if __name__ == "__main__":
 使用获取到的 Token 和用户 ID、频道名等信息，通过 `joinChannel`[2/2] 方法加入频道。
 
 :::warning[注意]
-加入频道时使用的用户 ID 和频道名必须和生成 Token 时的用户 ID 和频道名一致。
+使用绑定具体用户和频道的 Token 时，加入频道的用户 ID 和频道名须与生成 Token 时使用的值一致。使用通配 Token 时，请遵循[通配 Token](/zh-CN/realtime-media/rtc/build/security-and-auth/wildcard-token)的匹配规则。
 :::
 
 ```java
 // 频道名
-String channelId = "xxx";
+String channelId = "channelName";
 // 用户 ID
-int uid = 0;
+int uid = 12345;
 // 请求服务端生成 channelId 和 uid 对应的 token
-String token = getToken();
+String token = getToken(channelId, uid);
 // 设置频道媒体选项
 ChannelMediaOptions option = new ChannelMediaOptions();
 option.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
 // 加入频道
-engine.joinChannel(token, channelId, 0, option);
+engine.joinChannel(token, channelId, uid, option);
 ```
 
 ### Token 过期处理
 
 使用 Token 加入频道后，在 Token 过期前 30 秒，SDK 会触发 [`onTokenPrivilegeWillExpire`](/zh-CN/api-reference/rtc/android/channel#callback_irtcengineeventhandler_ontokenprivilegewillexpire) 回调。
 
-Token 过期时，SDK 会触发 [`onRequestToken`](/zh-CN/api-reference/rtc/android/channel#onrequesttoken) 回调。
+Token 过期时，SDK 会触发 [`onRequestToken`](/zh-CN/api-reference/rtc/android/channel#callback_irtcengineeventhandler_onrequesttoken) 回调。
 
 当收到上述回调后，你需要重新在服务端生成新的 Token，然后通过下列任意一种方式来更新 Token：
 
 **单频道场景**
 
-- （推荐）调用 [`renewToken`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_renewtoken) 来传入新生成的 Token。
+- （推荐）调用 [`renewToken`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_renewtoken) 来传入新生成的 Token，无需先离开频道。
 
-- 调用 [`updateChannelMediaOptions`](/zh-CN/api-reference/rtc/android/channel#updatechannelmediaoptions) 更新 Token。
+- 调用 [`updateChannelMediaOptions`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_updatechannelmediaoptions)，在 `ChannelMediaOptions.token` 中传入新的 Token。
 
-- 调用 [`leaveChannel`[2/2]](/zh-CN/api-reference/rtc/android/channel#leavechannel-22) 离开当前频道，然后在调用 [`joinChannel`[2/2]](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_joinchannel2) 时传入新的 Token 重新加入频道。
+- 如果业务需要重新入会，调用 [`leaveChannel`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_leavechannel) 离开当前频道，然后在调用 [`joinChannel`[2/2]](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_joinchannel2) 时传入新的 Token。
+
+Android SDK 自 v4.6.0 起提供 [`onRenewTokenResult`](/zh-CN/api-reference/rtc/android/channel#callback_irtcengineeventhandler_onrenewtokenresult) 回调，用于报告 `renewToken` 的更新结果。使用更早的 4.x 版本时，请按对应版本的连接状态和错误事件处理。不要仅凭方法的同步返回值判断授权更新或媒体恢复已经完成。
 
 **多频道场景**
 
-如果你调用了 [`joinChannelEx`](/zh-CN/api-reference/rtc/android/channel#joinchannelex) 加入多个频道，需要调用 [`updateChannelMediaOptionsEx`](/zh-CN/api-reference/rtc/android/channel#updatechannelmediaoptionsex) 方法来更新 Token。
+如果你通过 [`joinChannelEx`](/zh-CN/api-reference/rtc/android/channel#api_irtcengineex_joinchannelex) 加入频道，在 `ChannelMediaOptions.token` 中设置新的 Token，并将对应的 `RtcConnection` 传给 [`updateChannelMediaOptionsEx`](/zh-CN/api-reference/rtc/android/channel#api_irtcengineex_updatechannelmediaoptionsex)，更新指定连接。该方法要求目标连接仍在频道中；如果已不在频道中，请按连接状态和目标 SDK 版本的要求处理重新入会。
 
 **示例代码**
 
 下列示例代码展示在收到 `onTokenPrivilegeWillExpire` 回调提示 Token 即将过期时，调用 `renewToken` 来更新 Token。
 
-回调参数 `token` 是即将过期的 Token。收到回调后，从你的服务端获取新的 Token，将其保存为 `newToken`，再传入 `renewToken` 完成更新。
+回调参数 `token` 是即将过期的 Token。收到回调后，从你的服务端获取新的 Token，将其保存为 `newToken`，再传入 `renewToken`。以下示例将同步的业务方法 `getToken(channelId, uid)` 放到工作线程执行，避免阻塞 SDK 回调；请将其替换为你的 Token 请求实现。
 
 ```java
 class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
@@ -415,10 +419,19 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
     public void onTokenPrivilegeWillExpire(String token) {
         super.onTokenPrivilegeWillExpire(token);
 
-        // 重新请求生成 Token
-        String newToken = getToken();
-        // 更新 Token
-        engine.renewToken(newToken);
+        refreshToken();
+    }
+
+    @Override
+    public void onRequestToken() {
+        refreshToken();
+    }
+
+    private void refreshToken() {
+        new Thread(() -> {
+            String newToken = getToken(channelId, uid);
+            engine.renewToken(newToken);
+        }).start();
     }
 }
 ```
@@ -492,7 +505,7 @@ int main(int argc, char const *argv[]) {
     // 将 channelName 替换为需要加入的频道名
     std::string channel_name = "channelName";
     // 填入你实际的用户 ID
-    uint32_t uid = "uid";
+    uint32_t uid = 12345;
     // Token 的有效时长（秒）
     uint32_t token_expiration_in_seconds = 3600;
     // 加入频道权限的有效时长（秒），声网建议将其他权限的有效时间和该参数设为一致
@@ -544,7 +557,7 @@ func main() {
     // 将 channelName 替换为需要加入的频道名
     channelName := "channelName"
     // 填入你实际的用户 ID
-    uid := uint32(uid)
+    uid := uint32(12345)
     // Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
     tokenExpirationInSeconds := uint32(3600)
     // 加入频道权限的有效时间（秒）
@@ -599,7 +612,7 @@ public class RtcTokenBuilder2Sample {
     // 将 channelName 替换为需要加入的频道名
     static String channelName = "channelName";
     // 填入你实际的用户 ID
-    static int uid = 2082341273;
+    static int uid = 12345;
     // Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
     static int tokenExpirationInSeconds = 3600;
     // 加入频道权限的有效时间（秒）
@@ -639,7 +652,7 @@ const appCertificate = process.env.AGORA_APP_CERTIFICATE;
 // 将 channelName 替换为需要加入的频道名
 const channelName = "channelName";
 // 填入你实际的用户 ID
-const uid = 2082341273;
+const uid = 12345;
 // Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
 const tokenExpirationInSecond = 3600;
 // 加入频道权限的有效时间（秒）
@@ -685,7 +698,7 @@ $appCertificate = getenv("AGORA_APP_CERTIFICATE");
 // 将 channelName 替换为需要加入的频道名
 $channelName = "channelName";
 // 填入你实际的用户 ID
-$uid = "uid";
+$uid = 12345;
 // Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
 $tokenExpirationInSeconds = 3600;
 // 加入频道权限的有效时间（秒）
@@ -726,9 +739,9 @@ def main():
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
 
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
     token_expiration_in_seconds = 3600
     # 加入频道权限的有效时间（秒）
@@ -773,9 +786,9 @@ def main():
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
 
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间（秒），声网建议将其他权限的有效时间和该参数设为一致
     token_expiration_in_seconds = 3600
     # 加入频道权限的有效时间（秒）
@@ -932,7 +945,7 @@ func BuildTokenWithUid(appId string, appCertificate string, channelName string, 
   - `kRolePublisher`(1)（默认）：用户有发流权限，即用户可在频道中发流。
   - `kRoleSubscriber`(2)：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[开启连麦鉴权](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
 - `tokenExpire`：Token 的有效时长（秒），最长有效期为 24 小时。
-- `privilegeExpire`：所有权限的有效时长（秒）。如设为 0（默认值），表示权限永不过期。
+- `privilegeExpire`：所有权限的有效时长（秒），从 Token 生成时刻起算。例如，设为 3600 表示 1 小时。调用此 Go 方法时需显式传入该参数，建议与 `tokenExpire` 保持一致。
 
 :::warning[注意]
 当 Token 过期但权限未过期时，用户仍在频道里并且可以发流，不会触发 SDK 中与 Token 相关的任何回调。但一旦和频道断开连接，用户将无法使用该 Token 加入同一频道。声网建议将 Token 的过期时间和权限过期时间设为**一致**。

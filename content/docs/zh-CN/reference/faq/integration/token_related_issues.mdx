@@ -9,6 +9,10 @@ title: "如何处理 Token 相关错误码？"
 本文适用于 RTC 产品。
 :::
 
+:::info[Android 4.x 错误处理]
+错误码 `ERR_TOKEN_EXPIRED(109)` 和 `ERR_INVALID_TOKEN(110)` 已废弃。Android 4.x 应优先通过 `onConnectionStateChanged` 的 `CONNECTION_CHANGED_TOKEN_EXPIRED(9)` 和 `CONNECTION_CHANGED_INVALID_TOKEN(8)` 判断 Token 过期或无效。下文保留旧错误码，便于排查旧版 SDK 日志。Token 过期后，按[Android Token 更新指引](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication/android#token-过期处理)获取并更新 Token。
+:::
+
 ## 101：App ID 无效
 
 **问题描述：**
