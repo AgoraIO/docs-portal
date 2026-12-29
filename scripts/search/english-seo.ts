@@ -34,7 +34,7 @@ export function auditDescriptions(
   return issues;
 }
 
-type Entry = {
+export type Entry = {
   url: string;
   canonicalUrl: string;
   title: string;
@@ -44,6 +44,7 @@ type Entry = {
 function duplicates(pages: Entry[], key: 'title' | 'description') {
   const groups = new Map<string, string[]>();
   for (const page of pages) {
+    if (key === 'description' && page.description === fallback) continue;
     const urls = groups.get(page[key]) ?? [];
     urls.push(page.url);
     groups.set(page[key], urls);
@@ -51,6 +52,19 @@ function duplicates(pages: Entry[], key: 'title' | 'description') {
   return [...groups]
     .filter(([, urls]) => urls.length > 1)
     .map(([value, urls]) => ({ value, urls }));
+}
+
+const suffix = ` | ${getAppBranding('en').name}`;
+
+export function titleRisk(title: string) {
+  if (title.length <= 60) return 0;
+  if (title.endsWith(suffix) && title.length - suffix.length <= 60) return 1;
+  return 2;
+}
+
+export function descriptionDeviation(description: string) {
+  if (description === fallback) return 0;
+  return Math.max(110 - description.length, description.length - 160, 0);
 }
 
 export function auditManifest(entries: Entry[]) {
@@ -70,11 +84,10 @@ export function auditManifest(entries: Entry[]) {
     duplicateTitles: duplicates(pages, 'title'),
     duplicateDescriptions: duplicates(pages, 'description'),
     fallbacks: urls((page) => page.description === fallback),
-    titleLength: urls((page) => page.title.length > 60),
+    titleLength: urls((page) => titleRisk(page.title) === 2),
+    brandOnlyLength: urls((page) => titleRisk(page.title) === 1),
     descriptionLength: urls(
-      (page) =>
-        page.description !== fallback &&
-        (page.description.length < 110 || page.description.length > 160),
+      (page) => descriptionDeviation(page.description) > 0,
     ),
   };
 }
