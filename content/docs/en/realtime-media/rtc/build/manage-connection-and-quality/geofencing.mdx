@@ -687,7 +687,7 @@ AgoraRTC.setArea({
 `domainSuffix` is available in Web SDK v4.25.0 and later.
 :::
 
-Before use, contact Agora technical support to register your regional domains and confirm that they are active. Before calling `join`, pass `domainSuffix` and `areaCode` together in the `setArea` configuration object:
+To support HIPAA compliance, you can connect to Agora regional service domains that use a registered suffix. Before you use this feature, contact [technical support](mailto:support@agora.io) to register a suffix and confirm that its regional domains are active. Before calling `join`, pass `domainSuffix` and `areaCode` together in the `setArea` configuration object:
 
 ```javascript
 // Replace the placeholder with the domain suffix registered by technical support.
@@ -698,7 +698,7 @@ AgoraRTC.setArea({
 });
 ```
 
-The suffix selects registered Agora regional service domains. See [`AreaOptions.domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) for its format, default behavior, and errors.
+See [`AreaOptions.domainSuffix`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/areaoptions.html#domainsuffix) for its format, default behavior, and errors.
 
 ## Reference
 

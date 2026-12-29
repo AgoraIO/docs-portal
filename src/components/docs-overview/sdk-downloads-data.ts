@@ -1610,7 +1610,7 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
             label: 'Version 4.25.0 (Latest)',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_25_0_FULL.zip',
-            releaseDate: 'December 24, 2026',
+            releaseDate: 'December 29, 2026',
             packageManager:
               'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.25.0',
           },
