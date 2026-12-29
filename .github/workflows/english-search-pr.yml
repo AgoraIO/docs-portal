@@ -13,6 +13,9 @@ on:
       - 'src/lib/convoai-doc-versions.ts'
       - 'src/generated/convoai-doc-pages.ts'
       - 'src/lib/static-seo*'
+      - 'src/lib/seo-title*'
+      - 'src/lib/docs-page.server.ts'
+      - 'scripts/search/check-english-seo.ts'
       - 'scripts/generate-static-docs-payload*.mjs'
       - 'src/lib/shared.ts'
       - 'src/lib/site-region.ts'
@@ -62,6 +65,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -69,14 +74,28 @@ jobs:
         with:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile
+      - name: Check descriptions on new English pages
+        env:
+          SEO_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bun scripts/search/check-english-seo.ts
       - name: Build the English publication catalog from this revision
         env:
           VITE_DOCS_REGION: global
         run: bun run docs:static-payload
 
+      - name: Report English SEO warnings
+        run: bun scripts/search/check-english-seo.ts --manifest
+      - name: Save English SEO findings
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: english-seo
+          include-hidden-files: true
+          path: .agent/artifacts/english-seo/*.json
+
       - name: Check the candidate export, ranking and regression checks
         run: >-
-          bunx vitest run src/lib/search/algolia-*.test.ts
+          bunx vitest run src/lib/seo-title.test.ts src/lib/static-seo.test.ts src/lib/search/algolia-*.test.ts
           src/lib/search/search-intent.test.ts src/lib/search/api-query-identity.test.ts
           src/lib/search/english-*.test.ts src/lib/search/golden-search-*.test.ts
           scripts/search/english-*.test.ts scripts/search/generate-english-openapi-lookup.test.ts

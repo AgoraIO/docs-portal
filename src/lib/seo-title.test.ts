@@ -1,0 +1,128 @@
+import { expect, it } from 'vitest';
+import { createDocsRouteSeoHead, createStaticSeoManifest } from './static-seo';
+
+it('keeps the short title and uses the product in both initial and navigated metadata', () => {
+  const url = '/en/realtime-media/cloud-recording/reference/pricing';
+  const data = { title: 'Pricing', seo: { product: 'Cloud Recording' } };
+  const [page] = createStaticSeoManifest({ pages: [{ ...data, url }] });
+  const title = 'Cloud Recording pricing | Agora Docs';
+  expect(page.title).toBe(title);
+  const head = createDocsRouteSeoHead({ ...data, activePath: url });
+  expect(head.meta).toContainEqual({ title });
+  expect(head.meta).toContainEqual({ property: 'og:title', content: title });
+  expect(data.title).toBe('Pricing');
+});
+
+it.each([
+  [
+    'Deepgram ASR',
+    { edition: 'Conversational AI Platform' },
+    'Deepgram ASR for Conversational AI Platform',
+  ],
+  [
+    'Deepgram ASR',
+    { edition: 'Voice Agent API (v2 Engine)' },
+    'Deepgram ASR for Voice Agent API (v2 Engine)',
+  ],
+  ['Release notes', { product: 'RTC' }, 'RTC release notes'],
+  [
+    'Pricing',
+    { product: 'RTC', override: 'Calls | Agora Docs | Agora Docs' },
+    'Calls',
+  ],
+  ['Pricing', { product: 'RTC', override: '  ' }, 'RTC pricing'],
+  ['RTC pricing', { product: 'RTC' }, 'RTC pricing'],
+  [
+    'Voice Agent API (v2 Engine)',
+    { edition: 'Voice Agent API (v2 Engine)' },
+    'Voice Agent API (v2 Engine)',
+  ],
+  ['Custom task', {}, 'Custom task'],
+])('resolves %s with %j', (title, seo, expected) => {
+  const [page] = createStaticSeoManifest({
+    pages: [{ title, seo, url: '/en/example' }],
+  });
+  expect(page.title).toBe(`${expected} | Agora Docs`);
+});
+
+it('uses the explicit platform on static and client routes without changing canonical', () => {
+  const activePath = '/en/realtime-media/rtc/quickstart';
+  const data = { title: 'Quickstart', seo: { product: 'RTC' } };
+  const [page] = createStaticSeoManifest({
+    pages: [
+      {
+        ...data,
+        url: `${activePath}/android`,
+        canonicalPath: activePath,
+        platform: 'android',
+      },
+    ],
+  });
+  const head = createDocsRouteSeoHead({
+    ...data,
+    activePath,
+    body: { kind: 'mdx', platformTabs: { initialPlatform: 'android' } },
+  });
+  expect(page.title).toBe('RTC Quickstart for Android | Agora Docs');
+  expect(head.meta).toContainEqual({ title: page.title });
+  expect(head.links).toContainEqual({
+    rel: 'canonical',
+    href: page.canonicalUrl,
+  });
+});
+
+it('ignores English metadata on Chinese routes', () => {
+  const [page] = createStaticSeoManifest({
+    pages: [
+      {
+        title: '计费',
+        seo: { override: 'Pricing' },
+        url: '/zh-CN/rtc/pricing',
+      },
+    ],
+  });
+  expect(page.title).toBe('计费 | 声网文档中心');
+});
+
+it.each([
+  ['Platform release notes', 'Conversational AI Platform release notes'],
+  [
+    'Memory for multiple turns',
+    'Memory for multiple turns | Conversational AI Platform',
+  ],
+])('avoids redundant qualifiers in %s', (title, expected) => {
+  const [page] = createStaticSeoManifest({
+    pages: [
+      {
+        title,
+        seo: { edition: 'Conversational AI Platform' },
+        url: '/en/ai/example',
+      },
+    ],
+  });
+  expect(page.title).toBe(`${expected} | Agora Docs`);
+});
+
+it.each([
+  ['How do I publish?', 'How do I publish? | iOS'],
+  ['Start a call on iOS', 'Start a call on iOS'],
+])('keeps platform labels readable for %s', (title, expected) => {
+  const [page] = createStaticSeoManifest({
+    pages: [{ title, platform: 'ios', url: '/en/example/ios' }],
+  });
+  expect(page.title).toBe(`${expected} | Agora Docs`);
+});
+
+it('qualifies repeated task names without replacing the original subject', () => {
+  const seo = { product: 'Cloud Recording', repeated: true };
+  for (const [title, expected] of [
+    ['Glossary', 'Glossary | Cloud Recording'],
+    ['Overview', 'Overview | Cloud Recording'],
+    ['Cloud Recording SDK', 'Cloud Recording SDK'],
+  ]) {
+    const [page] = createStaticSeoManifest({
+      pages: [{ title, seo, url: '/en/example' }],
+    });
+    expect(page.title).toBe(`${expected} | Agora Docs`);
+  }
+});
