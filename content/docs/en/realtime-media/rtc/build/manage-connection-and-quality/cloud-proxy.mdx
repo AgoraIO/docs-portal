@@ -795,11 +795,48 @@ Confirm that the connection type matches your configuration.
 
 <PlatformStructured platform="web">
 
-Check `isUsingProxy` in the browser console. A value of `true` means Cloud Proxy forwards the media stream. A value of `false` means it does not.
+Select your Web SDK version to check the connection.
 
-- In v4.10.0 or later, the event fires after `join` succeeds.
-- From v4.4.0 through v4.9.x, the event fires after `publish` succeeds. For live streaming, check this event on the host’s client. Audience members who only subscribe do not receive it.
-- Versions earlier than v4.4.0 do not support this event.
+<Tabs defaultValue="join" groupId="web-cloud-proxy-verification">
+<TabsList>
+<TabsTrigger value="join">v4.10.0+</TabsTrigger>
+<TabsTrigger value="publish">v4.4.0 – v4.9.x</TabsTrigger>
+<TabsTrigger value="legacy">Before v4.4.0</TabsTrigger>
+</TabsList>
+
+<TabsContent value="join">
+
+The SDK fires `is-using-cloud-proxy` after `join` succeeds. Check `isUsingProxy` in the browser console.
+
+- `true` means Cloud Proxy forwards the media stream.
+- `false` means the media stream bypasses Cloud Proxy.
+
+</TabsContent>
+
+<TabsContent value="publish">
+
+Joining alone does not trigger `is-using-cloud-proxy`. After `join` succeeds, call `publish` to publish your local audio and video tracks. If you already created tracks, pass them directly to `publish`.
+
+```javascript
+const localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
+await client.publish(localTracks);
+```
+
+The SDK fires the event after `publish` succeeds. Check `isUsingProxy` in the browser console.
+
+- `true` means Cloud Proxy forwards the media stream.
+- `false` means the media stream bypasses Cloud Proxy.
+
+For live streaming, check the event on the host’s client. Audience members who only subscribe do not receive it.
+
+</TabsContent>
+
+<TabsContent value="legacy">
+
+These versions do not support `is-using-cloud-proxy`. Verify media delivery using the call or live streaming steps below.
+
+</TabsContent>
+</Tabs>
 
 </PlatformStructured>
 
@@ -958,13 +995,36 @@ To switch between Force UDP and Force TCP, restore automatic mode, verify that t
 
 <PlatformStructured platform="web">
 
-To turn off Cloud Proxy, wait for `leave()` to complete, then call `stopProxyServer()`. The following example turns off the proxy and rejoins. To switch modes, call `startProxyServer` with the new mode between `stopProxyServer()` and `join`.
+To clear the forced proxy mode you configured, wait for `leave()` to complete, then call `stopProxyServer()`. The following example clears the setting and rejoins the channel.
 
 ```javascript
 await client.leave();
 client.stopProxyServer();
 await client.join(appId, channel, token, uid);
 ```
+
+To switch to another forced mode, call `startProxyServer(mode)` after `stopProxyServer()` and before calling `join` again.
+
+Starting with [v4.11.0](/en/realtime-media/rtc/reference/release-notes/web#v4110), clearing the forced proxy setting restores automatic mode. When you rejoin, the SDK first tries to connect directly to SD-RTN™. Select your version to see what happens if that connection fails.
+
+<Tabs defaultValue="direct" groupId="web-cloud-proxy-fallback">
+<TabsList>
+<TabsTrigger value="direct">v4.19.0+</TabsTrigger>
+<TabsTrigger value="proxy">v4.11.0 – v4.18.x</TabsTrigger>
+</TabsList>
+
+<TabsContent value="direct">
+
+If the direct connection fails, the SDK switches to TCP/TLS on port 443 **without using a proxy**. See the [v4.19.0 release notes](/en/realtime-media/rtc/reference/release-notes/web#v4190).
+
+</TabsContent>
+
+<TabsContent value="proxy">
+
+If the direct connection fails, the SDK **may still join through a proxy** over TCP/TLS on port 443. This automatic fallback does not indicate that `stopProxyServer()` failed.
+
+</TabsContent>
+</Tabs>
 
 </PlatformStructured>
 
