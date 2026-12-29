@@ -2,6 +2,10 @@
 title: "How to deal with token-related error codes?"
 ---
 
+:::info[Android 4.x error handling]
+The legacy error codes `ERR_TOKEN_EXPIRED(109)` and `ERR_INVALID_TOKEN(110)` are deprecated. For RTC Android 4.x, use `onConnectionStateChanged` with `CONNECTION_CHANGED_TOKEN_EXPIRED(9)` or `CONNECTION_CHANGED_INVALID_TOKEN(8)` to identify expired or invalid tokens. The error-code sections below remain useful when reading older SDK logs. For recovery, follow the [Android token update instructions](/en/realtime-media/rtc/build/authenticate-users/authentication-workflow/android).
+:::
+
 When a primary/secondary certificate is enabled for your project, you use dynamic tokens to authenticate users. This page lists token-related error codes and event callbacks you may receive, provides triggering causes and solutions, and helps you troubleshoot.
 
 ## 101: App Id invalid

@@ -271,7 +271,7 @@ int main(int argc, char const *argv[]) {
     // Replace channelName with the name of the channel you want to join
     std::string channel_name = "channelName";
     // Fill in your actual user ID
-    uint32_t uid = 2882341273
+    uint32_t uid = 12345;
     // Token validity time in seconds
     uint32_t token_expiration_in_seconds = 3600;
     // The validity time of all permissions in seconds
@@ -936,12 +936,12 @@ func BuildTokenWithUid(
 * `appId`: The App ID generated when you create a project in Agora Console.
 * `appCertificate`: The App certificate of your project.
 * `channelName`: Channel name, length should be less than 64 bytes.
-* `uid`: The unique user ID of the user to be authenticated. It is a 32-bit signed integer with a value range from -2<sup>31</sup> to 2<sup>31</sup> - 1.
+* `uid`: The user ID to authenticate. This Go API accepts a 32-bit unsigned integer (`uint32`). For a token bound to a specific user, use a value from 1 to 2<sup>32</sup> - 1 and pass the same user ID when joining the channel.
 * `role`: User permissions, which determine whether the user can send streams in the channel.
     * `kRolePublisher` (1): (Default) The user has the permission to send streams in the channel.
     * `kRoleSubscriber` (2): The user has receiving permission only. The user can receive streams in the channel, but cannot send streams. This parameter only takes effect after Co-host authentication is enabled.
 * `tokenExpire`: The token validity period (seconds). The maximum validity period is 24 hours.
-* `privilegeExpire`: Validity time of all permissions (seconds). If set to 0 (default value), it means that the permission will never expire.
+* `privilegeExpire`: The validity period of all privileges, in seconds from token generation. For example, 3600 means one hour. This Go method requires an explicit value; use the same duration as `tokenExpire` for the basic authentication example.
 
 :::warning[Note]
 If the token expires but the permissions have not expired, the user remains in the channel and can continue to send streams. Any callbacks related to the token in the SDK are not triggered. Once disconnected from the channel, the user is not able to use the expired token to join the same channel. Best practice is to use consistent settings for the token expiration time and the permission expiration time.
@@ -964,7 +964,7 @@ func BuildTokenWithUidAndPrivilege(
 * `appId`: The App ID generated when you create a project in Agora Console.
 * `appCertificate`: The App certificate of your project.
 * `channelName`: Channel name, length should be less than 64 bytes.
-* `uid`: The unique user ID of the user to be authenticated. It is a 32-bit signed integer with a value range from -2<sup>31</sup> to 2<sup>31</sup> - 1.
+* `uid`: The user ID to authenticate. This Go API accepts a 32-bit unsigned integer (`uint32`). For a token bound to a specific user, use a value from 1 to 2<sup>32</sup> - 1 and pass the same user ID when joining the channel.
 * `tokenExpire`: The token validity period (seconds). The maximum validity period is 24 hours.
 * `joinChannelPrivilegeExpire`: Validity in seconds for the permission to join the channel (seconds).
 * `pubAudioPrivilegeExpire`: Validity in seconds for the permission to publish audio streams in the channel.
@@ -992,5 +992,5 @@ SDKs using `AccessToken2` can interoperate with SDKs using `AccessToken`. The SD
 
 ### Frequently asked questions
 
-* [How do I use co-host token authentication?](/help/integration-issues/token_cohost)
-* [How to deal with token-related error codes?](/help/integration-issues/token_related_issues)
+* [How do I use co-host token authentication?](/en/api-reference/faq/integration/token_cohost)
+* [How to deal with token-related error codes?](/en/api-reference/faq/integration/token_related_issues)

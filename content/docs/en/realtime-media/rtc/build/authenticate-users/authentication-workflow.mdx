@@ -36,6 +36,8 @@ This section shows you how to implement basic authentication by acquiring a toke
 
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 
+For a token bound to a specific user and channel, use the same user ID and channel name when generating the token and joining the channel. The examples below use user ID `12345`. If you use a wildcard token, follow its matching rules instead.
+
 <Tabs defaultValue="java">
 <TabsList>
   <TabsTrigger value="java">Java</TabsTrigger>
@@ -45,25 +47,25 @@ The client requests a token from your authentication server corresponding to the
 <TabsContent value="java">
 ```java
 // Channel name
-String channelId = "xxx";
+String channelId = "channelName";
 // User ID
-int uid = 0;
+int uid = 12345;
 // Request a token from the server corresponding to channelId and uid
 String token = getToken(channelId, uid);
 // Set channel media options
 ChannelMediaOptions option = new ChannelMediaOptions();
 option.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
 // Join a channel
-engine.joinChannel(token, channelId, 0, option);
+engine.joinChannel(token, channelId, uid, option);
 ```
 </TabsContent>
 
 <TabsContent value="kotlin">
 ```kotlin
 // Channel name
-val channelId = "xxx"
+val channelId = "channelName"
 // User ID
-val uid = 0
+val uid = 12345
 // Request a token from the server corresponding to channelId and uid
 val token = getToken(channelId, uid)
 // Set channel media options
@@ -71,7 +73,7 @@ val option = ChannelMediaOptions().apply {
     clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
 }
 // Join a channel
-engine.joinChannel(token, channelId, 0, option)
+engine.joinChannel(token, channelId, uid, option)
 ```
 </TabsContent>
 </Tabs>
@@ -84,17 +86,21 @@ When the token expires, the SDK triggers an `onRequestToken` callback. After rec
 
 #### Single channel use-case
 
-* Call `renewToken` to pass in the newly generated Token (Recommended).
+* Call `renewToken` to pass the new token to the SDK without leaving the channel first (recommended).
 
-* Call `updateChannelMediaOptions` to update the token.
+* Set `ChannelMediaOptions.token` to the new token and pass the options to `updateChannelMediaOptions`.
 
-* Call `leaveChannel` [2/2] to leave the current channel, and then pass in a new token when calling `joinChannel` [2/2] to rejoin the channel.
+* If your app needs to rejoin, call `leaveChannel` first, then pass the new token to `joinChannel` [2/2].
+
+Android SDK v4.6.0 and later provide the [`onRenewTokenResult`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onrenewtokenresult) callback to report the result of `renewToken`. For earlier 4.x versions, use the connection-state and error events available in your SDK version. A synchronous method return alone does not establish that authorization has been updated or media has recovered.
 
 #### Multi-channel use-case
 
-If you call `joinChannelEx` to join multiple channels, call the `updateChannelMediaOptionsEx` method to update the token.
+For a connection joined with `joinChannelEx`, set `ChannelMediaOptions.token` to the new token and pass the options and the target `RtcConnection` to `updateChannelMediaOptionsEx`. This method requires the target connection to be in the channel. If it is no longer in the channel, follow your SDK version's connection-state and rejoin requirements.
 
 The following sample code demonstrates how to call `renewToken` to update the token upon receiving an `onTokenPrivilegeWillExpire` callback notification.
+
+Both token callbacks use the same refresh method below. The synchronous business method `getToken(channelId, uid)` runs on a worker thread so it does not block an SDK callback. Replace it with your token-server request implementation.
 
 <Tabs defaultValue="java">
 <TabsList>
@@ -113,10 +119,19 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
     public void onTokenPrivilegeWillExpire(String token) {
         super.onTokenPrivilegeWillExpire(token);
 
-        // Request to generate a fresh token
-        String newToken = getToken();
-        // Update token
-        engine.renewToken(newToken);
+        refreshToken();
+    }
+
+    @Override
+    public void onRequestToken() {
+        refreshToken();
+    }
+
+    private void refreshToken() {
+        new Thread(() -> {
+            String newToken = getToken(channelId, uid);
+            engine.renewToken(newToken);
+        }).start();
     }
 }
 ```
@@ -129,10 +144,18 @@ class RtcEngineEventHandlerImpl : IRtcEngineEventHandler() {
     override fun onTokenPrivilegeWillExpire(token: String) {
         super.onTokenPrivilegeWillExpire(token)
 
-        // Request to generate a fresh token
-        val newToken = getToken()
-        // Update the token
-        engine.renewToken(newToken)
+        refreshToken()
+    }
+
+    override fun onRequestToken() {
+        refreshToken()
+    }
+
+    private fun refreshToken() {
+        Thread {
+            val newToken = getToken(channelId, uid)
+            engine.renewToken(newToken)
+        }.start()
     }
 }
 ```
