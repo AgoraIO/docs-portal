@@ -645,11 +645,12 @@ Pass the following query parameters in the request path:
 
 (Required) The business type. You can choose one of the following values:
 
-- `default`: Audio and video. The usage on Miniapp is not included.
-- `transcodeDuration`: Transcoding.
-- `recording`: On-premise recording.
-- `cloudRecording`: Cloud recording.
-- `miniapp`: Miniapp.
+- `default`: RTC audio and video usage of hosts and audience members. This usage includes usage of the On-Premise Recording SDK.
+- `transcodeDuration`: Media Push transcoding.
+- `recording`: On-Premise Recording. Because `default` already includes this usage, don't add the two results together.
+- `cloudRecording`: Cloud Recording.
+
+Each business type returns its own set of usage fields. The `meta` object in the response describes the fields that the request returns.
 
 </Slot>
 
@@ -674,26 +675,11 @@ If the status code is `200`, the request succeeds, and the response body include
 
 <Slot for="meta">
 
-Metadata, which describes the meaning of `durationAudioAll`, `durationVideo1080P`, `durationVideo2K`, `durationVideo4K`, `durationVideoHd` and `durationVideoHdp` in the `usage` parameter.
+Metadata that describes each usage field the request returns. The keys of `meta` match the keys of the `usage` object in `usages`. Each key maps to an object with the following fields:
 
-- `durationAudioAll`: Object. Total audio duration.
-  - `en`: String . `durationAudioAll` in English, that is, "Total Audio Duration".
-  - `unit`: String. The unit of audio duration, in seconds.
-- `durationVideo1080P`: Object. Total Full HD video duration.
-  - `en`: String . `durationVideo1080P` in English, that is, "Full HD Video Duration (including Recording)".
-  - `unit`: String . The unit of Full HD video duration, in seconds.
-- `durationVideo2K`: Object. Total duration of 2K video.
-  - `en`: String. `durationVideo2K` in English, that is, "2K Video Duration(including Recording)".
-  - `unit`: String . The unit of 2K video duration, in seconds.
-- `durationVideo4K`: Object. Total duration of 2K+ video.
-  - `en`: String. `durationVideo4K` in English, that is, "2K+ Video Duration(including Recording)".
-  - `unit`: String. The unit of 2K+ video duration, in seconds.
-- `durationVideoHd`: Total duration of HD video.
-  - `en`: String. `durationVideoHd` in English, that is, "HD Video Duration (including On premise Recording)".
-  - `unit`: String. The unit of HD video duration, in seconds.
-- `durationVideoHdp`: Total duration of Hdp video.
-  - `en`: String. `durationVideoHdp` in English, that is, "HDP Video Duration(including Recording)".
-  - `unit`: String. The unit of HDP video duration, in seconds.
+- `cn`: String. The name of the usage field in Chinese.
+- `en`: String. The name of the usage field in English. For example, `[Host and Audience] Video SD+HD Duration`.
+- `unit`: String. The unit of the usage value. The value is `second`.
 
 </Slot>
 
@@ -701,14 +687,19 @@ Metadata, which describes the meaning of `durationAudioAll`, `durationVideo1080P
 
 Usage of the specified project. This array consists of multiple objects. Each object shows the usage of a specific day and includes the following fields:
 
-- `date`: Number. The query date, using UTC time and Unix timestamp.
-- `usage`: Object. The usage of the query date.
-- `durationAudioAll`: Number. Total duration of the audio, in seconds.
-- `durationVideo1080P`: Number. Total duration of Full HD video, in seconds.
-- `durationVideo2K`: Number. Total duration of 2K video, in seconds.
-- `durationVideo4K`: Number. Total duration of 2K+ video, in seconds.
-- `durationVideoHd`: Number. Total duration of HD video, in seconds.
-- `durationVideoHdp`: Number. Total duration of HDP video, in seconds.
+- `date`: String. The query date, in ISO 8601 format and UTC time. For example, `2021-10-13T00:00:00.000Z`.
+- `usage`: Object. The usage on the query date, in seconds. The fields depend on the `business` value.
+
+  When `business` is `default`, `usage` contains the following fields. Each field includes the usage of hosts, audience members, and the On-Premise Recording SDK:
+
+  - `durationAudioAll`: Number. Audio duration.
+  - `durationVideoHd`: Number. SD and HD video duration.
+  - `durationVideoHdp`: Number. HDP video duration.
+  - `durationVideo1080P`: Number. Full HD video duration.
+  - `durationVideo2K`: Number. 2K video duration.
+  - `durationVideo4K`: Number. 2K+ video duration.
+
+  When `business` is `recording` or `cloudRecording`, `usage` contains audio and video fields with an `Audience` infix, such as `durationVideoAudienceHd`. The audio field is `durationAudio` for `recording` and `durationAudioAudience` for `cloudRecording`.
 
 </Slot>
 
@@ -720,27 +711,33 @@ The following is a response example for a successful request:
 {
   "meta": {
     "durationAudioAll": {
-      "en": "Total Audio Duration",
+      "cn": "[主播和观众-含录制SDK]  音频总时长",
+      "en": "[Host and Audience] Audio Duration",
       "unit": "second"
     },
     "durationVideo1080P": {
-      "en": "Full HD Video Duration(including Recording)",
+      "cn": "[主播和观众-含录制SDK] 视频Full HD总时长",
+      "en": "[Host and Audience] Video Full HD Duration",
       "unit": "second"
     },
     "durationVideo2K": {
-      "en": "2K Video Duration(including Recording)",
+      "cn": "[主播和观众-含录制SDK] 视频2K总时长",
+      "en": "[Host and Audience] Video 2K Duration",
       "unit": "second"
     },
     "durationVideo4K": {
-      "en": "4K Video Duration(including Recording)",
+      "cn": "[主播和观众-含录制SDK] 视频2K+总时长",
+      "en": "[Host and Audience] Video 2K+ Duration",
       "unit": "second"
     },
     "durationVideoHd": {
-      "en": "HD Video Duration(including Recording)",
+      "cn": "[主播和观众-含录制SDK] 视频SD+HD总时长",
+      "en": "[Host and Audience] Video SD+HD Duration",
       "unit": "second"
     },
     "durationVideoHdp": {
-      "en": "HDP Video Duration(including Recording)",
+      "cn": "[主播和观众-含录制SDK] 视频HDP总时长",
+      "en": "[Host and Audience] Video HDP Duration",
       "unit": "second"
     }
   },
