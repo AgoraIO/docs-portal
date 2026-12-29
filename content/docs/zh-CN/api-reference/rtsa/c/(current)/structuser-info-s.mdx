@@ -45,15 +45,17 @@ uint32_t uid
 
 <a id="aba3ea144469ebcd9138727ef15c0590a"></a>
 
+<a id="ae8372c190bf721c607566bb7c9e7d63e"></a>
+
 ### user_account
 
 <ApiSignature>
 
-char user_account[[AGORA_RTC_USER_ACCOUNT_MAX_LEN](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a4a80dc25913d06d6d97733ad84cab41f)]
+char user_account[[AGORA_RTC_USER_ACCOUNT_MAX_LEN](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a4a80dc25913d06d6d97733ad84cab41f) + 1]
 
 </ApiSignature>
 
-用户 User account（String 型用户 ID）。
+字符串用户 ID，最长为 255 字节。数组末尾预留 1 字节存放空字符。
 
 ---
 

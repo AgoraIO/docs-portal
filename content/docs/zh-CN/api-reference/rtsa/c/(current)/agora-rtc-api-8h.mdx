@@ -108,9 +108,23 @@ _migration:
 
 <ApiSignature>
 
-#define AGORA_RTC_USER_ACCOUNT_MAX_LEN(256)
+#define AGORA_RTC_USER_ACCOUNT_MAX_LEN (255)
 
 </ApiSignature>
+
+字符串用户 ID 的最大长度，单位为字节，不含末尾的空字符。
+
+<a id="ac6acef8a12784a6f4cc7c619e7dd0d14"></a>
+
+### AGORA_RTC_VIDEO_SEI_MAX_LEN
+
+<ApiSignature>
+
+#define AGORA_RTC_VIDEO_SEI_MAX_LEN (1024)
+
+</ApiSignature>
+
+每个视频帧可携带的 SEI 数据的最大长度，单位为字节。
 
 <a id="a07dce5cb1ed7d6476ab69f8bf06deef8"></a>
 
@@ -2318,7 +2332,7 @@ Connection ID。
 </Parameter>
 <Parameter name="user_account" direction="[in]">
 
-用户 User account。
+字符串用户 ID，最长为 255 字节，不含末尾的空字符。
 
 </Parameter>
 <Parameter name="user" direction="[out]">
@@ -2416,7 +2430,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 </Parameter>
 <Parameter name="channel_name" direction="[in]">
 
-频道名，长度在 64 字节以内的字符串。以下为支持的字符集范围（共 89 个字符）：
+频道名，最长为 64 字节，不含末尾的空字符。以下为支持的字符集范围（共 89 个字符）：
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -2481,7 +2495,7 @@ Connection ID。
 </Parameter>
 <Parameter name="channel_name" direction="[in]">
 
-频道名，长度在 64 字节以内的字符串。以下为支持的字符集范围（共 89 个字符）：
+频道名，最长为 64 字节，不含末尾的空字符。以下为支持的字符集范围（共 89 个字符）：
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -2492,7 +2506,7 @@ Connection ID。
 </Parameter>
 <Parameter name="user_account" direction="[in]">
 
-用户 User account。
+字符串用户 ID，最长为 255 字节，不含末尾的空字符。
 
 </Parameter>
 <Parameter name="token" direction="[in]">
@@ -2679,7 +2693,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 <ParameterList title="参数">
 <Parameter name="rtm_uid" direction="[in]">
 
-RTM 用户 ID。该字符串不可超过 64 字节。不可设为空、NULL 或 "NULL"。以下为支持的字符集范围:
+RTM 用户 ID，最长为 64 字节，不含末尾的空字符。不可设为空、NULL 或 "NULL"。以下为支持的字符集范围:
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -3013,7 +3027,7 @@ Connection ID。
 </Parameter>
 <Parameter name="length" direction="[in]">
 
-消息的 Payload 长度。最大不能超过 1 KB。
+消息的 Payload 长度，单位为字节。自 v1.10.2 起，单条消息的长度上限由 1024 字节提高至 1200 字节。
 
 </Parameter>
 </ParameterList>

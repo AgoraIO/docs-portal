@@ -309,8 +309,17 @@ describe('RTSA #2083 frozen source delta', () => {
         expect(body, `${contract.source}: ${entry.symbol}`).toContain(
           `- ${entry.symbol}:`,
         );
-        for (const href of entry.hrefs)
-          expect(body, `${contract.source}: ${href}`).toContain(`](${href})`);
+        for (const href of entry.hrefs) {
+          // The array declaration changed in 1.10.2. The old fragment remains
+          // a working alias, while the index points to the new Doxygen ID.
+          const currentHref = href.replace(
+            'structuser-info-s#aba3ea144469ebcd9138727ef15c0590a',
+            'structuser-info-s#ae8372c190bf721c607566bb7c9e7d63e',
+          );
+          expect(body, `${contract.source}: ${href}`).toContain(
+            `](${currentHref})`,
+          );
+        }
       }
     }
     for (const contract of evidence.parameterContracts) {
@@ -349,22 +358,49 @@ describe('RTSA #2083 frozen source delta', () => {
     );
   });
 
-  it('protects later safe downloads and both already-complete SEI pages byte for byte', () => {
+  it('preserves the download and SEI pages outside the approved updates', () => {
     for (const file of evidence.protectedTargets) {
       const body = readFileSync(resolve(process.cwd(), file.path), 'utf8');
       // The aPaaS cleanup moved the mislabeled RTSA Linux package into an
       // explicit history section, and platform query links now use published
       // paths. RTSA Java retirement later removed its historical notice;
       // preserve the original migration evidence and freeze the active C page.
-      const expectedHash =
-        file.path ===
-        'content/docs/zh-CN/realtime-media/rtsa/reference/downloads.mdx'
-          ? '1d75be4cc0b8cdc01532bc4a35f05732f21df338c43b488980f9a4830f9c36b6'
-          : file.sha256;
+      let expectedHash = file.sha256;
+      if (file.path.endsWith('/reference/downloads.mdx')) {
+        expectedHash =
+          '1d75be4cc0b8cdc01532bc4a35f05732f21df338c43b488980f9a4830f9c36b6';
+      }
+      if (file.path.endsWith('/structvideo-sei-t.mdx')) {
+        // v1.10.2 added a payload limit and a link to the new macro.
+        expectedHash =
+          'ae11a3f6de3120c7a6a9ab50dfb004e43ef6ad46888d44e188bfb7d1f7a2c305';
+      }
       expect(createHash('sha256').update(body).digest('hex'), file.path).toBe(
         expectedHash,
       );
     }
+  });
+
+  it('publishes the 1.10.2 limits and preserves both account anchors', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    expect(member(header, 'AGORA_RTC_USER_ACCOUNT_MAX_LEN')).toContain(
+      '#define AGORA_RTC_USER_ACCOUNT_MAX_LEN (255)',
+    );
+    expect(member(header, 'AGORA_RTC_VIDEO_SEI_MAX_LEN')).toContain(
+      '#define AGORA_RTC_VIDEO_SEI_MAX_LEN (1024)',
+    );
+    expect(member(header, 'agora_rtc_send_media_ctrl_msg()')).toContain(
+      '1024 字节提高至 1200 字节',
+    );
+    expect(header).not.toMatch(/rtc_network_probe_stats_t|rtc_stats_t/);
+    expect(read(`${api}structagora-rtc-event-handler-t.mdx`)).not.toContain(
+      'on_rtc_stats',
+    );
+    const user = read(`${api}structuser-info-s.mdx`);
+    expect(user).toMatch(
+      /<a id="aba3ea144469ebcd9138727ef15c0590a"><\/a>\s*<a id="ae8372c190bf721c607566bb7c9e7d63e"><\/a>\s*### user_account/,
+    );
+    expect(member(user, 'user_account')).toContain(') + 1]');
   });
 
   it('preserves changed source xrefs and restores the verified visible Doxygen email', () => {
