@@ -1011,6 +1011,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/ai/v2/build/shape-the-conversation/asr-keywords.mdx':
     '2026-12-21T17:08:29.000Z',
+  'content/docs/en/ai/v2/build/shape-the-conversation/custom-information.mdx':
+    '2026-12-29T03:44:32.000Z',
   'content/docs/en/ai/v2/build/shape-the-conversation/filler-words.mdx':
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/ai/v2/build/shape-the-conversation/interrupt-agent.mdx':
@@ -1117,6 +1119,7 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
   'content/docs/en/ai/v2/reference/openai-realtime-integration.md':
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/ai/v2/reference/pricing.mdx': '2026-12-21T17:08:29.000Z',
+  'content/docs/en/ai/v2/release-notes.mdx': '2026-12-29T03:44:32.000Z',
   'content/docs/en/ai/v2/studio/build/concierge.mdx':
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/ai/v2/studio/build/custom-tools.mdx':
@@ -1290,6 +1293,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/api-reference/api-ref/conversational-ai/v2/authentication.mdx':
     '2026-12-22T06:42:44.000Z',
+  'content/docs/en/api-reference/api-ref/conversational-ai/v2/index.mdx':
+    '2026-12-29T03:44:32.000Z',
   'content/docs/en/api-reference/api-ref/conversational-ai/v2/meta.json':
     '2026-12-21T17:08:29.000Z',
   'content/docs/en/api-reference/api-ref/conversational-ai/v2/status-codes.md':
@@ -1474,6 +1479,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-25T04:49:09.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/v2/meta.json':
     '2026-12-21T17:08:29.000Z',
+  'content/docs/en/api-reference/api-ref/server-sdk/v2/python.mdx':
+    '2026-12-29T03:44:32.000Z',
   'content/docs/en/api-reference/api-ref/server-sdk/v2/typescript.mdx':
     '2026-12-25T04:49:09.000Z',
   'content/docs/en/api-reference/api-ref/signaling/android.mdx':
@@ -1500,6 +1507,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-30T10:25:06.000Z',
   'content/docs/en/api-reference/api-ref/signaling/react-native.mdx':
     '2026-12-17T09:17:40.000Z',
+  'content/docs/en/api-reference/api-ref/signaling/unity.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/api-reference/api-ref/signaling/web.mdx':
     '2026-10-14T16:32:09.000Z',
   'content/docs/en/api-reference/api-ref/signaling/windows-cpp.mdx':
@@ -5480,6 +5489,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-08-11T08:07:52.000Z',
   'content/docs/en/realtime-media/marketplace/build/add-audio-effects/meta.json':
     '2026-07-17T10:12:03.000Z',
+  'content/docs/en/realtime-media/marketplace/build/add-audio-effects/voicemod.mdx':
+    '2026-12-28T11:09:13.000Z',
   'content/docs/en/realtime-media/marketplace/build/add-moderation-and-intelligence/activefence.mdx':
     '2026-08-07T06:52:10.000Z',
   'content/docs/en/realtime-media/marketplace/build/add-moderation-and-intelligence/livedata-conversation-intelligence.mdx':
@@ -5761,6 +5772,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-24T03:59:06.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/connect-through-a-firewall/meta.json':
     '2026-06-26T08:54:16.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/build/customize-the-recording/layout.mdx':
+    '2026-12-28T10:03:18.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/customize-the-recording/local-screenshot.mdx':
     '2026-12-24T03:59:06.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/customize-the-recording/meta.json':
@@ -5779,6 +5792,10 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-26T08:54:16.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/process-recorded-files/restore-files.mdx':
     '2026-12-24T03:59:06.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/build/record-audio-and-video/composite-mode.mdx':
+    '2026-12-28T10:03:18.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/build/record-audio-and-video/individual-mode.mdx':
+    '2026-12-28T10:03:18.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/record-audio-and-video/meta.json':
     '2026-06-26T08:54:16.000Z',
   'content/docs/en/realtime-media/on-premise-recording/build/restore-files.mdx':
@@ -5797,10 +5814,14 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-08-10T15:28:51.000Z',
   'content/docs/en/realtime-media/on-premise-recording/mcp.mdx':
     '2026-10-29T14:55:14.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/meta.json':
+    '2026-12-28T10:03:18.000Z',
   'content/docs/en/realtime-media/on-premise-recording/product-overview.mdx':
     '2026-06-15T04:37:24.000Z',
   'content/docs/en/realtime-media/on-premise-recording/quickstart.md':
     '2026-06-26T10:45:38.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/quickstart.mdx':
+    '2026-12-28T10:03:18.000Z',
   'content/docs/en/realtime-media/on-premise-recording/reference/api-reference.mdx':
     '2026-06-22T08:39:26.000Z',
   'content/docs/en/realtime-media/on-premise-recording/reference/meta.json':
@@ -5815,6 +5836,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-15T04:37:24.000Z',
   'content/docs/en/realtime-media/on-premise-recording/release-notes.mdx':
     '2026-06-15T04:37:24.000Z',
+  'content/docs/en/realtime-media/on-premise-recording/run-sample-project.mdx':
+    '2026-12-28T10:03:18.000Z',
   'content/docs/en/realtime-media/on-premise-recording/skills.mdx':
     '2026-10-29T14:55:14.000Z',
   'content/docs/en/realtime-media/online-ktv/index.md':
@@ -6472,8 +6495,12 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-18T08:34:22.000Z',
   'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow.md':
     '2026-06-28T10:06:44.000Z',
+  'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/authentication-workflow.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration.md':
     '2026-06-26T09:28:42.000Z',
+  'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/client-configuration.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/connection/connection-management.md':
     '2026-06-26T09:28:42.000Z',
   'content/docs/en/realtime-media/rtm/build/connect-and-authenticate/connection/connection-management.mdx':
@@ -6506,12 +6533,18 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-26T09:28:42.000Z',
   'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/presence.md':
     '2026-06-26T09:28:42.000Z',
+  'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/presence.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/meta.json':
     '2026-06-26T09:28:42.000Z',
   'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-channel-metadata.md':
     '2026-06-26T09:28:42.000Z',
+  'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-channel-metadata.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-user-metadata.md':
     '2026-06-26T09:28:42.000Z',
+  'content/docs/en/realtime-media/rtm/build/manage-presence-and-metadata/storage/store-user-metadata.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/message-channel.md':
     '2026-06-16T05:32:41.000Z',
   'content/docs/en/realtime-media/rtm/build/message-history.md':
@@ -6544,8 +6577,12 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-06-26T09:28:42.000Z',
   'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener.md':
     '2026-06-26T15:56:17.000Z',
+  'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/add-event-listener.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/message-history.md':
     '2026-06-28T10:06:44.000Z',
+  'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/message-history.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/message-payload-structuring.md':
     '2026-06-26T15:56:17.000Z',
   'content/docs/en/realtime-media/rtm/build/send-and-receive-messages/message-payload-structuring.mdx':
@@ -6596,6 +6633,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-09-09T10:23:01.000Z',
   'content/docs/en/realtime-media/rtm/build/work-with-channels/meta.json':
     '2026-06-26T15:56:17.000Z',
+  'content/docs/en/realtime-media/rtm/build/work-with-channels/stream-channel.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/build/work-with-channels/topics.md':
     '2026-06-26T15:56:17.000Z',
   'content/docs/en/realtime-media/rtm/build/work-with-channels/topics.mdx':
@@ -6625,6 +6664,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
   'content/docs/en/realtime-media/rtm/meta.json': '2026-12-09T09:17:48.000Z',
   'content/docs/en/realtime-media/rtm/product-overview.md':
     '2026-06-18T08:34:22.000Z',
+  'content/docs/en/realtime-media/rtm/quickstart.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/reference/account-settlement.md':
     '2026-07-02T14:12:17.000Z',
   'content/docs/en/realtime-media/rtm/reference/beginners-guide.md':
@@ -6655,6 +6696,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-12-25T10:07:08.000Z',
   'content/docs/en/realtime-media/rtm/reference/limitations.md':
     '2026-10-14T16:32:09.000Z',
+  'content/docs/en/realtime-media/rtm/reference/limitations.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/reference/meta.json':
     '2026-10-20T06:13:19.000Z',
   'content/docs/en/realtime-media/rtm/reference/migration-guide.md':
@@ -6667,6 +6710,8 @@ export const DOCS_LAST_UPDATED_BY_PATH: Record<string, string> = {
     '2026-09-07T08:01:28.000Z',
   'content/docs/en/realtime-media/rtm/reference/release-notes.md':
     '2026-07-02T06:58:41.000Z',
+  'content/docs/en/realtime-media/rtm/reference/release-notes.mdx':
+    '2026-12-28T09:04:22.000Z',
   'content/docs/en/realtime-media/rtm/reference/rest-api.md':
     '2026-06-28T06:41:08.000Z',
   'content/docs/en/realtime-media/rtm/reference/security.md':
