@@ -52,6 +52,7 @@ export const CONVOAI_GUIDE_PAGES = {
     'best-practices/record-agent-conversation',
     'best-practices/get-agent-state',
     'best-practices/manual-turn-control',
+    'models/choose-a-model',
     'models/asr/amazon',
     'models/asr/ares',
     'models/asr/assembly-ai',

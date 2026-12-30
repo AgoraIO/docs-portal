@@ -1,0 +1,40 @@
+---
+analyticsPageType: task-guide
+title: Choose models for your voice agent
+description: Choose between a cascaded pipeline and a real-time speech model for an Agora voice agent. Compare managed credentials, your own keys, and custom services.
+---
+
+With the Agora Voice Agent API, you can choose a separate provider for each step of a conversation or use a single model that listens and speaks. Start with the part of the conversation you need to control.
+
+## Separate providers or one real-time model?
+
+Use a **cascaded pipeline** to choose a model for each step. For example, you can switch voices while keeping the same model for answering questions.
+
+| Step | What to check | Example integrations |
+| --- | --- | --- |
+| Speech-to-text (STT), also called automatic speech recognition (ASR) | Does the model recognize your users' languages and specialized terms? | [Deepgram](/en/ai/models/asr/deepgram), [OpenAI](/en/ai/models/asr/openai) |
+| Large language model (LLM) | Can the model follow your instructions and call the tools you need? | [OpenAI](/en/ai/models/llm/openai), [Google Gemini](/en/ai/models/llm/gemini) |
+| Text-to-speech (TTS) | Does the model support your chosen voice and language? | [MiniMax](/en/ai/models/tts/minimax), [Cartesia](/en/ai/models/tts/cartesia) |
+
+Use a **real-time speech model** such as [Google Gemini Live](/en/ai/models/mllm/gemini) or [OpenAI Realtime](/en/ai/models/mllm/openai) if you want one model to process speech and respond with audio. Enabling a multimodal large language model (MLLM) with `mllm.enable` disables the separate `asr`, `llm`, and `tts` stages. Check the model's integration guide for authentication and supported features.
+
+If your agent also needs a face, browse avatar integrations such as [Anam](/en/ai/models/avatar/anam) and [LiveAvatar](/en/ai/models/avatar/heygen). An avatar renders video of the agent speaking.
+
+## Can I bring my own STT, LLM, and TTS providers?
+
+Yes. In a cascaded pipeline, choose a supported provider and credentials for each stage independently. For example, you can use your own OpenAI API key for the LLM and let Agora manage credentials for Deepgram ASR and MiniMax TTS.
+
+| What you have | How to configure the agent |
+| --- | --- |
+| No provider keys | Choose from the [models available in managed mode](/en/ai/build/managed-mode#supported-vendors). In a REST request, set `credential_mode` to `"managed"` in each provider block. You still need [Agora credentials](/en/ai/build/managed-mode#prerequisites). |
+| An account with a supported provider | Bring your own key (BYOK). Follow the provider's guide for credentials, endpoint, and model ID. In REST, `credential_mode` defaults to `"byok"` when omitted. |
+| A service you host | For an LLM, expose an [OpenAI-compatible Chat Completions endpoint](/en/ai/build/custom-model-integration/custom-llm). For TTS, implement the [OpenAI TTS protocol](/en/ai/build/custom-model-integration/custom-tts). |
+
+For speech recognition, the [Start an agent API](/en/api-reference/api-ref/conversational-ai/join#request-body-properties-asr-vendor) documents vendor-specific ASR settings. If you host your own speech recognizer, confirm compatibility with Agora before choosing an ASR integration.
+
+## Try a combination
+
+1. Follow the [quickstart](/en/ai/get-started/quickstart) to run a voice agent in your app.
+2. Start with the [managed mode example](/en/ai/build/managed-mode#start-an-agent-using-managed-mode). It combines Deepgram Nova-3, OpenAI GPT-4.1 mini, and MiniMax Speech 2.6 Turbo.
+3. Ask a question that includes a product name. Check the [transcript](/en/ai/build/transcripts) for the name, listen to the reply, and [measure response latency](/en/ai/best-practices/optimize-latency).
+4. Change one setting and repeat the same question. For example, if Nova-3 mishears the name, add it to [Deepgram's `keyterm` parameter](/en/ai/models/asr/deepgram) and compare the transcripts.
