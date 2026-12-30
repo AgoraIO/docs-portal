@@ -18,6 +18,8 @@ import {
   negativeFeedbackReasons as problemLabels,
 } from '@/lib/docs-feedback';
 import type { AppLocale } from '@/lib/i18n/i18n-config';
+import { type RtcOutcome, rtcOutcomeFields } from '@/lib/rtc-feedback';
+import { RtcOutcomeFields } from './RtcOutcomeFields';
 
 type PositiveReason = keyof typeof positiveLabels;
 const positiveOptions = Object.keys(positiveLabels) as PositiveReason[];
@@ -26,6 +28,7 @@ const problemReasons = Object.keys(problemLabels) as ProblemReason[];
 
 export function DocsFeedbackForm({
   id,
+  rtcViewId,
   expanded,
   onCollapse,
   helpfulness,
@@ -34,6 +37,7 @@ export function DocsFeedbackForm({
   locale = 'zh-CN',
 }: {
   id: string;
+  rtcViewId?: string;
   expanded: boolean;
   onCollapse: () => void;
   helpfulness: DocsFeedbackValue | null;
@@ -61,18 +65,36 @@ export function DocsFeedbackForm({
   const activePositives = isPositive ? positives : [];
   const activeDetails = helpfulness ? details[helpfulness].trim() : '';
 
+  const [outcomes, setOutcomes] = useState<
+    Record<DocsFeedbackValue, RtcOutcome>
+  >({ yes: {}, no: {} });
+  const draft = rtcViewId && helpfulness ? outcomes[helpfulness] : undefined;
+  const outcome = rtcOutcomeFields(draft);
+  const invalidMinutes = draft?.task_minutes !== undefined && !outcome;
   const canSubmit = Boolean(
     helpfulness &&
-      (activeProblems.length || activePositives.length || activeDetails),
+      (activeProblems.length ||
+        activePositives.length ||
+        activeDetails ||
+        outcome ||
+        invalidMinutes),
   );
   const submit = async () => {
-    if (busy.current || submitted || !canSubmit || !helpfulness) return;
+    if (
+      busy.current ||
+      submitted ||
+      !canSubmit ||
+      invalidMinutes ||
+      !helpfulness
+    )
+      return;
     const pageUrl = `${window.location.origin}${window.location.pathname}`;
     const reasons = isPositive ? activePositives : activeProblems;
     const signature = JSON.stringify([
       helpfulness,
       reasons,
       activeDetails,
+      outcome,
       pageUrl,
       document.title,
       locale,
@@ -86,6 +108,7 @@ export function DocsFeedbackForm({
             helpfulness,
             reasons,
             details: activeDetails,
+            outcome,
             pageUrl,
             pageTitle: document.title,
             locale,
@@ -108,6 +131,8 @@ export function DocsFeedbackForm({
           details: submission.details,
           pagePath: new URL(submission.pageUrl).pathname,
           locale,
+          rtcViewId,
+          outcome: submission.outcome,
         }),
         new Promise<boolean>((resolve) => {
           timer = setTimeout(() => resolve(false), 10_000);
@@ -244,6 +269,17 @@ export function DocsFeedbackForm({
             </div>
           </fieldset>
         )}
+        {draft && helpfulness && (
+          <RtcOutcomeFields
+            value={draft}
+            disabled={pending}
+            invalidMinutes={invalidMinutes}
+            onChange={(value) => {
+              setOutcomes((prev) => ({ ...prev, [helpfulness]: value }));
+              setError('');
+            }}
+          />
+        )}
         <label className="flex flex-col gap-2 font-medium">
           <span>
             {t('details')}
@@ -284,7 +320,11 @@ export function DocsFeedbackForm({
             {t('collapse')}
           </Button>
           {canSubmit ? (
-            <Button size="sm" onClick={() => void submit()} disabled={pending}>
+            <Button
+              size="sm"
+              onClick={() => void submit()}
+              disabled={pending || invalidMinutes}
+            >
               {t(pending ? 'pending' : 'submit')}
             </Button>
           ) : null}

@@ -18,6 +18,7 @@ import {
   DEFAULT_LOCALE,
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
+import { isRtcFeedbackPage } from '@/lib/rtc-feedback';
 import { DocsFeedbackForm } from './DocsFeedbackForm';
 
 export function DocsPageFeedback({
@@ -33,6 +34,14 @@ export function DocsPageFeedback({
   const normalizedLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const t = i18n.getFixedT(normalizedLocale, 'common');
   const root = useRef<HTMLDivElement>(null);
+  // The footer remounts on navigation. Reopening a draft or switching a vote
+  // must keep the same view ID, independent of the submission retry ID.
+  const [rtcViewId] = useState(() =>
+    typeof window !== 'undefined' &&
+    isRtcFeedbackPage(normalizedLocale, window.location.pathname)
+      ? window.crypto.randomUUID?.()
+      : undefined,
+  );
   useEffect(() => {
     if (!root.current) return;
     let prompted = false;
@@ -40,7 +49,7 @@ export function DocsPageFeedback({
       if (normalizedLocale === 'en') {
         if (!prompted) {
           prompted = true;
-          captureDocsFeedbackPrompted({ locale: normalizedLocale });
+          captureDocsFeedbackPrompted({ locale: normalizedLocale, rtcViewId });
         }
         return;
       }
@@ -51,7 +60,7 @@ export function DocsPageFeedback({
         getDocsMeasurement()?.contentContext(window.location.pathname),
       );
     });
-  }, [normalizedLocale]);
+  }, [normalizedLocale, rtcViewId]);
   const [feedback, setFeedback] = useState<DocsFeedbackValue | null>(null);
   const feedbackFormId = useId();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -75,11 +84,12 @@ export function DocsPageFeedback({
         normalizedLocale === 'zh-CN' ? getDocsMeasurement() : undefined;
       if (measurement)
         measurement.pageFeedback(value, window.location.pathname);
-      else captureDocsPageFeedback({ locale: normalizedLocale, value });
+      else
+        captureDocsPageFeedback({ locale: normalizedLocale, value, rtcViewId });
     }
     const opening = feedbackSubmitted || feedback !== value || !feedbackOpen;
     if (opening && normalizedLocale === 'en')
-      captureDocsFeedbackOpened({ locale: normalizedLocale, value });
+      captureDocsFeedbackOpened({ locale: normalizedLocale, value, rtcViewId });
     setFeedbackOpen(opening);
   };
 
@@ -147,6 +157,7 @@ export function DocsPageFeedback({
       </div>
       <DocsFeedbackForm
         key={feedbackDraft}
+        rtcViewId={rtcViewId}
         id={feedbackFormId}
         locale={normalizedLocale}
         expanded={feedbackOpen}

@@ -1,5 +1,6 @@
 import type { BeforeSendFn } from 'posthog-js';
 import { MAX_FEEDBACK_COMMENT_LENGTH } from '@/lib/docs-feedback';
+import { isRtcFeedbackPage, rtcOutcomeFields } from '@/lib/rtc-feedback';
 
 // The SDK adds URL, referrer and persisted values after capture(). Keep this
 // allowlist at the final transport boundary, including for automatic events.
@@ -203,6 +204,17 @@ export const filterCnMeasurementEvent: BeforeSendFn = (event) => {
         .slice(0, 12)
         .map((item) => item.slice(0, 80));
     }
+  }
+  if (
+    event.event === 'docs_feedback_form_submitted' &&
+    properties.deployment_region === 'global' &&
+    properties.locale === 'en' &&
+    properties.doc_view_id &&
+    event.properties.rtc_outcome_version === 'v1' &&
+    isRtcFeedbackPage('en', String(properties.canonical_path))
+  ) {
+    properties.rtc_outcome_version = 'v1';
+    Object.assign(properties, rtcOutcomeFields(event.properties));
   }
   return {
     uuid: event.uuid,

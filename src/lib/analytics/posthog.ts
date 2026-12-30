@@ -12,6 +12,11 @@ import {
   negativeFeedbackReasons,
   positiveFeedbackReasons,
 } from '@/lib/docs-feedback';
+import {
+  isRtcFeedbackPage,
+  type RtcOutcome,
+  rtcOutcomeFields,
+} from '@/lib/rtc-feedback';
 import type { MeasurementEvent } from './docs-measurement';
 import { measurementPath } from './measurement-path';
 import { analyticsPath, filterCnMeasurementEvent } from './measurement-privacy';
@@ -88,7 +93,8 @@ const filterOutboundEvent: BeforeSendFn = (event) => {
     ...filtered,
     properties: sanitizeAnalyticsProperties(
       filtered.properties,
-      filtered.event === 'docs_page_feedback',
+      filtered.event === 'docs_page_feedback' &&
+        !filtered.properties.rtc_outcome_version,
     ),
   };
 };
@@ -222,7 +228,9 @@ function applyDocsAccount(posthog: PostHogClient, account: DocsAccount | null) {
 export function captureDocsPageFeedback({
   locale,
   value,
+  rtcViewId,
 }: {
+  rtcViewId?: string;
   locale: string;
   value: DocsFeedbackValue;
 }) {
@@ -248,7 +256,7 @@ export function captureDocsPageFeedback({
 
   captureStructuredDocsEvent('docs_page_feedback', locale, {
     ...legacyProperties,
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'page_helpfulness',
     evidence_source: 'self_report',
   });
@@ -628,9 +636,23 @@ function feedbackDeploymentProperties(isCn: boolean) {
   };
 }
 
-function inlineFeedbackProperties(locale: string) {
+function rtcFeedbackContext(locale: string, path: string, rtcViewId?: string) {
+  if (!rtcViewId || !isRtcFeedbackPage(locale, path)) return {};
+  return {
+    doc_view_id: rtcViewId,
+    rtc_outcome_version: 'v1',
+    platform: getSafePlatformFromLocation(),
+  };
+}
+
+function inlineFeedbackProperties(locale: string, rtcViewId?: string) {
   return {
     ...feedbackDeploymentProperties(false),
+    ...rtcFeedbackContext(
+      locale,
+      typeof window === 'undefined' ? '' : window.location.pathname,
+      rtcViewId,
+    ),
     locale,
     deployment_region: 'global',
     canonical_path:
@@ -644,22 +666,30 @@ function inlineFeedbackProperties(locale: string) {
   };
 }
 
-export function captureDocsFeedbackPrompted({ locale }: { locale: string }) {
+export function captureDocsFeedbackPrompted({
+  locale,
+  rtcViewId,
+}: {
+  locale: string;
+  rtcViewId?: string;
+}) {
   captureStructuredDocsEvent('docs_feedback_prompted', locale, {
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'page_helpfulness',
   });
 }
 
 export function captureDocsFeedbackOpened({
+  rtcViewId,
   locale,
   value,
 }: {
   locale: string;
   value?: DocsFeedbackValue;
+  rtcViewId?: string;
 }) {
   captureStructuredDocsEvent('docs_feedback_opened', locale, {
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'reasons',
     value,
   });
@@ -1144,6 +1174,8 @@ export async function captureDocsFeedbackSubmission(input: {
   details: string;
   pagePath: string;
   locale?: 'en' | 'zh-CN';
+  rtcViewId?: string;
+  outcome?: RtcOutcome;
 }): Promise<boolean> {
   const isCn = import.meta.env.VITE_DOCS_REGION === 'cn';
   if (
@@ -1151,13 +1183,20 @@ export async function captureDocsFeedbackSubmission(input: {
     (isCn && import.meta.env.VITE_DOCS_MEASUREMENT_ENABLED !== 'true')
   )
     return false;
+  const rtc = rtcFeedbackContext(
+    input.locale ?? '',
+    stripUrlQueryAndHash(input.pagePath),
+    input.rtcViewId,
+  );
+  const outcome = rtcOutcomeFields(input.outcome);
+  if (input.outcome && (!outcome || !rtc.doc_view_id)) return false;
   const labels =
     input.helpfulness === 'yes'
       ? positiveFeedbackReasons
       : negativeFeedbackReasons;
   const comment = input.details.trim().slice(0, MAX_FEEDBACK_COMMENT_LENGTH);
   if (
-    (!input.reasons.length && !comment) ||
+    (!input.reasons.length && !comment && !outcome) ||
     input.reasons.some((reason) => !Object.hasOwn(labels, reason))
   )
     return false;
@@ -1172,6 +1211,8 @@ export async function captureDocsFeedbackSubmission(input: {
     deployment_region: isCn ? 'cn' : 'global',
     locale: input.locale ?? (isCn ? 'zh-CN' : 'en'),
     ...feedbackDeploymentProperties(isCn),
+    ...rtc,
+    ...outcome,
     canonical_path: isCn
       ? measurementPath(input.pagePath)
       : stripUrlQueryAndHash(input.pagePath),
