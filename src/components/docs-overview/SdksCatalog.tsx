@@ -457,6 +457,8 @@ function InstallArea({
   productId: string;
   version: SdkDownloadVersion;
 }) {
+  const rtcDownloadPlatform =
+    productId === 'video' || productId === 'voice' ? platformId : undefined;
   const showAndroidGradleRepositoryNote =
     (productId === 'video' || productId === 'voice') &&
     platformId === 'android' &&
@@ -481,6 +483,7 @@ function InstallArea({
           {version.downloadLink ? (
             <a
               className="underline underline-offset-2 hover:text-foreground"
+              data-rtc-sdk-download={rtcDownloadPlatform}
               href={version.downloadLink}
               rel="noreferrer noopener"
               target="_blank"
@@ -508,6 +511,7 @@ function InstallArea({
       {version.downloadLink ? (
         <a
           className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          data-rtc-sdk-download={rtcDownloadPlatform}
           href={version.downloadLink}
           rel="noreferrer noopener"
           target="_blank"

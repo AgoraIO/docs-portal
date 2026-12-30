@@ -39,6 +39,115 @@ describe('PostHog analytics', () => {
     expect(initMock).not.toHaveBeenCalled();
   });
 
+  it('attributes passive RTC signals without a vote and preserves the view across a delayed copy', async () => {
+    vi.stubEnv('VITE_POSTHOG_KEY', 'test-key');
+    vi.stubEnv('VITE_DOCS_REGION', 'global');
+    vi.stubEnv('VITE_DEPLOY_VERSION', 'build-12');
+    const analytics = await import('./posthog');
+    const path = '/en/realtime-media/rtc/get-started-sdk/web';
+    window.history.replaceState({}, '', `${path}?token=secret#private`);
+    const main = document.createElement('main');
+    main.innerHTML =
+      '<article><div data-static-docs-body>content</div></article>';
+    document.body.append(main);
+    vi.spyOn(
+      main.getElementsByTagName('div')[0],
+      'getBoundingClientRect',
+    ).mockReturnValue(new DOMRect(0, 0, 600, 100));
+    const stop = analytics.startRtcReading(main, 'view-1');
+    try {
+      await vi.waitFor(() =>
+        expect(captureMock).toHaveBeenCalledWith(
+          'docs_rtc_reading',
+          expect.objectContaining({
+            canonical_path: path,
+            doc_view_id: 'view-1',
+            depth_pct: 0,
+            active_ms: 0,
+            app_release: 'build-12',
+            docs_platform: 'web',
+            rtc_engagement_version: 'v1',
+          }),
+        ),
+      );
+      const success = analytics.createDocsCodeCopyCapture({
+        locale: 'en',
+        source: 'code-block',
+      });
+      analytics.createDocsCodeCopyCapture({
+        locale: 'en',
+        source: 'code-block',
+      });
+      for (const href of [
+        '/en/api-reference/sdks?platform=web',
+        'https://console.agora.io/projects?token=secret',
+        'https://example.com/other.zip',
+      ]) {
+        analytics.captureDocsLinkClicked({
+          locale: 'en',
+          href,
+          source: 'article',
+        });
+      }
+      for (const [index, query] of [
+        'join channel',
+        'JOIN channel',
+        'token=secret',
+      ].entries()) {
+        analytics.captureDocsSearchCompleted({
+          locale: 'en',
+          provider: 'algolia',
+          searchSessionId: 's1',
+          queryAttemptId: String(index),
+          query,
+          queryLength: query.length,
+          status: 'success',
+          resultCount: 0,
+        });
+      }
+      window.history.replaceState({}, '', '/en/api-reference/sdks');
+      stop?.();
+      success();
+      analytics.captureDocsLinkClicked({
+        locale: 'en',
+        href: 'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
+        source: 'article',
+        rtcDownloadPlatform: 'android',
+      });
+      await vi.waitFor(() =>
+        expect(
+          captureMock.mock.calls.some(([name]) => name === 'docs_code_copied'),
+        ).toBe(true),
+      );
+      const events = (type: string) =>
+        captureMock.mock.calls
+          .filter(([name]) => name === type)
+          .map(([, props]) => props);
+      expect(events('docs_code_copied')).toEqual([
+        expect.objectContaining({
+          doc_view_id: 'view-1',
+          canonical_path: path,
+          rtc_elapsed_ms: expect.any(Number),
+          rtc_active_ms: expect.any(Number),
+        }),
+      ]);
+      expect(events('docs_link_clicked').map((e) => e.rtc_action)).toEqual([
+        'sdk_catalog',
+        'console',
+        undefined,
+        'sdk_download',
+      ]);
+      expect(events('docs_link_clicked')[3]).not.toHaveProperty('doc_view_id');
+      expect(
+        events('docs_search_completed').map((e) => e.rtc_query_change),
+      ).toEqual(['first', 'repeat', 'reformulated']);
+      expect(JSON.stringify(captureMock.mock.calls)).not.toContain('secret');
+    } finally {
+      stop?.();
+      main.remove();
+    }
+  });
+
   it('keeps copy metadata on its original page when the clipboard resolves after navigation', async () => {
     vi.stubEnv('VITE_POSTHOG_KEY', 'test-key');
     const { createDocsCodeCopyCapture, registerDocsPageContext } = await import(

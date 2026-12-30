@@ -1,4 +1,9 @@
 import type { AppLocale } from '@/lib/i18n/i18n-config';
+import {
+  isRtcFeedbackPage,
+  type RtcOutcome,
+  rtcOutcomeFields,
+} from './rtc-feedback';
 
 export const MAX_FEEDBACK_COMMENT_LENGTH = 2000;
 
@@ -49,6 +54,7 @@ export type DocsFeedbackSubmission = Readonly<{
   pageUrl: string;
   pageTitle: string;
   locale?: AppLocale;
+  outcome?: RtcOutcome;
 }>;
 
 export function prepareDocsFeedback(
@@ -64,10 +70,17 @@ export function prepareDocsFeedback(
   if (input.reasons.some((reason) => !keys.includes(reason))) return null;
   const details = input.details.trim().slice(0, MAX_FEEDBACK_COMMENT_LENGTH);
   const reasons = keys.filter((reason) => input.reasons.includes(reason));
-  if (!reasons.length && !details) return null;
   const page = new URL(input.pageUrl);
+  const outcome = input.outcome && rtcOutcomeFields(input.outcome);
+  if (
+    input.outcome &&
+    (!outcome || !isRtcFeedbackPage(input.locale, page.pathname))
+  )
+    return null;
+  if (!reasons.length && !details && !outcome) return null;
   return Object.freeze({
     ...input,
+    ...(outcome && { outcome: Object.freeze(outcome) }),
     details,
     reasons: Object.freeze(reasons),
     pageUrl: `${page.origin}${page.pathname}`,

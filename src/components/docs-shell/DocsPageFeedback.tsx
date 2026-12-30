@@ -1,7 +1,13 @@
 'use client';
 
 import { CheckIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { getDocsMeasurement } from '@/lib/analytics/measurement';
@@ -10,6 +16,7 @@ import {
   captureDocsFeedbackPrompted,
   captureDocsPageFeedback,
   type DocsFeedbackValue,
+  startRtcReading,
 } from '@/lib/analytics/posthog';
 import { observeVisible } from '@/lib/analytics/visibility';
 import { cn } from '@/lib/cn';
@@ -18,21 +25,52 @@ import {
   DEFAULT_LOCALE,
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
+import { subscribeToLocationChange } from '@/lib/location-change';
+import { isRtcFeedbackPage } from '@/lib/rtc-feedback';
 import { DocsFeedbackForm } from './DocsFeedbackForm';
 
-export function DocsPageFeedback({
-  className,
-  compact = false,
-  locale,
-}: {
+type FeedbackProps = {
   className?: string;
   compact?: boolean;
   locale?: AppLocale | string;
-}) {
+};
+
+function rtcPath() {
+  const path = window.location.pathname;
+  return isRtcFeedbackPage('en', path) ? path : '';
+}
+
+export function DocsPageFeedback(props: FeedbackProps) {
+  // Platform tabs use pushState without remounting the page footer.
+  // A different RTC path owns a fresh timer, view ID, vote and draft.
+  const path = useSyncExternalStore(
+    subscribeToLocationChange,
+    rtcPath,
+    () => '',
+  );
+  return <PageFeedback key={path} path={path} {...props} />;
+}
+
+function PageFeedback({
+  className,
+  compact = false,
+  locale,
+  path,
+}: FeedbackProps & { path: string }) {
   const { i18n } = useTranslation('common');
   const normalizedLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const t = i18n.getFixedT(normalizedLocale, 'common');
   const root = useRef<HTMLDivElement>(null);
+  const [rtcViewId] = useState(() =>
+    path && normalizedLocale === 'en'
+      ? window.crypto.randomUUID?.()
+      : undefined,
+  );
+  useEffect(() => {
+    // Observe the article from mount, even when the visitor never reaches this footer.
+    const main = root.current?.closest('main');
+    if (rtcViewId && main) return startRtcReading(main, rtcViewId);
+  }, [rtcViewId]);
   useEffect(() => {
     if (!root.current) return;
     let prompted = false;
@@ -40,7 +78,7 @@ export function DocsPageFeedback({
       if (normalizedLocale === 'en') {
         if (!prompted) {
           prompted = true;
-          captureDocsFeedbackPrompted({ locale: normalizedLocale });
+          captureDocsFeedbackPrompted({ locale: normalizedLocale, rtcViewId });
         }
         return;
       }
@@ -51,7 +89,7 @@ export function DocsPageFeedback({
         getDocsMeasurement()?.contentContext(window.location.pathname),
       );
     });
-  }, [normalizedLocale]);
+  }, [normalizedLocale, rtcViewId]);
   const [feedback, setFeedback] = useState<DocsFeedbackValue | null>(null);
   const feedbackFormId = useId();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -75,11 +113,12 @@ export function DocsPageFeedback({
         normalizedLocale === 'zh-CN' ? getDocsMeasurement() : undefined;
       if (measurement)
         measurement.pageFeedback(value, window.location.pathname);
-      else captureDocsPageFeedback({ locale: normalizedLocale, value });
+      else
+        captureDocsPageFeedback({ locale: normalizedLocale, value, rtcViewId });
     }
     const opening = feedbackSubmitted || feedback !== value || !feedbackOpen;
     if (opening && normalizedLocale === 'en')
-      captureDocsFeedbackOpened({ locale: normalizedLocale, value });
+      captureDocsFeedbackOpened({ locale: normalizedLocale, value, rtcViewId });
     setFeedbackOpen(opening);
   };
 
@@ -147,6 +186,7 @@ export function DocsPageFeedback({
       </div>
       <DocsFeedbackForm
         key={feedbackDraft}
+        rtcViewId={rtcViewId}
         id={feedbackFormId}
         locale={normalizedLocale}
         expanded={feedbackOpen}

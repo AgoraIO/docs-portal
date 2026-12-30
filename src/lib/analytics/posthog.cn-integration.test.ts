@@ -608,3 +608,110 @@ describe('PostHog analytics', () => {
     });
   });
 });
+
+describe('RTC outcome collection', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    vi.stubEnv('VITE_POSTHOG_KEY', 'test-key');
+    vi.stubEnv('VITE_DOCS_REGION', 'global');
+    vi.stubEnv('VITE_DEPLOY_ENVIRONMENT', 'production');
+    vi.stubEnv('VITE_DEPLOY_VERSION', 'revision-1');
+    initMock.mockClear();
+    captureMock.mockReset().mockReturnValue({ event: 'accepted' });
+  });
+  const input = {
+    locale: 'en',
+    pagePath: '/en/realtime-media/rtc/get-started-sdk/android',
+    rtcViewId: 'view-1',
+    id: 'reply-1',
+    submittedAt: '2026-12-30T00:00:00Z',
+    helpfulness: 'no',
+    details: '',
+    reasons: [],
+  } as const;
+
+  it('keeps explicit outcome data on the submitted event only, with platform and release context', async () => {
+    window.history.replaceState({}, '', `${input.pagePath}?token=secret#test`);
+    const {
+      captureDocsFeedbackSubmission,
+      captureDocsFeedbackOpened,
+      captureDocsFeedbackPrompted,
+      captureDocsPageFeedback,
+    } = await import('./posthog');
+    const context = { locale: 'en', rtcViewId: input.rtcViewId };
+    captureDocsFeedbackPrompted(context);
+    captureDocsPageFeedback({ ...context, value: 'no' });
+    captureDocsFeedbackOpened({ ...context, value: 'no' });
+    const outcome = {
+      task_result: 'completed',
+      task_minutes: 15,
+      example_result: 'failed',
+    } as const;
+    expect(await captureDocsFeedbackSubmission({ ...input, outcome })).toBe(
+      true,
+    );
+    expect(captureMock).toHaveBeenCalledTimes(4);
+    const beforeSend = initMock.mock.calls[0][1].before_send;
+    for (const [event, properties] of captureMock.mock.calls) {
+      const filtered = beforeSend({
+        event,
+        properties: { ...properties, $current_url: window.location.href },
+      });
+      expect(filtered.properties).toMatchObject({
+        doc_view_id: 'view-1',
+        platform: 'android',
+        rtc_outcome_version: 'v1',
+        app_release: 'revision-1',
+        canonical_path: input.pagePath,
+      });
+      expect(JSON.stringify(filtered)).not.toContain('secret');
+      if (event === 'docs_feedback_form_submitted') {
+        expect(filtered.properties).toMatchObject({
+          ...outcome,
+          feedback_id: 'reply-1',
+          evidence_source: 'self_report',
+        });
+        const invalid = beforeSend({
+          event,
+          properties: { ...properties, task_result: 'secret-injected' },
+        });
+        expect(invalid.properties).not.toHaveProperty('task_result');
+      } else expect(filtered.properties).not.toHaveProperty('task_result');
+    }
+  });
+
+  it('rejects out-of-scope or inconsistent answers and keeps explicit non-attempts', async () => {
+    const { captureDocsFeedbackSubmission: submit } = await import('./posthog');
+    const outcome = { example_result: 'not_run' } as const;
+    for (const pagePath of [
+      '/en/realtime-media/rtcx',
+      '/en/ai',
+      '/zh-CN/realtime-media/rtc',
+    ]) {
+      expect(await submit({ ...input, pagePath, outcome })).toBe(false);
+    }
+    expect(
+      await submit({
+        ...input,
+        outcome: { task_result: 'partial', task_minutes: 5 },
+      }),
+    ).toBe(false);
+    for (const task_minutes of [-1, 0, 1.25, 1441, NaN]) {
+      expect(
+        await submit({
+          ...input,
+          outcome: { task_result: 'completed', task_minutes },
+        }),
+      ).toBe(false);
+    }
+    expect(await submit({ ...input, outcome: {} })).toBe(false);
+    expect(captureMock).not.toHaveBeenCalled();
+    expect(await submit({ ...input, outcome })).toBe(true);
+    expect(captureMock.mock.calls[0][1].example_result).toBe('not_run');
+    expect(captureMock.mock.calls[0][1]).not.toHaveProperty('task_minutes');
+    vi.stubEnv('VITE_DOCS_REGION', 'cn');
+    vi.stubEnv('VITE_DOCS_MEASUREMENT_ENABLED', 'true');
+    expect(await submit({ ...input, outcome })).toBe(false);
+  });
+});

@@ -48,6 +48,23 @@ export function observeVisible(element: HTMLElement, callback: () => void) {
       ? new IntersectionObserver(check)
       : undefined;
   observer?.observe(element);
+  const mutations = observeVisibilityMutations(element, check);
+  document.addEventListener('visibilitychange', check);
+  check();
+  return () => {
+    stopped = true;
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    observer?.disconnect();
+    mutations?.disconnect();
+    document.removeEventListener('visibilitychange', check);
+  };
+}
+
+// Dialog portals can appear long after the pointer or keyboard event.
+export function observeVisibilityMutations(
+  element: HTMLElement,
+  check: () => void,
+) {
   const mutations =
     typeof MutationObserver !== 'undefined'
       ? new MutationObserver((records) => {
@@ -83,13 +100,5 @@ export function observeVisible(element: HTMLElement, callback: () => void) {
       'open',
     ],
   });
-  document.addEventListener('visibilitychange', check);
-  check();
-  return () => {
-    stopped = true;
-    if (frame !== undefined) window.cancelAnimationFrame(frame);
-    observer?.disconnect();
-    mutations?.disconnect();
-    document.removeEventListener('visibilitychange', check);
-  };
+  return mutations;
 }

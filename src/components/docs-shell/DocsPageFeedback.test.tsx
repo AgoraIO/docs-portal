@@ -28,7 +28,10 @@ beforeEach(() => {
   issueClicked.mockClear();
   report.mockReset().mockResolvedValue(true);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 it('expands follow-up feedback below the votes without opening a modal', async () => {
   render(
@@ -268,4 +271,103 @@ it('tracks switching and reopening English forms but not collapsing them', () =>
     'yes',
     'no',
   ]);
+});
+
+it('keeps optional RTC outcomes separate across votes, emits only on submit and reuses unchanged retries', async () => {
+  vi.stubEnv('VITE_DOCS_REGION', 'global');
+  const path = window.location.pathname;
+  window.history.replaceState(
+    {},
+    '',
+    '/en/realtime-media/rtc/get-started-sdk/android',
+  );
+  try {
+    report.mockResolvedValueOnce(false);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <DocsPageFeedback locale="en" />
+      </I18nextProvider>,
+    );
+    const button = (name: string) => screen.getByRole('button', { name });
+    fireEvent.click(button('Yes'));
+    const view = capture.mock.calls[0][0].rtcViewId;
+    expect(view).toBeTruthy();
+    const task = screen.getByRole('combobox', { name: /complete your task/ });
+    const example = screen.getByRole('combobox', { name: /code example/ });
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    fireEvent.change(task, { target: { value: 'completed' } });
+    const time = screen.getByRole('spinbutton');
+    fireEvent.change(time, { target: { value: '1441' } });
+    expect(button('Submit')).toBeDisabled();
+    fireEvent.change(time, { target: { value: '12' } });
+    fireEvent.change(example, { target: { value: 'worked' } });
+    fireEvent.click(button('No'));
+    expect(task).toHaveValue('');
+    expect(example).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
+    fireEvent.click(button('Yes'));
+    expect(screen.getByRole('spinbutton')).toHaveValue(12);
+    expect(report).not.toHaveBeenCalled();
+    fireEvent.click(button('Submit'));
+    await screen.findByRole('alert');
+    expect(report.mock.calls[0][0]).toMatchObject({
+      outcome: {
+        task_result: 'completed',
+        task_minutes: 12,
+        example_result: 'worked',
+      },
+      rtcViewId: view,
+      details: '',
+      reasons: [],
+    });
+    fireEvent.click(button('Submit'));
+    await screen.findByText('Thanks for your feedback.');
+    expect(report.mock.calls[1][0]).toEqual(report.mock.calls[0][0]);
+    expect(capture.mock.calls.map(([v]) => v.rtcViewId)).toEqual([
+      view,
+      view,
+      view,
+    ]);
+    fireEvent.click(button('Yes'));
+    expect(
+      screen.getByRole('combobox', { name: /complete your task/ }),
+    ).toHaveValue('');
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+  } finally {
+    window.history.replaceState({}, '', path);
+  }
+});
+
+it('clears the completion time if the answer changes, and gives edited retries new IDs', async () => {
+  vi.stubEnv('VITE_DOCS_REGION', 'global');
+  const path = window.location.pathname;
+  window.history.replaceState(
+    {},
+    '',
+    '/en/api-reference/api-ref/rtc/authentication',
+  );
+  try {
+    report.mockResolvedValueOnce(false);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <DocsPageFeedback locale="en" />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    const task = screen.getByRole('combobox', { name: /complete your task/ });
+    fireEvent.change(task, { target: { value: 'completed' } });
+    fireEvent.change(screen.getByRole('spinbutton'), {
+      target: { value: '7' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await screen.findByRole('alert');
+    fireEvent.change(task, { target: { value: 'blocked' } });
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await screen.findByText('Thanks for your feedback.');
+    expect(report.mock.calls[1][0].outcome).toEqual({ task_result: 'blocked' });
+    expect(report.mock.calls[1][0].id).not.toBe(report.mock.calls[0][0].id);
+  } finally {
+    window.history.replaceState({}, '', path);
+  }
 });

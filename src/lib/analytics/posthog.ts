@@ -12,9 +12,15 @@ import {
   negativeFeedbackReasons,
   positiveFeedbackReasons,
 } from '@/lib/docs-feedback';
+import {
+  isRtcFeedbackPage,
+  type RtcOutcome,
+  rtcOutcomeFields,
+} from '@/lib/rtc-feedback';
 import type { MeasurementEvent } from './docs-measurement';
 import { measurementPath } from './measurement-path';
 import { analyticsPath, filterCnMeasurementEvent } from './measurement-privacy';
+import { observeRtcReading, rtcQueryChange, rtcVisit } from './rtc-engagement';
 
 type PostHogClient = typeof import('posthog-js').default;
 
@@ -88,7 +94,8 @@ const filterOutboundEvent: BeforeSendFn = (event) => {
     ...filtered,
     properties: sanitizeAnalyticsProperties(
       filtered.properties,
-      filtered.event === 'docs_page_feedback',
+      filtered.event === 'docs_page_feedback' &&
+        !filtered.properties.rtc_outcome_version,
     ),
   };
 };
@@ -222,7 +229,9 @@ function applyDocsAccount(posthog: PostHogClient, account: DocsAccount | null) {
 export function captureDocsPageFeedback({
   locale,
   value,
+  rtcViewId,
 }: {
+  rtcViewId?: string;
   locale: string;
   value: DocsFeedbackValue;
 }) {
@@ -248,7 +257,7 @@ export function captureDocsPageFeedback({
 
   captureStructuredDocsEvent('docs_page_feedback', locale, {
     ...legacyProperties,
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'page_helpfulness',
     evidence_source: 'self_report',
   });
@@ -360,7 +369,18 @@ export function captureDocsSearchCompleted({
   resultCount?: number;
   status: 'error' | 'success';
 }) {
+  const rtc = rtcInteraction(locale);
   captureStructuredDocsEvent('docs_search_completed', locale, {
+    ...rtc,
+    rtc_query_change:
+      rtc && status === 'success'
+        ? rtcQueryChange(
+            rtc.canonical_path,
+            searchSessionId,
+            query,
+            JSON.stringify([productScope, platformFilter]),
+          )
+        : undefined,
     api_available: apiAvailable,
     published_sdk_first: publishedSdkFirst,
     published_sdk_matches: publishedSdkMatches,
@@ -443,6 +463,7 @@ export function captureDocsSearchResultClicked({
   selectedPlatform?: string;
 }) {
   captureStructuredDocsEvent('docs_search_result_clicked', locale, {
+    ...rtcInteraction(locale),
     click_delay_ms: clickDelayMs,
     ...getSafeLinkTarget(href),
     query_attempt_id: queryAttemptId
@@ -537,6 +558,7 @@ export function createDocsCodeCopyCapture({
 }: Parameters<typeof captureDocsCodeCopied>[0]) {
   const context =
     typeof window === 'undefined' ? null : getDocsPageContext(locale);
+  const rtc = rtcInteraction(locale);
   const currentUrl = context
     ? new URL(context.docs_pathname, window.location.origin).href
     : undefined;
@@ -551,6 +573,7 @@ export function createDocsCodeCopyCapture({
         $pathname: context.docs_pathname,
         code_language: toSafePropertyValue(language),
         code_source: source,
+        ...rtc,
       },
       context,
     );
@@ -597,6 +620,7 @@ export function captureDocsPlatformChanged({
   source: 'header' | 'inline';
 }) {
   captureStructuredDocsEvent('docs_platform_changed', locale, {
+    ...rtcInteraction(locale),
     next_platform: toSafePropertyValue(platform),
     platform_source: source,
   });
@@ -606,14 +630,103 @@ export function captureDocsLinkClicked({
   href,
   locale,
   source,
+  rtcDownloadPlatform,
 }: {
+  rtcDownloadPlatform?: string;
   href: string;
   locale: string;
   source: 'article' | 'breadcrumb' | 'feedback' | 'navigation';
 }) {
+  const target = getSafeLinkTarget(href);
+  const rtc = rtcInteraction(locale);
+  const catalogPlatform =
+    rtcDownloadPlatform === 'unreal-engine' ? 'unreal' : rtcDownloadPlatform;
+  const catalogDownload =
+    catalogPlatform &&
+    isKnownPlatform(catalogPlatform) &&
+    isRtcSdkFile(target) &&
+    locale === 'en' &&
+    import.meta.env.VITE_DOCS_REGION !== 'cn' &&
+    window.location.pathname.replace(/\/$/, '') === '/en/api-reference/sdks';
   captureStructuredDocsEvent('docs_link_clicked', locale, {
-    ...getSafeLinkTarget(href),
+    ...target,
+    ...rtc,
+    ...(catalogDownload && {
+      ...feedbackDeploymentProperties(false),
+      deployment_region: 'global',
+      rtc_engagement_version: 'v1',
+      platform: catalogPlatform,
+    }),
+    rtc_action: catalogDownload
+      ? 'sdk_download'
+      : rtc
+        ? rtcLinkAction(target)
+        : undefined,
     link_source: source,
+  });
+}
+
+// The release directory also hosts privacy manifests and other supporting files.
+function isRtcSdkFile(target: ReturnType<typeof getSafeLinkTarget>) {
+  if (target.target_host !== 'download.agora.io') return false;
+  const path = target.target_pathname;
+  return (
+    /^\/sdk\/release\/Agora_(?:Native_SDK_for_(?:Android|iOS|Mac|Windows)|Web_SDK|Unity_RTC_SDK|RTC_FULL_SDK)_[^/]+\.zip$/i.test(
+      path,
+    ) ||
+    /^\/sdk\/release\/(?:AgoraRTC_N|agora-rtc-react)[.-][\d.]+\.js$/i.test(path)
+  );
+}
+
+function rtcLinkAction(target: ReturnType<typeof getSafeLinkTarget>) {
+  if (target.link_kind === 'console') return 'console';
+  if (
+    target.link_kind === 'docs' &&
+    /^\/en\/api-reference\/sdks\/?$/.test(target.target_pathname)
+  )
+    return 'sdk_catalog';
+  if (isRtcSdkFile(target)) return 'sdk_download';
+  return undefined;
+}
+
+function rtcInteraction(locale: string) {
+  if (typeof window === 'undefined' || locale !== 'en') return;
+  const visit = rtcVisit(window.location.pathname);
+  if (!visit || visit.startedAt === undefined) return;
+  return {
+    ...feedbackDeploymentProperties(false),
+    deployment_region: 'global',
+    canonical_path: visit.path,
+    doc_view_id: visit.id,
+    rtc_engagement_version: 'v1',
+    rtc_active_ms: Math.round(visit.activeTime()),
+    rtc_elapsed_ms: Math.max(
+      0,
+      Math.round(performance.now() - visit.startedAt),
+    ),
+  };
+}
+
+export function startRtcReading(main: HTMLElement, id: string) {
+  if (!import.meta.env.VITE_POSTHOG_KEY) return;
+  const path = window.location.pathname;
+  const context = getDocsPageContext('en', path);
+  return observeRtcReading(main, path, id, (snapshot) => {
+    captureStructuredDocsEvent(
+      'docs_rtc_reading',
+      'en',
+      {
+        ...feedbackDeploymentProperties(false),
+        deployment_region: 'global',
+        canonical_path: path,
+        doc_view_id: id,
+        rtc_engagement_version: 'v1',
+        $current_url: new URL(path, window.location.origin).href,
+        $pathname: path,
+        ...snapshot,
+      },
+      context,
+    );
   });
 }
 
@@ -628,9 +741,23 @@ function feedbackDeploymentProperties(isCn: boolean) {
   };
 }
 
-function inlineFeedbackProperties(locale: string) {
+function rtcFeedbackContext(locale: string, path: string, rtcViewId?: string) {
+  if (!rtcViewId || !isRtcFeedbackPage(locale, path)) return {};
+  return {
+    doc_view_id: rtcViewId,
+    rtc_outcome_version: 'v1',
+    platform: getSafePlatformFromLocation(),
+  };
+}
+
+function inlineFeedbackProperties(locale: string, rtcViewId?: string) {
   return {
     ...feedbackDeploymentProperties(false),
+    ...rtcFeedbackContext(
+      locale,
+      typeof window === 'undefined' ? '' : window.location.pathname,
+      rtcViewId,
+    ),
     locale,
     deployment_region: 'global',
     canonical_path:
@@ -644,22 +771,30 @@ function inlineFeedbackProperties(locale: string) {
   };
 }
 
-export function captureDocsFeedbackPrompted({ locale }: { locale: string }) {
+export function captureDocsFeedbackPrompted({
+  locale,
+  rtcViewId,
+}: {
+  locale: string;
+  rtcViewId?: string;
+}) {
   captureStructuredDocsEvent('docs_feedback_prompted', locale, {
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'page_helpfulness',
   });
 }
 
 export function captureDocsFeedbackOpened({
+  rtcViewId,
   locale,
   value,
 }: {
   locale: string;
   value?: DocsFeedbackValue;
+  rtcViewId?: string;
 }) {
   captureStructuredDocsEvent('docs_feedback_opened', locale, {
-    ...inlineFeedbackProperties(locale),
+    ...inlineFeedbackProperties(locale, rtcViewId),
     question_id: 'reasons',
     value,
   });
@@ -713,10 +848,15 @@ function captureStructuredDocsEvent(
       return;
     }
 
-    posthog.capture(event, {
-      ...context,
-      ...removeUndefinedProperties(properties),
-    });
+    const payload = { ...context, ...removeUndefinedProperties(properties) };
+    if (event === 'docs_rtc_reading' && document.visibilityState === 'hidden') {
+      posthog.capture(event, payload, {
+        send_instantly: true,
+        transport: 'sendBeacon',
+      });
+    } else {
+      posthog.capture(event, payload);
+    }
   });
 }
 
@@ -772,7 +912,10 @@ function captureDocsEvent(
 
 function getDocsPageContext(locale?: string, pathname?: string) {
   const currentPathname =
-    pathname ?? registeredPageContext?.pathname ?? window.location.pathname;
+    pathname ??
+    rtcVisit(window.location.pathname)?.path ??
+    registeredPageContext?.pathname ??
+    window.location.pathname;
   const pageContext = getRegisteredPageContextForPath(currentPathname);
   const parts = currentPathname.split('/').filter(Boolean);
   const docsLocale = pageContext?.locale ?? parts[0] ?? locale;
@@ -1144,6 +1287,8 @@ export async function captureDocsFeedbackSubmission(input: {
   details: string;
   pagePath: string;
   locale?: 'en' | 'zh-CN';
+  rtcViewId?: string;
+  outcome?: RtcOutcome;
 }): Promise<boolean> {
   const isCn = import.meta.env.VITE_DOCS_REGION === 'cn';
   if (
@@ -1151,13 +1296,20 @@ export async function captureDocsFeedbackSubmission(input: {
     (isCn && import.meta.env.VITE_DOCS_MEASUREMENT_ENABLED !== 'true')
   )
     return false;
+  const rtc = rtcFeedbackContext(
+    input.locale ?? '',
+    stripUrlQueryAndHash(input.pagePath),
+    input.rtcViewId,
+  );
+  const outcome = rtcOutcomeFields(input.outcome);
+  if (input.outcome && (!outcome || !rtc.doc_view_id)) return false;
   const labels =
     input.helpfulness === 'yes'
       ? positiveFeedbackReasons
       : negativeFeedbackReasons;
   const comment = input.details.trim().slice(0, MAX_FEEDBACK_COMMENT_LENGTH);
   if (
-    (!input.reasons.length && !comment) ||
+    (!input.reasons.length && !comment && !outcome) ||
     input.reasons.some((reason) => !Object.hasOwn(labels, reason))
   )
     return false;
@@ -1172,6 +1324,8 @@ export async function captureDocsFeedbackSubmission(input: {
     deployment_region: isCn ? 'cn' : 'global',
     locale: input.locale ?? (isCn ? 'zh-CN' : 'en'),
     ...feedbackDeploymentProperties(isCn),
+    ...rtc,
+    ...outcome,
     canonical_path: isCn
       ? measurementPath(input.pagePath)
       : stripUrlQueryAndHash(input.pagePath),
