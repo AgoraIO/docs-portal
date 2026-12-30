@@ -27,7 +27,7 @@ Token 也称为动态密钥，是在加入频道时用于校验用户权限的�
 
 | 语言            | 核心方法                                                     | 示例代码                                                     |
 |:------|:----------------------------------------------------------- |:----------------------------------------------------------- |
-| C++     | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h) | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp) |
+| C++     | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h) | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp) |
 | Golang      |[BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2/rtctokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/go/sample/rtctokenbuilder2/sample.go) |
 | Java    |[buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder2.java) | [RtcTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilder2Sample.java) |
 | Node.js |[buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder2.js) | [RtcTokenBuilder2Sample.js](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilder2Sample.js) |
@@ -73,7 +73,7 @@ int main(int argc, char const *argv[]) {
     // 将 channelName 替换为需要加入的频道名
     std::string channel_name = "channelName";
     // 填入你实际的用户 ID
-    uint32_t uid = "uid";
+    uint32_t uid = 12345;
     // Token 的有效时间，单位秒
     uint32_t token_expiration_in_seconds = 3600;
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -81,7 +81,6 @@ int main(int argc, char const *argv[]) {
     std::string result;
 
     std::cout << "App Id:" << app_id << std::endl;
-    std::cout << "App Certificate:" << app_certificate << std::endl;
     if (app_id == "" || app_certificate == "") {
         std::cout << "Need to set environment variable AGORA_APP_ID and "
                      "AGORA_APP_CERTIFICATE"
@@ -90,7 +89,7 @@ int main(int argc, char const *argv[]) {
     }
     // 生成 Token
     result = RtcTokenBuilder2::BuildTokenWithUid(
-        app_id, app_certificate, channel_name, uid, UserRole::kRolePublisher,
+        app_id, app_certificate, channel_name, uid, UserRole::kRoleSubscriber,
         token_expiration_in_seconds, privilege_expiration_in_seconds);
     std::cout << "Token With Int Uid:" << result << std::endl;
 
@@ -124,20 +123,19 @@ func main() {
     // 将 channelName 替换为需要加入的频道名
     channelName := "channelName"
     // 填入你实际的用户 ID
-    uid := uint32(uid)
+    uid := uint32(12345)
     // Token 的有效时间，单位秒
     tokenExpirationInSeconds := uint32(3600)
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
     privilegeExpirationInSeconds := uint32(3600)
 
     fmt.Println("App Id:", appId)
-    fmt.Println("App Certificate:", appCertificate)
     if appId == "" || appCertificate == "" {
         fmt.Println("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
     }
     // 生成 Token
-    result, err := rtctokenbuilder.BuildTokenWithUid(appId, appCertificate, channelName, uid, rtctokenbuilder.RolePublisher, tokenExpirationInSeconds, privilegeExpirationInSeconds)
+    result, err := rtctokenbuilder.BuildTokenWithUid(appId, appCertificate, channelName, uid, rtctokenbuilder.RoleSubscriber, tokenExpirationInSeconds, privilegeExpirationInSeconds)
     if err != nil {
         fmt.Println(err)
     } else {
@@ -164,7 +162,7 @@ public class RtcTokenBuilder2Sample {
     // 将 channelName 替换为需要加入的频道名
     static String channelName = "channelName";
     // 填入你实际的用户 ID
-    static int uid = 2082341273;
+    static int uid = 12345;
     // Token 的有效时间，单位秒
     static int tokenExpirationInSeconds = 3600;
     // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
@@ -172,14 +170,13 @@ public class RtcTokenBuilder2Sample {
 
     public static void main(String[] args) {
         System.out.printf("App Id: %s\n", appId);
-        System.out.printf("App Certificate: %s\n", appCertificate);
         if (appId == null || appId.isEmpty() || appCertificate == null || appCertificate.isEmpty()) {
             System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\n");
             return;
         }
         // 生成 Token
         RtcTokenBuilder2 token = new RtcTokenBuilder2();
-        String result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, Role.ROLE_PUBLISHER, tokenExpirationInSeconds, privilegeExpirationInSeconds);
+        String result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, Role.ROLE_SUBSCRIBER, tokenExpirationInSeconds, privilegeExpirationInSeconds);
         System.out.printf("Token with uid: %s\n", result);
     }
 }
@@ -200,16 +197,15 @@ const appCertificate = process.env.AGORA_APP_CERTIFICATE;
 // 将 channelName 替换为需要加入的频道名
 const channelName = "channelName";
 // 填入你实际的用户 ID
-const uid = "uid";
-// 设为具有发流权限
-const role = RtcRole.PUBLISHER;
+const uid = 12345;
+// 录制服务只接收流，使用订阅者角色
+const role = RtcRole.SUBSCRIBER;
 // Token 的有效时间，单位秒
 const tokenExpirationInSecond = 3600;
 // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
 const privilegeExpirationInSecond = 3600;
 
 console.log("App Id:", appId);
-console.log("App Certificate:", appCertificate);
 if (appId == undefined || appId == "" || appCertificate == undefined || appCertificate == "") {
     console.log("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE");
     process.exit(1);
@@ -235,20 +231,19 @@ $appCertificate = getenv("AGORA_APP_CERTIFICATE");
 // 将 channelName 替换为需要加入的频道名
 $channelName = "channelName";
 // 填入你实际的用户 ID
-$uid = "uid";
+$uid = 12345;
 // Token 的有效时间，单位秒
 $tokenExpirationInSeconds = 3600;
 // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
 $privilegeExpirationInSeconds = 3600;
 
 echo "App Id: " . $appId . PHP_EOL;
-echo "App Certificate: " . $appCertificate . PHP_EOL;
 if ($appId == "" || $appCertificate == "") {
     echo "Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE" . PHP_EOL;
     exit;
 }
 // 生成 Token
-$token = RtcTokenBuilder2::buildTokenWithUid($appId, $appCertificate, $channelName, $uid, RtcTokenBuilder2::ROLE_PUBLISHER, $tokenExpirationInSeconds, $privilegeExpirationInSeconds);
+$token = RtcTokenBuilder2::buildTokenWithUid($appId, $appCertificate, $channelName, $uid, RtcTokenBuilder2::ROLE_SUBSCRIBER, $tokenExpirationInSeconds, $privilegeExpirationInSeconds);
 echo 'Token with int uid: ' . $token . PHP_EOL;
 ```
 
@@ -271,21 +266,20 @@ def main():
     # 获取环境变量 AGORA_APP_CERTIFICATE 的值。请确保你将该变量设为你在声网控制台获取的 App 证书
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
     # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
     privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
     # 生成 Token
-    token = RtcTokenBuilder.build_token_with_uid(app_id, app_certificate, channel_name, uid, Role_Publisher,
+    token = RtcTokenBuilder.build_token_with_uid(app_id, app_certificate, channel_name, uid, Role_Subscriber,
                                                  token_expiration_in_seconds, privilege_expiration_in_seconds)
     print("Token with int uid: {}".format(token))
 
@@ -313,22 +307,21 @@ def main():
     # 获取环境变量 AGORA_APP_CERTIFICATE 的值。请确保你将该变量设为你在声网控制台获取的 App 证书
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
     # 将 channel_name 替换为需要加入的频道名
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # 填入你实际的用户 ID
-    uid = "uid"
+    uid = 12345
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
     # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
     privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
 
     # 生成 Token
-    token = RtcTokenBuilder.build_token_with_uid(app_id, app_certificate, channel_name, uid, Role_Publisher,
+    token = RtcTokenBuilder.build_token_with_uid(app_id, app_certificate, channel_name, uid, Role_Subscriber,
                                                  token_expiration_in_seconds, privilege_expiration_in_seconds)
     print("Token with int uid: {}".format(token))
 
@@ -399,7 +392,7 @@ agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
        "privilegeExpireTs": 3600,
        "serviceRtc": {
            "enable": true,
-           "role": 1
+           "role": 2
        }
    }'
    ```
@@ -416,24 +409,24 @@ agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
 此示例仅用于演示，请勿用于生产环境中。
 :::
 
-1. 新建一个 `token-server` 文件夹，在该文件夹下创建一个 `server.go` 文件，将使用 Golang [生成 Token 的示例代码](#token-code)贴入到该文件中，将其中的 `appID` 和 `appCertificate` 替换为你的 App ID 和 App 证书。
+1. 新建一个 `token-server` 文件夹，在该文件夹下创建一个 `server.go` 文件，将 [Go 示例代码](#token-code)复制到该文件中。运行前设置 `AGORA_APP_ID` 和 `AGORA_APP_CERTIFICATE` 环境变量，分别填入项目的 App ID 和 App 证书。
 
 2. 打开终端，进入到 `token-server` 文件路径下，运行如下命令行来为你的 Token 生成器创建 `go.mod` 文件，该文件定义导入路径及依赖项：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2
+   ```bash
+   go get github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2
    ```
 
 4. 运行如下命令行启动 Token 生成器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 Token 生成器部署成功后，你的终端会返回根据你填入的 App ID 和 App 证书生成的 Token。
@@ -449,7 +442,7 @@ Token 生成器部署成功后，你的终端会返回根据你填入的 App ID 
 生成 Token 并设置过期时间。
 
 ```go
-func BuildTokenWithUid(appId string, appCertificate string, channelName string, uid uint32, role Role, tokenExpire uint32, privilegeExpire uint32)
+func BuildTokenWithUid(appId string, appCertificate string, channelName string, uid uint32, role Role, tokenExpire uint32, privilegeExpire uint32) (string, error)
 ```
 
 **参数**
@@ -458,6 +451,6 @@ func BuildTokenWithUid(appId string, appCertificate string, channelName string, 
 - `appCertificate`：你的项目的 App 证书。
 - `channelName`：频道名，长度在 64 个字节以内。
 - `uid`：录制服务加入频道时使用的用户 ID，32 位无符号整数，范围为 1 到 (2³² - 1)， 并保证唯一性。
-- `role`：用户权限，决定用户是否能在频道中发流。录制服务作为不发流的用户加入频道，因此设为 `kRoleSubscriber`(2)。
+- `role`：用户权限，决定用户是否能在频道中发流。录制服务作为不发流的用户加入频道，因此设为 `RoleSubscriber`（2）。
 - `tokenExpire`：Token 的有效时长（秒），最长有效期为 24 小时。
-- `privilegeExpire`：所有权限的有效时长（秒）。如设为 0（默认值），表示权限永不过期。
+- `privilegeExpire`：所授权限从 Token 生成时起算的有效时长，单位为秒。请显式传入该参数。

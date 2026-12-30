@@ -233,16 +233,16 @@ describe('RTM source PR #2067: scoped Web 2.3.0 migration', () => {
     linkListeners(code as string, 1);
   });
 
-  it('updates both Web token examples without touching the mini-program branch', () => {
-    linkListeners(
-      platform(
-        read(
-          `${rtm}build/authentication-and-connection/user-authentication.mdx`,
-        ),
-        'web',
-      ),
-      2,
+  it('keeps one Web login flow with a link-state listener and token renewal', () => {
+    const web = platform(
+      read(`${rtm}build/authentication-and-connection/user-authentication.mdx`),
+      'web',
     );
+    linkListeners(web, 1);
+    expect(web.match(/async function loginRTM\(/g)).toHaveLength(1);
+    expect(web).toContain('client.addEventListener("linkState"');
+    expect(web).toContain('await client.login({ token })');
+    expect(web).toContain('await client.renewToken(newToken)');
   });
 
   it('limits the three new message-channel semantics to Web', () => {

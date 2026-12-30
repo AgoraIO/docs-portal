@@ -39,7 +39,7 @@ int main(int argc, char const *argv[]) {
   // 将 channelName 替换为需要加入的频道名
   std::string channel_name = "channelName";
   // 填入你实际的用户 ID
-  uint32_t uid = 2882341273
+  uint32_t uid = 12345;
   // Token 的有效时间，单位秒
   uint32_t token_expiration_in_seconds = 3600;
   // 所有的权限的有效时间，单位秒
@@ -47,7 +47,6 @@ int main(int argc, char const *argv[]) {
   std::string result;
 
   std::cout << "App Id:" << app_id << std::endl;
-  std::cout << "App Certificate:" << app_certificate << std::endl;
   if (app_id == "" || app_certificate == "") {
     std::cout << "Need to set environment variable AGORA_APP_ID and "
                  "AGORA_APP_CERTIFICATE"
@@ -84,11 +83,11 @@ int main(int argc, char const *argv[]) {
 1. 加入频道前，客户端向业务服务器申请权限为 `kRoleSubscriber` 的 Token。业务服务器将生成的角色为 `kRoleSubscriber` 的 Token 回传给客户端。
 2. 客户端在调用 `joinChannel` 方法时，传入以 `kRoleSubscriber` 权限生成的 Token。
 3. 客户端由观众切换为主播前，向业务服务器申请角色为 `kRolePublisher` 的 Token。业务服务器将生成的权限为 `kRolePublisher` 的 Token 回传给客户端。
-4. 客户端调用 `renewToken` 方法将新的 Token 同步给 声网服务器。
+4. 客户端调用 `renewToken` 方法将新的 Token 同步给声网服务器。
 5. 客户端调用 `setClientRole` 将用户角色切换为主播。声网服务器会在调用 `setClientRole` 方法的同时校验用户权限，如果 Token 角色为 `kRolePublisher`，则客户端成功获得发布流的权限。
 
 :::info[信息]
-- 如果客户端想要由主播切换回观众，同理，可以参考上述步骤 3-5，先申请角色为 `Audience` 的 Token，然后调用 `renewToken`，再调用 `setClientRole` 即可。
+- 如果客户端想要由主播切换回观众，同理，可以参考上述步骤 3-5，先申请角色为 `kRoleSubscriber` 的 Token，然后调用 `renewToken`，再调用 `setClientRole` 即可。
   - 如果 Token 超过服务有效期，则需要生成新的 Token，并调用 `renewToken` 将新的 Token 传给 SDK。新生成的 Token 同样有服务有效期。
 :::
 
@@ -129,14 +128,14 @@ int main(int argc, char const *argv[]) {
 为方便你对频道中的用户的发流权限进行更精细的控制，声网还提供一个同名的重载方法。支持你对用户分别设置加入频道、发布音频流、发布视频流及发布数据流的权限进行分别设置。
 
 ```cpp
-static std::string buildTokenWithUid(
-     const std:string& app_id,
+static std::string BuildTokenWithUid(
+     const std::string& app_id,
      const std::string& app_certificate,
      const std::string& channel_name,
      uint32_t uid,
      uint32_t token_expire,
      uint32_t join_channel_privilege_expire = 0,
-     unit32_t pub_audio_privilege_expire = 0,
+     uint32_t pub_audio_privilege_expire = 0,
      uint32_t pub_video_privilege_expire = 0,
      uint32_t pub_data_stream_privilege_expire = 0);
 ```
@@ -150,15 +149,15 @@ static std::string buildTokenWithUid(
 
 其中，发布音频、视频和数据流的权限仅在开通连麦鉴权服务后才生效。
 
-一个用户可以设置多个权限。每个权限的最大有效时间为 24 小时。权限即将过期或已经过期后，SDK 会分别触发 `onTokenPriviegeWillExpire` 或 `onRequestToken` 回调。你需要在业务层区分即将过期或已经过期的是哪个权限，并根据业务需要及时生成新的 Token，然后调用 `renewToken` 将新的 Token 传给 SDK，或重新调用 `joinChannel` 加入频道。
+一个用户可以设置多个权限。每个权限的最大有效时间为 24 小时。收到 `onTokenPrivilegeWillExpire` 或 `onRequestToken` 回调后，根据业务需要及时生成新的 Token，并按目标 SDK 的接口更新 Token。这两个回调不提供具体的权限类型；业务层应根据签发时设置的有效时长维护各权限的到期时间，不能仅凭回调参数判断具体是哪项权限到期。
 
 :::info[信息]
-你需要根据实际业务场景设置合理的过期时间戳。例如，如果加入频道的权限过期时间早于发布音频权限的过期时间，则在加入频道的权限过期后，用户就会被踢出 RTC 频道；即便发布音频的权限没有过期，对用户来讲这个权限是没有意义的。
+你需要根据实际业务场景设置合理的有效时长。AccessToken2 的下列参数均为从 Token 生成时刻起算的秒数，不是 Unix 过期时间戳。例如，如果加入频道的权限早于发布音频的权限到期，则在加入频道的权限过期后，用户会被踢出 RTC 频道；即便发布音频的权限没有过期，也无法继续在该会话中发布音频。
 :::
 
 | 参数 | 描述 |
 | ---------------- | ---------------- |
-| `join_channel_privilege_expire`      | **加入频道权限**的 Unix 过期时间戳，单位为秒。该值为当前时间戳和权限有效期的总和。比如，你将 `join_channel_privilege_expire` 设为当前时间戳再加 600 秒，那么加入频道的权限会在生成 10 分钟后过期。      |
-| `pub_audio_privilege_expire`        | **发布音频权限**的 Unix 过期时间戳，单位为秒。该参数仅在开启连麦鉴权后生效。该值为当前时间戳和权限有效期的总和。比如，你将 `pub_audio_privilege_expire` 设为当前时间戳再加 600 秒，那么发布音频的权限会在生成 10 分钟后过期。如果希望该权限永久有效，则将该参数设为当前时间戳。|
-| `pub_video_privilege_expire`     | **发布视频权限**的 Unix 过期时间戳，单位为秒。该参数仅在开启连麦鉴权后生效。该值为当前时间戳和权限有效期的总和。比如，你将 `pub_video_privilege_expire` 设为当前时间戳再加 600 秒，那么发布视频的权限会在 10 分钟后过期。如果希望该权限永久有效，则将该参数设为当前时间戳。|
-| `pub_data_stream_privilege_expire`     | **发布数据流权限**的 Unix 过期时间戳，单位为秒。该参数仅在开启连麦鉴权后生效。该值为当前时间戳和权限有效期的总和。比如，你将 `pub_data_stream_privilege_expire` 设为当前时间戳再加 600 秒，那么发布数据流的权限会在 10 分钟后过期。如果希望该权限永久有效，则将该参数设为当前时间戳。 |
+| `join_channel_privilege_expire` | **加入频道权限**的有效时长，单位为秒。设为 600 表示从 Token 生成时刻起 10 分钟后到期。 |
+| `pub_audio_privilege_expire` | **发布音频权限**的有效时长，单位为秒。设为 600 表示从 Token 生成时刻起 10 分钟后到期。该参数仅在开启连麦鉴权后生效。 |
+| `pub_video_privilege_expire` | **发布视频权限**的有效时长，单位为秒。设为 600 表示从 Token 生成时刻起 10 分钟后到期。该参数仅在开启连麦鉴权后生效。 |
+| `pub_data_stream_privilege_expire` | **发布数据流权限**的有效时长，单位为秒。设为 600 表示从 Token 生成时刻起 10 分钟后到期。该参数仅在开启连麦鉴权后生效。 |

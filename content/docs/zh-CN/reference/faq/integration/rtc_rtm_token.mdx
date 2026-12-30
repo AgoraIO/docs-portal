@@ -3,6 +3,8 @@ title: "如何生成同时具备 RTC 和 RTM 权限的 Token？"
 ---
 声网在 GitHub 上提供一个开源的 [AgoraDynamicKey](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey) 仓库，支持使用 C++、Java、Go 等语言在你自己的服务器上生成同时具备 RTC 和 RTM 权限的 Token。示例代码如下：
 
+以下联合 Token 示例中，Token 有效时长同时用于 RTM 登录权限。另一个时长参数只控制本次授予的 RTC 权限。两个参数都从签发时起算，单位为秒。若同时使用独立的 RTC 和 RTM 客户端，请分别按各自的接口更新凭证。
+
 ```cpp tab="C++" tabGroup="token-sample-code"
 #include <cstdlib>
 #include <iostream>
@@ -27,12 +29,11 @@ int main(int argc, char const *argv[]) {
     std::string account = "account";
     // Token 的有效时间，单位秒
     uint32_t token_expiration_in_seconds = 3600;
-    // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+    // RTC 权限的有效时长，单位为秒
     uint32_t privilege_expiration_in_seconds = 3600;
     std::string result;
 
     std::cout << "App Id:" << app_id << std::endl;
-    std::cout << "App Certificate:" << app_certificate << std::endl;
     if (app_id == "" || app_certificate == "") {
         std::cout << "Need to set environment variable AGORA_APP_ID and "
                      "AGORA_APP_CERTIFICATE"
@@ -69,11 +70,10 @@ func main() {
     uidStr := "uid"
     // Token 的有效时间，单位秒
     tokenExpirationInSeconds := uint32(3600)
-    // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+    // RTC 权限的有效时长，单位为秒
     privilegeExpirationInSeconds := uint32(3600)
 
     fmt.Println("App Id:", appId)
-    fmt.Println("App Certificate:", appCertificate)
     if appId == "" || appCertificate == "" {
         fmt.Println("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
@@ -105,12 +105,11 @@ public class RtcTokenBuilder2Sample {
     static String account = "account";
     // Token 的有效时间，单位秒
     static int tokenExpirationInSeconds = 3600;
-    // 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+    // RTC 权限的有效时长，单位为秒
     static int privilegeExpirationInSeconds = 3600;
 
     public static void main(String[] args) {
         System.out.printf("App Id: %s\n", appId);
-        System.out.printf("App Certificate: %s\n", appCertificate);
         if (appId == null || appId.isEmpty() || appCertificate == null || appCertificate.isEmpty()) {
             System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\n");
             return;
@@ -142,11 +141,10 @@ const account = 'account'
 const role = RtcRole.PUBLISHER;
 // Token 的有效时间，单位秒
 const tokenExpirationInSecond = 3600;
-// 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+// RTC 权限的有效时长，单位为秒
 const privilegeExpirationInSecond = 3600;
 
 console.log("App Id:", appId);
-console.log("App Certificate:", appCertificate);
 if (appId == undefined || appId == "" || appCertificate == undefined || appCertificate == "") {
     console.log("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE");
     process.exit(1);
@@ -178,11 +176,10 @@ $channelName = "channelName";
 $uidStr = "uid";
 // Token 的有效时间，单位秒
 $tokenExpirationInSeconds = 3600;
-// 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+// RTC 权限的有效时长，单位为秒
 $privilegeExpirationInSeconds = 3600;
 
 echo "App Id: " . $appId . PHP_EOL;
-echo "App Certificate: " . $appCertificate . PHP_EOL;
 if ($appId == "" || $appCertificate == "") {
     echo "Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE" . PHP_EOL;
     exit;
@@ -211,11 +208,10 @@ def main():
     account = "account"
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
-    # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+    # RTC 权限的有效时长，单位为秒
     privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
@@ -246,11 +242,10 @@ def main():
     account = "account"
     # Token 的有效时间，单位秒
     token_expiration_in_seconds = 3600
-    # 所有的权限的有效时间，单位秒，声网建议你将该参数和 Token 的有效时间设为一致
+    # RTC 权限的有效时长，单位为秒
     privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return

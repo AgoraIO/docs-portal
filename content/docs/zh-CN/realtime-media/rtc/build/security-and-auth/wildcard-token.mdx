@@ -6,7 +6,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -14,13 +14,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -37,15 +37,17 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/android/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/android/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
+
+预加载频道的凭证需单独更新。如果在 Android 上使用同一张通配 Token 预加载多个频道，生成 Token 时请使用非零用户 ID，并在到期前调用 [updatePreloadChannelToken](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_updatepreloadchanneltoken)。如果各频道使用独立的 Token，请分别调用 [preloadChannel](/zh-CN/api-reference/rtc/android/channel#api_irtcengine_preloadchannel) 传入新的 Token。
 
 ## 参考文档
 
@@ -61,7 +63,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -69,13 +71,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -92,15 +94,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/ios/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/ios/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/ios/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/ios/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -116,7 +118,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -124,13 +126,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -147,15 +149,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/macos/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/macos/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/macos/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/macos/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -171,7 +173,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -187,13 +189,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型 | `uid` | `channelName` |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 :::info[信息]
@@ -208,14 +210,14 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-2. 如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token：
-   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+2. 使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#setclientrole) 将用户角色设为主播（`"host"`）。
 
    - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
    - 调用 [`renewToken`](/zh-CN/api-reference/rtc/web/interfaces/iagorartcclient#renewtoken) 来更新 Token。
 
-3. 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要重新在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+3. 收到 `token-privilege-will-expire` 时，向服务端请求新 Token 并调用 `renewToken`。收到 `token-privilege-did-expire` 后，获取新 Token 并使用原用户 ID 和实际频道名调用 `join` 重新加入。
 
 ## 参考文档
 
@@ -229,7 +231,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -237,13 +239,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -260,15 +262,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/cpp-all-platforms/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -284,7 +286,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -292,13 +294,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -315,15 +317,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/harmonyos/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/harmonyos/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/harmonyos/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/harmonyos/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -337,7 +339,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -345,13 +347,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -368,15 +370,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/electron/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/electron/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/electron/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/electron/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -390,7 +392,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -398,13 +400,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -421,15 +423,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unity/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unity/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/unity/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/unity/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -443,7 +445,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -451,13 +453,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -474,15 +476,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/flutter/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/flutter/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/flutter/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/flutter/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -496,7 +498,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -504,13 +506,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -527,15 +529,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/react-native/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/react-native/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/react-native/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/react-native/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -549,7 +551,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -557,13 +559,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -580,15 +582,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unreal-cpp/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unreal-cpp/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/unreal-cpp/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/unreal-cpp/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 
@@ -602,7 +604,7 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 用户在进行音视频互动时，声网会使用 Token 对用户鉴权。观众如果需要加入多个频道，或在频道间频繁切换，每加入一个新的频道都需要向服务端申请一个 Token，然后通过用户 ID (`uid`)、频道名 (`channelName`)、以及获取到的 Token 来加入频道。
 
-为解决在切换频道时需要频繁申请 Token 的问题，声网提供将**用户 ID** 或**频道名**设为通配符的通配 Token。通过使用通配 Token，观众可以复用同一个 Token 加入不同频道，既可减少频繁获取 Token 所造成的耗时，从而加快切换、加入频道的速度，同时也能减小你的 Token 服务器的压力。
+如果同一个用户要加入多个频道，请固定用户 ID 并通配频道名。如果多个用户要加入同一个频道，请固定频道名并通配用户 ID。只通配用户 ID 的 Token 不能用于其他频道。
 
 ## 前提条件
 
@@ -610,13 +612,13 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
 
 ## 生成通配 Token
 
-你可以通过 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)按需选用 `BuildTokenWithUid`[1/2] 或 `BuildTokenWithUid`[2/2]，并填入对应参数信息。
+请根据所用语言和用户 ID 类型选择 AccessToken2 的[生成器代码](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication#token-code)。签发 Token 时指定允许匹配的范围，加入频道时仍需传入实际的频道名。
 
 生成通配 Token 时，需要注意以下参数的填写：
 
 | Token 类型   | uid                | channelName                                     |
 | :------------ | :------------------------------- | :----------------------------------------------------------- |
-| 通配用户 ID 的 Token | 将用户 ID (`uid`) 设为 0 或通配符 `*`（表示匹配任意长度的字符），可匹配 `int` 型及 `string` 型的用户 ID。声网还支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的用户 ID，如 1abc2）。 | 频道名，长度在 64 字节以内的字符串。|
+| 通配用户 ID 的 Token | 使用整数用户 ID 时，将 `uid` 设为 `0`。如需用 `*` 或 `1*a*2` 等模式匹配字符串账号，请使用支持字符串的账号接口。例如，`1*a*2` 可匹配 `1abc2`。 | 指定一个频道名，长度在 64 字节以内。 |
 | 通配频道名的 Token | 待鉴权用户的用户 ID ，支持使用 `int`、`string` 型的用户 ID。 | 将频道名设为通配符 `*` 或设为空，支持拓展匹配，即匹配多个 `*` 和字符串的组合，如 `1*a*2`（表示匹配以 1 开头、包含字母 a、以 2 结尾的频道名，如 1abc2）。 |
 
 ## 注意事项
@@ -633,15 +635,15 @@ description: "了解实时互动 RTC 在不同平台上的通配 Token 方式，
    在设置前请确保你已经开启连麦鉴权，详见[如何使用连麦鉴权功能](/zh-CN/reference/faq/integration/token_cohost#3-开启连麦鉴权)。
    :::
 
-   如果使用通配 Token 的观众需要连麦，声网建议按照如下步骤来更新 Token（下列 API 以 C++ 为例）：
+   使用通配 Token 的观众上麦时，需同时满足客户端为主播和服务端授予发布权限这两个条件。
 
-   1. 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unreal-blueprint/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
+   - 调用 [`setClientRole`](/zh-CN/api-reference/rtc/unreal-blueprint/channel#setclientrole) 来将用户角色设为主播（`BROADCASTER`）。
 
-   2. 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
+   - 生成 Token 时，在 `BuildTokenWithUid` 方法中指定频道名和用户 ID，且将用户权限（`role`）设为发流（ `kRolePublisher`），从而生成具有发流权限的 Token。
 
-   3. 调用 [`renewToken`](/zh-CN/api-reference/rtc/unreal-blueprint/channel#api_irtcengine_renewtoken) 来更新 Token。
+   - 调用 [`renewToken`](/zh-CN/api-reference/rtc/unreal-blueprint/channel#api_irtcengine_renewtoken) 来更新 Token。
 
-- 通配 Token 的有效期为 24 小时，如果 Token 过期，你需要在服务端重新生成新的通配 Token，然后调用 `renewToken` 来传入新的通配 Token。
+- 在通配 Token 到期前，向业务服务端请求新的 Token，并按目标连接的入会方式更新。切换频道时，请确认新 Token 的授权范围包含目标频道。
 
 ## 参考文档
 

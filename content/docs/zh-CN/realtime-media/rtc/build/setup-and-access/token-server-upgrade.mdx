@@ -13,7 +13,7 @@ description: "了解实时互动 RTC 在不同平台上的 AccessToken 升级指
 Token 在 App 服务器上生成，其最大有效期为 24 小时。当用户从你的 App 客户端连接声网频道时，声网平台会读取该 Token 中包含的信息，并进行校验。Token 包含以下信息：
 
 - 你在声网控制台创建项目时生成的 App ID
-- 你的项目的 App 证书
+- 用于校验用户权限的签名。App 证书仅在业务服务端用于签发 Token，不下发给客户端。
 - 频道名
 - 用户 ID
 - 用户权限，如是否能发流或收流
@@ -68,147 +68,94 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    package main
 
    import (
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
        "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
    )
 
-   type rtc_int_token_struct struct{
-       Uid_rtc_int uint32 `json:"uid"`
-       Channel_name string `json:"ChannelName"`
-       Role uint32 `json:"role"`
+   type tokenRequest struct {
+       UID         uint32 `json:"uid"`
+       ChannelName string `json:"channelName"`
+       Role        uint32 `json:"role"`
    }
 
-   var rtc_token string
-   var int_uid uint32
-   var channel_name string
+   // 仅供本地演示。生产环境需验证请求者身份，并根据业务权限确定用户、频道和角色。
+   func tokenHandler(w http.ResponseWriter, r *http.Request) {
+       w.Header().Set("Access-Control-Allow-Origin", "*")
+       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+       w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+       if r.Method == http.MethodOptions {
+           w.WriteHeader(http.StatusNoContent)
+           return
+       }
+       if r.Method != http.MethodPost {
+           http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+           return
+       }
 
-   var role_num uint32
-   var role rtctokenbuilder.Role
-
-   // 使用 RtcTokenBuilder 来生成 RTC Token
-   func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-
+       var req tokenRequest
+       if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+           http.Error(w, "Invalid request", http.StatusBadRequest)
+           return
+       }
        appID := "<Your App ID>"
        appCertificate := "<Your App Certificate>"
-       // Token 过期的时间，单位为秒
-       // 为作演示，在此将过期的时间戳设为 40 秒。当 Token 即将过期时，你可以看到客户端自动更新 Token 的过程
-       expireTimeInSeconds := uint32(40)
-       // 获取当前时间戳
-       currentTimestamp := uint32(time.Now().UTC().Unix())
-       // Token 过期的 Unix 时间戳
-       expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-       result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-       if err != nil {
-           fmt.Println(err)
-       } else {
-           fmt.Printf("Token with uid: %s\n", result)
-           fmt.Printf("uid is %d\n", int_uid )
-           fmt.Printf("ChannelName is %s\n", channelName)
-           fmt.Printf("Role is %d\n", role)
-       }
-       rtc_token = result
-   }
-
-   func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-       w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-       w.Header().Set("Access-Control-Allow-Headers", "*");
-
-       if r.Method == "OPTIONS" {
-           w.WriteHeader(http.StatusOK)
+       var role rtctokenbuilder.Role
+       switch req.Role {
+       case 0:
+           role = rtctokenbuilder.RoleAttendee
+       case 101:
+           role = rtctokenbuilder.RoleAdmin
+       case 1:
+           role = rtctokenbuilder.RolePublisher
+       case 2:
+           role = rtctokenbuilder.RoleSubscriber
+       default:
+           http.Error(w, "Invalid role", http.StatusBadRequest)
            return
        }
 
-       if r.Method != "POST" && r.Method != "OPTIONS" {
-           http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
+       expireTimestamp := uint32(time.Now().Unix()) + 40
+       token, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, req.ChannelName,
+           req.UID, role, expireTimestamp)
+       if err != nil || token == "" {
+           http.Error(w, "Token generation failed", http.StatusInternalServerError)
            return
        }
 
-       var t_int rtc_int_token_struct
-       var unmarshalErr *json.UnmarshalTypeError
-       int_decoder := json.NewDecoder(r.Body)
-       int_err := int_decoder.Decode(&t_int)
-       if (int_err == nil) {
-
-                   int_uid = t_int.Uid_rtc_int
-                   channel_name = t_int.Channel_name
-                   role_num = t_int.Role
-                   switch role_num {
-                   case 0:
-                       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAttendee
-                   case 1:
-                       role = rtctokenbuilder.RolePublisher
-                   case 2:
-                       role = rtctokenbuilder.RoleSubscriber
-                   case 101:
-                       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAdmin
-                   }
-       }
-       if (int_err != nil) {
-
-           if errors.As(int_err, &unmarshalErr){
-                   errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                   } else {
-                   errorResponse(w, "Bad request.", http.StatusBadRequest)
-               }
-           return
-       }
-
-       generateRtcToken(int_uid, channel_name, role)
-       errorResponse(w, rtc_token, http.StatusOK)
-       log.Println(w, r)
-   }
-
-   func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
        w.Header().Set("Content-Type", "application/json")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.WriteHeader(httpStatusCode)
-       resp := make(map[string]string)
-       resp["token"] = message
-       resp["code"] = strconv.Itoa(httpStatusCode)
-       jsonResp, _ := json.Marshal(resp)
-       w.Write(jsonResp)
-
+       w.Header().Set("Cache-Control", "no-store")
+       if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+           log.Print("Could not write the response")
+       }
    }
 
-   func main(){
-       // 处理路由
-       // 使用 int 型 uid 生成 RTC Token
-       http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-       fmt.Printf("Starting server at port 8082\n")
-
-       if err := http.ListenAndServe(":8082", nil); err != nil {
-           log.Fatal(err)
-       }
+   func main() {
+       http.HandleFunc("/fetch_rtc_token", tokenHandler)
+       log.Print("Starting server at port 8082")
+       log.Fatal(http.ListenAndServe(":8082", nil))
    }
    ```
 
 2. `go.mod` 文件定义导入路径及依赖项。运行如下命令行来为你的 Token 服务器创建 `go.mod` 文件：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get
+   ```bash
+   go get
    ```
 
 4. 运行如下命令行启动服务器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 ### 使用 Token 对用户鉴权
@@ -219,11 +166,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 1. 基于你在实现互动直播时创建的项目，在 `/Gradle Scripts/build.gradle(Module: <projectname>.app)` 路径下添加如下依赖：
 
-   ```java
+   ```text title="build.gradle"
    dependencies {
     ...
     implementation 'com.squareup.okhttp3:okhttp:3.10.0'
-    implementation 'com.google.code.gson:gson:2.8.4'
     ...
    }
    ```
@@ -234,7 +180,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，为当前单频道连接申请新 Token 并调用 `renewToken`。如果连接已进入 `CONNECTION_STATE_FAILED` 且需要重新入会，请先离开频道，等待 `CONNECTION_STATE_DISCONNECTED` 后再使用新 Token 加入。
 
    ```java
    package com.example.rtcquickstart;
@@ -265,9 +211,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    import okhttp3.Call;
    import okhttp3.Callback;
 
-   import com.google.gson.Gson;
 
-   import java.util.Map;
 
    import org.json.JSONException;
    import org.json.JSONObject;
@@ -281,11 +225,9 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        // 填入频道名称
        private String channelName = "1234";
 
-       private String token = "";
 
        private RtcEngine mRtcEngine;
 
-       private int joined = 1;
 
        private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
            @Override
@@ -302,22 +244,12 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
            @Override
            public void onTokenPrivilegeWillExpire(String token) {
-               fetchToken(1234, channelName, 1);
-               runOnUiThread(new Runnable() {
-                   @Override
-                   public void run() {
-                       Toast toast = Toast.makeText(MainActivity.this, "Token renewed", Toast.LENGTH_SHORT);
-                       toast.show();
-                   }
-               });
-               super.onTokenPrivilegeWillExpire(token);
+               fetchToken(false);
            }
 
            @Override
            public void onRequestToken() {
-               joined = 1;
-               fetchToken(1234, channelName, 1);
-               super.onRequestToken();
+               fetchToken(false);
            }
 
        };
@@ -339,51 +271,69 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        }
 
       // 获取 RTC Token
-      private void fetchToken(int uid,String channelName,int tokenRole){
-          OkHttpClient client = new OkHttpClient();
-          MediaType JSON = MediaType.parse("application/json; charset=utf-8");
-          JSONObject json = new JSONObject();
-          try {
-              json.put("uid", uid);
-              json.put("ChannelName", channelName);
-              json.put("role", tokenRole);
-          } catch (JSONException e) {
-              e.printStackTrace();
-          }
+       private final OkHttpClient client = new OkHttpClient();
+       private Call pendingRequest;
+       private final int localUid = 1234;
 
-           RequestBody requestBody = RequestBody.create(JSON, String.valueOf(json));
-           Request request = new Request.Builder()
-                   .url("http://<Your Host URL and port>/fetch_rtc_token")
-                   .header("Content-Type", "application/json; charset=UTF-8")
-                   .post(requestBody)
-                   .build();
-           Call call = client.newCall(request);
-           call.enqueue(new Callback() {
-               @Override
-               public void onFailure(Call call, IOException e) {
-
+       private void fetchToken(boolean initialJoin) {
+           runOnUiThread(() -> {
+               if (pendingRequest != null || mRtcEngine == null || isFinishing()) return;
+               JSONObject json = new JSONObject();
+               try {
+                   json.put("uid", localUid);
+                   json.put("channelName", channelName);
+                   json.put("role", 1);
+               } catch (JSONException e) {
+                   showError("Invalid token request");
+                   return;
                }
-
-               @Override
-               public void onResponse(Call call, Response response) throws IOException {
-                   if(response.isSuccessful()){
-                       Gson gson = new Gson();
-                       String result = response.body().string();
-                       Map map = gson.fromJson(result, Map.class);
-                       new Thread(new Runnable() {
-                           @Override
-                           public void run() {
-                               token = map.get("token").toString();
-                               // 如果用户未加入频道，使用 token 加入频道
-                               ChannelMediaOptions options = new ChannelMediaOptions();
-                               if (joined != 0){joined = mRtcEngine.joinChannel(token, channelName, 1234, options);}
-                               // 如果用户已加入频道，调用 renewToken 重新生成 token
-                               else {mRtcEngine.renewToken(token);}
-                           }
-                       });
+               Request request = new Request.Builder()
+                       .url("http://<Your Host URL and port>/fetch_rtc_token")
+                       .post(RequestBody.create(MediaType.parse("application/json"), json.toString()))
+                       .build();
+               pendingRequest = client.newCall(request);
+               pendingRequest.enqueue(new Callback() {
+                   @Override
+                   public void onFailure(Call call, IOException e) {
+                       applyToken(call, initialJoin, "");
                    }
-               }
+
+                   @Override
+                   public void onResponse(Call call, Response response) {
+                       try (Response result = response) {
+                           if (!result.isSuccessful() || result.body() == null) {
+                               applyToken(call, initialJoin, "");
+                               return;
+                           }
+                           JSONObject data = new JSONObject(result.body().string());
+                           Object value = data.opt("token");
+                           applyToken(call, initialJoin, value instanceof String ? (String) value : "");
+                       } catch (IOException | JSONException e) {
+                           applyToken(call, initialJoin, "");
+                       }
+                   }
+               });
            });
+       }
+
+       private void applyToken(Call call, boolean initialJoin, String newToken) {
+           runOnUiThread(() -> {
+               if (call != pendingRequest) return;
+               pendingRequest = null;
+               if (mRtcEngine == null || isFinishing()) return;
+               if (newToken.trim().isEmpty()) {
+                   showError("Could not get a token");
+                   return;
+               }
+               int result = initialJoin
+                       ? mRtcEngine.joinChannel(newToken, channelName, localUid, new ChannelMediaOptions())
+                       : mRtcEngine.renewToken(newToken);
+               if (result != 0) showError("SDK call failed: " + result);
+           });
+       }
+
+       private void showError(String message) {
+           Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
        }
 
        @Override
@@ -401,8 +351,13 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        protected void onDestroy() {
            super.onDestroy();
 
-           mRtcEngine.leaveChannel();
-           mRtcEngine.destroy();
+           if (pendingRequest != null) pendingRequest.cancel();
+           pendingRequest = null;
+           if (mRtcEngine != null) {
+               mRtcEngine.leaveChannel();
+               mRtcEngine = null;
+               RtcEngine.destroy();
+           }
        }
 
        private void initializeAndJoinChannel() {
@@ -429,7 +384,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
            // 开始本地视频预览
            mRtcEngine.startPreview();
            // 从 Token 服务器获取 Token
-           fetchToken(1234, channelName, 1);
+           fetchToken(true);
        }
 
        private void setupRemoteVideo(int uid) {
@@ -448,7 +403,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 在本地设备的 Android 模拟器中构建并运行项目，App 会执行如下操作：
 
 1. 加入频道。
-2. 每隔 10 秒更新 Token。
+2. 收到即将过期的提醒后，从服务端获取新 Token 并更新。
 
 ## 参考
 
@@ -460,7 +415,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 | 语言    | 算法        | 核心方法                                                     | 示例代码                                                     |
 | :------ | :---------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| C++     | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
+| C++     | HMAC-SHA256 | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
 | Go      | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder/RtcTokenBuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/RtcTokenBuilder/sample.go) |
 | Java    | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder.java) | [RtcTokenBuilderSample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilderSample.java) |
 | Node.js | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder.js) | [RtcTokenBuilderSample.js](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilderSample.js) |
@@ -506,8 +461,8 @@ static std::string buildTokenWithUid(
 
 用户权限，分为发流用户和接收用户。参数决定用户是否能在频道中发流。
 
-- `Role_Publisher`(1)：（默认）用户有发流权限，即用户可在频道中发流。
-- `Role_Subscriber`(2)：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
+- `RolePublisher`（1）：用户有发流权限，即用户可在频道中发流。
+- `RoleSubscriber`（2）：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
 
 </Slot>
 
@@ -519,59 +474,39 @@ static std::string buildTokenWithUid(
 
    ```go
    import (
-       // 替换
-       // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
-       // 删除
-       // "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
    )
    ```
 
 2. 删除生成时间戳的声明，添加 `tokenExpireTimeInSeconds` 和 `privilegeExpireTimeInSeconds` 相关代码：
 
    ```go
-   // expireTimeInSeconds := uint32(40)
-   // 获取当前时间戳
-   // currentTimestamp := uint32(time.Now().UTC().Unix())
-   // Timestamp when the token expires.
-   // expireTimestamp := currentTimestamp + expireTimeInSeconds
-   tokenExpireTimeInSeconds := uint32(40)
-   privilegeExpireTimeInSeconds := uint32(40)
+   const tokenExpireTimeInSeconds uint32 = 40
+   const privilegeExpireTimeInSeconds uint32 = 40
    ```
 
 3. 更新 `tokenbuilder` 方法代码：
 
    ```go
-   // 更新前代码
-   // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-   // 更新后代码
-   // 将 BuildTokenWithUID 更改为 BuildTokenWithUid
-   // 将 expireTimestamp 更改为 tokenExpireTimeInSeconds 和 privilegeExpireTimeInSeconds
-   result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+   token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+       req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
    ```
 
-4. 删除不支持的角色：
+4. 角色仅保留发布者和订阅者。对不支持的角色返回错误。
 
    ```go
-   switch role_num {
-       // 删除
-       // case 0:
-       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-       // role = rtctokenbuilder.RoleAttendee
-       case 1:
-           role = rtctokenbuilder.RolePublisher
-       case 2:
-           role = rtctokenbuilder.RoleSubscriber
-       // 删除
-       // case 101:
-       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-       // role = rtctokenbuilder.RoleAdmin
+   switch req.Role {
+   case 1:
+       role = rtctokenbuilder.RolePublisher
+   case 2:
+       role = rtctokenbuilder.RoleSubscriber
+   default:
+       http.Error(w, "Invalid role", http.StatusBadRequest)
+       return
    }
    ```
 
@@ -584,7 +519,7 @@ static std::string buildTokenWithUid(
 为了测试 AccessToken2 服务器是否正常运行，在本地设备的 Android 模拟器中构建并运行项目，App 会执行如下操作：
 
 - 成功加入频道。
-- 每 10 秒更新一次 Token。
+- 收到即将过期的提醒后，申请并更新 Token。
 
 </PlatformStructured>
 
@@ -600,7 +535,7 @@ static std::string buildTokenWithUid(
 Token 在 App 服务器上生成，其最大有效期为 24 小时。当用户从你的 App 客户端连接至声网频道时，声网平台会读取该 Token 中包含的信息，并进行校验。Token 包含以下信息：
 
 - 你在声网控制台创建项目时生成的 App ID
-- 你的项目的 App 证书
+- 用于校验用户权限的签名。App 证书仅在业务服务端用于签发 Token，不下发给客户端。
 - 频道名
 - 用户 ID
 - 用户权限，如是否能发流或收流
@@ -656,147 +591,94 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    package main
 
    import (
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
        "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
    )
 
-   type rtc_int_token_struct struct{
-       Uid_rtc_int uint32 `json:"uid"`
-       Channel_name string `json:"ChannelName"`
-       Role uint32 `json:"role"`
+   type tokenRequest struct {
+       UID         uint32 `json:"uid"`
+       ChannelName string `json:"channelName"`
+       Role        uint32 `json:"role"`
    }
 
-   var rtc_token string
-   var int_uid uint32
-   var channel_name string
+   // 仅供本地演示。生产环境需验证请求者身份，并根据业务权限确定用户、频道和角色。
+   func tokenHandler(w http.ResponseWriter, r *http.Request) {
+       w.Header().Set("Access-Control-Allow-Origin", "*")
+       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+       w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+       if r.Method == http.MethodOptions {
+           w.WriteHeader(http.StatusNoContent)
+           return
+       }
+       if r.Method != http.MethodPost {
+           http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+           return
+       }
 
-   var role_num uint32
-   var role rtctokenbuilder.Role
-
-   // 使用 RtcTokenBuilder 来生成 RTC Token
-   func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-
+       var req tokenRequest
+       if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+           http.Error(w, "Invalid request", http.StatusBadRequest)
+           return
+       }
        appID := "<Your App ID>"
        appCertificate := "<Your App Certificate>"
-       // Token 过期的时间，单位为秒
-       // 为作演示，在此将过期的时间戳设为 40 秒。当 Token 即将过期时，你可以看到客户端自动更新 Token 的过程
-       expireTimeInSeconds := uint32(40)
-       // 获取当前时间戳
-       currentTimestamp := uint32(time.Now().UTC().Unix())
-       // Token 过期的 Unix 时间戳
-       expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-       result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-       if err != nil {
-           fmt.Println(err)
-       } else {
-           fmt.Printf("Token with uid: %s\n", result)
-           fmt.Printf("uid is %d\n", int_uid )
-           fmt.Printf("ChannelName is %s\n", channelName)
-           fmt.Printf("Role is %d\n", role)
-       }
-       rtc_token = result
-   }
-
-   func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-       w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-       w.Header().Set("Access-Control-Allow-Headers", "*");
-
-       if r.Method == "OPTIONS" {
-           w.WriteHeader(http.StatusOK)
+       var role rtctokenbuilder.Role
+       switch req.Role {
+       case 0:
+           role = rtctokenbuilder.RoleAttendee
+       case 101:
+           role = rtctokenbuilder.RoleAdmin
+       case 1:
+           role = rtctokenbuilder.RolePublisher
+       case 2:
+           role = rtctokenbuilder.RoleSubscriber
+       default:
+           http.Error(w, "Invalid role", http.StatusBadRequest)
            return
        }
 
-       if r.Method != "POST" && r.Method != "OPTIONS" {
-           http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
+       expireTimestamp := uint32(time.Now().Unix()) + 40
+       token, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, req.ChannelName,
+           req.UID, role, expireTimestamp)
+       if err != nil || token == "" {
+           http.Error(w, "Token generation failed", http.StatusInternalServerError)
            return
        }
 
-       var t_int rtc_int_token_struct
-       var unmarshalErr *json.UnmarshalTypeError
-       int_decoder := json.NewDecoder(r.Body)
-       int_err := int_decoder.Decode(&t_int)
-       if (int_err == nil) {
-
-                   int_uid = t_int.Uid_rtc_int
-                   channel_name = t_int.Channel_name
-                   role_num = t_int.Role
-                   switch role_num {
-                   case 0:
-                       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAttendee
-                   case 1:
-                       role = rtctokenbuilder.RolePublisher
-                   case 2:
-                       role = rtctokenbuilder.RoleSubscriber
-                   case 101:
-                       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAdmin
-                   }
-       }
-       if (int_err != nil) {
-
-           if errors.As(int_err, &unmarshalErr){
-                   errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                   } else {
-                   errorResponse(w, "Bad request.", http.StatusBadRequest)
-               }
-           return
-       }
-
-       generateRtcToken(int_uid, channel_name, role)
-       errorResponse(w, rtc_token, http.StatusOK)
-       log.Println(w, r)
-   }
-
-   func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
        w.Header().Set("Content-Type", "application/json")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.WriteHeader(httpStatusCode)
-       resp := make(map[string]string)
-       resp["token"] = message
-       resp["code"] = strconv.Itoa(httpStatusCode)
-       jsonResp, _ := json.Marshal(resp)
-       w.Write(jsonResp)
-
+       w.Header().Set("Cache-Control", "no-store")
+       if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+           log.Print("Could not write the response")
+       }
    }
 
-   func main(){
-       // 处理路由
-       // 使用 int 型 uid 生成 RTC Token
-       http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-       fmt.Printf("Starting server at port 8082\n")
-
-       if err := http.ListenAndServe(":8082", nil); err != nil {
-           log.Fatal(err)
-       }
+   func main() {
+       http.HandleFunc("/fetch_rtc_token", tokenHandler)
+       log.Print("Starting server at port 8082")
+       log.Fatal(http.ListenAndServe(":8082", nil))
    }
    ```
 
 2. `go.mod` 文件定义导入路径及依赖项。运行如下命令行来为你的 Token 服务器创建 `go.mod` 文件：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get
+   ```bash
+   go get
    ```
 
 4. 运行如下命令行启动服务器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 ### 使用 Token 对用户鉴权
@@ -811,7 +693,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
 - 在 Token 过期前 30 秒，SDK 会触发 `tokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
-- Token 过期时，SDK 会触发 `rtcEngineRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+- Token 过期时，SDK 会触发 `rtcEngineRequestToken` 回调。收到该回调后，为当前单频道连接申请新 Token 并调用 `renewToken`。如果连接已进入 `CONNECTION_STATE_FAILED` 且需要重新入会，请先离开频道，等待 `CONNECTION_STATE_DISCONNECTED` 后再使用新 Token 加入。
 
   ```swift
   //
@@ -836,6 +718,8 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       var remoteView: UIView!
 
       var agoraKit: AgoraRtcEngineKit!
+      private let channelName = "test"
+      private let localUid: UInt = 1234
 
       override func viewDidLoad() {
           super.viewDidLoad()
@@ -844,10 +728,9 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
           initializeAgoraEngine()
           setClientRole()
           setupLocalVideo()
-          fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
               case .success(let token):
-                  print("token is: \(token)")
                   self.joinChannel(token: token)
               case .failure(let err):
                   print("Could not fetch token: \(err)")
@@ -903,7 +786,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
       func joinChannel(token:String){
           let option = AgoraRtcChannelMediaOptions()
-          agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+          agoraKit.joinChannel(byToken: token, channelId: channelName, uid: localUid, mediaOptions: option)
       }
 
       func leaveChannel(){
@@ -970,12 +853,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       }
 
       func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-          self.fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          self.fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
               case .success(let token):
-                  print("token is: \(token)")
                   self.agoraKit.renewToken(token)
-                  print("Renewed the token")
               case .failure(let err):
                   print("Could not fetch token: \(err)")
               }
@@ -988,11 +869,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       }
 
       func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-          fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
                   case .success(let token):
-                      print("token is: \(token)")
-                      self.joinChannel(token: token)
+                      engine.renewToken(token)
                   case .failure(let err):
                       print("Could not fetch token: \(err)")
                   }
@@ -1006,7 +886,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 在本地设备的 iOS 模拟器中构建并运行项目，App 会执行如下操作：
 
 1. 加入频道。
-2. 每隔 10 秒更新 Token。
+2. 收到即将过期的提醒后，从服务端获取新 Token 并更新。
 
 ## 参考
 
@@ -1018,7 +898,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 | 语言    | 算法        | 核心方法                                                     | 示例代码                                                     |
 | :------ | :---------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| C++     | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
+| C++     | HMAC-SHA256 | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
 | Go      | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder/RtcTokenBuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/RtcTokenBuilder/sample.go) |
 | Java    | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder.java) | [RtcTokenBuilderSample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilderSample.java) |
 | Node.js | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder.js) | [RtcTokenBuilderSample.js](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilderSample.js) |
@@ -1064,8 +944,8 @@ static std::string buildTokenWithUid(
 
 用户权限，分为发流用户和接收用户。参数决定用户是否能在频道中发流。
 
-- `Role_Publisher`(1)：（默认）用户有发流权限，即用户可在频道中发流。
-- `Role_Subscriber`(2)：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
+- `RolePublisher`（1）：用户有发流权限，即用户可在频道中发流。
+- `RoleSubscriber`（2）：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
 
 </Slot>
 
@@ -1077,59 +957,39 @@ static std::string buildTokenWithUid(
 
    ```go
    import (
-       // 替换
-       // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
-       // 删除
-       // "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
    )
    ```
 
 2. 删除生成时间戳的声明，添加 `tokenExpireTimeInSeconds` 和 `privilegeExpireTimeInSeconds` 相关代码：
 
    ```go
-      // expireTimeInSeconds := uint32(40)
-      // 获取当前时间戳
-      // currentTimestamp := uint32(time.Now().UTC().Unix())
-      // Timestamp when the token expires.
-      // expireTimestamp := currentTimestamp + expireTimeInSeconds
-   tokenExpireTimeInSeconds := uint32(40)
-   privilegeExpireTimeInSeconds := uint32(40)
+   const tokenExpireTimeInSeconds uint32 = 40
+   const privilegeExpireTimeInSeconds uint32 = 40
    ```
 
 3. 更新 `tokenbuilder` 方法代码：
 
    ```go
-      // 更新前代码
-      // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-      // 更新后代码
-      // 将 BuildTokenWithUID 更改为 BuildTokenWithUid
-      // 将 expireTimestamp 更改为 tokenExpireTimeInSeconds 和 privilegeExpireTimeInSeconds
-   result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+   token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+       req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
    ```
 
-4. 删除不支持的角色：
+4. 角色仅保留发布者和订阅者。对不支持的角色返回错误。
 
    ```go
-   switch role_num {
-      // 删除
-      // case 0:
-         // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-         // role = rtctokenbuilder.RoleAttendee
-         case 1:
-            role = rtctokenbuilder.RolePublisher
-         case 2:
-            role = rtctokenbuilder.RoleSubscriber
-      // 删除
-      // case 101:
-         // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-         // role = rtctokenbuilder.RoleAdmin
+   switch req.Role {
+   case 1:
+       role = rtctokenbuilder.RolePublisher
+   case 2:
+       role = rtctokenbuilder.RoleSubscriber
+   default:
+       http.Error(w, "Invalid role", http.StatusBadRequest)
+       return
    }
    ```
 
@@ -1142,7 +1002,7 @@ static std::string buildTokenWithUid(
 为了测试 AccessToken2 服务器是否正常运行，在本地设备的 iOS 模拟器中构建并运行项目，App 会执行如下操作：
 
 - 成功加入频道。
-- 每 10 秒更新一次 Token。
+- 收到即将过期的提醒后，申请并更新 Token。
 
 </PlatformStructured>
 
@@ -1158,7 +1018,7 @@ static std::string buildTokenWithUid(
 Token 在 App 服务器上生成，其最大有效期为 24 小时。当用户从你的 App 客户端连接至声网频道时，声网平台会读取该 Token 中包含的信息，并进行校验。Token 包含以下信息：
 
 - 你在声网控制台创建项目时生成的 App ID
-- 你的项目的 App 证书
+- 用于校验用户权限的签名。App 证书仅在业务服务端用于签发 Token，不下发给客户端。
 - 频道名
 - 用户 ID
 - 用户权限，如是否能发流或收流
@@ -1214,147 +1074,94 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    package main
 
    import (
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
        "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
    )
 
-   type rtc_int_token_struct struct{
-       Uid_rtc_int uint32 `json:"uid"`
-       Channel_name string `json:"ChannelName"`
-       Role uint32 `json:"role"`
+   type tokenRequest struct {
+       UID         uint32 `json:"uid"`
+       ChannelName string `json:"channelName"`
+       Role        uint32 `json:"role"`
    }
 
-   var rtc_token string
-   var int_uid uint32
-   var channel_name string
+   // 仅供本地演示。生产环境需验证请求者身份，并根据业务权限确定用户、频道和角色。
+   func tokenHandler(w http.ResponseWriter, r *http.Request) {
+       w.Header().Set("Access-Control-Allow-Origin", "*")
+       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+       w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+       if r.Method == http.MethodOptions {
+           w.WriteHeader(http.StatusNoContent)
+           return
+       }
+       if r.Method != http.MethodPost {
+           http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+           return
+       }
 
-   var role_num uint32
-   var role rtctokenbuilder.Role
-
-   // 使用 RtcTokenBuilder 来生成 RTC Token
-   func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-
+       var req tokenRequest
+       if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+           http.Error(w, "Invalid request", http.StatusBadRequest)
+           return
+       }
        appID := "<Your App ID>"
        appCertificate := "<Your App Certificate>"
-       // Token 过期的时间，单位为秒
-       // 为作演示，在此将过期的时间戳设为 40 秒。当 Token 即将过期时，你可以看到客户端自动更新 Token 的过程
-       expireTimeInSeconds := uint32(40)
-       // 获取当前时间戳
-       currentTimestamp := uint32(time.Now().UTC().Unix())
-       // Token 过期的 Unix 时间戳
-       expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-       result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-       if err != nil {
-           fmt.Println(err)
-       } else {
-           fmt.Printf("Token with uid: %s\n", result)
-           fmt.Printf("uid is %d\n", int_uid )
-           fmt.Printf("ChannelName is %s\n", channelName)
-           fmt.Printf("Role is %d\n", role)
-       }
-       rtc_token = result
-   }
-
-   func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-       w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-       w.Header().Set("Access-Control-Allow-Headers", "*");
-
-       if r.Method == "OPTIONS" {
-           w.WriteHeader(http.StatusOK)
+       var role rtctokenbuilder.Role
+       switch req.Role {
+       case 0:
+           role = rtctokenbuilder.RoleAttendee
+       case 101:
+           role = rtctokenbuilder.RoleAdmin
+       case 1:
+           role = rtctokenbuilder.RolePublisher
+       case 2:
+           role = rtctokenbuilder.RoleSubscriber
+       default:
+           http.Error(w, "Invalid role", http.StatusBadRequest)
            return
        }
 
-       if r.Method != "POST" && r.Method != "OPTIONS" {
-           http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
+       expireTimestamp := uint32(time.Now().Unix()) + 40
+       token, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, req.ChannelName,
+           req.UID, role, expireTimestamp)
+       if err != nil || token == "" {
+           http.Error(w, "Token generation failed", http.StatusInternalServerError)
            return
        }
 
-       var t_int rtc_int_token_struct
-       var unmarshalErr *json.UnmarshalTypeError
-       int_decoder := json.NewDecoder(r.Body)
-       int_err := int_decoder.Decode(&t_int)
-       if (int_err == nil) {
-
-                   int_uid = t_int.Uid_rtc_int
-                   channel_name = t_int.Channel_name
-                   role_num = t_int.Role
-                   switch role_num {
-                   case 0:
-                       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAttendee
-                   case 1:
-                       role = rtctokenbuilder.RolePublisher
-                   case 2:
-                       role = rtctokenbuilder.RoleSubscriber
-                   case 101:
-                       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAdmin
-                   }
-       }
-       if (int_err != nil) {
-
-           if errors.As(int_err, &unmarshalErr){
-                   errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                   } else {
-                   errorResponse(w, "Bad request.", http.StatusBadRequest)
-               }
-           return
-       }
-
-       generateRtcToken(int_uid, channel_name, role)
-       errorResponse(w, rtc_token, http.StatusOK)
-       log.Println(w, r)
-   }
-
-   func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
        w.Header().Set("Content-Type", "application/json")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.WriteHeader(httpStatusCode)
-       resp := make(map[string]string)
-       resp["token"] = message
-       resp["code"] = strconv.Itoa(httpStatusCode)
-       jsonResp, _ := json.Marshal(resp)
-       w.Write(jsonResp)
-
+       w.Header().Set("Cache-Control", "no-store")
+       if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+           log.Print("Could not write the response")
+       }
    }
 
-   func main(){
-       // 处理路由
-       // 使用 int 型 uid 生成 RTC Token
-       http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-       fmt.Printf("Starting server at port 8082\n")
-
-       if err := http.ListenAndServe(":8082", nil); err != nil {
-           log.Fatal(err)
-       }
+   func main() {
+       http.HandleFunc("/fetch_rtc_token", tokenHandler)
+       log.Print("Starting server at port 8082")
+       log.Fatal(http.ListenAndServe(":8082", nil))
    }
    ```
 
 2. `go.mod` 文件定义导入路径及依赖项。运行如下命令行来为你的 Token 服务器创建 `go.mod` 文件：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get
+   ```bash
+   go get
    ```
 
 4. 运行如下命令行启动服务器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 ### 使用 Token 对用户鉴权
@@ -1369,7 +1176,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
 - 在 Token 过期前 30 秒，SDK 会触发 `tokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
-- Token 过期时，SDK 会触发 `rtcEngineRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+- Token 过期时，SDK 会触发 `rtcEngineRequestToken` 回调。收到该回调后，为当前单频道连接申请新 Token 并调用 `renewToken`。如果连接已进入 `CONNECTION_STATE_FAILED` 且需要重新入会，请先离开频道，等待 `CONNECTION_STATE_DISCONNECTED` 后再使用新 Token 加入。
 
   ```swift
   //
@@ -1394,6 +1201,8 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       var remoteView: UIView!
 
       var agoraKit: AgoraRtcEngineKit!
+      private let channelName = "test"
+      private let localUid: UInt = 1234
 
       override func viewDidLoad() {
           super.viewDidLoad()
@@ -1402,10 +1211,9 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
           initializeAgoraEngine()
           setClientRole()
           setupLocalVideo()
-          fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
               case .success(let token):
-                  print("token is: \(token)")
                   self.joinChannel(token: token)
               case .failure(let err):
                   print("Could not fetch token: \(err)")
@@ -1461,7 +1269,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
       func joinChannel(token:String){
           let option = AgoraRtcChannelMediaOptions()
-          agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+          agoraKit.joinChannel(byToken: token, channelId: channelName, uid: localUid, mediaOptions: option)
       }
 
       func leaveChannel(){
@@ -1528,12 +1336,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       }
 
       func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-          self.fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          self.fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
               case .success(let token):
-                  print("token is: \(token)")
                   self.agoraKit.renewToken(token)
-                  print("Renewed the token")
               case .failure(let err):
                   print("Could not fetch token: \(err)")
               }
@@ -1546,11 +1352,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
       }
 
       func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-          fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+          fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
               switch result {
                   case .success(let token):
-                      print("token is: \(token)")
-                      self.joinChannel(token: token)
+                      engine.renewToken(token)
                   case .failure(let err):
                       print("Could not fetch token: \(err)")
                   }
@@ -1564,7 +1369,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 在本地设备的 iOS 模拟器中构建并运行项目，App 会执行如下操作：
 
 1. 加入频道。
-2. 每隔 10 秒更新 Token。
+2. 收到即将过期的提醒后，从服务端获取新 Token 并更新。
 
 ## 参考
 
@@ -1576,7 +1381,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 | 语言    | 算法        | 核心方法                                                     | 示例代码                                                     |
 | :------ | :---------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| C++     | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
+| C++     | HMAC-SHA256 | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
 | Go      | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder/RtcTokenBuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/RtcTokenBuilder/sample.go) |
 | Java    | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder.java) | [RtcTokenBuilderSample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilderSample.java) |
 | Node.js | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder.js) | [RtcTokenBuilderSample.js](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilderSample.js) |
@@ -1622,8 +1427,8 @@ static std::string buildTokenWithUid(
 
 用户权限，分为发流用户和接收用户。参数决定用户是否能在频道中发流。
 
-- `Role_Publisher`(1)：（默认）用户有发流权限，即用户可在频道中发流。
-- `Role_Subscriber`(2)：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
+- `RolePublisher`（1）：用户有发流权限，即用户可在频道中发流。
+- `RoleSubscriber`（2）：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
 
 </Slot>
 
@@ -1635,59 +1440,39 @@ static std::string buildTokenWithUid(
 
    ```go
    import (
-       // 替换
-       // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
-       // 删除
-       // "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
    )
    ```
 
 2. 删除生成时间戳的声明，添加 `tokenExpireTimeInSeconds` 和 `privilegeExpireTimeInSeconds` 相关代码：
 
    ```go
-      // expireTimeInSeconds := uint32(40)
-      // 获取当前时间戳
-      // currentTimestamp := uint32(time.Now().UTC().Unix())
-      // Timestamp when the token expires.
-      // expireTimestamp := currentTimestamp + expireTimeInSeconds
-   tokenExpireTimeInSeconds := uint32(40)
-   privilegeExpireTimeInSeconds := uint32(40)
+   const tokenExpireTimeInSeconds uint32 = 40
+   const privilegeExpireTimeInSeconds uint32 = 40
    ```
 
 3. 更新 `tokenbuilder` 方法代码：
 
    ```go
-      // 更新前代码
-      // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-      // 更新后代码
-      // 将 BuildTokenWithUID 更改为 BuildTokenWithUid
-      // 将 expireTimestamp 更改为 tokenExpireTimeInSeconds 和 privilegeExpireTimeInSeconds
-   result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+   token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+       req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
    ```
 
-4. 删除不支持的角色：
+4. 角色仅保留发布者和订阅者。对不支持的角色返回错误。
 
    ```go
-   switch role_num {
-      // 删除
-      // case 0:
-         // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-         // role = rtctokenbuilder.RoleAttendee
-         case 1:
-            role = rtctokenbuilder.RolePublisher
-         case 2:
-            role = rtctokenbuilder.RoleSubscriber
-      // 删除
-      // case 101:
-         // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-         // role = rtctokenbuilder.RoleAdmin
+   switch req.Role {
+   case 1:
+       role = rtctokenbuilder.RolePublisher
+   case 2:
+       role = rtctokenbuilder.RoleSubscriber
+   default:
+       http.Error(w, "Invalid role", http.StatusBadRequest)
+       return
    }
    ```
 
@@ -1700,7 +1485,7 @@ static std::string buildTokenWithUid(
 为了测试 AccessToken2 服务器是否正常运行，在本地设备的 iOS 模拟器中构建并运行项目，App 会执行如下操作：
 
 - 成功加入频道。
-- 每 10 秒更新一次 Token。
+- 收到即将过期的提醒后，申请并更新 Token。
 
 </PlatformStructured>
 
@@ -1738,7 +1523,7 @@ Token 过期时，SDK 会触发 Token 过期回调。收到该回调后，客户
 Token 包含以下信息：
 
 - 你在声网控制台创建项目时生成的 App ID
-- 你的项目的 App 证书
+- 用于校验用户权限的签名。App 证书仅在业务服务端用于签发 Token，不下发给客户端。
 - 频道名
 - 用户 ID
 - 用户权限，如是否能发流或收流
@@ -1796,147 +1581,94 @@ Token 需要在你的服务端部署生成。当客户端发送请求时，服�
     package main
 
     import (
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       "fmt"
-       "log"
-       "net/http"
-       "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+        "encoding/json"
+        "log"
+        "net/http"
+        "time"
+
+        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
     )
 
-    type rtc_int_token_struct struct{
-       Uid_rtc_int uint32 `json:"uid"`
-       Channel_name string `json:"ChannelName"`
-       Role uint32 `json:"role"`
+    type tokenRequest struct {
+        UID         uint32 `json:"uid"`
+        ChannelName string `json:"channelName"`
+        Role        uint32 `json:"role"`
     }
 
-    var rtc_token string
-    var int_uid uint32
-    var channel_name string
-
-    var role_num uint32
-    var role rtctokenbuilder.Role
-
-    // 使用 RtcTokenBuilder 来生成 RTC Token
-    func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-
-       // 填入项目 App ID
-       appID := "<Your App ID>"
-       // 填入 App 证书
-       appCertificate := "<Your App Certificate>"
-       // Token 过期的时间，单位为秒
-       // 为作演示，在此将过期的时间戳设为 40 秒。当 Token 即将过期时，你可以看到客户端自动更新 Token 的过程
-       expireTimeInSeconds := uint32(40)
-       // 获取当前时间戳
-       currentTimestamp := uint32(time.Now().UTC().Unix())
-       // Token 过期的 Unix 时间戳
-       expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-       result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-       if err != nil {
-           fmt.Println(err)
-       } else {
-           fmt.Printf("Token with uid: %s\n", result)
-           fmt.Printf("uid is %d\n", int_uid )
-           fmt.Printf("ChannelName is %s\n", channelName)
-           fmt.Printf("Role is %d\n", role)
-       }
-       rtc_token = result
-    }
-
-    func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-       w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-       w.Header().Set("Access-Control-Allow-Headers", "*");
-
-       if r.Method == "OPTIONS" {
-           w.WriteHeader(http.StatusOK)
-           return
-       }
-
-       if r.Method != "POST" && r.Method != "OPTIONS" {
-           http.Error(w, "Unsupported method.  Please check.", http.StatusNotFound)
-           return
-       }
-
-       var t_int rtc_int_token_struct
-       var unmarshalErr *json.UnmarshalTypeError
-       int_decoder := json.NewDecoder(r.Body)
-       int_err := int_decoder.Decode(&t_int)
-       if (int_err == nil) {
-
-                   int_uid = t_int.Uid_rtc_int
-                   channel_name = t_int.Channel_name
-                   role_num = t_int.Role
-                   switch role_num {
-                   case 0:
-                      // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAttendee
-                   case 1:
-                       role = rtctokenbuilder.RolePublisher
-                   case 2:
-                       role = rtctokenbuilder.RoleSubscriber
-                   case 101:
-                       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAdmin
-                   }
-       }
-       if (int_err != nil) {
-
-           if errors.As(int_err, &unmarshalErr){
-                   errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                   } else {
-                   errorResponse(w, "Bad request.", http.StatusBadRequest)
-               }
-           return
-       }
-
-       generateRtcToken(int_uid, channel_name, role)
-       errorResponse(w, rtc_token, http.StatusOK)
-       log.Println(w, r)
-    }
-
-    func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-       w.Header().Set("Content-Type", "application/json")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.WriteHeader(httpStatusCode)
-       resp := make(map[string]string)
-       resp["token"] = message
-       resp["code"] = strconv.Itoa(httpStatusCode)
-       jsonResp, _ := json.Marshal(resp)
-       w.Write(jsonResp)
-    }
-
-    func main(){
-       // 使用 int 型 uid 生成 RTC Token
-       http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-       fmt.Printf("Starting server at port 8082\n")
-
-            if err := http.ListenAndServe(":8082", nil); err != nil {
-           log.Fatal(err)
+    // 仅供本地演示。生产环境需验证请求者身份，并根据业务权限确定用户、频道和角色。
+    func tokenHandler(w http.ResponseWriter, r *http.Request) {
+        w.Header().Set("Access-Control-Allow-Origin", "*")
+        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+        w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+        if r.Method == http.MethodOptions {
+            w.WriteHeader(http.StatusNoContent)
+            return
         }
-      }
+        if r.Method != http.MethodPost {
+            http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+            return
+        }
+
+        var req tokenRequest
+        if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+            http.Error(w, "Invalid request", http.StatusBadRequest)
+            return
+        }
+        appID := "<Your App ID>"
+        appCertificate := "<Your App Certificate>"
+        var role rtctokenbuilder.Role
+        switch req.Role {
+        case 0:
+            role = rtctokenbuilder.RoleAttendee
+        case 101:
+            role = rtctokenbuilder.RoleAdmin
+        case 1:
+            role = rtctokenbuilder.RolePublisher
+        case 2:
+            role = rtctokenbuilder.RoleSubscriber
+        default:
+            http.Error(w, "Invalid role", http.StatusBadRequest)
+            return
+        }
+
+        expireTimestamp := uint32(time.Now().Unix()) + 40
+        token, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, req.ChannelName,
+            req.UID, role, expireTimestamp)
+        if err != nil || token == "" {
+            http.Error(w, "Token generation failed", http.StatusInternalServerError)
+            return
+        }
+
+        w.Header().Set("Content-Type", "application/json")
+        w.Header().Set("Cache-Control", "no-store")
+        if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+            log.Print("Could not write the response")
+        }
+    }
+
+    func main() {
+        http.HandleFunc("/fetch_rtc_token", tokenHandler)
+        log.Print("Starting server at port 8082")
+        log.Fatal(http.ListenAndServe(":8082", nil))
+    }
     ```
 
 2. `go.mod` 文件定义导入路径及依赖项。运行如下命令行来为你的 Token 服务器创建 `go.mod` 文件：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get
+   ```bash
+   go get
    ```
 
 4. 运行如下命令行启动服务器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 #### 使用 Token 对用户鉴权
@@ -1997,7 +1729,7 @@ Token 需要在你的服务端部署生成。当客户端发送请求时，服�
     // 从 Golang 服务器获取 Token
     function fetchToken(uid, channelName, tokenRole) {
 
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             axios.post('http://<Your Host URL and port>/fetch_rtc_token', {
                 uid: uid,
                 channelName: channelName,
@@ -2009,11 +1741,10 @@ Token 需要在你的服务端部署生成。当客户端发送请求时，服�
             })
                 .then(function (response) {
                     const token = response.data.token;
-                    resolve(token);
+                    if (typeof token === "string" && token.trim()) resolve(token);
+                    else reject(new Error("Missing token"));
                 })
-                .catch(function (error) {
-                    console.log(error);
-                });
+                .catch(reject);
         })
     }
 
@@ -2094,7 +1825,7 @@ Token 需要在你的服务端部署生成。当客户端发送请求时，服�
 
 4. 用支持的浏览器打开 `index.html` 文件，可以看到客户端执行以下操作：
    - 成功加入频道。
-   - 每隔 10 秒更新 Token。
+   - 收到即将过期的提醒后，从服务端获取新 Token 并更新。
 
 ### 参考
 
@@ -2106,7 +1837,7 @@ Token 需要在你的服务端部署生成。当客户端发送请求时，服�
 
 | 语言 | 算法 | 核心方法 | 示例代码 |
 | -------- | ----------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| C++ | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
+| C++ | HMAC-SHA256 | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
 | Go | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder/RtcTokenBuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/RtcTokenBuilder/sample.go) |
 | Java | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder.java) | [RtcTokenBuilderSample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilderSample.java) |
 | Node.js | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder.js) | [RtcTokenBuilderSample.js](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilderSample.js) |
@@ -2166,60 +1897,40 @@ static std::string buildTokenWithUid(
 
     ```go
     import (
-      // 替换
-      // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-      rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-      "fmt"
-      "log"
-      "net/http"
-      // 删除
-      // "time"
-      "encoding/json"
-      "errors"
-      "strconv"
+        "encoding/json"
+        "log"
+        "net/http"
+
+        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
     )
     ```
 
 2. 删除生成时间戳的声明，添加 `tokenExpireTimeInSeconds` 和 `privilegeExpireTimeInSeconds` 相关代码：
 
     ```go
-    // expireTimeInSeconds := uint32(40)
-    // 获取当前时间戳
-    // currentTimestamp := uint32(time.Now().UTC().Unix())
-    // Timestamp when the token expires.
-    // expireTimestamp := currentTimestamp + expireTimeInSeconds
-    tokenExpireTimeInSeconds := uint32(40)
-    privilegeExpireTimeInSeconds := uint32(40)
+    const tokenExpireTimeInSeconds uint32 = 40
+    const privilegeExpireTimeInSeconds uint32 = 40
     ```
 
 3. 更新 `tokenbuilder` 方法代码：
 
     ```go
-    // 更新前代码
-    // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-    // 更新后代码
-    // 将 BuildTokenWithUID 更改为 BuildTokenWithUid
-    // 将 expireTimestamp 更改为 tokenExpireTimeInSeconds 和 privilegeExpireTimeInSeconds
-    result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+    token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+        req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
     ```
 
-4. 删除不支持的角色：
+4. 角色仅保留发布者和订阅者。对不支持的角色返回错误。
 
     ```go
-    switch role_num {
-      // 删除
-      // case 0:
-      // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-      // role = rtctokenbuilder.RoleAttendee
-      case 1:
-         role = rtctokenbuilder.RolePublisher
-      case 2:
-         role = rtctokenbuilder.RoleSubscriber
-      // 删除
-      // case 101:
-         // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-         // role = rtctokenbuilder.RoleAdmin
-                }
+    switch req.Role {
+    case 1:
+        role = rtctokenbuilder.RolePublisher
+    case 2:
+        role = rtctokenbuilder.RoleSubscriber
+    default:
+        http.Error(w, "Invalid role", http.StatusBadRequest)
+        return
+    }
     ```
 
 ### 升级客户端
@@ -2256,7 +1967,7 @@ static std::string buildTokenWithUid(
 为了测试 AccessToken2 服务器是否正常运行，使用支持的浏览器打开 `index.html` 文件并进行以下操作：
 
 - 成功加入频道。
-- 每 10 秒更新一次 Token。
+- 收到即将过期的提醒后，申请并更新 Token。
 
 </PlatformStructured>
 
@@ -2272,7 +1983,7 @@ static std::string buildTokenWithUid(
 Token 在 App 服务器上生成，其最大有效期为 24 小时。当用户从你的 App 客户端连接声网频道时，声网平台会读取该 Token 中包含的信息，并进行校验。Token 包含以下信息：
 
 - 你在声网控制台创建项目时生成的 App ID
-- 你的项目的 App 证书
+- 用于校验用户权限的签名。App 证书仅在业务服务端用于签发 Token，不下发给客户端。
 - 频道名
 - 用户 ID
 - 用户权限，如是否能发流或收流
@@ -2327,147 +2038,94 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    package main
 
    import (
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
        "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
    )
 
-   type rtc_int_token_struct struct{
-       Uid_rtc_int uint32 `json:"uid"`
-       Channel_name string `json:"ChannelName"`
-       Role uint32 `json:"role"`
+   type tokenRequest struct {
+       UID         uint32 `json:"uid"`
+       ChannelName string `json:"channelName"`
+       Role        uint32 `json:"role"`
    }
 
-   var rtc_token string
-   var int_uid uint32
-   var channel_name string
+   // 仅供本地演示。生产环境需验证请求者身份，并根据业务权限确定用户、频道和角色。
+   func tokenHandler(w http.ResponseWriter, r *http.Request) {
+       w.Header().Set("Access-Control-Allow-Origin", "*")
+       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+       w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+       if r.Method == http.MethodOptions {
+           w.WriteHeader(http.StatusNoContent)
+           return
+       }
+       if r.Method != http.MethodPost {
+           http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+           return
+       }
 
-   var role_num uint32
-   var role rtctokenbuilder.Role
-
-   // 使用 RtcTokenBuilder 来生成 RTC Token
-   func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-
+       var req tokenRequest
+       if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+           http.Error(w, "Invalid request", http.StatusBadRequest)
+           return
+       }
        appID := "<Your App ID>"
        appCertificate := "<Your App Certificate>"
-       // Token 过期的时间，单位为秒
-       // 为作演示，在此将过期的时间戳设为 40 秒。当 Token 即将过期时，你可以看到客户端自动更新 Token 的过程
-       expireTimeInSeconds := uint32(40)
-       // 获取当前时间戳
-       currentTimestamp := uint32(time.Now().UTC().Unix())
-       // Token 过期的 Unix 时间戳
-       expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-       result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-       if err != nil {
-           fmt.Println(err)
-       } else {
-           fmt.Printf("Token with uid: %s\n", result)
-           fmt.Printf("uid is %d\n", int_uid )
-           fmt.Printf("ChannelName is %s\n", channelName)
-           fmt.Printf("Role is %d\n", role)
-       }
-       rtc_token = result
-   }
-
-   func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-       w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-       w.Header().Set("Access-Control-Allow-Headers", "*");
-
-       if r.Method == "OPTIONS" {
-           w.WriteHeader(http.StatusOK)
+       var role rtctokenbuilder.Role
+       switch req.Role {
+       case 0:
+           role = rtctokenbuilder.RoleAttendee
+       case 101:
+           role = rtctokenbuilder.RoleAdmin
+       case 1:
+           role = rtctokenbuilder.RolePublisher
+       case 2:
+           role = rtctokenbuilder.RoleSubscriber
+       default:
+           http.Error(w, "Invalid role", http.StatusBadRequest)
            return
        }
 
-       if r.Method != "POST" && r.Method != "OPTIONS" {
-           http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
+       expireTimestamp := uint32(time.Now().Unix()) + 40
+       token, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, req.ChannelName,
+           req.UID, role, expireTimestamp)
+       if err != nil || token == "" {
+           http.Error(w, "Token generation failed", http.StatusInternalServerError)
            return
        }
 
-       var t_int rtc_int_token_struct
-       var unmarshalErr *json.UnmarshalTypeError
-       int_decoder := json.NewDecoder(r.Body)
-       int_err := int_decoder.Decode(&t_int)
-       if (int_err == nil) {
-
-                   int_uid = t_int.Uid_rtc_int
-                   channel_name = t_int.Channel_name
-                   role_num = t_int.Role
-                   switch role_num {
-                   case 0:
-                       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAttendee
-                   case 1:
-                       role = rtctokenbuilder.RolePublisher
-                   case 2:
-                       role = rtctokenbuilder.RoleSubscriber
-                   case 101:
-                       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-                       role = rtctokenbuilder.RoleAdmin
-                   }
-       }
-       if (int_err != nil) {
-
-           if errors.As(int_err, &unmarshalErr){
-                   errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                   } else {
-                   errorResponse(w, "Bad request.", http.StatusBadRequest)
-               }
-           return
-       }
-
-       generateRtcToken(int_uid, channel_name, role)
-       errorResponse(w, rtc_token, http.StatusOK)
-       log.Println(w, r)
-   }
-
-   func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
        w.Header().Set("Content-Type", "application/json")
-       w.Header().Set("Access-Control-Allow-Origin", "*")
-       w.WriteHeader(httpStatusCode)
-       resp := make(map[string]string)
-       resp["token"] = message
-       resp["code"] = strconv.Itoa(httpStatusCode)
-       jsonResp, _ := json.Marshal(resp)
-       w.Write(jsonResp)
-
+       w.Header().Set("Cache-Control", "no-store")
+       if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+           log.Print("Could not write the response")
+       }
    }
 
-   func main(){
-       // 处理路由
-       // 使用 int 型 uid 生成 RTC Token
-       http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-       fmt.Printf("Starting server at port 8082\n")
-
-       if err := http.ListenAndServe(":8082", nil); err != nil {
-           log.Fatal(err)
-       }
+   func main() {
+       http.HandleFunc("/fetch_rtc_token", tokenHandler)
+       log.Print("Starting server at port 8082")
+       log.Fatal(http.ListenAndServe(":8082", nil))
    }
    ```
 
 2. `go.mod` 文件定义导入路径及依赖项。运行如下命令行来为你的 Token 服务器创建 `go.mod` 文件：
 
-   ```go
-   $ go mod init sampleServer
+   ```bash
+   go mod init sampleServer
    ```
 
 3. 运行如下命令行安装依赖。你可以使用 Go 镜像进行加速，例如 [https://goproxy.cn](https://goproxy.cn/)。
 
-   ```go
-   $ go get
+   ```bash
+   go get
    ```
 
 4. 运行如下命令行启动服务器：
 
-   ```go
-   $ go run server.go
+   ```bash
+   go run server.go
    ```
 
 ### 使用 Token 对用户鉴权
@@ -2478,11 +2136,10 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 1. 基于你在实现互动直播时创建的项目，在 `/Gradle Scripts/build.gradle(Module: <projectname>.app)` 路径下添加如下依赖：
 
-   ```java
+   ```text title="build.gradle"
    dependencies {
     ...
     implementation 'com.squareup.okhttp3:okhttp:3.10.0'
-    implementation 'com.google.code.gson:gson:2.8.4'
     ...
    }
    ```
@@ -2493,7 +2150,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
  - 调用 `joinChannel` 方法，使用 Token、用户 ID 和频道名加入频道。用户 ID 和频道名必须和用于生成 Token 的用户 ID 和频道名一致。
  - 在 Token 过期前 30 秒，SDK 会触发 `onTokenPrivilegeWillExpire` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `renewToken` 将新生成的 Token 传给 SDK。
- - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，客户端需要从服务器获取新的 Token 并调用 `joinChannel` 方法，再使用新的 Token 重新加入频道。
+ - Token 过期时，SDK 会触发 `onRequestToken` 回调。收到该回调后，为当前单频道连接申请新 Token 并调用 `renewToken`。如果连接已进入 `CONNECTION_STATE_FAILED` 且需要重新入会，请先离开频道，等待 `CONNECTION_STATE_DISCONNECTED` 后再使用新 Token 加入。
 
    ```java
    package com.example.rtcquickstart;
@@ -2524,9 +2181,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
    import okhttp3.Call;
    import okhttp3.Callback;
 
-   import com.google.gson.Gson;
 
-   import java.util.Map;
 
    import org.json.JSONException;
    import org.json.JSONObject;
@@ -2540,11 +2195,9 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        // 填入频道名称
        private String channelName = "1234";
 
-       private String token = "";
 
        private RtcEngine mRtcEngine;
 
-       private int joined = 1;
 
        private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
            @Override
@@ -2561,22 +2214,12 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
            @Override
            public void onTokenPrivilegeWillExpire(String token) {
-               fetchToken(1234, channelName, 1);
-               runOnUiThread(new Runnable() {
-                   @Override
-                   public void run() {
-                       Toast toast = Toast.makeText(MainActivity.this, "Token renewed", Toast.LENGTH_SHORT);
-                       toast.show();
-                   }
-               });
-               super.onTokenPrivilegeWillExpire(token);
+               fetchToken(false);
            }
 
            @Override
            public void onRequestToken() {
-               joined = 1;
-               fetchToken(1234, channelName, 1);
-               super.onRequestToken();
+               fetchToken(false);
            }
 
        };
@@ -2598,51 +2241,69 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        }
 
       // 获取 RTC Token
-      private void fetchToken(int uid,String channelName,int tokenRole){
-          OkHttpClient client = new OkHttpClient();
-          MediaType JSON = MediaType.parse("application/json; charset=utf-8");
-          JSONObject json = new JSONObject();
-          try {
-              json.put("uid", uid);
-              json.put("ChannelName", channelName);
-              json.put("role", tokenRole);
-          } catch (JSONException e) {
-              e.printStackTrace();
-          }
+       private final OkHttpClient client = new OkHttpClient();
+       private Call pendingRequest;
+       private final int localUid = 1234;
 
-           RequestBody requestBody = RequestBody.create(JSON, String.valueOf(json));
-           Request request = new Request.Builder()
-                   .url("http://<Your Host URL and port>/fetch_rtc_token")
-                   .header("Content-Type", "application/json; charset=UTF-8")
-                   .post(requestBody)
-                   .build();
-           Call call = client.newCall(request);
-           call.enqueue(new Callback() {
-               @Override
-               public void onFailure(Call call, IOException e) {
-
+       private void fetchToken(boolean initialJoin) {
+           runOnUiThread(() -> {
+               if (pendingRequest != null || mRtcEngine == null || isFinishing()) return;
+               JSONObject json = new JSONObject();
+               try {
+                   json.put("uid", localUid);
+                   json.put("channelName", channelName);
+                   json.put("role", 1);
+               } catch (JSONException e) {
+                   showError("Invalid token request");
+                   return;
                }
-
-               @Override
-               public void onResponse(Call call, Response response) throws IOException {
-                   if(response.isSuccessful()){
-                       Gson gson = new Gson();
-                       String result = response.body().string();
-                       Map map = gson.fromJson(result, Map.class);
-                       new Thread(new Runnable() {
-                           @Override
-                           public void run() {
-                               token = map.get("token").toString();
-                               // 如果用户未加入频道，使用 token 加入频道
-                               ChannelMediaOptions options = new ChannelMediaOptions();
-                               if (joined != 0){joined = mRtcEngine.joinChannel(token, channelName, 1234, options);}
-                               // 如果用户已加入频道，调用 renewToken 重新生成 token
-                               else {mRtcEngine.renewToken(token);}
-                           }
-                       });
+               Request request = new Request.Builder()
+                       .url("http://<Your Host URL and port>/fetch_rtc_token")
+                       .post(RequestBody.create(MediaType.parse("application/json"), json.toString()))
+                       .build();
+               pendingRequest = client.newCall(request);
+               pendingRequest.enqueue(new Callback() {
+                   @Override
+                   public void onFailure(Call call, IOException e) {
+                       applyToken(call, initialJoin, "");
                    }
-               }
+
+                   @Override
+                   public void onResponse(Call call, Response response) {
+                       try (Response result = response) {
+                           if (!result.isSuccessful() || result.body() == null) {
+                               applyToken(call, initialJoin, "");
+                               return;
+                           }
+                           JSONObject data = new JSONObject(result.body().string());
+                           Object value = data.opt("token");
+                           applyToken(call, initialJoin, value instanceof String ? (String) value : "");
+                       } catch (IOException | JSONException e) {
+                           applyToken(call, initialJoin, "");
+                       }
+                   }
+               });
            });
+       }
+
+       private void applyToken(Call call, boolean initialJoin, String newToken) {
+           runOnUiThread(() -> {
+               if (call != pendingRequest) return;
+               pendingRequest = null;
+               if (mRtcEngine == null || isFinishing()) return;
+               if (newToken.trim().isEmpty()) {
+                   showError("Could not get a token");
+                   return;
+               }
+               int result = initialJoin
+                       ? mRtcEngine.joinChannel(newToken, channelName, localUid, new ChannelMediaOptions())
+                       : mRtcEngine.renewToken(newToken);
+               if (result != 0) showError("SDK call failed: " + result);
+           });
+       }
+
+       private void showError(String message) {
+           Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
        }
 
        @Override
@@ -2660,8 +2321,13 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
        protected void onDestroy() {
            super.onDestroy();
 
-           mRtcEngine.leaveChannel();
-           mRtcEngine.destroy();
+           if (pendingRequest != null) pendingRequest.cancel();
+           pendingRequest = null;
+           if (mRtcEngine != null) {
+               mRtcEngine.leaveChannel();
+               mRtcEngine = null;
+               RtcEngine.destroy();
+           }
        }
 
        private void initializeAndJoinChannel() {
@@ -2688,7 +2354,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
            // 开始本地视频预览
            mRtcEngine.startPreview();
            // 从 Token 服务器获取 Token
-           fetchToken(1234, channelName, 1);
+           fetchToken(true);
        }
 
        private void setupRemoteVideo(int uid) {
@@ -2707,7 +2373,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 在本地设备的 Android 模拟器中构建并运行项目，App 会执行如下操作：
 
 1. 加入频道。
-2. 每隔 10 秒更新 Token。
+2. 收到即将过期的提醒后，从服务端获取新 Token 并更新。
 
 ## 参考
 
@@ -2719,7 +2385,7 @@ Token Generator 会为客户端 App 生成请求所需的 Token，从而实现�
 
 | 语言    | 算法        | 核心方法                                                     | 示例代码                                                     |
 | :------ | :---------- | :----------------------------------------------------------- | :----------------------------------------------------------- |
-| C++     | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
+| C++     | HMAC-SHA256 | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder.h) | [RtcTokenBuilderSample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilderSample.cpp) |
 | Go      | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder/RtcTokenBuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/RtcTokenBuilder/sample.go) |
 | Java    | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder.java) | [RtcTokenBuilderSample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilderSample.java) |
 | Node.js | HMAC-SHA256 | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder.js) | [RtcTokenBuilderSample.js](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilderSample.js) |
@@ -2765,8 +2431,8 @@ static std::string buildTokenWithUid(
 
 用户权限，分为发流用户和接收用户。参数决定用户是否能在频道中发流。
 
-- `Role_Publisher`(1)：（默认）用户有发流权限，即用户可在频道中发流。
-- `Role_Subscriber`(2)：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
+- `RolePublisher`（1）：用户有发流权限，即用户可在频道中发流。
+- `RoleSubscriber`（2）：用户有接收权限，即用户可在频道中接收，但不可发流。该参数仅在开启连麦鉴权后才生效。详情参考[如何使用连麦鉴权功能？](/zh-CN/reference/faq/integration/token_cohost)
 
 </Slot>
 
@@ -2778,59 +2444,39 @@ static std::string buildTokenWithUid(
 
    ```go
    import (
-       // 替换
-       // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-       "fmt"
+       "encoding/json"
        "log"
        "net/http"
-       // 删除
-       // "time"
-       "encoding/json"
-       "errors"
-       "strconv"
+
+       rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
    )
    ```
 
 2. 删除生成时间戳的声明，添加 `tokenExpireTimeInSeconds` 和 `privilegeExpireTimeInSeconds` 相关代码：
 
    ```go
-   // expireTimeInSeconds := uint32(40)
-   // 获取当前时间戳
-   // currentTimestamp := uint32(time.Now().UTC().Unix())
-   // Timestamp when the token expires.
-   // expireTimestamp := currentTimestamp + expireTimeInSeconds
-   tokenExpireTimeInSeconds := uint32(40)
-   privilegeExpireTimeInSeconds := uint32(40)
+   const tokenExpireTimeInSeconds uint32 = 40
+   const privilegeExpireTimeInSeconds uint32 = 40
    ```
 
 3. 更新 `tokenbuilder` 方法代码：
 
    ```go
-   // 更新前代码
-   // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-   // 更新后代码
-   // 将 BuildTokenWithUID 更改为 BuildTokenWithUid
-   // 将 expireTimestamp 更改为 tokenExpireTimeInSeconds 和 privilegeExpireTimeInSeconds
-   result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+   token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+       req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
    ```
 
-4. 删除不支持的角色：
+4. 角色仅保留发布者和订阅者。对不支持的角色返回错误。
 
    ```go
-   switch role_num {
-       // 删除
-       // case 0:
-       // 已废弃。RoleAttendee 和 RolePublisher 的权限相同
-       // role = rtctokenbuilder.RoleAttendee
-       case 1:
-           role = rtctokenbuilder.RolePublisher
-       case 2:
-           role = rtctokenbuilder.RoleSubscriber
-       // 删除
-       // case 101:
-       // 已废弃。RoleAdmin 和 RolePublisher 的权限相同
-       // role = rtctokenbuilder.RoleAdmin
+   switch req.Role {
+   case 1:
+       role = rtctokenbuilder.RolePublisher
+   case 2:
+       role = rtctokenbuilder.RoleSubscriber
+   default:
+       http.Error(w, "Invalid role", http.StatusBadRequest)
+       return
    }
    ```
 
@@ -2843,6 +2489,6 @@ static std::string buildTokenWithUid(
 为了测试 AccessToken2 服务器是否正常运行，在本地设备的 Android 模拟器中构建并运行项目，App 会执行如下操作：
 
 - 成功加入频道。
-- 每 10 秒更新一次 Token。
+- 收到即将过期的提醒后，申请并更新 Token。
 
 </PlatformStructured>
