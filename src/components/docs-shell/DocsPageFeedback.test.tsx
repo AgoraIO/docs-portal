@@ -28,7 +28,10 @@ beforeEach(() => {
   issueClicked.mockClear();
   report.mockReset().mockResolvedValue(true);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 it('expands follow-up feedback below the votes without opening a modal', async () => {
   render(
@@ -271,6 +274,7 @@ it('tracks switching and reopening English forms but not collapsing them', () =>
 });
 
 it('keeps optional RTC outcomes separate across votes, emits only on submit and reuses unchanged retries', async () => {
+  vi.stubEnv('VITE_DOCS_REGION', 'global');
   const path = window.location.pathname;
   window.history.replaceState(
     {},
@@ -335,6 +339,7 @@ it('keeps optional RTC outcomes separate across votes, emits only on submit and 
 });
 
 it('clears the completion time if the answer changes, and gives edited retries new IDs', async () => {
+  vi.stubEnv('VITE_DOCS_REGION', 'global');
   const path = window.location.pathname;
   window.history.replaceState(
     {},

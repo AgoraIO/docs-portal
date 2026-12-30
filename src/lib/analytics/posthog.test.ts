@@ -110,7 +110,7 @@ describe('PostHog analytics', () => {
       success();
       analytics.captureDocsLinkClicked({
         locale: 'en',
-        href: 'https://download.agora.io/sdk/release/rtc.zip',
+        href: 'https://download.agora.io/sdk/release/Agora_Native_SDK_for_Android_v4.7.1_FULL.zip',
         source: 'article',
         rtcDownloadPlatform: 'android',
       });

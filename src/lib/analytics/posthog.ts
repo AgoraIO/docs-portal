@@ -639,9 +639,12 @@ export function captureDocsLinkClicked({
 }) {
   const target = getSafeLinkTarget(href);
   const rtc = rtcInteraction(locale);
+  const catalogPlatform =
+    rtcDownloadPlatform === 'unreal-engine' ? 'unreal' : rtcDownloadPlatform;
   const catalogDownload =
-    rtcDownloadPlatform &&
-    isKnownPlatform(rtcDownloadPlatform) &&
+    catalogPlatform &&
+    isKnownPlatform(catalogPlatform) &&
+    isRtcSdkFile(target) &&
     locale === 'en' &&
     import.meta.env.VITE_DOCS_REGION !== 'cn' &&
     window.location.pathname.replace(/\/$/, '') === '/en/api-reference/sdks';
@@ -652,7 +655,7 @@ export function captureDocsLinkClicked({
       ...feedbackDeploymentProperties(false),
       deployment_region: 'global',
       rtc_engagement_version: 'v1',
-      platform: rtcDownloadPlatform,
+      platform: catalogPlatform,
     }),
     rtc_action: catalogDownload
       ? 'sdk_download'
@@ -663,6 +666,18 @@ export function captureDocsLinkClicked({
   });
 }
 
+// The release directory also hosts privacy manifests and other supporting files.
+function isRtcSdkFile(target: ReturnType<typeof getSafeLinkTarget>) {
+  if (target.target_host !== 'download.agora.io') return false;
+  const path = target.target_pathname;
+  return (
+    /^\/sdk\/release\/Agora_(?:Native_SDK_for_(?:Android|iOS|Mac|Windows)|Web_SDK|Unity_RTC_SDK|RTC_FULL_SDK)_[^/]+\.zip$/i.test(
+      path,
+    ) ||
+    /^\/sdk\/release\/(?:AgoraRTC_N|agora-rtc-react)[.-][\d.]+\.js$/i.test(path)
+  );
+}
+
 function rtcLinkAction(target: ReturnType<typeof getSafeLinkTarget>) {
   if (target.link_kind === 'console') return 'console';
   if (
@@ -670,11 +685,7 @@ function rtcLinkAction(target: ReturnType<typeof getSafeLinkTarget>) {
     /^\/en\/api-reference\/sdks\/?$/.test(target.target_pathname)
   )
     return 'sdk_catalog';
-  if (
-    target.target_host === 'download.agora.io' &&
-    target.target_pathname.startsWith('/sdk/release/')
-  )
-    return 'sdk_download';
+  if (isRtcSdkFile(target)) return 'sdk_download';
   return undefined;
 }
 
@@ -901,7 +912,10 @@ function captureDocsEvent(
 
 function getDocsPageContext(locale?: string, pathname?: string) {
   const currentPathname =
-    pathname ?? registeredPageContext?.pathname ?? window.location.pathname;
+    pathname ??
+    rtcVisit(window.location.pathname)?.path ??
+    registeredPageContext?.pathname ??
+    window.location.pathname;
   const pageContext = getRegisteredPageContextForPath(currentPathname);
   const parts = currentPathname.split('/').filter(Boolean);
   const docsLocale = pageContext?.locale ?? parts[0] ?? locale;

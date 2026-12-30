@@ -1,4 +1,5 @@
 import { isRtcFeedbackPage } from '../rtc-feedback';
+import { observeVisibilityMutations } from './visibility';
 
 const idleMs = 30_000;
 
@@ -39,7 +40,7 @@ export function rtcQueryChange(
 }
 
 // A snapshot is cumulative per view. Use maxima, never sum snapshots.
-// The footer and the article share a route lifetime even across lazy MDX loads.
+// React resets this observer for each RTC pathname, including platform switches.
 export function observeRtcReading(
   main: HTMLElement,
   path: string,
@@ -159,6 +160,7 @@ export function observeRtcReading(
       ? undefined
       : new ResizeObserver(schedule);
   resize?.observe(main);
+  const mutations = observeVisibilityMutations(main, schedule);
   window.addEventListener('scroll', activity, { passive: true });
   window.addEventListener('resize', schedule);
   window.addEventListener('pagehide', pause);
@@ -168,6 +170,7 @@ export function observeRtcReading(
   document.addEventListener('keydown', activity, true);
   schedule();
   return () => {
+    mutations?.disconnect();
     resize?.disconnect();
     window.removeEventListener('scroll', activity);
     window.removeEventListener('resize', schedule);

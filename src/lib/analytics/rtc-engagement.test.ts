@@ -130,3 +130,28 @@ it('does not record the bottom of a short placeholder as full article reach', ()
   vi.advanceTimersByTime(850);
   expect(reports.map((s) => s.depth_pct)).toEqual([0, 25]);
 });
+
+it('pauses for a delayed dialog opening and resumes on close without another input', async () => {
+  frame();
+  vi.advanceTimersByTime(1000);
+  document.dispatchEvent(new Event('pointerdown'));
+  vi.advanceTimersByTime(160);
+  const dialog = document.createElement('div');
+  dialog.setAttribute('role', 'dialog');
+  dialog.dataset.state = 'open';
+  document.body.append(dialog);
+  try {
+    await Promise.resolve();
+    frame();
+    const paused = rtcVisit(path)?.activeTime() ?? 0;
+    vi.advanceTimersByTime(2600);
+    expect(rtcVisit(path)?.activeTime()).toBe(paused);
+    dialog.remove();
+    await Promise.resolve();
+    frame();
+    vi.advanceTimersByTime(200);
+    expect(rtcVisit(path)?.activeTime()).toBeGreaterThanOrEqual(paused + 200);
+  } finally {
+    dialog.remove();
+  }
+});

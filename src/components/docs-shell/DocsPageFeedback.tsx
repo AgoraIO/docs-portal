@@ -1,7 +1,13 @@
 'use client';
 
 import { CheckIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { getDocsMeasurement } from '@/lib/analytics/measurement';
@@ -19,27 +25,44 @@ import {
   DEFAULT_LOCALE,
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
+import { subscribeToLocationChange } from '@/lib/location-change';
 import { isRtcFeedbackPage } from '@/lib/rtc-feedback';
 import { DocsFeedbackForm } from './DocsFeedbackForm';
 
-export function DocsPageFeedback({
-  className,
-  compact = false,
-  locale,
-}: {
+type FeedbackProps = {
   className?: string;
   compact?: boolean;
   locale?: AppLocale | string;
-}) {
+};
+
+function rtcPath() {
+  const path = window.location.pathname;
+  return isRtcFeedbackPage('en', path) ? path : '';
+}
+
+export function DocsPageFeedback(props: FeedbackProps) {
+  // Platform tabs use pushState without remounting the page footer.
+  // A different RTC path owns a fresh timer, view ID, vote and draft.
+  const path = useSyncExternalStore(
+    subscribeToLocationChange,
+    rtcPath,
+    () => '',
+  );
+  return <PageFeedback key={path} path={path} {...props} />;
+}
+
+function PageFeedback({
+  className,
+  compact = false,
+  locale,
+  path,
+}: FeedbackProps & { path: string }) {
   const { i18n } = useTranslation('common');
   const normalizedLocale = normalizeLocale(locale) ?? DEFAULT_LOCALE;
   const t = i18n.getFixedT(normalizedLocale, 'common');
   const root = useRef<HTMLDivElement>(null);
-  // The footer remounts on navigation. Reopening a draft or switching a vote
-  // must keep the same view ID, independent of the submission retry ID.
   const [rtcViewId] = useState(() =>
-    typeof window !== 'undefined' &&
-    isRtcFeedbackPage(normalizedLocale, window.location.pathname)
+    path && normalizedLocale === 'en'
       ? window.crypto.randomUUID?.()
       : undefined,
   );
