@@ -21,6 +21,20 @@ _migration:
 
 包含事件处理回调的结构体。
 
+<a id="a96f899b78b34a3ef989bc094cd6327e9"></a>
+
+<a id="a2b677c4cf470812e365d7d20b958de77"></a>
+
+<a id="a631f8f2d7c71a54bbb1825dc5b386eba"></a>
+
+<a id="a60abe33f6936c8c5ff6a6e3a86bf70c9"></a>
+
+使用字符串用户 ID 时，可通过以下回调获取远端用户的状态和信息：
+
+- 远端用户加入频道：[on_user_joined_with_user_account](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#aa7f9418b6d5502ee641b8231c6f3292f)
+- 远端用户离开频道：[on_user_offline_with_user_account](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#ab81aeacbe7daef9eff3f14362267ded7)
+- 远端用户信息更新：[on_user_info_updated](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#a4235da22aa144746564deaa878dcda40)
+
 <a id="doc-variable-members"></a>
 
 <a id="header-doc-variable-members"></a>
@@ -223,39 +237,6 @@ Connection ID，详见 [connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-a
 <Parameter name="error" direction="[in]">
 
 错误码。详见 [license_err_reason_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a618863d233cf869b03dd5f99fc04b19b) 。
-
-</Parameter>
-</ParameterList>
-
-<a id="a96f899b78b34a3ef989bc094cd6327e9"></a>
-
-<a id="a2b677c4cf470812e365d7d20b958de77"></a>
-
-### on_local_user_registered
-
-<ApiSignature>
-
-void(* on_local_user_registered)(const char *uname, uint32_t uid)
-
-</ApiSignature>
-
-本地用户注册回调。
-
-<ParameterList title="参数">
-<Parameter name="uname" direction="[in]">
-
-使用 [agora_rtc_init](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a6187076d897f0b56cb20942368c15aaa) 方法初始化时设置的 String 型用户名，该参数为必填，最大不超过 255 字节，不可设为 NULL。请确保用户名的唯一性。以下为支持的字符集范围（共 89 个字符）：
-
-- 26 个小写英文字母 a-z
-- 26 个大写英文字母 A-Z
-- 10 个数字 0-9
-- 空格
-- "!", "#", "$", "%", "&", "(", ")", "+", "-", ":", ";", "&lt;", "=", ".", "&gt;", "?", "@", "[", "]", "^", "_", " \{", "\}", "|", "~", ","
-
-</Parameter>
-<Parameter name="uid" direction="[in]">
-
-使用 [agora_rtc_init](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a6187076d897f0b56cb20942368c15aaa) 方法初始化时设置的用户 ID（32 位整型）。建议设置范围：1 到 (2³² - 1)，并保证唯一性。 0 是无效的 uid。如果将 uid 设为 0，系统将自动分配一个 UID。
 
 </Parameter>
 </ParameterList>
@@ -480,40 +461,6 @@ Connection ID，详见 [connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-a
 <Parameter name="elapsed_ms" direction="[in]">
 
 从开始重连到重连成功的时间（毫秒）。
-
-</Parameter>
-</ParameterList>
-
-<a id="a631f8f2d7c71a54bbb1825dc5b386eba"></a>
-
-<a id="a60abe33f6936c8c5ff6a6e3a86bf70c9"></a>
-
-### on_remote_user_registered
-
-<ApiSignature>
-
-void(* on_remote_user_registered)(const char *uname, uint32_t uid)
-
-</ApiSignature>
-
-远端用户注册回调。
-
-<ParameterList title="参数">
-<Parameter name="uname" direction="[in]">
-
-使用 [agora_rtc_init](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a6187076d897f0b56cb20942368c15aaa) 方法初始化时设置的 String 型用户名，该参数为必填，最大不超过 255 字节，不可设为 NULL。请确保用户名的唯一性。以下为支持的字符集范围（共 89 个字符）：
-
-- 26 个小写英文字母 a-z
-- 26 个大写英文字母 A-Z
-- 10 个数字 0-9
-- 空格
-
-  - "!", "#", "$", "%", "&", "(", ")", "+", "-", ":", ";", "&lt;", "=", ".", "&gt;", "?", "@", "[", "]", "^", "_", " \{", "\}", "|", "~", ","
-
-</Parameter>
-<Parameter name="uid" direction="[in]">
-
-使用 [agora_rtc_init](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a6187076d897f0b56cb20942368c15aaa) 方法初始化时设置的用户 ID（32 位整型）。建议设置范围：1 到 (2³² - 1)，并保证唯一性。 0 是无效的 uid。如果将 uid 设为 0，系统将自动分配一个 UID。
 
 </Parameter>
 </ParameterList>

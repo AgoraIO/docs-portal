@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(process.cwd(), 'content/docs/zh-CN');
 const api = 'api-reference/rtsa/c/(current)/';
 const guides = 'realtime-media/rtsa/';
+const retiredCallbacks = new Set([
+  'on_local_user_registered',
+  'on_remote_user_registered',
+]);
 const evidence = JSON.parse(
   readFileSync(
     resolve(
@@ -189,14 +193,26 @@ describe('RTSA #2083 frozen source delta', () => {
     }
   });
 
-  it('publishes the six RTM methods, five error values, and distinct custom_type limits', () => {
+  it('publishes the six RTM methods, five error values, and a shared custom_type limit', () => {
     const body = read(`${api}agora-rtc-api-8h.mdx`);
     const send = member(body, 'agora_rtm_send_data()');
-    expect(send).toContain('最长 32 字节');
     expect(send).toContain('3 秒 180 次');
     expect(send).toContain('RTM_MESSAGE_TYPE_STRING');
     const publish = member(body, 'agora_rtm_publish()');
-    expect(publish).toContain('最长 31 字节');
+    const rtm = read(`${api}structagora-rtm-handler-t.mdx`);
+    for (const body of [
+      send,
+      publish,
+      member(rtm, 'on_rtm_data'),
+      member(rtm, 'on_rtm_subscribe_data'),
+    ]) {
+      const customType = body.match(
+        /<Parameter name="custom_type"[^>]*>([\s\S]*?)<\/Parameter>/,
+      )?.[1];
+      expect(customType).toContain('必须为字符串，最长 31 字节');
+      expect(customType).toContain('末尾的空字符另占 1 字节');
+      expect(customType).toContain('NULL');
+    }
     expect(publish).toContain('31 KB');
     expect(publish).toContain('on_rtm_publish_result');
     for (const name of [
@@ -219,6 +235,56 @@ describe('RTSA #2083 frozen source delta', () => {
     );
   });
 
+  it('links String UID registration errors from both indices and documents them in the guide', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    const guide = read(`${guides}reference/error-codes.mdx`);
+    for (const [code, name, meaning] of [
+      ['124', 'ERR_INVALID_USER_ACCOUNT', '无效'],
+      ['125', 'ERR_REGISTER_USER_ACCOUNT', '通用错误'],
+    ]) {
+      const anchor = header.match(
+        new RegExp(`<a id="(\\w+)"></a>${name}\\n`),
+      )?.[1];
+      expect(anchor, name).toBeDefined();
+      const row = header.split(`</a>${name}\n`)[1]?.split('</tr>')[0];
+      expect(row).toContain(`${code}: 注册字符串用户 ID`);
+      expect(row).toContain(meaning);
+      expect(
+        guide
+          .split('\n')
+          .find((line) => line.includes(`| \`${code}\` | \`${name}\` |`)),
+      ).toContain(meaning);
+      for (const index of ['globals-e', 'globals-eval']) {
+        expect(
+          read(`${api}${index}.mdx`)
+            .split('\n')
+            .find((line) => line.startsWith(`- ${name}:`)),
+        ).toContain(`/agora-rtc-api-8h#${anchor})`);
+      }
+    }
+  });
+
+  it('routes retired registration callback links to the supported String UID callbacks', () => {
+    const rtc = read(`${api}structagora-rtc-event-handler-t.mdx`);
+    const intro = rtc.split('## 结构体成员变量说明')[0];
+    for (const name of retiredCallbacks) {
+      expect(rtc).not.toContain(name);
+      expect(read(`${api}overview.mdx`)).not.toContain(name);
+      expect(read(`${api}functions.mdx`)).not.toContain(name);
+    }
+    for (const name of [
+      'on_user_joined_with_user_account',
+      'on_user_offline_with_user_account',
+      'on_user_info_updated',
+    ]) {
+      const id = intro.match(
+        new RegExp(`\\[${name}\\]\\([^)]*#(\\w+)\\)`),
+      )?.[1];
+      expect(id, name).toBeDefined();
+      expect(rtc).toContain(`<a id="${id}"></a>\n\n### ${name}\n`);
+    }
+  });
+
   it('binds every current/compatible member fragment to its real member heading', () => {
     const files: Record<string, string> = {
       'structagora__rtc__event__handler__t.html':
@@ -231,12 +297,19 @@ describe('RTSA #2083 frozen source delta', () => {
         `${api}${files[hash.source.split('/').at(-1) ?? '']}.mdx`,
       );
       const heading = `### ${hash.name}\n`;
-      expect(body.split(heading), hash.name).toHaveLength(2);
+      const retired = retiredCallbacks.has(hash.name);
+      expect(body.split(heading), hash.name).toHaveLength(retired ? 1 : 2);
       for (const id of [hash.current, hash.old].filter(
         (id): id is string => !!id,
       )) {
         const anchor = `<a id="${id}"></a>`;
         expect(body.split(anchor), id).toHaveLength(2);
+        if (retired) {
+          expect(
+            body.split('使用字符串用户 ID 时，可通过以下回调')[0],
+          ).toContain(anchor);
+          continue;
+        }
         const tail = body.slice(body.indexOf(anchor) + anchor.length);
         expect(
           tail.match(/^\s*(?:<a id="[^"]+"><\/a>\s*)*(### [^\n]+)/)?.[1],
@@ -306,6 +379,10 @@ describe('RTSA #2083 frozen source delta', () => {
         'utf8',
       );
       for (const entry of contract.entries) {
+        if (retiredCallbacks.has(entry.symbol)) {
+          expect(body).not.toContain(entry.symbol);
+          continue;
+        }
         const symbol =
           entry.symbol === '__agora_api__' ? '`__agora_api__`' : entry.symbol;
         expect(body, `${contract.source}: ${entry.symbol}`).toContain(
@@ -461,6 +538,15 @@ describe('RTSA #2083 frozen source delta', () => {
   it('preserves changed source xrefs and restores the verified visible Doxygen email', () => {
     for (const delta of evidence.sourceInlineLinkDeltas) {
       const body = readFileSync(resolve(process.cwd(), delta.target), 'utf8');
+      // Only the two retired registration callbacks had this uid parameter.
+      if (
+        delta.target.endsWith('/structagora-rtc-event-handler-t.mdx') &&
+        delta.after.startsWith('使用 [agora_rtc_init]') &&
+        delta.after.includes('方法初始化时设置的用户 ID（32 位整型）')
+      ) {
+        expect(body).not.toContain('方法初始化时设置的用户 ID（32 位整型）');
+        continue;
+      }
       // Keep the frozen migration evidence, while accepting the later repair
       // to visible email text and the v1.10.2 links to actual RDT enum values.
       const expected = delta.after
