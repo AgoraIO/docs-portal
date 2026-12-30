@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useHydrated, useLocation } from '@tanstack/react-router';
 import { CheckIcon, ChevronDownIcon, InfoIcon } from 'lucide-react';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { Callout } from '@/components/Callout';
@@ -188,6 +188,7 @@ function RegisteredDocVersionSelector({
 /** Owns neutral-entry restoration and the notice, independently of selector placement. */
 export function DocVersionNotice({ activePath }: DocVersionProps) {
   const location = useLocation();
+  const hydrated = useHydrated();
   const context = resolveDocVersion(activePath);
   const entryScope = DOC_VERSION_SCOPES.find(
     (item) => item.entryUrl === activePath,
@@ -206,7 +207,11 @@ export function DocVersionNotice({ activePath }: DocVersionProps) {
   const fallback = new URLSearchParams(location.searchStr).has(
     'versionFallback',
   );
-  const currentHref = `${activePath}${location.hash ? `#${location.hash.replace(/^#/, '')}` : ''}`;
+  // Prerendered HTML has no fragment. Match it on hydration so React then updates the native href.
+  const currentHref =
+    hydrated && location.hash
+      ? `${activePath}#${location.hash.replace(/^#/, '')}`
+      : activePath;
   const noticeVersion = scope.noticeVersion;
   const noticeTargetVersion = scope.versions.find(
     (item) => item.id === noticeVersion,

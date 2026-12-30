@@ -2192,15 +2192,24 @@ This section shows you how to use the Signaling SDK to implement stream channel 
 To use stream channel functionality, call `CreateStreamChannel` to create a `IStreamChannel` object instance.
 
 ```csharp
-IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room");
+int errorCode = 0;
+IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room", ref errorCode);
+if (streamChannel == null || errorCode != 0)
+{
+    Debug.Log(string.Format("CreateStreamChannel failed, ErrorCode: {0}", errorCode));
+}
 ```
+
+If the call fails, the method returns `null`, and `errorCode` contains the error code.
+
 This method creates only one `IStreamChannel` instance at a time. If you need to create multiple instances, call the method multiple times.
 
 ```csharp
+int errorCode = 0;
 // Create the first instance
-IStreamChannel streamChannel1 = rtmClient.CreateStreamChannel("chat_room1");
+IStreamChannel streamChannel1 = rtmClient.CreateStreamChannel("chat_room1", ref errorCode);
 // Create the second instance
-IStreamChannel streamChannel2 = rtmClient.CreateStreamChannel("chat_room2");
+IStreamChannel streamChannel2 = rtmClient.CreateStreamChannel("chat_room2", ref errorCode);
 ```
 
 :::info

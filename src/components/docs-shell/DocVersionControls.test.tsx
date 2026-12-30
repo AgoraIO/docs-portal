@@ -6,6 +6,7 @@ import { DocVersionNotice, DocVersionSelector } from './DocVersionControls';
 
 const location = vi.hoisted(() => ({ hash: '', searchStr: '' }));
 vi.mock('@tanstack/react-router', () => ({
+  useHydrated: () => true,
   useLocation: () => location,
   Link: ({
     to,
@@ -84,6 +85,28 @@ describe('documentation version controls', () => {
     localStorage.clear();
     fireEvent.click(preview, { metaKey: true });
     expect(localStorage.getItem(DOC_VERSION_STORAGE_KEY)).toBeNull();
+  });
+
+  it('links the legacy integrations notice and selector to the Platform integrations section', async () => {
+    const path = '/en/ai/v2/studio/build/integrations';
+    const target = '/en/ai/studio/build/customize-agent#integrations';
+    location.hash = 'custom-tools';
+    render(
+      <>
+        <DocVersionSelector activePath={path} />
+        <DocVersionNotice activePath={path} />
+      </>,
+    );
+    expect(
+      screen.getByRole('link', {
+        name: /Switch to Conversational AI Platform/,
+      }),
+    ).toHaveAttribute('href', target);
+    await openSelector();
+    expect(screen.getByRole('menuitem', { name: 'Platform' })).toHaveAttribute(
+      'href',
+      target,
+    );
   });
 
   it('saves a deliberate selection of legacy docs', async () => {

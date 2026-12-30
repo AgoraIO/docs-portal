@@ -1606,8 +1606,17 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Video Calling, Interactive Live Streaming, and Broadcast Streaming',
         versions: [
           {
+            id: '4.25.0-video-sdk-web',
+            label: 'Version 4.25.0 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_25_0_FULL.zip',
+            releaseDate: 'December 29, 2026',
+            packageManager:
+              'https://www.npmjs.com/package/agora-rtc-sdk-ng/v/4.25.0',
+          },
+          {
             id: '4.24.10-video-sdk-web',
-            label: 'Version 4.24.10 (Latest)',
+            label: 'Version 4.24.10',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Web_SDK_v4_24_10_FULL.zip',
             packageManager:
@@ -3639,8 +3648,14 @@ export const sdkDownloadPlatforms: readonly SdkDownloadPlatform[] = [
         info: 'SDK for: Signaling',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-unity',
+            label: 'Version 2.3.1 (Latest)',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_20261204_694_2.3.1.zip',
+          },
+          {
             id: '2.1.9-rtm-sdk-unity',
-            label: 'Version 2.1.9 (Latest)',
+            label: 'Version 2.1.9',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip',
           },

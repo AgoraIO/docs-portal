@@ -20,7 +20,7 @@ Suppose you currently define the following attributes:
 }
 ```
 
-If you want to modify all attributes, you can use the full modification method. For example, to change the value of all `subkey` to uppercase, pass the following JSON array when calling the API:
+If you want to modify all attributes, you can use the full modification method. For example, to change the value of all `subkey` to uppercase, pass the following JSON object when calling the API:
 
 ```json
 {"key1":
@@ -34,7 +34,7 @@ If you want to modify all attributes, you can use the full modification method. 
 }
 ```
 
-If you only want to modify some properties, you can use the path modification method. For example, pass in `{"key1.subkey1":"A"}` when calling the API to modify the `A` value to `a` for `subkey1`. The modified attributes are as follows:
+If you only want to modify some properties, you can use the path modification method. For example, pass `{"key1.subkey1":"a"}` to change the value of `subkey1` from `A` to `a`. The modified attributes are as follows:
 
 ```json
 {"key1":

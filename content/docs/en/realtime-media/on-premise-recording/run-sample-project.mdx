@@ -1,0 +1,212 @@
+---
+title: "Run the sample project"
+description: "Record a channel with Agora's ready-made On-Premise Recording sample project."
+---
+
+<PlatformStructured platform="linux-cpp">
+
+The On-Premise Recording SDK package includes a ready-made sample project in the `example` directory. Use it to try composite and individual recording before you write your own app. The project reads its settings from a JSON file.
+
+To write your own recording app instead, see the [Quickstart](/en/realtime-media/on-premise-recording/quickstart).
+
+## Prerequisites
+
+Before you begin, make sure that you have the following:
+
+**Agora account and test channel:**
+
+* An App ID and a temporary token. See [Create an Agora project](/en/introduction/account#generate-temporary-tokens).
+* An RTC app that joins the channel and publishes audio and video for you to record.
+
+**Server environment:**
+
+* **Operating system**: Ubuntu 18.04 or later, or CentOS 7.0 or later
+* **CPU architecture**: arm64 or x86-64
+* **glibc**: version 2.18 or later
+* Hardware and network access that meet the requirements in the Quickstart [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites).
+
+**Tools:**
+
+* **gcc and g++**: version 4.8 or later
+* **CMake**: version 3.x
+* **Make**
+
+## Build and run the project
+
+To build and run the sample project, follow these steps:
+
+1. Download the On-Premise Recording SDK package from the [SDKs](/en/api-reference/sdks?product=on-premise-recording&platform=linux-cpp) page to your server, then extract it. Replace `<sdk_package>` with the name of the file you downloaded.
+
+    ```sh
+    tar xzf <sdk_package>.tgz
+    ```
+
+2. Navigate to the sample project directory:
+
+    ```sh
+    cd agora_rtc_sdk/example
+    ```
+
+3. Build the sample project:
+
+    ```sh
+    ./build.sh
+    ```
+
+    If the build fails with the error `'uint32_t' does not name a type`, as it does with GCC 13, run the following command instead:
+
+    ```sh
+    CXXFLAGS="-include cstdint" ./build.sh
+    ```
+
+4. Add the SDK library path to the `LD_LIBRARY_PATH` environment variable:
+
+    ```sh
+    export LD_LIBRARY_PATH=../agora_sdk:$LD_LIBRARY_PATH
+    ```
+
+5. Choose a configuration file for your recording mode:
+
+    * For composite recording, use `recorder.json`.
+    * For individual recording, copy `recorder.json` to `singleVideo.json`. In the copy, set `isMix` to `false` and set `recorderPath` to a file name prefix, such as `recorderTest_`. The sample adds the user ID, the time, and the `.mp4` extension.
+
+    In the configuration file, replace the `appId`, `token`, and `channelName` values with your own.
+
+    :::info
+    For more information on the differences between composite and individual recording, see [Individual recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/individual-mode) and [Composite recording](/en/realtime-media/on-premise-recording/build/record-audio-and-video/composite-mode).
+    :::
+
+6. Run the sample recorder with the selected configuration file:
+
+    ```sh
+    # Example: Run composite recording
+    ./out/sample_recorder recorder.json
+    ```
+
+7. To stop recording, press Ctrl+C. The sample saves the recordings to the path that you set in `recorderPath`. A relative path starts from the `example` directory.
+
+</PlatformStructured>
+
+<PlatformStructured platform="linux-java">
+
+Agora provides an open source sample project in the [Agora Recording Java SDK](https://github.com/AgoraIO-Extensions/Agora-Recording-Java-SDK) repository on GitHub. Use it to try composite and individual recording before you write your own app. The project is a Spring Boot app that reads its recording settings from JSON files.
+
+To write your own recording app instead, see the [Quickstart](/en/realtime-media/on-premise-recording/quickstart).
+
+## Prerequisites
+
+Before you begin, make sure that you have the following:
+
+**Agora account and test channel:**
+
+* An App ID and a temporary token. See [Create an Agora project](/en/introduction/account#generate-temporary-tokens).
+* An RTC app that joins the channel and publishes audio and video for you to record.
+
+**Server environment:**
+
+* **Operating system**: Ubuntu 18.04 or later, or CentOS 7.0 or later
+* **CPU architecture**: arm64 or x86-64
+* **glibc**: version 2.18 or later
+* Hardware and network access that meet the requirements in the Quickstart [Prerequisites](/en/realtime-media/on-premise-recording/quickstart#prerequisites-1).
+
+**Tools:**
+
+* **JDK**: version 8 or 17. The build fails with JDK 21.
+* **Maven**
+* **Git**
+
+## Build and run the project
+
+To build and run the sample project, follow these steps:
+
+1. **Get the sample project**
+
+   Clone the repository, then navigate to the `Examples-Mvn` directory:
+
+   ```bash
+   git clone https://github.com/AgoraIO-Extensions/Agora-Recording-Java-SDK.git
+   cd Agora-Recording-Java-SDK/Examples-Mvn
+   ```
+
+2. **Configure the project**
+
+   In the `Examples-Mvn` directory, create a `.keys` file and add your Agora credentials:
+
+   ```text
+   APP_ID=YOUR_APP_ID
+   TOKEN=YOUR_TOKEN
+   ```
+
+   Replace `YOUR_APP_ID` and `YOUR_TOKEN` with your actual values.
+
+   The recording configuration files are in the `src/main/resources` directory. Choose a file for your recording mode:
+
+   - For composite recording, use `mix_stream_recorder_audio_video_water_marks.json`.
+   - For individual recording, use `single_stream_recorder_audio_video.json`.
+
+   In the file, set `channelName` to the channel that you generated the token for.
+
+3. **Compile the project**
+
+   In `pom.xml`, set the version of the `linux-recording-java-sdk` dependency to the latest version for your CPU architecture. To find the latest version, see [Maven Central](https://central.sonatype.com/artifact/io.agora.rtc/linux-recording-java-sdk/versions). Versions for arm64 end in `-aarch64`.
+
+   Run the following command to build the project:
+
+   ```bash
+   mvn clean package
+   ```
+
+   After the build completes successfully, the output JAR file appears in the `target` directory as `agora-example.jar`. If you change a configuration file later, build the project again.
+
+4. **Prepare native libraries**
+
+   Maven downloads the SDK JAR file when you build the project. In the `Examples-Mvn` directory, extract the native libraries from the JAR file. Replace `SDK_VERSION` with the version that you set in `pom.xml`.
+
+   ```bash
+   mkdir -p libs
+   (cd libs && jar xf ~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/SDK_VERSION/linux-recording-java-sdk-SDK_VERSION.jar native)
+   ```
+
+   Ensure that the `libs/native/linux/x86_64/` directory, or `libs/native/linux/aarch64/` on arm64, contains the following `.so` files:
+
+   - `libagora_rtc_sdk.so`
+   - `librecording.so`
+   - `libagora-fdkaac.so`
+   - `libaosl.so`
+
+   :::info
+   These libraries must be available at runtime. If any are missing, the application will fail to load the native dependencies.
+   :::
+
+5. **Run the sample application**
+
+   From the `Examples-Mvn` directory, run the following command. On arm64, replace `x86_64` with `aarch64`.
+
+   ```bash
+   LD_LIBRARY_PATH="$LD_LIBRARY_PATH:libs/native/linux/x86_64" \
+   java -Dserver.port=18080 -jar target/agora-example.jar
+   ```
+
+   The Spring Boot server starts and listens on port `18080`. To use a different port, update the `-Dserver.port` parameter.
+
+6. **Start and stop a recording session**
+
+   - **Start recording**
+
+     Send an HTTP request to the following endpoint. Set `configFileName` to the configuration file that you chose.
+
+     ```text
+     http://<your-server-ip>:18080/api/recording/start?configFileName=mix_stream_recorder_audio_video_water_marks.json
+     ```
+
+   - **Stop recording**
+
+     Replace `<taskId>` with the value returned from the start response:
+
+     ```text
+     http://<your-server-ip>:18080/api/recording/stop?taskId=<taskId>
+     ```
+
+   The sample saves the recordings to the path that `recorderPath` specifies in the configuration file. By default, this path is in the `recorder_result` directory in `Examples-Mvn`.
+
+</PlatformStructured>

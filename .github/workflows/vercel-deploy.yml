@@ -252,6 +252,10 @@ jobs:
           test -f .vercel/output/static/index.html
           test ! -d .vercel/output/functions
 
+      - name: Set Global asset cache headers
+        if: steps.preview-context.outputs.should_deploy == 'true' && steps.vercel-config.outputs.path == 'vercel.json'
+        run: node scripts/set-asset-cache-headers.mjs
+
       - name: Check API reference quality in Chrome
         id: api-browser
         # The Global workflow publishes review previews even when QA reports existing debt.
@@ -472,6 +476,9 @@ jobs:
           test -d .vercel/output/static
           test -f .vercel/output/static/index.html
           test ! -d .vercel/output/functions
+
+      - name: Set Global asset cache headers
+        run: node scripts/set-asset-cache-headers.mjs
 
       - name: Deploy prebuilt output
         id: vercel-deploy

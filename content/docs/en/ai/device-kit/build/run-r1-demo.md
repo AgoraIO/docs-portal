@@ -1,9 +1,11 @@
 ---
-title: Run the R1 demo
+title: Build a local Python voice agent for R1
 description: Build a local Python voice agent, expose it with ngrok, compile BK7258 firmware, and flash it to the R1 device.
 ---
 
-Use this workshop flow when you want to build a voice-first AI companion locally, then connect an R1 device to that agent through the BK7258 firmware workflow.
+Run a Python voice agent on your computer and connect the Agora Convo AI Device Kit R1 to it through an ngrok tunnel. You’ll configure and flash the BK7258 firmware to use your agent’s backend URL.
+
+To test the official sample before you customize the firmware, see [Verify the R1 reference setup](run-the-r1-demo).
 
 ## What you will build
 

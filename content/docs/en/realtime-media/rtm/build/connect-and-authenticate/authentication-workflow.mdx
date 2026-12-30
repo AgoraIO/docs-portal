@@ -2892,14 +2892,14 @@ To join a stream channel using a token, fetch an **RTC** token from your token s
 
 ### Token expiration and renewal
 
-You configure the validity period of an RTM token in your token generator according to your business needs. The maximum validity period of a token is 24 hours. When an RTM token is about to expire, the `OnTokenPrivilegeWillExpire` callback is triggered 30 seconds before the expiration time. When you receive this callback, retrieve a fresh RTM token from your token server, and call `renewToken` to pass the new token to the SDK.
+You configure the validity period of an RTM token in your token generator according to your business needs. The maximum validity period of a token is 24 hours. When an RTM token is about to expire, the SDK triggers an `OnTokenEvent` notification with `eventType` as `WILL_EXPIRE` 30 seconds before the expiration time. When you receive this notification, retrieve a fresh RTM token from your token server, and call `RenewTokenAsync` to pass the new token to the SDK.
 
-If the token expires, the SDK triggers an `OnConnectionStateChanged` callback indicating a change in connection status to `FAILED` with the reason `TOKEN_EXPIRED`.
+If the token expires, the SDK triggers an `OnLinkStateEvent` notification with `currentState` as `FAILED`, `operation` as `SERVER_REJECT`, and `reason` as `Token expired`.
 
 In this case, log out of Signaling using the `LogoutAsync` method, retrieve a fresh token, and `LoginAsync` again.
 
 :::info
-An alternative approach to handling token expiration through the `OnTokenPrivilegeWillExpire` and `OnConnectionStateChanged` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `OnTokenEvent` and `OnLinkStateEvent` notifications is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
 :::
 
 ## Reference
