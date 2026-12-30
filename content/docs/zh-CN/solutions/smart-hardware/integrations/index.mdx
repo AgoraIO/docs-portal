@@ -1,0 +1,47 @@
+---
+title: 伙伴与设备
+description: 按厂商、型号或芯片查找设备，查看集成步骤、示例工程和调试方法。
+---
+
+import { boards } from './boards'
+
+没有找到你的设备？可根据设备的系统、音频外设和网络协议[选择接入方式](/zh-CN/solutions/smart-hardware/choose)。
+
+<RecipesCatalog
+  searchPlaceholder="搜索厂商、型号或芯片，如 StackChan"
+  allProductsLabel="全部"
+  productFilterLabel="厂商"
+  allStacksLabel="全部"
+  stackFilterLabel="设备类型"
+  allCategoriesLabel="全部"
+  categoryFilterLabel="资料类型"
+  showCategoryFilter={false}
+  showTags={false}
+  clearFiltersLabel="清除筛选"
+  emptyMessage="未找到匹配的设备，请更换关键词或清除筛选。"
+  items={[
+    {
+      title: 'Rokid Glasses',
+      product: 'Rokid',
+      stack: '智能眼镜',
+      category: '集成指南',
+      description: '将语音通话集成到自己的眼镜应用，再添加实时字幕和拍照问答。',
+      tags: ['AIUI', '双向 WHIP', '首尔向导', 'Ink'],
+      href: '/solutions/smart-hardware/integrations/rokid',
+    },
+    ...Object.entries(boards).map(([id, board]) => ({
+      ...board,
+      category: 'ESP32',
+      href: '/solutions/smart-hardware/integrations/esp32#' + id,
+    })),
+    {
+      title: 'R1 开发套件',
+      product: '声网 × 博通集成',
+      stack: '开发板',
+      category: '示例工程',
+      description: '使用 Android 应用配网，连接 Python 服务端验证语音对话。',
+      tags: ['BK7258', 'RTSA', 'AI 玩具'],
+      href: '/ai/device-kit/build/run-r1-demo',
+    },
+  ]}
+/>

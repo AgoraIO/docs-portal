@@ -1,0 +1,37 @@
+---
+title: 智能硬件接入
+description: 将智能眼镜、开发板或自研终端接入声网，实现实时通话、语音助手和拍照问答。
+---
+
+<Cards columns={3}>
+  <Card title="伙伴与设备" href="/zh-CN/solutions/smart-hardware/integrations" description="手上已有设备？按厂商或型号查找集成指南和示例工程。" />
+  <Card title="接入方式" href="/zh-CN/solutions/smart-hardware/choose" description="正在自研硬件？根据操作系统和音视频收发需求选择协议或 SDK。" />
+  <Card title="应用场景" href="/zh-CN/solutions/smart-hardware/examples" description="想先体验效果？从 AI 导游、语音玩具或随身助手的教程开始。" />
+</Cards>
+
+## 从接入设备到实现应用
+
+<Steps>
+
+### 选择接入方式
+
+无法集成 SDK 但支持 WebRTC 的设备，可[通过双向 WHIP 收发音频](/zh-CN/solutions/smart-hardware/whip)。嵌入式系统和 Android 等应用平台可[比较 RTSA SDK 与 RTC SDK](/zh-CN/solutions/smart-hardware/choose)。
+
+### 接通设备
+
+按[设备指南](/zh-CN/solutions/smart-hardware/integrations)配置运行环境和项目凭证。先验证对端能收到设备采集的声音或画面。需要双向通话时，再验证设备能播放对端的声音。
+
+### 添加业务能力
+
+让用户通过手机与设备[实时通话](/zh-CN/realtime-media/rtc/get-started/quick-start)，或通过业务后端[启动智能体](/zh-CN/ai/get-started/quick-start-agent)。配有屏幕或摄像头的设备还可以[显示字幕](/zh-CN/ai/build/transcripts)或[发送图片](/zh-CN/ai/build/send-multimodal-messages)。
+
+### 运行完整应用
+
+在[应用场景](/zh-CN/solutions/smart-hardware/examples)中选择示例，了解设备端、业务后端和声网服务如何配合。
+
+</Steps>
+
+## 参考
+
+- **协议与 SDK**　[WHIP 标准](https://www.rfc-editor.org/rfc/rfc9725.html) · [RTSA SDK 下载](/zh-CN/realtime-media/rtsa/reference/downloads) · [RTC SDK 支持平台](/zh-CN/realtime-media/rtc/reference/supported-platforms)
+- **互通与消息**　[RTSA 与 RTC 互通](/zh-CN/realtime-media/rtsa/build/rtc-interoperability/interoperate-rtc) · [RTM 收发消息](/zh-CN/realtime-media/rtm/get-started/quick-start)

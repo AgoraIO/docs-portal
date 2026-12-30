@@ -1,0 +1,481 @@
+---
+title: 通过双向 WHIP 收发音频
+description: 将设备的 WebRTC 音频接入声网频道，与网页用户实时通话。
+searchAliases:
+  - 双向 WHIP
+  - WebRTC
+  - duplex
+  - WHIP 与 RTC 互通
+---
+
+以智能眼镜和网页用户通话为例，眼镜通过双向 WHIP 发送麦克风音频，同时接收网页用户的声音。网页通过声网 Web SDK 加入同一频道，发布自己的音频并订阅眼镜的音频。整个通话过程无需启动智能体。
+
+**无需真机也能验证。** 先[在一台电脑上跑通双向通话](#通话示例)。两个浏览器标签页分别模拟设备和网页用户，可用测试音验证收发，也可以戴上耳机试用麦克风。
+
+如果设备固件无法集成声网 SDK，但提供了 WebRTC 接口，可按本文接入。如果能修改嵌入式设备的固件，建议优先评估 [RTSA SDK](/zh-CN/realtime-media/rtsa)。
+
+:::note
+双向音频是声网对 [WHIP 标准](https://www.rfc-editor.org/rfc/rfc9725.html#section-4.2)的扩展。只需上传画面或声音时，请参考 RTMP 网关的[使用 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。两种方式的地址和凭证不同，仅把单向推流的 SDP 改为 `sendrecv` 无法实现双向通话。
+:::
+
+## 接入前准备
+
+**双向 WHIP 无需单独开通。** 本文的双向通话只需要一个已启用的声网项目，无需开通 RTMP 网关或对话式 AI 引擎（ConvoAI）。
+
+| 准备项 | 要求 |
+| --- | --- |
+| 设备 | 能联网，支持录音、播放和 WebRTC 音频双向收发（`sendrecv`）。可以配置 WHIP 地址和 Bearer Token，或自行发送 HTTPS 请求并处理 WebRTC 会话描述（SDP）。 |
+| 声网项目 | 登录[声网控制台](https://console.shengwang.cn/)，[创建项目](/zh-CN/introduction/quickstart#创建项目)并选择安全模式。在[项目管理](https://console.shengwang.cn/settings/projects)确认项目状态为**已启用**，获取同一项目的 App ID 和 App 证书（App Certificate）。 |
+| 业务服务端 | 验证设备身份，分配频道名和设备用户 ID，签发临时凭证。音频直接在设备和声网之间传输。 |
+| 网页端 | 使用[声网 Web SDK](/zh-CN/realtime-media/rtc/get-started/quick-start/web) 收发音频。两端共用 App ID 和频道名，使用不同的字符串用户 ID 和各自的凭证。 |
+
+## 1. 在服务端生成接入地址和临时凭证
+
+本文使用字符串用户 ID。假设服务端为设备分配的频道名为 `voice-001`，设备用户 ID 为 `device-001`。双向 WHIP 的默认基础地址为 `https://ap-webrtc-whip.ap.sd-rtn.com`，本次连接的完整地址如下。
+
+```text
+https://ap-webrtc-whip.ap.sd-rtn.com/pub/voice-001?stringuid=device-001&duplex=true
+```
+
+- `/pub/` 后是经过 URL 编码的频道名。签发凭证时，`streamID` 使用编码前的频道名。
+- `stringuid` 是经过 URL 编码的设备用户 ID。使用字符串用户 ID 时，按示例将它写入地址，JWT 中省略 `uid`。
+- `duplex=true` 表示请求双向收发。设备仍需在 SDP 中协商双向音频。
+
+双向 WHIP 使用专用的 JSON Web Token（JWT）鉴权，不能直接使用控制台生成的 RTC 临时 Token。以下签名函数使用 Node.js 22 和 `jose@6`。将它保存为 `whip.mjs`，后面的通话示例会直接调用它。App 证书按原始字符串使用，不要将它按十六进制解码。
+
+```js title="whip.mjs"
+import { SignJWT } from 'jose'
+
+export async function createWhipSession(channel, uid) {
+  const appID = process.env.AGORA_APP_ID
+  const certificate = process.env.AGORA_APP_CERTIFICATE
+  if (!appID || !certificate) throw new Error('缺少声网项目配置')
+  if (typeof channel !== 'string' || !channel || typeof uid !== 'string' || !uid) {
+    throw new Error('需要频道名和字符串用户 ID')
+  }
+
+  const base = 'https://ap-webrtc-whip.ap.sd-rtn.com'
+  const path = encodeURIComponent(channel)
+  const url = `${base}/pub/${path}?stringuid=${encodeURIComponent(uid)}&duplex=true`
+
+  // 示例凭证有效期为 10 分钟，过期时间使用 Unix 时间戳（秒）。
+  const expiresAt = Math.floor(Date.now() / 1000) + 600
+  const token = await new SignJWT({
+    version: '1.0',
+    appID,
+    streamID: channel,
+    action: 'pub',
+    enableSubAuth: true,
+  })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setExpirationTime(expiresAt)
+    .sign(new TextEncoder().encode(certificate))
+
+  return { url, token, expiresAt }
+}
+```
+
+服务端验证设备有权加入目标频道后，调用 `await createWhipSession('voice-001', 'device-001')`，通过 HTTPS 将返回值发给设备。请保留示例中 `action: 'pub'` 和 `enableSubAuth: true` 的组合。可对照 [ESP32 的 C 实现](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/agora_auth.c)和 [Rokid 的服务端实现](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/token.js)。
+
+:::warning
+App 证书仅保存在服务端。ESP32 Demo 为方便调试在设备上签发凭证。生产环境中请勿将证书写入固件或下发给设备，也不要在日志中输出完整凭证。
+:::
+
+## 2. 在设备上建立双向连接
+
+如果设备已有支持双向收发的 WHIP 客户端，将服务端返回的 `url` 和 `token` 传给客户端，启用双向音频并绑定麦克风和扬声器。使用 Rokid AIUI SDK 时，参见 [Rokid 眼镜接入示例](/zh-CN/solutions/smart-hardware/integrations/rokid)。
+
+如果设备只提供基础 WebRTC 接口，请按以下步骤自行处理信令。
+
+### 准备本地音频和 SDP Offer
+
+1. 创建 WebRTC 连接，注册远端音轨回调，将收到的音频交给设备的播放模块。
+2. 打开麦克风，添加本地音轨，将音频收发方向设为 `sendrecv`。乐鑫示例使用 Opus，具体配置见 [webrtc.c](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/webrtc.c)。
+3. 创建 SDP Offer 并将其设为本地描述。如果不使用 Trickle ICE，等本地 ICE 候选地址收集完成后，再读取更新后的本地 SDP。
+
+### 发送 Offer 并应用 Answer
+
+向服务端返回的完整地址发送 HTTPS POST 请求。将 `<token>` 替换为临时凭证，请求体直接使用本地 SDP 文本，无需封装成 JSON。
+
+```http
+POST /pub/voice-001?stringuid=device-001&duplex=true HTTP/1.1
+Host: ap-webrtc-whip.ap.sd-rtn.com
+Authorization: Bearer <token>
+Content-Type: application/sdp
+
+<本地 SDP Offer>
+```
+
+1. 确认 HTTP 状态码为 `2xx` 且响应体包含 SDP Answer。如果响应头包含标记为 `rel="ice-server"` 的 `Link`，将其中的 ICE 服务器信息交给 WebRTC 模块。然后将 Answer 设为远端描述。
+2. 如果响应头包含 `Location`，保存它指向的会话地址。它可能指向与接入域名不同的声网边缘节点。如果是相对地址，基于本次 POST 的完整地址解析。发送凭证前核对目标域名和 HTTPS 协议。
+3. 如果启用了 Trickle ICE 且已获取会话地址，向该地址发送 `PATCH` 请求，携带相同的 Bearer Token 和 `Content-Type: application/trickle-ice-sdpfrag`，请求体为新增的 ICE 候选信息片段。
+4. 等待 ICE 选出可用的网络路径，确认 WebRTC 连接状态变为 `connected`。此时可以开始验证音频收发。
+
+完整的请求与响应处理见乐鑫示例 [agora_signaling.c](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/agora_signaling.c)。
+
+## 3. 在网页端收发音频
+
+业务服务端用同一项目的 App ID 和 App 证书，为网页用户单独签发 [RTC Token](/zh-CN/realtime-media/rtc/build/setup-and-access/token-authentication)。两端参数的对应关系如下。
+
+| 参数 | WHIP 设备端 | Web RTC 端 |
+| --- | --- | --- |
+| 频道名 | URL 中的 `voice-001` 和 JWT 的 `streamID` | 生成 RTC Token 和调用 `join` 时都用 `voice-001` |
+| 用户 ID | `stringuid=device-001` | `web-001`，以字符串账号生成 Token 并加入频道 |
+| 凭证 | 第 1 步签发的 WHIP JWT | 调用 `buildTokenWithUserAccount` 签发的 RTC Token |
+| 音频 | 用 `sendrecv` 协商收发，将远端音轨交给播放器 | 发布本地音轨，订阅并播放 `device-001` 的音频 |
+
+网页端先监听 `user-published`，再加入频道。这样无论哪一端先加入，都能处理设备的音频发布事件。以下代码适用于使用麦克风通话的网页，需在用户点击按钮后执行。
+
+```js
+// 从业务服务端获取 appId、channel、token 和 uid。
+const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' })
+client.on('user-published', async (user, type) => {
+  if (type !== 'audio' || user.uid !== 'device-001') return
+  await client.subscribe(user, 'audio')
+  user.audioTrack.play()
+})
+await client.join(appId, channel, token, uid)
+const mic = await AgoraRTC.createMicrophoneAudioTrack()
+await client.publish(mic)
+```
+
+## 4. 验证双向音频
+
+先确认 WHIP 收到 SDP Answer，音频协商方向为 `sendrecv`，WebRTC 连接状态为 `connected`。再分别验证两个方向。**连接成功只能说明连接已建立，不能证明双方都能听到声音。**
+
+1. **设备到网页**。对着设备说一组数字，确认网页端订阅了设备音轨，能听清数字。
+2. **网页到设备**。请网页用户复述数字，确认设备的接收包数持续增加，扬声器能播放对方的声音。
+
+建议用 Web RTC 端作为首次验证的对端。实测中，两个 WHIP 客户端加入同一频道后，即使均已连接且都在发包，也可能都收不到远端音频。
+
+## 5. 结束会话
+
+设备端如果收到了 `Location`，向保存的会话地址发送带相同 Bearer Token 的 `DELETE` 请求。请勿向最初的 `/pub/` 地址发送删除请求。无论请求是否成功，都要关闭 WebRTC 连接，释放采集和播放资源。
+
+网页端调用 `mic.close()` 释放麦克风，再调用 `await client.leave()` 离开频道。再次通话时，重新获取凭证并创建新的 Offer。
+
+## 通话示例
+
+在同一台电脑上使用近期版本的 Chrome，打开两个标签页完成一次通话。一个标签页使用浏览器的 WebRTC 接口模拟设备，另一个使用声网 Web SDK 4.25.0。两端通过声网频道收发音频，不需要智能体、Bot Station 或硬件开发板。测试会产生实际通信用量。
+
+### 准备文件
+
+安装 Node.js 22，在空目录中执行以下命令。
+
+```bash
+npm init -y
+npm install jose@6 agora-token@2.0.7 agora-rtc-sdk-ng@4.25.0
+```
+
+将[第 1 步的签名函数](#1-在服务端生成接入地址和临时凭证)保存为 `whip.mjs`。在同一目录下新建 `.env`，替换以下两个占位值。请勿提交或分享此文件。
+
+```text title=".env"
+AGORA_APP_ID=你的声网项目AppID
+AGORA_APP_CERTIFICATE=同一项目的App证书
+```
+
+展开以下两段代码，分别保存为 `server.mjs` 和 `index.html`。每次启动服务时生成一个随机频道名，两个标签页共用该频道。
+
+<Accordions type="multiple">
+
+<Accordion title="server.mjs · 签发凭证并转发 WHIP 信令" value="whip-server">
+
+本地服务代替浏览器发出 WHIP 请求，避免依赖网关的跨域配置。它只监听本机地址，不对外提供鉴权服务。上线时应先验证用户和设备身份，并限制可加入的频道。
+
+```js title="server.mjs"
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { randomUUID } from 'node:crypto'
+import { createWhipSession } from './whip.mjs'
+
+const require = createRequire(import.meta.url)
+const { RtcTokenBuilder, RtcRole } = require('agora-token')
+const sdk = readFileSync(require.resolve('agora-rtc-sdk-ng'))
+const html = readFileSync(new URL('./index.html', import.meta.url))
+const { AGORA_APP_ID: appId, AGORA_APP_CERTIFICATE: cert } = process.env
+if (![appId, cert].every(v => /^[a-f0-9]{32}$/i.test(v))) {
+  throw new Error('请检查 App ID 和 App 证书')
+}
+
+const origin = 'http://127.0.0.1:8080'
+const channel = 'voice-' + randomUUID()
+// 每次启动只供一对客户端测试，浏览器无法指定上游请求地址。
+const sessions = new Map()
+
+async function end(id) {
+  const session = sessions.get(id)
+  if (!session) return
+  sessions.delete(id)
+  const res = await fetch(session.url, {
+    method: 'DELETE', headers: session.headers,
+    redirect: 'error', signal: AbortSignal.timeout(5000),
+  })
+  console.log('WHIP DELETE', res.status)
+  if (!res.ok) throw new Error('结束会话失败')
+}
+
+createServer(async (req, res) => {
+  const reply = (status, body = '', type = 'text/plain; charset=utf-8') => {
+    res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' })
+    res.end(body)
+  }
+  const json = data => reply(200, JSON.stringify(data), 'application/json')
+  if (req.headers.host !== '127.0.0.1:8080') return reply(403)
+  if (req.method === 'GET' && req.url === '/') return reply(200, html, 'text/html; charset=utf-8')
+  if (req.method === 'GET' && req.url === '/sdk.js') return reply(200, sdk, 'text/javascript')
+  if (req.method !== 'POST' || req.headers.origin !== origin) return reply(403)
+
+  try {
+    if (req.url === '/rtc') {
+      const uid = 'web-001'
+      const token = RtcTokenBuilder.buildTokenWithUserAccount(
+        appId, cert, channel, uid, RtcRole.PUBLISHER, 600, 600,
+      )
+      return json({ appId, channel, uid, token })
+    }
+    if (req.url?.startsWith('/end/')) {
+      await end(req.url.slice(5))
+      return reply(204)
+    }
+    if (req.url !== '/whip') return reply(404)
+
+    let offer = ''
+    for await (const chunk of req) {
+      offer += chunk
+      if (offer.length > 65536) return reply(413)
+    }
+    const { url, token } = await createWhipSession(channel, 'device-001')
+    const headers = { Authorization: 'Bearer ' + token }
+    const result = await fetch(url, {
+      method: 'POST', body: offer, redirect: 'error',
+      headers: { ...headers, 'Content-Type': 'application/sdp' },
+      signal: AbortSignal.timeout(12000),
+    })
+    console.log('WHIP POST', result.status)
+    const answer = await result.text()
+    if (!result.ok || !answer.startsWith('v=0')) {
+      return reply(502, 'WHIP 未返回 SDP Answer，HTTP ' + result.status)
+    }
+    const id = randomUUID()
+    const location = result.headers.get('location')
+    if (location) {
+      const target = new URL(location, url)
+      // 仅接受本示例使用的接入域名和实测的 HTTPS 边缘节点格式。
+      const edge = /^([0-9]{1,3}-){3}[0-9]{1,3}\.edge\.sd-rtn\.com$/
+      if (target.protocol === 'https:' && !target.username && !target.password &&
+          (target.origin === new URL(url).origin || edge.test(target.hostname)) &&
+          target.href !== url) {
+        sessions.set(id, { url: target, headers })
+        setTimeout(() => end(id).catch(() => console.warn('清理超时')), 60000).unref()
+      } else console.warn('会话地址不在允许范围内，已跳过 DELETE')
+    }
+    json({ answer, id })
+  } catch {
+    reply(502, '请求失败，请检查网络和项目配置')
+  }
+}).listen(8080, '127.0.0.1', () => console.log('请在两个标签页打开', origin))
+```
+
+</Accordion>
+
+<Accordion title="index.html · 模拟设备和网页用户" value="whip-page">
+
+默认用 Web Audio 生成并分析两种测试音，静音播放，不申请麦克风权限。勾选麦克风模式时，两端改用真实的采集和播放设备。
+
+```html title="index.html"
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双向 WHIP 通话</title>
+<style>
+  body { max-width: 36rem; margin: 8vh auto; padding: 1rem; font: 16px/1.7 system-ui; color: #152c46 }
+  button { padding: .6rem 1rem; border: 0; border-radius: .5rem; background: #0866d9; color: white }
+  button:disabled { background: #e9eef5; color: #63738a }
+  #stop:enabled { background: #b32631 }
+  pre { padding: 1rem; white-space: pre-wrap; background: #f3f7fb; border-radius: .5rem }
+  pre:empty { display: none }
+</style>
+<h1>双向 WHIP 通话</h1>
+<p>每个标签页选择一端。默认发送测试音，每端加入后最多运行 45 秒。</p>
+<label><input type="checkbox" id="mic">使用麦克风和扬声器（请戴耳机）</label>
+<p>
+  <button id="web">加入 Web RTC 端</button>
+  <button id="device">加入 WHIP 端</button>
+  <button id="stop" disabled>挂断</button>
+</p>
+<pre id="log"></pre>
+<script src="/sdk.js"></script>
+<script>
+const $ = id => document.getElementById(id)
+const log = line => { $('log').textContent += line + '\n' }
+let ctx, input, pc, client, local, sessionId, player, timer, finished = false
+
+async function post(path, body = '') {
+  const res = await fetch(path, { method: 'POST', body })
+  if (!res.ok) throw new Error(await res.text())
+  return res.json()
+}
+
+async function end() {
+  if (finished) return
+  finished = true
+  $('stop').disabled = true
+  clearTimeout(timer)
+  if (sessionId) navigator.sendBeacon('/end/' + sessionId, '')
+  pc?.close()
+  player?.pause()
+  local?.close()
+  input?.getTracks().forEach(track => track.stop())
+  ctx?.close()
+  await client?.leave()
+  log('已结束。刷新页面可重新加入。')
+}
+
+function receive(track, expected) {
+  const stream = new MediaStream([track])
+  player = new Audio()
+  player.srcObject = stream
+  player.volume = $('mic').checked ? 1 : 0
+  player.play().catch(() => {
+    player.controls = true
+    document.body.append(player)
+    log('请点击播放器开始播放')
+  })
+  if ($('mic').checked) return
+  // 只分析收到的音轨。连续三次检测到对端频率才显示成功。
+  const analyser = ctx.createAnalyser()
+  analyser.fftSize = 4096
+  const mute = ctx.createGain()
+  mute.gain.value = 0
+  ctx.createMediaStreamSource(stream).connect(analyser).connect(mute).connect(ctx.destination)
+  const data = new Float32Array(analyser.frequencyBinCount)
+  let hits = 0
+  function check() {
+    if (finished) return
+    analyser.getFloatFrequencyData(data)
+    const peak = Math.max(...data)
+    const hz = Math.round(data.indexOf(peak) * ctx.sampleRate / analyser.fftSize)
+    hits = peak > -65 && Math.abs(hz - expected) < 20 ? hits + 1 : 0
+    if (hits === 3) log('已收到对端测试音，约 ' + hz + ' Hz')
+    else setTimeout(check, 500)
+  }
+  check()
+}
+
+async function start(web) {
+  $('web').disabled = $('device').disabled = $('mic').disabled = true
+  log(web ? 'Web RTC 端' : 'WHIP 端')
+  ctx = new AudioContext()
+  await ctx.resume()
+  if ($('mic').checked) {
+    input = await navigator.mediaDevices.getUserMedia({ audio: true })
+  } else {
+    const tone = ctx.createOscillator()
+    const dest = ctx.createMediaStreamDestination()
+    const gain = ctx.createGain()
+    gain.gain.value = 0.17
+    tone.frequency.value = web ? 970 : 530
+    tone.connect(gain).connect(dest)
+    tone.start()
+    input = dest.stream
+    log('本端测试音 ' + tone.frequency.value + ' Hz')
+  }
+  const track = input.getAudioTracks()[0]
+  if (web) {
+    const { appId, channel, token, uid } = await post('/rtc')
+    client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' })
+    // 先监听发布事件，再加入频道。
+    client.on('user-published', async (user, type) => {
+      if (type !== 'audio' || user.uid !== 'device-001') return
+      try {
+        await client.subscribe(user, 'audio')
+        receive(user.audioTrack.getMediaStreamTrack(), 530)
+      } catch (err) { log('订阅失败 ' + err.code) }
+    })
+    await client.join(appId, channel, token, uid)
+    local = AgoraRTC.createCustomAudioTrack({ mediaStreamTrack: track })
+    await client.publish(local)
+    log('已发布音频，等待设备')
+  } else {
+    pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle' })
+    pc.ontrack = event => receive(event.track, 970)
+    pc.onconnectionstatechange = () => log('连接状态 ' + pc.connectionState)
+    const tr = pc.addTransceiver(track, { direction: 'sendrecv', streams: [input] })
+    const codecs = RTCRtpSender.getCapabilities('audio').codecs
+    tr.setCodecPreferences(codecs.filter(c => c.mimeType.toLowerCase() === 'audio/opus'))
+    await pc.setLocalDescription(await pc.createOffer())
+    // 等候选地址收集完成，随 Offer 一次提交。
+    if (pc.iceGatheringState !== 'complete') {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('ICE 收集超时')), 8000)
+        pc.onicegatheringstatechange = () => {
+          // 等候选地址收集完成，随 Offer 一次提交。
+    if (pc.iceGatheringState === 'complete') {
+            clearTimeout(timeout)
+            resolve()
+          }
+        }
+      })
+    }
+    const { answer, id } = await post('/whip', pc.localDescription.sdp)
+    sessionId = id
+    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
+    log('协商方向 ' + tr.currentDirection)
+  }
+  $('stop').disabled = false
+  timer = setTimeout(end, 45000)
+}
+
+for (const role of ['web', 'device']) {
+  $(role).onclick = () => start(role === 'web').catch(err => {
+    log('加入失败 ' + (err.code || err.message))
+    end()
+  })
+}
+$('stop').onclick = end
+window.addEventListener('pagehide', end)
+</script>
+</html>
+```
+
+</Accordion>
+
+</Accordions>
+
+### 运行并检查结果
+
+在示例目录中启动服务。
+
+```bash
+node --env-file=.env server.mjs
+```
+
+1. 在两个标签页中分别打开 `http://127.0.0.1:8080`。首次验证时，两端都保留默认的测试音模式。
+2. 在第一个标签页点击**加入 Web RTC 端**，看到“已发布音频”后，在第二个标签页点击**加入 WHIP 端**。
+3. 等待两个标签页都显示“已收到对端测试音”。对照下表检查接收频率。频谱分析会有几 Hz 的误差。
+
+| 标签页 | 发送频率 | 应收到的频率 | 一次实测读数 |
+| --- | --- | --- | --- |
+| Web RTC 端 | 970 Hz | 约 530 Hz | 527 Hz |
+| WHIP 端 | 530 Hz | 约 970 Hz | 973 Hz |
+
+点击两端的**挂断**，或等待各端加入 45 秒后自动结束。实测中，终端在建连时输出 `WHIP POST 201`，在设备端挂断后输出 `WHIP DELETE 200`。完成测试后按 `Ctrl+C` 停止服务。
+
+**试用麦克风**。服务运行期间，刷新两个标签页，戴好耳机，两端都勾选**使用麦克风和扬声器**再加入，按提示授权。两个标签页可能共用同一支麦克风，建议先通过测试音确认方向，再体验采集和播放。
+
+**换成真实设备**。保留 Web RTC 端，在业务服务端给网页用户和设备分配同一频道。设备按第 1、2 步获取自己的地址和 JWT，直接向声网提交 Offer。不要让设备访问电脑上的 `127.0.0.1`。硬件示例可参考 [ESP32 Agora Demo](https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo) 和 [Rokid 眼镜](/zh-CN/solutions/smart-hardware/integrations/rokid)。这两个示例还使用了语音智能体，运行时需按各自说明准备相关服务。
+
+## 常见问题
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 入会失败，未收到 SDP Answer | 在控制台确认项目已启用、账号服务正常。用同一项目测试 Web RTC 端能否单独入会。如果两端都失败，优先排查项目状态和凭证归属。 |
+| POST 返回 `401` 或 `403` | 检查是否使用 WHIP JWT、`Bearer` 与凭证之间是否有空格、App ID 和证书是否属于同一项目。确认服务端时间准确、`exp` 以秒为单位、`streamID` 与频道名一致。 |
+| 收到 Answer 但连接超时 | 检查设备能否应用 Answer、是否完成 ICE 候选交换，确认网络允许媒体流量通过。若使用 Trickle ICE，确认 PATCH 发往 `Location` 指向的地址。 |
+| 对端听得到设备，设备听不到对端 | 核对地址中的 `duplex=true`，确认音频协商结果为 `sendrecv`。若接收字节数为零，核对 Web RTC 端的频道名及 `publish` 调用结果。若接收字节数持续增加，检查解码、扬声器和音量。 |
+| 设备能听到对端，对端听不到设备 | 检查录音权限和麦克风输入电平，确认本地音轨未静音且发送字节数持续增加。检查网页是否按正确的字符串用户 ID 订阅了音轨。 |
+| 浏览器收到音频但没有声音 | 测试音模式默认静音。麦克风模式下，检查浏览器是否阻止自动播放，按提示手动播放。 |
+
+使用乐鑫示例时，可按串口日志定位阶段。`Received SDP answer` 表示收到了应答，`WebRTC ICE pair selected` 表示已选出网络路径，`WebRTC connected` 表示连接已建立。核对 `Starting assigned channel` 日志中的实际频道和用户 ID，使用 `stop` 和 `start` 重新测试。

@@ -1,0 +1,42 @@
+---
+title: ESP32 开发板
+description: 根据板型和音频外设选择示例，验证设备录音、播放和语音交互。
+searchAliases:
+  - ESP32
+  - ESP32-S3-Korvo V2
+  - M5StickS3
+  - StackChan
+---
+
+import { boards } from './boards'
+
+## 开发板与示例
+
+核对开发板型号、麦克风和扬声器配置。即使芯片相同，不同板型的音频驱动和引脚配置也可能不同。
+
+<DocsTable>
+<thead>
+<tr><th>厂商</th><th>型号</th><th>运行效果</th><th>接入资料</th></tr>
+</thead>
+<tbody>
+<tr><td>{boards.korvo.product}</td><td><span id="korvo" className="scroll-mt-36">{boards.korvo.title}</span></td><td>{boards.korvo.description}</td><td><a href={boards.korvo.example}>示例工程</a></td></tr>
+<tr><td>{boards.stick.product}</td><td><span id="stick" className="scroll-mt-36">{boards.stick.title}</span></td><td>{boards.stick.description}</td><td><a href={boards.stick.example}>示例工程</a></td></tr>
+<tr><td>{boards.stackchan.product}</td><td><span id="stackchan" className="scroll-mt-36">{boards.stackchan.title}</span></td><td>{boards.stackchan.description}</td><td><a href={boards.stackchan.example}>示例工程</a></td></tr>
+</tbody>
+</DocsTable>
+
+## 开通服务与计费
+
+按示例使用的接入方式准备项目，只需开通实际使用的服务。
+
+- **RTSA SDK**　先核对[支持平台](/zh-CN/realtime-media/rtsa/reference/supported-platforms)，再[开通 RTSA](/zh-CN/realtime-media/rtsa/build/project-preparation/enable-service)并查看[计费规则](/zh-CN/realtime-media/rtsa/reference/billing)。
+- **双向 WHIP**　无需单独开通。接入地址和临时凭证的生成方法见[双向 WHIP 接入指南](/zh-CN/solutions/smart-hardware/whip)。
+- **语音智能体**　如果示例由你自己的后端启动智能体，请[开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)并查看[智能体计费](/zh-CN/ai/reference/pricing)。
+
+## 验证语音交互
+
+1. 按对应示例的说明准备固件和服务端，完成配网或配对。
+2. 触发录音并提出一个问题。使用半双工示例时，先结束录音，再等待播放。
+3. 确认能听到针对问题的回答。若听不到声音，分别检查麦克风采集、网络连接和扬声器播放。
+
+[查看语音玩具和随身助手教程](/zh-CN/solutions/smart-hardware/examples) · [为其他开发板选型](/zh-CN/solutions/smart-hardware/choose)
