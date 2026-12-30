@@ -26,7 +26,7 @@ searchAliases:
 // 根据用户在界面的选择设置视频编码的分辨率、帧率、码率与横竖屏方向模式
 VideoEncoderConfiguration.VideoDimensions value = VD_640x360;
 try {
-    Field tmp = VideoEncoderConfiguration.class.getDeclaredField(dimension.getSelectedItem(toString());
+    Field tmp = VideoEncoderConfiguration.class.getDeclaredField(dimension.getSelectedItem().toString());
     tmp.setAccessible(true);
     value = (VideoEncoderConfiguration.VideoDimensions) tmp.get(null);
 } catch (NoSuchFieldException e) {
@@ -39,7 +39,7 @@ engine.setVideoEncoderConfiguration(new VideoEncoderConfiguration(
         value,
         VideoEncoderConfiguration.FRAME_RATE.valueOf(framerate.getSelectedItem().toString()),
         Integer.valueOf(et_bitrate.getText().toString()),
-        VideoEncoderConfiguration.ORIENTATION_MODE.valueOf(orientation.getSelectedItem().toStri())
+        VideoEncoderConfiguration.ORIENTATION_MODE.valueOf(orientation.getSelectedItem().toString())
 ));
 ```
 
@@ -242,9 +242,9 @@ Status Bar 与屏幕的相对方向保持一致，与手机重力感应无关（
 
 ```swift
 // 根据用户在界面的选择设置视频编码的分辨率、帧率、码率与横竖屏方向模式
-let resolution = configs["resolution"] as? CGSize,
-let fps = configs["fps"] as? Int,
-let orientation = config["orientation"] as? AgoraVideoOutputOrientationMode else {return}
+guard let resolution = configs["resolution"] as? CGSize,
+      let fps = configs["fps"] as? Int,
+      let orientation = configs["orientation"] as? AgoraVideoOutputOrientationMode else { return }
 
 agoraKit.setVideoEncoderConfiguration(AgoraVideoEncoderConfiguration(size: resolution,
                                                                      frameRate: AgoraVideoFrameRate(rawValue: fps) ?? .fps15,
@@ -451,9 +451,9 @@ Status Bar 与屏幕的相对方向保持一致，与手机重力感应无关（
 
 ```swift
 // 根据用户在界面的选择设置视频编码的分辨率、帧率、码率与横竖屏方向模式
-let resolution = configs["resolution"] as? CGSize,
-let fps = configs["fps"] as? Int,
-let orientation = config["orientation"] as? AgoraVideoOutputOrientationMode else {return}
+guard let resolution = configs["resolution"] as? CGSize,
+      let fps = configs["fps"] as? Int,
+      let orientation = configs["orientation"] as? AgoraVideoOutputOrientationMode else { return }
 
 agoraKit.setVideoEncoderConfiguration(AgoraVideoEncoderConfiguration(size: resolution,
                                                                      frameRate: AgoraVideoFrameRate(rawValue: fps) ?? .fps15,

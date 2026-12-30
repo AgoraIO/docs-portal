@@ -483,7 +483,7 @@ SDK 中视频模块的数据处理流程如下图所示。
 1. 调用 `setEncodedVideoFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(self)
+    agoraKit.setEncodedVideoFrameDelegate(self)
     ```
 
 2. 调用 `joinChannelbyToken` 方法加入频道。
@@ -495,7 +495,7 @@ SDK 中视频模块的数据处理流程如下图所示。
 3. 通过 `onEncodedVideoFrameReceived` 回调获取编码后的视频数据。
 
     ```swift
-    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo) -> Bool {
+    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo, channelId: String, uid: UInt) -> Bool {
         if videoFrameInfo.frameType == .keyFrame {
             // 处理关键帧数据
             let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("videodata")
@@ -506,10 +506,10 @@ SDK 中视频模块的数据处理流程如下图所示。
     }
     ```
 
-4. 调用 `setVideoEncodedFrameDelegate` 方法，取消注册视频观测器 `AgoraEncodedVideoFrameDelegate`，即可停止观测视频数据。
+4. 调用 `setEncodedVideoFrameDelegate` 方法，取消注册视频观测器 `AgoraEncodedVideoFrameDelegate`，即可停止观测视频数据。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(nil)
+    agoraKit.setEncodedVideoFrameDelegate(nil)
     ```
 
 ### 同时观测已编码数据和渲染前数据
@@ -518,10 +518,10 @@ SDK 中视频模块的数据处理流程如下图所示。
 
 如果你想同时获取远端用户的已编码数据（简称为 A 组）和渲染前视频数据（简称为 B 组），可参考如下步骤。
 
-1. 调用 `setVideoEncodedFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
+1. 调用 `setEncodedVideoFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(self)
+    agoraKit.setEncodedVideoFrameDelegate(self)
     ```
 
 2. 调用 `setVideoFrameDelegate` 方法注册视频观测器 `AgoraVideoFrameDelegate`，同时注册相应的回调。
@@ -560,7 +560,7 @@ SDK 中视频模块的数据处理流程如下图所示。
     - 可通过 `AgoraVideoFrameDelegate` 中的 `onRenderVideoFrame` 回调获取用户渲染前的视频数据。
 
     ```swift
-    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo) -> Bool {
+    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo, channelId: String, uid: UInt) -> Bool {
         if videoFrameInfo.frameType == .keyFrame {
             // 处理关键帧数据
             let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("videodata")
@@ -579,7 +579,7 @@ SDK 中视频模块的数据处理流程如下图所示。
     }
     ```
 
-7. 分别调用 `setVideoEncodedFrameDelegate` 和 `setVideoFrameDelegate` 方法，取消注册视频观测器，即可停止观测视频数据。
+7. 分别调用 `setEncodedVideoFrameDelegate` 和 `setVideoFrameDelegate` 方法，取消注册视频观测器，即可停止观测视频数据。
 
     ```swift
     // 取消注册已编码视频观测器
@@ -756,7 +756,7 @@ SDK 中视频模块的数据处理流程如下图所示。
 1. 调用 `setEncodedVideoFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(self)
+    agoraKit.setEncodedVideoFrameDelegate(self)
     ```
 
 2. 调用 `joinChannelbyToken` 方法加入频道。
@@ -768,7 +768,7 @@ SDK 中视频模块的数据处理流程如下图所示。
 3. 通过 `onEncodedVideoFrameReceived` 回调获取编码后的视频数据。
 
     ```swift
-    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo) -> Bool {
+    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo, channelId: String, uid: UInt) -> Bool {
         if videoFrameInfo.frameType == .keyFrame {
             // 处理关键帧数据
             let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("videodata")
@@ -779,10 +779,10 @@ SDK 中视频模块的数据处理流程如下图所示。
     }
     ```
 
-4. 调用 `setVideoEncodedFrameDelegate` 方法，取消注册视频观测器 `AgoraEncodedVideoFrameDelegate`，即可停止观测视频数据。
+4. 调用 `setEncodedVideoFrameDelegate` 方法，取消注册视频观测器 `AgoraEncodedVideoFrameDelegate`，即可停止观测视频数据。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(nil)
+    agoraKit.setEncodedVideoFrameDelegate(nil)
     ```
 
 ### 同时观测已编码数据和渲染前数据
@@ -791,10 +791,10 @@ SDK 中视频模块的数据处理流程如下图所示。
 
 如果你想同时获取远端用户的已编码数据（简称为 A 组）和渲染前视频数据（简称为 B 组），可参考如下步骤。
 
-1. 调用 `setVideoEncodedFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
+1. 调用 `setEncodedVideoFrameDelegate` 方法注册视频编码观测器 `AgoraEncodedVideoFrameDelegate`，同时注册回调 `onEncodedVideoFrameReceived`。
 
     ```swift
-    agoraKit.setVideoEncodedFrameDelegate(self)
+    agoraKit.setEncodedVideoFrameDelegate(self)
     ```
 
 2. 调用 `setVideoFrameDelegate` 方法注册视频观测器 `AgoraVideoFrameDelegate`，同时注册相应的回调。
@@ -833,7 +833,7 @@ SDK 中视频模块的数据处理流程如下图所示。
     - 可通过 `AgoraVideoFrameDelegate` 中的 `onRenderVideoFrame` 回调获取用户渲染前的视频数据。
 
     ```swift
-    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo) -> Bool {
+    func onEncodedVideoFrameReceived(_ videoData: Data, length: Int, info videoFrameInfo: AgoraEncodedVideoFrameInfo, channelId: String, uid: UInt) -> Bool {
         if videoFrameInfo.frameType == .keyFrame {
             // 处理关键帧数据
             let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("videodata")
@@ -852,7 +852,7 @@ SDK 中视频模块的数据处理流程如下图所示。
     }
     ```
 
-7. 分别调用 `setVideoEncodedFrameDelegate` 和 `setVideoFrameDelegate` 方法，取消注册视频观测器，即可停止观测视频数据。
+7. 分别调用 `setEncodedVideoFrameDelegate` 和 `setVideoFrameDelegate` 方法，取消注册视频观测器，即可停止观测视频数据。
 
     ```swift
     // 取消注册已编码视频观测器
@@ -987,7 +987,7 @@ SDK 中视频模块的数据处理流程如下图所示。
    :::
 
     ```cpp
-    m_rtcEngine->joinChannel(token, channelId, 0， options);
+    m_rtcEngine->joinChannel(token, channelId, 0, options);
     ```
 
 1. （可选）如果需要将处理后的视频数据传回给 SDK，则在相应回调中传入处理后的视频数据，并将回调的返回值设置为 `true`（设置 SDK 接收视频帧）。以下示例代码以 `onCaptureVideoFrame` 回调为例。
@@ -1022,20 +1022,21 @@ SDK 中视频模块的数据处理流程如下图所示。
 1. 调用 `joinChannel` 方法加入频道。
 
     ```cpp
-    m_rtcEngine->joinChannel(token, channelId, 0， options);
+    m_rtcEngine->joinChannel(token, channelId, 0, options);
     ```
 
 1. 通过 `onEncodedVideoFrameReceived` 回调获取编码后的视频数据。
 
     ```cpp
-    virtual bool onEncodedVideoFrameReceived(rtc::uid_t uid, const uint8_t *imageBuffer, size_t length, const rtc::EncodedVideoFrameInfo &videoEncodedFrameInfo) override
+    virtual bool onEncodedVideoFrameReceived(const char* channelId, rtc::uid_t uid, const uint8_t *imageBuffer, size_t length, const rtc::EncodedVideoFrameInfo &videoEncodedFrameInfo) override
     {
-     // 可以获取编码数据，根据业务逻辑自行处理，此处只是简单打印
+        // 打印编码类型和帧类型
         VIDEO_CODEC_TYPE codecType = videoEncodedFrameInfo.codecType;
         VIDEO_FRAME_TYPE frameType = videoEncodedFrameInfo.frameType;
         CString str;
         str.Format(TEXT("codecType=%d  frameType=%d"),codecType,frameType);
         TRACE(str);
+        return true; // 回调处理成功
     }
     ```
 
@@ -1100,14 +1101,15 @@ SDK 中视频模块的数据处理流程如下图所示。
     - 可通过 `IVideoFrameObserver` 中的 `onRenderVideoFrame` 回调获取用户渲染前的视频数据。
 
     ```cpp
-    virtual bool onEncodedVideoFrameReceived(rtc::uid_t uid, const uint8_t *imageBuffer, size_t length, const rtc::EncodedVideoFrameInfo &videoEncodedFrameInfo) override
+    virtual bool onEncodedVideoFrameReceived(const char* channelId, rtc::uid_t uid, const uint8_t *imageBuffer, size_t length, const rtc::EncodedVideoFrameInfo &videoEncodedFrameInfo) override
     {
-     // 可以获取编码数据，根据业务逻辑自行处理，此处只是简单打印
+        // 打印编码类型和帧类型
         VIDEO_CODEC_TYPE codecType = videoEncodedFrameInfo.codecType;
         VIDEO_FRAME_TYPE frameType = videoEncodedFrameInfo.frameType;
         CString str;
         str.Format(TEXT("codecType=%d  frameType=%d"),codecType,frameType);
         TRACE(str);
+        return true; // 回调处理成功
     }
 
     bool onRenderVideoFrame(const char* channelId, rtc::uid_t remoteUid, VideoFrame& videoFrame)

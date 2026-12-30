@@ -283,7 +283,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -542,7 +542,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -801,7 +801,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -890,10 +890,10 @@ The following table shows sample settings for common use-cases:
 
 | Use case | Resolution | Frame rate | Preset | Notes |
 |----------|------------|------------|--------|-------|
-| Video calls (one-to-one) | 640×360 | 15 fps | `480p_1` | Larger video windows |
+| Video calls (one-to-one) | 640×360 | 15 fps | `360p_1` | Larger video windows |
 | Video calls (group) | 320×240 | 15 fps | `240p_1` | Multiple smaller windows |
 | High-quality video calls | 1280×720 | 30 fps | `720p_2` | High-quality video |
-| Low-bandwidth use cases | 320×180 | 15 fps | `180p_4` | Conserve bandwidth |
+| Low-bandwidth use cases | 320×180 | 15 fps | `180p_1` | Conserve bandwidth |
 
 For screen sharing video configuration, refer to the [Screen sharing](screen-sharing) guide.
 
@@ -924,7 +924,7 @@ AgoraRTC.createCameraVideoTrack({
 
 ```javascript
 AgoraRTC.createCameraVideoTrack({
-  encoderConfig: "480p_1", // Preset for 640×480 at 15fps
+  encoderConfig: "360p_1", // Preset for 640×360 at 15fps
 }).then(localVideoTrack => {
   // Publish the track
 });
@@ -982,7 +982,7 @@ AgoraRTC.createCameraVideoTrack({
 
 ```javascript
 AgoraRTC.createCameraVideoTrack({
-  encoderConfig: "180p_4", // Preset for 320×180 at 15fps
+  encoderConfig: "180p_1", // Preset for 320×180 at 15fps
 }).then(localVideoTrack => {
   // Publish the track
 });
@@ -1019,7 +1019,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -1278,7 +1278,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -1522,7 +1522,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -1768,7 +1768,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -2009,7 +2009,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -2259,7 +2259,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -2510,7 +2510,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
@@ -2679,7 +2679,7 @@ Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get
 ## Implementation
 
 Use the `SetVideoEncoderConfiguration` method to configure video encoding parameters.
-You can call this method at any point after initialization, whether it's before or after joining a channel. For optimal performance, best practice is to enable the video module by calling `EnableVideo` before calling `SetVideoEncoderConfiguration`. This approach reduces the time required for the first frame to be generated.
+You can call `SetVideoEncoderConfiguration` at any point after initialization, before or after joining a channel. To reduce the time to the first video frame, call `SetVideoEncoderConfiguration` before `EnableVideo`.
 
 To set the video encoder configuration, take the following steps:
 
@@ -2755,7 +2755,7 @@ The following are some common issues and their solutions:
 | Issue | Possible solution |
 |--------|--------------------|
 | **Blurry video** | Increase resolution or bitrate |
-| **Choppy/laggy playback** | Reduce resolution, increase minimum bitrate, or use maintain framerate degradation |
+| **Choppy/laggy playback** | Reduce the resolution or prioritize frame rate. If bandwidth is limited, keep the default minimum bitrate to avoid increasing packet loss. |
 | **High bandwidth usage** | Lower resolution or frame rate |
 | **Video orientation incorrect** | Use fixed portrait or fixed landscape orientation mode |
 
