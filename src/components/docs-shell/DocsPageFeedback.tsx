@@ -10,6 +10,7 @@ import {
   captureDocsFeedbackPrompted,
   captureDocsPageFeedback,
   type DocsFeedbackValue,
+  startRtcReading,
 } from '@/lib/analytics/posthog';
 import { observeVisible } from '@/lib/analytics/visibility';
 import { cn } from '@/lib/cn';
@@ -42,6 +43,11 @@ export function DocsPageFeedback({
       ? window.crypto.randomUUID?.()
       : undefined,
   );
+  useEffect(() => {
+    // Observe the article from mount, even when the visitor never reaches this footer.
+    const main = root.current?.closest('main');
+    if (rtcViewId && main) return startRtcReading(main, rtcViewId);
+  }, [rtcViewId]);
   useEffect(() => {
     if (!root.current) return;
     let prompted = false;

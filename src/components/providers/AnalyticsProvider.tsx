@@ -81,6 +81,7 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
       if (anchor) {
         captureDocsLinkClicked({
           href: anchor.href,
+          rtcDownloadPlatform: anchor.dataset.rtcSdkDownload,
           locale,
           source: anchor.closest('[data-testid="docs-feedback"]')
             ? 'feedback'

@@ -20,6 +20,7 @@ import {
 import type { MeasurementEvent } from './docs-measurement';
 import { measurementPath } from './measurement-path';
 import { analyticsPath, filterCnMeasurementEvent } from './measurement-privacy';
+import { observeRtcReading, rtcQueryChange, rtcVisit } from './rtc-engagement';
 
 type PostHogClient = typeof import('posthog-js').default;
 
@@ -368,7 +369,18 @@ export function captureDocsSearchCompleted({
   resultCount?: number;
   status: 'error' | 'success';
 }) {
+  const rtc = rtcInteraction(locale);
   captureStructuredDocsEvent('docs_search_completed', locale, {
+    ...rtc,
+    rtc_query_change:
+      rtc && status === 'success'
+        ? rtcQueryChange(
+            rtc.canonical_path,
+            searchSessionId,
+            query,
+            JSON.stringify([productScope, platformFilter]),
+          )
+        : undefined,
     api_available: apiAvailable,
     published_sdk_first: publishedSdkFirst,
     published_sdk_matches: publishedSdkMatches,
@@ -451,6 +463,7 @@ export function captureDocsSearchResultClicked({
   selectedPlatform?: string;
 }) {
   captureStructuredDocsEvent('docs_search_result_clicked', locale, {
+    ...rtcInteraction(locale),
     click_delay_ms: clickDelayMs,
     ...getSafeLinkTarget(href),
     query_attempt_id: queryAttemptId
@@ -545,6 +558,7 @@ export function createDocsCodeCopyCapture({
 }: Parameters<typeof captureDocsCodeCopied>[0]) {
   const context =
     typeof window === 'undefined' ? null : getDocsPageContext(locale);
+  const rtc = rtcInteraction(locale);
   const currentUrl = context
     ? new URL(context.docs_pathname, window.location.origin).href
     : undefined;
@@ -559,6 +573,7 @@ export function createDocsCodeCopyCapture({
         $pathname: context.docs_pathname,
         code_language: toSafePropertyValue(language),
         code_source: source,
+        ...rtc,
       },
       context,
     );
@@ -605,6 +620,7 @@ export function captureDocsPlatformChanged({
   source: 'header' | 'inline';
 }) {
   captureStructuredDocsEvent('docs_platform_changed', locale, {
+    ...rtcInteraction(locale),
     next_platform: toSafePropertyValue(platform),
     platform_source: source,
   });
@@ -614,14 +630,92 @@ export function captureDocsLinkClicked({
   href,
   locale,
   source,
+  rtcDownloadPlatform,
 }: {
+  rtcDownloadPlatform?: string;
   href: string;
   locale: string;
   source: 'article' | 'breadcrumb' | 'feedback' | 'navigation';
 }) {
+  const target = getSafeLinkTarget(href);
+  const rtc = rtcInteraction(locale);
+  const catalogDownload =
+    rtcDownloadPlatform &&
+    isKnownPlatform(rtcDownloadPlatform) &&
+    locale === 'en' &&
+    import.meta.env.VITE_DOCS_REGION !== 'cn' &&
+    window.location.pathname.replace(/\/$/, '') === '/en/api-reference/sdks';
   captureStructuredDocsEvent('docs_link_clicked', locale, {
-    ...getSafeLinkTarget(href),
+    ...target,
+    ...rtc,
+    ...(catalogDownload && {
+      ...feedbackDeploymentProperties(false),
+      deployment_region: 'global',
+      rtc_engagement_version: 'v1',
+      platform: rtcDownloadPlatform,
+    }),
+    rtc_action: catalogDownload
+      ? 'sdk_download'
+      : rtc
+        ? rtcLinkAction(target)
+        : undefined,
     link_source: source,
+  });
+}
+
+function rtcLinkAction(target: ReturnType<typeof getSafeLinkTarget>) {
+  if (target.link_kind === 'console') return 'console';
+  if (
+    target.link_kind === 'docs' &&
+    /^\/en\/api-reference\/sdks\/?$/.test(target.target_pathname)
+  )
+    return 'sdk_catalog';
+  if (
+    target.target_host === 'download.agora.io' &&
+    target.target_pathname.startsWith('/sdk/release/')
+  )
+    return 'sdk_download';
+  return undefined;
+}
+
+function rtcInteraction(locale: string) {
+  if (typeof window === 'undefined' || locale !== 'en') return;
+  const visit = rtcVisit(window.location.pathname);
+  if (!visit || visit.startedAt === undefined) return;
+  return {
+    ...feedbackDeploymentProperties(false),
+    deployment_region: 'global',
+    canonical_path: visit.path,
+    doc_view_id: visit.id,
+    rtc_engagement_version: 'v1',
+    rtc_active_ms: Math.round(visit.activeTime()),
+    rtc_elapsed_ms: Math.max(
+      0,
+      Math.round(performance.now() - visit.startedAt),
+    ),
+  };
+}
+
+export function startRtcReading(main: HTMLElement, id: string) {
+  if (!import.meta.env.VITE_POSTHOG_KEY) return;
+  const path = window.location.pathname;
+  const context = getDocsPageContext('en', path);
+  return observeRtcReading(main, path, id, (snapshot) => {
+    captureStructuredDocsEvent(
+      'docs_rtc_reading',
+      'en',
+      {
+        ...feedbackDeploymentProperties(false),
+        deployment_region: 'global',
+        canonical_path: path,
+        doc_view_id: id,
+        rtc_engagement_version: 'v1',
+        $current_url: new URL(path, window.location.origin).href,
+        $pathname: path,
+        ...snapshot,
+      },
+      context,
+    );
   });
 }
 
@@ -743,10 +837,15 @@ function captureStructuredDocsEvent(
       return;
     }
 
-    posthog.capture(event, {
-      ...context,
-      ...removeUndefinedProperties(properties),
-    });
+    const payload = { ...context, ...removeUndefinedProperties(properties) };
+    if (event === 'docs_rtc_reading' && document.visibilityState === 'hidden') {
+      posthog.capture(event, payload, {
+        send_instantly: true,
+        transport: 'sendBeacon',
+      });
+    } else {
+      posthog.capture(event, payload);
+    }
   });
 }
 

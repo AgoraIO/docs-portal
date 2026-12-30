@@ -43,6 +43,18 @@ describe('SdksCatalog', () => {
       within(videoCard).getByRole('tab', { name: 'Web' }),
     ).toBeInTheDocument();
 
+    expect(
+      within(videoCard).getByRole('link', { name: /Direct download/ }),
+    ).toHaveAttribute('data-rtc-sdk-download', 'android');
+    expect(
+      within(videoCard).getByRole('link', { name: /Package manager/ }),
+    ).not.toHaveAttribute('data-rtc-sdk-download');
+    expect(
+      screen
+        .getByRole('article', { name: 'Signaling SDK' })
+        .querySelector('[data-rtc-sdk-download]'),
+    ).toBeNull();
+
     // No global platform picker remains.
     expect(
       screen.queryByRole('heading', { name: 'Platforms' }),
