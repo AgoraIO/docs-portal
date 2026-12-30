@@ -33,7 +33,7 @@ description: "了解本地服务端录制在不同平台上的单流录制和合
   - [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startsinglerecordingbyuid)：开始单流录制
   - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stopsinglerecordingbyuid)：在 `onUserLeft` 回调中停止该用户的录制
 
-请设置输出目录 `outputDir`。如需添加时间戳水印，将 `enableWatermark` 设为 `true`。
+请设置输出目录 `outputDir`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
 
 将以下代码保存为 `main.cpp`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤。
 
@@ -152,7 +152,8 @@ class IndividualRecordingHandler : public RecorderEventHandler {
       watermark.index = 1;
       watermark.type = agora::rtc::TIMESTAMPS;
       watermark.timestampSource.fontSize = 20;
-      watermark.options.positionInLandscapeMode = {16, 16, 260, 40};
+      watermark.timestampSource.fontFilePath = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+      watermark.options.positionInLandscapeMode = {16, 16, 520, 40};
       watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
       recorder_->enableAndUpdateVideoWatermarksByUid(&watermark, 1, uid);
     }
@@ -253,7 +254,7 @@ int main() {
   - [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording)：开始合流录制
   - [`stopRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stoprecording)：停止合流录制
 
-图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，将 `enableWatermark` 设为 `true`。
+图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
 
 将以下代码保存为 `main.cpp`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤。
 
@@ -385,7 +386,8 @@ int main() {
     watermark.index = 1;
     watermark.type = agora::rtc::TIMESTAMPS;
     watermark.timestampSource.fontSize = 20;
-    watermark.options.positionInLandscapeMode = {16, 16, 260, 40};
+    watermark.timestampSource.fontFilePath = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    watermark.options.positionInLandscapeMode = {16, 16, 520, 40};
     watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
     recorder->enableAndUpdateVideoWatermarks(&watermark, 1);
   }
@@ -474,7 +476,7 @@ int main() {
   - [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startsinglerecordingbyuid)：开始单流录制
   - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stopsinglerecordingbyuid)：在 `onUserLeft` 回调中停止该用户的录制
 
-请设置输出目录 `outputDir`。如需添加时间戳水印，将 `enableWatermark` 设为 `true`。
+请设置输出目录 `outputDir`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
 
 将以下代码保存为 `IndividualRecording.java`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤，并将命令中的 `RecordingQuickstart` 替换为 `IndividualRecording`。
 
@@ -619,9 +621,10 @@ class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
             watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
             WatermarkTimestamp timestamp = new WatermarkTimestamp();
             timestamp.setFontSize(20);
+            timestamp.setFontFilePath("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
             watermark.setTimestampSource(timestamp);
             WatermarkOptions position = new WatermarkOptions();
-            Rectangle region = new Rectangle(16, 16, 260, 40);
+            Rectangle region = new Rectangle(16, 16, 520, 40);
             position.setPositionInLandscapeMode(region);
             position.setPositionInPortraitMode(region);
             watermark.setOptions(position);
@@ -675,7 +678,7 @@ class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
   - [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording)：开始合流录制
   - [`stopRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stoprecording)：停止合流录制
 
-图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，将 `enableWatermark` 设为 `true`。
+图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
 
 将以下代码保存为 `CompositeRecording.java`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤，并将命令中的 `RecordingQuickstart` 替换为 `CompositeRecording`。
 
@@ -783,9 +786,10 @@ public class CompositeRecording {
             watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
             WatermarkTimestamp timestamp = new WatermarkTimestamp();
             timestamp.setFontSize(20);
+            timestamp.setFontFilePath("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
             watermark.setTimestampSource(timestamp);
             WatermarkOptions position = new WatermarkOptions();
-            Rectangle region = new Rectangle(16, 16, 260, 40);
+            Rectangle region = new Rectangle(16, 16, 520, 40);
             position.setPositionInLandscapeMode(region);
             position.setPositionInPortraitMode(region);
             watermark.setOptions(position);
