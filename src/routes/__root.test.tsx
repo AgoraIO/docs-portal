@@ -22,6 +22,43 @@ describe('RootDocument', () => {
     vi.unstubAllEnvs();
   });
 
+  it('places the entry guard before the module only for versioned Global static HTML', () => {
+    const render = () => renderToStaticMarkup(<RootDocument />);
+    vi.stubEnv('SSR', true);
+    vi.stubEnv('VITE_TSS_SPA_STATIC_EXPERIMENT', 'true');
+    vi.stubEnv('VITE_DEPLOY_ENVIRONMENT', 'production');
+    vi.stubEnv('VITE_DEPLOY_VERSION', 'a'.repeat(40));
+    expect(render()).toMatch(
+      /<script data-docs-build="\d{13}-a{40}">.*docs-portal:entry-reload.*<script data-testid="app-scripts"/s,
+    );
+    for (const [key, value] of [
+      ['VITE_DEPLOY_VERSION', 'unknown'],
+      ['VITE_DEPLOY_ENVIRONMENT', 'preview'],
+      ['VITE_TSS_SPA_STATIC_EXPERIMENT', 'false'],
+    ]) {
+      const previous = import.meta.env[key];
+      vi.stubEnv(key, value);
+      expect(render()).not.toContain('data-docs-build');
+      vi.stubEnv(key, previous);
+    }
+    vi.stubEnv('SSR', false);
+    expect(render()).not.toContain('data-docs-build');
+  });
+
+  it('omits entry recovery in Chinese static HTML', async () => {
+    vi.stubEnv('SSR', true);
+    vi.stubEnv('VITE_DOCS_REGION', 'cn');
+    vi.stubEnv('VITE_TSS_SPA_STATIC_EXPERIMENT', 'true');
+    vi.stubEnv('VITE_DEPLOY_ENVIRONMENT', 'production');
+    vi.stubEnv('VITE_DEPLOY_VERSION', 'a'.repeat(40));
+    vi.resetModules();
+    const { RootDocument: ChineseDocument } = await import('./__root');
+    const html = renderToStaticMarkup(<ChineseDocument />);
+    expect(html).toContain('lang="zh-CN"');
+    expect(html).not.toContain('data-docs-build');
+    vi.resetModules();
+  });
+
   it('renders the Google Tag Manager loader in head', () => {
     const html = renderToStaticMarkup(
       <RootDocument>
