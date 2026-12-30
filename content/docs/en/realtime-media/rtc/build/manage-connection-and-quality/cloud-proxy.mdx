@@ -1,367 +1,1530 @@
 ---
 title: "Connect with Cloud Proxy"
-description: "Implement Agora Cloud Proxy feature for reliable audio and video connectivity."
+description: "Choose a Cloud Proxy mode and configure the RTC SDK to connect through an enterprise firewall."
 ---
-Large enterprises, hospitals, universities, banks, and other institutions commonly deploy firewalls to meet their stringent security requirements. To ensure uninterrupted access to its services for enterprise users behind firewalls, Agora offers firewall whitelist and Cloud proxy services.
 
-Admins enable users to use RTC SDK in network-restricted environments by adding specific IP addresses and ports to the firewall whitelist. Users make API calls to configure the Cloud proxy service.
+## Overview
 
-## Understand the tech
+Large enterprises, hospitals, universities, and banks often use firewalls to restrict internet access and protect sensitive information. Depending on the SDK, you can use a [firewall allowlist](/en/realtime-media/rtc/reference/firewall) or Cloud Proxy to connect to Agora services on restricted networks. To use Cloud Proxy, add the specified IP addresses and ports to your firewall allowlist, then configure Cloud Proxy using the SDK API.
 
-Cloud proxy works as follows:
-
-1. RTC SDK initiates a request to Cloud proxy.
-1. Cloud proxy returns the corresponding proxy information.
-1. Agora SDK sends data to Cloud proxy. Cloud proxy receives the data and transmits it to Agora SDRTN®.
-1. SDRTN® returns data to Cloud proxy. Cloud proxy receives the data and sends it to the SDK.
-
-<Accordions>
-  <Accordion title="Cloud proxy workflow">
-    ![](https://assets-docs.agora.io/images/video-sdk/cloud-proxy-tech.svg)
-  </Accordion>
-</Accordions>
-
-## Prerequisites
-
-Ensure that you have implemented the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) in your project.
-
-## Implement Cloud Proxy
-
-Take the following steps to use Cloud proxy in your app:
-
-1. In [Agora Console](https://console.agora.io), select **RTC Services** from the sidebar, then locate the **Cloud Proxy** card and turn on its toggle.
-
-1. Configure the enterprise firewall to allow traffic from the IP address and port ranges in the [Agora Allowed IP List](/en/realtime-media/rtc/reference/cloud-proxy-allowed-ips).
-
-### Platform-specific steps
+## Choose a Cloud Proxy mode [#cloud-proxy-modes]
 
 <PlatformStructured platform="android">
-3. Call `setCloudProxy` and set `proxyType` to `TRANSPORT_TYPE_UDP_PROXY` or `TRANSPORT_TYPE_TCP_PROXY` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `TRANSPORT_TYPE_NONE_PROXY`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current `proxyType`, call `setCloudProxy(TRANSPORT_TYPE_NONE_PROXY)` first, then call `setCloudProxy` again with the new `proxyType`.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="electron">
-3. Call `setCloudProxy` and set `proxyType` to `UdpProxy` or `TcpProxy` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `NoneProxy`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(NoneProxy)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="flutter">
-3. Call `setCloudProxy` and set `proxyType` to `udpProxy` or `tcpProxy` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `noneProxy`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(noneProxy)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="ios">
-3. Call `setCloudProxy` and set `proxyType` to `udpProxy` or `tcpProxy` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `noneProxy`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(noneProxy)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `AgoraRtcEngineKit` life cycle.
 </PlatformStructured>
 
 <PlatformStructured platform="macos">
-3. Call `setCloudProxy` and set `proxyType` to `udpProxy` or `tcpProxy` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `noneProxy`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(noneProxy)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `AgoraRtcEngineKit` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="react-native">
-3. Call `setCloudProxy` and set `proxyType` to `UdpProxy` or `TcpProxy` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `NoneProxy`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(NoneProxy)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="unity">
-3. Call `SetCloudProxy` and set `proxyType` to `UDP_PROXY` or `TCP_PROXY` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `SetCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `SetCloudProxy` and set `proxyType` to `NONE_PROXY`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `SetCloudProxy(NONE_PROXY)` first, then call `SetCloudProxy` again and set the cloud proxy type.
-
-Call `SetCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="unreal">
-3. Call `setCloudProxy` and set `proxyType` to `UDP_PROXY` or `TCP_PROXY` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `NONE_PROXY`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(NONE_PROXY)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
 
 <PlatformStructured platform="blueprint">
-3. Call `setCloudProxy` and set `proxyType` to `UDP_PROXY` or `TCP_PROXY` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `SetCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `NONE_PROXY`.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-1. To update the current cloud proxy type, call `setCloudProxy(NONE_PROXY)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
+
 <PlatformStructured platform="web">
-Since Web SDK v4.3.0, Agora has optimized the Cloud proxy architecture, enhanced the connectivity of the SDK in environments with restricted network access, and supports restricted access areas. Agora recommends that you upgrade to v4.3.0 or above.
 
-Depending on the Web SDK version you are using, refer to the corresponding implementation method:
+Use Cloud Proxy if the firewall allows only specific IP addresses and ports. If it allows traffic by domain without IP restrictions, you can use the [firewall allowlist](#firewall-allowlist) without calling the Cloud Proxy API.
 
-### v4.3.0 or above
+Use `startProxyServer(mode)` to select the protocol your firewall allows. As of v4.15.0, `mode` defaults to `3` if omitted.
 
-In [Agora Console](https://console.agora.io), select **RTC Services** from the sidebar, then locate the **Cloud Proxy** card and turn on its toggle.
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Force UDP (`3`) | The firewall allows both TCP and UDP on port 443. The SDK sends media through Cloud Proxy over UDP. Available in v4.3.0 or later. |
+| Force TCP (`5`) | The firewall blocks UDP but allows TCP port 443. The SDK uses TLS over TCP port 443. Available in v4.9.0 or later. |
 
-Call the `startProxyServer` method and set the `mode` parameter before joining the channel:
+For v4.0.0 through v4.2.1, call `startProxyServer()` without an argument.
 
-- **Force UDP cloud proxy mode**: Set `mode` to `3`. Cloud proxy using UDP protocol. In this mode, the SDK always transmits data using UDP protocol.
-- **Force TCP cloud proxy mode**: Set `mode` to `5`. Supported since v4.9.0. In this mode, the SDK always transmits data over TLS 443.
+</PlatformStructured>
 
-Test if you can initiate audio and video calls or live broadcasts normally.
+<PlatformStructured platform="windows">
 
-RTC SDK provides a `client.on("is-using-cloud-proxy")` event that triggers the callback after the media stream is successfully published locally, to inform whether the current media stream is forwarded by the cloud proxy service.
+Keep the default automatic mode if the network allows direct connections and your organization does not require a proxy. You do not need to call `setCloudProxy`. If the firewall allows only specific IP addresses and ports, or if all media must go through a proxy, ask your network administrator which protocol to use, then select Force UDP or Force TCP.
 
-```javascript
-const client = AgoraRTC.createClient({mode: 'live',codec: 'vp8'});
-// Enable cloud proxy
-client.startProxyServer(3);
-// Join channel
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-/** ... **/
-});
-```
+| Mode | When to use it and how it connects |
+| --- | --- |
+| Automatic (default, `0`) | Direct connections are allowed. The SDK tries to connect directly to SDRTN® and automatically switches to TLS over TCP port 443 if the connection fails. |
+| Force UDP (`1`) | A proxy is required and UDP is allowed. The SDK always sends media through Cloud Proxy over UDP. |
+| Force TCP (`2`) | A proxy is required and the firewall blocks UDP but allows TCP port 443. The SDK always sends media through Cloud Proxy using TLS over TCP port 443. |
 
-To stop using the proxy server, call `stopProxyServer` after leaving the channel.
+</PlatformStructured>
 
-```javascript
-// Leave channel
-client.leave();
+## Prerequisites
 
-// Turn off the cloud proxy service
-client.stopProxyServer();
+<PlatformStructured platform="android">
 
-// Rejoin channel
-client.join("<YOUR TOKEN>", "<YOUR CHANNEL>").then(() => {
-/** ... **/
-});
-```
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use `mRtcEngine` for the engine, `mRtcEventHandler` for the event handler, and constants from `io.agora.rtc2.Constants`.
 
-### v4.0.0-v4.2.1
+</PlatformStructured>
 
-In [Agora Console](https://console.agora.io), select **RTC Services** from the sidebar, then locate the **Cloud Proxy** card and turn on its toggle.
+<PlatformStructured platform="electron">
 
-Configure the firewall whitelist.
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `agora-electron-sdk` and refer to the engine instance as `rtcEngine`.
 
-Add the following test IP addresses and ports to your corporate firewall whitelist. The source address is the client integrated with the Web SDK.
+</PlatformStructured>
 
-**Domestic testing**
+<PlatformStructured platform="flutter">
 
-| Protocol | Target Address | Port | Port Usage |
-|----------|----------------|------|------------|
-| TCP      | 150.138.153.78 | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
-| TCP      | 47.74.211.17   | 443  | Edge node communication |
-| TCP      | 52.80.192.229  | 443  | Edge node communication |
-| TCP      | 52.52.84.170   | 443  | Edge node communication |
-| TCP      | 47.96.234.219  | 443  | Edge node communication |
-| UDP      | 150.138.153.78 | 3478-3500 | media data exchange |
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `agora_rtc_engine` and refer to the engine instance as `_engine`.
 
-**Overseas testing**
+</PlatformStructured>
 
-| Protocol | Target Address  | Port             | Port Usage                     |
+<PlatformStructured platform="ios">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The Swift examples import `AgoraRtcKit` and use `agoraKit` for the engine instance.
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The Swift examples import `AgoraRtcKit` and use `agoraKit` for the engine instance.
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `react-native-agora` and refer to the engine instance as `agoraEngine`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `Agora.Rtc` and refer to the engine instance as `RtcEngine`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `agora::rtc` and refer to the engine instance as `RtcEngineProxy`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The Blueprint instructions use the `RtcEngine` and `EventHandler` variables.
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling.
+
+Agora recommends Web SDK v4.3.0 or later, which supports restricting access to specific regions. For Web SDK Cloud Proxy, use a desktop browser. Agora recommends the latest version of Chrome, Firefox, or Safari.
+
+:::warning[VPN access]
+If users connect through a VPN, ask the VPN provider to allow the required ports.
+:::
+
+<Accordions>
+
+<Accordion title="Test IP addresses and ports for v4.0.0 through v4.2.1">
+
+For v4.0.0 through v4.2.1, use the following test addresses and ports. Before going live, switch to the production IP addresses and ports provided by Agora.
+
+Add the following test IP addresses and ports to your corporate firewall allowlist. The source address is the client integrated with the Web SDK.
+
+**Testing in the US and the rest of the world**
+
+| Protocol | Target address  | Port             | Port usage                     |
 |----------|-----------------|------------------|--------------------------------|
-| TCP      | 23.236.115.138  | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
-| TCP      | 148.153.66.218  | 443, 4000, 3433 - 3460 | Message data transmission, media data exchange |
+| TCP | 23.236.115.138 | 443, 4000 | Message data transmission |
+| TCP | 23.236.115.138 | 3433–3460 | Media data exchange |
+| TCP | 148.153.66.218 | 443, 4000 | Message data transmission |
+| TCP | 148.153.66.218 | 3433–3460 | Media data exchange |
 | TCP      | 47.74.211.17    | 443              | Edge node communication        |
 | TCP      | 52.80.192.229   | 443              | Edge node communication        |
 | TCP      | 52.52.84.170    | 443              | Edge node communication        |
 | TCP      | 47.96.234.219   | 443              | Edge node communication        |
-| UDP      | 23.236.115.138  | 3478-3500        | media data exchange            |
-| UDP      | 148.153.66.218  | 3478-3500        | media data exchange            |
+| UDP      | 23.236.115.138  | 3478-3500        | Media data exchange            |
+| UDP      | 148.153.66.218  | 3478-3500        | Media data exchange            |
 
-:::info[Information]
-The above IPs are only meant for debugging during the test phase. Before official launch, apply for custom cloud proxy service resources from Agora.
+**Testing in mainland China**
+
+| Protocol | Target address | Port | Port usage |
+|----------|----------------|------|------------|
+| TCP | 150.138.153.78 | 443, 4000 | Message data transmission |
+| TCP | 150.138.153.78 | 3433–3460 | Media data exchange |
+| TCP      | 47.74.211.17   | 443  | Edge node communication |
+| TCP      | 52.80.192.229  | 443  | Edge node communication |
+| TCP      | 52.52.84.170   | 443  | Edge node communication |
+| TCP      | 47.96.234.219  | 443  | Edge node communication |
+| UDP      | 150.138.153.78 | 3478-3500 | Media data exchange |
+
+:::info
+These IP addresses are for debugging during testing only. Before going live, apply to Agora for custom Cloud Proxy service resources.
 :::
 
-To turn on cloud proxy server before joining the channel, call:
+</Accordion>
 
-```javascript
-client.startProxyServer();
-```
+</Accordions>
 
-To turn off cloud proxy server after leaving the channel, call:
-
-```javascript
-client.stopProxyServer();
-```
 </PlatformStructured>
+
 <PlatformStructured platform="windows">
-3. Call `setCloudProxy` and set `proxyType` to `UDP_PROXY` or `TCP_PROXY` to enable Cloud proxy.
 
-1. Test if you can initiate audio and video calls or live broadcasts normally.
+Follow the [SDK quickstart](/en/realtime-media/rtc/get-started-sdk) to integrate the RTC SDK and implement basic calling. The examples use types from `agora::rtc` and refer to the engine instance as `m_rtcEngine`.
 
-1. To stop using Cloud proxy, call `setCloudProxy` and set `proxyType` to `NONE_PROXY`.
-
-1. To update the current cloud proxy type, call `setCloudProxy(NONE_PROXY)` first, then call `setCloudProxy` again and set the cloud proxy type.
-
-Call `setCloudProxy` outside the channel. Its settings are valid within the `RtcEngine` life cycle.
 </PlatformStructured>
 
-## Reference
-This section contains content that completes the information on this page, or points you to documentation that explains other aspects to this product.
+## Implement Cloud Proxy
 
-### Pricing
+### 1. Enable Cloud Proxy and configure the firewall
 
-Agora charges for use of Cloud Proxy as follows.
+In [Agora Console](https://console.agora.io), select **RTC Services** and enable **Cloud Proxy** on the Cloud Proxy card. Ask your network administrator to allow the IP addresses and ports for your deployment in the [Agora Allowed IP List](/en/realtime-media/rtc/reference/cloud-proxy-allowed-ips).
 
-### Duration-based pricing
-
-Duration-based pricing is based on the total number of minutes used per month across all users.
-
-| Duration | Price per 1000 minutes/month |
-|:-----------------------|-----------------------------:|
-| UDP Audio Duration     | $0.99 |
-| UDP video HD Duration  | $3.99 |
-| UDP video Full HD Duration | $8.99 |
-| UDP video 2K Duration  | $15.99 |
-| UDP video 2K+ Duration | $35.99 |
-| TCP Audio Duration     | $0.99 |
-| TCP video HD Duration  | $3.99 |
-| TCP video Full HD Duration | $8.99 |
-| TCP video 2K Duration  | $15.99 |
-| TCP video 2K+ Duration | $35.99 |
-
-For volume pricing discount, contact [Agora support](mailto:support@agora.io).
-
-#### PCU-based pricing
-
-PCU is the maximum number of simultaneous users connected to the Cloud Proxy service at any point during the billing cycle. For PCU-based usage, Agora charges $500.00 per project.
-
-For volume pricing discount, contact [Agora support](mailto:support@agora.io).
-
-### IP addresses for Cloud Proxy
-
-To use Agora Cloud Proxy, your end users must first configure their firewalls to trust the following [IP address and port ranges](/en/realtime-media/rtc/reference/cloud-proxy-allowed-ips).
+### 2. Listen for proxy connections [#platform-specific-steps]
 
 <PlatformStructured platform="android">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `TRANSPORT_TYPE_UDP_PROXY`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Add the following method to your `IRtcEngineEventHandler` implementation. Set the `mEventHandler` field of your `RtcEngineConfig` instance to `mRtcEventHandler` before creating the engine.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```java
+@Override
+public void onProxyConnected(String channel, int uid, int proxyType,
+                             String localProxyIp, int elapsed) {
+    android.util.Log.i("CloudProxy", "proxyType=" + proxyType);
+}
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="electron">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UdpProxy`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Register the handler before joining. If you already have a handler, add `onProxyConnected` to it.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```javascript
+rtcEngine.registerEventHandler({
+  onProxyConnected: (channel, uid, proxyType) => {
+    console.log('CloudProxy proxyType=' + proxyType);
+  },
+});
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="flutter">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `udpProxy`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Register the callback before joining. If you already have an `RtcEngineEventHandler`, add `onProxyConnected` to it.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```dart
+_engine.registerEventHandler(RtcEngineEventHandler(
+  onProxyConnected: (channel, uid, proxyType, localProxyIp, elapsed) {
+    if (proxyType == ProxyType.udpProxyType) {
+      debugPrint('CloudProxy proxyType=1');
+    } else if (proxyType == ProxyType.tcpProxyType) {
+      debugPrint('CloudProxy proxyType=2');
+    } else if (proxyType == ProxyType.tcpProxyAutoFallbackType) {
+      debugPrint('CloudProxy proxyType=4');
+    }
+  },
+));
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="ios">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `udpProxy`, the services for Media Push and Co-hosting across channels are not available.
-:::
-### API reference
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:))
+Add this method to the `AgoraRtcEngineDelegate` instance you pass to the engine.
+
+```swift
+func rtcEngine(_ engine: AgoraRtcEngineKit, didProxyConnected channel: String,
+               withUid uid: UInt, proxyType: AgoraProxyType,
+               localProxyIp: String, elapsed: Int) {
+    print("CloudProxy proxyType=\(proxyType.rawValue)")
+}
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="macos">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `udpProxy`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Add this method to the `AgoraRtcEngineDelegate` instance you pass to the engine.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:))
+```swift
+func rtcEngine(_ engine: AgoraRtcEngineKit, didProxyConnected channel: String,
+               withUid uid: UInt, proxyType: AgoraProxyType,
+               localProxyIp: String, elapsed: Int) {
+    print("CloudProxy proxyType=\(proxyType.rawValue)")
+}
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="react-native">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UdpProxy`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Register the handler before joining. If you already have a handler, add `onProxyConnected` to it.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```typescript
+agoraEngine.registerEventHandler({
+  onProxyConnected: (channel, uid, proxyType) => {
+    console.log('CloudProxy proxyType=' + proxyType);
+  },
+});
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="unity">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UDP_PROXY`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Override this method in the `IRtcEngineEventHandler` subclass you pass to `InitEventHandler`.
 
-- [`SetCloudProxy`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```csharp
+public override void OnProxyConnected(string channel, uint uid,
+    PROXY_TYPE proxyType, string localProxyIp, int elapsed)
+{
+    UnityEngine.Debug.Log($"CloudProxy proxyType={(int)proxyType}");
+}
+```
+
 </PlatformStructured>
+
 <PlatformStructured platform="unreal">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UDP_PROXY`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+Override this method in your registered `agora::rtc::IRtcEngineEventHandler` subclass.
 
-- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+```cpp
+void onProxyConnected(const char* channel, agora::rtc::uid_t uid,
+                      agora::rtc::PROXY_TYPE proxyType,
+                      const char* localProxyIp, int elapsed) override {
+    UE_LOG(LogTemp, Log, TEXT("CloudProxy proxyType=%d"), static_cast<int>(proxyType));
+}
+```
+
 </PlatformStructured>
 
 <PlatformStructured platform="blueprint">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UDP_PROXY`, the services for Media Push and Co-hosting across channels are not available.
+
+Bind the `OnProxyConnected` event before joining the channel.
+
+1. Open the quickstart's `Bind Event` function. Drag from `EventHandler` to create a `Bind Event to OnProxyConnected` node. Connect a new execution output on `Sequence` to this node.
+2. Drag from the binding node's `Event` pin and select `Create Event`. Select or create a function that matches the delegate signature.
+3. In that function, convert the `proxyType` enum value to a string and pass it to a `Print String` node.
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+Run these examples in an async function using your project's `appId`, channel name `channel`, `token`, and user ID `uid`.
+
+As of v4.4.0, use the [`is-using-cloud-proxy`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_is_using_cloud_proxy) event to check whether Cloud Proxy forwards the media stream. Register the listener before joining so you do not miss the event.
+
+```javascript tab="v4.4.0 or later" tabGroup="web-proxy-event"
+const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+
+client.on('is-using-cloud-proxy', (isUsingProxy) => {
+  console.log('CloudProxy isUsingProxy=' + isUsingProxy);
+});
+```
+
+```javascript tab="Before v4.4.0" tabGroup="web-proxy-event"
+const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
+```
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+Override this method in your registered `agora::rtc::IRtcEngineEventHandler` subclass. Include `<Windows.h>` and `<string>` in your source file.
+
+```cpp
+void onProxyConnected(const char* channel, agora::rtc::uid_t uid,
+                      agora::rtc::PROXY_TYPE proxyType,
+                      const char* localProxyIp, int elapsed) override {
+    const auto msg = "CloudProxy proxyType=" + std::to_string(static_cast<int>(proxyType)) + "\n";
+    OutputDebugStringA(msg.c_str());
+}
+```
+
+</PlatformStructured>
+
+### 3. Set the mode and join the channel
+
+<PlatformStructured platform="android">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy.
+
+```java tab="Force UDP" tabGroup="android-cloud-proxy-mode"
+int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_UDP_PROXY);
+if (result != 0) {
+    android.util.Log.e("CloudProxy", "setCloudProxy failed: " + result);
+    return;
+}
+```
+
+```java tab="Force TCP" tabGroup="android-cloud-proxy-mode"
+int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_TCP_PROXY);
+if (result != 0) {
+    android.util.Log.e("CloudProxy", "setCloudProxy failed: " + result);
+    return;
+}
+```
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy. Import `CloudProxyType` from `agora-electron-sdk`.
+
+```javascript tab="Force UDP" tabGroup="electron-cloud-proxy-mode"
+const result = rtcEngine.setCloudProxy(CloudProxyType.UdpProxy);
+```
+
+```javascript tab="Force TCP" tabGroup="electron-cloud-proxy-mode"
+const result = rtcEngine.setCloudProxy(CloudProxyType.TcpProxy);
+```
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy. Run the example in an async method. Import `debugPrint` from `package:flutter/foundation.dart` for logging.
+
+```dart tab="Force UDP" tabGroup="flutter-cloud-proxy-mode"
+try {
+  await _engine.setCloudProxy(CloudProxyType.udpProxy);
+} on AgoraRtcException catch (e) {
+  debugPrint('CloudProxy error: $e');
+  rethrow;
+}
+```
+
+```dart tab="Force TCP" tabGroup="flutter-cloud-proxy-mode"
+try {
+  await _engine.setCloudProxy(CloudProxyType.tcpProxy);
+} on AgoraRtcException catch (e) {
+  debugPrint('CloudProxy error: $e');
+  rethrow;
+}
+```
+
+Wait for `setCloudProxy` to complete successfully before calling `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:)). Choose one of the following configurations based on your firewall policy.
+
+```swift tab="Force UDP" tabGroup="ios-cloud-proxy-mode"
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.udpProxy)
+```
+
+```swift tab="Force TCP" tabGroup="ios-cloud-proxy-mode"
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.tcpProxy)
+```
+
+In Objective-C, call `setCloudProxy:` with `AgoraUdpProxy` for Force UDP or `AgoraTcpProxy` for Force TCP.
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:)). Choose one of the following configurations based on your firewall policy.
+
+```swift tab="Force UDP" tabGroup="macos-cloud-proxy-mode"
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.udpProxy)
+```
+
+```swift tab="Force TCP" tabGroup="macos-cloud-proxy-mode"
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.tcpProxy)
+```
+
+In Objective-C, call `setCloudProxy:` with `AgoraUdpProxy` for Force UDP or `AgoraTcpProxy` for Force TCP.
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy. Import `CloudProxyType` from `react-native-agora`.
+
+```typescript tab="Force UDP" tabGroup="react-native-cloud-proxy-mode"
+const result = agoraEngine.setCloudProxy(CloudProxyType.UdpProxy);
+```
+
+```typescript tab="Force TCP" tabGroup="react-native-cloud-proxy-mode"
+const result = agoraEngine.setCloudProxy(CloudProxyType.TcpProxy);
+```
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+After initializing the engine and before calling `JoinChannel`, call [`SetCloudProxy`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy.
+
+```csharp tab="Force UDP" tabGroup="unity-cloud-proxy-mode"
+int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.UDP_PROXY);
+```
+
+```csharp tab="Force TCP" tabGroup="unity-cloud-proxy-mode"
+int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.TCP_PROXY);
+```
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `JoinChannel`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy.
+
+```cpp tab="Force UDP" tabGroup="unreal-cloud-proxy-mode"
+int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::UDP_PROXY);
+```
+
+```cpp tab="Force TCP" tabGroup="unreal-cloud-proxy-mode"
+int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::TCP_PROXY);
+```
+
+If `result` is `0`, the SDK accepted the configuration. Before calling `joinChannel`, set the user role in the `ChannelMediaOptions` object from the quickstart.
+
+Both participants in a two-way call and hosts in a live stream need to publish audio and video. Set their role to broadcaster.
+
+```cpp
+options.clientRoleType = agora::rtc::CLIENT_ROLE_TYPE::CLIENT_ROLE_BROADCASTER;
+```
+
+Use `CLIENT_ROLE_AUDIENCE` for viewers who only subscribe. Pass `options` to `joinChannel` to join the channel.
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+After `Initialize` succeeds and before joining, drag from `RtcEngine` to create a `SetCloudProxy` node. Select one value for the `proxyType` pin.
+
+- For Force UDP, select `UDP_PROXY`.
+- For Force TCP, select `TCP_PROXY`.
+
+Compare `Return Value` with `0` and connect the result to a `Branch` node. Join the channel only if the return value is `0`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+<a id="v430-or-above"></a>
+
+Call `startProxyServer` before joining. For v4.3.0 or later, choose a mode based on your firewall policy. For [v4.0.0 through v4.2.1](#v400-v421), use the example without a mode argument.
+
+<Tabs defaultValue="udp" groupId="web-cloud-proxy-mode">
+<TabsList>
+<TabsTrigger value="udp">Force UDP</TabsTrigger>
+<TabsTrigger value="tcp">Force TCP</TabsTrigger>
+<TabsTrigger value="legacy">v4.0.0–v4.2.1</TabsTrigger>
+</TabsList>
+
+<TabsContent value="udp">
+
+Force UDP requires v4.3.0 or later. Make sure the firewall allows both TCP and UDP on port 443.
+
+```javascript
+client.startProxyServer(3);
+await client.join(appId, channel, token, uid);
+```
+
+</TabsContent>
+
+<TabsContent value="tcp">
+
+Force TCP requires v4.9.0 or later. If the firewall blocks UDP, make sure it allows TCP on port 443.
+
+```javascript
+client.startProxyServer(5);
+await client.join(appId, channel, token, uid);
+```
+
+</TabsContent>
+
+<TabsContent value="legacy">
+
+<a id="v400-v421"></a>
+
+For v4.0.0 through v4.2.1, omit the `mode` argument when calling `startProxyServer()`.
+
+```javascript
+client.startProxyServer();
+await client.join(appId, channel, token, uid);
+```
+
+</TabsContent>
+</Tabs>
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+After initializing the engine and before calling `joinChannel`, call [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy). Choose one of the following configurations based on your firewall policy.
+
+```cpp tab="Force UDP" tabGroup="windows-cloud-proxy-mode"
+int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::UDP_PROXY);
+```
+
+```cpp tab="Force TCP" tabGroup="windows-cloud-proxy-mode"
+int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::TCP_PROXY);
+```
+
+If `result` is `0`, the SDK accepted the configuration. You can now call `joinChannel`.
+
+</PlatformStructured>
+
+## Verify the connection
+
+<PlatformStructured platform="android">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, filter Logcat in Android Studio by `CloudProxy`. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `Constants.TRANSPORT_TYPE_NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
 :::
 
-### API reference
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in the debug console. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:)).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:)).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `AgoraCloudProxyType.noneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CloudProxyType.NoneProxy` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE.NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in your debug output. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, check the output of `Print String`. Check the `proxyType` reported by [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `UDP_PROXY_TYPE` | Connected to Cloud Proxy over UDP. |
+| `TCP_PROXY_TYPE` | Connected to Cloud Proxy over TCP. |
+| `TCP_PROXY_AUTO_FALLBACK_TYPE` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`SetCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `SetCloudProxy`.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+Select your Web SDK version to check the connection.
+
+<Tabs defaultValue="join" groupId="web-cloud-proxy-verification">
+<TabsList>
+<TabsTrigger value="join">v4.10.0 or later</TabsTrigger>
+<TabsTrigger value="publish">v4.4.0–v4.9.x</TabsTrigger>
+<TabsTrigger value="legacy">Before v4.4.0</TabsTrigger>
+</TabsList>
+
+<TabsContent value="join">
+
+The SDK fires `is-using-cloud-proxy` after `join` succeeds. Check `isUsingProxy` in the browser console.
+
+- `true` means Cloud Proxy forwards the media stream.
+- `false` means the media stream bypasses Cloud Proxy.
+
+</TabsContent>
+
+<TabsContent value="publish">
+
+Joining alone does not trigger `is-using-cloud-proxy`. After `join` succeeds, complete the following steps on the publishing client.
+
+In live streaming mode (`mode: 'live'`), clients join as audience members by default. Switch to the host role before publishing. Skip this step if you use `mode: 'rtc'` as in the preceding example.
+
+```javascript
+await client.setClientRole('host');
+```
+
+Call `publish` to publish your local audio and video tracks. If you already created tracks, pass them directly to `publish`.
+
+```javascript
+const localTracks = await AgoraRTC.createMicrophoneAndCameraTracks();
+await client.publish(localTracks);
+```
+
+The SDK fires the event after `publish` succeeds. Check `isUsingProxy` in the browser console.
+
+- `true` means Cloud Proxy forwards the media stream.
+- `false` means the media stream bypasses Cloud Proxy.
+
+For live streaming, check the event on the host's client. Audience members who only subscribe do not receive it.
+
+</TabsContent>
+
+<TabsContent value="legacy">
+
+These versions do not support `is-using-cloud-proxy`. Verify media delivery as described in [Verify the connection](#verify-the-connection).
+
+</TabsContent>
+</Tabs>
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+In automatic mode, a successful direct connection does not trigger the proxy connection callback. In this case, skip the log check and verify media delivery directly.
+
+After joining from behind the target firewall, look for `CloudProxy` in the Visual Studio Output window. Check the `proxyType` reported by [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected).
+
+| Log output | Connection type |
+| --- | --- |
+| `proxyType=1` | Connected to Cloud Proxy over UDP. |
+| `proxyType=2` | Connected to Cloud Proxy over TCP. |
+| `proxyType=4` | The direct connection failed in automatic mode and the SDK switched to TLS over TCP port 443. |
+
+If the SDK connected through Cloud Proxy, confirm that the connection type matches your configuration.
+
+:::note[Configuration and callback values]
+`setCloudProxy` selects a mode. The callback reports the actual proxy connection. To restore automatic mode, pass `CLOUD_PROXY_TYPE::NONE_PROXY` (`0`). The callback value `4` indicates automatic fallback. Do not pass `4` to `setCloudProxy`.
+:::
+
+</PlatformStructured>
+
+On the target network, verify media delivery for your use case.
+
+- **Calls**: Check that both users can send and receive audio and video.
+- **Live streaming**: Check that the host can publish audio and video and that an audience member can subscribe to and play the host's streams.
+
+## Switch Cloud Proxy modes
+
+<PlatformStructured platform="android">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```java
+int result = mRtcEngine.setCloudProxy(Constants.TRANSPORT_TYPE_NONE_PROXY);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```javascript
+const result = rtcEngine.setCloudProxy(CloudProxyType.NoneProxy);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```dart
+await _engine.setCloudProxy(CloudProxyType.noneProxy);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, wait for the call to complete successfully, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```swift
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.noneProxy)
+```
+
+In Objective-C, pass `AgoraNoneProxy`.
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```swift
+let result = agoraKit.setCloudProxy(AgoraCloudProxyType.noneProxy)
+```
+
+In Objective-C, pass `AgoraNoneProxy`.
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```typescript
+const result = agoraEngine.setCloudProxy(CloudProxyType.NoneProxy);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```csharp
+int result = RtcEngine.SetCloudProxy(CLOUD_PROXY_TYPE.NONE_PROXY);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `SetCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```cpp
+int result = RtcEngineProxy->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::NONE_PROXY);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+Set the `proxyType` pin on the `SetCloudProxy` node to `NONE_PROXY`.
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `SetCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+To clear the forced proxy mode you configured, wait for `leave()` to complete, then call `stopProxyServer()`. The following example clears the setting and rejoins the channel.
+
+```javascript
+await client.leave();
+client.stopProxyServer();
+await client.join(appId, channel, token, uid);
+```
+
+To switch to another forced mode, call `startProxyServer(mode)` after `stopProxyServer()` and before calling `join` again.
+
+To resume a call or live stream after rejoining, call `publish` again on each publishing client to publish its local audio and video tracks. On receiving clients, resubscribe to and play the remote streams as needed.
+
+Starting with [v4.11.0](/en/realtime-media/rtc/reference/release-notes/web#v4110), clearing the forced proxy setting restores automatic mode. When you rejoin, the SDK first tries to connect directly to SDRTN®. Select your version to see what happens if that connection fails.
+
+<Tabs defaultValue="direct" groupId="web-cloud-proxy-fallback">
+<TabsList>
+<TabsTrigger value="direct">v4.19.0 or later</TabsTrigger>
+<TabsTrigger value="proxy">v4.11.0–v4.18.x</TabsTrigger>
+</TabsList>
+
+<TabsContent value="direct">
+
+If the direct connection fails, the SDK switches to TLS over TCP port 443 without using a proxy. See the [v4.19.0 release notes](/en/realtime-media/rtc/reference/release-notes/web#v4190).
+
+</TabsContent>
+
+<TabsContent value="proxy">
+
+If the direct connection fails, the SDK may still join through a proxy using TLS over TCP port 443. This automatic fallback does not indicate that `stopProxyServer()` failed.
+
+</TabsContent>
+</Tabs>
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+Change modes before joining or after leaving a channel. The setting applies for the lifetime of the current engine instance.
+
+Restore automatic mode to clear the forced setting. The SDK first tries to connect directly to SDRTN® and falls back to TLS over TCP port 443 if the connection fails.
+
+```cpp
+int result = m_rtcEngine->setCloudProxy(agora::rtc::CLOUD_PROXY_TYPE::NONE_PROXY);
+```
+
+To switch between Force UDP and Force TCP, restore automatic mode, verify that the return value is `0`, then call `setCloudProxy` again with the new mode. Rejoin the channel and verify the connection.
+
+</PlatformStructured>
+
+## Considerations
+
+<PlatformStructured platform="android">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `StartAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+:::
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+Call `startProxyServer` and `stopProxyServer` before joining or after leaving a channel. The `isUsingProxy` flag indicates whether a proxy is in use. It does not distinguish UDP from TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+:::warning[Cloud Proxy limitations]
+- Behind an enterprise firewall, Media Push and cross-channel media relay are unavailable in Force UDP mode.
+- If you use `startAudioMixing` to play an online audio file over HTTP, make sure the device can access the audio file's URL.
+:::
+
+</PlatformStructured>
+
+## Troubleshooting
+
+<PlatformStructured platform="android">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+### Why does setting the mode throw an exception?
+
+Catch `AgoraRtcException` and check `e.code`. If `e.message` is available, use it for additional details. Verify that the engine is initialized and the value belongs to `CloudProxyType`.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+### Why does `SetCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+### Why does `SetCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+<PlatformStructured platform="web">
+
+### Why didn't I receive the proxy event?
+
+Check that your SDK version supports the event. Register the listener on the same `client` that joins the channel. For v4.4.0 through v4.9.x, check that the publishing client successfully published a stream. On an audience client, verify that you can subscribe to and play the host's streams.
+
+### Why can't I join the channel?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, use v4.9.0 or later, confirm that TCP port 443 is allowed, and set `mode` to `5`.
+
+</PlatformStructured>
+
+<PlatformStructured platform="windows">
+
+### Why does `setCloudProxy` return a negative value?
+
+- `-2` indicates an invalid argument. Check that you selected a mode with value `0`, `1`, or `2`.
+- `-7` indicates that the SDK is not initialized. Initialize the engine before setting the mode.
+
+### Why does the call connect when no proxy log appears?
+
+In automatic mode, the SDK may have connected directly. If you selected a forced mode, verify that the SDK accepted the configuration before you joined and that the current engine has the correct event handler.
+
+### Why can't I join the channel after configuring Cloud Proxy?
+
+Ask your network administrator to check the allowed IP addresses, ports, and protocols. If the firewall blocks UDP, confirm that it allows the Agora TCP proxy addresses on port 443, then switch to Force TCP.
+
+</PlatformStructured>
+
+## How it works [#understand-the-tech]
+
+1. The SDK requests connection information from Cloud Proxy.
+2. Cloud Proxy returns the connection information to the SDK.
+3. The SDK sends audio and video to Cloud Proxy, which forwards the data to SDRTN®.
+4. Cloud Proxy relays data from SDRTN® back to the SDK.
+
+<Accordions>
+
+<Accordion title="View the Cloud Proxy workflow">
+
+<figure style={{ maxWidth: '448px', margin: '0 auto' }}>
+
+![How Cloud Proxy relays audio and video between the SDK and SDRTN®](https://assets-docs.agora.io/images/video-sdk/cloud-proxy-tech.svg)
+
+</figure>
+
+</Accordion>
+
+</Accordions>
+
+## API reference
+
+<PlatformStructured platform="android">
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+
+</PlatformStructured>
+
+<PlatformStructured platform="electron">
+
+<a id="api-reference-1"></a>
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CloudProxyType`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/enum_cloudproxytype.html)
+- [`ProxyType`](https://api-ref.agora.io/en/video-sdk/electron/4.x/API/enum_proxytype.html)
+
+</PlatformStructured>
+
+<PlatformStructured platform="flutter">
+
+<a id="api-reference-2"></a>
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CloudProxyType`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/enum_cloudproxytype.html)
+- [`ProxyType`](https://api-ref.agora.io/en/video-sdk/flutter/6.x/API/enum_proxytype.html)
+
+</PlatformStructured>
+
+<PlatformStructured platform="ios">
+
+<a id="api-reference-3"></a>
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:))
+- [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:))
+- [`AgoraCloudProxyType`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agoracloudproxytype)
+- [`AgoraProxyType`](https://api-ref.agora.io/en/video-sdk/ios/4.x/documentation/agorartckit/agoraproxytype)
+
+</PlatformStructured>
+
+<PlatformStructured platform="macos">
+
+<a id="api-reference-4"></a>
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginekit/setcloudproxy(_:))
+- [`rtcEngine(_:didProxyConnected:withUid:proxyType:localProxyIp:elapsed:)`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agorartcenginedelegate/rtcengine(_:didproxyconnected:withuid:proxytype:localproxyip:elapsed:))
+- [`AgoraCloudProxyType`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agoracloudproxytype)
+- [`AgoraProxyType`](https://api-ref.agora.io/en/video-sdk/macos/4.x/documentation/agorartckit/agoraproxytype)
+
+</PlatformStructured>
+
+<PlatformStructured platform="react-native">
+
+<a id="api-reference-5"></a>
+
+- [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CloudProxyType`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/enum_cloudproxytype.html)
+- [`ProxyType`](https://api-ref.agora.io/en/video-sdk/react-native/4.x/API/enum_proxytype.html)
+
+</PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+<a id="api-reference-6"></a>
+
+- [`SetCloudProxy`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CLOUD_PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/enum_cloudproxytype.html)
+- [`PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/unity/4.x/API/enum_proxytype.html)
+
+</PlatformStructured>
+
+<PlatformStructured platform="unreal">
+
+<a id="api-reference-7"></a>
 
 - [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CLOUD_PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/enum_cloudproxytype.html)
+- [`PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/unreal-engine/4.x/API/enum_proxytype.html)
+
 </PlatformStructured>
+
+<PlatformStructured platform="blueprint">
+
+<a id="api-reference-8"></a>
+
+- [`SetCloudProxy`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`OnProxyConnected`](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [Cloud Proxy modes](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_cloudproxytype.html)
+- [Proxy connection types](https://api-ref.agora.io/en/video-sdk/blueprint/4.x/API/enum_proxytype.html)
+
+</PlatformStructured>
+
 <PlatformStructured platform="web">
-### Firewall whitelist
 
-Alternatively, you can whitelist the following domains and ports to ensure seamless communication with Agora's services. For the complete and current Web SDK allowlist, see [Firewall requirements](/en/realtime-media/rtc/reference/firewall).
+<a id="api-reference-9"></a>
 
-```text tab="v4.24.5 and above" tabGroup="web-sdk-version"
+- [`startProxyServer`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#startproxyserver)
+- [`stopProxyServer`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#stopproxyserver)
+- [`is-using-cloud-proxy`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#event_is_using_cloud_proxy)
+
+<a id="firewall-whitelist"></a>
+
+## Firewall allowlist
+
+Alternatively, add the following domains and ports to your firewall allowlist to connect to Agora services. For the complete and current Web SDK allowlist, see [Firewall requirements](/en/realtime-media/rtc/reference/firewall).
+
+```text tab="v4.24.5 or later" tabGroup="web-sdk-version"
 *.agora.io
 *.edge.agora.io
 *.sd-rtn.com
@@ -372,14 +1535,14 @@ Alternatively, you can whitelist the following domains and ports to ensure seaml
 *.edge.rtesvc.com
 ```
 
-```text tab="v4.4.0 - v4.24.4" tabGroup="web-sdk-version"
+```text tab="v4.4.0–v4.24.4" tabGroup="web-sdk-version"
 *.agora.io
 *.edge.agora.io
 *.sd-rtn.com
 *.edge.sd-rtn.com
 ```
 
-```text tab="v4.0.0 - v4.4.0" tabGroup="web-sdk-version"
+```text tab="v4.0.0–v4.3.x" tabGroup="web-sdk-version"
 *.agora.io
 *.edge.agora.io
 *.agoraio.cn
@@ -387,25 +1550,58 @@ Alternatively, you can whitelist the following domains and ports to ensure seaml
 ```
 
 :::info
-To improve connectivity over public networks, we recommend adding the domains listed above to your firewall allowlist.
+To improve connectivity over public networks, Agora recommends adding these domains to your firewall allowlist.
 :::
 
-| Target Ports | Protocol | Action |
+| Target ports | Protocol | Action |
 |:-------------|----------|---------|
-| 80; 443; 3433; 4700 - 5000; 5668; 5669; 6080; 6443; 8667; 9667; 30011 - 30013 (for bypass push flow) | TCP | allow |
+| 80; 443; 3433; 3478 (for TURN over TCP); 4700 - 5000; 5668; 5669; 6080; 6443; 8667; 9667; 30011 - 30013 (for Media Push) | TCP | allow |
 | 3478; 4700 - 5000 (version 2.9.0 and later); 10000 - 65535 (version before 2.9.0) | UDP | allow |
 
-### API reference
-
-- [`startProxyServer`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#startproxyserver)
-- [`stopProxyServer`](https://api-ref.agora.io/en/video-sdk/web/4.x/interfaces/iagorartcclient.html#stopproxyserver)
 </PlatformStructured>
-<PlatformStructured platform="windows">
-:::warning[Caution]
-- If a user is in an intranet firewall environment and uses `UDP_PROXY`, the services for Media Push and Co-hosting across channels are not available.
-:::
 
-### API reference
+<PlatformStructured platform="windows">
+
+<a id="api-reference-10"></a>
 
 - [`setCloudProxy`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengine.html#api_irtcengine_setcloudproxy)
+- [`onProxyConnected`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onproxyconnected)
+- [`CLOUD_PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/enum_cloudproxytype.html)
+- [`PROXY_TYPE`](https://api-ref.agora.io/en/video-sdk/cpp/4.x/API/enum_proxytype.html)
+
 </PlatformStructured>
+
+## Reference
+
+### Pricing
+
+Agora charges for use of Cloud Proxy as follows.
+
+#### Duration-based pricing
+
+Duration-based pricing is based on the total number of minutes used per month across all users.
+
+| Duration | Price per 1,000 minutes/month |
+|:-----------------------|-----------------------------:|
+| UDP audio duration     | $0.99 |
+| UDP video HD duration  | $3.99 |
+| UDP video Full HD duration | $8.99 |
+| UDP video 2K duration  | $15.99 |
+| UDP video 2K+ duration | $35.99 |
+| TCP audio duration     | $0.99 |
+| TCP video HD duration  | $3.99 |
+| TCP video Full HD duration | $8.99 |
+| TCP video 2K duration  | $15.99 |
+| TCP video 2K+ duration | $35.99 |
+
+For volume discounts, contact [Agora support](mailto:support@agora.io).
+
+#### PCU-based pricing
+
+PCU (peak concurrent users) is the maximum number of simultaneous users connected to the Cloud Proxy service at any point during the billing cycle. For PCU-based usage, Agora charges $500.00 per project.
+
+For volume discounts, contact [Agora support](mailto:support@agora.io).
+
+### IP addresses for Cloud Proxy
+
+To use Agora Cloud Proxy, ask your network administrator to allow the IP addresses and ports in the [Agora Allowed IP List](/en/realtime-media/rtc/reference/cloud-proxy-allowed-ips).
