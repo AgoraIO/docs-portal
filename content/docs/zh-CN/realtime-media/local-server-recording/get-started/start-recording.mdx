@@ -60,7 +60,7 @@ SDK 包中的 `example` 路径下是完整的本地录制示例项目。你可�
 
 本例使用 4.4.151 版 SDK 进行**合流录制**，将频道内订阅的音频与一个指定用户的视频录制到同一个 MP4 文件。要为每个用户分别生成文件，请参考[单流录制和合流录制](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/recording-mode)。
 
-<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/composite.svg" displayWidth="60%" />
+<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording.svg" displayWidth="60%" />
 
 1. 调用 [`createAgoraService`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#createagoraservice) 创建服务，再调用 [`initialize`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#initialize) 初始化服务。通过 [`createAgoraMediaComponentFactory`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createagoramediacomponentfactory) 创建工厂，调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createmediartcrecorder) 创建录制实例。调用录制实例的 `initialize` 方法时，将第二个参数设为 `true`，启用合流录制。
 2. 调用 [`registerRecorderEventHandle`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#registerrecordereventhandle) 注册事件处理器，再调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallvideo) 订阅音视频。将 `options` 传给 `subscribeAllVideo`，订阅视频大流并启用解码。
@@ -521,7 +521,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 本例使用 4.4.151 版 SDK 进行**合流录制**，将频道内订阅的音频与一个指定用户的视频录制到同一个 MP4 文件。要为每个用户分别生成文件，请参考[单流录制和合流录制](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/recording-mode)。
 
-<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/composite.svg" displayWidth="60%" />
+<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording.svg" displayWidth="60%" />
 
 1. 创建并初始化 [`AgoraService`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#initialize)，再调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#createmediartcrecorder) 创建录制实例。调用录制实例的 `initialize` 方法时，将第二个参数设为 `true`，启用合流录制。
 2. 调用 [`registerRecorderEventHandler`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#registerrecordereventhandler) 注册事件处理器，再调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallvideo) 订阅音视频。将 `options` 传给 `subscribeAllVideo`，订阅视频大流并启用解码。
