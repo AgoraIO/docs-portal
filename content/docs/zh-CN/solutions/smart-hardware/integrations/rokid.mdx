@@ -28,7 +28,7 @@ searchAliases:
 | 准备项 | 要求 |
 | --- | --- |
 | 声网项目 | 在[声网控制台](https://console.shengwang.cn/)创建安全模式项目，获取 App ID 和 App Certificate。为同一项目[开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)和[实时消息 RTM](/zh-CN/realtime-media/rtm/build/rtm-initialization/enable-service)。SDK 示例使用 RTM 接收实时文字。 |
-| 双向 WHIP | 向[技术支持](https://ticket.shengwang.cn/)确认项目和区域是否支持双向 WHIP，获取可用的接入地址和计费说明。 |
+| 双向 WHIP | 无需单独开通。示例后端负责签发临时凭证，详见[双向 WHIP 接入指南](/zh-CN/solutions/smart-hardware/whip)。 |
 | 声网智能体 | 在 AI Studio 中为该项目配置中文语音识别、大语言模型和语音合成。先在测试面板确认能对话，再发布智能体并复制已发布版本的 `pipeline_id`。 |
 | 开发电脑 | 安装 Git 和 Node.js 22 或更高版本。桌面验证还需要麦克风、扬声器和[支持 WHIP 的 Ink 桌面程序](https://github.com/jsar-project/ink/releases)。将 `ink-open` 加入 `PATH`。 |
 | 真机调试 | 准备 Rokid Glasses 和可登录 [AIUI Studio 中国站](https://aiui.rokid.com/) 的 Rokid 账号。在手机的 Rokid AI App 中完成眼镜配对。 |
@@ -62,7 +62,7 @@ cp examples/server/.env.example examples/server/.env.shengwang
 | `AGORA_PIPELINE_ID` | 发布智能体后获得的 Pipeline ID。 |
 | `AGORA_AREA` | `CN`。 |
 | `AGORA_AGENTS_API_BASE_URL` | 取消该行注释，填写 `https://api.sd-rtn.com`。 |
-| `AGORA_WHIP_BASE_URL` | 替换模板中的示例地址，填写项目已开通的双向 WHIP 地址。只填 HTTPS 协议和域名，不带路径或查询参数。 |
+| `AGORA_WHIP_BASE_URL` | 填写 `https://ap-webrtc-whip.ap.sd-rtn.com`，不带路径或查询参数。 |
 | `BACKEND_API_TOKEN` | 自行生成的随机测试口令，至少 24 个字符，不含空白字符。仅用于本地示例鉴权。 |
 
 启动中国站参考后端，并保持终端运行。
@@ -255,10 +255,10 @@ SDK 自带的示例使用 RTM 接收实时文字。要在自己的应用中复�
 | --- | --- |
 | 桌面能连接，眼镜提示 `BACKEND` | 核对眼镜能否访问业务后端的 HTTPS 地址。检查 `authorization()` 返回的请求头与后端鉴权方式是否一致。 |
 | 提示 `UNSUPPORTED` 或 `MICROPHONE` | 使用支持 WHIP、WebRTC 和 Web Audio 的 Ink 版本。检查应用声明的 `RECORD_AUDIO` 权限和系统录音授权。 |
-| 提示 `MEDIA` 或 `TIMEOUT` | 核对项目和区域对应的双向 WHIP 地址、网络连通性和临时凭证有效期。 |
+| 提示 `MEDIA` 或 `TIMEOUT` | 核对 `AGORA_WHIP_BASE_URL`、网络连通性和临时凭证有效期。 |
 | 能连接，听不到回答 | 查看 `voice.getState()` 中的 `media`、`agent` 和 `audio`。分别检查媒体是否连接、智能体是否启动和本地播放是否暂停。参见 [SDK 排查指南](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/docs/zh/troubleshooting.md)。 |
 | 有声音，没有文字 | 检查同一项目的 RTM 服务、Worker 注册和 RTM 凭证。确认 Ink 版本支持页面与 Worker 通信及 Worker WebSocket。 |
 
 ## 用量与计费
 
-按实际使用的能力查看[对话式 AI 引擎计费](/zh-CN/ai/reference/pricing)和 [RTM 计费](/zh-CN/realtime-media/rtm/reference/billing/billing-strategy)。双向 WHIP 的开通范围及费用请向[技术支持](https://ticket.shengwang.cn/)确认。
+按实际使用的能力查看[对话式 AI 引擎计费](/zh-CN/ai/reference/pricing)和 [RTM 计费](/zh-CN/realtime-media/rtm/reference/billing/billing-strategy)。双向 WHIP 的费用请向[技术支持](https://ticket.shengwang.cn/)确认。

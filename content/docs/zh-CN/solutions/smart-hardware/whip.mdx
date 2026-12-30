@@ -1,19 +1,142 @@
 ---
-title: 通过 WHIP 接入
-description: 已有 WebRTC 能力的设备，可根据是否需要接收远端音频选择接入路径。
+title: 通过双向 WHIP 收发音频
+description: 使用设备已有的 WebRTC 能力，将麦克风音频发送到声网频道，并在同一条连接上接收和播放远端音频。
+searchAliases:
+  - 双向 WHIP
+  - WebRTC
+  - duplex
 ---
 
-## 单向推流
+如果设备固件无法集成声网 SDK，但提供了 WebRTC 接口，可按本文接入双向 WHIP。例如，智能眼镜可以一边发送佩戴者的语音，一边播放远端的回答。如果你可以修改嵌入式设备的固件，建议优先评估 [RTSA SDK](/zh-CN/realtime-media/rtsa)。
 
-摄像头回传画面、眼镜直播第一视角时，设备只需向外发送音视频。确认设备支持 WHIP 信令和媒体协商后，参考[使用 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。
+:::note
+**双向 WHIP 无需单独开通，也无需开通 RTMP 网关或对话式 AI 引擎。**
 
-[开通 RTMP 网关](/zh-CN/realtime-media/rtmp-gateway/build/enable-service) · [网关计费](/zh-CN/realtime-media/rtmp-gateway/reference/billing)
+双向音频是声网对 [WHIP 标准](https://www.rfc-editor.org/rfc/rfc9725.html)的扩展。如果设备只需上传画面或声音，请参考 RTMP 网关的[使用 WHIP 推流](/zh-CN/realtime-media/rtmp-gateway/build/whip-streaming)。两种方式的接入地址和鉴权参数不同。
+:::
 
-## 双向语音
+## 接入前准备
 
-要让设备听到对端的回答，还需支持双向音频协商和远端音轨播放。接入前请向[技术支持](https://ticket.shengwang.cn/)确认项目权限、接入地址和可用的编解码格式。
+| 准备项 | 要求 |
+| --- | --- |
+| 设备 | 能联网，支持录音、播放和 WebRTC 音频双向收发（`sendrecv`）。可以配置 WHIP 地址和 Bearer Token，或自行发送 HTTPS 请求并处理 WebRTC 会话描述（SDP）。 |
+| 声网项目 | 登录[声网控制台](https://console.shengwang.cn/)，[创建项目](/zh-CN/introduction/quickstart#创建项目)并选择安全模式，获取同一项目的 App ID 和 App 证书（App Certificate）。 |
+| 业务服务端 | 验证设备身份，分配频道名和设备用户 ID，签发临时凭证。音频直接在设备和声网之间传输。 |
+| 测试对端 | 准备一个能在同一项目、同一频道内收发音频的对端，使用与设备不同的用户 ID。仅设备接入时，频道里没有可播放的远端声音。 |
 
-- **与智能体对话**。参考 [Rokid Glasses](/zh-CN/solutions/smart-hardware/integrations/rokid)，了解眼镜如何发送麦克风音频并播放智能体的回答。
-- **与手机或浏览器通话**。如需实现门铃对讲，先确认项目是否支持独立于对话式 AI 的 RTC 互通，以及可用的客户端和媒体收发方向。
+如果想先用开发板验证，可以运行乐鑫的 [ESP32 Agora Demo](https://github.com/espressif/esp-webrtc-solution/tree/main/solutions/agora_demo)。该示例使用 Bot Station 配对设备并启动语音智能体。如果选择声网智能体作为测试对端，还需[开通对话式 AI 引擎](/zh-CN/ai/get-started/enable-service)。
 
-[比较其他接入方式](/zh-CN/solutions/smart-hardware/choose)
+## 1. 在服务端生成接入地址和临时凭证
+
+本文使用字符串用户 ID。假设服务端为设备分配的频道名为 `voice-001`，设备用户 ID 为 `device-001`。双向 WHIP 的基础地址为 `https://ap-webrtc-whip.ap.sd-rtn.com`，本次连接的完整地址如下。
+
+```text
+https://ap-webrtc-whip.ap.sd-rtn.com/pub/voice-001?stringuid=device-001&duplex=true
+```
+
+- `/pub/` 后是经过 URL 编码的频道名。签发凭证时，`streamID` 使用编码前的频道名。
+- `stringuid` 是经过 URL 编码的设备用户 ID。使用字符串用户 ID 时，按示例将它写入地址，JWT 中省略 `uid`。
+- `duplex=true` 表示请求双向收发。设备仍需在 SDP 中协商双向音频。
+
+双向 WHIP 使用专用的 JSON Web Token（JWT）鉴权，不能直接使用控制台生成的 RTC 临时 Token。以下示例使用 Node.js 22。在服务端执行 `npm install jose@6`，然后将 App ID 和 App 证书分别写入环境变量 `AGORA_APP_ID` 和 `AGORA_APP_CERTIFICATE`。
+
+```js
+import { SignJWT } from 'jose'
+
+export async function createWhipSession(channel, uid) {
+  const appID = process.env.AGORA_APP_ID
+  const certificate = process.env.AGORA_APP_CERTIFICATE
+  if (!appID || !certificate) throw new Error('缺少声网项目配置')
+  if (typeof channel !== 'string' || !channel || typeof uid !== 'string' || !uid) {
+    throw new Error('需要频道名和字符串用户 ID')
+  }
+
+  const base = 'https://ap-webrtc-whip.ap.sd-rtn.com'
+  const path = encodeURIComponent(channel)
+  const url = `${base}/pub/${path}?stringuid=${encodeURIComponent(uid)}&duplex=true`
+
+  // 示例凭证有效期为 10 分钟，过期时间使用 Unix 时间戳（秒）。
+  const expiresAt = Math.floor(Date.now() / 1000) + 600
+  const token = await new SignJWT({
+    version: '1.0',
+    appID,
+    streamID: channel,
+    action: 'pub',
+    enableSubAuth: true,
+  })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setExpirationTime(expiresAt)
+    .sign(new TextEncoder().encode(certificate))
+
+  return { url, token, expiresAt }
+}
+```
+
+服务端验证设备有权加入目标频道后，调用 `await createWhipSession('voice-001', 'device-001')`，通过 HTTPS 将返回值发给设备。请保留示例中 `action: 'pub'` 和 `enableSubAuth: true` 的组合。可对照 [ESP32 的 C 实现](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/agora_auth.c)和 [Rokid 的服务端实现](https://github.com/yodaos-project/agora-aiui-sdk/blob/main/examples/server/token.js)。
+
+:::warning
+App 证书仅保存在服务端。ESP32 Demo 为方便调试在设备上签发凭证，生产环境中请勿将证书写入固件或下发给设备，也不要在日志中输出完整凭证。
+:::
+
+## 2. 在设备上建立双向连接
+
+如果设备已有支持双向收发的 WHIP 客户端，将服务端返回的 `url` 和 `token` 传给客户端，启用双向音频并绑定麦克风和扬声器。使用 Rokid AIUI SDK 时，参见 [Rokid 眼镜接入示例](/zh-CN/solutions/smart-hardware/integrations/rokid)。
+
+如果设备只提供基础 WebRTC 接口，请按以下步骤自行处理信令。
+
+### 准备本地音频和 SDP Offer
+
+1. 创建 WebRTC 连接，注册远端音轨回调，将收到的音频交给设备的播放模块。
+2. 打开麦克风，添加本地音轨，将音频收发方向设为 `sendrecv`。乐鑫示例使用 Opus，具体配置见 [webrtc.c](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/webrtc.c)。
+3. 创建 SDP Offer 并将其设为本地描述。如果不使用 Trickle ICE，等本地 ICE 候选地址收集完成后，再读取更新后的本地 SDP。
+
+### 发送 Offer 并应用 Answer
+
+向服务端返回的完整地址发送 HTTPS POST 请求。将 `<token>` 替换为临时凭证，请求体直接使用本地 SDP 文本，无需封装成 JSON。
+
+```http
+POST /pub/voice-001?stringuid=device-001&duplex=true HTTP/1.1
+Host: ap-webrtc-whip.ap.sd-rtn.com
+Authorization: Bearer <token>
+Content-Type: application/sdp
+
+<本地 SDP Offer>
+```
+
+1. 确认 HTTP 状态码为 `2xx` 且响应体包含 SDP Answer。如果响应头包含标记为 `rel="ice-server"` 的 `Link`，将其中的 ICE 服务器信息交给 WebRTC 模块。然后将 Answer 设为远端描述。
+2. 如果响应头包含 `Location`，保存它指向的会话地址。相对地址需基于本次 POST 的完整地址解析。向会话地址发送凭证前，确认目标是可信的 HTTPS 服务。
+3. 如果启用了 Trickle ICE 且已获取会话地址，向该地址发送 `PATCH` 请求，携带相同的 Bearer Token 和 `Content-Type: application/trickle-ice-sdpfrag`，请求体为新增的 ICE 候选信息片段。
+4. 等待 ICE 选出可用的网络路径，确认 WebRTC 连接状态变为 `connected`。此时可以开始验证音频收发。
+
+完整的请求与响应处理见乐鑫示例 [agora_signaling.c](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/agora_signaling.c)。
+
+## 3. 验证双向音频
+
+使用自建服务端时，让测试对端加入同一项目的 `voice-001` 频道。使用 ESP32 Demo 时，直接使用 Bot Station 分配的频道和用户 ID，可在串口日志的 `Starting assigned channel` 一行查看实际值。
+
+对着设备说一组随机数字，请对端复述。能从设备扬声器听到正确的数字，说明麦克风采集、上行发送、下行接收和本地播放都已跑通。
+
+使用 ESP32 Demo 时，可根据串口日志判断连接进度。
+
+| 日志关键字 | 表示什么 |
+| --- | --- |
+| `Received SDP answer` | 已收到应答。还需确认设备成功应用了远端描述。 |
+| `WebRTC ICE pair selected` | 已选出可用的网络路径。 |
+| `WebRTC connected` | WebRTC 已连接。此时仍需通过实际对话验证两个方向的音频。 |
+
+## 4. 结束会话
+
+如果建连时收到了 `Location`，向保存的会话地址发送带相同 Bearer Token 的 `DELETE` 请求。请勿向最初的 `/pub/` 地址发送删除请求。
+
+无论删除请求是否成功，都要关闭本地 WebRTC 连接，释放麦克风和播放资源。如果业务服务端为本次会话启动了智能体，还要通知服务端停止智能体。再次连接时，重新获取凭证并创建新的 Offer。
+
+使用 ESP32 Demo 时，可在 [串口控制台](https://github.com/espressif/esp-webrtc-solution/blob/main/solutions/agora_demo/main/main.c)输入 `stop` 结束会话，再输入 `start` 新建会话，重复验证双向音频。
+
+## 常见问题
+
+| 现象 | 排查方法 |
+| --- | --- |
+| POST 返回 `401` 或 `403` | 检查是否使用 WHIP JWT、`Bearer` 与凭证之间是否有空格、App ID 和证书是否属于同一项目。确认服务端时间准确、`exp` 以秒为单位、`streamID` 与频道名一致。 |
+| 收到 Answer 但连接超时 | 检查设备能否应用 Answer、是否完成 ICE 候选交换。若使用 Trickle ICE，确认 PATCH 发往 `Location` 指向的地址。 |
+| 对端听得到设备，设备听不到对端 | 核对地址中的 `duplex=true`，确认音频协商结果为 `sendrecv`。若接收字节数为零，确认对端在同一频道内发送音频。若接收字节数持续增加，检查解码、扬声器和音量。 |
+| 设备能听到对端，对端听不到设备 | 检查录音权限和麦克风输入电平，确认本地音轨未静音，音频发送字节数持续增加。 |
