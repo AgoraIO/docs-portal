@@ -19,8 +19,10 @@ description: "在 Linux 上使用本地服务端录制 SDK，按用户分别录�
 
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `false`。注册事件处理器，订阅音视频流，再调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入频道。
 2. 在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 中获取远端用户的 UID。`onUserJoined` 只表示用户加入频道，不能据此判断是否已有音视频可供录制。
-3. 如果该 UID 已在录制集合中，跳过本次回调。否则，用 UID 和当前时间戳拼出独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfigbyuid) 配置录制，再调用 [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startsinglerecordingbyuid)。启动成功后，将 UID 加入集合。这样，同一用户的音频和视频首帧先后到达时只会启动一次录制。
-4. 收到 `onUserLeft` 时，从集合中移除该 UID 并调用 [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stopsinglerecordingbyuid)。退出程序前，调用示例中的 `stopAll` 停止其余录制。
+3. 如果该 UID 已在录制集合中，跳过本次回调。否则，用 UID 和当前时间戳拼出独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfigbyuid) 配置录制。
+4. （可选）将 `enableWatermark` 设为 `true`，调用 [`enableAndUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarksbyuid) 为该用户的视频添加时间戳水印。
+5. 调用 [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startsinglerecordingbyuid)。启动成功后，将 UID 加入集合。这样，同一用户的音频和视频首帧先后到达时只会启动一次录制。
+6. 收到 `onUserLeft` 时，从集合中移除该 UID 并调用 [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stopsinglerecordingbyuid)。退出程序前，调用示例中的 `stopAll` 停止其余录制。
 
 将 `outputDir` 设为输出目录。让两名用户加入频道并发流，然后依次离开。检查该目录中是否为每人生成了一个 `UID_时间戳.mp4` 文件。
 
@@ -132,9 +134,21 @@ class IndividualRecordingHandler : public RecorderEventHandler {
     // 将最长录制时长设为 1 小时，单位为毫秒
     recorderConfig.maxDurationMs = 60 * 60 * 1000;
 
-    // 配置并启动录制，成功后再记录用户 ID
-    if (recorder_->setRecorderConfigByUid(recorderConfig, uid) == 0 &&
-        recorder_->startSingleRecordingByUid(uid) == 0) {
+    if (recorder_->setRecorderConfigByUid(recorderConfig, uid) != 0) return;
+
+    // 可选：在左上角添加时间戳水印
+    const bool enableWatermark = false;
+    if (enableWatermark) {
+      agora::rtc::WatermarkConfig watermark;
+      watermark.index = 1;
+      watermark.type = agora::rtc::TIMESTAMPS;
+      watermark.timestampSource.fontSize = 20;
+      watermark.options.positionInLandscapeMode = {16, 16, 260, 40};
+      watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
+      recorder_->enableAndUpdateVideoWatermarksByUid(&watermark, 1, uid);
+    }
+
+    if (recorder_->startSingleRecordingByUid(uid) == 0) {
       activeUids_.insert(uid);
     }
   }
@@ -219,10 +233,13 @@ int main() {
 
 <DocsImage alt="合流录制时序图" src="https://web-cdn.agora.io/docs-portal/img/recording/composite-recording.svg" displayWidth="65%" />
 
+图中通过 `onUserJoined` 获取发流用户的 UID。以下示例已知两位用户的 UID，直接在加入频道前设置布局。
+
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `true`。注册事件处理器并订阅音视频流。
 2. 使用 `MediaRecorderConfiguration` 指定输出文件和音视频参数，调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig) 应用配置。
 3. 合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout)。本例在 1280 × 720 的画布上左右并排显示两个 640 × 360 的视频，两个区域的左上角坐标分别为 `(0, 180)` 和 `(640, 180)`。
-4. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。用户变化时，可重新设置布局。结束时调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stoprecording)。
+4. （可选）将 `enableWatermark` 设为 `true`，调用 [`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarks) 为合流画面添加时间戳水印。
+5. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。用户变化时，可重新设置布局。结束时调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stoprecording)。
 
 将 `leftUid` 和 `rightUid` 替换为两个发流用户的 UID，设置输出文件路径 `outputPath`。两人发流后，按回车键停止录制，检查同一个 MP4 文件中是否同时有两个用户的画面和混合后的声音。
 
@@ -349,6 +366,18 @@ int main() {
   layout.userLayoutConfigs = userLayouts;
   recorder->setVideoMixingLayout(layout);
 
+  // 可选：在左上角添加时间戳水印
+  const bool enableWatermark = false;
+  if (enableWatermark) {
+    agora::rtc::WatermarkConfig watermark;
+    watermark.index = 1;
+    watermark.type = agora::rtc::TIMESTAMPS;
+    watermark.timestampSource.fontSize = 20;
+    watermark.options.positionInLandscapeMode = {16, 16, 260, 40};
+    watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
+    recorder->enableAndUpdateVideoWatermarks(&watermark, 1);
+  }
+
   // 加入频道并开始录制
   recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
   recorder->startRecording();
@@ -404,8 +433,10 @@ int main() {
 
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `false`。注册事件处理器，订阅音视频流，再调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入频道。
 2. 在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 中获取远端用户的 UID。`onUserJoined` 只表示用户加入频道，不能据此判断是否已有音视频可供录制。
-3. 如果该 UID 已在录制集合中，跳过本次回调。否则，用 UID 和当前时间戳拼出独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfigbyuid) 配置录制，再调用 [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startsinglerecordingbyuid)。启动成功后，将 UID 加入集合。这样，同一用户的音频和视频首帧先后到达时只会启动一次录制。
-4. 收到 `onUserLeft` 时，从集合中移除该 UID 并调用 [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stopsinglerecordingbyuid)。退出程序前，调用示例中的 `stopAll` 停止其余录制。
+3. 如果该 UID 已在录制集合中，跳过本次回调。否则，用 UID 和当前时间戳拼出独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfigbyuid) 配置录制。
+4. （可选）将 `enableWatermark` 设为 `true`，调用 [`enableAndUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarksbyuid) 为该用户的视频添加时间戳水印。
+5. 调用 [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startsinglerecordingbyuid)。启动成功后，将 UID 加入集合。这样，同一用户的音频和视频首帧先后到达时只会启动一次录制。
+6. 收到 `onUserLeft` 时，从集合中移除该 UID 并调用 [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stopsinglerecordingbyuid)。退出程序前，调用示例中的 `stopAll` 停止其余录制。
 
 将 `outputDir` 设为输出目录。让两名用户加入频道并发流，然后依次离开。检查该目录中是否为每人生成了一个 `UID_时间戳.mp4` 文件。
 
@@ -540,9 +571,28 @@ class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
         // 将最长录制时长设为 1 小时，单位为毫秒
         recorderConfig.setMaxDurationMs(60 * 60 * 1000);
 
-        // 配置并启动录制，成功后再记录用户 ID
-        if (recorder.setRecorderConfigByUid(recorderConfig, userId) == 0
-                && recorder.startSingleRecordingByUid(userId) == 0) {
+        if (recorder.setRecorderConfigByUid(recorderConfig, userId) != 0) {
+            return;
+        }
+
+        // 可选：在左上角添加时间戳水印
+        boolean enableWatermark = false;
+        if (enableWatermark) {
+            WatermarkConfig watermark = new WatermarkConfig();
+            watermark.setIndex(1);
+            watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
+            WatermarkTimestamp timestamp = new WatermarkTimestamp();
+            timestamp.setFontSize(20);
+            watermark.setTimestampSource(timestamp);
+            WatermarkOptions position = new WatermarkOptions();
+            Rectangle region = new Rectangle(16, 16, 260, 40);
+            position.setPositionInLandscapeMode(region);
+            position.setPositionInPortraitMode(region);
+            watermark.setOptions(position);
+            recorder.enableAndUpdateVideoWatermarksByUid(new WatermarkConfig[] {watermark}, userId);
+        }
+
+        if (recorder.startSingleRecordingByUid(userId) == 0) {
             activeUserIds.add(userId);
         }
     }
@@ -578,10 +628,13 @@ class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
 
 <DocsImage alt="合流录制时序图" src="https://web-cdn.agora.io/docs-portal/img/recording/composite-recording-java.svg" displayWidth="65%" />
 
+图中通过 `onUserJoined` 获取发流用户的 UID。以下示例已知两位用户的 UID，直接在加入频道前设置布局。
+
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `true`。注册事件处理器并订阅音视频流。
 2. 使用 `MediaRecorderConfiguration` 指定输出文件和音视频参数，调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig) 应用配置。
 3. 合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout)。本例在 1280 × 720 的画布上左右并排显示两个 640 × 360 的视频，两个区域的左上角坐标分别为 `(0, 180)` 和 `(640, 180)`。
-4. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording) 开始录制。用户变化时，可重新设置布局。结束时调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stoprecording)。
+4. （可选）将 `enableWatermark` 设为 `true`，调用 [`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarks) 为合流画面添加时间戳水印。
+5. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording) 开始录制。用户变化时，可重新设置布局。结束时调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stoprecording)。
 
 将 `leftUid` 和 `rightUid` 替换为两个发流用户的 UID，设置输出文件路径 `outputPath`。两人发流后，按回车键停止录制，检查同一个 MP4 文件中是否同时有两个用户的画面和混合后的声音。
 
@@ -682,6 +735,23 @@ public class CompositeRecording {
                 new UserMixerLayout(rightUid, rightRegion)
         });
         agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+
+        // 可选：在左上角添加时间戳水印
+        boolean enableWatermark = false;
+        if (enableWatermark) {
+            WatermarkConfig watermark = new WatermarkConfig();
+            watermark.setIndex(1);
+            watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
+            WatermarkTimestamp timestamp = new WatermarkTimestamp();
+            timestamp.setFontSize(20);
+            watermark.setTimestampSource(timestamp);
+            WatermarkOptions position = new WatermarkOptions();
+            Rectangle region = new Rectangle(16, 16, 260, 40);
+            position.setPositionInLandscapeMode(region);
+            position.setPositionInPortraitMode(region);
+            watermark.setOptions(position);
+            agoraMediaRtcRecorder.enableAndUpdateVideoWatermarks(new WatermarkConfig[] {watermark});
+        }
 
         // 加入频道并开始录制
         agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
