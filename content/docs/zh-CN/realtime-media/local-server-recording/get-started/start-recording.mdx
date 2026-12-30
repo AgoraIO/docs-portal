@@ -2,7 +2,6 @@
 title: "开始录制音视频"
 description: "了解如何快速接入本地服务端录制，完成环境准备、参数配置、示例运行和核心流程验证。"
 ---
-
 <PlatformStructured platform="cpp">
 
 ## 前提条件
@@ -58,24 +57,155 @@ SDK 包中的 `example` 路径下是完整的本地录制示例项目。你可�
 
 ## 调用 API 实现录制
 
-本例使用 4.4.151 版 SDK 进行**合流录制**，将频道内订阅的音频与一个指定用户的视频录制到同一个 MP4 文件。要为每个用户分别生成文件，请参考[单流录制和合流录制](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/recording-mode)。
+本例使用合流录制，将订阅的音频和指定用户的视频录制到一个 MP4 文件中。实现录制的 API 时序如下图所示：
 
 <DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording.svg" displayWidth="60%" />
 
-1. 调用 [`createAgoraService`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#createagoraservice) 创建服务，再调用 [`initialize`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#initialize) 初始化服务。通过 [`createAgoraMediaComponentFactory`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createagoramediacomponentfactory) 创建工厂，调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createmediartcrecorder) 创建录制实例。调用录制实例的 `initialize` 方法时，将第二个参数设为 `true`，启用合流录制。
-2. 调用 [`registerRecorderEventHandle`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#registerrecordereventhandle) 注册事件处理器，再调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallvideo) 订阅音视频。将 `options` 传给 `subscribeAllVideo`，订阅视频大流并启用解码。
-3. 创建 `MediaRecorderConfiguration`，设置输出路径、分辨率、帧率和音频参数，调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig) 应用配置。
-4. 调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 设置合流布局。将 `remoteUid` 对应的视频铺满 1280 × 720 的画布。
-5. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。
-6. 结束时取消订阅，调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stoprecording) 停止录制，注销事件处理器，调用 [`leaveChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#leavechannel) 离开频道并释放资源。
+### 初始化服务资源
 
-:::warning[合流视频需要布局]
-开始录制前必须设置视频布局。请确认 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+首先，你需要调用 [`createAgoraService`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#createagoraservice) 创建服务实例，并使用 [`initialize`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#initialize) 方法进行初始化，设置 App ID 和音视频相关的配置。
+
+```cpp
+// 请替换为实际的项目和频道信息
+const std::string appId = "<YOUR_APP_ID>";
+const std::string token = "<YOUR_TOKEN>";
+const std::string channelName = "<YOUR_CHANNEL_NAME>";
+// 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+const std::string recorderUid = "0";
+// 请先创建输出目录，并确保录制进程有写入权限
+const std::string outputPath = "/var/recordings/composite.mp4";
+// 替换为要显示在画布上的发流用户 UID
+const std::string remoteUid = "1001";
+
+// 初始化 Service 资源，设置 log
+auto service = createAgoraService();
+agora::base::AgoraServiceConfiguration service_config;
+service_config.enableAudioDevice = false;
+service_config.enableAudioProcessor = true;
+service_config.enableVideo = true;
+service_config.appId = appId.c_str();
+service_config.useStringUid = false;
+service->initialize(service_config);
+service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+```
+
+### 创建 Recorder
+
+调用 [`createAgoraMediaComponentFactory`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createagoramediacomponentfactory) 和 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediacomponentfactory.cpp#createmediartcrecorder) 创建录制实例，然后使用 [`IAgoraMediaRtcRecorder::initialize`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#initialize) 方法初始化录制实例。
+
+```cpp
+// 创建 recorder
+agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+// 初始化 recorder
+// isMix 设置录制模式
+// - false 表示分开录制每个用户的音视频流，即单流录制
+// - true 表示将所有用户的音视频混合录制，即合流录制
+bool isMix = true;
+// service 为上一步初始化的 AgoraService 对象
+recorder->initialize(service, isMix);
+```
+
+### 注册事件处理器
+
+使用 [`registerRecorderEventHandle`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#registerrecordereventhandle) 注册录制事件的回调处理器，以便接收和处理录制过程中的事件通知。`RecorderEventHandler` 的定义见下方完整示例代码。
+
+```cpp
+// 注册回调
+std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
+recorder->registerRecorderEventHandle(eventHandler.get());
+```
+
+### 订阅音视频流
+
+调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#subscribeallvideo) 方法来订阅频道内的所有音频和视频流。
+
+```cpp
+// 订阅流
+recorder->subscribeAllAudio();
+agora::rtc::VideoSubscriptionOptions options;
+options.type = agora::rtc::VIDEO_STREAM_HIGH;
+options.encodedFrameOnly = false;
+recorder->subscribeAllVideo(options);
+```
+
+### 配置录制参数
+
+使用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig) 方法设置录制的相关配置，包括视频分辨率、帧率、存储路径等。
+
+:::warning[注意]
+请确保录制文件存储路径 `storagePath` 所在的目录存在且可写。如果指定的目录不存在，会导致录制失败。
 :::
+
+```cpp
+// 设置录制相关配置
+agora::media::MediaRecorderConfiguration recorderConfig;
+recorderConfig.storagePath = outputPath.c_str();
+recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+// 视频宽高（像素）和帧率
+recorderConfig.width = 1280;
+recorderConfig.height = 720;
+recorderConfig.fps = 15;
+// 音频采样率（Hz）和声道数
+recorderConfig.sample_rate = 48000;
+recorderConfig.channel_num = 1;
+// 将最长录制时长设为 1 小时，单位为毫秒
+recorderConfig.maxDurationMs = 60 * 60 * 1000;
+recorder->setRecorderConfig(recorderConfig);
+```
+
+合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 设置合流布局。本例将指定用户的视频铺满画布。请确保 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+
+```cpp
+// 让指定用户的视频铺满画布
+agora::rtc::UserMixerLayout userLayout = {};
+userLayout.userId = remoteUid.c_str();
+userLayout.config.x = 0;
+userLayout.config.y = 0;
+userLayout.config.width = recorderConfig.width;
+userLayout.config.height = recorderConfig.height;
+
+agora::rtc::VideoMixingLayout layout = {};
+layout.canvasWidth = recorderConfig.width;
+layout.canvasHeight = recorderConfig.height;
+layout.canvasFps = recorderConfig.fps;
+layout.userLayoutConfigNum = 1;
+layout.userLayoutConfigs = &userLayout;
+recorder->setVideoMixingLayout(layout);
+```
+
+### 加入频道并开始录制
+
+调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入指定的频道，然后使用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。
+
+```cpp
+// 加入频道并开始录制
+recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+recorder->startRecording();
+```
+
+### 结束录制和释放资源
+
+录制完成后，需要调用相应的方法来取消订阅流、停止录制、退出频道并释放资源。你会在[配置录制参数](#配置录制参数)时指定的存储路径下找到 MP4 格式的录制文件。
+
+```cpp
+// 结束录制 清理资源 退出频道
+recorder->unsubscribeAllAudio();
+recorder->unsubscribeAllVideo();
+recorder->stopRecording();
+recorder->unregisterRecorderEventHandle(eventHandler.get());
+eventHandler = nullptr;
+recorder->leaveChannel();
+recorder = nullptr;
+service->release();
+```
 
 ### 完整示例代码
 
-运行前，在 `main` 中替换 `appId`、`token`、`channelName` 和 `remoteUid`。确保 Token 与录制端加入的频道和身份匹配。将 `outputPath` 改为可写目录中的 MP4 文件路径。
+以下是使用声网服务端 SDK 进行视频录制的完整示例代码：
+
+<Accordions type="single">
+<Accordion title="合流录制完整示例（C++）" value="quickstart-cpp">
 
 ```cpp
 #include <iostream>
@@ -211,6 +341,9 @@ int main() {
 }
 ```
 
+</Accordion>
+</Accordions>
+
 ### 编译并运行
 
 将代码保存到解压后的 `agora_rtc_sdk/main.cpp`。在 `agora_rtc_sdk` 目录下编译并运行：
@@ -234,9 +367,9 @@ export LD_LIBRARY_PATH="$PWD/agora_sdk:${LD_LIBRARY_PATH}"
 - [配置水印](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/watermark)
 - [录制崩溃后修复录制文件](/zh-CN/realtime-media/local-server-recording/build/best-practices/restore-files)
 
+<a id="run-example"></a>
 ## 参考信息
-
-### 编译示例项目并运行 [#run-example]
+### 编译示例项目并运行
 
 声网在 SDK 下载包中提供了完整的录制示例项目。获取并解压下载包后，你可以参考如下步骤编译并运行项目：
 
@@ -290,7 +423,7 @@ export LD_LIBRARY_PATH="$PWD/agora_sdk:${LD_LIBRARY_PATH}"
   - 操作系统：Ubuntu（18.04 版本及以上）或 CentOS（7.0 版本及以上）
   - CPU 架构：arm64 或 x86-64
   - glibc 2.18 或更高版本
-  - JDK 8 或更高版本（示例使用 Java 8 语法）
+  - gcc 4.8 或更高版本
 - 网络要求：
   - 服务器接入公网，有公网 IP
   - 服务器允许访问 `.agora.io` 以及 `.agoralab.co`
@@ -337,8 +470,6 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 <TabsContent value="local">
 
-以下命令以 x86_64 为例。使用 arm64 时，请将版本号换成 `4.4.151`，原生库目录名换成 `aarch64`。
-
 1. 前往[下载](/zh-CN/realtime-media/local-server-recording/reference/downloads)获取最新的声网本地服务端录制 SDK 软件包。
 
     本地 SDK 是一个包含所有必要文件的完整包，适合需要更灵活控制的场景。从官网下载的 SDK 包（zip 格式）包含以下内容：
@@ -351,7 +482,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 2. 选择一种方式将 SDK 添加到你的项目中
 
-   方法一、使用本地 Maven 仓库方法集成：
+   方法一、使用本地 Maven 仓库方法集成。以下命令以 x86_64 为例，使用 arm64 时请将版本号换成 `4.4.151`。
 
    ```shell
     # 只安装 SDK JAR
@@ -519,24 +650,166 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 ## 调用 API 实现录制
 
-本例使用 4.4.151 版 SDK 进行**合流录制**，将频道内订阅的音频与一个指定用户的视频录制到同一个 MP4 文件。要为每个用户分别生成文件，请参考[单流录制和合流录制](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/recording-mode)。
+本例使用合流录制，将订阅的音频和指定用户的视频录制到一个 MP4 文件中。实现录制的 API 时序如下图所示：
 
 <DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording-java.svg" displayWidth="60%" />
 
-1. 创建并初始化 [`AgoraService`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#initialize)，再调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#createmediartcrecorder) 创建录制实例。调用录制实例的 `initialize` 方法时，将第二个参数设为 `true`，启用合流录制。
-2. 调用 [`registerRecorderEventHandler`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#registerrecordereventhandler) 注册事件处理器，再调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallvideo) 订阅音视频。将 `options` 传给 `subscribeAllVideo`，订阅视频大流并启用解码。
-3. 创建 `MediaRecorderConfiguration`，设置输出路径、分辨率、帧率和音频参数，调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig) 应用配置。
-4. 调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 设置合流布局。将 `remoteUid` 对应的视频铺满 1280 × 720 的画布。
-5. 调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入频道，再调用 [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording) 开始录制。
-6. 结束时取消订阅，调用 [`stopRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stoprecording) 停止录制，注销事件处理器，调用 [`leaveChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#leavechannel) 离开频道并释放资源。
+### 初始化服务资源
 
-:::warning[合流视频需要布局]
-开始录制前必须设置视频布局。请确认 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+首先，你需要创建一个 `AgoraService` 服务实例，并使用 [`initialize`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#initialize) 方法进行初始化，设置 App ID 和音视频相关的配置。
+
+```java
+// 请替换为实际的项目和频道信息
+String appId = "<YOUR_APP_ID>";
+String token = "<YOUR_TOKEN>";
+String channelName = "<YOUR_CHANNEL_NAME>";
+// 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+String recorderUid = "0";
+// 请先创建输出目录，并确保录制进程有写入权限
+String outputPath = "/var/recordings/composite.mp4";
+// 替换为要显示在画布上的发流用户 UID
+String remoteUid = "1001";
+
+// 初始化 Service 资源，设置 log
+AgoraService agoraService = new AgoraService();
+AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+config.setEnableAudioDevice(false);
+config.setEnableAudioProcessor(true);
+config.setEnableVideo(true);
+config.setAppId(appId);
+config.setUseStringUid(false);
+LogConfig logConfig = new LogConfig();
+logConfig.setFileSizeInKB(1024 * 20);
+logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+config.setLogConfig(logConfig);
+agoraService.initialize(config);
+```
+
+### 创建 Recorder
+
+调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#createmediartcrecorder) 创建录制实例，然后使用 [`AgoraMediaRtcRecorder.initialize`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#initialize%5B2%2F2%5D) 方法初始化录制实例。
+
+```java
+// 创建 recorder
+AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+
+// 初始化 recorder
+// enableMix 设置录制模式
+// - false 表示分开录制每个用户的音视频流，即单流录制
+// - true 表示将所有用户的音视频混合录制，即合流录制
+boolean enableMix = true;
+// service 为上一步初始化的 AgoraService 对象
+agoraMediaRtcRecorder.initialize(agoraService, enableMix);
+```
+
+### 注册事件处理器
+
+使用 [`registerRecorderEventHandler`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#registerrecordereventhandler) 注册录制事件的回调处理器，以便接收和处理录制过程中的事件通知。
+
+```java
+// 注册回调
+IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+    @Override
+    public void onConnected(String channelId, String userId) {
+
+    }
+
+    @Override
+    public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
+    }
+
+    // 其他事件回调
+};
+agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+```
+
+### 订阅音视频流
+
+调用 [`subscribeAllAudio`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallaudio) 和 [`subscribeAllVideo`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#subscribeallvideo) 方法来订阅频道内的所有音频和视频流。
+
+```java
+// 订阅流
+agoraMediaRtcRecorder.subscribeAllAudio();
+VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+options.setEncodedFrameOnly(false);
+options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+agoraMediaRtcRecorder.subscribeAllVideo(options);
+```
+
+### 配置录制参数
+
+使用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig) 方法设置录制的相关配置，包括视频分辨率、帧率、存储路径等。
+
+:::warning[注意]
+请确保录制文件存储路径 `storagePath` 所在的目录存在且可写。如果指定的目录不存在，会导致录制失败。
 :::
+
+```java
+// 设置录制相关配置
+MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+recorderConfig.setStoragePath(outputPath);
+recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+// 视频宽高（像素）和帧率
+recorderConfig.setWidth(1280);
+recorderConfig.setHeight(720);
+recorderConfig.setFps(15);
+// 音频采样率（Hz）和声道数
+recorderConfig.setSampleRate(48000);
+recorderConfig.setChannelNum(1);
+// 将最长录制时长设为 1 小时，单位为毫秒
+recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+```
+
+合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 设置合流布局。本例将指定用户的视频铺满画布。请确保 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+
+```java
+// 让指定用户的视频铺满画布
+MixerLayoutConfig region = new MixerLayoutConfig();
+region.setX(0);
+region.setY(0);
+region.setWidth(recorderConfig.getWidth());
+region.setHeight(recorderConfig.getHeight());
+
+VideoMixingLayout layout = new VideoMixingLayout();
+layout.setCanvasWidth(recorderConfig.getWidth());
+layout.setCanvasHeight(recorderConfig.getHeight());
+layout.setCanvasFps(recorderConfig.getFps());
+layout.setUserLayoutConfigs(new UserMixerLayout[] {new UserMixerLayout(remoteUid, region)});
+agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+```
+
+### 加入频道并开始录制
+
+调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入指定的频道，然后使用 [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording) 开始录制。
+
+```java
+// 加入频道并开始录制
+agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+agoraMediaRtcRecorder.startRecording();
+```
+
+### 结束录制和释放资源
+
+录制完成后，需要调用相应的方法来取消订阅流、停止录制、退出频道并释放资源。你会在[配置录制参数](#配置录制参数-1)时指定的存储路径下找到 MP4 格式的录制文件。
+
+```java
+// 结束录制 清理资源 退出频道
+agoraMediaRtcRecorder.unsubscribeAllAudio();
+agoraMediaRtcRecorder.unsubscribeAllVideo();
+agoraMediaRtcRecorder.stopRecording();
+agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+agoraMediaRtcRecorder.leaveChannel();
+agoraMediaRtcRecorder.release();
+agoraService.release();
+```
 
 ### 完整示例代码
 
-运行前，在 `main` 中替换 `appId`、`token`、`channelName` 和 `remoteUid`。确保 Token 与录制端加入的频道和身份匹配。将 `outputPath` 改为可写目录中的 MP4 文件路径。
+以下是使用声网服务端 SDK 进行视频录制的完整示例代码：
+
+<Accordions type="single">
+<Accordion title="合流录制完整示例（Java）" value="quickstart-java">
 
 ```java
 import io.agora.recording.*;
@@ -638,9 +911,12 @@ public class RecordingQuickstart {
 }
 ```
 
+</Accordion>
+</Accordions>
+
 ### 编译并运行
 
-将代码保存为项目根目录下的 `RecordingQuickstart.java`。回到项目根目录，根据集成方式设置 `SDK_JAR`。以下命令以 x86_64 为例，使用 arm64 时请将版本号改为 `4.4.151`，目录名改为 `aarch64`。
+使用 JDK 8 或更高版本。将代码保存为项目根目录下的 `RecordingQuickstart.java`。回到项目根目录，根据集成方式设置 `SDK_JAR`。以下命令以 x86_64 为例，使用 arm64 时请将版本号改为 `4.4.151`，目录名改为 `aarch64`。
 
 ```bash tab="Maven" tabGroup="recording-jar"
 VERSION=4.4.151.1
@@ -672,9 +948,9 @@ java -cp ".:$SDK_JAR" RecordingQuickstart
 - [配置水印](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/watermark)
 - [录制崩溃后修复录制文件](/zh-CN/realtime-media/local-server-recording/build/best-practices/restore-files)
 
+<a id="run-example"></a>
 ## 参考信息
-
-### 编译示例项目并运行 [#run-example]
+### 编译示例项目并运行
 
 声网在 GitHub 上提供了完整的录制示例项目供你参考，你可以前往下载或查看其中的源代码。
 

@@ -2,10 +2,13 @@
 title: "设置合流布局"
 description: "了解本地服务端录制中设置合流布局相关内容的适用场景、配置步骤、实现要点和注意事项。"
 ---
+在使用合流录制模式时，你需要设置频道内所有发流用户子视频的大小及其在视频画布上的位置，进行合流布局。
+
+本文介绍如何使用录制 4.x SDK 在合流录制时设置合流布局。
 
 ## 功能介绍
 
-合流录制将多路视频放在同一张**画布**上。你可以为每位发流用户指定一个**子视频**区域，控制画面的位置和大小。
+下图为合流后的视频示例。我们将视频的背景称为**画布**，每个发流用户占据一个**子视频**。
 
 <DocsImage alt="画布视窗示例" src="https://web-cdn.agora.io/docs-portal/img/recording/canvas-view.png" displayWidth="50%" />
 
@@ -15,32 +18,89 @@ description: "了解本地服务端录制中设置合流布局相关内容的适
 
 ## 实现方式
 
-在 [C++](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 或 [Java](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 中，调用 `setVideoMixingLayout` 并传入 `VideoMixingLayout`，在开始录制前设置画布和各用户的视频区域。
+录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 对象的定义，来设置合流画布和参与合流的用户的视窗：
 
-1. 设置画布宽度 `canvasWidth`、高度 `canvasHeight` 和帧率 `canvasFps`，与录制参数保持一致。可以用 `backgroundColor` 和 `backgroundImage` 自定义背景。
-2. 为每个要显示的用户创建一个 `UserMixerLayout`。将 `userId` 设为发流用户的 UID，通过 `MixerLayoutConfig` 设置区域的位置和大小。坐标原点为画布左上角，`x` 向右递增，`y` 向下递增，单位为像素。
-3. 将各用户的布局组成数组，赋给 `userLayoutConfigs`。使用 C++ 时，还需将 `userLayoutConfigNum` 设为数组中的用户数。
-4. 录制过程中，如需调整视频位置或增减用户，更新布局后再次调用 `setVideoMixingLayout`。
+```java
+public class VideoMixingLayout {
+    private int canvasWidth;   // 合流画布的宽
+    private int canvasHeight;  // 合流画布的高
+    private int canvasFps;     // 合流画布的帧率
+    private long backgroundColor;     // 合流画布的背景颜色
+    private String backgroundImage;  // 合流画布的背景图片路径
+    private UserMixerLayout[] userLayoutConfigs;  // 合流中各个子视频的配置
+}
+```
 
-如果需要叠加、镜像或旋转子视频，还可以设置 `MixerLayoutConfig` 的以下字段。
+录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 结构体的定义，来设置合流画布和参与合流的用户的视窗：
 
-| 字段 | 作用 |
-| --- | --- |
-| `zOrder` | 指定图层。区域重叠时，数值越大，画面越靠上。 |
-| `alpha` | 设置子视频的透明度。 |
-| `mirror` | 指定是否镜像显示。 |
-| `image_path`（C++）或 `imagePath`（Java） | 指定占位图片路径。 |
-| `rotation` | 设置顺时针旋转角度。`0`、`1`、`2` 和 `3` 分别表示 0°、90°、180° 和 270°。 |
+```cpp
+struct VideoMixingLayout
+{
+    int canvasWidth;   // 合流画布的宽
+    int canvasHeight;  // 合流画布的高
+    int canvasFps;     // 合流画布的帧率
+    uint32_t backgroundColor;     // 合流画布的背景颜色
+    const char* backgroundImage;  // 合流画布的背景图片路径
+    uint32_t userLayoutConfigNum; // 合流的视频总数
+    const UserMixerLayout* userLayoutConfigs;  // 合流中各个子视频的配置
+};
+```
 
-:::warning[避免裁剪]
-子视频区域与源视频的宽高比不一致时，SDK 会裁剪画面。请根据每路源视频的宽高比设置对应区域的宽高。
+合流中各个子视频的配置项通过 `UserMixerLayout` 和 `MixerLayoutConfig` 进行详细定义：
+
+```java
+public class UserMixerLayout {
+    private String userId; // 参与合流的子视频的用户 ID，用以区分不同的子视频。可以直接设置为用户 ID
+    private MixerLayoutConfig config; // 具体的子视频配置
+}
+```
+
+```java
+public class MixerLayoutConfig {
+    private int x; // 参与合流的子视频相对于画布的横向偏移
+    private int y; // 参与合流的子视频相对于画布的纵向偏移
+    private int width; // 子视频的宽
+    private int height; // 子视频的高
+    private int zOrder; // 子视频的渲染图层（用于确定各个视频的上下关系）
+    private float alpha; // 子视频的透明度
+    private boolean mirror; // 子视频是否镜像
+    private String imagePath; // 子视频的背景图片路径
+    private int rotation; // 子视频的顺时针旋转信息，可以设为 0 不旋转、1: 90°、2: 180°、3: 270°
+}
+```
+
+```cpp
+struct UserMixerLayout
+{
+    user_id_t userId;          // 参与合流的子视频的用户 ID，用以区分不同的子视频。可以直接设置为用户 ID
+    MixerLayoutConfig config;  // 具体的子视频配置
+};
+```
+
+```cpp
+struct MixerLayoutConfig {
+    int32_t x;      // 参与合流的子视频相对于画布的横向偏移
+    int32_t y;      // 参与合流的子视频相对于画布的纵向偏移
+    int32_t width;  // 子视频的宽
+    int32_t height; // 子视频的高
+    int32_t zOrder; // 子视频的渲染图层（用于确定各个视频的上下关系）
+    float alpha;    // 子视频的透明度
+    bool mirror;    // 子视频是否镜像
+    const char* image_path; // 子视频的背景图片路径
+    int rotation;           // 子视频的顺时针旋转信息，可以设为 0 不旋转、1: 90°、2: 180°、3: 270°
+};
+```
+
+:::warning[注意]
+参与合流的子视频的宽高比，需要和原视频的宽高比一致。否则 SDK
+  会按照原视频的宽高比对子视频进行裁剪，可能会引起子视频中有画面丢失。
 :::
 
 ## 合流示例
 
-假设两路源视频的宽高比均为 16∶9。第一路视频从画布左上角开始，占用 640 × 360 像素。第二路视频从 `(720, 270)` 开始，占用 560 × 315 像素，右边缘与画布对齐。
+假设两路源视频的宽高比均为 16∶9。你可以参考如下示例代码设置合流布局，将 `1234` 和 `5678` 替换为实际发流用户的 UID。
 
-用以下代码替换[开始录制音视频](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)完整示例中的布局设置部分。将 `1234` 和 `5678` 替换为实际发流用户的 UID。
+用以下代码替换[开始录制音视频](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)完整示例中的布局设置部分。
 
 ```java tab="Java" tabGroup="zh-cn-realtime-media-recording-local-server-recording-build-recording-modes-set-layout-1"
 VideoMixingLayout recorderLayout = new VideoMixingLayout();
@@ -98,6 +158,6 @@ recorderLayout.userLayoutConfigs = layout;
 recorder->setVideoMixingLayout(recorderLayout);
 ```
 
-下图展示两个视频区域在画布上的位置。
+上述示例代码达到的合流效果如下图所示：
 
-![1280 × 720 画布中，左上方为用户 1234，右侧为用户 5678](/img/local-server-recording/layout.png)
+![合流布局示意](/img/local-server-recording/layout.png)
