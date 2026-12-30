@@ -493,16 +493,24 @@ The `options` object includes the following properties:
 
 | Property | Type | Required | Default | Description |
 |----------------|--------|----------|---------|------------------------------------------|
-| `channelName` | string | Optional | - | Channel name. Required when renewing an RTC Token. |
+| `channelName` | string | Conditional | - | Required for a Stream Channel RTC token. Omit it for the Signaling login token. |
 
 #### Basic usage
 
+Implement `fetchLoginToken` and `fetchStreamToken` in your app to request a login token and a channel-specific RTC token from your server.
+
 ```typescript
 rtmClient.addEventListener('tokenPrivilegeWillExpire', async (channelName) => {
-    if (!channelName){
- // RTM Token is about to expire
-        const newToken = "<Your new token>";
-        await rtmClient.renewToken(newToken);
+    try {
+        if (channelName) {
+            const rtcToken = await fetchStreamToken(channelName);
+            await rtmClient.renewToken(rtcToken, { channelName });
+        } else {
+            const rtmToken = await fetchLoginToken();
+            await rtmClient.renewToken(rtmToken);
+        }
+    } catch {
+        console.error('Token renewal failed');
     }
 });
 ```

@@ -240,7 +240,7 @@ rtm.addEventListener('linkState', event => {
 });
  // Token Privilege Will Expire
 rtm.addEventListener("tokenPrivilegeWillExpire", (channelName) => {
-    const channelName = channelName; // Which Channel Token Will Expire
+    console.log("Token expiry notification", channelName);
 });
 ```
 
@@ -387,14 +387,14 @@ For more information on generating and using tokens, see the following guide:
 
 #### Description
 
-Call the `renewToken` method to renew the RTC token.
+Call `renewToken` to update the Signaling token for the client or the RTC token for a specific Stream Channel.
 
-Different parameter settings applies to different token types:
+Choose the arguments according to the token type.
 
-- RTM Token: Only need to fill in the `token` parameter.
-- RTC Token: Need to fill in both the `token` and `channelName` parameters.
+- For the Signaling login, pass only `token`.
+- For a Stream Channel, pass its RTC token and set `options.channelName` to its name.
 
-To ensure timely token updates, Agora recommends listening for the `tokenPrivilegeWillExpire` callback. See [Event listeners](#event-listeners) for details. Once you successfully add the event listener, when the RTC token is about to expire within 30 seconds, the SDK triggers the `tokenPrivilegeWillExpire` callback to notify the user about the impending token expiration.
+To ensure timely token updates, Agora recommends listening for the `tokenPrivilegeWillExpire` callback. See [Event listeners](#event-listeners) for details. Once you successfully add the event listener, when the token is about to expire, the SDK triggers the `tokenPrivilegeWillExpire` callback to notify the user about the impending token expiration.
 
 Upon receiving this callback, you can generate a new token on the server-side and call the `renewToken` method to provide the SDK with the newly generated token.
 
@@ -402,20 +402,20 @@ Upon receiving this callback, you can generate a new token on the server-side an
 
 You can call the `renewToken` method as follows:
 
-```javascript
+```typescript
 rtm.renewToken(token: string, options?: object): Promise<RenewTokenResponse>
 ```
 
 | Parameters | Type | Required | Default | Description |
 | :--------------: | :------------------------------------------------------------: | :------: | :----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `token` | string | Required | - | The newly generated Signaling token. |
+| `token` | string | Required | - | The new Signaling or RTC token for the selected service. |
 | `options` | object | Optional | - | Token options. |
 
 `options` contains the following properties:
 
 | Property | Type | Required | Default | Description |
 | :--------------: | :-----: | :------: | :-----: | ------------------------------------------------------------------------------------- |
-| `channelName` | string | Optional | - | Channel name. For RTC token, this property is required. |
+| `channelName` | string | Conditional | - | Required for a Stream Channel RTC token. Omit it for the Signaling login token. |
 
 #### Basic usage
 
@@ -3062,7 +3062,7 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10005` | `RTM_ERROR_INVALID_TOKEN` | Invalid Token: <br /> - The token is invalid, check whether the Token Provider generates a valid Signaling Token. |
 | `-10006` | `RTM_ERROR_INVALID_USER_ID` | Invalid User ID: <br /> - Check if user ID is empty. <br /> - Check if the user ID contains illegal characters. |
 | `-10008` | `RTM_ERROR_INVALID_CHANNEL_NAME` | Invalid channel name: <br /> - Check if the channel name is empty. <br /> - Check if the channel name contains illegal characters. |
-| `-10009` | `RTM_ERROR_TOKEN_EXPIRED` | Token expired. Call `renewToken` to reacquire the Token. |
+| `-10009` | `RTM_ERROR_TOKEN_EXPIRED` | Token expired. Request a fresh token from your server. For an active connection, submit it using the renewal method for the affected service. If login failed, retry login with the new token. |
 | `-10010` | `RTM_ERROR_LOGIN_NO_SERVER_RESOURCES` | Server resources are limited. It is recommended to log in again. |
 | `-10011` | `RTM_ERROR_LOGIN_TIMEOUT` | Login timeout. Check whether the current network is stable and switch to a stable network environment. |
 | `-10012` | `RTM_ERROR_LOGIN_REJECTED` | SDK login rejected by the server: <br /> - Check tha Signaling is activated on your App ID. <br /> - Check if the token or `userId` is banned. |

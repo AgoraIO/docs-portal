@@ -2853,7 +2853,7 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10006` | `AgoraRtmErrorInvalidUserId` | Invalid User ID: <br /> - Check if user ID is empty. <br /> - Check if the user ID contains illegal characters. |
 | `-10007` | `AgoraRtmErrorInitServiceFailed` | SDK initialization failed. Please reinitialize by calling the `initWithConfig` method. |
 | `-10008` | `AgoraRtmErrorInvalidChannelName` | Invalid channel name: <br /> - Check if the channel name is empty. <br /> - Check if the channel name contains illegal characters. |
-| `-10009` | `AgoraRtmErrorTokenExpired` | Token expired. Call `renewToken` to reacquire the Token. |
+| `-10009` | `AgoraRtmErrorTokenExpired` | Token expired. Request a fresh token from your server. For an active connection, submit it using the renewal method for the affected service. If login failed, retry login with the new token. |
 | `-10010` | `AgoraRtmErrorLoginNoServerResources` | Server resources are limited. It is recommended to log in again. |
 | `-10011` | `AgoraRtmErrorLoginTimeout` | Login timeout. Check whether the current network is stable and switch to a stable network environment. |
 | `-10012` | `AgoraRtmErrorLoginRejected` | SDK login rejected by the server: <br /> - Check tha Signaling is activated on your App ID. <br /> - Check if the token or `userId` is banned. |

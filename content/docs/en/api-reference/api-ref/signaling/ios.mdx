@@ -598,10 +598,10 @@ renewToken(_ token: String) async -> (AgoraRtmCommonResponse?, AgoraRtmErrorInfo
 
 ```swift
 // async-await
-let (response, error) = await rtmClient.renewToken(token: "your_token_here")
+let (response, error) = await rtmClient.renewToken("your_token_here")
 if let error = error {
-    print("Login failed with error: \(error.reason)")
-} else if let response = response {
+    print("Token renewal failed: \(error.reason)")
+} else if response != nil {
     print("renew token successful!")
 } else {
     print("Unknown error")
@@ -610,11 +610,11 @@ if let error = error {
 
 ```swift
 // callback
-rtmClient.renewToken(token: "your_token_here") { response, error in
+rtmClient.renewToken("your_token_here") { response, error in
     if let errorInfo = error {
         print("renew token failed with error: \(errorInfo.reason)")
-    } else let loginResponse = response {
-        print("renew token successful: \(loginResponse)")
+    } else if let renewalResponse = response {
+        print("renew token successful: \(renewalResponse)")
     }
 }
 ```
@@ -650,10 +650,10 @@ renewToken(_ token: String) async -> (AgoraRtmCommonResponse?, AgoraRtmErrorInfo
 
 ```swift
 // async-await
-let (response, error) = await streamChannel.renewToken(token: "your_token_here")
+let (response, error) = await streamChannel.renewToken("your_token_here")
 if let error = error {
-    print("Login failed with error: \(error.reason)")
-} else if let response = response {
+    print("Token renewal failed: \(error.reason)")
+} else if response != nil {
     print("renew token successful!")
 } else {
     print("Unknown error")
@@ -662,11 +662,11 @@ if let error = error {
 
 ```swift
 // callback
-streamChannel.renewToken(token: "your_token_here") { response, error in
+streamChannel.renewToken("your_token_here") { response, error in
     if let errorInfo = error {
         print("renew token failed with error: \(errorInfo.reason)")
-    } else let loginResponse = response {
-        print("renew token successful: \(loginResponse)")
+    } else if let renewalResponse = response {
+        print("renew token successful: \(renewalResponse)")
     }
 }
 ```
@@ -4225,7 +4225,7 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10006` | `invalidUserId` | Invalid User ID: <br /> - Check if user ID is empty. <br /> - Check if the user ID contains illegal characters. |
 | `-10007` | `initServiceFailed` | SDK initialization failed. Please create a new `AgoraRtmClientKit` instance. |
 | `-10008` | `invalidChannelName` | Invalid channel name: <br /> - Check if the channel name is empty. <br /> - Check if the channel name contains illegal characters. |
-| `-10009` | `tokenExpired` | Token expired. Call `renewToken` to reacquire the Token. |
+| `-10009` | `tokenExpired` | Token expired. Request a fresh token from your server. For an active connection, submit it using the renewal method for the affected service. If login failed, retry login with the new token. |
 | `-10010` | `loginNoServerResources` | Server resources are limited. It is recommended to log in again. |
 | `-10011` | `loginTimeout` | Login timeout. Check whether the current network is stable and switch to a stable network environment. |
 | `-10012` | `loginRejected` | SDK login rejected by the server: <br /> - Check tha Signaling is activated on your App ID. <br /> - Check if the token or `userId` is banned. |

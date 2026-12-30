@@ -8,7 +8,7 @@ To generate authentication tokens, deploy a token server within your security in
 
 ## Understand the tech
 
-An authentication token is a dynamic key that is valid for a maximum of 24 hours. On request, your token server returns an authentication token that is valid to join a specific channel or a set of wildcard channels.
+An authentication token is a dynamic key that is valid for a maximum of 24 hours. On request, your token server returns an authentication token that is valid to join a specific channel or a set of channels matched by a wildcard.
 
 The following figure shows the call flow you implement to create step-up-authentication with Agora Cloud Recording:
 
@@ -46,11 +46,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 | Python   | [build_token_with_uid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtcTokenBuilder2.py#L21) | [RtcTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/python/sample/RtcTokenBuilder2Sample.py)             |
 | Python3  | [build_token_with_uid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtcTokenBuilder2.py#L22) | [RtcTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/python3/sample/RtcTokenBuilder2Sample.py)             |
 | Java     | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder2.java#L47)   | [RtcTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilder2Sample.java)           |
-| C++      | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h#L70)   | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp)            |
+| C++      | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h#L70)   | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp)            |
 
 ### Basic authentication
 
-Refer to the following code samples to generate a token with basic permissions:
+These examples issue a subscriber token for a recorder that only receives streams. Use the recorder’s user ID and the channel name when generating the token.
 
 <Tabs defaultValue="golang">
   <TabsList>
@@ -66,6 +66,7 @@ Refer to the following code samples to generate a token with basic permissions:
 ```go
 package main
 
+import (
     "fmt"
     "os"
 
@@ -80,24 +81,23 @@ func main() {
     // Replace channelName with the name of the channel you want to join
     channelName := "channelName"
     // Fill in your actual user ID
-    uid := uint32(2882341273)
+    uid := uint32(12345)
     // Token validity time in seconds
     tokenExpirationInSeconds := uint32(3600)
     // The validity time of all permissions in seconds
     privilegeExpirationInSeconds := uint32(3600)
 
     fmt.Println("App Id:", appId)
-    fmt.Println("App Certificate:", appCertificate)
     if appId == "" || appCertificate == "" {
         fmt.Println("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
     }
     // Generate Token
-        result, err := rtctokenbuilder.BuildTokenWithUid(appId, appCertificate, channelName, uid, rtctokenbuilder.RoleSubscriber, tokenExpirationInSeconds, privilegeExpirationInSeconds)
+    result, err := rtctokenbuilder.BuildTokenWithUid(appId, appCertificate, channelName, uid, rtctokenbuilder.RoleSubscriber, tokenExpirationInSeconds, privilegeExpirationInSeconds)
     if err != nil {
         fmt.Println(err)
     } else {
-        fmt.Printf("Token with int uid: %s\\n", result)
+        fmt.Printf("Token with int uid: %s\n", result)
     }
 }
 ```
@@ -115,16 +115,15 @@ const appCertificate = process.env.AGORA_APP_CERTIFICATE;
 // Replace channelName with the name of the channel you want to join
 const channelName = "channelName";
 // Fill in your actual user ID
-const uid = 2882341273;
-// Set streaming permissions
-const role = RtcRole.PUBLISHER;
+const uid = 12345;
+// Use the subscriber role for a receive-only recorder
+const role = RtcRole.SUBSCRIBER;
 // Token validity time in seconds
 const tokenExpirationInSecond = 3600;
 // The validity time of all permissions in seconds
 const privilegeExpirationInSecond = 3600;
 
 console.log("App Id:", appId);
-console.log("App Certificate:", appCertificate);
 if (appId == undefined || appId == "" || appCertificate == undefined || appCertificate == "") {
   console.log("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE");
   process.exit(1);
@@ -137,7 +136,7 @@ console.log("Token with int uid:", tokenWithUid);
 </TabsContent>
 
 <TabsContent value="php">
-```js
+```php
 <?php
 include("../src/RtcTokenBuilder2.php");
 
@@ -148,20 +147,19 @@ $appCertificate = getenv("AGORA_APP_CERTIFICATE");
 // Replace channelName with the name of the channel you want to join
 $channelName = "channelName";
 // Fill in your actual user ID
-$uid = 2882341273;
+$uid = 12345;
 // Token validity time in seconds
 $tokenExpirationInSeconds = 3600;
 // The validity time of all permissions in seconds
 $privilegeExpirationInSeconds = 3600;
 
 echo "App Id: " . $appId . PHP_EOL;
-echo "App Certificate: " . $appCertificate . PHP_EOL;
 if ($appId == "" || $appCertificate == "") {
     echo "Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE" . PHP_EOL;
     exit;
 }
 // Generate Token
-$token = RtcTokenBuilder2::buildTokenWithUid($appId, $appCertificate, $channelName, $uid, RtcTokenBuilder2::ROLE_PUBLISHER, $tokenExpirationInSeconds, $privilegeExpirationInSeconds);
+$token = RtcTokenBuilder2::buildTokenWithUid($appId, $appCertificate, $channelName, $uid, RtcTokenBuilder2::ROLE_SUBSCRIBER, $tokenExpirationInSeconds, $privilegeExpirationInSeconds);
 echo 'Token with int uid: ' . $token . PHP_EOL;
 ```
 </TabsContent>
@@ -169,6 +167,7 @@ echo 'Token with int uid: ' . $token . PHP_EOL;
 <TabsContent value="python">
 ```python
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -180,16 +179,15 @@ def main():
     # Get the value of the environment variable AGORA_APP_CERTIFICATE. Make sure you set this variable to the App certificate you obtained from Agora console
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
     # Replace channelName with the name of the channel you want to join
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # Fill in your actual user ID
-    uid = 2882341273
+    uid = 12345
     # Token validity time in seconds
     token_expiration_in_seconds = 3600
     # The validity time of all permissions in seconds
     privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
@@ -208,6 +206,8 @@ if __name__ == "__main__":
 ```java
 package io.agora.sample;
 
+import io.agora.media.RtcTokenBuilder2;
+
 public class RtcTokenBuilder2Sample {
     // Get the value of the environment variable AGORA_APP_ID. Make sure you set this variable to the App ID you obtained from Agora console.
     static String appId = System.getenv("AGORA_APP_ID");
@@ -216,7 +216,7 @@ public class RtcTokenBuilder2Sample {
     // Replace channelName with the name of the channel you want to join
     static String channelName = "channelName";
     // Fill in your actual user ID
-    static int uid = 2082341273;
+    static int uid = 12345;
     // Token validity time in seconds
     static int tokenExpirationInSeconds = 3600;
     // The validity time of all permissions in seconds
@@ -224,16 +224,15 @@ public class RtcTokenBuilder2Sample {
 
     public static void main(String[] args) {
         System.out.printf("App Id: %s\\n", appId);
-        System.out.printf("App Certificate: %s\\n", appCertificate);
         if (appId == null || appId.isEmpty() || appCertificate == null || appCertificate.isEmpty()) {
-            System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\\n");
+            System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\n");
             return;
         }
         // Generate Token
         RtcTokenBuilder2 token = new RtcTokenBuilder2();
-        String result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, Role.ROLE_SUBSCRIBER,
+        String result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, RtcTokenBuilder2.Role.ROLE_SUBSCRIBER,
                 tokenExpirationInSeconds, privilegeExpirationInSeconds);
-        System.out.printf("Token with uid: %s\\n", result);
+        System.out.printf("Token with uid: %s\n", result);
     }
 }
 ```
@@ -261,7 +260,7 @@ int main(int argc, char const *argv[]) {
     // Replace channelName with the name of the channel you want to join
     std::string channel_name = "channelName";
     // Fill in your actual user ID
-    uint32_t uid = 2882341273
+    uint32_t uid = 12345;
     // Token validity time in seconds
     uint32_t token_expiration_in_seconds = 3600;
     // The validity time of all permissions in seconds
@@ -269,7 +268,6 @@ int main(int argc, char const *argv[]) {
     std::string result;
 
     std::cout << "App Id:" << app_id << std::endl;
-    std::cout << "App Certificate:" << app_certificate << std::endl;
     if (app_id == "" || app_certificate == "") {
         std::cout << "Need to set environment variable AGORA_APP_ID and "
                     "AGORA_APP_CERTIFICATE"
@@ -278,7 +276,7 @@ int main(int argc, char const *argv[]) {
     }
     // Generate Token
     result = RtcTokenBuilder2::BuildTokenWithUid(
-        app_id, app_certificate, channel_name, uid, UserRole::kRolePublisher,
+        app_id, app_certificate, channel_name, uid, UserRole::kRoleSubscriber,
         token_expiration_in_seconds, privilege_expiration_in_seconds);
     std::cout << "Token With Int Uid:" << result << std::endl;
 
@@ -306,33 +304,33 @@ In use-cases where users need to join multiple channels, or frequently switch be
 To generate wildcard tokens, deploy an `AccessToken2` server. If you are still using `AccessToken`, see the [AccessToken upgrade guide](./integrate-token-generation#upgrade-to-accesstoken2) to upgrade to `AccessToken2`.
 :::
 
-The `AccessToken2` code provides two `BuildTokenWithUid` methods. Choose the method according to your needs. When generating a wildcard token, fill in the following parameters according to your requirements:
+Choose the builder for your language and identity type. A wildcard user ID applies to the specified channel only. To reuse a token across channels, bind the user ID and use a wildcard channel name. Always pass the actual channel name when joining.
 
 | Token type | `uid` | `channelName`  |
 |:----------|:--------------|:---------------|
-| Token for wildcard user ID | Set the user ID to `0` or a wildcard `*` to match any length of characters for user IDs of int and string types. Agora also supports extended matching, that is, matching multiple combinations of `*` and strings. For example, `1*a*2` means match user IDs starting with *1*, containing the letter *a*, and ending with *2*, such as *1abc2*. | A string of up to 64 bytes. |
+| Token for wildcard user ID | Pass `0` to a numeric UID builder. For string patterns such as `*` or `1*a*2`, use an account builder that accepts strings. | Specify one channel name. |
 | Token for wildcard channel name | The user ID of the user to be authenticated. User IDs of type int and string are supported. | Set the channel name as a wildcard `*` or leave it blank. To employ expanded matching, use multiple combinations of `*` and strings. For example, `1*a*2` matches channel names starting with *1*, containing the letter *a*, and ending with *2*, such as *1abc2*. |
 
 #### Precautions
 
 * If you have generated a token for `uid=0`, consider the following when you use the token:
 
-    * If you only need to join a single channel, set the `uid` to `0` when calling `joinChannel`.
+    * With `joinChannel`, pass `0` for `uid` if you want the SDK to assign a user ID.
 
-    * If you need to join multiple channels, set `uid` to a specific user ID instead of `0` when calling `joinChannelEx`.
+    * With `joinChannelEx`, specify a nonzero user ID for the connection.
 
-* In order to prevent unauthorized users from disrupting the order of the channel if the token is leaked, best practice is that users who use wildcard tokens set their client role as audience, and their token privilege `role` to `kRoleSubscriber`.
+* For viewers, enable co-host authentication, grant subscriber privileges on the server, and use the audience role on the client.
 
-If viewers using wildcard tokens need to publish streams, Agora recommends the following steps to update the token.
-The following API uses C++ as an example:
+To publish with co-host authentication enabled, an audience member needs both a broadcaster role in the client and a token with publishing privileges for the current channel and user.
+For example, in C++ the following conditions apply.
 
-1. Call `setClientRole` to set the user role as **Broadcaster**.
+- The client role is **Broadcaster**, set using `setClientRole`.
 
-2. When generating a token using `BuildTokenWithUid`, specify the channel name and user ID in the method, and set the token privilege `role` to `kRolePublisher`, thereby generating a token with the permission to send streams.
+- The server uses `BuildTokenWithUid` with the channel name, user ID, and `UserRole::kRolePublisher` to grant publishing privileges.
 
-3. Call `renewToken` to update the token.
+- The client submits the new token for the intended connection. For a single channel joined using `joinChannel`, call `renewToken`.
 
-A wildcard token is valid for 24 hours. If the token is about to expire, regenerate a new wildcard token on the server and then call `renewToken` to pass in the new wildcard token.
+Request a new token from your server before the current one expires. Use the renewal method for the target connection.
 
 #### Co-host token authentication
 In addition to basic authentication, Agora also provides fine-grained control over the permissions of users in a channel to publish different types of streams. Co-host token authentication helps you ensure that only the streaming users in a channel are authorized to publish streams, thus preventing hackers from stealing tokens or exploiting vulnerabilities to blow up a live broadcast channel.
@@ -343,7 +341,7 @@ In addition to basic authentication, Agora also provides fine-grained control ov
 - To send a stream to a channel, ensure that the client role is set to **Broadcaster** either at the time of joining the channel, or after joining a channel by calling `setClientRole`.
 :::
 
-Agora provides `BuildTokenWithUidAndPrivilege` methods to set the expiration time of the following privileges:
+Use the method for your language to set a separate duration in seconds for each of these privileges. For example, Go uses `BuildTokenWithUidAndPrivilege` and C++ overloads `BuildTokenWithUid`.
 
 - Join a channel
 - Publish audio stream in a channel
@@ -359,12 +357,12 @@ Use the following methods from the token generation [Github repository](https://
 | Language | Core Method         | Sample Code          |
 |:---------|:--------------------|:---------------------|
 | Golang   | [BuildTokenWithUidAndPrivilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2/rtctokenbuilder.go#L122)   | [sample.go](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/go/sample/rtctokenbuilder2/sample.go)                             |
-| Node.js  | [BuildTokenWithUidAndPrivilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder2.js#L142)   | [RtcTokenBuilder2Sample.js](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilder2Sample.js)             |
-| PHP      | [BuildTokenWithUidAndPrivilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtcTokenBuilder2.php#L122)   | [RtcTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/php/sample/RtcTokenBuilder2Sample.php)            |
+| Node.js  | [buildTokenWithUidAndPrivilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/nodejs/src/RtcTokenBuilder2.js#L142)   | [RtcTokenBuilder2Sample.js](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/nodejs/sample/RtcTokenBuilder2Sample.js)             |
+| PHP      | [buildTokenWithUidAndPrivilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtcTokenBuilder2.php#L122)   | [RtcTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/php/sample/RtcTokenBuilder2Sample.php)            |
 | Python   | [build_token_with_uid_and_privilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtcTokenBuilder2.py#L76) | [RtcTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/python/sample/RtcTokenBuilder2Sample.py)             |
 | Python3  | [build_token_with_uid_and_privilege](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtcTokenBuilder2.py#L75) | [RtcTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/python3/sample/RtcTokenBuilder2Sample.py)             |
 | Java     | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/media/RtcTokenBuilder2.java#L135)   | [RtcTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtcTokenBuilder2Sample.java)           |
-| C++      | [buildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h#L172)   | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp)            |
+| C++      | [BuildTokenWithUid](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtcTokenBuilder2.h#L172)   | [RtcTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/tree/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtcTokenBuilder2Sample.cpp)            |
 
 Refer to the following code samples to generate a token with advanced permissions:
 
@@ -382,6 +380,7 @@ Refer to the following code samples to generate a token with advanced permission
 ```go
 package main
 
+import (
     "fmt"
     "os"
     rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
@@ -395,7 +394,7 @@ func main() {
     // Replace channelName with the name of the channel you want to join
     channelName := "channelName"
     // Fill in your actual user ID
-    uid := uint32(2882341273)
+    uid := uint32(12345)
     // Token validity time in seconds
     tokenExpirationInSeconds := uint32(3600)
     // Validity time for permission to join a channel (seconds)
@@ -408,7 +407,6 @@ func main() {
     pubDataStreamPrivilegeExpireInSeconds := uint32(3600)
 
     fmt.Println("App Id:", appId)
-    fmt.Println("App Certificate:", appCertificate)
 
     if appId == "" || appCertificate == "" {
         fmt.Println("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
@@ -431,7 +429,7 @@ func main() {
     if err != nil {
         fmt.Println(err)
     } else {
-        fmt.Printf("Token with int uid and privilege: %s\\n", result)
+        fmt.Printf("Token with int uid and privilege: %s\n", result)
     }
 }
 ```
@@ -449,7 +447,7 @@ const appCertificate = process.env.AGORA_APP_CERTIFICATE;
 // Replace channelName with the name of the channel you want to join
 const channelName = "channelName";
 // Fill in your actual user ID
-const uid = 2082341273;
+const uid = 12345;
 // Token validity time in seconds
 const tokenExpirationInSecond = 3600;
 // Validity time for permission to join a channel (seconds)
@@ -462,7 +460,6 @@ const pubVideoPrivilegeExpireInSeconds = 3600;
 const pubDataStreamPrivilegeExpireInSeconds = 3600;
 
 console.log("App Id:", appId);
-console.log("App Certificate:", appCertificate);
 if (appId == undefined || appId == "" || appCertificate == undefined || appCertificate == "") {
     console.log("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE");
     process.exit(1);
@@ -485,7 +482,7 @@ console.log("Token with int uid and privilege:", tokenWithUidAndPrivilege);
 </TabsContent>
 
 <TabsContent value="php">
-```js
+```php
 <?php
 include("../src/RtcTokenBuilder2.php");
 
@@ -497,7 +494,7 @@ $appCertificate = getenv("AGORA_APP_CERTIFICATE");
 // Replace channelName with the name of the channel you want to join
 $channelName = "channelName";
 // Fill in your actual user ID
-$uid = 2882341273;
+$uid = 12345;
 // Token validity time in seconds
 $tokenExpirationInSeconds = 3600;
 // Validity time for permission to join a channel (seconds)
@@ -510,7 +507,6 @@ $pubVideoPrivilegeExpireInSeconds = 3600;
 $pubDataStreamPrivilegeExpireInSeconds = 3600;
 
 echo "App Id: " . $appId . PHP_EOL;
-echo "App Certificate: " . $appCertificate . PHP_EOL;
 if ($appId == "" || $appCertificate == "") {
     echo "Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE" . PHP_EOL;
     exit;
@@ -525,6 +521,7 @@ echo 'Token with int uid and privilege: ' . $token . PHP_EOL;
 <TabsContent value="python">
 ```python
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -537,9 +534,9 @@ def main():
     app_certificate = os.environ.get("AGORA_APP_CERTIFICATE")
 
     # Replace channel_name with the name of the channel to join
-    channel_name = "channel_name"
+    channel_name = "channelName"
     # Fill in your actual user ID
-    uid = 2882341273
+    uid = 12345
     # Token validity time in seconds
     token_expiration_in_seconds = 3600
     # Validity time for permission to join a channel (seconds)
@@ -552,7 +549,6 @@ def main():
     pub_data_stream_privilege_expiration_in_seconds = 3600
 
     print("App Id: %s" % app_id)
-    print("App Certificate: %s" % app_certificate)
     if not app_id or not app_certificate:
         print("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE")
         return
@@ -572,6 +568,8 @@ if __name__ == "__main__":
 ```java
 package io.agora.sample;
 
+import io.agora.media.RtcTokenBuilder2;
+
 public class RtcTokenBuilder2Sample {
     // Get the value of the environment variable AGORA_APP_ID. Make sure you set this variable to the value you obtained from Agora console
     static String appId = System.getenv("AGORA_APP_ID");
@@ -581,7 +579,7 @@ public class RtcTokenBuilder2Sample {
     // Replace channelName with the name of the channel you want to join
     static String channelName = "channelName";
     // Fill in your actual user ID
-    static int uid = 2082341273;
+    static int uid = 12345;
     // Token validity time in seconds
     static int tokenExpirationInSeconds = 3600;
     // Validity time for permission to join a channel (seconds)
@@ -595,18 +593,18 @@ public class RtcTokenBuilder2Sample {
 
     public static void main(String[] args) {
         System.out.printf("App Id: %s\\n", appId);
-        System.out.printf("App Certificate: %s\\n", appCertificate);
         if (appId == null || appId.isEmpty() || appCertificate == null || appCertificate.isEmpty()) {
-            System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\\n");
+            System.out.printf("Need to set environment variable AGORA_APP_ID and AGORA_APP_CERTIFICATE\n");
             return;
         }
 
         // Generate Token
-        result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, tokenExpirationInSeconds,
+        RtcTokenBuilder2 token = new RtcTokenBuilder2();
+        String result = token.buildTokenWithUid(appId, appCertificate, channelName, uid, tokenExpirationInSeconds,
                 joinChannelPrivilegeExpireInSeconds, pubAudioPrivilegeExpireInSeconds,
                 pubVideoPrivilegeExpireInSeconds,
                 pubDataStreamPrivilegeExpireInSeconds);
-        System.out.printf("Token with uid and privilege: %s\\n", result);
+        System.out.printf("Token with uid and privilege: %s\n", result);
     }
 }
 ```
@@ -635,7 +633,7 @@ int main(int argc, char const *argv[]) {
   // Replace channelName with the name of the channel you want to join
   std::string channel_name = "channelName";
   // Fill in your actual user ID
-  uint32_t uid = 2882341273;
+  uint32_t uid = 12345;
   // Token validity period (seconds)
   uint32_t token_expiration_in_seconds = 3600;
   // Validity time of permission to join channel (seconds)
@@ -649,7 +647,6 @@ int main(int argc, char const *argv[]) {
   std::string result;
 
   std::cout << "App Id:" << app_id << std::endl;
-  std::cout << "App Certificate:" << app_certificate << std::endl;
   if (app_id == "" || app_certificate == "") {
     std::cout << "Need to set environment variable AGORA_APP_ID and "
                  "AGORA_APP_CERTIFICATE"
@@ -745,7 +742,7 @@ Refer to the following steps to deploy a Docker-based token generator locally:
         "privilegeExpireTs": 3600,
         "serviceRtc": {
             "enable": true,
-            "role": 1
+            "role": 2
         }
     }'
     ```
@@ -763,143 +760,98 @@ Refer to the following steps to build and run a token generator:
     <Accordions>
       <Accordion title="Sample code for a token server">
     ```go
-        package main
+    package main
 
-            import (
-                rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-                "fmt"
-                "log"
-                "net/http"
-                "encoding/json"
-                "errors"
-                "strconv"
-            )
+    import (
+        "encoding/json"
+        "log"
+        "net/http"
 
-            type rtc_int_token_struct struct{
-                Uid_rtc_int uint32 \`json:"uid"\`
-                Channel_name string \`json:"ChannelName"\`
-                Role uint32 \`json:"role"\`
-            }
+        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
+    )
 
-            var rtc_token string
-            var int_uid uint32
-            var channel_name string
+    type tokenRequest struct {
+        UID         uint32 `json:"uid"`
+        ChannelName string `json:"channelName"`
+        Role        uint32 `json:"role"`
+    }
 
-            var role_num uint32
-            var role rtctokenbuilder.Role
+    // Local demo only. In production, authenticate the caller and authorize the requested identity, channel, and role.
+    func tokenHandler(w http.ResponseWriter, r *http.Request) {
+        w.Header().Set("Access-Control-Allow-Origin", "*")
+        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+        w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+        if r.Method == http.MethodOptions {
+            w.WriteHeader(http.StatusNoContent)
+            return
+        }
+        if r.Method != http.MethodPost {
+            http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+            return
+        }
 
-            // Use RtcTokenBuilder to generate RTC Token
-            func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-                appID := "<Your App ID>"
-                appCertificate := "<Your App Certificate>"
-                // Ensure that the expiration time of the token is later than the permission expiration time. Permission expiration time, unit is seconds
-                tokenExpireTimeInSeconds := uint32(40)
-                // The token-privilege-will-expire callback is triggered 30 seconds before the permission expires.
-                // For demonstration purposes, set the expiration time to 40 seconds. You can see the process of the client automatically updating the Token
-                privilegeExpireTimeInSeconds := uint32(40)
+        var req tokenRequest
+        if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+            http.Error(w, "Invalid request", http.StatusBadRequest)
+            return
+        }
+        appID := "<Your App ID>"
+        appCertificate := "<Your App Certificate>"
+        var role rtctokenbuilder.Role
+        switch req.Role {
+        case 1:
+            role = rtctokenbuilder.RolePublisher
+        case 2:
+            role = rtctokenbuilder.RoleSubscriber
+        default:
+            http.Error(w, "Invalid role", http.StatusBadRequest)
+            return
+        }
 
-                result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
-                if err != nil {
-                    fmt.Println(err)
-                } else {
-                    fmt.Printf("Token with uid: %s\\n", result)
-                    fmt.Printf("uid is %d\\n", int_uid )
-                    fmt.Printf("ChannelName is %s\\n", channelName)
-                    fmt.Printf("Role is %d\\n", role)
-                }
-                rtc_token = result
-            }
+        const tokenExpireTimeInSeconds uint32 = 40
+        const privilegeExpireTimeInSeconds uint32 = 40
+        token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+            req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+        if err != nil || token == "" {
+            http.Error(w, "Token generation failed", http.StatusInternalServerError)
+            return
+        }
 
-            func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-                w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-                w.Header().Set("Access-Control-Allow-Origin", "*")
-                w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-                w.Header().Set("Access-Control-Allow-Headers", "*");
+        w.Header().Set("Content-Type", "application/json")
+        w.Header().Set("Cache-Control", "no-store")
+        if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+            log.Print("Could not write the response")
+        }
+    }
 
-                if r.Method == "OPTIONS" {
-                    w.WriteHeader(http.StatusOK)
-                    return
-                }
-
-                if r.Method != "POST" && r.Method != "OPTIONS" {
-                    http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-                    return
-                }
-
-                var t_int rtc_int_token_struct
-                var unmarshalErr *json.UnmarshalTypeError
-                int_decoder := json.NewDecoder(r.Body)
-                int_err := int_decoder.Decode(&t_int)
-                if (int_err == nil) {
-
-                            int_uid = t_int.Uid_rtc_int
-                            channel_name = t_int.Channel_name
-                            role_num = t_int.Role
-                            switch role_num {
-                                case 1:
-                                    role = rtctokenbuilder.RolePublisher
-                                case 2:
-                                    role = rtctokenbuilder.RoleSubscriber
-                            }
-                }
-                if (int_err != nil) {
-
-                    if errors.As(int_err, &unmarshalErr){
-                            errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                            } else {
-                            errorResponse(w, "Bad request.", http.StatusBadRequest)
-                        }
-                    return
-                }
-
-                generateRtcToken(int_uid, channel_name, role)
-                errorResponse(w, rtc_token, http.StatusOK)
-                log.Println(w, r)
-            }
-
-            func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-                w.Header().Set("Content-Type", "application/json")
-                w.Header().Set("Access-Control-Allow-Origin", "*")
-                w.WriteHeader(httpStatusCode)
-                resp := make(map[string]string)
-                resp["token"] = message
-                resp["code"] = strconv.Itoa(httpStatusCode)
-                jsonResp, _ := json.Marshal(resp)
-                w.Write(jsonResp)
-            }
-
-            func main(){
-                // Use int type uid to generate RTC Token
-                http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-                fmt.Printf("Starting server at port 8082\n")
-
-                if err := http.ListenAndServe(":8082", nil); err != nil {
-                    log.Fatal(err)
-                }
-            }
+    func main() {
+        http.HandleFunc("/fetch_rtc_token", tokenHandler)
+        log.Print("Starting server at port 8082")
+        log.Fatal(http.ListenAndServe(":8082", nil))
+    }
     ```
       </Accordion>
     </Accordions>
 
 2. Open the terminal, go to the `token-server` folder path, and run the following command line to create a `go.mod` file for your token generator. This file defines the import path and dependencies:
 
-    ```go
+    ```bash
     go mod init sampleServer
     ```
 
 3. Run the following command to install dependencies.
 
-    ```go
+    ```bash
     go get github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2
     ```
 
 4. Run the following command to start the token generator:
 
-    ```go
+    ```bash
     go run server.go
     ```
 
-After the token generator is deployed successfully, your terminal returns the token generated based on the App ID and App certificate you filled in.
+The server listens on port 8082. Send a POST request to `/fetch_rtc_token` with the numeric user ID, channel name, and role in the JSON body. A successful response includes the new token in `token` and the numeric status in `code`.
 
 ## Reference
 
@@ -918,7 +870,7 @@ func BuildTokenWithUid(
     channelName string, uid uint32,
     role Role,
     tokenExpire uint32, privilegeExpire uint32,
-)
+) (string, error)
 ```
 
 **Parameters**
@@ -928,13 +880,13 @@ func BuildTokenWithUid(
 * `channelName`: Channel name, length should be less than 64 bytes.
 * `uid`: The unique user ID of the user to be authenticated. It is a 32-bit signed integer with a value range from -231 to 231 - 1.
 * `role`: User permissions, which determine whether the user can send streams in the channel.
-    * `kRolePublisher` (1): (Default) The user has the permission to send streams in the channel.
-    * `kRoleSubscriber` (2): The user has receiving permission only. The user can receive streams in the channel, but cannot send streams. This parameter only takes effect after Co-host authentication is enabled.
-* `tokenExpire`: The token validity period (seconds). The maximum validity period is 24 hours.
-* `privilegeExpire`: Validity time of all permissions (seconds). If set to 0 (default value), it means that the permission will never expire.
+    * `RolePublisher` (1): The user has the permission to send streams in the channel.
+    * `RoleSubscriber` (2): The user has receiving permission only. The user can receive streams in the channel, but cannot send streams. This parameter only takes effect after Co-host authentication is enabled.
+* `tokenExpire`: The validity period in seconds from token generation, up to 24 hours.
+* `privilegeExpire`: The validity period in seconds from token generation for the granted RTC privileges. Pass an explicit value to this Go method.
 
 :::warning[Note]
-If the token expires but the permissions have not expired, the user remains in the channel and can continue to send streams. Any callbacks related to the token in the SDK are not triggered. Once disconnected from the channel, the user is not able to use the expired token to join the same channel. Best practice is to use consistent settings for the token expiration time and the permission expiration time.
+If the token expires while the user stays connected, the user can remain in the channel and continue publishing as long as the join and corresponding publishing privileges remain valid. After leaving the channel, the user needs a fresh token to join again. For basic authentication, use the same duration for the token and the privileges.
 :::
 
 #### `BuildTokenWithUidAndPrivilege`
@@ -945,8 +897,8 @@ func BuildTokenWithUidAndPrivilege(
     appId string, appCertificate string,
     channelName string, uid uint32,
     tokenExpire uint32, joinChannelPrivilegeExpire uint32,
-    pubAudioPrivilegeExpire uint32, pubVideoPrivilegeExpire uint32, pubDataStreamPrivilegeExpire uint32
-)
+    pubAudioPrivilegeExpire uint32, pubVideoPrivilegeExpire uint32, pubDataStreamPrivilegeExpire uint32,
+) (string, error)
 ```
 
 **Parameters**
@@ -955,7 +907,7 @@ func BuildTokenWithUidAndPrivilege(
 * `appCertificate`: The App certificate of your project.
 * `channelName`: Channel name, length should be less than 64 bytes.
 * `uid`: The unique user ID of the user to be authenticated. It is a 32-bit signed integer with a value range from -231 to 231 - 1.
-* `tokenExpire`: The token validity period (seconds). The maximum validity period is 24 hours.
+* `tokenExpire`: The validity period in seconds from token generation, up to 24 hours.
 * `joinChannelPrivilegeExpire`: Validity in seconds for the permission to join the channel (seconds).
 * `pubAudioPrivilegeExpire`: Validity in seconds for the permission to publish audio streams in the channel.
 * `pubVideoPrivilegeExpire`: Validity in seconds for the permission to publish video streams in the channel.

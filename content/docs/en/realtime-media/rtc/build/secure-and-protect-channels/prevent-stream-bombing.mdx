@@ -28,8 +28,8 @@ To ensure communication security, Agora strongly recommends use of token authent
 
 To prevent unauthorized users from joining a channel by taking advantage of long token validity, use the following token generation parameters to set a suitable validity period:
 
-- `tokenExpirationInSeconds`: Sets the validity timestamp of the token. The default and maximum validity period of a token is 24 hours. Best practice is to set the validity period of a token as short as possible while meeting business needs.
-- `privilegeExpirationInSeconds`: Sets the effective timestamp of the permission. After the permission expires, the user is removed from the channel, and illegal users cannot use the token to log in to the channel again.
+- `tokenExpirationInSeconds` sets the lifetime of AccessToken2 in seconds from generation, up to 24 hours. Use the shortest duration that meets your needs.
+- `privilegeExpirationInSeconds` sets the duration of the granted RTC privileges in seconds from token generation. The user is removed from the channel when the join privilege expires.
 
 #### Update tokens regularly
 
