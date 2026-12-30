@@ -316,7 +316,7 @@ The 4.x removes deprecated or unrecommended APIs. Alternatives to the removed AP
 
 -  `onVirtualBackgroundSourceEnabled`: Use the return value of `enableVirtualBackground` instead.
 
--  `onUserSuperResolutionEnabled`: Use the `RemoteVideoStats` member of the `superResolutionType` class instead.
+-  `onUserSuperResolutionEnabled`: In v4.0.0, read `stats.superResolutionType` from the `RemoteVideoStats` object passed to `onRemoteVideoStats`.
 
 -  `setAudioMixingPlaybackSpeed`: Use `setPlaybackSpeed` instead.
 
@@ -1840,7 +1840,7 @@ Screen sharing:
 The v4.0.0 removes deprecated or unrecommended APIs. Alternatives to the removed API or reasons for their removal are shown as follows:
 
 - `virtualBackgroundSourceEnabled`: Use the return value of `enableVirtualBackground` instead.
-- `onUserSuperResolutionEnabled`: Use the `remoteVideoStats` member of the `superResolutionType` class instead.
+- `onUserSuperResolutionEnabled`: In v4.0.0, read `stats.superResolutionType` from the `RemoteVideoStats` object passed to `onRemoteVideoStats`.
 - `setAudioMixingPlaybackSpeed`: Use the relevant API under the IMediaPlayer (`AgoraRtcMediaPlayerProtocol`) class instead.
 - `setExternalAudioSourceVolume`: Use `adjustCustomAudioPublishVolume` instead.
 - `getAudioFileInfo` and `onRequestAudioFileInfo: `Use `getDuration` instead.
@@ -2388,7 +2388,7 @@ Screen sharing:
 The `agora_rtc_engine` 6.x removes deprecated or unrecommended APIs. Alternatives to the removed API or reasons for their removal are shown as follows:
 
 - `virtualBackgroundSourceEnabled`: Use the return value of `enableVirtualBackground` instead.
-- `userSuperResolutionEnabled`: Use the `remoteVideoStats` member of the `superResolutionType` class instead.
+- `userSuperResolutionEnabled`: In v6.0.0, read `stats.superResolutionType` from the `RemoteVideoStats` object passed to `onRemoteVideoStats`.
 - `setAudioMixingPlaybackSpeed`: Use the relevant API under the `MediaPlayerController` class instead.
 - `setExternalAudioSourceVolume`: Use `adjustCustomAudioPublishVolume` instead.
 - `getAudioFileInfo` and `requestAudioFileInfo`: Use `getDuration` instead.
@@ -2683,7 +2683,7 @@ v4.0.0 reconstructs the audio application scenarios, which can replace most of t
 The v4.0.0 removes deprecated or unrecommended APIs. Alternatives to the removed API or reasons for their removal are shown as follows:
 
 - `virtualBackgroundSourceEnabled`: Use the return value of `enableVirtualBackground` instead.
-- `UserSuperResolutionEnabled`: Use the `onRemoteVideoStats` member of the `superResolutionType` class instead.
+- `UserSuperResolutionEnabled`: In v4.0.0, read `stats.superResolutionType` from the `RemoteVideoStats` object passed to `onRemoteVideoStats`.
 - `setAudioMixingPlaybackSpeed`: Use the relevant API under the `IMediaPlayer` class instead.
 - `getAudioFileInfo` and `RequestAudioFileInfo`: Use `getDuration` instead.
 - `setLocalPublishFallbackOption` and `LocalPublishFallbackToAudioOnly`: Rarely used in v3.7.0.
@@ -2971,7 +2971,7 @@ The v4.0.0 removes deprecated or unrecommended APIs. Alternatives to the removed
 - `SetGameFps`: Agora recommends you implementing this function by yourself.
 
 - `VirtualBackgroundSourceEnabled`: Use the return value of `EnableVirtualBackground` instead.
-- `OnUserSuperResolutionEnabled`: Use the `OnRemoteVideoStats` member of the `superResolutionType` class instead.
+- `OnUserSuperResolutionEnabled`: In v4.0.0, read `stats.superResolutionType` from the `RemoteVideoStats` object passed to `OnRemoteVideoStats`.
 - `SetAudioMixingPlaybackSpeed`: Use the relevant API under the `IMediaPlayer` class instead.
 - `SetExternalAudioSourceVolume`: Use `AdjustCustomAudioPublishVolume` instead.
 - `GetAudioFileInfo` and `OnRequestAudioFileInfo`: Use `GetDuration` instead.

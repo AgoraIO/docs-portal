@@ -16,12 +16,14 @@ The applicable solution depends on the version of the Web SDK you are using.
 
 ### Web SDK v3.x
 
-The Web SDK v3.x does not support hot plugging. If you remove a device and reconnect it in, you must create a new stream. You can fix the issues of silent audio or black video due to stopped tracks as follows:
+If you disconnect and reconnect a device in Web SDK v3.x, recreate and republish the local stream.
 
 1. Listen for the `stream.on("audioTrackEnded")` and `stream.on("videoTrackEnded")` events.
 2. When the SDK triggers the `stream.on("audioTrackEnded")` or `stream.on("videoTrackEnded")` event, use a popup window to remind the end user to check whether the device is working or to reconnect the device.
-3. Call `unpublish` to stop publishing the audio or video stream.
-4. Call `createStream` to recreate the audio or video stream object.
+3. Call `client.unpublish(oldStream)` to stop publishing the affected stream.
+4. Once the device is available, call `AgoraRTC.createStream` to create a replacement stream. Register the track-ended listeners on the new stream.
+5. Call `newStream.init(onSuccess, onFailure)`. If initialization fails, report the error and let the user check the device before retrying.
+6. In the initialization success callback, call `client.publish(newStream, onFailure)`. Handle any publishing error and listen for the client's `stream-published` event to confirm success.
 
 ### Web 4.x
 

@@ -43,7 +43,7 @@ description: "该示例集合展示声网 RTC SDK 在不同平台上的常用 AP
 
 #### 安装依赖库
 
-切换到 **iOS** 目录，运行以下命令使用 CocoaPods 安装依赖，Agora 视频 SDK 会在安装后自动完成集成。
+切换到仓库中的 `iOS/APIExample` 目录，运行以下命令使用 CocoaPods 安装依赖，Agora 视频 SDK 会在安装后自动完成集成。
 
 #### 使用 CocoaPods
 
@@ -97,9 +97,11 @@ pod install
 
 ### 环境准备
 
-- Android Studio 3.0+
-- Android 真机设备
-- 支持模拟器
+以下步骤适用于 [API-Examples 主分支的 Android 视频示例](https://github.com/Shengwang-Community/API-Examples/tree/main/Android/APIExample)。
+
+- Android Studio Ladybug（2024.2.1）及以上版本
+- JDK 17 和 Android SDK Platform 35
+- Android 7.0（API 24）及以上版本的设备或模拟器
 
 ### 运行示例程序
 
@@ -113,16 +115,14 @@ pod install
 2. 在左侧导航栏中选择 **项目 > 项目列表**。
 3. 复制项目的 **App ID**，稍后启动应用时需要使用。
 4. 复制项目的 **App 证书**，稍后启动应用时需要使用。如果项目未启用证书鉴权，可跳过此步骤。
-5. 打开 `Android/APIExample` 并编辑 `app/src/main/res/values/string-configs.xml`，将 App ID 和 App 证书分别替换为 `YOUR APP ID` 和 `YOUR APP CERTIFICATE`。
+5. 在 `Android/APIExample/local.properties` 文件中添加以下配置。将示例值替换为你的 App ID 和 App 证书。项目未启用证书鉴权时，将 `AGORA_APP_CERT` 留空。
 
-```text
-    // 声网 App ID。
-    <string name="agora_app_id" translatable="false">YOUR APP ID</string>
-    // 声网 App 证书。如果项目没有开启证书鉴权，这个字段留空。
-    <string name="agora_app_certificate" translatable="false">YOUR APP CERTIFICATE</string>
-```
+   ```text
+   AGORA_APP_ID=YOUR APP ID
+   AGORA_APP_CERT=YOUR APP CERTIFICATE
+   ```
 
-然后你就可以编译并运行项目了。
+配置完成后，参考[跑通 Android 示例项目](/zh-CN/realtime-media/rtc/get-started/run-demo?platform=android)同步 Gradle 并运行项目。
 
 #### 美颜配置
 
@@ -190,33 +190,17 @@ pod install
 自 RTC SDK 4.0.0 起，SDK 支持插件系统。本项目包含一个默认禁用的 `SimpleFilter` 示例。如需编译并运行该示例，请完成以下步骤：
 
 1. 下载 [OpenCV](https://agora-adc-artifacts.s3.cn-north-1.amazonaws.com.cn/androidLibs/opencv4.zip)，解压后复制到 `Android/APIExample/agora-simple-filter/src/main/jniLibs`。
-2. 手动下载[声网视频 SDK](/zh-CN/reference/sdks?product=video&platform=android)，解压后将 C++ 动态库及架构文件夹复制到 `Android/APIExample/agora-simple-filter/src/main/agoraLibs`。
-
-```text
-Android/APIExample/agora-simple-filter/src/main/agoraLibs
-├── arm64-v8a
-├── armeabi-v7a
-├── x86
-└── x86_64
-```
-
-3. 在 `Android/APIExample/gradle.properties` 文件中，将 `simpleFilter` 的值设置为 `true`。
+2. 下载并解压[声网视频 SDK](/zh-CN/reference/sdks?product=video&platform=android)，保留各架构的子目录，将 C++ 动态库复制到 `Android/APIExample/agora-simple-filter/src/main/agoraLibs`。
+3. 用 SDK 包中 `low_level_api/include` 下的头文件替换 `Android/APIExample/agora-simple-filter/src/main/cpp/AgoraRtcKit` 中的头文件。
+4. 在 `Android/APIExample/gradle.properties` 文件中，将 `simpleFilter` 的值设置为 `true`。
 
 #### 自定义加密
 
 本项目包含自定义加密示例，默认是不启用的。配置方法如下：
 
-1. 手动下载[声网视频 SDK](/zh-CN/reference/sdks?product=video&platform=android)，解压后将 C++ 动态库及架构文件夹复制到 `Android/APIExample/agora-stream-encrypt/src/main/agoraLibs`。
-
-```text
-Android/APIExample/agora-stream-encrypt/src/main/agoraLibs
-├── arm64-v8a
-├── armeabi-v7a
-├── x86
-└── x86_64
-```
-
-2. 在 `Android/APIExample/gradle.properties` 文件中，将 `streamEncrypt` 的值设置为 `true`。
+1. 下载并解压[声网视频 SDK](/zh-CN/reference/sdks?product=video&platform=android)，保留各架构的子目录，将 C++ 动态库复制到 `Android/APIExample/agora-stream-encrypt/src/main/agoraLibs`。
+2. 用 SDK 包中 `high_level_api/include` 下的头文件替换 `Android/APIExample/agora-stream-encrypt/src/main/cpp/include/agora` 中的头文件。
+3. 在 `Android/APIExample/gradle.properties` 文件中，将 `streamEncrypt` 的值设置为 `true`。
 
 开发者：上海声网科技有限公司
 
@@ -297,11 +281,8 @@ pod install
 
 ### 环境准备
 
-* Visual Studio 2013（或更高版本），默认支持 Visual Studio 2017。
-* Windows 7（或更高版本）。
-
-**注意**：使用其他版本需要自行修改该配置，编译 Release 版本还需要安装兼容 Windows XP 的相关插件。
-
+- Windows 7 或更高版本。
+- 在 Visual Studio 中安装**使用 C++ 的桌面开发**工作负载、MSVC v142 生成工具和对应的 C++ MFC（x86 和 x64）组件。[主分支的示例工程](https://github.com/Shengwang-Community/API-Examples/blob/main/windows/APIExample/APIExample/APIExample.vcxproj)在 Debug 和 Release 配置下均使用 v142。
 
 ### 运行示例程序
 
@@ -332,7 +313,7 @@ pod install
 
 **这个开源示例项目使用了 Agora RTC SDK、DirectShow SDK、MediaPlayer SDK。**
 
-你可以通过直接运行 `APIExample/installThirdParty.bat` 来自动下载依赖并配置环境。配置完成后，使用 Visual Studio 2017 打开项目，选择 x86 版本进行编译即可运行。
+运行 `windows/APIExample/installThirdParty.bat` 自动下载依赖并配置环境，然后用 Visual Studio 打开 `windows/APIExample/APIExample.sln`，选择 x86 进行编译。详见[跑通 Windows 示例项目](/zh-CN/realtime-media/rtc/get-started/run-demo?platform=windows)。
 
 ### 基础场景
 
@@ -433,9 +414,11 @@ pod install
 
 #### 媒体播放器组件
 
-* 使用 MediaPlayer Kit 打开、播放媒体。
-* 使用 `MediaPlayerExtensions` 向 Agora RTC Engine 的频道推流。
-* 使用 `IMediaPlayerObserver` 处理 MediaPlayer 的回调事件，例如打开、播放。
+[主分支的媒体播放器示例](https://github.com/AgoraIO/API-Examples/blob/main/windows/APIExample/APIExample/Advanced/MediaPlayer/CAgoraMediaPlayer.cpp)使用以下方法：
+
+- 调用 `createMediaPlayer` 创建媒体播放器，调用 `registerPlayerSourceObserver` 注册播放器事件观察者。
+- 调用 `openWithMediaSource` 打开媒体资源。
+- 将 `publishMediaPlayerId` 设为播放器 ID，将 `publishMediaPlayerAudioTrack` 和 `publishMediaPlayerVideoTrack` 设为 `true`，再调用 `updateChannelMediaOptions` 向频道发布播放器的音视频流。
 
 开发者：上海声网科技有限公司
 
@@ -490,6 +473,7 @@ pod install
 
 ### 参考
 
+- [跑通 Web 示例项目](/zh-CN/realtime-media/rtc/get-started/run-demo?platform=web)
 - [Web SDK 4.x 产品概述](/zh-CN/realtime-media/rtc?platform=web)
 - [Web SDK 4.x API 参考](/zh-CN/api-reference/rtc/web/overview)
 - [基于本仓库部署的在线 demo](https://webdemo.agora.io/)
@@ -523,6 +507,8 @@ cd example
 yarn
 yarn start
 ```
+
+启动后，参考[跑通 Electron 示例项目](/zh-CN/realtime-media/rtc/get-started/run-demo?platform=electron)配置应用并加入频道。
 
 开发者：上海声网科技有限公司
 

@@ -15,9 +15,9 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 ## 前提条件
 
-- [Android Studio](https://developer.android.com/studio/) 4.2 及以上。
-- Android API 级别 21 及以上。
-- 两台运行 Android 5.0 及以上版本的移动设备。
+- [Android Studio](https://developer.android.com/studio/) Ladybug（2024.2.1）及以上版本。
+- JDK 17 和 Android SDK Platform 35。
+- 两台运行 Android 7.0（API 24）及以上版本的移动设备。
 
     :::warning[注意]
     声网推荐使用真机运行项目。部分模拟机可能存在功能缺失或者性能问题。
@@ -57,7 +57,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 2. 设置 App ID 和 App 证书
 
-    在项目根目录下的 `local.properties` 文件中添加以下配置项，并将示例值替换为你从声网控制台获取的 App ID 和 App 证书。
+    打开 `Android/APIExample/local.properties`（音频示例为 `Android/APIExample-Audio/local.properties`），添加以下配置项，并将示例值替换为你从声网控制台获取的 App ID 和 App 证书。
 
     ```properties
     # 声网 App ID
@@ -130,7 +130,9 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
 ### 配置示例项目
 
-1. 打开示例项目文件夹，在 `samples/APIExample/APIExample/Common/KeyCenter.swift` 文件中填写你从声网控制台获取到的 App ID 和 App 证书（如果项目启用了**允许仅 App ID 加入**，则 `Certificate` 字段留空）。
+以下步骤以视频示例为例。克隆仓库后，进入 `iOS/APIExample` 目录。如果下载了 SDK 压缩包，请在解压目录中找到包含 `Podfile` 的视频示例目录。
+
+1. 打开示例目录下的 `APIExample/Common/KeyCenter.swift`，填写你从声网控制台获取的 App ID 和 App 证书（如果项目启用了**允许仅 App ID 加入**，则 `Certificate` 字段留空）。
 
     ```swift
     class KeyCenter: NSObject {
@@ -141,7 +143,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
       }
     ```
 
-2. 打开终端，在 `samples/API-Example` 目录下运行 `pod install` 安装 SDK 或相关依赖。安装完成后，终端会显示 `Pod installation complete!`。按照如下提示，使用 Xcode 打开项目文件夹下新生成的 `APIExample.xcworkspace` 文件。
+2. 打开终端，在包含 `Podfile` 的示例目录下运行 `pod install` 安装 SDK 和相关依赖。安装完成后，终端会显示 `Pod installation complete!`。按照如下提示，使用 Xcode 打开同一目录下新生成的 `APIExample.xcworkspace` 文件。
 
     ```ruby
     [!] Please close any current Xcode sessions and use `APIExample.xcworkspace` for this project from now on.
@@ -168,7 +170,7 @@ description: "了解如何快速接入实时互动 RTC，完成环境准备、�
 
    <DocsImage alt="示例项目" src="https://web-cdn.agora.io/docs-portal/img/rtc/iosdemo-example-list.png" displayWidth="40%" />
 
-6. 为更好地体验各种音视频互动场景，你可以邀请一位朋友使用另一台设备运行该示例项目（需确保 `samples/APIExample/APIExample/Common/KeyCenter.swift` 中的 App ID 和 App 证书不变）。当你们输入相同的频道名加入频道后，即可在同一频道中体验各种互动场景。
+6. 使用相同的 App ID 和 App 证书在另一台设备上运行示例项目，输入相同的频道名加入频道，即可体验各种互动场景。
 
    <DocsImage alt="频道内互动" src="https://web-cdn.agora.io/docs-portal/img/rtc/iosdemo-inchannel.png" displayWidth="40%" />
 
@@ -364,11 +366,7 @@ Web API Example 项目中包含有丰富的功能模块，你可以参考如下�
 
 ## 前提条件
 
-- [Microsoft Visual Studio](https://visualstudio.microsoft.com/) 2017 及以上。
-
-  :::warning[注意]
-  该示例项目基于 MFC。在运行项目前，请确保你的 Visual Studio 已安装**适用于最新 v142 生成工具的 C++ MFC (x86 和 x64)** 组件。
-  :::
+- 安装 [Microsoft Visual Studio](https://visualstudio.microsoft.com/)，选择**使用 C++ 的桌面开发**工作负载。示例工程基于 MFC，请同时安装 MSVC v142 生成工具和对应的 C++ MFC（x86 和 x64）组件。
 
 - 两台运行 Windows 7 及以上版本的设备。
 
@@ -827,7 +825,7 @@ yarn
 
 1. 集成 SDK 并安装依赖
 
-    在仓库的本地目录下，运行以下命令集成 SDK 并安装依赖项：
+    在仓库的 `example` 目录下（包含示例项目的 `pubspec.yaml`），运行以下命令安装依赖项：
 
     ```shell
     flutter pub get
@@ -835,7 +833,7 @@ yarn
 
 2. 设置 App ID 和临时 Token
 
-    打开 `/example/lib/config/agora.config.dart` 文件，将 `<TEST_APP_ID>`、`<TEST_TOKEN>` 和 `<TEST_CHANNEL_ID>` 分别替换为你从控制台获取的 App ID、临时 Token 以及生成 Token 时使用的频道名。
+    打开 `example/lib/config/agora.config.dart` 文件，修改 `appId`、`token` 和 `channelId` 的返回值。将以下示例中的占位符分别替换为你从控制台获取的 App ID、临时 Token 和生成 Token 时使用的频道名。
 
     ```dart
     String get appId {
@@ -855,7 +853,7 @@ yarn
 
 1. 将目标设备连接到电脑。
 
-2. 打开终端，导航到 `/examples` 目录。
+2. 打开终端，进入仓库的 `example` 目录。
 
 3. 运行以下命令在可用设备上运行 Flutter 示例项目。
 
@@ -884,7 +882,7 @@ yarn
   <Card title={<RepositoryCardTitle provider="github">API-Examples</RepositoryCardTitle>} href="https://github.com/AgoraIO-Extensions/react-native-agora/tree/main/examples" />
 </Cards>
 
-本文介绍如何快速跑通 React Native 示例项目，体验实时音视频功能。
+本文使用 GitHub 仓库中基于 React Native 0.77.1 的 `examples/legacy` 示例项目。
 
 ## 前提条件
 
@@ -897,11 +895,11 @@ yarn
 <TabsContent value="android">
 
 - macOS、Windows 或 Linux 操作系统
-- Node 16 或以上
-- [Java Development Kit (JDK)](https://openjdk.org/projects/jdk/11/) 11 或以上
+- Node.js 18.18 或以上版本
+- JDK 17
 - 最新版本的 Android Studio
-- [Yarn](https://yarnpkg.com/getting-started) 包管理工具
-- Android 5.0 或以上设备
+- [Yarn](https://yarnpkg.com/getting-started) 3.6.1
+- Android 7.0（API 24）或以上设备
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 有效的声网账户和声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，从声网控制台获取以下信息：
    - App ID：声网随机生成的字符串，用于识别你的 App。
@@ -912,11 +910,11 @@ yarn
 <TabsContent value="ios">
 
 - macOS 操作系统
-- Node 16 或以上
-- Xcode
-- [Yarn](https://yarnpkg.com/getting-started) 包管理工具
-- [CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started) 1.12 及以上版本
-- iOS 12.4 或以上设备
+- Node.js 18.18 或以上版本
+- Xcode 15.1 或以上版本
+- [Yarn](https://yarnpkg.com/getting-started) 3.6.1
+- [CocoaPods](https://guides.cocoapods.org/using/getting-started.html#getting-started) 1.13 或以上版本，1.15.0 和 1.15.1 除外
+- iOS 15.1 或以上设备
 - 可以访问互联网的计算机。如果你的网络环境部署了防火墙，参考[应对防火墙限制](/zh-CN/realtime-media/rtc/build/setup-and-access/firewall)以正常使用声网服务。
 - 有效的声网账户和声网项目。请参考[开通 RTC 服务](/zh-CN/realtime-media/rtc/build/setup-and-access/enable-service)，从声网控制台获取以下信息：
    - App ID：声网随机生成的字符串，用于识别你的 App。
@@ -931,74 +929,48 @@ yarn
 
 ### 获取示例项目
 
-1. 从以下两种方式中任选一种获取示例项目：
-    - 前往[下载](/zh-CN/realtime-media/rtc/reference/downloads)页面，下载最新版的 React Native 视频 SDK。
-    - 运行以下命令将 React Native SDK 克隆至本地。
+1. 运行以下命令克隆仓库并进入项目根目录。
 
-        ```shell
-        git clone git@github.com:AgoraIO-Extensions/react-native-agora.git
-        ```
+   ```shell
+   git clone git@github.com:AgoraIO-Extensions/react-native-agora.git
+   cd react-native-agora
+   ```
 
-2. React Native SDK 的 API 使用示例位于 `/example/` 路径下。
+2. 在 `examples/legacy` 下查找 API 使用示例。
 
-    | 路径                        | 描述                           |
-    |:---------------------------|:-------------------------------|
-    | `/example/src/examples/basic`      | 基础功能。 |
-    | `/example/src/examples/advanced`   | 进阶功能。 |
-    | `/example/src/examples/hook`   | [Hook](https://react.dev/reference/react) 示例。 |
+   | 路径 | 描述 |
+   | --- | --- |
+   | `examples/legacy/src/examples/basic` | 基础功能。 |
+   | `examples/legacy/src/examples/advanced` | 进阶功能。 |
+   | `examples/legacy/src/examples/hook` | [Hook](https://react.dev/reference/react) 示例。 |
 
 ### 配置示例项目
 
 1. 安装依赖项
 
-    在项目根目录下，运行以下命令集成 SDK 并安装依赖项：
+   该仓库使用 Yarn 工作区，根目录的 `package.json` 指定了 Yarn 3.6.1。在仓库根目录运行以下命令安装依赖项。
 
-    ```shell
-    yarn
-    ```
+   ```shell
+   yarn
+   ```
 
-    :::warning[注意]
-    由于 `react-native-agora` 项目依赖于 Yarn 工作区，你无法使用 npm 安装依赖。
-    :::
+   如果目标平台为 iOS，在 `examples/legacy/ios` 目录下运行 `pod install`，然后返回仓库根目录。
 
 2. 设置 App ID 和临时 Token
 
-    打开 `/example/src/config/agora.config.ts` 文件，在指定位置填入控制台获取的 App ID、临时 Token 以及生成 Token 时使用的频道名并保存修改。
-
-    ```typescript
-    // 填入 App ID
-    let localAppId = '';
-    try {
-    localAppId = require('./appID').default;
-    console.log('appID', localAppId);
-    } catch (error) {
-    console.warn(error);
-    }
-
-    const config = {
-    appId: localAppId,
-    // 填入临时 Token
-    token: '',
-    // 填入生成临时 Token 时使用的频道名
-    channelId: 'testdcg',
-    uid: 0,
-    logFilePath: '',
-    };
-
-    export default config;
-    ```
+   打开 `examples/legacy/src/config/agora.config.ts`，将 `config` 对象中的 `appId`、`token` 和 `channelId` 分别设为你的 App ID、临时 Token 和生成 Token 时使用的频道名。
 
 ### 运行示例项目
 
-1. 在项目根目录使用以下命令运行 React Native 示例项目。
+1. 在仓库根目录下，根据目标平台运行以下命令。这里的 `legacy` 对应原生示例，`example` 对应 Expo 示例。
 
-    ```shell
-    // 目标平台为 Android
-    yarn example android
+   ```shell tab="Android"
+   yarn legacy android
+   ```
 
-    // 目标平台为 iOS
-    yarn example ios
-    ```
+   ```shell tab="iOS"
+   yarn legacy ios
+   ```
 
 2. 以 Android 为例，运行完成后，你的电脑上会弹出以下应用。
 

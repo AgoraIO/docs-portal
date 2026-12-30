@@ -47,7 +47,7 @@ Agora provides [Open-source sample projects on GitHub](https://github.com/AgoraI
 This page shows how to compile, configure, and run the RTC SDK Flutter sample project.
 </PlatformStructured>
 <PlatformStructured platform="react-native">
-Agora provides [Open-source sample projects on GitHub](https://github.com/AgoraIO-Extensions/react-native-agora/tree/main/example) to demonstrate the implementation of basic and advanced RTC SDK features.
+Agora provides [open-source sample projects on GitHub](https://github.com/AgoraIO-Extensions/react-native-agora/tree/main/examples/legacy) to demonstrate basic and advanced RTC SDK features.
 
 This page shows how to compile, configure, and run the RTC SDK React Native sample project.
 </PlatformStructured>
@@ -71,13 +71,13 @@ This page shows how to compile, configure, and run the RTC SDK Unreal (Blueprint
 
 <PlatformStructured platform="windows">
 - A device running Windows 7 or higher.
-- Microsoft Visual Studio 2017 or higher with [C++ desktop development](https://devblogs.microsoft.com/cppblog/windows-desktop-development-with-c-in-visual-studio/) support. C++ 11 or above.
+- Microsoft Visual Studio with the [Desktop development with C++](https://devblogs.microsoft.com/cppblog/windows-desktop-development-with-c-in-visual-studio/) workload. The sample project uses the MSVC v142 build tools and the corresponding C++ MFC component for x86 and x64.
 - If you use C# for development, you also need the [.NET framework](https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers).
 </PlatformStructured>
 <PlatformStructured platform="android">
-- [Android Studio](https://developer.android.com/studio) 4.2 or higher.
-- Android SDK API Level 21 or higher.
-- Two mobile devices running Android 5.0 or higher.
+- [Android Studio](https://developer.android.com/studio) Ladybug (2024.2.1) or later.
+- JDK 17 and Android SDK Platform 35.
+- Two mobile devices running Android 7.0 (API level 24) or later.
 </PlatformStructured>
 <PlatformStructured platform="ios">
 - Xcode 13.0 or higher.
@@ -97,9 +97,7 @@ This page shows how to compile, configure, and run the RTC SDK Unreal (Blueprint
 - [Node.js and npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
 </PlatformStructured>
 <PlatformStructured platform="react-native">
-- React Native 0.60 or later. For more information, see [Get Started with React Native](https://reactnative.dev/docs/environment-setup).
-- Node 16 or later
-- The following, depending on your target platform:
+The `examples/legacy` project uses [React Native 0.77.1](https://reactnative.dev/docs/0.77/set-up-your-environment). Install Node.js 18.18 or later and Yarn 3.6.1, then set up your target platform.
 
 <Tabs defaultValue="android" groupId="react-native-host-os" persist>
 <TabsList>
@@ -110,19 +108,18 @@ This page shows how to compile, configure, and run the RTC SDK Unreal (Blueprint
 <TabsContent value="android">
 
 - A machine running macOS, Windows, or Linux
-    - [Java Development Kit (JDK) 11](https://openjdk.org/projects/jdk/11/) or later
-    - Latest version of Android Studio
-    - A physical or virtual mobile device running Android 5.0 or later
+- JDK 17
+- The latest version of Android Studio
+- A physical or virtual mobile device running Android 7.0 (API level 24) or later
 
 </TabsContent>
 
 <TabsContent value="ios">
 
 - A machine running macOS
-    - Xcode 10 or later
-    - CocoaPods
-        - A physical or virtual mobile device running iOS 9.0 or later.
-            If you use React Native 0.63 or later, ensure your iOS version is 10.0 or later.
+- Xcode 15.1 or later
+- CocoaPods 1.13 or later, excluding 1.15.0 and 1.15.1
+- A physical or virtual mobile device running iOS 15.1 or later
 
 </TabsContent>
 </Tabs>
@@ -238,30 +235,20 @@ This repository contains sample projects for all native platforms of Agora RTC S
 This page refers to the video sample project. If you want to run the audio sample project, please refer to the following steps and operate in the audio folder.
 :::
 
-1. Integrate the SDK and install dependencies
+1. Set the App ID and App Certificate before syncing Gradle. Add these entries to `Android/APIExample/local.properties` for the video sample or `Android/APIExample-Audio/local.properties` for the audio sample. Replace the placeholders with values from the Agora Console. Leave `AGORA_APP_CERT` empty if your project allows joining with the App ID only.
 
-    The `/APIExample/app/build.gradle` file contains the project dependencies. When you open the project in Android Studio, it automatically downloads the dependencies and integrates the SDK.
+   ```text
+   AGORA_APP_ID=YOUR APP ID
+   AGORA_APP_CERT=YOUR APP CERTIFICATE
+   ```
 
-1. Set App ID and app certificate
+2. If you want to build either of the following optional video examples, configure its native libraries and headers before enabling it in `Android/APIExample/gradle.properties`:
 
-    Open the `/APIExample/app/src/main/res/values/string-config.xml` file and fill in the App ID and app certificate you obtained from the Agora Console.
+   - **SimpleFilter** requires OpenCV and the RTC SDK native libraries. Follow the [extension setup instructions](https://github.com/AgoraIO/API-Examples/blob/main/Android/APIExample/README.md#for-agora-extension-developers), then set `simpleFilter=true`.
+   - **Custom stream encryption** requires the RTC SDK native libraries. Follow the [stream encryption setup instructions](https://github.com/AgoraIO/API-Examples/blob/main/Android/APIExample/README.md#stream-encrypt), then set `streamEncrypt=true`.
 
-    ```xml
-    <?xml version="1.0" encoding="utf-8"?>
-    <resources>
-        <!--
-        Agora App ID
-        -->
-        <string name="agora_app_id" translatable="false">Your App ID</string>
+3. Open the sample in Android Studio and sync Gradle to install the dependencies declared in `app/build.gradle`.
 
-        <!--
-        Agora app certificate
-        Note: Leave this field empty if the project allows joining by App ID only.
-        -->
-        <string name="agora_app_certificate" translatable="false">Your app certificate</string>
-
-    </resources>
-    ```
 </PlatformStructured>
 <PlatformStructured platform="electron">
 ### Get the sample project
@@ -297,7 +284,7 @@ Run the following command to clone the repository locally:
 git clone git@github.com:AgoraIO-Extensions/Agora-Flutter-SDK.git
 ```
 
-This repository contains the following sample projects for Agora Web RTC SDK:
+This repository contains the following sample projects for the Agora RTC SDK for Flutter:
 
 | Description | Path	|
 |:------------|:--------|
@@ -308,7 +295,7 @@ This repository contains the following sample projects for Agora Web RTC SDK:
 
 1. **Install dependencies**
 
-    In the project root directory, run the following command to install the dependencies:
+    In the repository's `example` directory, which contains the sample project's `pubspec.yaml`, install the dependencies:
 
     ```bash
     flutter pub get
@@ -316,7 +303,7 @@ This repository contains the following sample projects for Agora Web RTC SDK:
 
 1. **Set the App ID and Token**
 
-   Open the `/example/lib/config/agora.config.dart` file, fill in the `defaultValue` for the App ID, channel name, and temporary token you obtained from Agora Console.
+    In `example/lib/config/agora.config.dart`, update the getters for your App ID, temporary token, and the channel name used to generate the token:
 
     ```dart
     String get appId {
@@ -358,7 +345,9 @@ You can obtain the sample project using the following methods:
 This page refers to the video sample project. If you want to run the audio sample project, refer to the following steps and operate in the audio folder.
 :::
 
-1. Open the `samples/APIExample/APIExample/Common/KeyCenter.swift` file and fill in the App ID and App certificate you obtained from the Agora Console.
+If you cloned the repository, use `iOS/APIExample` as the video sample directory. If you downloaded the SDK, locate the video sample directory containing the `Podfile` in the extracted archive.
+
+1. In the video sample directory, open `APIExample/Common/KeyCenter.swift` and fill in the App ID and App Certificate you obtained from the Agora Console.
 
     ```swift
     class KeyCenter: NSObject {
@@ -369,7 +358,7 @@ This page refers to the video sample project. If you want to run the audio sampl
     }
     ```
 
-1. Open terminal and run `pod install` in the `samples/API-Example` folder to install the SDK and related dependencies. After the installation is complete, the terminal displays 'Pod installation complete!'.
+1. Run `pod install` in the sample directory containing the `Podfile`. When the terminal displays `Pod installation complete!`, open `APIExample.xcworkspace` in Xcode.
 </PlatformStructured>
 <PlatformStructured platform="macos">
 ### Get the sample project
@@ -406,27 +395,23 @@ You can obtain the sample project using the following methods:
 <PlatformStructured platform="react-js">
 ### Get the sample project
 
-Run the following command to clone the GitHub repository locally:
+Clone the repository and open its root directory:
+
 ```bash
 git clone https://github.com/AgoraIO/API-Examples-Web
+cd API-Examples-Web
 ```
 
-The GitHub examples repository provides the following projects:
-
-| Description                | Path                  |
-|:---------------------------|:----------------------|
-| Feature demos              | `/Demo`               |
-| Extension demos            | `/ExtensionDemo`      |
-| Vue framework examples     | `/vue/api-examples`   |
-| **React framework examples**   | `/react/api-examples` |
+The React example is in [src/example/framework/react](https://github.com/AgoraIO/API-Examples-Web/tree/main/src/example/framework/react). The Vue example is in `src/example/framework/vue`.
 
 ### Configure the sample project
 
-Navigate to `/react/api-examples` and run the following command to install the dependencies.
+Install the dependencies in the repository root:
 
-    ```bash
-    npm install
-    ```
+```bash
+npm install
+```
+
 </PlatformStructured>
 <PlatformStructured platform="react-native">
 ### Get the sample project
@@ -434,52 +419,33 @@ Navigate to `/react/api-examples` and run the following command to install the d
 Run the following command to clone the repository locally:
 ```bash
 git clone git@github.com:AgoraIO-Extensions/react-native-agora.git
+cd react-native-agora
 ```
 
 This repository contains sample projects for Agora RTC SDK:
 
 | Description        | Path	                            |
 |:-------------------|:---------------------------------|
-| Basic functions    | `/example/src/examples/basic`    |
-| Advanced features  | `/example/src/examples/advanced`	|
-| [Hook](https://react.dev/reference/react) example |`/example/src/examples/hook` |
+| Basic functions | `examples/legacy/src/examples/basic` |
+| Advanced features | `examples/legacy/src/examples/advanced` |
+| [Hook](https://react.dev/reference/react) example | `examples/legacy/src/examples/hook` |
 
 ### Configure the sample project
 
 1. Install dependencies
 
-    Switch to the root directory and run the following commands to integrate the SDK and install dependencies:
+   The repository uses Yarn workspaces. Use Yarn 3.6.1 as specified in the root `package.json`. Run this command from the repository root:
 
-    ```bash
-    yarn
-    ```
+   ```bash
+   yarn
+   ```
 
-1. Set your App ID and App Token
+   For iOS, run `pod install` in `examples/legacy/ios`, then return to the repository root.
 
-    Open the `/example/src/config/agora.config.ts` file and fill in the App ID and temporary token you obtained from the Agora Console.
+2. Set the App ID and temporary token
 
-    ```typescript
-    // Agora App ID
-    let localAppId = '';
-    try {
-        localAppId = require('./appID').default;
-        console.log('appID', localAppId);
-    } catch (error) {
-        console.warn(error);
-    }
+   In `examples/legacy/src/config/agora.config.ts`, set `appId`, `token`, and `channelId` in the `config` object to your App ID, temporary token, and the channel name used to generate the token.
 
-    const config = {
-        appId: localAppId,
-        // Agora app token
-        token: '',
-        // Agora channel ID
-        channelId: 'test',
-        uid: 0,
-        logFilePath: '',
-    };
-
-    export default config;
-    ```
 </PlatformStructured>
 <PlatformStructured platform="unity">
 ### Get the sample project
@@ -541,7 +507,6 @@ Obtain the sample project using one of the following methods:
     ```bash
     git clone https://github.com/AgoraIO/API-Examples-Web
     cd API-Examples-Web
-    git checkout new
     ```
 
 The `API-Examples-Web` repository provides the following examples:
@@ -701,7 +666,7 @@ In the Unreal Editor, you can compile and run the sample project at the main lev
 <PlatformStructured platform="flutter">
 1. Connect the target device to your computer.
 
-1. Open terminal and navigate to the `/examples` directory.
+1. Open a terminal and navigate to the repository's `example` directory.
 
 1. Execute the following command to launch the sample project on available devices:
 
@@ -766,24 +731,21 @@ In the Unreal Editor, you can compile and run the sample project at the main lev
     npm run dev
     ```
 
-1. On the demo page, enter your [App ID](/en/introduction/account#get-the-app-id-and-app-certificate), [token](/en/introduction/account#generate-temporary-tokens), and channel name and join the channel.
+2. Open `http://localhost:3001/index.html`, enter your [App ID and App Certificate](/en/introduction/account#get-the-app-id-and-app-certificate), and save the settings. Leave the certificate blank if your project allows joining with the App ID only.
 
-    The channel name must be the same as the channel ID you used to generate the token.
+3. Select the React example and enter a channel name. Click **Create Client**, then **Join Channel**.
+
 </PlatformStructured>
 <PlatformStructured platform="react-native">
-1. Execute the following command in the project root directory to run the sample project.
+1. Run the command for your target platform from the repository root. The `legacy` script selects the React Native sample. The `example` script selects the Expo sample.
 
-    * Target platform Android
+   ```bash tab="Android"
+   yarn legacy android
+   ```
 
-        ```bash
-        yarn example android
-        ```
-
-    * Target platform iOS
-
-        ```bash
-        yarn example ios
-        ```
+   ```bash tab="iOS"
+   yarn legacy ios
+   ```
 
 1. After the operation is complete, the following application appears on your device:
 
