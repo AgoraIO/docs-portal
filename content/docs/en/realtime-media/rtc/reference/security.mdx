@@ -445,12 +445,12 @@ The app developer can enable token-based authentication (App Certificate) on [Ag
 </Accordion>
 </Accordions>
 
-Please note for best security practices, you need to set the token expiration time (24 hours by default). A token has three expiration timestamps:
+For RTC channels, set both the token lifetime and the duration of the privileges you grant. With AccessToken2, specify durations in seconds from token generation.
 
-- Token expiration: How long a token is valid for, that is, how long a user can stay in a channel.
-- Privilege expiration:
-    - Join a channel: How long a token can be used to join a channel.
-    - Streaming privilege: Whether a user can send audio, video or messaging to the channel, or join as an audience member. This privilege is not enabled by default.
+- A valid token is required for a new token-based authentication request.
+- The join privilege determines how long the user can stay in the channel.
+- With co-host authentication enabled, publishing privileges control whether the user can publish audio, video, or data streams.
+
 
 ### Level 3 - Encryption
 

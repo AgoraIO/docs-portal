@@ -9,7 +9,7 @@ To secure user access, integrate token authentication into your Video Calling id
 A token contains the following information:
 
 * The App ID for your project
-* The App certificate for your project
+* A signature generated on your server using the App Certificate. Keep the certificate on your server.
 * Channel name
 * User ID
 * User permissions, such as whether they can send or receive streams
@@ -46,120 +46,75 @@ Follow these steps to build and run a token generator locally:
     <Accordions>
       <Accordion title="Sample code for a token server">
     ```go
-        package main
+    package main
 
-            import (
-                rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-                "fmt"
-                "log"
-                "net/http"
-                "encoding/json"
-                "errors"
-                "strconv"
-            )
+    import (
+        "encoding/json"
+        "log"
+        "net/http"
 
-            type rtc_int_token_struct struct{
-                Uid_rtc_int uint32 \`json:"uid"\`
-                Channel_name string \`json:"ChannelName"\`
-                Role uint32 \`json:"role"\`
-            }
+        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
+    )
 
-            var rtc_token string
-            var int_uid uint32
-            var channel_name string
+    type tokenRequest struct {
+        UID         uint32 `json:"uid"`
+        ChannelName string `json:"channelName"`
+        Role        uint32 `json:"role"`
+    }
 
-            var role_num uint32
-            var role rtctokenbuilder.Role
+    // Local demo only. In production, authenticate the caller and authorize the requested identity, channel, and role.
+    func tokenHandler(w http.ResponseWriter, r *http.Request) {
+        w.Header().Set("Access-Control-Allow-Origin", "*")
+        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+        w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+        if r.Method == http.MethodOptions {
+            w.WriteHeader(http.StatusNoContent)
+            return
+        }
+        if r.Method != http.MethodPost {
+            http.Error(w, "Use POST", http.StatusMethodNotAllowed)
+            return
+        }
 
-            // Use RtcTokenBuilder to generate RTC Token
-            func generateRtcToken(int_uid uint32, channelName string, role rtctokenbuilder.Role){
-                appID := "<Your App ID>"
-                appCertificate := "<Your App Certificate>"
-                // Ensure that the expiration time of the token is later than the permission expiration time. Permission expiration time, unit is seconds
-                tokenExpireTimeInSeconds := uint32(40)
-                // The token-privilege-will-expire callback is triggered 30 seconds before the permission expires.
-                // For demonstration purposes, set the expiration time to 40 seconds. You can see the process of the client automatically updating the Token
-                privilegeExpireTimeInSeconds := uint32(40)
+        var req tokenRequest
+        if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChannelName == "" {
+            http.Error(w, "Invalid request", http.StatusBadRequest)
+            return
+        }
+        appID := "<Your App ID>"
+        appCertificate := "<Your App Certificate>"
+        var role rtctokenbuilder.Role
+        switch req.Role {
+        case 1:
+            role = rtctokenbuilder.RolePublisher
+        case 2:
+            role = rtctokenbuilder.RoleSubscriber
+        default:
+            http.Error(w, "Invalid role", http.StatusBadRequest)
+            return
+        }
 
-                result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
-                if err != nil {
-                    fmt.Println(err)
-                } else {
-                    fmt.Printf("Token with uid: %s\\n", result)
-                    fmt.Printf("uid is %d\\n", int_uid )
-                    fmt.Printf("ChannelName is %s\\n", channelName)
-                    fmt.Printf("Role is %d\\n", role)
-                }
-                rtc_token = result
-            }
+        const tokenExpireTimeInSeconds uint32 = 40
+        const privilegeExpireTimeInSeconds uint32 = 40
+        token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+            req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+        if err != nil || token == "" {
+            http.Error(w, "Token generation failed", http.StatusInternalServerError)
+            return
+        }
 
-            func rtcTokenHandler(w http.ResponseWriter, r *http.Request){
-                w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-                w.Header().Set("Access-Control-Allow-Origin", "*")
-                w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-                w.Header().Set("Access-Control-Allow-Headers", "*");
+        w.Header().Set("Content-Type", "application/json")
+        w.Header().Set("Cache-Control", "no-store")
+        if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+            log.Print("Could not write the response")
+        }
+    }
 
-                if r.Method == "OPTIONS" {
-                    w.WriteHeader(http.StatusOK)
-                    return
-                }
-
-                if r.Method != "POST" && r.Method != "OPTIONS" {
-                    http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-                    return
-                }
-
-                var t_int rtc_int_token_struct
-                var unmarshalErr *json.UnmarshalTypeError
-                int_decoder := json.NewDecoder(r.Body)
-                int_err := int_decoder.Decode(&t_int)
-                if (int_err == nil) {
-
-                            int_uid = t_int.Uid_rtc_int
-                            channel_name = t_int.Channel_name
-                            role_num = t_int.Role
-                            switch role_num {
-                                case 1:
-                                    role = rtctokenbuilder.RolePublisher
-                                case 2:
-                                    role = rtctokenbuilder.RoleSubscriber
-                            }
-                }
-                if (int_err != nil) {
-
-                    if errors.As(int_err, &unmarshalErr){
-                            errorResponse(w, "Bad request. Wrong type provided for field " + unmarshalErr.Value  + unmarshalErr.Field + unmarshalErr.Struct, http.StatusBadRequest)
-                            } else {
-                            errorResponse(w, "Bad request.", http.StatusBadRequest)
-                        }
-                    return
-                }
-
-                generateRtcToken(int_uid, channel_name, role)
-                errorResponse(w, rtc_token, http.StatusOK)
-                log.Println(w, r)
-            }
-
-            func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-                w.Header().Set("Content-Type", "application/json")
-                w.Header().Set("Access-Control-Allow-Origin", "*")
-                w.WriteHeader(httpStatusCode)
-                resp := make(map[string]string)
-                resp["token"] = message
-                resp["code"] = strconv.Itoa(httpStatusCode)
-                jsonResp, _ := json.Marshal(resp)
-                w.Write(jsonResp)
-            }
-
-            func main(){
-                // Use int type uid to generate RTC Token
-                http.HandleFunc("/fetch_rtc_token", rtcTokenHandler)
-                fmt.Printf("Starting server at port 8082\n")
-
-                if err := http.ListenAndServe(":8082", nil); err != nil {
-                    log.Fatal(err)
-                }
-            }
+    func main() {
+        http.HandleFunc("/fetch_rtc_token", tokenHandler)
+        log.Print("Starting server at port 8082")
+        log.Fatal(http.ListenAndServe(":8082", nil))
+    }
     ```
       </Accordion>
     </Accordions>
@@ -182,7 +137,7 @@ Follow these steps to build and run a token generator locally:
     go run server.go
     ```
 
-After the token generator is deployed successfully, your terminal returns the token generated based on the App ID and App certificate you filled in.
+The server listens on port 8082. Send a POST request to `/fetch_rtc_token` to obtain a token.
 
 ## Reference
 
@@ -196,59 +151,39 @@ If your current token server implementation uses `AccessToken`, follow these ste
 
     ```go
     import (
-        // Replace
-        // rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/RtcTokenBuilder"
-        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
-        "fmt"
+        "encoding/json"
         "log"
         "net/http"
-        // delete
-        // "time"
-        "encoding/json"
-        "errors"
-        "strconv"
+
+        rtctokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtctokenbuilder2"
     )
     ```
 
 1. Remove the statement that generates the timestamp and add `tokenExpireTimeInSeconds` and `privilegeExpireTimeInSeconds` related code:
 
     ```go
-    // expireTimeInSeconds := uint32(40)
-    // Get the current timestamp
-    // currentTimestamp := uint32(time.Now().UTC().Unix())
-    // Timestamp when the token expires.
-    // expireTimestamp := currentTimestamp + expireTimeInSeconds
-    tokenExpireTimeInSeconds := uint32(40)
-    privilegeExpireTimeInSeconds := uint32(40)
+    const tokenExpireTimeInSeconds uint32 = 40
+    const privilegeExpireTimeInSeconds uint32 = 40
     ```
 
 1. Update `tokenbuilder` method code:
 
     ```go
-    // Code before updating
-    // result, err := rtctokenbuilder.BuildTokenWithUID(appID, appCertificate, channelName, int_uid, role, expireTimestamp)
-    // Updated code
-    // Change BuildTokenWithUID to BuildTokenWithUid
-    // Change expireTimestamp to tokenExpireTimeInSeconds and privilegeExpireTimeInSeconds
-    result, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, channelName, int_uid, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
+    token, err := rtctokenbuilder.BuildTokenWithUid(appID, appCertificate, req.ChannelName,
+        req.UID, role, tokenExpireTimeInSeconds, privilegeExpireTimeInSeconds)
     ```
 
-1. Remove unsupported roles
+1. Accept only publisher and subscriber roles. Reject other values.
 
     ```go
-    switch role_num {
-    // delete
-    // case 0:
-        // Deprecated. RoleAttendee and RolePublisher have the same permissions
-        // role = rtctokenbuilder.RoleAttendee
-        case 1:
-            role = rtctokenbuilder.RolePublisher
-        case 2:
-            role = rtctokenbuilder.RoleSubscriber
-    // delete
-    // case 101:
-        // Deprecated. RoleAdmin and RolePublisher have the same permissions
-        // role = rtctokenbuilder.RoleAdmin
+    switch req.Role {
+    case 1:
+        role = rtctokenbuilder.RolePublisher
+    case 2:
+        role = rtctokenbuilder.RoleSubscriber
+    default:
+        http.Error(w, "Invalid role", http.StatusBadRequest)
+        return
     }
     ```
 

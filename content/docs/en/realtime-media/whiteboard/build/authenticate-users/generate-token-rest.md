@@ -174,6 +174,8 @@ The following parameters are required in the URL:
 
 ### Request example
 
+This example sets the task token lifetime to 600,000 milliseconds (10 minutes).
+
 ```bash
 POST /v5/tokens/tasks/a7e0xxxxxxxca69
 Host: api.netless.link
@@ -182,7 +184,7 @@ region: us-sv
 Content-Type: application/json
 
 {
-    "lifespan": 600,
+    "lifespan": 600000,
     "role": "admin"
 }
 ```

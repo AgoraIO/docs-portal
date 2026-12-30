@@ -36,7 +36,7 @@ This section shows you how to implement basic authentication by acquiring a toke
 
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 
-For a token bound to a specific user and channel, use the same user ID and channel name when generating the token and joining the channel. The examples below use user ID `12345`. If you use a wildcard token, follow its matching rules instead.
+For a token bound to a specific user and channel, use the same user ID and channel name when generating the token and joining the channel. The following two snippets use user ID `12345`. If you use a wildcard token, follow its matching rules instead.
 
 <Tabs defaultValue="java">
 <TabsList>
@@ -82,7 +82,7 @@ engine.joinChannel(token, channelId, uid, option)
 
 After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
 
-When the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, you regenerate a new token on the server side, and then update the token in one of the following ways:
+If you receive `onRequestToken`, obtain a fresh token from your server. For either callback, choose the update method for the connection you joined.
 
 #### Single channel use-case
 
@@ -92,15 +92,13 @@ When the token expires, the SDK triggers an `onRequestToken` callback. After rec
 
 * If your app needs to rejoin, call `leaveChannel` first, then pass the new token to `joinChannel` [2/2].
 
-Android SDK v4.6.0 and later provide the [`onRenewTokenResult`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onrenewtokenresult) callback to report the result of `renewToken`. For earlier 4.x versions, use the connection-state and error events available in your SDK version. A synchronous method return alone does not establish that authorization has been updated or media has recovered.
+Android SDK v4.6.0 and later provide the [`onRenewTokenResult`](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengineeventhandler.html#callback_irtcengineeventhandler_onrenewtokenresult) callback to report the result of `renewToken`. For earlier 4.x versions, use the connection state and error events available in your SDK version. Check the renewal result and the connection state before reporting success.
 
 #### Multi-channel use-case
 
 For a connection joined with `joinChannelEx`, set `ChannelMediaOptions.token` to the new token and pass the options and the target `RtcConnection` to `updateChannelMediaOptionsEx`. This method requires the target connection to be in the channel. If it is no longer in the channel, follow your SDK version's connection-state and rejoin requirements.
 
-The following sample code demonstrates how to call `renewToken` to update the token upon receiving an `onTokenPrivilegeWillExpire` callback notification.
-
-Both token callbacks use the same refresh method below. The synchronous business method `getToken(channelId, uid)` runs on a worker thread so it does not block an SDK callback. Replace it with your token-server request implementation.
+For a single channel joined with `joinChannel`, supply a nonblocking `requestRenewal` action to both callbacks. Request a fresh token for the current user and channel. Reuse any pending request and ignore responses for connections that have closed or changed. Handle a failed request or an empty response before passing the new value to `renewToken`. The complete example below implements this in `fetchToken(false)`.
 
 <Tabs defaultValue="java">
 <TabsList>
@@ -110,28 +108,24 @@ Both token callbacks use the same refresh method below. The synchronous business
 
 <TabsContent value="java">
 
-The callback parameter `token` contains the token that is about to expire. Request a new token from your server, store it in `newToken`, and pass the new value to `renewToken`.
+The callback parameter `token` is the expiring token.
 
 ```java
 class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
-    // Callback is triggered when the token is about to expire
+    private final Runnable requestRenewal;
+
+    RtcEngineEventHandlerImpl(Runnable requestRenewal) {
+        this.requestRenewal = requestRenewal;
+    }
+
     @Override
     public void onTokenPrivilegeWillExpire(String token) {
-        super.onTokenPrivilegeWillExpire(token);
-
-        refreshToken();
+        requestRenewal.run();
     }
 
     @Override
     public void onRequestToken() {
-        refreshToken();
-    }
-
-    private void refreshToken() {
-        new Thread(() -> {
-            String newToken = getToken(channelId, uid);
-            engine.renewToken(newToken);
-        }).start();
+        requestRenewal.run();
     }
 }
 ```
@@ -139,24 +133,11 @@ class RtcEngineEventHandlerImpl extends IRtcEngineEventHandler {
 
 <TabsContent value="kotlin">
 ```kotlin
-class RtcEngineEventHandlerImpl : IRtcEngineEventHandler() {
-    // Callback triggered when the token is about to expire
-    override fun onTokenPrivilegeWillExpire(token: String) {
-        super.onTokenPrivilegeWillExpire(token)
-
-        refreshToken()
-    }
-
-    override fun onRequestToken() {
-        refreshToken()
-    }
-
-    private fun refreshToken() {
-        Thread {
-            val newToken = getToken(channelId, uid)
-            engine.renewToken(newToken)
-        }.start()
-    }
+class RtcEngineEventHandlerImpl(
+    private val requestRenewal: () -> Unit
+) : IRtcEngineEventHandler() {
+    override fun onTokenPrivilegeWillExpire(token: String) = requestRenewal()
+    override fun onRequestToken() = requestRenewal()
 }
 ```
 </TabsContent>
@@ -164,14 +145,15 @@ class RtcEngineEventHandlerImpl : IRtcEngineEventHandler() {
 
 ### Complete sample code
 
-This section presents sample code to implement token authentication in your client.
+The Java and Kotlin examples use one connection per activity. They post the numeric user ID, channel name, and role to the [Go example server](/en/realtime-media/rtc/build/authenticate-users/deploy-token-server) at `/fetch_rtc_token` and read the `token` field. Set the host and port to an address reachable from your device. The Docker example uses `/token/generate` and the middleware uses `/token/getNew`. Adapt the request and response fields before using either service.
+
+The examples submit a new token for an active connection. A successful HTTP response means that the server issued a token. Check the SDK renewal result separately. If the connection has entered `CONNECTION_STATE_FAILED` and you need to rejoin, leave first and wait for `CONNECTION_STATE_DISCONNECTED` before joining with the new token. Use `leaveChannelEx` to leave just one Ex connection.
 
 1. In `/Gradle Scripts/build.gradle(Module: <projectname>.app)`, add the following dependencies for making HTTP requests to the token server:
 
-    ```yaml
+    ```text title="build.gradle"
     dependencies {
       implementation 'com.squareup.okhttp3:okhttp:3.10.0'
-      implementation 'com.google.code.gson:gson:2.8.4'
     }
     ```
 
@@ -210,8 +192,6 @@ This section presents sample code to implement token authentication in your clie
         import okhttp3.Call;
         import okhttp3.Callback;
 
-        import com.google.gson.Gson;
-        import java.util.Map;
         import org.json.JSONException;
         import org.json.JSONObject;
         import java.io.IOException;
@@ -222,9 +202,7 @@ This section presents sample code to implement token authentication in your clie
             private String appId = "Your App ID";
             // Fill in the channel name
             private String channelName = "demo";
-            private String token = "";
             private RtcEngine mRtcEngine;
-            private int joined = 1;
 
             private final IRtcEngineEventHandler mRtcEventHandler = new IRtcEngineEventHandler() {
                 @Override
@@ -234,19 +212,12 @@ This section presents sample code to implement token authentication in your clie
 
                 @Override
                 public void onTokenPrivilegeWillExpire(String token) {
-                    fetchToken(1234, channelName, 1);
-                    runOnUiThread(() -> {
-                        Toast toast = Toast.makeText(MainActivity.this, "Token renewed", Toast.LENGTH_SHORT);
-                        toast.show();
-                    });
-                    super.onTokenPrivilegeWillExpire(token);
+                    fetchToken(false);
                 }
 
                 @Override
                 public void onRequestToken() {
-                    joined = 1;
-                    fetchToken(1234, channelName, 1);
-                    super.onRequestToken();
+                    fetchToken(false);
                 }
             };
 
@@ -266,48 +237,69 @@ This section presents sample code to implement token authentication in your clie
             }
 
             // Get RTC Token
-            private void fetchToken(int uid, String channelName, int tokenRole) {
-                OkHttpClient client = new OkHttpClient();
-                MediaType JSON = MediaType.parse("application/json; charset=utf-8");
-                JSONObject json = new JSONObject();
-                try {
-                    json.put("uid", uid);
-                    json.put("ChannelName", channelName);
-                    json.put("role", tokenRole);
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                }
+            private final OkHttpClient client = new OkHttpClient();
+            private Call pendingRequest;
+            private final int localUid = 1234;
 
-                RequestBody requestBody = RequestBody.create(JSON, String.valueOf(json));
-                Request request = new Request.Builder()
-                        .url("http://<Your Host URL and port>/fetch_rtc_token")
-                        .header("Content-Type", "application/json; charset=UTF-8")
-                        .post(requestBody)
-                        .build();
-                Call call = client.newCall(request);
-                call.enqueue(new Callback() {
-                    @Override
-                    public void onFailure(Call call, IOException e) {
+            private void fetchToken(boolean initialJoin) {
+                runOnUiThread(() -> {
+                    if (pendingRequest != null || mRtcEngine == null || isFinishing()) return;
+                    JSONObject json = new JSONObject();
+                    try {
+                        json.put("uid", localUid);
+                        json.put("channelName", channelName);
+                        json.put("role", 1);
+                    } catch (JSONException e) {
+                        showError("Invalid token request");
+                        return;
                     }
-
-                    @Override
-                    public void onResponse(Call call, Response response) throws IOException {
-                        if (response.isSuccessful()) {
-                            Gson gson = new Gson();
-                            String result = response.body().string();
-                            Map map = gson.fromJson(result, Map.class);
-                            new Thread(() -> {
-                                token = map.get("token").toString();
-                                ChannelMediaOptions options = new ChannelMediaOptions();
-                                if (joined != 0) {
-                                    joined = mRtcEngine.joinChannel(token, channelName, 1234, options);
-                                } else {
-                                    mRtcEngine.renewToken(token);
-                                }
-                            }).start();
+                    Request request = new Request.Builder()
+                            .url("http://<Your Host URL and port>/fetch_rtc_token")
+                            .post(RequestBody.create(MediaType.parse("application/json"), json.toString()))
+                            .build();
+                    pendingRequest = client.newCall(request);
+                    pendingRequest.enqueue(new Callback() {
+                        @Override
+                        public void onFailure(Call call, IOException e) {
+                            applyToken(call, initialJoin, "");
                         }
-                    }
+
+                        @Override
+                        public void onResponse(Call call, Response response) {
+                            try (Response result = response) {
+                                if (!result.isSuccessful() || result.body() == null) {
+                                    applyToken(call, initialJoin, "");
+                                    return;
+                                }
+                                JSONObject data = new JSONObject(result.body().string());
+                                Object value = data.opt("token");
+                                applyToken(call, initialJoin, value instanceof String ? (String) value : "");
+                            } catch (IOException | JSONException e) {
+                                applyToken(call, initialJoin, "");
+                            }
+                        }
+                    });
                 });
+            }
+
+            private void applyToken(Call call, boolean initialJoin, String newToken) {
+                runOnUiThread(() -> {
+                    if (call != pendingRequest) return;
+                    pendingRequest = null;
+                    if (mRtcEngine == null || isFinishing()) return;
+                    if (newToken.trim().isEmpty()) {
+                        showError("Could not get a token");
+                        return;
+                    }
+                    int result = initialJoin
+                            ? mRtcEngine.joinChannel(newToken, channelName, localUid, new ChannelMediaOptions())
+                            : mRtcEngine.renewToken(newToken);
+                    if (result != 0) showError("SDK call failed: " + result);
+                });
+            }
+
+            private void showError(String message) {
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
             }
 
             @Override
@@ -324,8 +316,13 @@ This section presents sample code to implement token authentication in your clie
             @Override
             protected void onDestroy() {
                 super.onDestroy();
-                mRtcEngine.leaveChannel();
-                mRtcEngine.destroy();
+                if (pendingRequest != null) pendingRequest.cancel();
+                pendingRequest = null;
+                if (mRtcEngine != null) {
+                    mRtcEngine.leaveChannel();
+                    mRtcEngine = null;
+                    RtcEngine.destroy();
+                }
             }
 
             private void initializeAndJoinChannel() {
@@ -344,7 +341,7 @@ This section presents sample code to implement token authentication in your clie
                 container.addView(surfaceView);
                 mRtcEngine.setupLocalVideo(new VideoCanvas(surfaceView, VideoCanvas.RENDER_MODE_FIT, 0));
                 mRtcEngine.startPreview();
-                fetchToken(1234, channelName, 1);
+                fetchToken(true);
             }
 
             private void setupRemoteVideo(int uid) {
@@ -376,12 +373,10 @@ This section presents sample code to implement token authentication in your clie
         import io.agora.rtc2.*;
         import io.agora.rtc2.video.VideoCanvas;
 
-        import com.google.gson.Gson;
         import okhttp3.*;
         import org.json.JSONException;
         import org.json.JSONObject;
         import java.io.IOException;
-        import java.util.*;
 
         class MainActivity : AppCompatActivity() {
 
@@ -389,9 +384,7 @@ This section presents sample code to implement token authentication in your clie
             private val appId = "Your App ID"
             // Fill in the channel name
             private val channelName = "demo"
-            private var token = ""
             private var mRtcEngine: RtcEngine? = null
-            private var joined = 1
 
             private val mRtcEventHandler = object : IRtcEngineEventHandler() {
                 override fun onUserJoined(uid: Int, elapsed: Int) {
@@ -401,20 +394,8 @@ This section presents sample code to implement token authentication in your clie
                     }
                 }
 
-                override fun onTokenPrivilegeWillExpire(token: String) {
-                    fetchToken(1234, channelName, 1)
-                    runOnUiThread {
-                        val toast = Toast.makeText(this@MainActivity, "Token renewed", Toast.LENGTH_SHORT)
-                        toast.show()
-                    }
-                    super.onTokenPrivilegeWillExpire(token)
-                }
-
-                override fun onRequestToken() {
-                    joined = 1
-                    fetchToken(1234, channelName, 1)
-                    super.onRequestToken()
-                }
+                override fun onTokenPrivilegeWillExpire(token: String) = fetchToken(false)
+                override fun onRequestToken() = fetchToken(false)
             }
 
             companion object {
@@ -435,48 +416,57 @@ This section presents sample code to implement token authentication in your clie
             }
 
             // Get RTC Token
-            private fun fetchToken(uid: Int, channelName: String, tokenRole: Int) {
-                val client = OkHttpClient()
-                val JSON = MediaType.parse("application/json; charset=utf-8")
-                val json = JSONObject()
-                try {
-                    json.put("uid", uid)
-                    json.put("ChannelName", channelName)
-                    json.put("role", tokenRole)
-                } catch (e: JSONException) {
-                    e.printStackTrace()
-                }
+            private val client = OkHttpClient()
+            private var pendingRequest: Call? = null
+            private val localUid = 1234
 
-                val requestBody = RequestBody.create(JSON, json.toString())
-                val request = Request.Builder()
-                    .url("http://<Your Host URL and port>/fetch_rtc_token")
-                    .header("Content-Type", "application/json; charset=UTF-8")
-                    .post(requestBody)
-                    .build()
-
-                client.newCall(request).enqueue(object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        // Handle failure
-                    }
-
-                    override fun onResponse(call: Call, response: Response) {
-                        if (response.isSuccessful) {
-                            val gson = Gson()
-                            val result = response.body?.string()
-                            val map: Map<String, Any> = gson.fromJson(result, Map::class.java)
-                            Thread {
-                                token = map["token"].toString()
-                                // If the user has not joined the channel, use token to join the channel
-                                val options = ChannelMediaOptions()
-                                if (joined != 0) {
-                                    joined = mRtcEngine?.joinChannel(token, channelName, 1234, options) ?: -1
-                                } else {
-                                    mRtcEngine?.renewToken(token)
-                                }
-                            }.start()
+            private fun fetchToken(initialJoin: Boolean) {
+                runOnUiThread {
+                    if (pendingRequest != null || mRtcEngine == null || isFinishing) return@runOnUiThread
+                    val json = JSONObject().put("uid", localUid)
+                        .put("channelName", channelName).put("role", 1)
+                    val request = Request.Builder()
+                        .url("http://<Your Host URL and port>/fetch_rtc_token")
+                        .post(RequestBody.create(MediaType.parse("application/json"), json.toString()))
+                        .build()
+                    val call = client.newCall(request)
+                    pendingRequest = call
+                    call.enqueue(object : Callback {
+                        override fun onFailure(call: Call, e: IOException) {
+                            applyToken(call, initialJoin, null)
                         }
+
+                        override fun onResponse(call: Call, response: Response) {
+                            val token = runCatching {
+                                response.use {
+                                    if (!it.isSuccessful) return@use null
+                                    val body = it.body()?.string() ?: return@use null
+                                    JSONObject(body).opt("token") as? String
+                                }
+                            }.getOrNull()
+                            applyToken(call, initialJoin, token)
+                        }
+                    })
+                }
+            }
+
+            private fun applyToken(call: Call, initialJoin: Boolean, newToken: String?) {
+                runOnUiThread {
+                    if (call !== pendingRequest) return@runOnUiThread
+                    pendingRequest = null
+                    val engine = mRtcEngine ?: return@runOnUiThread
+                    if (isFinishing) return@runOnUiThread
+                    if (newToken.isNullOrBlank()) {
+                        Toast.makeText(this, "Could not get a token", Toast.LENGTH_SHORT).show()
+                        return@runOnUiThread
                     }
-                })
+                    val result = if (initialJoin) {
+                        engine.joinChannel(newToken, channelName, localUid, ChannelMediaOptions())
+                    } else {
+                        engine.renewToken(newToken)
+                    }
+                    if (result != 0) Toast.makeText(this, "SDK call failed: $result", Toast.LENGTH_SHORT).show()
+                }
             }
 
             override fun onCreate(savedInstanceState: Bundle?) {
@@ -492,8 +482,13 @@ This section presents sample code to implement token authentication in your clie
 
             override fun onDestroy() {
                 super.onDestroy()
-                mRtcEngine?.leaveChannel()
-                mRtcEngine?.destroy()
+                pendingRequest?.cancel()
+                pendingRequest = null
+                mRtcEngine?.let {
+                    it.leaveChannel()
+                    mRtcEngine = null
+                    RtcEngine.destroy()
+                }
             }
 
             private fun initializeAndJoinChannel() {
@@ -520,7 +515,7 @@ This section presents sample code to implement token authentication in your clie
                 // Start local video preview
                 mRtcEngine?.startPreview()
                 // Get a token from the token server
-                fetchToken(1234, channelName, 1)
+                fetchToken(true)
             }
 
             private fun setupRemoteVideo(uid: Int) {
@@ -545,7 +540,7 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `renderer.js` replace the contents with the following:
 
-    ```dart
+    ```javascript
     const {
             createAgoraRtcEngine,
             VideoMirrorModeType,
@@ -597,22 +592,20 @@ This section shows you how to integrate token authentication in your app.
 
             // Listen for the token expiration event
             onTokenPrivilegeWillExpire: ({ channelId, localUid }, token) => {
-                console.log('token ' + token + '即将过期');
                 // Obtain a new token from the server
                 fetchToken(channelId, localUid, ClientRoleType.ClientRoleBroadcaster)
             },
 
             // Listen for the token expired event
             onRequestToken: ({ channelId, localUid }) => {
-                console.log('token expired');
-                token = ''
+                fetchToken(channelId, localUid, ClientRoleType.ClientRoleBroadcaster)
             }
         };
 
         // Send a token request to the token server
         function fetchToken(channelName, uid, role) {
             //Token server URL example: http://12.123.1.123:8082/fetch_rtc_token
-            const url = '<Your host URL and port>/fetch_rtc_token';
+            const url = 'http://<Your host URL and port>/fetch_rtc_token';
             const body = JSON.stringify({
                 uid,
                 ChannelName: channelName,
@@ -624,16 +617,13 @@ This section shows you how to integrate token authentication in your app.
             })
                 .then((res) => res.json())
                 .then((res) => {
-                    console.log('token ' + res.token);
-                    if (+res.code === 200) {
-                        if (isJoined) {
-                            rtcEngine.renewToken(res.token)
-                        } else {
-                            rtcEngine.joinChannel(res.token, channelName, uid, { clientRoleType: role })
-                        }
+                    if (+res.code !== 200 || !res.token) throw new Error("Token request failed");
+                    if (isJoined) {
+                        rtcEngine.renewToken(res.token);
+                    } else {
+                        rtcEngine.joinChannel(res.token, channelName, uid, { clientRoleType: role });
                     }
-                    return res;
-                });
+                }).catch(() => console.error("Token request failed"));
         }
 
         window.onload = () => {
@@ -687,7 +677,7 @@ The sample code implements the following logic:
 
 * The SDK triggers an `onTokenPrivilegeWillExpire` callback 30 seconds before the token expires. After receiving the callback, you obtain a new token from the server and call `renewToken` to pass the newly generated token to the SDK.
 
-* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `joinChannel` with the new token to rejoin the channel.
+* When you receive `onRequestToken`, request a fresh token. Call `renewToken` if the connection is still in the channel. If you need to rejoin, follow the SDK’s leave and rejoin sequence.
 
 Build and run the project on the local device, the app performs the following operations:
 
@@ -814,7 +804,7 @@ This section shows you how to integrate token authentication in your app.
                 _fetchToken(1234, channelId, 1, false);
             },
             onRequestToken: (RtcConnection connection) {
-                _fetchToken(1234, channelId, 1, true);
+                _fetchToken(1234, channelId, 1, false);
             },
             ));
 
@@ -831,7 +821,7 @@ This section shows you how to integrate token authentication in your app.
         Future<void> _fetchToken(
             int uid,
             String channelName,
-            int toeknRole,
+            int tokenRole,
             bool needJoinChannel,
         ) async {
             var client = http.Client();
@@ -844,10 +834,11 @@ This section shows you how to integrate token authentication in your app.
             var response = await client.post(Uri.parse(hostUrl),
                 headers: headers,
                 body: jsonEncode(
-                    {'uid': uid, 'ChannelName': channelName, 'role': toeknRole}));
-            var decodedResponse = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
-
-            final token = decodedResponse['token'];
+                    {'uid': uid, 'ChannelName': channelName, 'role': tokenRole}));
+            if (response.statusCode != 200) throw StateError('Token request failed');
+            final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+            final token = data['token'];
+            if (token is! String || token.isEmpty) throw StateError('Missing token');
             if (needJoinChannel) {
                 await _engine.joinChannel(
                 token: token,
@@ -912,7 +903,7 @@ The sample code implements the following logic:
 
 * The SDK triggers an `onTokenPrivilegeWillExpire` callback 30 seconds before the token expires. After receiving the callback, you obtain a new token from the server and call `renewToken` to pass the newly generated token to the SDK.
 
-* If the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, obtain a new token from the server and call `joinChannel` with the new token to rejoin the channel.
+* If the token expires, the SDK triggers an `onRequestToken` callback. Fetch a fresh token and call `renewToken` for the current connection. If you have left the channel, join again with a valid token.
 
 Build and run the project on the local device, the app performs the following operations:
 
@@ -926,9 +917,9 @@ Build and run the project on the local device, the app performs the following op
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```swift
 // Channel name
-let channelId: String = "xxxx"
+let channelId: String = "channelName"
 // User ID
-let uid: UInt = 0
+let uid: UInt = 12345
 // Request the server to generate a token corresponding to channelId and uid
 let token = getToken()
 // Set channel media options
@@ -941,9 +932,9 @@ agoraKit.joinChannel(byToken: token, channelId: channelId, uid: uid, mediaOption
 
 ### Token expiration [#token-expiration-1]
 
-After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
+After you join a channel using a token, the SDK triggers a `rtcEngine(_:tokenPrivilegeWillExpire:)` callback, 30 seconds before the token is set to expire.
 
-When the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, you regenerate a new token on the server side, and then update the token in one of the following ways:
+When you receive `rtcEngineRequestToken(_:)`, request a fresh token from your server. Choose the update method for the connection you joined.
 
 #### Single channel use-case
 
@@ -957,15 +948,15 @@ When the token expires, the SDK triggers an `onRequestToken` callback. After rec
 
 If you call `joinChannelEx` to join multiple channels, call the `updateChannelExWithMediaOptions` method to update the token.
 
-The following sample code demonstrates how to call `renewToken` to update the token upon receiving an `tokenPrivilegeWillExpire` callback notification.
+The following sample code demonstrates how to call `renewToken` to update the token upon receiving a `rtcEngine(_:tokenPrivilegeWillExpire:)` callback.
 ```swift
 extension JoinChannelVideoToken: AgoraRtcEngineDelegate {
     // Callback is triggered when the token is about to expire
     func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
         // Request to generate a fresh token
-        let token = getToken()
+        let newToken = getToken()
         // Update token
-        engine.renewToken(token)
+        engine.renewToken(newToken)
     }
 }
 ```
@@ -991,6 +982,8 @@ For a complete implementation of token authentication, replace the content in `V
         var remoteView: UIView!
 
         var agoraKit: AgoraRtcEngineKit!
+        private let channelName = "test"
+        private let localUid: UInt = 1234
 
         override func viewDidLoad() {
             super.viewDidLoad()
@@ -999,10 +992,9 @@ For a complete implementation of token authentication, replace the content in `V
             initializeAgoraEngine()
             setClientRole()
             setupLocalVideo()
-            fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
                 switch result {
                 case .success(let token):
-                    print("token is: \(token)")
                     self.joinChannel(token: token)
                 case .failure(let err):
                     print("Could not fetch token: \(err)")
@@ -1058,7 +1050,7 @@ For a complete implementation of token authentication, replace the content in `V
 
         func joinChannel(token:String){
             let option = AgoraRtcChannelMediaOptions()
-            agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+            agoraKit.joinChannel(byToken: token, channelId: channelName, uid: localUid, mediaOptions: option)
         }
 
         func leaveChannel(){
@@ -1125,12 +1117,10 @@ For a complete implementation of token authentication, replace the content in `V
         }
 
         func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-            self.fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            self.fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
                 switch result {
                 case .success(let token):
-                    print("token is: \(token)")
                     self.agoraKit.renewToken(token)
-                    print("Renewed the token")
                 case .failure(let err):
                     print("Could not fetch token: \(err)")
                 }
@@ -1143,11 +1133,10 @@ For a complete implementation of token authentication, replace the content in `V
         }
 
         func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-            fetchToken(channelName: "test", userId: 1234, role: 1){ result in
+            fetchToken(channelName: channelName, userId: localUid, role: 1){ result in
                 switch result {
                     case .success(let token):
-                        print("token is: \(token)")
-                        self.joinChannel(token: token)
+                        engine.renewToken(token)
                     case .failure(let err):
                         print("Could not fetch token: \(err)")
                     }
@@ -1163,9 +1152,9 @@ The client requests a token from your authentication server corresponding to the
 
 ```swift
 // Channel name
-let channelId: String = "xxxx"
+let channelId: String = "channelName"
 // User ID
-let uid: UInt = 0
+let uid: UInt = 12345
 // Request the server to generate a token corresponding to channelId and uid
 let token = getToken()
 // Set channel media options
@@ -1178,9 +1167,9 @@ agoraKit.joinChannel(byToken: token, channelId: channelId, uid: uid, mediaOption
 
 ### Token expiration [#token-expiration-2]
 
-After you join a channel using a token, the SDK triggers an `onTokenPrivilegeWillExpire` callback, 30 seconds before the token is set to expire.
+After you join a channel using a token, the SDK triggers a `rtcEngine(_:tokenPrivilegeWillExpire:)` callback, 30 seconds before the token is set to expire.
 
-When the token expires, the SDK triggers an `onRequestToken` callback. After receiving the callback, you regenerate a new token on the server side, and then update the token in one of the following ways:
+When you receive `rtcEngineRequestToken(_:)`, request a fresh token from your server. Choose the update method for the connection you joined.
 
 #### Single channel use-case
 
@@ -1194,16 +1183,16 @@ When the token expires, the SDK triggers an `onRequestToken` callback. After rec
 
 If you call `joinChannelEx` to join multiple channels, call the `updateChannelExWithMediaOptions` method to update the token.
 
-The following sample code demonstrates how to call `renewToken` to update the token upon receiving an `tokenPrivilegeWillExpire` callback notification.
+The following sample code demonstrates how to call `renewToken` to update the token upon receiving a `rtcEngine(_:tokenPrivilegeWillExpire:)` callback.
 
 ```swift
 extension JoinChannelVideoToken: AgoraRtcEngineDelegate {
     // Callback is triggered when the token is about to expire
     func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
         // Request to generate a fresh token
-        let token = getToken()
+        let newToken = getToken()
         // Update token
-        engine.renewToken(token)
+        engine.renewToken(newToken)
     }
 }
 ```
@@ -1229,6 +1218,8 @@ class ViewController: UIViewController {
     var remoteView: UIView!
 
     var agoraKit: AgoraRtcEngineKit!
+    private let channelName = "test"
+    private let localUid: UInt = 1234
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1237,13 +1228,12 @@ class ViewController: UIViewController {
         initializeAgoraEngine()
         setClientRole()
         setupLocalVideo()
-        fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        fetchToken(channelName: channelName, userId: localUid, role: 1) { result in
             switch result {
                 case .success(let token):
-                    print("token is: \\(token)")
                     self.joinChannel(token: token)
                 case .failure(let err):
-                    print("Could not fetch token: \\(err)")
+                    print("Could not fetch token: \(err)")
             }
         }
     }
@@ -1295,7 +1285,7 @@ class ViewController: UIViewController {
 
     func joinChannel(token: String) {
         let option = AgoraRtcChannelMediaOptions()
-        agoraKit.joinChannel(byToken: token, channelId: "test", uid: 123456, mediaOptions: option)
+        agoraKit.joinChannel(byToken: token, channelId: channelName, uid: localUid, mediaOptions: option)
     }
 
     func leaveChannel() {
@@ -1362,14 +1352,12 @@ extension ViewController: AgoraRtcEngineDelegate {
     }
 
     func rtcEngine(_ engine: AgoraRtcEngineKit, tokenPrivilegeWillExpire token: String) {
-        self.fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        self.fetchToken(channelName: channelName, userId: localUid, role: 1) { result in
             switch result {
                 case .success(let token):
-                    print("token is: \\(token)")
                     self.agoraKit.renewToken(token)
-                    print("Renewed the token")
                 case .failure(let err):
-                    print("Could not fetch token: \\(err)")
+                    print("Could not fetch token: \(err)")
             }
         }
     }
@@ -1384,13 +1372,12 @@ extension ViewController: AgoraRtcEngineDelegate {
     }
 
     func rtcEngineRequestToken(_ engine: AgoraRtcEngineKit) {
-        fetchToken(channelName: "test", userId: 1234, role: 1) { result in
+        fetchToken(channelName: channelName, userId: localUid, role: 1) { result in
             switch result {
                 case .success(let token):
-                    print("token is: \\(token)")
-                    self.joinChannel(token: token)
+                    engine.renewToken(token)
                 case .failure(let err):
-                    print("Could not fetch token: \\(err)")
+                    print("Could not fetch token: \(err)")
             }
         }
     }
@@ -1407,7 +1394,9 @@ extension ViewController: AgoraRtcEngineDelegate {
     import { useClientEvent, useRTCClient } from "agora-rtc-react";
     ```
 
-1. **Retrieve a token from the authentication server**:
+1. **Retrieve a token from the authentication server**
+
+    This React example expects a GET endpoint that returns `rtcToken`. If you use the Go sample server, send a POST request to `/fetch_rtc_token` instead and read `token` from the response.
 
     ```typescript
     async function fetchRTCToken(channelName: string) {
@@ -1416,8 +1405,9 @@ extension ViewController: AgoraRtcEngineDelegate {
           const response = await fetch(
             `${config.proxyUrl}${config.serverUrl}/rtc/${channelName}/publisher/uid/${config.uid}/?expiry=${config.tokenExpiryTime}`
           );
+          if (!response.ok) throw new Error("Token request failed");
           const data = await response.json();
-          console.log("RTC token fetched from server: ", data.rtcToken);
+          if (!data.rtcToken) throw new Error("Missing token");
           return data.rtcToken;
         } catch (error) {
           console.error(error);
@@ -1431,7 +1421,7 @@ extension ViewController: AgoraRtcEngineDelegate {
 
 1.  **Handle the event triggered by Agora SDRTN® when the token is about to expire**:
 
-    A token expires after the `tokenExpiryTime` specified in the call to the token server or after 24 hours, if the time is not specified. The `useTokenWillExpire` method receives a callback when the current token is about to expire so that a fresh token may be retrieved and used.
+    A token expires after the `tokenExpiryTime` configured on this example server. Check your server’s defaults if you omit the duration. The `useTokenWillExpire` method receives a callback when the current token is about to expire so that a fresh token may be retrieved and used.
 
     ```typescript
     const useTokenWillExpire = () => {
@@ -1440,7 +1430,6 @@ extension ViewController: AgoraRtcEngineDelegate {
         if (config.serverUrl !== "") {
           fetchRTCToken(config.channelName)
             .then((token: string) => {
-              console.log("RTC token fetched from server: ", token);
               return agoraEngine.renewToken(token);
             })
             .catch((error) => {
@@ -1506,7 +1495,7 @@ This section shows you how to integrate token authentication in your app.
 
         // Send a request to obtain a token to the token server
         const fetchToken = useCallback(() => {
-            const url = '<Your host URL and port>/fetch_rtc_token';
+            const url = 'http://<Your host URL and port>/fetch_rtc_token';
             const requestedAsHost = isHostRef.current;
             const requestId = ++tokenRequestIdRef.current;
             const isCurrentRequest = () =>
@@ -1805,7 +1794,11 @@ This section shows you how to integrate token authentication in your app.
 
 1. In `joinChannelVideo.cs` replace the contents with the following:
 
-    ```cpp
+    ```csharp
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+    using UnityEngine.Networking;
     using UnityEngine;
         using UnityEngine.UI;
         using UnityEngine.Serialization;
@@ -1820,8 +1813,8 @@ This section shows you how to integrate token authentication in your app.
                 // Fill in your App ID and channel name
                 public string appID = "<Your App ID>";
                 public string channelName = "test";
-                public uint localUid = 0;
-                internal static string channelToken = "";
+                public uint localUid = 12345;
+                private string channelToken = "";
                 internal IRtcEngine RtcEngine = null;
 
                 internal CONNECTION_STATE_TYPE _state = CONNECTION_STATE_TYPE.CONNECTION_STATE_DISCONNECTED;
@@ -1838,14 +1831,13 @@ This section shows you how to integrate token authentication in your app.
 
                 internal void RenewOrJoinToken(TokenObject tokenObject)
                 {
-                    if (tokenObject ==  null || tokenObject.code != 200) {
+                    if (tokenObject == null || tokenObject.code != 200 || string.IsNullOrEmpty(tokenObject.token)) {
                         Debug.Log("get token failed");
                         return;
                     }
 
-                    JoinChannelVideoToken.channelToken = tokenObject.token;
+                    channelToken = tokenObject.token;
                     if (_state == CONNECTION_STATE_TYPE.CONNECTION_STATE_DISCONNECTED
-                        || _state == CONNECTION_STATE_TYPE.CONNECTION_STATE_DISCONNECTED
                         || _state == CONNECTION_STATE_TYPE.CONNECTION_STATE_FAILED
                     )
                     {
@@ -1867,8 +1859,7 @@ This section shows you how to integrate token authentication in your app.
 
                 private void UpdateToken()
                 {
-                    RtcEngine.RenewToken(JoinChannelVideoToken.channelToken);
-                    Debug.Log("renewToken: " + JoinChannelVideoToken.channelToken);
+                    RtcEngine.RenewToken(channelToken);
                 }
 
                 private bool CheckAppId()
@@ -1898,27 +1889,18 @@ This section shows you how to integrate token authentication in your app.
                     RtcEngine.EnableAudio();
                     RtcEngine.EnableVideo();
 
-                    if (channelToken.Length == 0)
+                    if (string.IsNullOrEmpty(channelToken))
                     {
                         StartCoroutine(HelperClass.FetchToken(this.localUid, channelName,CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER, this.RenewOrJoinToken));
                         return;
                     }
 
-                    RtcEngine.JoinChannel(channelToken, channelName, "");
-                    Debug.Log("joinChannel with token:" + channelToken);
-                }
-
-                internal void  StartUpdateTokenEveryTenSecond() {
-                    InvokeRepeating("RequestToken", 10, 10);
-                }
-
-                private void RequestToken() {
-                    StartCoroutine(HelperClass.FetchToken(this.localUid, channelName, CLIENT_ROLE_TYPE.CLIENT_ROLE_BROADCASTER, this.RenewOrJoinToken));
+                    RtcEngine.JoinChannel(channelToken, channelName, "", localUid);
                 }
 
                 private void OnDestroy()
                 {
-                    Debug.Log("OnDestroy");
+                    StopAllCoroutines();
                     if (RtcEngine == null) return;
                     RtcEngine.InitEventHandler(null);
                     RtcEngine.LeaveChannel();
@@ -2048,12 +2030,9 @@ This section shows you how to integrate token authentication in your app.
                     Debug.Log(
                         string.Format("OnJoinChannelSuccess channelName: {0}, uid: {1}, elapsed: {2}",
                             connection.channelId, connection.localUid, elapsed));
-                    Debug.Log(string.Format("New Token: {0}",
-                        JoinChannelVideoToken.channelToken));
                     JoinChannelVideoToken.MakeVideoView(0);
 
                     _helloVideoTokenAgora.localUid = connection.localUid;
-                    _helloVideoTokenAgora.StartUpdateTokenEveryTenSecond();
                 }
 
                 public override void OnUserJoined(RtcConnection connection, uint uid, int elapsed)
@@ -2093,6 +2072,13 @@ This section shows you how to integrate token authentication in your app.
 
         namespace Agora.Util
         {
+            [Serializable]
+            public class TokenObject
+            {
+                public int code;
+                public string token;
+            }
+
             public static class HelperClass
             {
                 public static IEnumerator FetchToken(uint uid, string channelName, CLIENT_ROLE_TYPE role, Action<TokenObject> callback = null)
@@ -2101,9 +2087,9 @@ This section shows you how to integrate token authentication in your app.
                     Dictionary<string, object> postParams = new Dictionary<string, object>();
                     postParams.Add("uid", uid);
                     postParams.Add("ChannelName", channelName);
-                    postParams.Add("role", role);
+                    postParams.Add("role", (int)role);
                     string json = AgoraJson.ToJson<Dictionary<string, object>>(postParams);
-                    var url = "http://127.0.0.1/fetch_rtc_token";
+                    var url = "http://127.0.0.1:8082/fetch_rtc_token";
 
                     byte[] postBytes = System.Text.Encoding.Default.GetBytes(json);
                     UnityWebRequest request = new UnityWebRequest(url, "POST");
@@ -2116,18 +2102,17 @@ This section shows you how to integrate token authentication in your app.
                     if (request.isNetworkError || request.isHttpError)
                     {
                         Debug.Log(request.error);
-                        callback(null);
+                        callback?.Invoke(null);
                         yield break;
                     }
-                    Debug.Log("text: " + request.downloadHandler.text);
                     TokenObject tokenInfo = JsonUtility.FromJson<TokenObject>(request.downloadHandler.text);
-                    callback(tokenInfo);
+                    callback?.Invoke(tokenInfo);
                 }
             }
         }
     ```
 
-    Replace `<Your app ID>` with your app ID, which must be consistent with the app ID you specified in the server configuration. Update `url` with the host URL and port of the local Golang server you have deployed.
+    Replace `<Your app ID>` with your app ID, which must be consistent with the app ID you specified in the server configuration. Set `url` to the address of the Go server reachable from your device, including the port and `/fetch_rtc_token` path. Its response contains a string `token` and a numeric `code`. Use a unique `localUid` for each user in the channel.
 
 The sample code implements the following logic:
 
@@ -2147,9 +2132,9 @@ Build and run the project on the local device, the app performs the following op
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "channelName";
 // User ID
-int uid = 0
+int uid = 12345;
 // Request a token from the server corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options
@@ -2186,12 +2171,11 @@ class CJoinChannelVideoByTokenRtcEngineEventHandler
 public:
     // Triggered when a token is about to expire
     virtual void onTokenPrivilegeWillExpire(const char* token) {
-    // Request to generate a fresh token
-    const char* token = getToken();
-    // Renew token
-    m_rtcEngine->renewToken(token);
+        // Request a fresh token for this connection.
+        const char* newToken = getToken();
+        m_rtcEngine->renewToken(newToken);
     }
-}
+};
 ```
 </PlatformStructured>
 
@@ -2201,9 +2185,9 @@ public:
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "channelName";
 // User ID
-int uid = 0
+int uid = 12345;
 // Request a token from the server corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options
@@ -2240,12 +2224,11 @@ class CJoinChannelVideoByTokenRtcEngineEventHandler
 public:
     // Triggered when a token is about to expire
     virtual void onTokenPrivilegeWillExpire(const char* token) {
-    // Request to generate a fresh token
-    const char* token = getToken();
-    // Renew token
-    m_rtcEngine->renewToken(token);
+        // Request a fresh token for this connection.
+        const char* newToken = getToken();
+        m_rtcEngine->renewToken(newToken);
     }
-}
+};
 ```
 </PlatformStructured>
 <PlatformStructured platform="web">
@@ -2277,7 +2260,7 @@ This section shows you how to integrate token authentication in your app.
     // Retrieve a token from your token server
     function fetchToken(uid, channelName, tokenRole) {
 
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             axios.post('http://<Your host URL and port>/fetch_rtc_token', {
                 uid: uid,
                 channelName: channelName,
@@ -2289,11 +2272,10 @@ This section shows you how to integrate token authentication in your app.
             })
                 .then(function (response) {
                     const token = response.data.token;
-                    resolve(token);
+                    if (typeof token === "string" && token.trim()) resolve(token);
+                    else reject(new Error("Missing token"));
                 })
-                .catch(function (error) {
-                    console.log(error);
-                });
+                .catch(reject);
         })
     }
     ```
@@ -2357,7 +2339,7 @@ For a complete implementation of token authentication, refer to the following co
 
         function fetchToken(uid, channelName, tokenRole) {
 
-            return new Promise(function (resolve) {
+            return new Promise(function (resolve, reject) {
                 axios.post('http://<Your host URL and port>/fetch_rtc_token', {
                     uid: uid,
                     channelName: channelName,
@@ -2369,11 +2351,10 @@ For a complete implementation of token authentication, refer to the following co
                 })
                     .then(function (response) {
                         const token = response.data.token;
-                        resolve(token);
+                        if (typeof token === "string" && token.trim()) resolve(token);
+                        else reject(new Error("Missing token"));
                     })
-                    .catch(function (error) {
-                        console.log(error);
-                    });
+                    .catch(reject);
             })
         }
 
@@ -2443,7 +2424,7 @@ For a complete implementation of token authentication, refer to the following co
 
         }
 
-        startBasicCall()
+        startBasicCall().catch(() => console.error("Could not start the call"));
     ```
 
     Replace `<Your app ID>` with your app ID, which must be consistent with the app ID you specified in the server configuration. Update `<Your Host URL and port>` with the host URL and port of the local Golang server you have deployed. For example `99.9.9.99:8082`.
@@ -2460,9 +2441,9 @@ Build and run the project on the local device, the app performs the following op
 The client requests a token from your authentication server corresponding to the user ID and the channel name. You use the received token to join a channel.
 ```cpp
 // Channel name
-const char* channelId;
+const char* channelId = "channelName";
 // User ID
-int uid = 0
+int uid = 12345;
 // Request the server to generate a token corresponding to channelId and uid
 const char* token = getToken();
 // Set channel media options

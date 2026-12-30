@@ -290,7 +290,7 @@ This method generates an AccessToken2 and supports configuring the following pri
 
 The privileges of publishing audio in an RTC channel, publishing video in an RTC channel, and publishing data stream in an RTC channel only take effect after enabling co-host authentication.
 
-You can assign multiple privileges to a user. The maximum valid period of each privilege is 24 hours. When a privilege is about to expire or has expired, the SDK triggers the `onTokenPriviegeWillExpire` callback or the `onRequestToken` callback. You need to take the following actions in your own app logic:
+You can assign multiple privileges to a user. The maximum valid period of each privilege is 24 hours. When a privilege is about to expire or has expired, the SDK triggers the `onTokenPrivilegeWillExpire` callback or the `onRequestToken` callback. You need to take the following actions in your own app logic:
 
 1. Tag the type of privilege which is about to expire or has expired in your app logic.
 2. The app fetches a new AccessToken2 from the token server.
@@ -300,11 +300,11 @@ You need to set an appropriate expiration timestamp. For example, if the expirat
 
 | Parameter                      | Description                                                  |
 | :----------------------------- | :----------------------------------------------------------- |
-| `tokenExpire`                  | Number of seconds passed from the generation of AccessToken2 to the expiration of AccessToken2. Set this parameter as the current timestamp plus the valid period of AccessToken2. For example, if you set `tokenExpire`  as the current timestamp plus 600, the AccessToken2 expires in 10 minutes. An AccessToken2 is valid for 24 hours at most. If you set it to 0 or a period longer than 24 hours, the AccessToken2 is still valid for 24 hours. |
-| `joinChannelPrivilegeExpire`   | Number of seconds passed from the generation of AccessToken2 to the expiration of the privilege of joining a channel. Set this parameter as the current timestamp plus the valid period of the privilege of joining a channel. For example, if you set `joinChannelPrivilegeExpire` as the current timestamp plus 600, the privilege expires 10 minutes after generation. |
-| `pubAudioPrivilegeExpire`      | Number of seconds passed from the generation of AccessToken2 to the expiration of the privilege of publishing audio in a channel. Set this parameter as the current timestamp plus the valid period of publishing audio in a channel. For example, if you set `pubAudioPrivilegeExpire`  as the current timestamp plus 600, the privilege expires 10 minutes after generation. If you do not want to enable this privilege, set this parameter to the current timestamp. |
-| `pubVideoPrivilegeExpire`      | Number of seconds passed from the generation of AccessToken2 to the expiration of the privilege of publishing video in a channel. Set this parameter as the current timestamp plus the valid period of publishing video in a channel. For example, if you set `pubVideoPrivilegeExpire` as the current timestamp plus 600, the privilege expires 10 minutes after generation. If you do not want to enable this privilege, set this parameter to the current timestamp. |
-| `pubDataStreamPrivilegeExpire` | Number of seconds passed from the generation of AccessToken2 to the expiration of the privilege of publishing data stream in a channel. Set this parameter as the current timestamp plus the valid period of publishing video in a channel. For example, if you set `pubDataStreamPrivilegeExpire` as the current timestamp plus 600, the privilege expires 10 minutes after generation. If you do not want to enable this privilege, set this parameter to the current timestamp. |
+| `tokenExpire` | The lifetime of the token in seconds from AccessToken2 generation. For 10 minutes, pass `600`. |
+| `joinChannelPrivilegeExpire` | The lifetime of the join privilege in seconds from AccessToken2 generation. For 10 minutes, pass `600`. |
+| `pubAudioPrivilegeExpire` | The lifetime of the audio publishing privilege in seconds from AccessToken2 generation. For 10 minutes, pass `600`. |
+| `pubVideoPrivilegeExpire` | The lifetime of the video publishing privilege in seconds from AccessToken2 generation. For 10 minutes, pass `600`. |
+| `pubDataStreamPrivilegeExpire` | The lifetime of the data stream publishing privilege in seconds from AccessToken2 generation. For 10 minutes, pass `600`. |
 
 ### Enable co-host authentication
 

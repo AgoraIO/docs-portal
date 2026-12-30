@@ -2966,7 +2966,7 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10006` | `INVALID_USER_ID` | Invalid User ID: <br /> - Check if user ID is empty. <br /> - Check if the user ID contains illegal characters. |
 | `-10007` | `INIT_SERVICE_FAILED` | SDK initialization failed. Please reinitialize by calling the `create` method. |
 | `-10008` | `INVALID_CHANNEL_NAME` | Invalid channel name: <br /> - Check if the channel name is empty. <br /> - Check if the channel name contains illegal characters. |
-| `-10009` | `TOKEN_EXPIRED` | Token expired. Call `renewToken` to reacquire the Token. |
+| `-10009` | `TOKEN_EXPIRED` | Token expired. Request a fresh token from your server. For an active connection, submit it using the renewal method for the affected service. If login failed, retry login with the new token. |
 | `-10010` | `LOGIN_NO_SERVER_RESOURCES` | Server resources are limited. It is recommended to log in again. |
 | `-10011` | `LOGIN_TIMEOUT` | Login timeout. Check whether the current network is stable and switch to a stable network environment. |
 | `-10012` | `LOGIN_REJECTED` | SDK login rejected by the server: <br /> - Check tha Signaling is activated on your App ID. <br /> - Check if the token or `userId` is banned. |

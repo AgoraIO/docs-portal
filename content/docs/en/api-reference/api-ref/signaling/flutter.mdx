@@ -627,33 +627,46 @@ Future<(RtmStatus, RenewTokenResult?)> renewToken(String token);
 
 #### Basic Usage
 
+These examples use `agora_rtm` 2.2.6. For a MESSAGE-only client, register this listener once after initialization. If you already handle token events, add the renewal logic to the existing listener.
+
 ```dart
-class TokenResult {
-    final String status;
-    final String token;
-    TokenResult(this.status, this.token);
-}
+import 'package:agora_rtm/agora_rtm.dart';
 
- // Define the function to fetch token
-Future<TokenResult> fetchToken({required String channelName}) async {
- // Request token from the token provider
-    ......
-    String status = "success";
-    String token = "your_token_here";
-    return TokenResult(status, token);
-}
-
-rtmClient.addListener({
-    token:(event) => {
-        if(event.channelName == '') { // When the channelName in the event is empty, it means the MESSAGE service token is about to expire
-            var result = await fetchToken(); // Fetch the MESSAGE service token
-            rtmClient.renewToken(result.token); // Renew the MESSAGE service token
-        } else { // When the channelName in the event is not empty, it means the STREAM service token is about to expire
-            var result = await fetchToken(channelName: event.channelName); // Fetch the STREAM service token
-            streamChannel.renewToken(result.token); // Renew the STREAM service token
+void registerMessageTokenRenewal(
+  RtmClient client,
+  Future<String> Function() fetchLoginToken,
+) {
+  client.addListener(
+    token: (event) async {
+      if (event.eventType != RtmTokenEventType.willExpire) return;
+      try {
+        final token = await fetchLoginToken();
+        final (status, _) = await client.renewToken(token);
+        if (status.error) {
+          print('Token renewal failed: ${status.errorCode}');
         }
-    }
-});
+      } catch (error) {
+        print('Could not refresh the login token');
+      }
+    },
+  );
+}
+```
+
+For STREAM, keep the channel name, the corresponding `StreamChannel` instance, and the expiry time supplied by your server. `TokenEvent` has no `channelName` field in this version. Before each channel's token expires, call the following function and handle any errors in your app.
+
+```dart
+import 'package:agora_rtm/agora_rtm.dart';
+
+Future<void> renewStreamToken(
+  String channelName,
+  StreamChannel channel,
+  Future<String> Function(String) fetchStreamToken,
+) async {
+  final token = await fetchStreamToken(channelName);
+  final (status, _) = await channel.renewToken(token);
+  if (status.error) throw StateError('RTC token renewal failed');
+}
 ```
 
 #### Return Value
@@ -3561,7 +3574,7 @@ Refer to the following error codes table to identify and troubleshoot the proble
 | `-10006` | `invalidUserId` | Invalid User ID: <br /> - Check if user ID is empty. <br /> - Check if the user ID contains illegal characters. |
 | `-10007` | `initServiceFailed` | SDK initialization failed. Please reinitialize by calling the `RTM()` method. |
 | `-10008` | `invalidChannelName` | Invalid channel name: <br /> - Check if the channel name is empty. <br /> - Check if the channel name contains illegal characters. |
-| `-10009` | `tokenExpired` | Token expired. Call `renewToken` to reacquire the Token. |
+| `-10009` | `tokenExpired` | Token expired. Request a fresh token from your server. For an active connection, submit it using the renewal method for the affected service. If login failed, retry login with the new token. |
 | `-10010` | `loginNoServerResources` | Server resources are limited. It is recommended to log in again. |
 | `-10011` | `loginTimeout` | Login timeout. Check whether the current network is stable and switch to a stable network environment. |
 | `-10012` | `loginRejected` | SDK login rejected by the server: <br /> - Check tha Signaling is activated on your App ID. <br /> - Check if the token or `userId` is banned. |

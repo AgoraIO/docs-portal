@@ -30,7 +30,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -53,11 +53,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -79,104 +79,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -223,7 +175,7 @@ function sleep(time) {
 }
 
 function fetchToken(uid) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
         axios
             .post(
                 "http://<Your Host URL and port>/fetch_rtm_token",
@@ -238,11 +190,10 @@ function fetchToken(uid) {
             )
             .then(function (response) {
                 const token = response.data.token;
-                resolve(token);
+                if (typeof token === "string" && token.trim()) resolve(token);
+                else reject(new Error("Missing token"));
             })
-            .catch(function (error) {
-                console.log(error);
-            });
+            .catch(reject);
     });
 }
 
@@ -268,7 +219,7 @@ async function loginRTM() {
     await client.login({ token });
 
     while (started) {
-        // Update the Token every 30 seconds. This update frequency is for demonstration purposes; in production, it's recommended to update every hour.
+        // Update the Token every 30 seconds. This update frequency is for demonstration purposes; in production, refresh before expiry and allow time for retries.
         await sleep(30 * 1000);
         const newToken = await fetchToken(uid);
         await client.renewToken(newToken);
@@ -279,7 +230,7 @@ async function loginRTM() {
     }
 }
 
-loginRTM();
+loginRTM().catch(() => console.error('RTM login or token refresh failed'));
 ```
 
 In the sample code:
@@ -310,7 +261,7 @@ In this case, log out of Signaling using the `logout` method, retrieve a fresh t
 
 :::info
 
-An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `linkState` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `linkState` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -369,7 +320,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -392,11 +343,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -418,104 +369,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -607,7 +510,7 @@ If the token expires, the SDK triggers an `onLinkStateEvent` callback and report
 In this case, log out of Signaling using the `logout` method, retrieve a fresh token, and `login` again.
 
 :::info
-An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -666,7 +569,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -689,11 +592,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -715,104 +618,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -915,7 +770,7 @@ If the token expires, the SDK triggers an `didReceiveLinkStateEvent` callback an
 In this case, use the `logout` method to log out of Signaling, retrieve a fresh token, and then log in again.
 
 :::info
-An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `didReceiveLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `didReceiveLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -974,7 +829,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -997,11 +852,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -1023,104 +878,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -1223,7 +1030,7 @@ If the token expires, the SDK triggers an `didReceiveLinkStateEvent` callback an
 In this case, use the `logout` method to log out of Signaling, retrieve a fresh token, and then log in again.
 
 :::info
-An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `didReceiveLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `tokenPrivilegeWillExpire` and `didReceiveLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -1282,7 +1089,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -1305,11 +1112,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -1331,104 +1138,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -1466,7 +1225,7 @@ This sample server is for development purposes only. It should not be used in a 
 
 To log in to Signaling using an RTM token, fetch a token from your token server and pass it to the SDK by calling `login`:
 
-```java
+```dart
 class TokenResult {
     final String status;
     final String token;
@@ -1507,23 +1266,24 @@ To join a stream channel using a token, fetch an **RTC** token from your token s
 
 You configure the validity period of an RTM token in your token generator according to your business needs. The maximum validity period of a token is 24 hours. When an RTM token is about to expire, the `token` callback is triggered 30 seconds before the expiration time. When you receive this callback, retrieve a fresh token from your token server, and call `renewToken` to pass the new token to the SDK.
 
+For a MESSAGE-only client using `agora_rtm` 2.2.6, register the listener once. Check the event type before requesting a fresh login token.
+
 ```dart
 rtmClient.addListener(
   token: (event) async {
-    if (event.channelName == '') {
-      // An empty channelName indicates that the MESSAGE service token has expired
-      // Fetch the MESSAGE service (RTM) token
-      var result = await fetchToken();
-      rtmClient.renewToken(result.token);  // Update the MESSAGE service token
-    } else {  // The `STREAM` service token has expired
-      // Fetch the `STREAM` service (RTC) token
-      var result = await fetchToken(channelName: event.channelName);
-      // Update the `STREAM` service token
-      streamChannel.renewToken(result.token);
+    if (event.eventType != RtmTokenEventType.willExpire) return;
+    try {
+      final result = await fetchToken(channelName: '');
+      final (status, _) = await rtmClient.renewToken(result.token);
+      if (status.error) print('Login token renewal failed');
+    } catch (error) {
+      print('Could not refresh the login token');
     }
-  }
+  },
 );
 ```
+
+For a Stream Channel, track the expiry time for that channel and update the RTC token on its `StreamChannel` instance. See the [Flutter renewal examples](/en/api-reference/api-ref/signaling/flutter#renewtoken).
 
 If the token expires, the SDK triggers an `onLinkStateEvent` callback and reports the following information:
 
@@ -1534,7 +1294,7 @@ If the token expires, the SDK triggers an `onLinkStateEvent` callback and report
 In this case, log out of Signaling using the `logout` method, retrieve a fresh token, and `login` again.
 
 :::info
-An alternative approach to handling token expiration through the `token` and `onLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `token` and `onLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -1593,7 +1353,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -1616,11 +1376,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -1642,104 +1402,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -1829,7 +1541,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -1852,11 +1564,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -1878,104 +1590,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -2055,7 +1719,7 @@ If the token expires, the SDK triggers an `onLinkStateEvent` callback and report
 In this case, log out of Signaling using the `logout` method, retrieve a fresh token, and `login` again.
 
 :::info
-An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -2114,7 +1778,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -2137,11 +1801,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -2163,104 +1827,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -2340,7 +1956,7 @@ If the token expires, the SDK triggers an `onLinkStateEvent` callback and report
 In this case, log out of Signaling using the `logout` method, retrieve a fresh token, and `login` again.
 
 :::info
-An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -2399,7 +2015,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -2422,11 +2038,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -2448,104 +2064,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -2622,7 +2190,7 @@ If the token expires, the SDK triggers an `onLinkStateEvent` callback and report
 In this case, log out of Signaling using the `logout` method, retrieve a fresh token, and `login` again.
 
 :::info
-An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `onTokenPrivilegeWillExpire` and `onLinkStateEvent` callbacks is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
@@ -2681,7 +2249,7 @@ A token contains the following information:
 - The [App ID](/en/introduction/account#get-the-app-id-and-app-certificate) of your Agora project
 - The user Id of the user to be authenticated
 - The stream channel name (RTC token only)
-- The Unix timestamp indicating when the token will expire
+- The validity period. For AccessToken2, specify the number of seconds from token generation.
 
 ## Prerequisites
 
@@ -2704,11 +2272,11 @@ Agora provides an open source token generator code repository on [GitHub](https:
 
 | Language |  Core method | Sample code |
 |:---------|:-------------|:------------|
-| Go | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
+| Go | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2/rtmtokenbuilder.go) | [sample.go](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/go/sample/rtmtokenbuilder2/sample.go) |
 | PHP | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/src/RtmTokenBuilder2.php) | [RtmTokenBuilder2Sample.php](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/php/sample/RtmTokenBuilder2Sample.php) |
 | Python 2 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python/sample/RtmTokenBuilder2Sample.py) |
 | Python 3 | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/src/RtmTokenBuilder2.py) | [RtmTokenBuilder2Sample.py](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtmTokenBuilder2Sample.py) |
-| C++ | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
+| C++ | [BuildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/src/RtmTokenBuilder2.h) | [RtmTokenBuilder2Sample.cpp](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/cpp/sample/RtmTokenBuilder2Sample.cpp) |
 | Java | [buildToken](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/rtm/RtmTokenBuilder2.java) | [RtmTokenBuilder2Sample.java](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/java/src/main/java/io/agora/sample/RtmTokenBuilder2Sample.java) |
 
 ### Generate a token
@@ -2730,104 +2298,56 @@ Create a `server.go` file containing the following code. Replace `Your_App_ID` a
 package main
 
 import (
-    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
-    "fmt"
+    "encoding/json"
     "log"
     "net/http"
-    "time"
-    "encoding/json"
-    "errors"
-    "strconv"
+
+    rtmtokenbuilder "github.com/AgoraIO/Tools/DynamicKey/AgoraDynamicKey/go/src/rtmtokenbuilder2"
 )
 
-type rtm_token_struct struct{
-    Uid_rtm string `json:"uid"`
+type tokenRequest struct {
+    UID string `json:"uid"`
 }
 
-var rtm_token string
-var rtm_uid string
-
-// Use RtmTokenBuilder to generate an RTM Token
-func generateRtmToken(rtm_uid string){
-
-    appID := "Your_App_ID"
-    appCertificate := "Your_App_Certificate"
-    // Token expiration time in seconds
-    expireTimeInSeconds := uint32(3600)
-    currentTimestamp := uint32(time.Now().UTC().Unix())
-    expireTimestamp := currentTimestamp + expireTimeInSeconds
-
-    result, err := rtmtokenbuilder.BuildToken(appID, appCertificate, rtm_uid, expireTimestamp)
-    if err != nil {
-        fmt.Println(err)
-    } else {
-        fmt.Printf("Rtm Token: %s\n", result)
-
-    rtm_token = result
-
+// Local demo only. In production, authenticate the caller and derive the user ID on the server.
+func tokenHandler(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Access-Control-Allow-Origin", "*")
+    w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+    if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusNoContent)
+        return
     }
-}
-
-func rtmTokenHandler(w http.ResponseWriter, r *http.Request){
-    w.Header().Set("Content-Type", "application/json;charset=UTF-8")
-        w.Header().Set("Access-Control-Allow-Origin", "*")
-        w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS");
-        w.Header().Set("Access-Control-Allow-Headers", "*");
-
-        if r.Method == "OPTIONS" {
-            w.WriteHeader(http.StatusOK)
-            return
-        }
-
-        if r.Method != "POST" && r.Method != "OPTIONS" {
-            http.Error(w, "Unsupported method. Please check.", http.StatusNotFound)
-            return
-        }
-
-        var t_rtm_str rtm_token_struct
-        var unmarshalErr *json.UnmarshalTypeError
-        str_decoder := json.NewDecoder(r.Body)
-        rtm_err := str_decoder.Decode(&t_rtm_str)
-
-        if (rtm_err == nil) {
-            rtm_uid = t_rtm_str.Uid_rtm
-        }
-
-        if (rtm_err != nil) {
-            if errors.As(rtm_err, &unmarshalErr){
-            errorResponse(w, "Bad request. Please check your params.", http.StatusBadRequest)
-            } else {
-            errorResponse(w, "Bad request.", http.StatusBadRequest)
-        }
+    if r.Method != http.MethodPost {
+        http.Error(w, "Use POST", http.StatusMethodNotAllowed)
         return
     }
 
-        generateRtmToken(rtm_uid)
-        errorResponse(w, rtm_token, http.StatusOK)
-        log.Println(w, r)
-}
-
-func errorResponse(w http.ResponseWriter, message string, httpStatusCode int){
-    w.Header().Set("Content-Type", "application/json")
-    w.Header().Set("Access-Control-Allow-Origin", "*")
-    w.WriteHeader(httpStatusCode)
-    resp := make(map[string]string)
-    resp["token"] = message
-    resp["code"] = strconv.Itoa(httpStatusCode)
-    jsonResp, _ := json.Marshal(resp)
-    w.Write(jsonResp)
-
-}
-
-func main(){
-    // Use an int type uid to generate an RTM Token
-    http.HandleFunc("/fetch_rtm_token", rtmTokenHandler)
-
-    fmt.Printf("Starting server at port 8082\n")
-
-    if err := http.ListenAndServe(":8082", nil); err != nil {
-        log.Fatal(err)
+    var req tokenRequest
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UID == "" {
+        http.Error(w, "Invalid request", http.StatusBadRequest)
+        return
     }
+    appID := "Your_App_ID"
+    appCertificate := "Your_App_Certificate"
+    const expireTimeInSeconds uint32 = 3600
+    token, err := rtmtokenbuilder.BuildToken(appID, appCertificate, req.UID, expireTimeInSeconds)
+    if err != nil || token == "" {
+        http.Error(w, "Token generation failed", http.StatusInternalServerError)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    if err := json.NewEncoder(w).Encode(map[string]interface{}{"token": token, "code": http.StatusOK}); err != nil {
+        log.Print("Could not write the response")
+    }
+}
+
+func main() {
+    http.HandleFunc("/fetch_rtm_token", tokenHandler)
+    log.Print("Starting server at port 8082")
+    log.Fatal(http.ListenAndServe(":8082", nil))
 }
 ```
 
@@ -2899,7 +2419,7 @@ If the token expires, the SDK triggers an `OnLinkStateEvent` notification with `
 In this case, log out of Signaling using the `LogoutAsync` method, retrieve a fresh token, and `LoginAsync` again.
 
 :::info
-An alternative approach to handling token expiration through the `OnTokenEvent` and `OnLinkStateEvent` notifications is to handle expiration proactively. Best practice is to update the token periodically to ensure seamless authentication and uninterrupted operation.
+An alternative approach to handling token expiration through the `OnTokenEvent` and `OnLinkStateEvent` notifications is to handle expiration proactively. Schedule renewal using the expiry time from your server. Allow enough time to request a new token and retry if needed.
 :::
 
 ## Reference
