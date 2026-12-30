@@ -77,8 +77,8 @@ function tabBody(content: string, value: string) {
 describe('RTC upstream PR #2098 complete content parity', () => {
   it('rejects missing or reversed markers in the real Android ProGuard body', () => {
     const body = platformBody('get-started/quick-start.mdx', 'android');
-    const start = '3. 防止代码混淆。';
-    const end = '## 集成 SDK';
+    const start = '### 防止代码混淆（可选）';
+    const end = '## 创建用户界面';
 
     contains(sectionBetween(body, start, end), 'consumer-proguard-rules.pro');
     expect(() =>
@@ -166,7 +166,11 @@ describe('RTC upstream PR #2098 complete content parity', () => {
     'expands Android ProGuard choices without changing CDN setup in %s',
     (file) => {
       const body = platformBody(file, 'android');
-      const rules = sectionBetween(body, '3. 防止代码混淆。', '## 集成 SDK');
+      const rules = sectionBetween(
+        body,
+        '### 防止代码混淆（可选）',
+        '## 创建用户界面',
+      );
       for (const marker of [
         '未开启 R8/ProGuard 缩减和混淆，无需额外配置混淆规则',
         '快速配置',
@@ -187,7 +191,7 @@ describe('RTC upstream PR #2098 complete content parity', () => {
       expect(rules.includes('-keep class cn.shengwang')).toBe(false);
       expect(
         body.match(/https:\/\/download\.shengwang\.cn\/maven\//g),
-      ).toHaveLength(2);
+      ).toHaveLength(4); // settings/build examples in both Groovy and Kotlin DSL
       expect(body.match(/mavenCentral\(\)/g)?.length).toBeGreaterThanOrEqual(2);
       contains(body, 'dependencyResolutionManagement {');
       contains(body, 'allprojects {');

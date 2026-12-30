@@ -13,8 +13,8 @@ async function renderScenarioSteps() {
   const source = readFileSync(contentPath, 'utf8');
   const web = source.split('<PlatformStructured platform="web">')[1];
   const steps = web.slice(
-    web.indexOf('### 3. 实现用户界面'),
-    web.indexOf('### 7. 后续步骤'),
+    web.indexOf('## 创建用户界面 [#3-实现用户界面]'),
+    web.indexOf('## 后续步骤'),
   );
   const configureMdx = createDocsMdxOptions('cn');
   if (typeof configureMdx !== 'function') {
