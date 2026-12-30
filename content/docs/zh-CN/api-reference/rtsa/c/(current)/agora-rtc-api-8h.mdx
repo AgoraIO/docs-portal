@@ -34,11 +34,11 @@ _migration:
 
 <a id="ad2a412e8ee6a8a2002439dda41fcf809"></a>
 
-### __agora_api__
+### \_\_agora_api\_\_
 
 <ApiSignature>
 
-#define __agora_api__
+#define \_\_agora_api\_\_
 
 </ApiSignature>
 
@@ -108,9 +108,23 @@ _migration:
 
 <ApiSignature>
 
-#define AGORA_RTC_USER_ACCOUNT_MAX_LEN(256)
+#define AGORA_RTC_USER_ACCOUNT_MAX_LEN (255)
 
 </ApiSignature>
+
+字符串用户 ID 的最大长度，单位为字节，不含末尾的空字符。
+
+<a id="ac6acef8a12784a6f4cc7c619e7dd0d14"></a>
+
+### AGORA_RTC_VIDEO_SEI_MAX_LEN
+
+<ApiSignature>
+
+#define AGORA_RTC_VIDEO_SEI_MAX_LEN (1024)
+
+</ApiSignature>
+
+每个视频帧可携带的 SEI 数据的最大长度，单位为字节。
 
 <a id="a07dce5cb1ed7d6476ab69f8bf06deef8"></a>
 
@@ -516,6 +530,22 @@ Token 过期可能的原因有：
 
 </td>
 <td>123: 该客户端被服务器禁用。你需要检查 License 是否正确。</td>
+</tr>
+<tr>
+<td>
+
+<a id="aec639f854206054cb48acde88e998abfa1caca98fec19b7e343583455eee530c4"></a>ERR_INVALID_USER_ACCOUNT
+
+</td>
+<td>124: 注册字符串用户 ID 时，服务器判定该 ID 无效。</td>
+</tr>
+<tr>
+<td>
+
+<a id="aec639f854206054cb48acde88e998abfa087a2aa782795b09301e04f78707334c"></a>ERR_REGISTER_USER_ACCOUNT
+
+</td>
+<td>125: 注册字符串用户 ID 时发生通用错误。</td>
 </tr>
 <tr>
 <td>
@@ -2006,7 +2036,7 @@ enum [video_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a662fba1
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_config_log(int *size_per_file*, int *max_file_count*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_config_log(int *size_per_file*, int *max_file_count*)
 
 </ApiSignature>
 
@@ -2036,7 +2066,7 @@ enum [video_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a662fba1
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_create_connection([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) * *conn_id*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_create_connection([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) * *conn_id*)
 
 </ApiSignature>
 
@@ -2063,7 +2093,7 @@ Connection ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_create_data_stream([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, int * *stream_id*, bool *reliable*, bool *ordered*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_create_data_stream([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, int * *stream_id*, bool *reliable*, bool *ordered*)
 
 </ApiSignature>
 
@@ -2120,7 +2150,7 @@ Connection ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_destroy_connection([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_destroy_connection([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*)
 
 </ApiSignature>
 
@@ -2145,7 +2175,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) const char * agora_rtc_err_2_str(int *err*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) const char * agora_rtc_err_2_str(int *err*)
 
 </ApiSignature>
 
@@ -2173,7 +2203,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_fini(void)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_fini(void)
 
 </ApiSignature>
 
@@ -2190,7 +2220,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_connection_info([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, [connection_info_t](/zh-CN/api-reference/rtsa/c/structconnection-info-t) * *conn_info*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_connection_info([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, [connection_info_t](/zh-CN/api-reference/rtsa/c/structconnection-info-t) * *conn_info*)
 
 </ApiSignature>
 
@@ -2220,7 +2250,7 @@ Connection 信息。详见 [connection_info_t](/zh-CN/api-reference/rtsa/c/struc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_rdt_status_info([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [rdt_status_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aa8f682dca66b0793fbf74d1d467f5327) * *info*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_rdt_status_info([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [rdt_status_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aa8f682dca66b0793fbf74d1d467f5327) * *info*)
 
 </ApiSignature>
 
@@ -2261,7 +2291,7 @@ RDT 通道的信息。详见 [rdt_status_info](/zh-CN/api-reference/rtsa/c/struc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_user_info_by_uid([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *uid*, [user_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a5a045013221683ad1abf079c2749c3de) * *user*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_user_info_by_uid([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *uid*, [user_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a5a045013221683ad1abf079c2749c3de) * *user*)
 
 </ApiSignature>
 
@@ -2300,7 +2330,7 @@ Connection ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_user_info_by_user_account([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *user_account*, [user_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a5a045013221683ad1abf079c2749c3de) * *user*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_get_user_info_by_user_account([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *user_account*, [user_info_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a5a045013221683ad1abf079c2749c3de) * *user*)
 
 </ApiSignature>
 
@@ -2318,7 +2348,7 @@ Connection ID。
 </Parameter>
 <Parameter name="user_account" direction="[in]">
 
-用户 User account。
+字符串用户 ID，最长为 255 字节，不含末尾的空字符。
 
 </Parameter>
 <Parameter name="user" direction="[out]">
@@ -2355,7 +2385,7 @@ const char * agora_rtc_get_version(void)
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_init(const char * *app_id*, const [agora_rtc_event_handler_t](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t) * *event_handler*, [rtc_service_option_t](/zh-CN/api-reference/rtsa/c/structrtc-service-option-t) * *option*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_init(const char * *app_id*, const [agora_rtc_event_handler_t](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t) * *event_handler*, [rtc_service_option_t](/zh-CN/api-reference/rtsa/c/structrtc-service-option-t) * *option*)
 
 </ApiSignature>
 
@@ -2395,7 +2425,7 @@ const char * agora_rtc_get_version(void)
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_join_channel([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *channel_name*, uint32_t *uid*, const char * *token*, [rtc_channel_options_t](/zh-CN/api-reference/rtsa/c/structrtc-channel-options-t) * *options*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_join_channel([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *channel_name*, uint32_t *uid*, const char * *token*, [rtc_channel_options_t](/zh-CN/api-reference/rtsa/c/structrtc-channel-options-t) * *options*)
 
 </ApiSignature>
 
@@ -2416,7 +2446,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 </Parameter>
 <Parameter name="channel_name" direction="[in]">
 
-频道名，长度在 64 字节以内的字符串。以下为支持的字符集范围（共 89 个字符）：
+频道名，最长为 64 字节，不含末尾的空字符。以下为支持的字符集范围（共 89 个字符）：
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -2456,7 +2486,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_join_channel_with_user_account([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *channel_name*, const char * *user_account*, const char * *token*, [rtc_channel_options_t](/zh-CN/api-reference/rtsa/c/structrtc-channel-options-t) * *options*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_join_channel_with_user_account([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *channel_name*, const char * *user_account*, const char * *token*, [rtc_channel_options_t](/zh-CN/api-reference/rtsa/c/structrtc-channel-options-t) * *options*)
 
 </ApiSignature>
 
@@ -2481,7 +2511,7 @@ Connection ID。
 </Parameter>
 <Parameter name="channel_name" direction="[in]">
 
-频道名，长度在 64 字节以内的字符串。以下为支持的字符集范围（共 89 个字符）：
+频道名，最长为 64 字节，不含末尾的空字符。以下为支持的字符集范围（共 89 个字符）：
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -2492,7 +2522,7 @@ Connection ID。
 </Parameter>
 <Parameter name="user_account" direction="[in]">
 
-用户 User account。
+字符串用户 ID，最长为 255 字节，不含末尾的空字符。
 
 </Parameter>
 <Parameter name="token" direction="[in]">
@@ -2521,7 +2551,7 @@ Connection ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_leave_channel([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_leave_channel([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*)
 
 </ApiSignature>
 
@@ -2548,7 +2578,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_license_gen_credential(char * *credential*, unsigned int * *credential_len*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_license_gen_credential(char * *credential*, unsigned int * *credential_len*)
 
 </ApiSignature>
 
@@ -2591,11 +2621,11 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) const char * agora_rtc_license_strerror(int *err*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) const char * agora_rtc_license_strerror(int *err*)
 
 </ApiSignature>
 
-获取 Licence 错误描述。
+获取 License 错误描述。
 
 <ParameterList title="参数">
 <Parameter name="err" direction="[in]">
@@ -2615,7 +2645,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_license_verify(const char * *certificate*, int *certificate_len*, const char * *credential*, int *credential_len*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_license_verify(const char * *certificate*, int *certificate_len*, const char * *credential*, int *credential_len*)
 
 </ApiSignature>
 
@@ -2670,7 +2700,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_login(const char * *rtm_uid*, const char * *rtm_token*, const [agora_rtm_handler_t](/zh-CN/api-reference/rtsa/c/structagora-rtm-handler-t) * *handler*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_login(const char * *rtm_uid*, const char * *rtm_token*, const [agora_rtm_handler_t](/zh-CN/api-reference/rtsa/c/structagora-rtm-handler-t) * *handler*)
 
 </ApiSignature>
 
@@ -2679,7 +2709,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 <ParameterList title="参数">
 <Parameter name="rtm_uid" direction="[in]">
 
-RTM 用户 ID。该字符串不可超过 64 字节。不可设为空、NULL 或 "NULL"。以下为支持的字符集范围:
+RTM 用户 ID，最长为 64 字节，不含末尾的空字符。不可设为空、NULL 或 "NULL"。以下为支持的字符集范围:
 
 - 26 个小写英文字母 a-z
 - 26 个大写英文字母 A-Z
@@ -2713,7 +2743,7 @@ RTM 回调。详见 [agora_rtm_handler_t](/zh-CN/api-reference/rtsa/c/structagor
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_logout(void)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_logout(void)
 
 </ApiSignature>
 
@@ -2730,7 +2760,7 @@ RTM 回调。详见 [agora_rtm_handler_t](/zh-CN/api-reference/rtsa/c/structagor
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_local_audio([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, bool *mute*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_local_audio([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, bool *mute*)
 
 </ApiSignature>
 
@@ -2763,7 +2793,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_local_video([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, bool *mute*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_local_video([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, bool *mute*)
 
 </ApiSignature>
 
@@ -2796,7 +2826,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_remote_audio([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, bool *mute*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_remote_audio([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, bool *mute*)
 
 </ApiSignature>
 
@@ -2834,7 +2864,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_remote_video([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, bool *mute*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_mute_remote_video([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, bool *mute*)
 
 </ApiSignature>
 
@@ -2874,7 +2904,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_renew_token([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *token*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_renew_token([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *token*)
 
 </ApiSignature>
 
@@ -2904,7 +2934,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_request_video_key_frame([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [video_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a662fba13746193012793896faeb278ed) *stream_type*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_request_video_key_frame([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [video_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a662fba13746193012793896faeb278ed) *stream_type*)
 
 </ApiSignature>
 
@@ -2939,7 +2969,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_audio_data([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const void * *data_ptr*, size_t *data_len*, [audio_frame_info_t](/zh-CN/api-reference/rtsa/c/structaudio-frame-info-t) * *info_ptr*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_audio_data([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const void * *data_ptr*, size_t *data_len*, [audio_frame_info_t](/zh-CN/api-reference/rtsa/c/structaudio-frame-info-t) * *info_ptr*)
 
 </ApiSignature>
 
@@ -2979,7 +3009,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_media_ctrl_msg([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, const void * *payload*, size_t *length*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_media_ctrl_msg([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, const void * *payload*, size_t *length*)
 
 </ApiSignature>
 
@@ -3013,7 +3043,7 @@ Connection ID。
 </Parameter>
 <Parameter name="length" direction="[in]">
 
-消息的 Payload 长度。最大不能超过 1 KB。
+消息的 Payload 长度，单位为字节。自 v1.10.2 起，单条消息的长度上限由 1024 字节提高至 1200 字节。
 
 </Parameter>
 </ParameterList>
@@ -3029,7 +3059,7 @@ Connection ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_rdt_msg([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [rdt_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a18e9113feef6d094da117d9341b9c24a) *type*, const void * *msg*, size_t *length*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_rdt_msg([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *remote_uid*, [rdt_stream_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a18e9113feef6d094da117d9341b9c24a) *type*, const void * *msg*, size_t *length*)
 
 </ApiSignature>
 
@@ -3048,13 +3078,13 @@ v1.9.2
 - 控制消息。发送优先级高，不受拥塞控制策略影响，不会阻塞发送。每秒至多发送 100 个消息包，每个消息包的长度至多为 256 B。
 - 数据消息。发送优先级低，受拥塞控制策略影响，如果缓冲区满了，则消息会发送失败。每个消息包的长度至多为 128 KB。
 
-成功发送 RDT 消息后，远端用户会收到 [on_rdt_msg](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#a7b5b9ba5f3acaf9b336040e4edd282a5) 回调。你可以调用 agora_rtc_get_rdt_status_info 方法获取远端用户是否接收完消息等信息。
+成功发送 RDT 消息后，远端用户会收到 [on_rdt_msg](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#a7b5b9ba5f3acaf9b336040e4edd282a5) 回调。你可以调用 [agora_rtc_get_rdt_status_info](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a80f16bf3cf9bcdf8a6cecc51f8e584aa) 方法获取远端用户是否接收完消息等信息。
 
 :::info[注解]
 每条连接限制传输 4 Mbps。如果超出，会返回如下错误码：
 
 - [ERR_RDT_CMD_EXCEED_LIMIT(603)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfaec9b32272bc37e2ba2352908d7037b39)，控制消息的数量超过限制。
-- [ERR_RDT_DATA_EXCEED_LIMIT(604)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfad5480174d08af976c9d208da224bb28e): 数据数据大小超出限制。
+- [ERR_RDT_DATA_EXCEED_LIMIT(604)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfad5480174d08af976c9d208da224bb28e): 数据大小超出限制。
 :::
 
 <ParameterList title="参数">
@@ -3090,10 +3120,11 @@ RDT 消息长度。
 - 0: 方法调用成功。
 - &lt; 0: 方法调用失败。
 
-  - RTC_ERR_RDT_USER_NOT_EXIST(600): 频道内不存在该远端用户。
-  - RTC_ERR_RDT_USER_NOT_READY(601): 未成功与远端用户建立连接。你需要等 RDT 通道的连接状态变为 [RDT_STATE_OPENED](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a29a5e8defc6abf737109eb0b5349ac84ae07e035ba0878b81839416a8fde5cf1c) 后重新调用该方法。
-  - RTC_ERR_RDT_DATA_BLOCKED(602): 发送缓冲区已满。你需要等 RDT 通道的连接状态变为 [RDT_STATE_OPENED](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a29a5e8defc6abf737109eb0b5349ac84ae07e035ba0878b81839416a8fde5cf1c) 后重新调用该方法。
-  - RTC_ERR_RDT_CMD_EXCEED_LIMIT(603): 控制消息的数量超过限制。每秒发送的控制消息包不能超过 4 Mbps。. - [ERR_RDT_DATA_EXCEED_LIMIT(604)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfad5480174d08af976c9d208da224bb28e): 数据数据大小超出限制。
+  - [ERR_RDT_USER_NOT_EXIST(600)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa33860e6a1c104ec31d5a9acd1cdf6b59): 频道内不存在该远端用户。
+  - [ERR_RDT_USER_NOT_READY(601)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa5670dc5ba8b5f4f6ed372576b8bd342c): 未成功与远端用户建立连接。你需要等 RDT 通道的连接状态变为 [RDT_STATE_OPENED](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a29a5e8defc6abf737109eb0b5349ac84ae07e035ba0878b81839416a8fde5cf1c) 后重新调用该方法。
+  - [ERR_RDT_DATA_BLOCKED(602)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa1eb07a0d4f19239c2626e2b956a8bde1): 发送缓冲区已满。你需要等 RDT 通道的连接状态变为 [RDT_STATE_OPENED](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a29a5e8defc6abf737109eb0b5349ac84ae07e035ba0878b81839416a8fde5cf1c) 后重新调用该方法。
+  - [ERR_RDT_CMD_EXCEED_LIMIT(603)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfaec9b32272bc37e2ba2352908d7037b39): 控制消息的数量超过限制。每秒发送的控制消息包不能超过 4 Mbps。
+  - [ERR_RDT_DATA_EXCEED_LIMIT(604)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfad5480174d08af976c9d208da224bb28e): 数据大小超出限制。
 
 <a id="a1eaa46ebfb4613c624eef98ae7275319"></a>
 
@@ -3103,7 +3134,7 @@ RDT 消息长度。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_send_data(const char * *rtm_uid*, const void * *msg*, size_t *msg_len*, uint32_t *msg_id*, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) *msg_type*, const char * *custom_type*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_send_data(const char * *rtm_uid*, const void * *msg*, size_t *msg_len*, uint32_t *msg_id*, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) *msg_type*, const char * *custom_type*)
 
 </ApiSignature>
 
@@ -3143,7 +3174,7 @@ RTM 用户 ID。
 </Parameter>
 <Parameter name="custom_type" direction="[in]">
 
-自定义消息类型，仅当 msg_type 为 [RTM_MESSAGE_TYPE_STRING](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8da464f052504625125b4d5a0c769a252ad) 时支持，最长 32 字节；未设置时为 NULL。
+自定义消息类型。必须为字符串，最长 31 字节，末尾的空字符另占 1 字节。仅当 `msg_type` 为 [RTM_MESSAGE_TYPE_STRING](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8da464f052504625125b4d5a0c769a252ad) 时支持该参数。未设置时为 `NULL`。
 
 </Parameter>
 </ParameterList>
@@ -3159,7 +3190,7 @@ RTM 用户 ID。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_stream_message([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, int *stream_id*, const char * *data*, size_t *length*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_stream_message([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, int *stream_id*, const char * *data*, size_t *length*)
 
 </ApiSignature>
 
@@ -3182,6 +3213,11 @@ v1.9.5
 成功调用该方法后，远端会触发 [on_stream_message](/zh-CN/api-reference/rtsa/c/structagora-rtc-event-handler-t#a60c9fde781cd1429ed824efeb1cdd7e5) 回调，远端用户可以在该回调中获取接收到的流消息。
 
 <ParameterList title="参数">
+<Parameter name="conn_id" direction="[in]">
+
+Connection ID。
+
+</Parameter>
 <Parameter name="stream_id" direction="[in]">
 
 发送的数据流 ID，在 [agora_rtc_create_data_stream](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aa6b288b479c7048b4cceb85d995771ed) 方法的输出参数中返回。
@@ -3210,7 +3246,7 @@ v1.9.5
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_video_data([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const void * *data_ptr*, size_t *data_len*, [video_frame_info_t](/zh-CN/api-reference/rtsa/c/structvideo-frame-info-t) * *info_ptr*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_send_video_data([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const void * *data_ptr*, size_t *data_len*, [video_frame_info_t](/zh-CN/api-reference/rtsa/c/structvideo-frame-info-t) * *info_ptr*)
 
 </ApiSignature>
 
@@ -3250,7 +3286,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_bwe_param([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *min_bps*, uint32_t *max_bps*, uint32_t *start_bps*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_bwe_param([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, uint32_t *min_bps*, uint32_t *max_bps*, uint32_t *start_bps*)
 
 </ApiSignature>
 
@@ -3290,7 +3326,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_log_level([rtc_log_level_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#abccb8cb27efdca58bafccf4092ccc868) *level*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_log_level([rtc_log_level_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#abccb8cb27efdca58bafccf4092ccc868) *level*)
 
 </ApiSignature>
 
@@ -3317,7 +3353,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_params([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *params*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtc_set_params([connection_id_t](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad7f88cfbc57654bf3b391c3be0e8444c) *conn_id*, const char * *params*)
 
 </ApiSignature>
 
@@ -3326,7 +3362,7 @@ Connection ID。设为 [CONNECTION_ID_ALL](/zh-CN/api-reference/rtsa/c/agora-rtc
 JSON 选项默认不公开。声网工程师正在努力寻求以标准化方式公开 JSON 选项。
 
 <ParameterList title="参数">
-<Parameter name="connid" direction="[in]">
+<Parameter name="conn_id" direction="[in]">
 
 Connection ID。如果设为 [CONNECTION_ID_ALL(0)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a30a294de6c0b971e85edfa7265788772) 则表示所有 Connection。
 
@@ -3349,7 +3385,7 @@ JSON 字符串形式的参数。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_publish(const char * *channel_name*, const void * *message*, size_t *length*, uint32_t *msg_id*, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) *msg_type*, const char * *custom_type*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_publish(const char * *channel_name*, const void * *message*, size_t *length*, uint32_t *msg_id*, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) *msg_type*, const char * *custom_type*)
 
 </ApiSignature>
 
@@ -3385,7 +3421,7 @@ JSON 字符串形式的参数。
 </Parameter>
 <Parameter name="custom_type" direction="[in]">
 
-自定义消息类型，最长 31 字节；未设置时为 NULL。
+自定义消息类型。必须为字符串，最长 31 字节，末尾的空字符另占 1 字节。未设置时为 `NULL`。
 
 </Parameter>
 </ParameterList>
@@ -3401,7 +3437,7 @@ JSON 字符串形式的参数。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_subscribe(const char * *channel_name*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_subscribe(const char * *channel_name*)
 
 </ApiSignature>
 
@@ -3428,7 +3464,7 @@ JSON 字符串形式的参数。
 
 <ApiSignature labels="extern">
 
-[__agora_api__](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_unsubscribe(const char * *channel_name*)
+[\_\_agora_api\_\_](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#ad2a412e8ee6a8a2002439dda41fcf809) int agora_rtm_unsubscribe(const char * *channel_name*)
 
 </ApiSignature>
 

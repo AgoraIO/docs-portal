@@ -35,7 +35,7 @@ RTM 事件处理回调。
 
 <ApiSignature>
 
-void(*) on_rtm_data(const char *rtm_uid, const void *msg, size_t msg_len, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) msg_type, const char *custom_type)
+void(* on_rtm_data)(const char *rtm_uid, const void *msg, size_t msg_len, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) msg_type, const char *custom_type)
 
 </ApiSignature>
 
@@ -64,7 +64,7 @@ RTM 消息回调。
 </Parameter>
 <Parameter name="custom_type" direction="[in]">
 
-自定义消息类型；未设置时为 NULL。
+自定义消息类型。必须为字符串，最长 31 字节，末尾的空字符另占 1 字节。未设置时为 `NULL`。
 
 </Parameter>
 </ParameterList>
@@ -139,7 +139,7 @@ RTM 消息的发送状态。详见 [rtm_msg_state_e](/zh-CN/api-reference/rtsa/c
 
 <ApiSignature>
 
-void(*) on_rtm_publish_result(const char *channel_name, uint32_t msg_id, [rtm_msg_state_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#af57ca27ae3585628b148da1406cc9ce6) state)
+void(* on_rtm_publish_result)(const char *channel_name, uint32_t msg_id, [rtm_msg_state_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#af57ca27ae3585628b148da1406cc9ce6) state)
 
 </ApiSignature>
 
@@ -169,7 +169,7 @@ RTM 消息发送状态。详见 [rtm_msg_state_e](/zh-CN/api-reference/rtsa/c/ag
 
 <ApiSignature>
 
-void(*) on_rtm_subscribe_data(const char *channel_name, const char *rtm_uid, const void *msg, size_t msg_len, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) msg_type, const char *custom_type)
+void(* on_rtm_subscribe_data)(const char *channel_name, const char *rtm_uid, const void *msg, size_t msg_len, [rtm_message_type_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a35525a9e5a7992d762bf4e9084813f8d) msg_type, const char *custom_type)
 
 </ApiSignature>
 
@@ -203,7 +203,7 @@ void(*) on_rtm_subscribe_data(const char *channel_name, const char *rtm_uid, con
 </Parameter>
 <Parameter name="custom_type" direction="[in]">
 
-自定义消息类型；未设置时为 NULL。
+自定义消息类型。必须为字符串，最长 31 字节，末尾的空字符另占 1 字节。未设置时为 `NULL`。
 
 </Parameter>
 </ParameterList>
@@ -214,7 +214,7 @@ void(*) on_rtm_subscribe_data(const char *channel_name, const char *rtm_uid, con
 
 <ApiSignature>
 
-void(*) on_rtm_subscribe_result(const char *channel_name, [rtm_err_code_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a67e13664c08581f85cd18c0e36299395) err_code)
+void(* on_rtm_subscribe_result)(const char *channel_name, [rtm_err_code_e](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#a67e13664c08581f85cd18c0e36299395) err_code)
 
 </ApiSignature>
 

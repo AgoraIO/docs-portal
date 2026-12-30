@@ -6,6 +6,10 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(process.cwd(), 'content/docs/zh-CN');
 const api = 'api-reference/rtsa/c/(current)/';
 const guides = 'realtime-media/rtsa/';
+const retiredCallbacks = new Set([
+  'on_local_user_registered',
+  'on_remote_user_registered',
+]);
 const evidence = JSON.parse(
   readFileSync(
     resolve(
@@ -189,14 +193,26 @@ describe('RTSA #2083 frozen source delta', () => {
     }
   });
 
-  it('publishes the six RTM methods, five error values, and distinct custom_type limits', () => {
+  it('publishes the six RTM methods, five error values, and a shared custom_type limit', () => {
     const body = read(`${api}agora-rtc-api-8h.mdx`);
     const send = member(body, 'agora_rtm_send_data()');
-    expect(send).toContain('最长 32 字节');
     expect(send).toContain('3 秒 180 次');
     expect(send).toContain('RTM_MESSAGE_TYPE_STRING');
     const publish = member(body, 'agora_rtm_publish()');
-    expect(publish).toContain('最长 31 字节');
+    const rtm = read(`${api}structagora-rtm-handler-t.mdx`);
+    for (const body of [
+      send,
+      publish,
+      member(rtm, 'on_rtm_data'),
+      member(rtm, 'on_rtm_subscribe_data'),
+    ]) {
+      const customType = body.match(
+        /<Parameter name="custom_type"[^>]*>([\s\S]*?)<\/Parameter>/,
+      )?.[1];
+      expect(customType).toContain('必须为字符串，最长 31 字节');
+      expect(customType).toContain('末尾的空字符另占 1 字节');
+      expect(customType).toContain('NULL');
+    }
     expect(publish).toContain('31 KB');
     expect(publish).toContain('on_rtm_publish_result');
     for (const name of [
@@ -219,6 +235,56 @@ describe('RTSA #2083 frozen source delta', () => {
     );
   });
 
+  it('links String UID registration errors from both indices and documents them in the guide', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    const guide = read(`${guides}reference/error-codes.mdx`);
+    for (const [code, name, meaning] of [
+      ['124', 'ERR_INVALID_USER_ACCOUNT', '无效'],
+      ['125', 'ERR_REGISTER_USER_ACCOUNT', '通用错误'],
+    ]) {
+      const anchor = header.match(
+        new RegExp(`<a id="(\\w+)"></a>${name}\\n`),
+      )?.[1];
+      expect(anchor, name).toBeDefined();
+      const row = header.split(`</a>${name}\n`)[1]?.split('</tr>')[0];
+      expect(row).toContain(`${code}: 注册字符串用户 ID`);
+      expect(row).toContain(meaning);
+      expect(
+        guide
+          .split('\n')
+          .find((line) => line.includes(`| \`${code}\` | \`${name}\` |`)),
+      ).toContain(meaning);
+      for (const index of ['globals-e', 'globals-eval']) {
+        expect(
+          read(`${api}${index}.mdx`)
+            .split('\n')
+            .find((line) => line.startsWith(`- ${name}:`)),
+        ).toContain(`/agora-rtc-api-8h#${anchor})`);
+      }
+    }
+  });
+
+  it('routes retired registration callback links to the supported String UID callbacks', () => {
+    const rtc = read(`${api}structagora-rtc-event-handler-t.mdx`);
+    const intro = rtc.split('## 结构体成员变量说明')[0];
+    for (const name of retiredCallbacks) {
+      expect(rtc).not.toContain(name);
+      expect(read(`${api}overview.mdx`)).not.toContain(name);
+      expect(read(`${api}functions.mdx`)).not.toContain(name);
+    }
+    for (const name of [
+      'on_user_joined_with_user_account',
+      'on_user_offline_with_user_account',
+      'on_user_info_updated',
+    ]) {
+      const id = intro.match(
+        new RegExp(`\\[${name}\\]\\([^)]*#(\\w+)\\)`),
+      )?.[1];
+      expect(id, name).toBeDefined();
+      expect(rtc).toContain(`<a id="${id}"></a>\n\n### ${name}\n`);
+    }
+  });
+
   it('binds every current/compatible member fragment to its real member heading', () => {
     const files: Record<string, string> = {
       'structagora__rtc__event__handler__t.html':
@@ -231,12 +297,19 @@ describe('RTSA #2083 frozen source delta', () => {
         `${api}${files[hash.source.split('/').at(-1) ?? '']}.mdx`,
       );
       const heading = `### ${hash.name}\n`;
-      expect(body.split(heading), hash.name).toHaveLength(2);
+      const retired = retiredCallbacks.has(hash.name);
+      expect(body.split(heading), hash.name).toHaveLength(retired ? 1 : 2);
       for (const id of [hash.current, hash.old].filter(
         (id): id is string => !!id,
       )) {
         const anchor = `<a id="${id}"></a>`;
         expect(body.split(anchor), id).toHaveLength(2);
+        if (retired) {
+          expect(
+            body.split('使用字符串用户 ID 时，可通过以下回调')[0],
+          ).toContain(anchor);
+          continue;
+        }
         const tail = body.slice(body.indexOf(anchor) + anchor.length);
         expect(
           tail.match(/^\s*(?:<a id="[^"]+"><\/a>\s*)*(### [^\n]+)/)?.[1],
@@ -306,11 +379,26 @@ describe('RTSA #2083 frozen source delta', () => {
         'utf8',
       );
       for (const entry of contract.entries) {
+        if (retiredCallbacks.has(entry.symbol)) {
+          expect(body).not.toContain(entry.symbol);
+          continue;
+        }
+        const symbol =
+          entry.symbol === '__agora_api__' ? '`__agora_api__`' : entry.symbol;
         expect(body, `${contract.source}: ${entry.symbol}`).toContain(
-          `- ${entry.symbol}:`,
+          `- ${symbol}:`,
         );
-        for (const href of entry.hrefs)
-          expect(body, `${contract.source}: ${href}`).toContain(`](${href})`);
+        for (const href of entry.hrefs) {
+          // The array declaration changed in 1.10.2. The old fragment remains
+          // a working alias, while the index points to the new Doxygen ID.
+          const currentHref = href.replace(
+            'structuser-info-s#aba3ea144469ebcd9138727ef15c0590a',
+            'structuser-info-s#ae8372c190bf721c607566bb7c9e7d63e',
+          );
+          expect(body, `${contract.source}: ${href}`).toContain(
+            `](${currentHref})`,
+          );
+        }
       }
     }
     for (const contract of evidence.parameterContracts) {
@@ -349,35 +437,132 @@ describe('RTSA #2083 frozen source delta', () => {
     );
   });
 
-  it('protects later safe downloads and both already-complete SEI pages byte for byte', () => {
+  it('preserves the download and SEI pages outside the approved updates', () => {
     for (const file of evidence.protectedTargets) {
       const body = readFileSync(resolve(process.cwd(), file.path), 'utf8');
       // The aPaaS cleanup moved the mislabeled RTSA Linux package into an
       // explicit history section, and platform query links now use published
       // paths. RTSA Java retirement later removed its historical notice;
       // preserve the original migration evidence and freeze the active C page.
-      const expectedHash =
-        file.path ===
-        'content/docs/zh-CN/realtime-media/rtsa/reference/downloads.mdx'
-          ? '1d75be4cc0b8cdc01532bc4a35f05732f21df338c43b488980f9a4830f9c36b6'
-          : file.sha256;
+      let expectedHash = file.sha256;
+      if (file.path.endsWith('/reference/downloads.mdx')) {
+        expectedHash =
+          '1d75be4cc0b8cdc01532bc4a35f05732f21df338c43b488980f9a4830f9c36b6';
+      }
+      if (file.path.endsWith('/structvideo-sei-t.mdx')) {
+        // v1.10.2 added a payload limit and a link to the new macro.
+        expectedHash =
+          'ae11a3f6de3120c7a6a9ab50dfb004e43ef6ad46888d44e188bfb7d1f7a2c305';
+      }
       expect(createHash('sha256').update(body).digest('hex'), file.path).toBe(
         expectedHash,
       );
     }
   });
 
+  it('links each public RTSA method once from the overview to its own heading', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    const overview = read(`${api}overview.mdx`);
+    // Unescaped double underscores are rendered as emphasis, dropping part of the C identifier.
+    const macro = String.raw`\_\_agora_api\_\_`;
+    expect(header).toContain(`#define ${macro}`);
+    expect(header.split(`[${macro}](`).length - 1).toBe(37);
+    const methods = [...header.matchAll(/^### (agora_\w+)\(\)$/gm)].map(
+      (match) => match[1],
+    );
+    const links = [
+      ...overview.matchAll(
+        /^\| \[(agora_\w+)\]\(\/zh-CN\/api-reference\/rtsa\/c\/agora-rtc-api-8h#(\w+)\) \| (.*) \|$/gm,
+      ),
+    ];
+    expect(methods).toHaveLength(38);
+    expect(links.map((link) => link[1]).sort()).toEqual(methods.sort());
+    for (const [, name, id, description] of links) {
+      const anchor = `<a id="${id}"></a>`;
+      expect(header.split(anchor), name).toHaveLength(2);
+      const next = header.slice(header.indexOf(anchor) + anchor.length);
+      expect(
+        next.match(/^\s*(?:<a id="[^"]+"><\/a>\s*)*### (\w+)\(\)/)?.[1],
+      ).toBe(name);
+      if (/^agora_rtc_license_(gen_credential|verify)$/.test(name)) {
+        expect(description).toContain('自 v1.9.0 起已废弃');
+      }
+    }
+  });
+
+  it('documents conn_id in signature order and keeps RTM callback names inside the pointer declarator', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    for (const [name, params] of Object.entries({
+      agora_rtc_send_stream_message: ['conn_id', 'stream_id', 'data', 'length'],
+      agora_rtc_set_params: ['conn_id', 'params'],
+    })) {
+      const body = member(header, `${name}()`);
+      expect(
+        [...body.matchAll(/<Parameter name="([^"]+)"/g)].map((m) => m[1]),
+      ).toEqual(params);
+    }
+    const rtm = read(`${api}structagora-rtm-handler-t.mdx`);
+    const callbacks = [...rtm.matchAll(/^### (on_rtm_\w+)$/gm)];
+    expect(callbacks).toHaveLength(6);
+    for (const [, name] of callbacks) {
+      expect(member(rtm, name)).toMatch(
+        new RegExp(
+          `<ApiSignature>\\s*void\\s*\\(\\s*\\*\\s*${name}\\s*\\)\\s*\\(`,
+        ),
+      );
+    }
+  });
+
+  it('publishes the 1.10.2 limits and preserves both account anchors', () => {
+    const header = read(`${api}agora-rtc-api-8h.mdx`);
+    expect(member(header, 'AGORA_RTC_USER_ACCOUNT_MAX_LEN')).toContain(
+      '#define AGORA_RTC_USER_ACCOUNT_MAX_LEN (255)',
+    );
+    expect(member(header, 'AGORA_RTC_VIDEO_SEI_MAX_LEN')).toContain(
+      '#define AGORA_RTC_VIDEO_SEI_MAX_LEN (1024)',
+    );
+    expect(member(header, 'agora_rtc_send_media_ctrl_msg()')).toContain(
+      '1024 字节提高至 1200 字节',
+    );
+    expect(header).not.toMatch(/rtc_network_probe_stats_t|rtc_stats_t/);
+    expect(read(`${api}structagora-rtc-event-handler-t.mdx`)).not.toContain(
+      'on_rtc_stats',
+    );
+    const user = read(`${api}structuser-info-s.mdx`);
+    expect(user).toMatch(
+      /<a id="aba3ea144469ebcd9138727ef15c0590a"><\/a>\s*<a id="ae8372c190bf721c607566bb7c9e7d63e"><\/a>\s*### user_account/,
+    );
+    expect(member(user, 'user_account')).toContain(') + 1]');
+  });
+
   it('preserves changed source xrefs and restores the verified visible Doxygen email', () => {
     for (const delta of evidence.sourceInlineLinkDeltas) {
       const body = readFileSync(resolve(process.cwd(), delta.target), 'utf8');
+      // Only the two retired registration callbacks had this uid parameter.
+      if (
+        delta.target.endsWith('/structagora-rtc-event-handler-t.mdx') &&
+        delta.after.startsWith('使用 [agora_rtc_init]') &&
+        delta.after.includes('方法初始化时设置的用户 ID（32 位整型）')
+      ) {
+        expect(body).not.toContain('方法初始化时设置的用户 ID（32 位整型）');
+        continue;
+      }
       // Keep the frozen migration evidence, while accepting the later repair
-      // that removes Doxygen's hidden anti-spam spans from visible link text.
+      // to visible email text and the v1.10.2 links to actual RDT enum values.
       const expected = delta.after
         .replaceAll(
           'sales.nosp@m.@she.nosp@m.ngwan.nosp@m.g.cn',
           '[sales@shengwang.cn](mailto:sales@shengwang.cn)',
         )
-        .replaceAll('232-1', '2³² - 1');
+        .replaceAll('232-1', '2³² - 1')
+        .replace(
+          'RTC_ERR_RDT_USER_NOT_READY(601)',
+          '[ERR_RDT_USER_NOT_READY(601)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa5670dc5ba8b5f4f6ed372576b8bd342c)',
+        )
+        .replace(
+          'RTC_ERR_RDT_DATA_BLOCKED(602)',
+          '[ERR_RDT_DATA_BLOCKED(602)](/zh-CN/api-reference/rtsa/c/agora-rtc-api-8h#aec639f854206054cb48acde88e998abfa1eb07a0d4f19239c2626e2b956a8bde1)',
+        );
       expect(body.includes(expected), `${delta.source}: ${expected}`).toBe(
         true,
       );

@@ -57,7 +57,11 @@ const { apiHistoricalAdditions: november17Additions } = JSON.parse(
 const { apiHistoricalAdditions: rtc471Additions } = JSON.parse(
   readFileSync('docs/migration/rtc-4.7.1-release-20261118.json', 'utf8'),
 ) as { apiHistoricalAdditions: typeof november17Additions };
+const { apiHistoricalAdditions: rtsa1102Additions } = JSON.parse(
+  readFileSync('docs/migration/rtsa-1.10.2-release.json', 'utf8'),
+) as { apiHistoricalAdditions: typeof november17Additions };
 const positionedAdditions = [
+  ...rtsa1102Additions,
   ...rtc471Additions,
   ...november17Additions,
   ...serverSdkAdditions,
