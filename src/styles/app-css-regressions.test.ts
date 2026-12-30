@@ -1161,3 +1161,27 @@ describe('app prose CSS regressions', () => {
     expectDeclaration(mobileTableRule as postcss.Rule, 'min-width', '60rem');
   });
 });
+
+describe('sidebar context theme', () => {
+  it.each([':root', '.dark'])(
+    'provides the same context line color in both regional %s themes',
+    (selector) => {
+      const colors = ['app.css', 'app.zh-cn.css'].map((file) => {
+        const root = postcss.parse(
+          readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8'),
+        );
+        let color: string | undefined;
+        root.walkRules((rule) => {
+          if (normalizeSelector(rule.selector) !== selector) return;
+          rule.walkDecls('--docs-context-line', (declaration) => {
+            color = declaration.value;
+          });
+        });
+        return color;
+      });
+
+      expect(colors[0]).toBeTruthy();
+      expect(colors[1]).toBe(colors[0]);
+    },
+  );
+});

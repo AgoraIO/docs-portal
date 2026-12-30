@@ -52,7 +52,7 @@ export function DocsVersionDropdown({
       <DropdownMenuContent
         align="start"
         aria-label={t('docs.versionMenuLabel')}
-        className="w-48 rounded-lg p-1"
+        className="w-[var(--radix-dropdown-menu-trigger-width)] rounded-lg p-1"
       >
         <DropdownMenuGroup>
           {versionSwitcher.versions.map((version) => {

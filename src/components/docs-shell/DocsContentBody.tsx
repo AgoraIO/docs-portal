@@ -31,7 +31,7 @@ export function DocsContentBody({
   const root = useRef<HTMLDivElement>(null);
   useMeasuredDocsBody(root);
   return (
-    <div className="docs-body" ref={root}>
+    <div className="docs-body" data-docs-content-path={contentPath} ref={root}>
       <MDXAccordionProvider key={contentPath}>{content}</MDXAccordionProvider>
     </div>
   );

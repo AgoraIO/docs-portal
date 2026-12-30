@@ -43,8 +43,6 @@ import {
 import { cn } from '@/lib/cn';
 import { isCnPublicDocsPath } from '@/lib/cn-public-routing';
 import {
-  findDocsHeadingForHash,
-  getActiveDocsScrollContainer,
   getDocsHashHref,
   scrollDocsHashTargetAfterLayout,
   syncDocsHashTargetFromLocation,
@@ -55,7 +53,8 @@ import {
 } from '@/lib/docs-last-updated';
 import type { DocsLayoutMode } from '@/lib/docs-layout';
 import type { DocsSidebarHeader } from '@/lib/docs-nav-scope';
-import { filterDocsToc, getDocsHeadingTitle } from '@/lib/docs-toc';
+import { subscribeDocsReading } from '@/lib/docs-reading';
+import { filterDocsToc } from '@/lib/docs-toc';
 import type { DocsBreadcrumbItem } from '@/lib/docs-tree';
 import {
   type AppLocale,
@@ -84,7 +83,6 @@ import { DocsCopyMenu } from './docs-copy-menu';
 import { getDocsSourceLinks } from './docs-source-links';
 
 const DOCS_ARTICLE_RETURN_STORAGE_KEY = 'docs-portal:article-return:v1';
-const TOC_ACTIVE_OFFSET = 96;
 const TOC_VISIBLE_INTERSECTION_THRESHOLD = 4;
 const ARTICLE_RETURN_MAX_AGE_MS = 30 * 60 * 1000;
 
@@ -103,10 +101,12 @@ type DocsArticleReturnLink = {
 };
 
 function PlatformTitleBadges({
+  className,
   fallbackPlatforms,
   locale,
   platformTabs,
 }: {
+  className?: string;
   fallbackPlatforms: PlatformKey[];
   locale: AppLocale | string;
   platformTabs?: {
@@ -128,7 +128,10 @@ function PlatformTitleBadges({
   return (
     <ul
       aria-label={locale === 'zh-CN' ? '适用平台' : 'Platforms'}
-      className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"
+      className={cn(
+        'm-0 flex list-none flex-wrap items-center gap-1.5 p-0',
+        className,
+      )}
     >
       {labels.map((label) => (
         <li
@@ -192,6 +195,14 @@ export function DocsContent({
   const displayTitle = title ?? slug;
   const lastUpdatedMetadata = ensureDocsLastUpdatedMetadata(lastUpdated);
   const sourceTitle = displayTitle ?? t('app.name');
+  const apiNavigation =
+    currentLocale === 'zh-CN' ? sidebarHeader?.apiNavigation : undefined;
+  const hasApiPlatformShortcut = !!apiNavigation?.catalogs.length;
+  // A generic “选择平台” trigger does not identify the SDK being read.
+  const shortcutReplacesBadge =
+    hasApiPlatformShortcut &&
+    (apiNavigation.navigationCatalog !== undefined ||
+      apiNavigation.applicableCatalogHrefs.length > 1);
   const currentPageKey = getCurrentDocsPageKey();
   const searchLandingPathname =
     analyticsPageContext?.pathname ??
@@ -303,6 +314,10 @@ export function DocsContent({
 
   const article = (
     <article
+      data-docs-path={activePath}
+      data-docs-expected-content-path={
+        resolvedBody?.kind === 'mdx' ? resolvedBody.contentPath : undefined
+      }
       lang={currentLocale}
       data-docs-home={isHomePage ? 'true' : undefined}
       className={cn(
@@ -324,6 +339,10 @@ export function DocsContent({
           className={cn(
             'flex flex-col gap-4 border-b border-[color:var(--line-soft)]',
             platformTabs ? 'pb-0' : 'pb-4',
+            hasApiPlatformShortcut &&
+              !contentFillsWidth &&
+              !platformTabs &&
+              'max-lg:border-b-0 max-lg:pb-0',
           )}
         >
           {articleReturnLink ? (
@@ -382,12 +401,25 @@ export function DocsContent({
           ) : null}
           <div className="flex flex-col gap-3 min-[87.5rem]:flex-row min-[87.5rem]:items-start min-[87.5rem]:gap-6">
             <div className="min-w-0 flex-1">
-              <div className="flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 className="min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]">
+              <div
+                className={cn(
+                  'flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2',
+                  hasApiPlatformShortcut && 'max-lg:items-start',
+                )}
+              >
+                <h1
+                  className={cn(
+                    'min-w-0 text-[2rem] leading-[1.12] font-bold tracking-[-0.022em] text-[color:var(--ink-1)] sm:text-[2.375rem]',
+                    hasApiPlatformShortcut && 'max-lg:flex-1',
+                  )}
+                >
                   {displayTitle}
                 </h1>
                 {currentLocale === 'zh-CN' && (
                   <PlatformTitleBadges
+                    className={
+                      shortcutReplacesBadge ? 'hidden lg:flex' : undefined
+                    }
                     fallbackPlatforms={titlePlatforms}
                     locale={currentLocale}
                     platformTabs={platformTabs}
@@ -395,10 +427,25 @@ export function DocsContent({
                 )}
                 {titleVersionSwitcher && (
                   <DocsVersionDropdown
+                    className={
+                      hasApiPlatformShortcut ? 'hidden lg:flex' : undefined
+                    }
                     locale={currentLocale}
                     versionSwitcher={titleVersionSwitcher}
                   />
                 )}
+                {hasApiPlatformShortcut &&
+                canCopyMarkdownContent &&
+                markdownUrl ? (
+                  <DocsCopyMenu
+                    className="ml-auto lg:hidden"
+                    locale={currentLocale}
+                    markdownUrl={markdownUrl}
+                    presentation="menu"
+                    slug={slug ?? ''}
+                    title={displayTitle ?? ''}
+                  />
+                ) : null}
               </div>
               {lastUpdatedMetadata.source !== 'fallback' && (
                 <p
@@ -426,12 +473,16 @@ export function DocsContent({
               <div
                 className={cn(
                   'flex w-full min-w-0 flex-wrap items-center justify-between gap-2 min-[87.5rem]:w-auto min-[87.5rem]:shrink-0 min-[87.5rem]:translate-y-1',
+                  hasApiPlatformShortcut && 'max-lg:justify-start',
                   !(canCopyMarkdownContent && markdownUrl) &&
                     'min-[87.5rem]:hidden',
                 )}
               >
                 {!contentFillsWidth ? (
                   <DocsTableOfContents
+                    appearance={
+                      hasApiPlatformShortcut ? 'navigation' : 'button'
+                    }
                     className="min-[87.5rem]:hidden"
                     locale={currentLocale}
                     sourceLinks={sourceLinks}
@@ -442,7 +493,11 @@ export function DocsContent({
                 ) : null}
                 {canCopyMarkdownContent && markdownUrl ? (
                   <DocsCopyMenu
-                    className="ml-auto"
+                    className={
+                      hasApiPlatformShortcut
+                        ? 'hidden lg:ml-auto lg:inline-flex'
+                        : 'ml-auto'
+                    }
                     locale={currentLocale}
                     markdownUrl={markdownUrl}
                     slug={slug ?? ''}
@@ -1008,6 +1063,7 @@ function DocsContentSkeleton() {
 }
 
 export function DocsTableOfContents({
+  appearance = 'button',
   className,
   locale = DEFAULT_LOCALE,
   sourceLinks = null,
@@ -1015,6 +1071,7 @@ export function DocsTableOfContents({
   tocMaxDepth,
   variant = 'rail',
 }: {
+  appearance?: 'button' | 'navigation';
   className?: string;
   locale?: AppLocale | string;
   sourceLinks?: ReturnType<typeof getDocsSourceLinks>;
@@ -1078,123 +1135,89 @@ export function DocsTableOfContents({
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, [variant]);
 
-  useEffect(() => {
-    let frame = 0;
-    const updateDerivedItems = () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
+  useEffect(
+    () =>
+      subscribeDocsReading((frame) => {
+        const unique = new Map<string, (typeof frame.headings)[number]>();
+        for (const heading of frame.headings) {
+          if (!heading.visible) continue;
+          const previous = unique.get(heading.id);
+          if (!previous || (heading.hasLayout && !previous.hasLayout))
+            unique.set(heading.id, heading);
+        }
+        const next = [...unique.values()]
+          .filter(
+            (heading) => heading.depth >= 2 && heading.id && heading.visible,
+          )
+          .map((heading) => ({
+            depth: heading.element.hasAttribute('data-accordion-value')
+              ? Math.min(heading.depth + 1, 4)
+              : heading.depth,
+            title: heading.title,
+            url: `#${heading.id}`,
+          }))
+          .filter((item) => item.title.length > 0);
+        setDerivedItems((previous) =>
+          previous.length === next.length &&
+          previous.every(
+            (item, index) =>
+              item.url === next[index].url &&
+              item.title === next[index].title &&
+              item.depth === next[index].depth,
+          )
+            ? previous
+            : next,
+        );
+      }),
+    [],
+  );
 
-      frame = window.requestAnimationFrame(() => {
-        setDerivedItems(getVisibleArticleHeadingItems());
-      });
-    };
-    const observer = new MutationObserver(updateDerivedItems);
-
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ['hidden', 'aria-hidden', 'inert', 'data-state'],
-      childList: true,
-      subtree: true,
-    });
-    updateDerivedItems();
-
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      observer.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (items.length === 0) {
-      return;
-    }
-
-    let frame = 0;
-    const updateActiveUrl = () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      frame = requestAnimationFrame(() => {
-        const scrollContainer = getActiveDocsScrollContainer();
-        const boundary =
-          (scrollContainer?.getBoundingClientRect().top ?? 0) +
-          TOC_ACTIVE_OFFSET;
-        const viewportRect = getScrollViewportRect(scrollContainer);
+  useEffect(
+    () =>
+      subscribeDocsReading((frame) => {
+        if (items.length === 0) return;
         const headings = items.map((item) => {
-          const heading = findDocsHeadingForHash(item.url);
-
-          return heading && isHeadingActiveForToc(heading) ? heading : null;
+          const matches = frame.headings.filter(
+            (heading) => heading.id === item.url.slice(1) && heading.active,
+          );
+          return matches.find((heading) => heading.hasLayout) ?? matches[0];
         });
-        const firstActiveHeadingIndex = headings.findIndex(Boolean);
+        const first = headings.findIndex(Boolean);
         let nextActiveUrl =
-          firstActiveHeadingIndex >= 0
-            ? (items[firstActiveHeadingIndex]?.url ?? '')
+          first >= 0
+            ? items[first].url
             : locale === 'zh-CN'
               ? ''
               : (items[0]?.url ?? '');
         const nextVisibleUrls = new Set<string>();
-
         for (const [index, item] of items.entries()) {
           const heading = headings[index];
-
-          if (!heading) {
-            continue;
-          }
-
-          const sectionTop = heading.getBoundingClientRect().top;
-          const sectionBottom = getSectionBottomForItem(index, headings, items);
-
+          if (!heading) continue;
+          const nextBoundary = headings
+            .slice(index + 1)
+            .find(
+              (next, offset) =>
+                next && items[index + offset + 1].depth <= item.depth,
+            );
+          const bottom = nextBoundary?.top ?? frame.bodyBottom;
           if (
-            sectionBottom - viewportRect.top >
-              TOC_VISIBLE_INTERSECTION_THRESHOLD &&
-            viewportRect.bottom - sectionTop >
+            bottom - frame.viewportTop > TOC_VISIBLE_INTERSECTION_THRESHOLD &&
+            frame.viewportBottom - heading.top >
               TOC_VISIBLE_INTERSECTION_THRESHOLD
-          ) {
+          )
             nextVisibleUrls.add(item.url);
-          }
-
-          if (sectionTop <= boundary) {
-            nextActiveUrl = item.url;
-          }
+          if (heading.top <= frame.tocBoundary) nextActiveUrl = item.url;
         }
-
         setPrimaryActiveUrl(nextActiveUrl);
-        setVisibleUrls(nextVisibleUrls);
-      });
-    };
-
-    const scrollContainer = getActiveDocsScrollContainer();
-    const observer = new MutationObserver(updateActiveUrl);
-
-    scrollContainer?.addEventListener('scroll', updateActiveUrl, {
-      passive: true,
-    });
-    window.addEventListener('scroll', updateActiveUrl, { passive: true });
-    window.addEventListener('resize', updateActiveUrl);
-    observer.observe(document.body, {
-      attributeFilter: ['data-state'],
-      attributes: true,
-      childList: true,
-      subtree: true,
-    });
-    updateActiveUrl();
-
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      scrollContainer?.removeEventListener('scroll', updateActiveUrl);
-      window.removeEventListener('scroll', updateActiveUrl);
-      window.removeEventListener('resize', updateActiveUrl);
-      observer.disconnect();
-    };
-  }, [items, locale]);
+        setVisibleUrls((previous) =>
+          previous.size === nextVisibleUrls.size &&
+          [...previous].every((url) => nextVisibleUrls.has(url))
+            ? previous
+            : nextVisibleUrls,
+        );
+      }),
+    [items, locale],
+  );
 
   const linkItems =
     items.length > 0 ? (
@@ -1237,7 +1260,11 @@ export function DocsTableOfContents({
     return (
       <aside
         aria-label={t('docs.toc')}
-        className={className}
+        className={cn(
+          className,
+          appearance === 'navigation' &&
+            'max-lg:w-full max-lg:border-y max-lg:border-border',
+        )}
         data-testid="docs-toc-menu"
       >
         <Popover
@@ -1250,15 +1277,33 @@ export function DocsTableOfContents({
           <PopoverTrigger asChild>
             <button
               aria-label={t('docs.toc')}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 text-xs font-medium text-[color:var(--ink-3)] outline-none transition-colors hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--ink-1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9"
+              className={cn(
+                'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[color:var(--line-soft)] bg-card px-2.5 text-xs font-medium text-[color:var(--ink-3)] outline-none transition-colors hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--ink-1)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:h-9',
+                appearance === 'navigation' &&
+                  'max-lg:h-12 max-lg:w-full max-lg:justify-start max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0',
+              )}
               type="button"
             >
-              <ListIcon aria-hidden="true" className="size-4" />
-              <span>{t('docs.toc')}</span>
+              <ListIcon
+                aria-hidden="true"
+                className={cn(
+                  'size-4',
+                  appearance === 'navigation' && 'max-lg:shrink-0',
+                )}
+              />
+              <span
+                className={
+                  appearance === 'navigation' ? 'max-lg:shrink-0' : undefined
+                }
+              >
+                {t('docs.toc')}
+              </span>
               <ChevronDownIcon
                 aria-hidden="true"
                 className={cn(
                   'size-3.5 transition-transform',
+                  appearance === 'navigation' &&
+                    'max-lg:ml-auto max-lg:shrink-0',
                   isMobileOpen && 'rotate-180',
                 )}
               />
@@ -1345,13 +1390,21 @@ function TocLinks({
 }) {
   const activeRailLinkRef = useRef<HTMLAnchorElement | null>(null);
   const [shareHrefs, setShareHrefs] = useState<Record<string, string>>({});
-  useEffect(() => {
-    setShareHrefs(
-      Object.fromEntries(
-        items.map((item) => [item.url, getDocsHashHref(item.url)]),
-      ),
-    );
-  }, [items]);
+  useEffect(
+    () =>
+      subscribeDocsReading(() => {
+        const next = Object.fromEntries(
+          items.map((item) => [item.url, getDocsHashHref(item.url)]),
+        );
+        setShareHrefs((previous) =>
+          Object.keys(previous).length === Object.keys(next).length &&
+          Object.entries(next).every(([key, value]) => previous[key] === value)
+            ? previous
+            : next,
+        );
+      }),
+    [items],
+  );
   const scrollActiveLinkIntoView = useCallback(() => {
     if (variant !== 'rail') {
       return;
@@ -1449,118 +1502,4 @@ function TocLinks({
       })}
     </nav>
   );
-}
-
-function getVisibleArticleHeadingItems(): TOCItemType[] {
-  const article = document.querySelector('article');
-
-  if (!article) {
-    return [];
-  }
-
-  return Array.from(
-    article.querySelectorAll<HTMLHeadingElement>('h2, h3, h4, h5, h6'),
-  )
-    .filter((heading) => heading.id && !isHiddenFromToc(heading))
-    .map((heading) => {
-      const headingDepth = Number(heading.tagName.slice(1));
-
-      return {
-        depth: heading.hasAttribute('data-accordion-value')
-          ? Math.min(headingDepth + 1, 4)
-          : headingDepth,
-        title: getDocsHeadingTitle(heading),
-        url: `#${heading.id}`,
-      };
-    })
-    .filter((item) => item.title.length > 0);
-}
-
-function isHeadingActiveForToc(heading: HTMLElement) {
-  return (
-    !heading.hasAttribute('data-accordion-value') ||
-    isOpenAccordionHeading(heading)
-  );
-}
-
-function isOpenAccordionHeading(heading: HTMLElement) {
-  if (!heading.hasAttribute('data-accordion-value')) {
-    return false;
-  }
-
-  return (
-    heading.parentElement
-      ?.closest('[data-state]')
-      ?.getAttribute('data-state') === 'open'
-  );
-}
-
-function isHiddenFromToc(element: HTMLElement) {
-  for (
-    let current: HTMLElement | null = element;
-    current;
-    current = current.parentElement
-  ) {
-    if (
-      current.hidden ||
-      current.getAttribute('aria-hidden') === 'true' ||
-      current.getAttribute('data-toc-hidden') === 'true' ||
-      current.hasAttribute('inert') ||
-      (current.getAttribute('role') === 'tabpanel' &&
-        current.getAttribute('data-state') === 'inactive') ||
-      ((current.getAttribute('role') === 'region' ||
-        current.tagName === 'SECTION') &&
-        current.getAttribute('data-state') === 'closed')
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function getScrollViewportRect(scrollContainer: HTMLElement | null) {
-  if (scrollContainer) {
-    const rect = scrollContainer.getBoundingClientRect();
-
-    return {
-      bottom: rect.bottom,
-      top: rect.top,
-    };
-  }
-
-  return {
-    bottom: window.innerHeight,
-    top: 0,
-  };
-}
-
-function getSectionBottomForItem(
-  itemIndex: number,
-  headings: Array<HTMLElement | null>,
-  items: TOCItemType[],
-) {
-  const currentItem = items[itemIndex];
-
-  for (let index = itemIndex + 1; index < items.length; index += 1) {
-    const nextHeading = headings[index];
-    const nextItem = items[index];
-
-    if (nextHeading && nextItem.depth <= currentItem.depth) {
-      return nextHeading.getBoundingClientRect().top;
-    }
-  }
-
-  return (
-    headings[itemIndex]?.closest('.prose, article')?.getBoundingClientRect()
-      .bottom ?? document.body.getBoundingClientRect().bottom
-  );
-}
-
-function requestAnimationFrame(callback: FrameRequestCallback) {
-  if (typeof window.requestAnimationFrame === 'function') {
-    return window.requestAnimationFrame(callback);
-  }
-
-  return window.setTimeout(() => callback(window.performance.now()), 0);
 }
