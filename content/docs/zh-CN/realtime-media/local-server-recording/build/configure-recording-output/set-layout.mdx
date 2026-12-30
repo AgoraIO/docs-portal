@@ -18,7 +18,7 @@ description: "了解本地服务端录制中设置合流布局相关内容的适
 
 ## 实现方式
 
-录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1-recording-s-d-k#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 对象的定义，来设置合流画布和参与合流的用户的视窗：
+录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 对象的定义，来设置合流画布和参与合流的用户的视窗：
 
 ```java
 public class VideoMixingLayout {
@@ -27,12 +27,11 @@ public class VideoMixingLayout {
     private int canvasFps;     // 合流画布的帧率
     private long backgroundColor;     // 合流画布的背景颜色
     private String backgroundImage;  // 合流画布的背景图片路径
-    private int userLayoutConfigNum; // 合流的视频总数
     private UserMixerLayout[] userLayoutConfigs;  // 合流中各个子视频的配置
 }
 ```
 
-录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/legacy/classagora-1-1recording-1-1-i-recording-engine#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 结构体的定义，来设置合流画布和参与合流的用户的视窗：
+录制 SDK 提供了一个 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 方法用来设置合流布局，通过对 `VideoMixingLayout` 结构体的定义，来设置合流画布和参与合流的用户的视窗：
 
 ```cpp
 struct VideoMixingLayout
@@ -99,13 +98,15 @@ struct MixerLayoutConfig {
 
 ## 合流示例
 
-你可以参考如下示例代码设置合流布局：
+假设两路源视频的宽高比均为 16∶9。你可以参考如下示例代码设置合流布局，将 `1234` 和 `5678` 替换为实际发流用户的 UID。
+
+用以下代码替换[开始录制音视频](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)完整示例中的布局设置部分。
 
 ```java tab="Java" tabGroup="zh-cn-realtime-media-recording-local-server-recording-build-recording-modes-set-layout-1"
 VideoMixingLayout recorderLayout = new VideoMixingLayout();
 recorderLayout.setCanvasWidth(1280);
 recorderLayout.setCanvasHeight(720);
-recorderLayout.setCanvasFps(25);
+recorderLayout.setCanvasFps(recorderConfig.getFps());
 
 UserMixerLayout[] layout = new UserMixerLayout[2];
 
@@ -125,8 +126,8 @@ layout[1].setUserId("5678");
 MixerLayoutConfig mixerLayoutConfig2 = new MixerLayoutConfig();
 mixerLayoutConfig2.setX(720);
 mixerLayoutConfig2.setY(270);
-mixerLayoutConfig2.setWidth(540);
-mixerLayoutConfig2.setHeight(320);
+mixerLayoutConfig2.setWidth(560);
+mixerLayoutConfig2.setHeight(315);
 layout[1].setConfig(mixerLayoutConfig2);
 
 recorderLayout.setUserLayoutConfigs(layout);
@@ -134,24 +135,24 @@ agoraMediaRtcRecorder.setVideoMixingLayout(recorderLayout);
 ```
 
 ```cpp tab="C++" tabGroup="zh-cn-realtime-media-recording-local-server-recording-build-recording-modes-set-layout-1"
-struct VideoMixingLayout  recorderLayout;
+agora::rtc::VideoMixingLayout recorderLayout = {};
 recorderLayout.canvasWidth = 1280;
 recorderLayout.canvasHeight = 720;
-recorderLayout.canvasFps = 25;
- 
-UserMixerLayout layout[2];
+recorderLayout.canvasFps = recorderConfig.fps;
+
+agora::rtc::UserMixerLayout layout[2] = {};
 layout[0].userId = "1234";
 layout[0].config.x = 0;
 layout[0].config.y = 0;
 layout[0].config.width = 640;
 layout[0].config.height = 360;
- 
+
 layout[1].userId = "5678";
 layout[1].config.x = 720;
 layout[1].config.y = 270;
-layout[1].config.width = 540;
-layout[1].config.height = 320;
- 
+layout[1].config.width = 560;
+layout[1].config.height = 315;
+
 recorderLayout.userLayoutConfigNum = 2;
 recorderLayout.userLayoutConfigs = layout;
 recorder->setVideoMixingLayout(recorderLayout);
@@ -159,4 +160,4 @@ recorder->setVideoMixingLayout(recorderLayout);
 
 上述示例代码达到的合流效果如下图所示：
 
-![合流布局示意](https://web-cdn.agora.io/docs-portal/img/recording/video-mixing.png)
+![合流布局示意](/img/local-server-recording/layout.png)
