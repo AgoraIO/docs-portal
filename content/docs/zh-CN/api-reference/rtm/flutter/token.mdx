@@ -7,7 +7,7 @@ title: "用户鉴权"
 基于不同的传输连接，RTM SDK 提供的功能可以被划分为两种服务类型： `MESSAGE` 服务和 `STREAM` 服务。这两种服务使用的 Token 是不同的，更新 Token 的方法也不同。其中：
 
 - `MESSAGE` 服务：使用 RTM 实例下的 `renewToken()` 方法更新 token，为 `Message Channel`、`User Channel`、`Presence`、`Storage`、`Lock`等特性提供鉴权服务。
-- `STREAM` 服务： 使用 `streamChannel` 实例下的`renewToken()` 方法更新 Token，为 `Stream Channel`、`Topic` 等功能特性提供健全服务。
+- `STREAM` 服务： 使用 `streamChannel` 实例下的`renewToken()` 方法更新 Token，为 `Stream Channel`、`Topic` 等功能特性提供鉴权服务。
 
 Token 的有效期最长为 24 小时，声网推荐你在 Token 过期前更新 Token。本文分别展示 MESSAGE 服务的事件续期示例，以及 STREAM 服务按已知频道主动续期的示例。
 

@@ -47,8 +47,10 @@ async renewToken(token: string): Promise<RenewTokenResponse>
 
 ### 基本用法
 
+下面的监听示例只用于 MESSAGE 服务。使用 STREAM 服务时，请为每个频道保存对应的 `streamChannel` 实例，在到期前为该频道申请新的 RTC Token 并调用 `streamChannel.renewToken`。
+
 ```typescript
-import { RtmClient, RtmError } from '@shengwang/rtm-full';
+import { RtmError, RtmTokenEventType } from '@shengwang/rtm-full';
 import type { TokenEvent } from '@shengwang/rtm-full';
 
 // 定义获取 token 函数
@@ -61,8 +63,9 @@ async function fetchToken(channelName?: string): Promise<string> {
 // 监听 token 事件，更新 Token
 rtmClient.addEventListener('token', async (event: object) => {
   const tokenEvent = event as TokenEvent;
-  const token = await fetchToken();
+  if (tokenEvent.eventType !== RtmTokenEventType.WILL_EXPIRE) return;
   try {
+    const token = await fetchToken();
     await rtmClient.renewToken(token);
     console.log('MESSAGE service token renewed successfully');
   } catch (error) {

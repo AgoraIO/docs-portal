@@ -47,7 +47,6 @@ int main(int argc, char const *argv[]) {
   std::string result;
 
   std::cout << "App Id:" << app_id << std::endl;
-  std::cout << "App Certificate:" << app_certificate << std::endl;
   if (app_id == "" || app_certificate == "") {
     std::cout << "Need to set environment variable AGORA_APP_ID and "
                  "AGORA_APP_CERTIFICATE"
@@ -84,11 +83,11 @@ int main(int argc, char const *argv[]) {
 1. 加入频道前，客户端向业务服务器申请权限为 `kRoleSubscriber` 的 Token。业务服务器将生成的角色为 `kRoleSubscriber` 的 Token 回传给客户端。
 2. 客户端在调用 `joinChannel` 方法时，传入以 `kRoleSubscriber` 权限生成的 Token。
 3. 客户端由观众切换为主播前，向业务服务器申请角色为 `kRolePublisher` 的 Token。业务服务器将生成的权限为 `kRolePublisher` 的 Token 回传给客户端。
-4. 客户端调用 `renewToken` 方法将新的 Token 同步给 声网服务器。
+4. 客户端调用 `renewToken` 方法将新的 Token 同步给声网服务器。
 5. 客户端调用 `setClientRole` 将用户角色切换为主播。声网服务器会在调用 `setClientRole` 方法的同时校验用户权限，如果 Token 角色为 `kRolePublisher`，则客户端成功获得发布流的权限。
 
 :::info[信息]
-- 如果客户端想要由主播切换回观众，同理，可以参考上述步骤 3-5，先申请角色为 `Audience` 的 Token，然后调用 `renewToken`，再调用 `setClientRole` 即可。
+- 如果客户端想要由主播切换回观众，同理，可以参考上述步骤 3-5，先申请角色为 `kRoleSubscriber` 的 Token，然后调用 `renewToken`，再调用 `setClientRole` 即可。
   - 如果 Token 超过服务有效期，则需要生成新的 Token，并调用 `renewToken` 将新的 Token 传给 SDK。新生成的 Token 同样有服务有效期。
 :::
 

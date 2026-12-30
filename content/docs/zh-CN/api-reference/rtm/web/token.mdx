@@ -24,7 +24,7 @@ Token 的有效期最长为 24 小时，声网推荐你在 Token 过期前更新
 更新不同类型的 Token 时，需要填写的参数不同：
 
 - RTM Token：更新时只需填写 `token` 参数。
-- RTC Token：更新时需填写 `token` 和 `channelName` 参数
+- RTC Token：更新时传入新的 `token`，并通过 `options.channelName` 指定对应的 Stream Channel。
 
 为保证及时更新 Token，声网推荐你监听 `tokenPrivilegeWillExpire` 回调，详见[事件监听](/zh-CN/api-reference/rtm/web/configuration#事件监听)。成功添加事件监听后，当 RTM Token 还有 30 秒过期时，SDK 会触发 `tokenPrivilegeWillExpire` 回调，提醒用户 Token 即将过期。收到该回调时，你可以在服务端重新生成 RTM Token，然后调用 `renewToken` 方法，将新生成的 RTM Token 传给 SDK。
 
@@ -45,7 +45,7 @@ rtm.renewToken(token: string, options?: object): Promise<RenewTokenResponse>
 
 |     属性     |  类型  | 是否必填 | 默认值 | 描述  |
 | --------- | --- | ----- | --- | ----------- |
-| `channelName` |      string       |   选填   |   -    |    频道名称。更新 RTC Token 时必须填写。    |
+| `channelName` | string | 条件必填 | - | 更新 Stream Channel 的 RTC Token 时必填。更新 RTM 登录凭证时省略。 |
 
 ### 基本用法
 
