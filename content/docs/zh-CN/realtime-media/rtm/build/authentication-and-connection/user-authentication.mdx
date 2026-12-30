@@ -558,13 +558,11 @@ else
 <a id="expiration"></a>
 ### RTM Token 过期
 
-你可以根据业务需求指定 RTM Token 的有效期 (最长为 24 小时)。当 RTM Token 将在 30 秒后过期时，会触发 `OnTokenPrivilegeWillExpire` 回调，提醒用户 Token 即将过期。收到该回调时，你可以在服务端重新生成 RTM Token，然后调用 `renewToken` 方法，将新生成的 RTM Token 传给 SDK。
+RTM Token 的有效期最长为 24 小时。请监听 [`OnTokenEvent`](/zh-CN/api-reference/rtm/unity/configuration#tokenevent)。收到 `WILL_EXPIRE` 时，从应用服务器获取新 Token，然后调用 `RenewTokenAsync` 更新 Token。原有的 `OnTokenPrivilegeWillExpire` 回调仍可用于接收过期提醒。
 
-如果 Token 已过期，则 SDK 会触发 `OnConnectionStateChanged` 回调，报告 `FAILED` 连接状态和 `TOKEN_EXPIRED` 状态变更原因。此时，用户需要先调用 `logout` 方法登出 RTM 系统，再调用 `login` 方法使用新的 Token 登录 RTM 系统。
+若 Token 已过期导致连接失败，请通过 [`OnLinkStateEvent`](/zh-CN/api-reference/rtm/unity/configuration#linkstateevent) 检查 `currentState` 和 `reason`，调用 `LogoutAsync` 登出，再使用新 Token 调用 `LoginAsync` 登录。
 
-:::info[信息]
-你可以通过 `OnTokenPrivilegeWillExpire` 回调和 `OnConnectionStateChanged` 回调进行 Token 过期处理，但声网推荐你通过定时（例如每小时）更新 Token 来解决 Token 过期问题。
-:::
+若收到 `READ_PERMISSION_REVOKED`，请检查 `affectedResources.messageChannels.channels` 中列出的频道，确认用户是否仍有读取权限。
 
 </PlatformStructured>
 

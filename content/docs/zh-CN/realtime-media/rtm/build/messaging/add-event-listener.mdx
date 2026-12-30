@@ -325,84 +325,30 @@ rtmClient.addEventListener('token', (event: object) => {
 <PlatformStructured platform="unity">
 
 ```csharp
-// add message event listener
-rtmClient.OnMessageEvent += newMessageEvent =>
+rtmClient.OnMessageEvent += e =>
 {
-    var channelName = newMessageEvent.channelName;
-    var channelType = newMessageEvent.channelType;
-    var topic = newMessageEvent.channelTopic;
-    var publisher = newMessageEvent.publisher;
-    var messageType = newMessageEvent.messageType;
-    var message = newMessageEvent.message;
-    var customType = newMessageEvent.customType;
-    // your Logic
+    if (e.messageType == RTM_MESSAGE_TYPE.STRING)
+        Debug.Log($"{e.publisher}: {e.message.GetData<string>()}");
 };
-
-// add presence event listener
-rtmClient.OnPresenceEvent += newPresenceEvent =>
+rtmClient.OnPresenceEvent += e => Debug.Log($"{e.channelName}: {e.type}");
+rtmClient.OnTopicEvent += e => Debug.Log($"{e.channelName}: {e.type}");
+rtmClient.OnStorageEvent += e => Debug.Log($"{e.target}: {e.eventType}");
+rtmClient.OnLockEvent += e => Debug.Log($"{e.channelName}: {e.eventType}");
+rtmClient.OnLinkStateEvent += e =>
 {
-    var channelName = newPresenceEvent.channelName;
-    var channelType = newPresenceEvent.channelType;
-    var eventType = newPresenceEvent.type;
-    var publisher = newPresenceEvent.publiser;
-    var stateItems = newPresenceEvent.stateItems;
-    var interval = newPresenceEvent.interval;
-    var snapshot = newPresenceEvent.snapshot;
-    // your Logic
+    Debug.Log($"{e.previousState} -> {e.currentState}: {e.reason}");
 };
-
-// add topic event listener
-rtmClient.OnTopicEvent += newTopicEvent =>
+rtmClient.OnTokenEvent += e =>
 {
-    var channelName = newTopicEvent.channelName;
-    var eventType = newTopicEvent.type;
-    var publisher = newTopicEvent.publisher;
-    var topicInfos = newTopicEvent.topicInfos;
-    if (topicInfos != null)
+    if (e.eventType == RTM_TOKEN_EVENT_TYPE.WILL_EXPIRE)
     {
-        // your logic
+        // 从应用服务器获取新 Token，再调用 RenewTokenAsync。
+        Debug.Log("Token 即将过期");
     }
-};
-
-// add storage event listener
-rtmClient.OnStorageEvent += newStorageEvent =>
-{
-    var channelName = newStorageEvent.channelName;
-    var channelType = newStorageEvent.channelType;
-    var eventType = newStorageEvent.eventType;
-    var category = newStorageEvent.target;
-    var data = newStorageEvent.data;
-    if (data != null)
+    else if (e.eventType == RTM_TOKEN_EVENT_TYPE.READ_PERMISSION_REVOKED)
     {
-        // your logic
+        Debug.Log($"读取权限被撤销，原因为 {e.reason}");
     }
-};
-
-// add lock event listener
-rtmClient.OnLockEvent += newLockEvent =>
-{
-    var channelName = newLockEvent.channelName;
-    var channelType = newLockEvent.channelType;
-    var eventType = newLockEvent.eventType;
-    var LockDetail = newLockEvent.lockDetailList;
-    if( LockDetail != null )
-    {
-        // your logic
-    }
-};
-
-// add OnConnectionStateChange event listener
-rtmClient.OnConnectionStateChanged +=(channelName, state, reason ) =>
-{
-    Debug.Log(string.Format("OnConnectionStateChanged channelName {0}: state:{1} reason:{2}", channelName, state, reason);
-    // your logic
-};
-
-// add OnTokenPrivilegeWillExpire event listener
-rtmClient.OnTokenPrivilegeWillExpire += channelName =>
-{
-    Debug.Log(string.Format("OnTokenPrivilegeWillExpire channelName {0}", channelName));
-    // your logic
 };
 ```
 
@@ -707,31 +653,25 @@ rtmClient.removeEventListener('message', onMessageReceived);
 ```csharp
 private void AddEventsListener()
 {
-    rtmClient.OnMessageEvent += OnMessageEvent;
-    rtmClient.OnPresenceEvent += OnPresenceEvent;
-    rtmClient.OnTopicEvent += OnTopicEvent;
-    rtmClient.OnStorageEvent += OnStorageEvent;
-    rtmClient.OnLockEvent += OnLockEvent;
-    rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire += OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent += HandleLinkState;
+    rtmClient.OnTokenEvent += HandleToken;
 }
 
 private void RemoveEventsListener()
 {
-    rtmClient.OnMessageEvent -= OnMessageEvent;
-    rtmClient.OnPresenceEvent -= OnPresenceEvent;
-    rtmClient.OnTopicEvent -= OnTopicEvent;
-    rtmClient.OnStorageEvent -= OnStorageEvent;
-    rtmClient.OnLockEvent -= OnLockEvent;
-    rtmClient.OnConnectionStateChanged -= OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire -= OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent -= HandleLinkState;
+    rtmClient.OnTokenEvent -= HandleToken;
 }
 
-private void OnMessageEvent( MessageEvent Event) { }
+private void HandleLinkState(LinkStateEvent e)
+{
+    Debug.Log($"{e.currentState}: {e.reason}");
+}
 
-private void OnPresenceEvent( PresenceEvent Event) { }
-
-private void OnTopicEvent( TopicEvent Event) { }
+private void HandleToken(TokenEvent e)
+{
+    Debug.Log($"{e.eventType}: {e.reason}");
+}
 ```
 
 </PlatformStructured>
@@ -861,7 +801,7 @@ RTM 一共有 7 种类型事件，对应的有 7 种事件监听程序。你可�
 
 <PlatformStructured platform="unity">
 
-RTM 一共有 7 种类型事件，对应的有 7 种事件监听程序。你可以查看 API 参考的[事件监听](/zh-CN/api-reference/rtm/unity/configuration#事件监听)章节，了解每个事件监听程序传入参数的详细信息。
+你可以查看 API 参考的[事件监听](/zh-CN/api-reference/rtm/unity/configuration#事件监听)章节，了解每个事件监听程序传入参数的详细信息。
 
 | 事件监听程序                       | 描述                                                                                                                                                   |
 |-----------|------ |
@@ -870,7 +810,8 @@ RTM 一共有 7 种类型事件，对应的有 7 种事件监听程序。你可�
 | `OnTopicEvent`                    | 接收加入的所有 Stream Channel 中 Topic 变更事件通知。事件负载数据中包含频道名称、事件类型、Topic 名称、事件发送者（即 Topic 详情）等信息。                                                                 |
 | `OnStorageEvent`                  | 接收订阅的 Message Channel 及加入的 Stream Channel 中所有的 Channel Metadata 事件通知，以及所有订阅用户的 User Metadata 事件通知。事件负载数据中包含频道名称、频道类型、事件类型（即具体 Metadata 数据）等信息。        |
 | `OnLockEvent`                     | 接收订阅的 Message Channel 及加入的 Stream Channel 中所有的 Lock 事件通知。事件负载数据中包含有频道名称、频道类型、事件类型、锁详情等信息。                                                      |
-| `OnConnectionStateChanged`     | 接收客户端网络连接状态变更的事件通知，包含频道名称、连接状态以及变更原因等信息。                                                                                                        |
+| [`OnLinkStateEvent`](/zh-CN/api-reference/rtm/unity/configuration#linkstateevent) | 接收连接状态变更通知，包含变更前后的状态、操作、原因和受影响的频道。 |
+| [`OnTokenEvent`](/zh-CN/api-reference/rtm/unity/configuration#tokenevent) | 接收 Token 即将过期或读取权限被撤销的通知。 |
 | `OnTokenPrivilegeWillExpire` | 接收客户端 Token 将要过期的事件通知。                                                                                                                            |
 
 </PlatformStructured>

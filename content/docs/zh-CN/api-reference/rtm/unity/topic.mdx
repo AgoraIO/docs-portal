@@ -30,7 +30,7 @@ Topic 只存在于 Stream Channel。所以用户在使用相关特性之前，�
 你可以通过以下方式调用 `JoinTopicAsync` 方法：
 
 ```csharp
-RtmResult<JoinTopicResult> JoinTopicAsync(string topic, JoinTopicOptions options);
+Task<RtmResult<JoinTopicResult>> JoinTopicAsync(string topic, JoinTopicOptions options);
 ```
 
 |   参数    |     类型      | 是否必填 | 默认值 |       描述        |
@@ -78,11 +78,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `JoinTopicResult` 包含以下属性：
 
@@ -107,12 +107,12 @@ else
 
 ```csharp
 // PublishTopicMessageAsync[1/2]
-RtmResult<PublishTopicMessageResult> PublishTopicMessageAsync(string topic, byte[] message, TopicMessageOptions option);
+Task<RtmResult<PublishTopicMessageResult>> PublishTopicMessageAsync(string topic, byte[] message, TopicMessageOptions option);
 ```
 
 ```csharp
 // PublishTopicMessageAsync[2/2]
-RtmResult<PublishTopicMessageResult> PublishTopicMessageAsync(string topic, string message, TopicMessageOptions option);
+Task<RtmResult<PublishTopicMessageResult>> PublishTopicMessageAsync(string topic, string message, TopicMessageOptions option);
 ```
 
 |   参数    |       类型       | 是否必填 | 默认值 | 描述       |
@@ -158,11 +158,11 @@ if (status.Error)
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## LeaveTopicAsync
 
@@ -177,7 +177,7 @@ if (status.Error)
 你可以通过以下方式调用 `LeaveTopicAsync` 方法：
 
 ```cs
-RtmResult<LeaveTopicResult> LeaveTopicAsync(string topic);
+Task<RtmResult<LeaveTopicResult>> LeaveTopicAsync(string topic);
 ```
 
 |  参数   |  类型  | 是否必填 | 默认值 |     描述     |
@@ -213,11 +213,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `LeaveTopicResult` 包含以下属性：
 
@@ -243,7 +243,7 @@ else
 你可以通过以下方式调用 `SubscribeTopicAsync` 方法：
 
 ```csharp
-RtmResult<SubscribeTopicResult> SubscribeTopicAsync(string topic, TopicOptions options);
+Task<RtmResult<SubscribeTopicResult>> SubscribeTopicAsync(string topic, TopicOptions options);
 ```
 
 |   参数    |      类型      | 是否必填 | 默认值 |       描述        |
@@ -292,11 +292,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `SubscribeTopicResult` 包含以下属性：
 
@@ -319,7 +319,7 @@ else
 你可以通过以下方式调用 `UnsubscribeTopicAsync` 方法：
 
 ```csharp
-RtmResult<UnsubscribeTopicResult> UnsubscribeTopicAsync(string topic, TopicOptions options);
+Task<RtmResult<UnsubscribeTopicResult>> UnsubscribeTopicAsync(string topic, TopicOptions options);
 ```
 
 |   参数    |      类型      | 是否必填 | 默认值 |          描述          |
@@ -364,8 +364,8 @@ if (status.Error)
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。

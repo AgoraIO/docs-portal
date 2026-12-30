@@ -226,6 +226,7 @@ async function queryOnlineStatus(rtmClient: RtmClient): Promise<void> {
 
 **Presence** 服务让你具备洞察指定频道中用户状态的能力：
 
+- 查询用户在线状态
 - 获取频道内在线用户列表
 - 获取在线用户所在频道列表
 - 动态监控在线用户临时状态变更
@@ -233,6 +234,25 @@ async function queryOnlineStatus(rtmClient: RtmClient): Promise<void> {
 :::info[前提条件]
 从 v2.3.0 起，声网控制台新增 Presence 服务开关，该开关默认开启。获取频道在线用户、查询用户所在频道、临时状态及依赖 Presence 的订阅选项需要开启该服务。
 :::
+
+## 查询用户在线状态 [#query-user-online-status-unity]
+
+从 2.3.1 版起，登录后即可调用 [`GetUserOnlineStatusAsync`](/zh-CN/api-reference/rtm/unity/presence#getuseronlinestatusasync) 查询单个用户是否在线，无需订阅或加入频道。关闭 Presence 后仍可使用此方法。
+
+```csharp
+var result = await rtmClient.GetPresence().GetUserOnlineStatusAsync("Tony");
+if (result.Status.Error)
+{
+    Debug.LogError($"无法确定在线状态，错误码为 {result.Status.ErrorCode}");
+}
+else
+{
+    var user = result.Response.Status;
+    Debug.Log(user.online ? $"{user.userId} 在线" : $"{user.userId} 离线或不存在");
+}
+```
+
+查询结果只反映服务端处理请求时的状态。用户异常断线后，服务端需要一段时间才能判断其离线。此方法不返回上次在线时间，也不会持续通知状态变化。
 
 </PlatformStructured>
 
@@ -457,7 +477,7 @@ if let presence = rtm.getPresence() {
 
 <PlatformStructured platform="unity">
 
-在一些应用场景中，你可能想要知道某个频道有多少在线用户，并获取在线用户列表等。你可以通过 `WhoNowAsync` 方法实现此功能。根据你的参数设置，该方法可以返回当前频道在线用户的用户 ID 列表及其临时状态数据或者仅返回当前频道在线用户的数量等。调用此方法无需你加入该频道，只需要将频道名作为参数传入该方法即可。
+在一些应用场景中，你可能想要知道某个频道有多少在线用户，并获取在线用户列表等。你可以通过 `GetOnlineUsersAsync` 方法实现此功能。根据你的参数设置，该方法可以返回当前频道在线用户的用户 ID 列表及其临时状态数据或者仅返回当前频道在线用户的数量等。调用此方法无需你加入该频道，只需要将频道名作为参数传入该方法即可。
 
 </PlatformStructured>
 
@@ -919,16 +939,16 @@ try {
 
 <PlatformStructured platform="unity">
 
-```csharp showLineNumbers
+```csharp
 var channelType = RTM_CHANNEL_TYPE.MESSAGE;
-var options = new PresenceOptions();
-options.withState = true;
-options.withUserId = true;
+var options = new GetOnlineUsersOptions();
+options.includeState = true;
+options.includeUserId = true;
 
-var (status,response) = await rtmClient.GetPresence().WhoNowAsync("Chat_room", channelType, options);
+var (status,response) = await rtmClient.GetPresence().GetOnlineUsersAsync("Chat_room", channelType, options);
 if (status.Error)
 {
-    Debug.Log(string.Format("{0} is failed!}", status.Operation));
+    Debug.Log(string.Format("{0} is failed!", status.Operation));
     Debug.Log(string.Format("Error code : {0}", status.ErrorCode));
     Debug.Log(string.Format("Due to: {0}", status.Reason));
 
@@ -954,25 +974,25 @@ else
 }
 ```
 
-`WhoNowAsync` 方法一次返回一页数据，一页数据最多包含 100 个在线用户信息，如果频道在线用户超过 100 人，则会在返回结果中的 `NextPage` 字段包含下一页数据的书签。你需要在每次查询后判断 `response.NextPage` 是否为空，从而判断是否还有下一页数据。查询下一页数据时，将 `response.NextPage` 的值填入 `WhoNowAsync` 方法的 `page` 字段即可实现分页查询，以此往复，直到 `response.NextPage` 的值为空便是最后一页。例如：
+`GetOnlineUsersAsync` 方法一次返回一页数据，一页数据最多包含 100 个在线用户信息，如果频道在线用户超过 100 人，则会在返回结果中的 `NextPage` 字段包含下一页数据的书签。你需要在每次查询后判断 `response.NextPage` 是否为空，从而判断是否还有下一页数据。查询下一页数据时，将 `response.NextPage` 的值填入 `GetOnlineUsersAsync` 方法的 `page` 字段即可实现分页查询，以此往复，直到 `response.NextPage` 的值为空便是最后一页。例如：
 
-```csharp showLineNumbers
-var options = new PresenceOptions();
-options.withState = true;
-options.withUserId = true;
+```csharp
+var options = new GetOnlineUsersOptions();
+options.includeState = true;
+options.includeUserId = true;
 options.page = "Next_Page_Bookmark";
 
-var (status,response) = await rtmClient.GetPresence().WhoNowAsync("Chat_room", RTM_CHANNEL_TYPE.MESSAGE, options);
-...
+var (status,response) = await rtmClient.GetPresence().GetOnlineUsersAsync("Chat_room", RTM_CHANNEL_TYPE.MESSAGE, options);
+// 按上例处理结果。
 ```
 
-当频道中人数众多时，你可能只关心频道中在线用户数量，而不关心他们是谁及其临时状态如何。此时可以设置 `WhoNowAsync` 方法中的 `withState` 和 `withUserId` 字段为 `false`。例如：
+当频道中人数众多时，你可能只关心频道中在线用户数量，而不关心他们是谁及其临时状态如何。此时可以设置 `GetOnlineUsersAsync` 方法中的 `includeState` 和 `includeUserId` 字段为 `false`。例如：
 
-```csharp showLineNumbers
-var options = new PresenceOptions();
-options.withState = false;
-options.withUserId = false;
-var (status,response) = await rtmClient.GetPresence().WhoNowAsync("Chat_room", RTM_CHANNEL_TYPE.MESSAGE, options);
+```csharp
+var options = new GetOnlineUsersOptions();
+options.includeState = false;
+options.includeUserId = false;
+var (status,response) = await rtmClient.GetPresence().GetOnlineUsersAsync("Chat_room", RTM_CHANNEL_TYPE.MESSAGE, options);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed!", status.Operation)   );
@@ -981,14 +1001,14 @@ if (status.Error)
 }
 else
 {
-    Debug.Log(string.Format("{0} users online ", response.totalOccupancy));
+    Debug.Log(string.Format("{0} users online ", response.TotalOccupancy));
 }
 ```
 
-此时返回的 `response` 中只有 `totalOccupancy` 字段有效，表示当前频道总人数，而其他字段全部为空。
+此时返回的 `response` 中只有 `TotalOccupancy` 字段有效，表示当前频道总人数，而其他字段全部为空。
 
 :::info[信息]
-不可以同时设置 `withState = true` 且 `withUserId = false`，即获取用户的临时状态就必须要返回用户 ID，否则会设置失败并收到错误码。
+不可以同时设置 `includeState = true` 且 `includeUserId = false`，即获取用户的临时状态就必须要返回用户 ID，否则会设置失败并收到错误码。
 :::
 
 </PlatformStructured>
@@ -1391,13 +1411,13 @@ try {
 
 <PlatformStructured platform="unity">
 
-你可能需要查询某个用户当前在哪些频道中，例如订阅了哪些 Message Channel 或加入了哪些 Stream Channel。特别是作为 App 管理员想要追踪用户路径时，这个功能就显得特别重要，此时你可以调用 `WhereNowAsync` 方法来实现。
+你可能需要查询某个用户当前在哪些频道中，例如订阅了哪些 Message Channel 或加入了哪些 Stream Channel。特别是作为 App 管理员想要追踪用户路径时，这个功能就显得特别重要，此时你可以调用 `GetUserChannelsAsync` 方法来实现。
 
-```csharp showLineNumbers
-var (status,response) = await rtmClient.GetPresence().WhereNowAsync("Tony");
+```csharp
+var (status,response) = await rtmClient.GetPresence().GetUserChannelsAsync("Tony");
 if (status.Error)
 {
-    Debug.Log(string.Format("{0} is failed!}", status.Operation));
+    Debug.Log(string.Format("{0} is failed!", status.Operation));
     Debug.Log(string.Format("Error code : {0}", status.ErrorCode));
     Debug.Log(string.Format("Due to: {0}", status.Reason));
 }
@@ -1414,7 +1434,7 @@ else
 }
 ```
 
-`WhereNowAsync` 方法会返回查询用户所在频道及其类型的信息。该方法会一次性返回所有查询结果，不会进行分页。
+`GetUserChannelsAsync` 方法会返回查询用户所在频道及其类型的信息。该方法会一次性返回所有查询结果，不会进行分页。
 
 </PlatformStructured>
 

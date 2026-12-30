@@ -646,7 +646,7 @@ https://github.com/AgoraIO/AgoraRtm_Apple.git
 
 <PlatformStructured platform="unity">
 
-[点击此处](https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip)下载最新版本的 Unity SDK，并在你的项目中导入它。
+[下载 RTM Unity SDK](/zh-CN/realtime-media/rtm/reference/downloads/unity)，解压后将 `Agora-RTM-Plugin.unitypackage` 导入项目。
 
 </PlatformStructured>
 
@@ -1042,13 +1042,13 @@ using Agora.Rtm;
 
 private IRtmClient rtmClient;
 
-LogConfig logConfig = new LogConfig()
+var logConfig = new RtmLogConfig();
 // set log file path.
 logConfig.filePath = "./logfile/";
 // set log file size.
 logConfig.fileSizeInKB = 512;
 // set log report level.
-logConfig.level = LOG_LEVEL.INFO;
+logConfig.level = RTM_LOG_LEVEL.INFO;
 
 RtmConfig config = new RtmConfig();
 // initialize logconfig.
@@ -1349,6 +1349,10 @@ Proxy 用于连接客户自行提供的代理服务器。完整配置说明请�
 </PlatformStructured>
 
 <PlatformStructured platform="unity">
+
+## Cloud Proxy 设置
+
+在受限网络中，可使用声网提供的云代理。配置示例见[Cloud Proxy 设置](/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration/unity#cloud-proxy-设置)。
 
 ## Proxy 设置
 

@@ -489,19 +489,16 @@ console.log("Stream channel released");
 
 在使用 Stream 频道之前，你需要先调用 `CreateStreamChannel` 方法创建 Stream Channel 实例。成功创建 Stream Channel 实例后，你可以调用 Stream Channel 相关方法，例如：加入频道、离开频道、销毁频道、发送 Topic 消息、订阅 Topic 消息等。
 
-你可以通过以下方式创建 `IStreamChannel` 对象实例：
+从 2.3.1 版起，调用 [`CreateStreamChannel`](/zh-CN/api-reference/rtm/unity/channel#createstreamchannel) 时必须传入 `ref int errorCode`。请先检查实例和错误码，再加入频道。要创建多个频道，请分别调用该方法并检查每次调用的结果。
 
 ```csharp
-IStreamChannel streamChannel = rtmClient.CreateStreamChannel("chat_room");
-```
-
-该方法一次只能创建一个 `IStreamChannel` 对象实例，如需同时创建多个 `IStreamChannel` 对象实例，你需要多次调用该方法。
-
-```csharp
-// Create the first instance
-IStreamChannel streamChannel1 = rtmClient.CreateStreamChannel("chat_room1");
-// Create the second instance
-IStreamChannel streamChannel2 = rtmClient.CreateStreamChannel("chat_room2");
+int errorCode = 0;
+IStreamChannel streamChannel = rtmClient.CreateStreamChannel("Chat_room", ref errorCode);
+if (streamChannel == null || errorCode != 0)
+{
+    Debug.LogError($"创建 Stream 频道失败，错误码为 {errorCode}");
+    return;
+}
 ```
 
 RTM 支持你在单个客户端创建无限个 `IStreamChannel` 对象实例，但声网建议你结合实际需求和端侧性能情况合理创建。例如，如果你同时持有多个暂时用不到的 `IStreamChannel` 实例，为避免浪费资源，声网建议你及时销毁该实例，并在需要使用的时候再创建。

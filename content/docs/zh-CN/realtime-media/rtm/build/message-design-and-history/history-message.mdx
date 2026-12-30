@@ -1086,3 +1086,63 @@ try {
 ```
 
 </PlatformStructured>
+
+<PlatformStructured platform="unity">
+
+从 RTM Unity SDK 2.3.1 起，你可以保存 Message 频道和 User 频道的消息，供用户上线后补收消息或向上翻阅聊天记录。Stream 频道不支持历史消息。
+
+## 开通历史消息
+
+1. 在[声网控制台](https://console.shengwang.cn/)的**全部产品**中选择**实时消息 RTM**，进入项目的**功能配置**页。
+2. 在**历史消息（History）配置**中启用服务，选择存储区域。区域选定后无法更改。
+3. 设置存储时间，可选 1 天、7 天、30 天、90 天、365 天或永久存储。后续调整只对新存储的消息生效。
+
+## 存储历史消息
+
+登录后，调用 [`PublishAsync`](/zh-CN/api-reference/rtm/unity/message#publishasync) 时将 `storeInHistory` 设为 `true`。默认值为 `false`，即只发送这条消息，不存储。
+
+```csharp
+var options = new PublishOptions
+{
+    channelType = RTM_CHANNEL_TYPE.MESSAGE,
+    storeInHistory = true
+};
+var result = await rtmClient.PublishAsync("chatRoom", "欢迎加入频道", options);
+if (result.Status.Error)
+{
+    Debug.LogError($"发送或存储失败，错误码为 {result.Status.ErrorCode}");
+}
+```
+
+如需发送并存储点对点消息，将 `channelType` 改为 `RTM_CHANNEL_TYPE.USER`，并将 `"chatRoom"` 换成接收方的用户 ID。发送和存储的结果可能不同，例如 `-11035` 表示对端离线但存储成功，`-11037` 表示已送达但存储失败。
+
+## 获取历史消息
+
+调用 [`GetMessages`](/zh-CN/api-reference/rtm/unity/message#getmessages) 从新到旧读取消息，每次最多获取 100 条。以下示例分批读取 `chatRoom` 中的消息，每批最多 50 条。
+
+```csharp
+var query = new GetHistoryMessagesOptions { messageCount = 50 };
+do
+{
+    var page = await rtmClient.GetHistory().GetMessages(
+        "chatRoom", RTM_CHANNEL_TYPE.MESSAGE, query);
+    if (page.Status.Error)
+    {
+        Debug.LogError(page.Status.Reason);
+        break;
+    }
+    foreach (var item in page.Response.MessageList)
+    {
+        if (item.messageType == RTM_MESSAGE_TYPE.STRING)
+            Debug.Log($"{item.timestamp} {item.publisher}: {item.message.GetData<string>()}");
+    }
+    query.start = page.Response.NewStart;
+} while (query.start != 0);
+```
+
+`NewStart` 为 `0` 表示已读完。查询特定时间段时，请使用毫秒级 Unix 时间戳。
+
+- **补收离线消息**。将 `end` 设为离线时间，保留 `start` 的默认值 `0`。查询结果包含离线时间点的消息。
+- **加载更早的消息**。将 `start` 设为屏幕上最早一条消息的时间戳，保留 `end` 的默认值 `0`。查询结果不包含该时间点的消息。
+
+</PlatformStructured>

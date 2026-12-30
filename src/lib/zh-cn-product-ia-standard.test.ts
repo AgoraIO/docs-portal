@@ -1597,8 +1597,8 @@ describe('zh-CN product IA standard', { timeout: 30_000 }, () => {
         heading.slice(3),
       );
       expect(headings).toEqual([
-        ...(sdk === 'web' || sdk === 'unity' ? [] : ['连接协议配置']),
-        ...(sdk === 'unity' ? [] : ['Cloud Proxy 设置']),
+        ...(sdk === 'web' ? [] : ['连接协议配置']),
+        'Cloud Proxy 设置',
         ...(sdk === 'web' ? [] : ['Proxy 设置']),
         '防火墙白名单设置',
       ]);

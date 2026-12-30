@@ -4,19 +4,19 @@ title: "初始配置"
 
 RTM SDK API 参考介绍了实时消息相关 API 的接口描述、接口方法、基本用法示例代码和返回值。
 
-在初始化 RTM 客户端实例之前，你需要首先在代码中引入 RTM Unity SDK:
+初始化 RTM 客户端前，请按以下步骤引入 SDK。
 
-1. 下载最新 RTM Uinty SDK。
+1. [下载 RTM Unity SDK](/zh-CN/realtime-media/rtm/reference/downloads/unity) 并解压。
 2. 在你的 Unity 项目中依次点击 **Assets** > **Import Package** > **Custom Package**，导入 SDK。
 3. 在你的代码中添加以下代码行：
 
-  ```csharp
-  using Agora.Rtm;
-  ```
+   ```csharp
+   using Agora.Rtm;
+   ```
 
 想要了解详细的初始配置步骤，可以查看：
 
-- [应用配置](/zh-CN/realtime-media/rtm/build/rtm-initialization/application-setup)
+- [应用配置](/zh-CN/realtime-media/rtm/build/rtm-initialization/application-setup/unity)
 
 ## CreateAgoraRtmClient
 
@@ -74,10 +74,10 @@ catch (RTMException e)
 
 ### 接口方法
 
-你可以通过以下方式创建 `RtmConfig` 实例：
+2.3.1 版移除了 `RtmConfig` 的多参数构造函数。请使用无参构造函数创建实例，再设置各项属性。
 
 ```csharp
-new RtmConfig()
+var config = new RtmConfig();
 ```
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
@@ -85,9 +85,16 @@ new RtmConfig()
 | `appId` | string | 必填 | - | 声网控制台创建项目时获得的 App ID。 |
 | `userId` | string | 必填 | - | 用户 ID，用于标识用户或设备。为区分各用户和设备，你需要确保 `userId` 全局唯一，并且在用户或设备的生命周期内保持不变。 |
 | `areaCode` | `RTM_AREA_CODE` | 选填 | `GLOB` | 服务区域代码，你可以根据自己业务部署的区域进行选择，详见 [`RTM_AREA_CODE`](/zh-CN/api-reference/rtm/unity/enumv#areacode)。 |
-| `presenceTimeout` | UInt32 | 选填 | `300` | Presence 的超时时间。单位为秒，取值范围为 [10,300]。 |
+| `protocolType` | [`RTM_PROTOCOL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#rtm_protocol_type) | 选填 | `TCP_UDP` | 消息传输协议，默认同时建立一条 TCP 连接和一条 UDP 连接。 |
+| `presenceTimeout` | UInt32 | 选填 | `300` | 服务端判定客户端超时后等待的秒数，取值为 5 至 300。若在此期间重连并返回频道，服务端保留用户临时状态，不发送 `REMOTE_TIMEOUT` 通知。 |
+| `heartbeatInterval` | UInt32 | 选填 | `5` | 心跳间隔，单位为秒，取值为 5 至 1800。该值会影响 PCU 统计和计费。 |
+| `reconnectTimeout` | UInt32 | 选填 | `0` | 登录和重连的超时时间，可设为 15 至 3600 秒。默认值 `0` 表示持续重试。超时后 `OnLinkStateEvent` 报告 `FAILED` 状态。 |
+| `multipath` | bool | 选填 | `false` | 是否为 Stream 频道开启多路径传输。 |
+| `ispPolicyEnabled` | bool | 选填 | `false` | 使用物联网卡时，可限制 SDK 仅连接在运营商处登记的域名和 IP 地址。 |
+| `parameters` | string | 选填 | `null` | JSON 格式的 SDK 扩展参数。 |
+| `privateConfig` | [`RtmPrivateConfig`](#rtmprivateconfig) | 选填 | - | 私有化部署配置。 |
 | `useStringUserId` | Bool | 选填 | `true` | <Slot name="configuration-unity-html-0-5-4" /> |
-| `RtmLogConfig` | `RtmLogConfig` | 选填 | - | 本地日志存储的大小、位置和日志等级等配置属性。 |
+| `logConfig` | `RtmLogConfig` | 选填 | - | 本地日志存储的大小、位置和日志等级等配置属性。 |
 | `proxyConfig` | `RtmProxyConfig` | 选填 | - | 如需使用 RTM 的 Proxy 功能，则需配置此参数。 |
 | `encryptionConfig` | `RtmEncryptionConfig` | 选填 | - | 如需使用 RTM 端侧加密功能，则需配置此参数。 |
 
@@ -139,6 +146,15 @@ new RtmConfig()
 | `account`   | string           |  选填  | -            | Proxy 登录账号。   |
 | `password`  | string           |  选填  | -            | Proxy 登录密码。   |
 
+#### RtmPrivateConfig
+
+接入私有化部署环境时，请同时设置以下两个字段。
+
+| 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `serviceType` | [`RTM_SERVICE_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#rtm_service_type) | `NONE` | 需要接入的服务类型。 |
+| `accessPointHosts` | string[] | 空数组 | 私有化部署的接入点地址列表。 |
+
 #### RtmEncryptionConfig
 
 `RtmEncryptionConfig` 实例用来设置客户端加密所需要的属性。成功设置加密方式、加密密钥等属性后，用户发送的所有消息或者设置的所有状态都会在客户端自动加密和解密。
@@ -167,42 +183,10 @@ config.userId ="Tony";
 // set Presence Timeout
 config.presenceTimeout = 30;
 
-// Create a LogConfig instance.
-LogConfig logConfig = new LogConfig()
-// set log file path.
-logConfig.filePath = "./logfile/";
-// set agore.log file size.
-logConfig.fileSizeInKB = 512;
-// set log report level.
-logConfig.level = LOG_LEVEL.INFO;
-// initialize logconfig
-config.logConfig = logConfig;
-
-// Create an RtmProxyConfig instance.
-RtmProxyConfig proxyConfig = new RtmProxyConfig()
-// set proxy type as HTTP.
-proxyConfig.proxyType = RTM_PROXY_TYPE.HTTP;
-// set your Proxy Server address.
-proxyConfig.server = "192.168.11.101";
-// set your listener port.
-proxyConfig.port = 8080;
-// set your proxy account
-proxyConfig.account = "Tony";
-// set your proxy password
-proxyConfig.password = "my_password"
-// initialize proxyConfig
-config.proxy = proxyConfig;
-
-// Create an RtmEncryptionConfig instance.
-RtmEncryptionConfig encryptionConfig = new RtmEncryptionConfig()
-// set encryption Mode as RTM_ENCRYPTION_MODE_AES_128_GCM.
-encryptionConfig.encryptionMode = RTM_ENCRYPTION_MODE.AES_128_GCM;
-// set your cipherKey, you must keep your cipherKey safety.
-encryptionConfig.encryptionKey = "your_cerpherKey";
-// set your Salt.
-encryptionConfig.encryptionKdfSalt = "yourSalt";
-// when you set the config.encryptionConfig  parameter. the end-to-end encryption will be turned on automatically
-config.encryptionConfig = encryptionConfig;
+config.logConfig = new RtmLogConfig { level = RTM_LOG_LEVEL.INFO };
+config.protocolType = RTM_PROTOCOL_TYPE.TCP_UDP;
+config.heartbeatInterval = 5;
+config.reconnectTimeout = 60;
 
 // it is recommended to use the Try-catch pattern to catch initialization errors
 try
@@ -225,7 +209,7 @@ catch (RTMException e)
 
 ### 接口描述
 
-RTM 总共有 7 种事件通知类型，如下表所示：
+RTM 支持以下事件通知。
 
 | 事件类型           | 描述      |
 | ------ | ----- |
@@ -234,7 +218,9 @@ RTM 总共有 7 种事件通知类型，如下表所示：
 |        <code className="index-group-item-irtmclient index-api-ontopicevent" id="OnTopicEvent">OnTopicEvent</code>         | <span className="index-desc-ontopicevent">接收用户所加入的 Stream Channel 中所有 Topic 变更事件通知。详见 [`TopicEvent`](#topicevent)。</span>             |
 |     <code className="index-group-item-irtmclient index-api-onstorageevent" id="OnStorageEvent">OnStorageEvent</code>      | <span className="index-desc-onstorageevent">接收用户所订阅的 Message Channel 及加入的 Stream Channel 中所有的 Channel Metadata 事件通知，及订阅用户的 User Metadata 事件通知。详见 [`StorageEvent`](#storageevent)。</span>       |
 |          <code className="index-group-item-irtmclient index-api-onlockevent" id="OnLockEvent">OnLockEvent</code>          | <span className="index-desc-onlockevent">接收用户所订阅的 Message Channel 及加入的 Stream Channel 中所有的 Lock 事件通知。详见 [`LockEvent`](#lockevent)。</span>              |
-|        <code className="index-group-item-irtmclient index-api-onconnection" id="OnConnectionStateChanged">OnConnectionStateChanged</code>         | <span className="index-desc-onconnection">接收客户端网路连接状态变更的事件通知。详见 [`RTM_CONNECTION_STATE`](/zh-CN/api-reference/rtm/unity/enumv#connectionstate) 和 [`RTM_CONNECTION_CHANGE_REASON`](/zh-CN/api-reference/rtm/unity/enumv#connectionreason)。</span> |
+| <a id="OnConnectionStateChanged"></a>`OnConnectionStateChanged` | 2.3.1 版保留声明，但不再触发该事件。请改用 `OnLinkStateEvent`。 |
+| `OnLinkStateEvent` | 连接状态发生变化。详见 [`LinkStateEvent`](#linkstateevent)。 |
+| `OnTokenEvent` | Token 即将过期或读取权限被撤销。详见 [`TokenEvent`](#tokenevent)。 |
 | <code className="index-group-item-irtmclient index-api-ontokenwillexpire" id="OnTokenPrivilegeWillExpire">OnTokenPrivilegeWillExpire</code> | <span className="index-desc-ontokenwillexpire">接收客户端 token 将要过期的事件通知。</span>                 |
 
 <a id="添加监听"></a>
@@ -243,91 +229,54 @@ RTM 总共有 7 种事件通知类型，如下表所示：
 你可以通过以下方式来监听事件通知：
 
 ```csharp
-// add message event listener
-rtmClient.OnMessageEvent += ( MessageEvent event ) =>
+rtmClient.OnMessageEvent += e =>
 {
-    var channelName = event.channelName;
-    var channelType = event.channelType;
-    var topic = event.channelTopic;
-    var publisher = event.publiser;
-    var messageType = event.messageType;
-    var message = event.message;
-    var customType = event.customType;
-    Debug.Log(string.Format("Received Message {0} from userId:{1} at channel:{2} with channel type of {3}. ", message, publisher, channelName, channelType));
-    if (message != null)
+    if (e.messageType == RTM_MESSAGE_TYPE.STRING)
+        Debug.Log($"{e.publisher}: {e.message.GetData<string>()}");
+};
+rtmClient.OnPresenceEvent += e => Debug.Log($"{e.channelName}: {e.type}");
+rtmClient.OnTopicEvent += e => Debug.Log($"{e.channelName}: {e.type}");
+rtmClient.OnStorageEvent += e => Debug.Log($"{e.target}: {e.eventType}");
+rtmClient.OnLockEvent += e => Debug.Log($"{e.channelName}: {e.eventType}");
+rtmClient.OnLinkStateEvent += e =>
+{
+    Debug.Log($"{e.previousState} -> {e.currentState}: {e.reason}");
+};
+rtmClient.OnTokenEvent += e =>
+{
+    if (e.eventType == RTM_TOKEN_EVENT_TYPE.WILL_EXPIRE)
     {
-        // your logic
+        // 从应用服务器获取新 Token，再调用 RenewTokenAsync。
+        Debug.Log("Token 即将过期");
+    }
+    else if (e.eventType == RTM_TOKEN_EVENT_TYPE.READ_PERMISSION_REVOKED)
+    {
+        Debug.Log($"读取权限被撤销，原因为 {e.reason}");
     }
 };
-
-// add presence event listener
-rtmClient.OnPresenceEvent += ( PresenceEvent event ) =>
-{
-    var channelName = event.channelName;
-    var channelType = event.channelType;
-    var eventType = event.type;
-    var publisher = event.publiser;
-    var stateItems = event.stateItems;
-    var interval = event.interval;
-    var snapshot = event.snapshot;
-    Debug.Log(string.Format("Received presence Event {0} from userId:{1} at channel:{2} with channel type of {3}. ", eventType, publisher, channelName, channelType));
-}
-
-// add topic event listener
-rtmClient.OnTopicEvent += ( TopicEvent event ) =>
-{
-    var channelName = event.channelName;
-    var eventType = event.type;
-    var publisher = event.publisher;
-    var topicInfos = event.topicInfos;
-    Debug.Log(string.Format("Received topic event {0} from userId:{1} at channel:{2} with channel type of {3}. ", eventType, publisher, channelName, channelType));
-    if (topicInfos != null)
-    {
-        // your logic
-    }
-}
-
-// add storage event listener
-rtmClient.OnStorageEvent += ( StorageEvent event ) =>
-{
-    var channelName = event.channelName;
-    var channelType = event.channelType;
-    var eventType = event.eventType;
-    var category = event.target;
-    var data = event.data;
-    Debug.Log(string.Format("Received storage event {0} at channel:{1} with channel type of {2}. ", category, channelName, channelType));
-    if (data != null)
-    {
-        // your logic
-    }
-}
-
-// add lock event listener
-rtmClient.OnLockEvent += ( LockEvent event ) =>
-{
-    var channelName = event.channelName;
-    var channelType = event.channelType;
-    var eventType = event.type;
-    var LockDetail = event.lockDetailList;
-    Debug.Log(string.Format("Received lock event {0} at channel:{2} with channel type of {3}. ", eventType, publisher, channelName, channelType));
-    if( LockDetail != null )
-    {
-        // your logic
-    }
-}
-
-// add OnConnectionStateChanged event listener
-rtmClient.OnConnectionStateChanged += ( string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason ) =>
-{
-    Debug.Log(string.Format("OnConnectionStateChanged channelName {0}: state:{1} reason:{2}", channelName, state, reason);
-}
-
-// add OnTokenPrivilegeWillExpire event listener
-rtmClient.OnTokenPrivilegeWillExpire += ( string channelName ) =>
-{
-    Debug.Log(string.Format("OnTokenPrivilegeWillExpire channelName {0}", channelName));
-}
 ```
+
+#### LinkStateEvent
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `currentState`、`previousState` | [`RTM_LINK_STATE`](/zh-CN/api-reference/rtm/unity/enumv#rtm_link_state) | 变更后、变更前的连接状态。 |
+| `operation` | [`RTM_LINK_OPERATION`](/zh-CN/api-reference/rtm/unity/enumv#rtm_link_operation) | 触发状态变更的操作。 |
+| `serviceType` | [`RTM_SERVICE_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#rtm_service_type) | 发生状态变更的服务。 |
+| `reason` | string | 状态变更原因。 |
+| `affectedChannels` | string[] | 受影响的频道。 |
+| `unrestoredChannels` | string[] | 尚未恢复订阅或重新加入的频道。 |
+| `isResumed` | bool | 是否在断开连接后两分钟内从 `DISCONNECTED` 恢复到 `CONNECTED`。 |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
+
+#### TokenEvent
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `eventType` | [`RTM_TOKEN_EVENT_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#rtm_token_event_type) | Token 即将过期或读取权限被撤销。 |
+| `reason` | string | 触发事件的原因。 |
+| `affectedResources` | `AffectedResources` | 通过 `affectedResources.messageChannels.channels` 获取受影响的 Message 频道列表。 |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
 
 #### MessageEvent
 
@@ -344,6 +293,7 @@ rtmClient.OnTokenPrivilegeWillExpire += ( string channelName ) =>
 |   `message`    |                       `IRtmMessage`                       | 消息负载。  |
 |  `publisher`   |    string     | 消息发布者 ID。               |
 |  `customType`  |    string     | 用户自定义字段。              |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
 
 #### PresenceEvent
 
@@ -359,7 +309,9 @@ Presence 事件通知。
 |  `publisher`  |     string     | 触发此事件的用户 ID。                |
 | `stateItems`  |  `StateItem[]`  | 标识用户临时状态的键值对。         |
 |  `interval`   |  `IntervalInfo`   | Interval 状态下，当前频道在上一个周期内用户加入、离开、超时、状态变更等事件通知的聚合增量信息。    |
-|  `snapshot`   |    `SnapshotInfo`   | 当前频道的内所有用户及其状态的快照数据。只要用户在频道内，该事件可能会多次触发。        |
+|  `snapshot`   |    `SnapshotInfo`   | 频道成员及其状态的快照数据。只要用户在频道内，该事件可能会多次触发。        |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
+| `totalOccupancy` | UInt64 | 频道内的在线用户总数。 |
 
 `IntervalInfo` 数据类型包含以下属性：
 
@@ -374,7 +326,7 @@ Presence 事件通知。
 
 |  属性  |  类型  | 描述      |
 | ---- | ------ | --------- |
-| `userStateList` | `UserState[]` | 用户第一次加入频道时的快照信息，包含用户 ID 和状态键值对。 |
+| `userStateList` | `UserState[]` | 最新的用户 ID 和状态键值对。每次收到 `SNAPSHOT` 事件时，均应以新快照替换本地数据。 |
 
 #### TopicEvent
 
@@ -388,6 +340,7 @@ Topic 事件通知。
 | `channelName` |   string    | 事件发生的频道名称。            |
 |  `publisher`  |   string    | 触发此事件的用户 ID。             |
 | `topicInfos`  |                      `TopicInfo[]`                      | Topic 的详细信息数组，包含 Topic 名称、Topic 发布者等信息。          |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
 
 `TopicInfo[]` 中包含以下属性：
 
@@ -415,7 +368,8 @@ Storage 事件通知。
 | `storageType`            | `RTM_STORAGE_TYPE`    |  Storage 事件类型。详见 [`RTM_STORAGE_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#storagetype)。  |
 | `eventType`            | `RTM_STORAGE_EVENT_TYPE`    |  Storage 事件类型。详见 [`RTM_STORAGE_EVENT_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#storageeventtype)。  |
 | `target`              | string                |  用户 ID 或频道名称。   |
-| `data`            | `RtmMetadata`               |   Metadata Item 数组。   |
+| `data`            | `Metadata`               |   Metadata Item 数组。   |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
 
 #### LockEvent
 
@@ -429,6 +383,7 @@ Lock 事件通知。
 |   `eventType`    | `RTM_LOCK_EVENT_TYPE` | Lock 事件类型。详见 [`RTM_LOCK_EVENT_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#locktype)。 |
 |  `channelName`   |   string   | 频道名称。                   |
 | `lockDetailList` |                     `LockDetail[]`                     | Lock 的详情。                |
+| `timestamp` | UInt64 | 事件发生时的 Unix 时间戳，单位为毫秒。 |
 
 `LockDetail` 数据类型包含以下属性：
 
@@ -436,7 +391,7 @@ Lock 事件通知。
 | ---- | ------ | --------- |
 | `lockName`         |         string         | Lock 的名称。               |
 | `owner`    | string  | 拥有锁的用户 ID。   |
-| `ttl`    | uint | 锁的过期时间。单位为秒，取值范围为 [10,300]。当使用这把锁的用户掉线时，如果用户在过期时间之内重新回到频道，则该用户依旧可以使用锁；否则，该用户的锁会被释放，监听了 `OnLockEvent` 事件通知的用户会收到 `RELEASED` 事件。      |
+| `ttl`    | uint | 锁的过期时间。单位为秒，取值范围为 [10,300]。从服务端判定锁持有者离线时开始计时。持有者在有效期内返回频道可继续使用锁，否则锁会被释放，监听 `OnLockEvent` 的用户会收到 `RELEASED` 事件。      |
 
 <a id="删除监听"></a>
 ### 删除监听
@@ -446,42 +401,25 @@ Lock 事件通知。
 ```csharp
 private void AddEventsListener()
 {
-    rtmClient.OnMessageEvent += OnMessageEvent;
-    rtmClient.OnPresenceEvent += OnPresenceEvent;
-    rtmClient.OnTopicEvent += OnTopicEvent;
-    rtmClient.OnStorageEvent += OnStorageEvent;
-    rtmClient.OnLockEvent += OnLockEvent;
-    rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire += OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent += HandleLinkState;
+    rtmClient.OnTokenEvent += HandleToken;
 }
 
 private void RemoveEventsListener()
 {
-    rtmClient.OnMessageEvent -= OnMessageEvent;
-    rtmClient.OnPresenceEvent -= OnPresenceEvent;
-    rtmClient.OnTopicEvent -= OnTopicEvent;
-    rtmClient.OnStorageEvent -= OnStorageEvent;
-    rtmClient.OnLockEvent -= OnLockEvent;
-    rtmClient.OnConnectionStateChanged -= OnConnectionStateChanged;
-    rtmClient.OnTokenPrivilegeWillExpire -= OnTokenPrivilegeWillExpire;
+    rtmClient.OnLinkStateEvent -= HandleLinkState;
+    rtmClient.OnTokenEvent -= HandleToken;
 }
 
-private void OnMessageEvent( MessageEvent Event)
+private void HandleLinkState(LinkStateEvent e)
 {
-    // your logic
- };
+    Debug.Log($"{e.currentState}: {e.reason}");
+}
 
-private void OnPresenceEvent( PresenceEvent Event)
+private void HandleToken(TokenEvent e)
 {
-    // your logic
-};
-
-private void OnTopicEvent( TopicEvent Event)
-{
-    // your logic
-};
-
-...
+    Debug.Log($"{e.eventType}: {e.reason}");
+}
 ```
 
 ## LoginAsync
@@ -499,7 +437,7 @@ private void OnTopicEvent( TopicEvent Event)
 你可以通过以下方法登录 RTM 系统：
 
 ```csharp
-RtmResult<LoginResult> LoginAsync(string token);
+Task<RtmResult<LoginResult>> LoginAsync(string token);
 ```
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
@@ -543,11 +481,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## LogoutAsync
 
@@ -560,7 +498,7 @@ else
 你可以通过以下接口退出登录：
 
 ```csharp
-RtmResult<LogoutResult> LogoutAsync();
+Task<RtmResult<LogoutResult>> LogoutAsync();
 ```
 
 ### 基本用法
@@ -576,11 +514,11 @@ var (status,response) = await rtmClient.LogoutAsync();
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## Dispose
 
@@ -613,8 +551,8 @@ var status = Dispose();
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。

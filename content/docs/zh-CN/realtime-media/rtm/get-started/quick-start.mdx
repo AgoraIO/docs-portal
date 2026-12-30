@@ -2907,7 +2907,7 @@ rtmManager.release();
 
 ## 获取 SDK
 
-[点击此处](https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip)下载最新版本的 Unity SDK，并在你的项目中导入它。
+[下载 RTM Unity SDK](/zh-CN/realtime-media/rtm/reference/downloads/unity)，解压后将 `Agora-RTM-Plugin.unitypackage` 导入项目。
 
 ## 导入 SDK
 
@@ -2996,7 +2996,7 @@ rtmManager.release();
                 // Add the presence event listener
                 rtmClient.OnPresenceEvent += OnPresenceEvent;
                 // Add the connection state change listener
-                rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
+                rtmClient.OnLinkStateEvent += OnLinkStateEvent;
                 // Log in to the RTM server
 
                 // Subscribe to a Message Channel
@@ -3230,9 +3230,9 @@ catch (RTMException e)
 // Paste the following code snippet below "Implement the event listener handler" comment
 
 // Implement the connection state change event handler
-private void OnConnectionStateChanged(string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason)
+private void OnLinkStateEvent(LinkStateEvent e)
 {
-    ShowMessage(string.Format("Channel:{0} connection state have changed to:{1} because of {2}", channelName, state, reason));
+    ShowMessage($"{e.previousState} -> {e.currentState}: {e.reason}");
 }
 
 // Implement the presence event handler
@@ -3389,7 +3389,13 @@ else
 // Paste the following code snippet below "Create a Stream Channel" comment
 if (rtmClient != null)
 {
-    streamChannel = rtmClient.CreateStreamChannel(stChannelName);
+    int errorCode = 0;
+    streamChannel = rtmClient.CreateStreamChannel(stChannelName, ref errorCode);
+    if (streamChannel == null || errorCode != 0)
+    {
+        ShowMessage($"创建 Stream 频道失败，错误码为 {errorCode}");
+        return;
+    }
     ShowMessage("Create Stream Channel:" + stChannelName + "Success !");
     // Disable unnecessary components
     ChangeComponentView(activeComponentsList, "ACTIVATE");
@@ -3689,7 +3695,7 @@ public class HelloWorld : MonoBehaviour
             // Add the presence event listener
             rtmClient.OnPresenceEvent += OnPresenceEvent;
             // Add the connection state change listener
-            rtmClient.OnConnectionStateChanged += OnConnectionStateChanged;
+            rtmClient.OnLinkStateEvent += OnLinkStateEvent;
             // Log in to the RTM server
             var result = await rtmClient.LoginAsync(appId);
             var status = result.Status;
@@ -3740,9 +3746,9 @@ public class HelloWorld : MonoBehaviour
     }
     // Implement the event listener handler
     // Implement the connection state change event handler
-    private void OnConnectionStateChanged(string channelName, RTM_CONNECTION_STATE state, RTM_CONNECTION_CHANGE_REASON reason)
+    private void OnLinkStateEvent(LinkStateEvent e)
     {
-        ShowMessage(string.Format("Channel:{0} connection state have changed to:{1} because of {2}", channelName, state, reason));
+        ShowMessage($"{e.previousState} -> {e.currentState}: {e.reason}");
     }
     // Implement the presence event handler
     private void OnPresenceEvent(PresenceEvent eve)
@@ -3861,7 +3867,13 @@ public class HelloWorld : MonoBehaviour
         // Create a Stream Channel
         if (rtmClient != null)
         {
-            streamChannel = rtmClient.CreateStreamChannel(stChannelName);
+            int errorCode = 0;
+            streamChannel = rtmClient.CreateStreamChannel(stChannelName, ref errorCode);
+            if (streamChannel == null || errorCode != 0)
+            {
+                ShowMessage($"创建 Stream 频道失败，错误码为 {errorCode}");
+                return;
+            }
             ShowMessage("Create Stream Channel:" + stChannelName + "Success !");
             // Disable unnecessary components
             ChangeComponentView(activeComponentsList, "ACTIVATE");
@@ -4106,7 +4118,7 @@ public class HelloWorld : MonoBehaviour
 相比于介绍如何写出代码，声网更愿意帮助你掌握上述程序编写的过程和逻辑。完成以上程序经历了以下几个过程：
 
 1. 设置并初始化 RTM 对象。
-2. 添加 `OnMessageEvent`、`OnPresenceEvent` 和 `OnConnectionStateChanged` 事件监听函数。
+2. 添加 `OnMessageEvent`、`OnPresenceEvent` 和 `OnLinkStateEvent` 事件监听函数。
 3. 对于 Message Channel：
     - 订阅了一个频道。
     - 往频道中发送了字符串消息。

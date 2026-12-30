@@ -249,6 +249,27 @@ try {
 
 <PlatformStructured platform="unity">
 
+在异步方法中设置属性。下面的示例显式指定 `majorRevision = -1`，跳过整组属性的版本校验。
+
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("Name", "Tony"),
+        new MetadataItem("Age", "20"),
+        new MetadataItem("Avatar", "avatar.png")
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().SetUserMetadataAsync("Tony", metadata, options);
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
+
 上述示例代码中，我们为用户 `Tony` 设置了一组 User Metadata，其中包含三个 Metadata Item，分别为 `Name`、`Age` 和 `Avatar`。同时我们设置了 `options` 参数要求 RTM 服务在存储上述三个 Metadata Item 时额外添加上时间戳和修改者信息。上述代码使用了 `await/async` 编程模式，所以需要被定义在一个异步函数中。
 
 关于 `SetUserMetadataAsync` 接口详见 [Storage API 参考](/zh-CN/api-reference/rtm/unity/storage)。
@@ -560,6 +581,23 @@ try {
 <PlatformStructured platform="unity">
 
 你可以通过调用 `GetUserMetadataAsync` 方法获得指定用户的全部属性数据。以下示例代码展示如何获取 User Metadata：
+
+```csharp
+var result = await rtmClient.GetStorage().GetUserMetadataAsync("Tony");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+else
+{
+    var metadata = result.Response.Data;
+    Debug.Log($"共 {metadata.items.Length} 项，版本号为 {metadata.majorRevision}");
+    foreach (var item in metadata.items)
+    {
+        Debug.Log($"{item.key}: {item.value}");
+    }
+}
+```
 
 </PlatformStructured>
 
@@ -1111,7 +1149,22 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("Age", "21")
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().UpdateUserMetadataAsync("Tony", metadata, options);
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
 
 </PlatformStructured>
 
@@ -1431,6 +1484,23 @@ try {
 
 当你不再需要指定用户的 User Metadata 或者某几个 Metadata Item，你可以进行删除操作。以下示例代码展示了如何使用 `RemoveUserMetadataAsync` 进行删除操作：
 
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem { key = "Age" }
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().RemoveUserMetadataAsync("Tony", metadata, options);
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
+
 </PlatformStructured>
 
 <PlatformStructured platform="flutter">
@@ -1626,7 +1696,7 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+如需删除整组属性，可将 `items` 设为空数组。仅删除指定属性时，请确保数组中包含要删除的键。
 
 </PlatformStructured>
 
@@ -1829,6 +1899,11 @@ try {
 
 <PlatformStructured platform="unity">
 
+```csharp
+var result = await rtmClient.GetStorage().SubscribeUserMetadataAsync("Tony");
+if (result.Status.Error) Debug.LogError(result.Status.Reason);
+```
+
 以上示例中我们订阅了用户名为 `Tony` 的 User Metadata，当 `Tony` 的 User Metadata 变化时 RTM 会触发一个 `UPDATE` 类型的 `OnStorageEvent` 事件通知，并在 100 ms 内通知到你。
 
 </PlatformStructured>
@@ -1982,7 +2057,10 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var result = await rtmClient.GetStorage().UnsubscribeUserMetadataAsync("Tony");
+if (result.Status.Error) Debug.LogError(result.Status.Reason);
+```
 
 </PlatformStructured>
 
@@ -2098,7 +2176,7 @@ User Metadata 与 Channel Metadata 类似，也存在 CAS 控制机制。该方�
 
 <PlatformStructured platform="unity">
 
-- 通过 `RtmMetadata` 中的 `majorRevision` 属性开启整组 User Metadata 的版本号校验。
+- `Metadata.majorRevision` 默认为 `0`。显式设为 `-1` 可跳过校验，填入当前版本号可开启整组 User Metadata 的版本号校验。
 
 - 通过 `MetadataItem` 中的 `revision` 属性开启某个 Metadata Item 的版本号校验。
 
@@ -2253,7 +2331,31 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var snapshot = await rtmClient.GetStorage().GetUserMetadataAsync("Tony");
+if (snapshot.Status.Error)
+{
+    Debug.LogError(snapshot.Status.Reason);
+    return;
+}
+var current = snapshot.Response.Data;
+var item = System.Array.Find(current.items, entry => entry.key == "Age");
+if (item == null) return;
+var metadata = new Metadata
+{
+    majorRevision = current.majorRevision,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("Age", "21", item.revision)
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().UpdateUserMetadataAsync("Tony", metadata, options);
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
 
 </PlatformStructured>
 
