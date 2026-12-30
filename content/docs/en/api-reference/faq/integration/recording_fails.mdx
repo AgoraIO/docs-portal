@@ -19,10 +19,10 @@ If recording fails, take the following steps to troubleshoot the problem:
 
 1. If the recording configuration is correct and public read permission is enabled, but the recording still fails, debug the specific error cause in the local browser by concatenating the recorded URL of the page:
 
-    1. Get the value of `recordUrl` passed in as a parameter in the Web-side `LaunchOption` call.
+    1. Get the recording page URL from `recordUrl` in the web client’s `LaunchOption`.
 
         ![recordUrl](https://assets-docs.agora.io/images/faq/record_url.png)
 
-    1. Call the [RESTful API for querying the recording list](/en/api-reference/api-ref/flexible-classroom/classroom-rest-api#get-the-recording-list) and obtain URL2 from the  `webRecordUrlQuery` response parameter.
+    1. Call the [RESTful API for querying the recording list](/en/api-reference/api-ref/flexible-classroom/classroom-rest-api#get-the-recording-list) and copy the value of `webRecordUrlQuery` from the response.
 
-    1. Concatenate URL1 and URL2, to get a complete URL of the page recording. You can access it locally with a browser for debugging. If you can opened the URL, then the recording has started successfully; if not, find the reason based on the error report.
+    1. Append `webRecordUrlQuery` to `recordUrl` and open the resulting URL in a local browser. If the page opens, recording has started successfully. Otherwise, check the error report.

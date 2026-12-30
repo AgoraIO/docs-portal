@@ -1,5 +1,5 @@
 ---
-title: Demo server RESTFUL APIs
+title: Demo server RESTful APIs
 description: Reference for the server-side APIs used by the Convo AI Device Kit development workflow.
 ---
 The demo server provides three RESTful APIs for device operations. This example project does not implement authentication. You can add authentication as needed.
