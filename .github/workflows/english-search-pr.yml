@@ -13,6 +13,9 @@ on:
       - 'src/lib/convoai-doc-versions.ts'
       - 'src/generated/convoai-doc-pages.ts'
       - 'src/lib/static-seo*'
+      - 'src/lib/seo-title*'
+      - 'src/lib/docs-page.server.ts'
+      - 'scripts/search/check-english-seo.ts'
       - 'scripts/generate-static-docs-payload*.mjs'
       - 'src/lib/shared.ts'
       - 'src/lib/site-region.ts'
@@ -59,9 +62,25 @@ jobs:
   candidate:
     name: English candidate publication and ranking
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      base: ${{ steps.baseline.outputs.sha }}
+      comment: ${{ steps.review.outputs.comment }}
+      report: ${{ steps.artifact.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Identify the base actually used by the test merge
+        id: baseline
+        if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The base branch can advance after the PR event was created.
+          test "$(git rev-parse HEAD^2)" = "$PR_HEAD"
+          echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.4
@@ -69,14 +88,55 @@ jobs:
         with:
           node-version: 26.13.0
       - run: bun install --frozen-lockfile
+      - name: Check descriptions on new English pages
+        id: descriptions
+        # Finish the comparison before failing so reviewers see the generated title.
+        continue-on-error: true
+        env:
+          SEO_BASE_SHA: ${{ steps.baseline.outputs.sha }}
+        run: bun scripts/search/check-english-seo.ts
       - name: Build the English publication catalog from this revision
         env:
           VITE_DOCS_REGION: global
         run: bun run docs:static-payload
 
+      - name: Build the exact PR base for SEO comparison
+        if: github.event_name == 'pull_request'
+        env:
+          SEO_BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          VITE_DOCS_REGION: global
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/seo-base" "$SEO_BASE_SHA"
+          cd "$RUNNER_TEMP/seo-base"
+          bun install --frozen-lockfile
+          bun run docs:static-payload
+
+      - name: Report English SEO warnings
+        id: review
+        env:
+          SEO_PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ -n "$SEO_PR_NUMBER" ]]; then
+            export SEO_BASE_MANIFEST="$RUNNER_TEMP/seo-base/public/__static/docs-seo.json"
+          fi
+          bun scripts/search/check-english-seo.ts --manifest
+      - name: Save English SEO findings
+        id: artifact
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: english-seo
+          include-hidden-files: true
+          path: |
+            .agent/artifacts/english-seo/*.json
+            .agent/artifacts/english-seo/review.md
+      - name: Enforce the English description check
+        if: steps.descriptions.outcome == 'failure'
+        run: exit 1
+
       - name: Check the candidate export, ranking and regression checks
         run: >-
-          bunx vitest run src/lib/search/algolia-*.test.ts
+          bunx vitest run src/lib/seo-title.test.ts src/lib/static-seo.test.ts src/lib/search/algolia-*.test.ts
           src/lib/search/search-intent.test.ts src/lib/search/api-query-identity.test.ts
           src/lib/search/english-*.test.ts src/lib/search/golden-search-*.test.ts
           scripts/search/english-*.test.ts scripts/search/generate-english-openapi-lookup.test.ts
@@ -84,3 +144,49 @@ jobs:
           src/components/docs-shell/DocsSearchDialog.test.tsx src/components/docs-shell/DocsSearchDialog.openapi.test.tsx
           src/components/docs-shell/SearchFilterDropdown.test.tsx
           scripts/sync-algolia-search.test.ts scripts/vercel-deploy-workflow.test.ts
+
+  seo-comment:
+    name: Update English SEO review
+    needs: candidate
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      # Never check out or execute PR files in the write-capable job.
+      - uses: actions/github-script@v9.0.0
+        env:
+          REVIEW_BASE: ${{ needs.candidate.outputs.base }}
+          REVIEW_JSON: ${{ needs.candidate.outputs.comment }}
+          REPORT_URL: ${{ needs.candidate.outputs.report }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const { data: current } = await github.rest.pulls.get({owner, repo, pull_number: pr.number});
+            if (current.state !== 'open' || current.head.sha !== pr.head.sha) return;
+            const marker = '<!-- english-seo-review -->';
+            const report = process.env.REPORT_URL || `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const summary = process.env.REVIEW_JSON
+              ? JSON.parse(process.env.REVIEW_JSON)
+              : 'SEO comparison unavailable. Check the build and source checks before reviewing.';
+            const base = process.env.REVIEW_BASE;
+            const comparison = base ? `Compared with ${base.slice(0, 8)}. ` : '';
+            const body = [
+              marker,
+              `## English SEO review · ${pr.head.sha.slice(0, 8)}`,
+              summary,
+              `[Full report](${report}) · ${comparison}Page links require the matching Vercel preview.`,
+            ].join('\n\n');
+            const params = {owner, repo, issue_number: pr.number};
+            const comments = await github.paginate(github.rest.issues.listComments, {...params, per_page: 100});
+            const existing = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            } else {
+              await github.rest.issues.createComment({...params, body});
+            }

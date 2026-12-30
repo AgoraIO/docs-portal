@@ -207,6 +207,8 @@ export async function generateStaticDocsPayload() {
       canonicalPath: route.canonicalPath,
       ...bodyMetadataByPageUrl.get(route.canonicalPath),
       description: payload.description,
+      platform: route.platform,
+      seo: payload.seo,
       markdownPath: route.markdownPath,
       title: payload.title,
       url: route.url,

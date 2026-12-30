@@ -158,6 +158,10 @@ const STRUCTURED_GROUP_FLAG_PATTERN = /\{(dropdown|flat|hidden)\}$/;
 const PRODUCT_SCOPE_TAB_IDS = new Set(['realtime-media', 'solutions']);
 const NON_SCOPE_TAB_IDS = new Set(['introduction', 'best-practices']);
 
+export function isProductScopeTab(tab: string) {
+  return PRODUCT_SCOPE_TAB_IDS.has(tab);
+}
+
 export function getProductScopes(root: Root): ProductScope[] {
   return getTabNodes(root).flatMap((node): ProductScope[] => {
     const item = getTabIndex(node);
@@ -171,7 +175,7 @@ export function getProductScopes(root: Root): ProductScope[] {
         ? normalizeLabel(node.name, tabId)
         : normalizeLabel(item?.name, tabId);
 
-    if (PRODUCT_SCOPE_TAB_IDS.has(tabId) && node.type === 'folder') {
+    if (isProductScopeTab(tabId) && node.type === 'folder') {
       return node.children.flatMap((child): ProductScope[] => {
         if (child.type !== 'folder') {
           return [];

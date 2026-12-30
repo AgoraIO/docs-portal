@@ -1680,6 +1680,31 @@ describe('loadDocsPagePayload', () => {
     mockedGetNodeMeta.mockReturnValue(undefined);
   });
 
+  it('uses the catalog for unlisted English pages and keeps overrides separate', async () => {
+    const original = createPage();
+    const page = {
+      ...original,
+      data: { ...original.data, title: 'Pricing', seoTitle: 'Archived plans' },
+      path: 'en/realtime-media/cloud-recording/billing.md',
+      slugs: ['realtime-media', 'cloud-recording', 'billing'],
+      url: '/en/realtime-media/cloud-recording/billing',
+    };
+    mockedGetPageTree.mockReturnValue(
+      createRealtimeMediaApiReferenceJumpPageTree(),
+    );
+    mockedGetPages.mockReturnValue([page]);
+    mockedGetPage.mockReturnValue(page);
+    await expect(
+      loadDocsPagePayload('en', 'realtime-media', [
+        'cloud-recording',
+        'billing',
+      ]),
+    ).resolves.toMatchObject({
+      title: 'Pricing',
+      seo: { product: 'Cloud Recording', override: 'Archived plans' },
+    });
+  });
+
   it('redirects an OpenAPI product root to its first endpoint when no index exists', async () => {
     await expect(
       loadDocsPagePayload('zh-CN', 'api-reference', [

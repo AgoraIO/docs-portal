@@ -53,6 +53,7 @@ const rawDocSchema = z.object({
   httpMethod: z.unknown().transform(parseHttpMethod).optional(),
   httpMethods: z.unknown().transform(parseHttpMethods).optional(),
   title: z.string().optional(),
+  seoTitle: z.string().optional(),
   description: z.string().optional(),
   icon: z.string().optional(),
   hidePlatformTabs: z.boolean().optional(),

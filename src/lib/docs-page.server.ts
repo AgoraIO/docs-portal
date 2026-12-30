@@ -51,6 +51,7 @@ import {
   getSidebarBreadcrumb,
   getSidebarNodes,
   getTabSummaries,
+  isProductScopeTab,
 } from './docs-tree';
 import { type AppLocale, SUPPORTED_LOCALES } from './i18n/i18n-config';
 import { resolveLegacySitemapRedirectPath } from './legacy-sitemap/redirects';
@@ -919,14 +920,13 @@ export async function loadDocsPagePayload(
       : undefined;
   const analyticsPageType =
     configuredAnalyticsPageType ?? inferDocsPageType(page.url);
+  const edition = resolveDocVersion(page.url)?.version;
   const analyticsPageContext = createDocsPageAnalyticsContext({
     pageType: analyticsPageType,
     pathname: page.url,
     sourcePath: page.path,
     title,
-    version:
-      resolveDocVersion(page.url)?.version.id ??
-      sidebarHeader?.versionSwitcher?.currentId,
+    version: edition?.id ?? sidebarHeader?.versionSwitcher?.currentId,
   });
   const lastUpdated = await resolveDocsLastUpdatedMetadata(
     Array.from(
@@ -969,6 +969,7 @@ export async function loadDocsPagePayload(
         }
       : (navScope?.sidebarRoot ?? pageTree);
 
+  const productScopes = getProductScopes(pageTree);
   const apiPayload = {
     activePath: page.url,
     activeTab: tab,
@@ -995,6 +996,33 @@ export async function loadDocsPagePayload(
             ]),
     contentPath: page.path,
     description: page.data.description,
+    ...(locale === 'en'
+      ? {
+          seo: {
+            product:
+              navScope?.header.title ??
+              productScopes.find(
+                ({ scope }) =>
+                  isProductScopeTab(tab) &&
+                  scope.field === 'product' &&
+                  page.url.startsWith(`/en/${tab}/${scope.value}/`),
+              )?.label,
+            edition: edition?.description,
+            apiVersion:
+              tab === OPENAPI_TAB
+                ? breadcrumb
+                    .slice(0, -1)
+                    .find(({ title }) => /^v\d+(?:\.(?:\d+|x))*\b/i.test(title))
+                    ?.title
+                : undefined,
+            repeated: localePages.some(
+              (candidate) =>
+                candidate.url !== page.url && candidate.data.title === title,
+            ),
+            override: 'seoTitle' in page.data ? page.data.seoTitle : undefined,
+          },
+        }
+      : {}),
     markdownUrl: getPageMarkdownUrl(page, artifactPlatform).url,
     lastUpdated,
     layoutMode,
@@ -1030,7 +1058,7 @@ export async function loadDocsPagePayload(
             page.url,
             sourcePageUrls ? (url) => sourcePageUrls.has(url) : undefined,
           ),
-    productScopes: getProductScopes(pageTree),
+    productScopes,
     sidebar,
     sidebarHeader:
       resolvedSidebarHeader && apiReferenceEntry

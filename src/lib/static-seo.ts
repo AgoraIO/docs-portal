@@ -1,5 +1,7 @@
 import type { CnSourceBody } from './cn-static-route-body';
+import type { PlatformKey } from './platforms/registry';
 import { toCnPublicSearchUrl } from './search/cn-search-urls.mjs';
+import { englishSeoTitle, type SeoContext } from './seo-title';
 import { getAppBranding } from './shared';
 import { DOCS_REGION, isPublishedDocsPath } from './site-region';
 import { getSitemapBaseUrl } from './sitemap';
@@ -7,9 +9,11 @@ import { getSitemapBaseUrl } from './sitemap';
 export type StaticSeoPage = {
   cnSourceBody?: CnSourceBody;
   canonicalPath?: string;
+  platform?: PlatformKey;
   description?: string;
   markdownPath?: string;
   migrationWarnings?: ReadonlyArray<{ code: string }>;
+  seo?: SeoContext;
   title?: string;
   url: string;
 };
@@ -37,8 +41,10 @@ export type StaticSeoHead = {
 
 export type StaticSeoRouteData = {
   activePath: string;
+  body?: { kind: string; platformTabs?: { initialPlatform?: PlatformKey } };
   description?: string;
   markdownUrl?: string;
+  seo?: SeoContext;
   title?: string;
 };
 
@@ -201,6 +207,8 @@ export function createDocsRouteSeoHead(loaderData: StaticSeoRouteData) {
   return createStaticSeoHead({
     description: loaderData.description,
     markdownPath: loaderData.markdownUrl,
+    seo: loaderData.seo,
+    platform: loaderData.body?.platformTabs?.initialPlatform,
     title: loaderData.title,
     url: loaderData.activePath,
   });
@@ -226,7 +234,15 @@ function createStaticSeoMetadata(
   baseUrl = getSitemapBaseUrl(),
 ): StaticSeoMetadata {
   const branding = getAppBranding(normalizePathname(page.url).split('/')[1]);
-  const title = normalizeText(page.title) ?? branding.name;
+  const rawTitle = normalizeText(page.title) ?? branding.name;
+  const title = page.url.startsWith('/en/')
+    ? englishSeoTitle(
+        rawTitle,
+        page.seo,
+        page.platform,
+        page.url.startsWith('/en/api-reference/faq/'),
+      )
+    : rawTitle;
   const description = normalizeText(page.description) ?? branding.description;
   const publicPath = (path: string) =>
     DOCS_REGION === 'cn'
