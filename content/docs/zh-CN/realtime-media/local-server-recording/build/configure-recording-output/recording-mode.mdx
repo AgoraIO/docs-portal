@@ -9,66 +9,235 @@ description: "了解本地服务端录制在不同平台上的单流录制和合
 为支持不同的录制业务需求，本地服务端录制 SDK 支持单流和合流两种录制模式，其中：
 
 - **单流录制**，指对频道内不同的主播发出的流，根据用户 ID 进行区分并分别录制，产生不同的录制文件。
-- **合流录制**，指将频道内全部主播的音视频合流录制到一起，只生成一个录制文件。
+- **合流录制**，指将频道内订阅的音视频合流录制到一起，只生成一个录制文件。
 
 ## 前提条件
 
 开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)集成了录制 SDK，并实现了极简的录制功能。
 
-实现单流或合流录制的步骤，和快速开始中一致，不同的是参数的设置，以及不同录制模式下可以调用的 API。因此开始前请确保你了解实现基础录制功能所需要的步骤。
+不同录制模式下，开始录制的时机、参数的设置和可以调用的 API 有所不同。
 
 ## 实现单流录制
 
 单流录制完整的 API 时序如下图所示：
 
-<DocsImage alt="单流录制时序图" src="https://web-cdn.agora.io/docs-portal/img/recording/individual-recording.svg" displayWidth="80%" />
+<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual-recording.svg" displayWidth="80%" />
 
 其中，关键步骤和参数设置如下：
 
 - 初始化录制实例时，将 `enable_mix` 参数设为 `false`，表示使用单流录制；
 - 调用 `subscribe` 系列方法订阅你想要录制的用户；
-- 加入频道，并接收远端用户加入频道的回调 `onUserJoined`，获取其中的 `uid` 参数用于后续设置；
-- 根据需求，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfigbyuid) 设置单流录制的配置项；调用 [`enableAndUpdateUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarksbyuid) 添加录制水印；
+- 加入频道后，在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 回调中获取远端用户的 `uid`。这两个回调都可能触发，同一用户已在录制时，跳过本次回调。不要仅根据 `onUserJoined` 启动录制；
+- 用用户 ID 和时间戳为每次录制生成独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfigbyuid) 设置单流录制的配置项。按需调用 [`enableAndUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarksbyuid) 添加录制水印；
 - 调用单流录制对应的 API 开始/结束单流录制：
   - [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startsinglerecordingbyuid)：开始单流录制
-  - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stopsinglerecordingbyuid)：停止单流录制
+  - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stopsinglerecordingbyuid)：在 `onUserLeft` 回调中停止该用户的录制
 
-示例代码如下：
+请设置输出目录 `outputDir`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
+
+将以下代码保存为 `main.cpp`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤。
+
+<Accordions type="single">
+<Accordion title="单流录制完整示例（C++）" value="individual-cpp">
 
 ```cpp
-// ...
-// highlight-start
-// enable_mix 设为false，启用单流录制模式
-recorder->initialize(service, false);
-// highlight-end
-// 设置音频订阅逻辑
-recorder->subscribeAllAudio();
-recorder->subscribeAllVideo(options);
-// 加入频道
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
-// 在收到 onUserjoined 回调后，可以针对 uid 设置 recorder config
-agora::media::MediaRecorderConfiguration config;
-config.fps = config_.video.fps;
-config.width = config_.video.width;
-config.height = config_.video.height;
-config.channel_num = config_.audio.numOfChannels;
-config.sample_rate = config_.audio.sampleRate;
-std::string curTime = getCurrentTimeAsString();
-std::string storagePath = config_.recorderPath + std::string(uid) + "_" + curTime + ".mp4";
-config.storagePath = storagePath.c_str();
-config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config_.recorderStreamType) ;
-config.maxDurationMs = config_.maxDuration * 1000;
-// highlight-start
-recorder_->setRecorderConfigByUid(config, uid);
-// 设置水印 
-recorder_->enableAndUpdateVideoWatermarksByUid(watermarks, config_.waterMarks.size(), uid);
-// 开始录制
-recorder_->startSingleRecordingByUid(uid);
-// ...
-// 停止录制
-recorder_->stopSingleRecordingByUid(uid);
-// highlight-end
+#include <chrono>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
+
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+
+class IndividualRecordingHandler : public RecorderEventHandler {
+ public:
+  IndividualRecordingHandler(agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder,
+                             const std::string& outputDir)
+      : recorder_(recorder), outputDir_(outputDir) {}
+
+  // 从首帧解码回调获取远端用户的 UID
+  void onFirstRemoteAudioDecoded(const char* channelId, agora::user_id_t uid, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onFirstRemoteVideoDecoded(const char* channelId, agora::user_id_t uid,
+                                 int width, int height, int elapsed) override {
+    startUserRecording(uid);
+  }
+
+  void onUserLeft(const char* channelId, agora::user_id_t uid,
+                  agora::rtc::USER_OFFLINE_REASON_TYPE reason) override {
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (activeUids_.erase(uid) == 0) return;
+    }
+    recorder_->stopSingleRecordingByUid(uid);
+  }
+
+  // 停止所有仍在进行的单流录制
+  void stopAll() {
+    std::set<std::string> uids;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      stopping_ = true;
+      uids.swap(activeUids_);
+    }
+    for (const auto& uid : uids) {
+      recorder_->stopSingleRecordingByUid(uid.c_str());
+    }
+  }
+
+ private:
+  void startUserRecording(agora::user_id_t uid) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    // 音频和视频都可能触发回调，同一用户只启动一次录制
+    if (stopping_ || activeUids_.count(uid) > 0) return;
+
+    // 用用户 ID 和时间戳生成文件名
+    const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const std::string storagePath =
+        outputDir_ + "/" + uid + "_" + std::to_string(timestamp) + ".mp4";
+
+    agora::media::MediaRecorderConfiguration recorderConfig;
+    recorderConfig.storagePath = storagePath.c_str();
+    recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+    // 视频宽高（像素）和帧率
+    recorderConfig.width = 1280;
+    recorderConfig.height = 720;
+    recorderConfig.fps = 15;
+    // 音频采样率（Hz）和声道数
+    recorderConfig.sample_rate = 48000;
+    recorderConfig.channel_num = 1;
+    // 将最长录制时长设为 1 小时，单位为毫秒
+    recorderConfig.maxDurationMs = 60 * 60 * 1000;
+
+    if (recorder_->setRecorderConfigByUid(recorderConfig, uid) != 0) return;
+
+    // 可选：在左上角添加时间戳水印
+    const bool enableWatermark = false;
+    if (enableWatermark) {
+      agora::rtc::WatermarkConfig watermark;
+      watermark.index = 1;
+      watermark.type = agora::rtc::TIMESTAMPS;
+      watermark.timestampSource.fontSize = 20;
+      watermark.timestampSource.fontFilePath = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+      watermark.options.positionInLandscapeMode = {16, 16, 520, 40};
+      watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
+      recorder_->enableAndUpdateVideoWatermarksByUid(&watermark, 1, uid);
+    }
+
+    if (recorder_->startSingleRecordingByUid(uid) == 0) {
+      activeUids_.insert(uid);
+    }
+  }
+
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder_;
+  std::string outputDir_;
+  std::mutex mutex_;
+  bool stopping_ = false;
+  std::set<std::string> activeUids_;
+};
+
+int main() {
+  // 请替换为实际的项目和频道信息
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+  const std::string recorderUid = "0";
+  // 请先创建输出目录，并确保录制进程有写入权限
+  const std::string outputDir = "/var/recordings";
+
+  // 初始化声网服务并配置日志
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+
+  // 创建录制实例
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+
+  // 启用单流录制
+  recorder->initialize(service, false);
+
+  // 注册录制事件处理器
+  std::unique_ptr<IndividualRecordingHandler> eventHandler{
+      new IndividualRecordingHandler(recorder, outputDir)};
+  recorder->registerRecorderEventHandle(eventHandler.get());
+
+  // 订阅频道内所有音视频流
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
+
+  // 加入频道，收到首帧解码回调后按用户开始录制
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+
+  // 按回车键结束录制
+  std::cin.get();
+
+  // 停止所有仍在进行的单流录制
+  eventHandler->stopAll();
+
+  // 取消订阅所有音视频流
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+
+  // 离开频道并释放资源
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
 ```
+
+</Accordion>
+</Accordions>
 
 ## 实现合流录制
 
@@ -80,36 +249,175 @@ recorder_->stopSingleRecordingByUid(uid);
 
 - 初始化录制实例时，将 `enable_mix` 参数设为 `true`，表示使用合流录制；
 - 调用 `subscribe` 系列方法订阅你想要录制的用户；
-- 加入频道后，根据需求调用 [`setRecroderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig)、[`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/legacy/classagora-1-1recording-1-1-i-recording-engine#setvideomixinglayout)、[`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarks) 设置合流录制的配置项、合流布局、水印等；
-- 调用合流录制对应的 API 开始/结束合流录制：
+- 调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig) 设置合流录制的配置项。合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 设置合流布局。按需调用 [`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#enableandupdatevideowatermarks) 添加录制水印；
+- 加入频道后，调用合流录制对应的 API 开始/结束合流录制：
   - [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording)：开始合流录制
   - [`stopRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#stoprecording)：停止合流录制
 
-示例代码如下：
+图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
+
+将以下代码保存为 `main.cpp`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤。
+
+<Accordions type="single">
+<Accordion title="合流录制完整示例（C++）" value="composite-cpp">
 
 ```cpp
-// ...
-// highlight-start
-// enable_mix 设为 true，启用合流录制模式
-recorder->initialize(service, true);
-// highlight-end
-// 设置订阅逻辑
-recorder->subscribeAllAudio();
-recorder->subscribeAllVideo();
-// 加入频道
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
-// highlight-start
-// 设置合流录制 config、水印 config、合流的渲染布局
-recorder->setRecorderConfig(recorder_config);
-recorder->enableAndUpdateVideoWatermarks(watermarks, config.waterMarks.size());
-recorder->setVideoMixingLayout(layout);
-// highlight-end
-// 开始录制
-recorder->startRecording();
-// ...
-// 停止录制
-recorder->stopRecording();
+#include <iostream>
+#include <memory>
+#include <string>
+
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
+
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+
+int main() {
+  // 请替换为实际的项目和频道信息
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+  const std::string recorderUid = "0";
+  // 请先创建输出目录，并确保录制进程有写入权限
+  const std::string outputPath = "/var/recordings/composite.mp4";
+  // 替换为左右两个发流用户的 UID
+  const std::string leftUid = "1001";
+  const std::string rightUid = "1002";
+
+  // 初始化声网服务并配置日志
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+
+  // 创建录制实例
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+
+  // 启用合流录制
+  bool isMix = true;
+  recorder->initialize(service, isMix);
+
+  // 注册录制事件处理器
+  std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
+  recorder->registerRecorderEventHandle(eventHandler.get());
+
+  // 订阅频道内所有音视频流
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
+
+  // 设置录制参数
+  agora::media::MediaRecorderConfiguration recorderConfig;
+  recorderConfig.storagePath = outputPath.c_str();
+  recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+  // 视频宽高（像素）和帧率
+  recorderConfig.width = 1280;
+  recorderConfig.height = 720;
+  recorderConfig.fps = 15;
+  // 音频采样率（Hz）和声道数
+  recorderConfig.sample_rate = 48000;
+  recorderConfig.channel_num = 1;
+  // 将最长录制时长设为 1 小时，单位为毫秒
+  recorderConfig.maxDurationMs = 60 * 60 * 1000;
+  recorder->setRecorderConfig(recorderConfig);
+
+  // 配置画布和两个用户的视频区域
+  agora::rtc::UserMixerLayout userLayouts[2] = {};
+  // 左侧视频
+  userLayouts[0].userId = leftUid.c_str();
+  userLayouts[0].config.x = 0;
+  userLayouts[0].config.y = 180;
+  userLayouts[0].config.width = 640;
+  userLayouts[0].config.height = 360;
+  // 右侧视频
+  userLayouts[1].userId = rightUid.c_str();
+  userLayouts[1].config.x = 640;
+  userLayouts[1].config.y = 180;
+  userLayouts[1].config.width = 640;
+  userLayouts[1].config.height = 360;
+
+  agora::rtc::VideoMixingLayout layout = {};
+  layout.canvasWidth = recorderConfig.width;
+  layout.canvasHeight = recorderConfig.height;
+  layout.canvasFps = recorderConfig.fps;
+  layout.userLayoutConfigNum = 2;
+  layout.userLayoutConfigs = userLayouts;
+  recorder->setVideoMixingLayout(layout);
+
+  // 可选：在左上角添加时间戳水印
+  const bool enableWatermark = false;
+  if (enableWatermark) {
+    agora::rtc::WatermarkConfig watermark;
+    watermark.index = 1;
+    watermark.type = agora::rtc::TIMESTAMPS;
+    watermark.timestampSource.fontSize = 20;
+    watermark.timestampSource.fontFilePath = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    watermark.options.positionInLandscapeMode = {16, 16, 520, 40};
+    watermark.options.positionInPortraitMode = watermark.options.positionInLandscapeMode;
+    recorder->enableAndUpdateVideoWatermarks(&watermark, 1);
+  }
+
+  // 加入频道并开始录制
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+  recorder->startRecording();
+
+  // 按回车键结束录制
+  std::cin.get();
+
+  // 停止录制并释放资源
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+  recorder->stopRecording();
+
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
 ```
+
+</Accordion>
+</Accordions>
 
 ## 开发注意事项
 
@@ -125,8 +433,8 @@ recorder->stopRecording();
 
 - `setRecorderConfigByUid`
 - `enableAndUpdateVideoWatermarksByUid`
-- `startRecordingByUid`
-- `stopRecordingByUid`
+- `startSingleRecordingByUid`
+- `stopSingleRecordingByUid`
 
 ## 参考信息
 
@@ -142,7 +450,7 @@ recorder->stopRecording();
 为支持不同的录制业务需求，本地服务端录制 SDK 支持单流和合流两种录制模式，其中：
 
 - **单流录制**，指对频道内不同的主播发出的流，根据用户 ID 进行区分并分别录制，产生不同的录制文件。
-- **合流录制**，指将频道内全部主播的音视频合流录制到一起，只生成一个录制文件。
+- **合流录制**，指将频道内订阅的音视频合流录制到一起，只生成一个录制文件。
 
 本文介绍如何使用录制 4.x SDK 分别实现单流录制和合流录制。
 
@@ -150,65 +458,210 @@ recorder->stopRecording();
 
 开始前，请确保你已参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)集成了录制 SDK，并实现了极简的录制功能。
 
-实现单流或合流录制的步骤，和快速开始中一致，不同的是参数的设置，以及不同录制模式下可以调用的 API。因此开始前请确保你了解实现基础录制功能所需要的步骤。
+不同录制模式下，开始录制的时机、参数的设置和可以调用的 API 有所不同。
 
 ## 实现单流录制
 
 单流录制完整的 API 时序如下图所示：
 
-<DocsImage alt="单流录制时序图" src="https://web-cdn.agora.io/docs-portal/img/recording/individual-recording-java.svg" displayWidth="80%" />
+<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual-recording-java.svg" displayWidth="80%" />
 
 其中，关键步骤和参数设置如下：
 
 - 初始化录制实例时，将 `enableMix` 参数设为 `false`，表示使用单流录制；
 - 调用 `subscribe` 系列方法订阅你想要录制的用户；
-- 加入频道，并接收远端用户加入频道的回调 `onUserJoined`，获取其中的 `userId` 参数用于后续设置；
-- 根据需求，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfigbyuid) 设置单流录制的配置项；调用 [`enableAndUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarksbyuid) 添加录制水印；
+- 加入频道后，在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 回调中获取远端用户的 `userId`。这两个回调都可能触发，同一用户已在录制时，跳过本次回调。不要仅根据 `onUserJoined` 启动录制；
+- 用用户 ID 和时间戳为每次录制生成独立的文件路径，调用 [`setRecorderConfigByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfigbyuid) 设置单流录制的配置项。按需调用 [`enableAndUpdateVideoWatermarksByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarksbyuid) 添加录制水印；
 - 调用单流录制对应的 API 开始/结束单流录制：
   - [`startSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startsinglerecordingbyuid)：开始单流录制
-  - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stopsinglerecordingbyuid)：停止单流录制
+  - [`stopSingleRecordingByUid`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stopsinglerecordingbyuid)：在 `onUserLeft` 回调中停止该用户的录制
 
-示例代码如下：
+请设置输出目录 `outputDir`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
+
+将以下代码保存为 `IndividualRecording.java`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤，并将命令中的 `RecordingQuickstart` 替换为 `IndividualRecording`。
+
+<Accordions type="single">
+<Accordion title="单流录制完整示例（Java）" value="individual-java">
 
 ```java
-// ...
-// highlight-start
-// enableMix 设为false，启用单流录制模式
-agoraMediaRtcRecorder.initialize(agoraService, false);
-// highlight-end
-// 设置音频订阅逻辑
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
-// 加入频道
-agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
-                recorderConfig.getChannelName(),
-                recorderConfig.getUserId());
-// 在收到 onUserJoined 回调后，可以针对 uid 设置 recorder config
-MediaRecorderConfiguration config = new MediaRecorderConfiguration();
-config.setFps(recorderConfig.getVideo().getFps());
-config.setWidth(recorderConfig.getVideo().getWidth());
-config.setHeight(recorderConfig.getVideo().getHeight());
-config.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
-config.setSampleRate(recorderConfig.getAudio().getSampleRate());
-String curTime = getCurrentTimeAsString();
-String storagePath = recorderConfig.getRecorderPath() + uid + "_" + curTime + ".mp4";
-config.setStoragePath(storagePath);
-config.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-config.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
-// highlight-start
-agoraMediaRtcRecorder.setRecorderConfigByUid(config, uid);
-// 设置水印
-agoraMediaRtcRecorder.enableAndUpdateVideoWatermarksByUid(watermarks, uid);
-// 开始录制
-agoraMediaRtcRecorder.startSingleRecordingByUid(uid);
-// ...
-// 停止录制
-agoraMediaRtcRecorder.stopSingleRecordingByUid(uid);
-// highlight-end
+import io.agora.recording.*;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public class IndividualRecording {
+    public static void main(String[] args) throws Exception {
+        // 请替换为实际的项目和频道信息
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+        String recorderUid = "0";
+        // 请先创建输出目录，并确保录制进程有写入权限
+        String outputDir = "/var/recordings";
+
+        // 初始化声网服务并配置日志
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        agoraService.initialize(config);
+
+        // 创建录制实例
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // 启用单流录制
+        agoraMediaRtcRecorder.initialize(agoraService, false);
+
+        // 注册录制事件处理器
+        IndividualRecordingHandler eventHandler =
+                new IndividualRecordingHandler(agoraMediaRtcRecorder, outputDir);
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+
+        // 订阅频道内所有音视频流
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        options.setEncodedFrameOnly(false);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // 加入频道，收到首帧解码回调后按用户开始录制
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+
+        // 按回车键结束录制
+        System.in.read();
+
+        // 停止所有仍在进行的单流录制
+        eventHandler.stopAll();
+
+        // 取消订阅所有音视频流
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+
+        // 离开频道并释放资源
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
+    }
+}
+
+class IndividualRecordingHandler implements IAgoraMediaRtcRecorderEventHandler {
+    private final AgoraMediaRtcRecorder recorder;
+    private final String outputDir;
+    private final Set<String> activeUserIds = new HashSet<>();
+    // 在单独的线程中按顺序处理录制操作
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    IndividualRecordingHandler(AgoraMediaRtcRecorder recorder, String outputDir) {
+        this.recorder = recorder;
+        this.outputDir = outputDir;
+    }
+
+    // 从首帧解码回调获取远端用户的 UID
+    @Override
+    public void onFirstRemoteAudioDecoded(String channelId, String userId, int elapsed) {
+        enqueue(() -> startUserRecording(userId));
+    }
+
+    @Override
+    public void onFirstRemoteVideoDecoded(
+            String channelId, String userId, int width, int height, int elapsed) {
+        enqueue(() -> startUserRecording(userId));
+    }
+
+    @Override
+    public void onUserLeft(String channelId, String userId, Constants.UserOfflineReasonType reason) {
+        enqueue(() -> {
+            if (activeUserIds.remove(userId)) {
+                recorder.stopSingleRecordingByUid(userId);
+            }
+        });
+    }
+
+    private void startUserRecording(String userId) {
+        // 音频和视频都可能触发回调，同一用户只启动一次录制
+        if (activeUserIds.contains(userId)) {
+            return;
+        }
+
+        // 用用户 ID 和时间戳生成文件名
+        String storagePath = outputDir + "/" + userId + "_" + System.currentTimeMillis() + ".mp4";
+
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(storagePath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // 视频宽高（像素）和帧率
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // 音频采样率（Hz）和声道数
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // 将最长录制时长设为 1 小时，单位为毫秒
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+
+        if (recorder.setRecorderConfigByUid(recorderConfig, userId) != 0) {
+            return;
+        }
+
+        // 可选：在左上角添加时间戳水印
+        boolean enableWatermark = false;
+        if (enableWatermark) {
+            WatermarkConfig watermark = new WatermarkConfig();
+            watermark.setIndex(1);
+            watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
+            WatermarkTimestamp timestamp = new WatermarkTimestamp();
+            timestamp.setFontSize(20);
+            timestamp.setFontFilePath("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+            watermark.setTimestampSource(timestamp);
+            WatermarkOptions position = new WatermarkOptions();
+            Rectangle region = new Rectangle(16, 16, 520, 40);
+            position.setPositionInLandscapeMode(region);
+            position.setPositionInPortraitMode(region);
+            watermark.setOptions(position);
+            recorder.enableAndUpdateVideoWatermarksByUid(new WatermarkConfig[] {watermark}, userId);
+        }
+
+        if (recorder.startSingleRecordingByUid(userId) == 0) {
+            activeUserIds.add(userId);
+        }
+    }
+
+    private synchronized void enqueue(Runnable task) {
+        if (!executor.isShutdown()) {
+            executor.submit(task);
+        }
+    }
+
+    // 停止所有仍在进行的单流录制
+    void stopAll() throws InterruptedException {
+        synchronized (this) {
+            executor.submit(() -> {
+                for (String userId : activeUserIds) {
+                    recorder.stopSingleRecordingByUid(userId);
+                }
+                activeUserIds.clear();
+            });
+            executor.shutdown();
+        }
+        if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Timed out stopping recordings");
+        }
+    }
+}
 ```
+
+</Accordion>
+</Accordions>
 
 ## 实现合流录制
 
@@ -220,41 +673,150 @@ agoraMediaRtcRecorder.stopSingleRecordingByUid(uid);
 
 - 初始化录制实例时，将 `enableMix` 参数设为 `true`，表示使用合流录制；
 - 调用 `subscribe` 系列方法订阅你想要录制的用户；
-- 加入频道后，根据需求调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig)、[`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/legacy/classio-1-1agora-1-1recording-1-1-recording-s-d-k#setvideomixinglayout)、[`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarks) 设置合流录制的配置项、合流布局、水印等；
-- 调用合流录制对应的 API 开始/结束合流录制：
+- 调用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig) 设置合流录制的配置项。合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 设置合流布局。按需调用 [`enableAndUpdateVideoWatermarks`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#enableandupdatevideowatermarks) 添加录制水印；
+- 加入频道后，调用合流录制对应的 API 开始/结束合流录制：
   - [`startRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#startrecording)：开始合流录制
   - [`stopRecording`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#stoprecording)：停止合流录制
 
-示例代码如下：
+图中通过 `onUserJoined` 获取发流用户的 UID。示例中已知两位用户的 UID，因此在加入频道前设置布局。请将 `leftUid` 和 `rightUid` 替换为实际发流用户的 UID，并设置输出文件路径 `outputPath`。如需添加时间戳水印，请先指定录制进程可读取的字体文件路径，再将 `enableWatermark` 设为 `true`。根据字体和字号调整水印区域，确保日期和时间显示完整。
+
+将以下代码保存为 `CompositeRecording.java`，替换 App ID、Token 和频道名。参考[快速开始](/zh-CN/realtime-media/local-server-recording/get-started/start-recording)中的“编译并运行”步骤，并将命令中的 `RecordingQuickstart` 替换为 `CompositeRecording`。
+
+<Accordions type="single">
+<Accordion title="合流录制完整示例（Java）" value="composite-java">
 
 ```java
-// ...
-// highlight-start
-// enableMix 设为 true，启用合流录制模式
-agoraMediaRtcRecorder.initialize(agoraService, true);
-// highlight-end
-// 设置订阅逻辑
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
-// 加入频道
-agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
-                recorderConfig.getChannelName(),
-                recorderConfig.getUserId());
-// highlight-start
-// 设置合流录制 config、水印 config、合流的渲染布局
-agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
-agoraMediaRtcRecorder.enableAndUpdateVideoWatermarks(watermarks);
-agoraMediaRtcRecorder.setVideoMixingLayout(layout);
-// 开始录制
-agoraMediaRtcRecorder.startRecording();
-// ...
-// 停止录制
-agoraMediaRtcRecorder.stopRecording();
-// highlight-end
+import io.agora.recording.*;
+
+public class CompositeRecording {
+    public static void main(String[] args) throws Exception {
+        // 请替换为实际的项目和频道信息
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+        String recorderUid = "0";
+        // 请先创建输出目录，并确保录制进程有写入权限
+        String outputPath = "/var/recordings/composite.mp4";
+        // 替换为左右两个发流用户的 UID
+        String leftUid = "1001";
+        String rightUid = "1002";
+
+        // 初始化声网服务并配置日志
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        agoraService.initialize(config);
+
+        // 创建录制实例
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // 启用合流录制
+        boolean enableMix = true;
+        agoraMediaRtcRecorder.initialize(agoraService, enableMix);
+        // 注册录制事件处理器
+        IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+            @Override
+            public void onConnected(String channelId, String userId) {
+            }
+
+            @Override
+            public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
+            }
+        };
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+        // 订阅频道内所有音视频流
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setEncodedFrameOnly(false);
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // 设置录制参数
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(outputPath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // 视频宽高（像素）和帧率
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // 音频采样率（Hz）和声道数
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // 将最长录制时长设为 1 小时，单位为毫秒
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+        agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+
+        // 配置画布和两个用户的视频区域
+        // 左侧视频
+        MixerLayoutConfig leftRegion = new MixerLayoutConfig();
+        leftRegion.setX(0);
+        leftRegion.setY(180);
+        leftRegion.setWidth(640);
+        leftRegion.setHeight(360);
+        // 右侧视频
+        MixerLayoutConfig rightRegion = new MixerLayoutConfig();
+        rightRegion.setX(640);
+        rightRegion.setY(180);
+        rightRegion.setWidth(640);
+        rightRegion.setHeight(360);
+
+        VideoMixingLayout layout = new VideoMixingLayout();
+        layout.setCanvasWidth(recorderConfig.getWidth());
+        layout.setCanvasHeight(recorderConfig.getHeight());
+        layout.setCanvasFps(recorderConfig.getFps());
+        layout.setUserLayoutConfigs(new UserMixerLayout[] {
+                new UserMixerLayout(leftUid, leftRegion),
+                new UserMixerLayout(rightUid, rightRegion)
+        });
+        agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+
+        // 可选：在左上角添加时间戳水印
+        boolean enableWatermark = false;
+        if (enableWatermark) {
+            WatermarkConfig watermark = new WatermarkConfig();
+            watermark.setIndex(1);
+            watermark.setType(Constants.WatermarkSourceType.TIMESTAMPS);
+            WatermarkTimestamp timestamp = new WatermarkTimestamp();
+            timestamp.setFontSize(20);
+            timestamp.setFontFilePath("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+            watermark.setTimestampSource(timestamp);
+            WatermarkOptions position = new WatermarkOptions();
+            Rectangle region = new Rectangle(16, 16, 520, 40);
+            position.setPositionInLandscapeMode(region);
+            position.setPositionInPortraitMode(region);
+            watermark.setOptions(position);
+            agoraMediaRtcRecorder.enableAndUpdateVideoWatermarks(new WatermarkConfig[] {watermark});
+        }
+
+        // 加入频道并开始录制
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+        agoraMediaRtcRecorder.startRecording();
+
+        // 按回车键结束录制
+        System.in.read();
+
+        // 停止录制并释放资源
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+        agoraMediaRtcRecorder.stopRecording();
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
+    }
+}
 ```
+
+</Accordion>
+</Accordions>
 
 ## 开发注意事项
 

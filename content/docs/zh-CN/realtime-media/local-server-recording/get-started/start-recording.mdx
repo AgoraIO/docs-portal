@@ -57,25 +57,36 @@ SDK 包中的 `example` 路径下是完整的本地录制示例项目。你可�
 
 ## 调用 API 实现录制
 
-实现录制的 API 时序如下图所示：
+本例使用合流录制，将订阅的音频和指定用户的视频录制到一个 MP4 文件中。实现录制的 API 时序如下图所示：
 
-<DocsImage alt="录制快速开始 API 时序" src="https://web-cdn.agora.io/docs-portal/img/recording/start-recording.svg" displayWidth="60%" />
+<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording.svg" displayWidth="60%" />
 
 ### 初始化服务资源
 
 首先，你需要调用 [`createAgoraService`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#createagoraservice) 创建服务实例，并使用 [`initialize`](/zh-CN/api-reference/local-server-recording/cpp/iagoraservice.cpp#initialize) 方法进行初始化，设置 App ID 和音视频相关的配置。
 
 ```cpp
+// 请替换为实际的项目和频道信息
+const std::string appId = "<YOUR_APP_ID>";
+const std::string token = "<YOUR_TOKEN>";
+const std::string channelName = "<YOUR_CHANNEL_NAME>";
+// 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+const std::string recorderUid = "0";
+// 请先创建输出目录，并确保录制进程有写入权限
+const std::string outputPath = "/var/recordings/composite.mp4";
+// 替换为要显示在画布上的发流用户 UID
+const std::string remoteUid = "1001";
+
 // 初始化 Service 资源，设置 log
 auto service = createAgoraService();
 agora::base::AgoraServiceConfiguration service_config;
 service_config.enableAudioDevice = false;
 service_config.enableAudioProcessor = true;
 service_config.enableVideo = true;
-service_config.appId = config.appId.c_str();
-service_config.useStringUid = config.UseStringUid;
+service_config.appId = appId.c_str();
+service_config.useStringUid = false;
 service->initialize(service_config);
-service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024*1024*5);
+service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
 ```
 
 ### 创建 Recorder
@@ -90,18 +101,18 @@ agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->crea
 // isMix 设置录制模式
 // - false 表示分开录制每个用户的音视频流，即单流录制
 // - true 表示将所有用户的音视频混合录制，即合流录制
-bool isMix = false;
+bool isMix = true;
 // service 为上一步初始化的 AgoraService 对象
 recorder->initialize(service, isMix);
 ```
 
 ### 注册事件处理器
 
-使用 [`registerRecorderEventHandler`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#registerrecordereventhandle) 注册录制事件的回调处理器，以便接收和处理录制过程中的事件通知。
+使用 [`registerRecorderEventHandle`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#registerrecordereventhandle) 注册录制事件的回调处理器，以便接收和处理录制过程中的事件通知。`RecorderEventHandler` 的定义见下方完整示例代码。
 
 ```cpp
 // 注册回调
-std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler(recorder, config)};
+std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
 recorder->registerRecorderEventHandle(eventHandler.get());
 ```
 
@@ -112,6 +123,9 @@ recorder->registerRecorderEventHandle(eventHandler.get());
 ```cpp
 // 订阅流
 recorder->subscribeAllAudio();
+agora::rtc::VideoSubscriptionOptions options;
+options.type = agora::rtc::VIDEO_STREAM_HIGH;
+options.encodedFrameOnly = false;
 recorder->subscribeAllVideo(options);
 ```
 
@@ -120,32 +134,53 @@ recorder->subscribeAllVideo(options);
 使用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setrecorderconfig) 方法设置录制的相关配置，包括视频分辨率、帧率、存储路径等。
 
 :::warning[注意]
-请确保你设置的录制文件存储路径 `storagePath` 存在。如果指定的目录不存在，会导致录制失败。
+请确保录制文件存储路径 `storagePath` 所在的目录存在且可写。如果指定的目录不存在，会导致录制失败。
 :::
 
 ```cpp
 // 设置录制相关配置
-agora::media::MediaRecorderConfiguration recorder_config;
-recorder_config.width = config.video.width;
-recorder_config.height = config.video.height;
-recorder_config.fps = config.video.fps;
-recorder_config.storagePath = config.recorderPath.c_str();
-recorder_config.sample_rate = config.audio.sampleRate;
-recorder_config.channel_num = config.audio.numOfChannels;
-// 设置录制音频流、视频流、音视频流
-recorder_config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config.recorderStreamType);
-// 设置最大录制时长
-recorder_config.maxDurationMs = config.maxDuration * 1000;
-recorder->setRecorderConfig(recorder_config);
+agora::media::MediaRecorderConfiguration recorderConfig;
+recorderConfig.storagePath = outputPath.c_str();
+recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+// 视频宽高（像素）和帧率
+recorderConfig.width = 1280;
+recorderConfig.height = 720;
+recorderConfig.fps = 15;
+// 音频采样率（Hz）和声道数
+recorderConfig.sample_rate = 48000;
+recorderConfig.channel_num = 1;
+// 将最长录制时长设为 1 小时，单位为毫秒
+recorderConfig.maxDurationMs = 60 * 60 * 1000;
+recorder->setRecorderConfig(recorderConfig);
+```
+
+合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#setvideomixinglayout) 设置合流布局。本例将指定用户的视频铺满画布。请确保 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+
+```cpp
+// 让指定用户的视频铺满画布
+agora::rtc::UserMixerLayout userLayout = {};
+userLayout.userId = remoteUid.c_str();
+userLayout.config.x = 0;
+userLayout.config.y = 0;
+userLayout.config.width = recorderConfig.width;
+userLayout.config.height = recorderConfig.height;
+
+agora::rtc::VideoMixingLayout layout = {};
+layout.canvasWidth = recorderConfig.width;
+layout.canvasHeight = recorderConfig.height;
+layout.canvasFps = recorderConfig.fps;
+layout.userLayoutConfigNum = 1;
+layout.userLayoutConfigs = &userLayout;
+recorder->setVideoMixingLayout(layout);
 ```
 
 ### 加入频道并开始录制
 
-调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/legacy/classagora-1-1recording-1-1-i-recording-engine#joinchannel) 加入指定的频道，然后使用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。
+调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入指定的频道，然后使用 [`startRecording`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#startrecording) 开始录制。
 
 ```cpp
 // 加入频道并开始录制
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
+recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
 recorder->startRecording();
 ```
 
@@ -160,7 +195,7 @@ recorder->unsubscribeAllVideo();
 recorder->stopRecording();
 recorder->unregisterRecorderEventHandle(eventHandler.get());
 eventHandler = nullptr;
-recorder->leavelChannel();
+recorder->leaveChannel();
 recorder = nullptr;
 service->release();
 ```
@@ -169,57 +204,159 @@ service->release();
 
 以下是使用声网服务端 SDK 进行视频录制的完整示例代码：
 
+<Accordions type="single">
+<Accordion title="合流录制完整示例（C++）" value="quickstart-cpp">
+
 ```cpp
-// 初始化 Service 资源，设置 log
-auto service = createAgoraService();
-agora::base::AgoraServiceConfiguration service_config;
-service_config.enableAudioDevice = false;
-service_config.enableAudioProcessor = true;
-service_config.enableVideo = true;
-service_config.appId = config.appId.c_str();
-service_config.useStringUid = config.UseStringUid;
-service->initialize(service_config);
-service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024*1024*5);
- 
- 
-// 创建 recorder
-agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
-agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
-// 初始化 recorder
-bool isMix = false;
-recorder->initialize(service, isMix);
-// 注册回调
-std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler(recorder, config)};
-recorder->registerRecorderEventHandle(eventHandler.get());
-// 订阅流
-recorder->subscribeAllAudio();
-recorder->subscribeAllVideo(options);
- 
-// 设置录制相关配置
-agora::media::MediaRecorderConfiguration recorder_config;
-recorder_config.width = config.video.width;
-recorder_config.height = config.video.height;
-recorder_config.fps = config.video.fps;
-recorder_config.storagePath = config.recorderPath.c_str();
-recorder_config.sample_rate = config.audio.sampleRate;
-recorder_config.channel_num = config.audio.numOfChannels;
-recorder_config.streamType = static_cast<agora::media::MediaRecorderStreamType>(config.recorderStreamType);
-recorder_config.maxDurationMs = config.maxDuration * 1000;
-recorder->setRecorderConfig(recorder_config);
-// 加入频道并开始录制
-recorder->joinChannel(config.token.c_str(), config.ChannelName.c_str(), config.UserId.c_str());
-recorder->startRecording();
- 
-// 结束录制 清理资源 退出频道
-recorder->unsubscribeAllAudio();
-recorder->unsubscribeAllVideo();
-recorder->stopRecording();
-recorder->unregisterRecorderEventHandle(eventHandler.get());
-eventHandler = nullptr;
-recorder->leavelChannel();
-recorder = nullptr;
-service->release();
+#include <iostream>
+#include <memory>
+#include <string>
+
+#include "AgoraBase.h"
+#include "IAgoraMediaComponentFactory.h"
+#include "IAgoraMediaRtcRecorder.h"
+#include "IAgoraService.h"
+
+class RecorderEventHandler : public agora::rtc::IAgoraMediaRtcRecorderEventHandler {
+ public:
+  void onConnected(const char*, agora::user_id_t) override {}
+  void onDisconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onReconnected(const char*, agora::user_id_t, agora::rtc::CONNECTION_CHANGED_REASON_TYPE) override {}
+  void onConnectionLost(const char*, agora::user_id_t) override {}
+  void onUserJoined(const char*, agora::user_id_t) override {}
+  void onUserLeft(const char*, agora::user_id_t, agora::rtc::USER_OFFLINE_REASON_TYPE) override {}
+  void onFirstRemoteVideoDecoded(const char*, agora::user_id_t, int, int, int) override {}
+  void onFirstRemoteAudioDecoded(const char*, agora::user_id_t, int) override {}
+  void onAudioVolumeIndication(const char*, const agora::rtc::SpeakVolumeInfo*, unsigned int) override {}
+  void onActiveSpeaker(const char*, agora::user_id_t) override {}
+  void onUserVideoStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_VIDEO_STATE,
+                               agora::rtc::REMOTE_VIDEO_STATE_REASON, int) override {}
+  void onUserAudioStateChanged(const char*, agora::user_id_t, agora::rtc::REMOTE_AUDIO_STATE,
+                               agora::rtc::REMOTE_AUDIO_STATE_REASON, int) override {}
+  void onRemoteVideoStats(const char*, agora::user_id_t, const agora::rtc::RemoteVideoStatistics&) override {}
+  void onRemoteAudioStats(const char*, agora::user_id_t, const agora::rtc::RemoteAudioStatistics&) override {}
+  void onRecorderStateChanged(const char*, agora::user_id_t, agora::media::RecorderState,
+                              agora::media::RecorderReasonCode, const char*) override {}
+  void onRecorderInfoUpdated(const char*, agora::user_id_t, const agora::media::RecorderInfo&) override {}
+  void onEncryptionError(const char*, agora::rtc::ENCRYPTION_ERROR_TYPE) override {}
+  void onError(const char*, agora::ERROR_CODE_TYPE, const char*) override {}
+  void onTokenPrivilegeWillExpire(const char*, const char*) override {}
+  void onTokenPrivilegeDidExpire(const char*) override {}
+};
+
+int main() {
+  // 请替换为实际的项目和频道信息
+  const std::string appId = "<YOUR_APP_ID>";
+  const std::string token = "<YOUR_TOKEN>";
+  const std::string channelName = "<YOUR_CHANNEL_NAME>";
+  // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+  const std::string recorderUid = "0";
+  // 请先创建输出目录，并确保录制进程有写入权限
+  const std::string outputPath = "/var/recordings/composite.mp4";
+  // 替换为要显示在画布上的发流用户 UID
+  const std::string remoteUid = "1001";
+
+  // 初始化声网服务并配置日志
+  auto service = createAgoraService();
+  agora::base::AgoraServiceConfiguration service_config;
+  service_config.enableAudioDevice = false;
+  service_config.enableAudioProcessor = true;
+  service_config.enableVideo = true;
+  service_config.appId = appId.c_str();
+  service_config.useStringUid = false;
+  service->initialize(service_config);
+  service->setLogFile("./io.agora.rtc_sdk/agorasdk.log", 1024 * 1024 * 5);
+
+  // 创建录制实例
+  agora::rtc::IMediaComponentFactory* factory = createAgoraMediaComponentFactory();
+  agora::agora_refptr<agora::rtc::IAgoraMediaRtcRecorder> recorder = factory->createMediaRtcRecorder();
+
+  // 启用合流录制
+  bool isMix = true;
+  recorder->initialize(service, isMix);
+
+  // 注册录制事件处理器
+  std::unique_ptr<RecorderEventHandler> eventHandler{new RecorderEventHandler()};
+  recorder->registerRecorderEventHandle(eventHandler.get());
+
+  // 订阅频道内所有音视频流
+  recorder->subscribeAllAudio();
+  agora::rtc::VideoSubscriptionOptions options;
+  options.type = agora::rtc::VIDEO_STREAM_HIGH;
+  options.encodedFrameOnly = false;
+  recorder->subscribeAllVideo(options);
+
+  // 设置录制参数
+  agora::media::MediaRecorderConfiguration recorderConfig;
+  recorderConfig.storagePath = outputPath.c_str();
+  recorderConfig.streamType = agora::media::STREAM_TYPE_BOTH;
+  // 视频宽高（像素）和帧率
+  recorderConfig.width = 1280;
+  recorderConfig.height = 720;
+  recorderConfig.fps = 15;
+  // 音频采样率（Hz）和声道数
+  recorderConfig.sample_rate = 48000;
+  recorderConfig.channel_num = 1;
+  // 将最长录制时长设为 1 小时，单位为毫秒
+  recorderConfig.maxDurationMs = 60 * 60 * 1000;
+  recorder->setRecorderConfig(recorderConfig);
+
+  // 让指定用户的视频铺满画布
+  agora::rtc::UserMixerLayout userLayout = {};
+  userLayout.userId = remoteUid.c_str();
+  userLayout.config.x = 0;
+  userLayout.config.y = 0;
+  userLayout.config.width = recorderConfig.width;
+  userLayout.config.height = recorderConfig.height;
+
+  agora::rtc::VideoMixingLayout layout = {};
+  layout.canvasWidth = recorderConfig.width;
+  layout.canvasHeight = recorderConfig.height;
+  layout.canvasFps = recorderConfig.fps;
+  layout.userLayoutConfigNum = 1;
+  layout.userLayoutConfigs = &userLayout;
+  recorder->setVideoMixingLayout(layout);
+
+  // 加入频道并开始录制
+  recorder->joinChannel(token.c_str(), channelName.c_str(), recorderUid.c_str());
+  recorder->startRecording();
+
+  // 按回车键结束录制
+  std::cin.get();
+
+  // 停止录制并释放资源
+  recorder->unsubscribeAllAudio();
+  recorder->unsubscribeAllVideo();
+  recorder->stopRecording();
+
+  recorder->unregisterRecorderEventHandle(eventHandler.get());
+  eventHandler = nullptr;
+
+  recorder->leaveChannel();
+  recorder = nullptr;
+
+  service->release();
+
+  return 0;
+}
 ```
+
+</Accordion>
+</Accordions>
+
+### 编译并运行
+
+将代码保存到解压后的 `agora_rtc_sdk/main.cpp`。在 `agora_rtc_sdk` 目录下编译并运行：
+
+```bash
+g++ -std=c++11 main.cpp -o recorder \
+    -Iagora_sdk/include \
+    -Lagora_sdk -lagora_rtc_sdk -lagora-fdkaac -laosl
+export LD_LIBRARY_PATH="$PWD/agora_sdk:${LD_LIBRARY_PATH}"
+./recorder
+```
+
+让发流用户使用 `remoteUid` 加入同一频道并发送音视频。在录制端按回车键停止录制，打开 `outputPath` 指定的文件，检查是否能看到该用户的画面并听到频道内的声音。
 
 ## 后续步骤
 
@@ -251,7 +388,7 @@ service->release();
 3. 将 SDK 包中的库文件添加到 LD_LIBRARY_PATH：
 
    ```shell
-   export LD_LIBRARY_PATH=../../agora_sdk:$LD_LIBRARY_PATH
+   export LD_LIBRARY_PATH=../agora_sdk:$LD_LIBRARY_PATH
    ```
 
 4. 按照场景需要填写 `recorder.json`（合流录制的配置文件）或 `singleVideo.json`（单流录制的配置文件）。单流和合流的场景区别可以参考[单流录制和合流录制](/zh-CN/realtime-media/local-server-recording/build/configure-recording-output/recording-mode)。
@@ -345,7 +482,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 2. 选择一种方式将 SDK 添加到你的项目中
 
-   方法一、使用本地 Maven 仓库方法集成：
+   方法一、使用本地 Maven 仓库方法集成。以下命令以 x86_64 为例，使用 arm64 时请将版本号换成 `4.4.151`。
 
    ```shell
     # 只安装 SDK JAR
@@ -353,7 +490,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
       -Dfile=sdk/agora-recording-sdk.jar \
       -DgroupId=io.agora.rtc \
       -DartifactId=linux-recording-java-sdk \
-      -Dversion=4.4.150.5 \
+      -Dversion=4.4.151.1 \
       -Dpackaging=jar \
       -DgeneratePom=true
 
@@ -362,7 +499,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
       -Dfile=sdk/agora-recording-sdk.jar \
       -DgroupId=io.agora.rtc \
       -DartifactId=linux-recording-java-sdk \
-      -Dversion=4.4.150.5 \
+      -Dversion=4.4.151.1 \
       -Dpackaging=jar \
       -DgeneratePom=true \
       -Djavadoc=sdk/agora-recording-sdk-javadoc.jar
@@ -374,7 +511,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
     <dependency>
         <groupId>io.agora.rtc</groupId>
         <artifactId>linux-recording-java-sdk</artifactId>
-        <version>4.4.150.5</version>
+        <version>4.4.151.1</version>
     </dependency>
     ```
 
@@ -424,7 +561,7 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
         jar xvf agora-recording-sdk.jar
 
         # 如果使用 Maven 集成方式，JAR 文件在 Maven 缓存中，例如：
-        # jar xvf ~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/4.4.150.5/linux-recording-java-sdk-4.4.150.5.jar
+        # jar xvf ~/.m2/repository/io/agora/rtc/linux-recording-java-sdk/4.4.151.1/linux-recording-java-sdk-4.4.151.1.jar
         ```
 
    3.  提取后，`libs` 目录下会生成 `native/linux/x86_64` 子目录，其中包含所需的 `.so` 文件：
@@ -513,33 +650,44 @@ Maven 依赖包含了所需的 JAR 文件，但仍需手动处理 `.so` 库文�
 
 ## 调用 API 实现录制
 
-实现录制的 API 时序如下图所示：
+本例使用合流录制，将订阅的音频和指定用户的视频录制到一个 MP4 文件中。实现录制的 API 时序如下图所示：
 
-<DocsImage alt="录制快速开始 API 时序" src="https://web-cdn.agora.io/docs-portal/img/recording/start-recording-java.svg" displayWidth="60%" />
+<DocsImage alt="录制快速开始 API 时序" src="/img/local-server-recording/start-recording-java.svg" displayWidth="60%" />
 
 ### 初始化服务资源
 
 首先，你需要创建一个 `AgoraService` 服务实例，并使用 [`initialize`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#initialize) 方法进行初始化，设置 App ID 和音视频相关的配置。
 
 ```java
+// 请替换为实际的项目和频道信息
+String appId = "<YOUR_APP_ID>";
+String token = "<YOUR_TOKEN>";
+String channelName = "<YOUR_CHANNEL_NAME>";
+// 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+String recorderUid = "0";
+// 请先创建输出目录，并确保录制进程有写入权限
+String outputPath = "/var/recordings/composite.mp4";
+// 替换为要显示在画布上的发流用户 UID
+String remoteUid = "1001";
+
 // 初始化 Service 资源，设置 log
 AgoraService agoraService = new AgoraService();
 AgoraServiceConfiguration config = new AgoraServiceConfiguration();
 config.setEnableAudioDevice(false);
 config.setEnableAudioProcessor(true);
 config.setEnableVideo(true);
-config.setAppId(recorderConfig.getAppId());
-config.setUseStringUid(recorderConfig.isUseStringUid());
+config.setAppId(appId);
+config.setUseStringUid(false);
 LogConfig logConfig = new LogConfig();
 logConfig.setFileSizeInKB(1024 * 20);
 logConfig.setFilePath("logs/agora_logs/agorasdk.log");
 config.setLogConfig(logConfig);
-int ret = agoraService.initialize(config);
+agoraService.initialize(config);
 ```
 
 ### 创建 Recorder
 
-调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#createmediartcrecorder) 创建录制实例，然后使用 [`AgoraMediaRtcRecorder.initialize`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#initialize) 方法初始化录制实例。
+调用 [`createMediaRtcRecorder`](/zh-CN/api-reference/local-server-recording/java/agoraservice.java#createmediartcrecorder) 创建录制实例，然后使用 [`AgoraMediaRtcRecorder.initialize`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#initialize%5B2%2F2%5D) 方法初始化录制实例。
 
 ```java
 // 创建 recorder
@@ -549,7 +697,7 @@ AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorde
 // enableMix 设置录制模式
 // - false 表示分开录制每个用户的音视频流，即单流录制
 // - true 表示将所有用户的音视频混合录制，即合流录制
-boolean enableMix = false;
+boolean enableMix = true;
 // service 为上一步初始化的 AgoraService 对象
 agoraMediaRtcRecorder.initialize(agoraService, enableMix);
 ```
@@ -560,7 +708,7 @@ agoraMediaRtcRecorder.initialize(agoraService, enableMix);
 
 ```java
 // 注册回调
-private IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
     @Override
     public void onConnected(String channelId, String userId) {
 
@@ -593,23 +741,42 @@ agoraMediaRtcRecorder.subscribeAllVideo(options);
 使用 [`setRecorderConfig`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setrecorderconfig) 方法设置录制的相关配置，包括视频分辨率、帧率、存储路径等。
 
 :::warning[注意]
-请确保你设置的录制文件存储路径 `storagePath`
-  存在。如果指定的目录不存在，会导致录制失败。
+请确保录制文件存储路径 `storagePath` 所在的目录存在且可写。如果指定的目录不存在，会导致录制失败。
 :::
 
 ```java
 // 设置录制相关配置
-MediaRecorderConfiguration mediaRecorderConfiguration = new MediaRecorderConfiguration();
-mediaRecorderConfiguration.setWidth(width != 0 ? width : recorderConfig.getVideo().getWidth());
-mediaRecorderConfiguration.setHeight(height != 0 ? height : recorderConfig.getVideo().getHeight());
-mediaRecorderConfiguration.setFps(recorderConfig.getVideo().getFps());
-mediaRecorderConfiguration.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
-mediaRecorderConfiguration.setStoragePath(recorderConfig.getRecorderPath());
-mediaRecorderConfiguration.setSampleRate(recorderConfig.getAudio().getSampleRate());
-mediaRecorderConfiguration.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
-mediaRecorderConfiguration.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-mediaRecorderConfiguration.setVideoSourceType(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_SECONDARY);
-agoraMediaRtcRecorder.setRecorderConfig(mediaRecorderConfiguration);
+MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+recorderConfig.setStoragePath(outputPath);
+recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+// 视频宽高（像素）和帧率
+recorderConfig.setWidth(1280);
+recorderConfig.setHeight(720);
+recorderConfig.setFps(15);
+// 音频采样率（Hz）和声道数
+recorderConfig.setSampleRate(48000);
+recorderConfig.setChannelNum(1);
+// 将最长录制时长设为 1 小时，单位为毫秒
+recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+```
+
+合流录制视频时，必须在开始录制前调用 [`setVideoMixingLayout`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#setvideomixinglayout) 设置合流布局。本例将指定用户的视频铺满画布。请确保 `remoteUid` 与实际发流用户的 UID 一致，否则录制的视频可能是黑屏。
+
+```java
+// 让指定用户的视频铺满画布
+MixerLayoutConfig region = new MixerLayoutConfig();
+region.setX(0);
+region.setY(0);
+region.setWidth(recorderConfig.getWidth());
+region.setHeight(recorderConfig.getHeight());
+
+VideoMixingLayout layout = new VideoMixingLayout();
+layout.setCanvasWidth(recorderConfig.getWidth());
+layout.setCanvasHeight(recorderConfig.getHeight());
+layout.setCanvasFps(recorderConfig.getFps());
+layout.setUserLayoutConfigs(new UserMixerLayout[] {new UserMixerLayout(remoteUid, region)});
+agoraMediaRtcRecorder.setVideoMixingLayout(layout);
 ```
 
 ### 加入频道并开始录制
@@ -618,9 +785,7 @@ agoraMediaRtcRecorder.setRecorderConfig(mediaRecorderConfiguration);
 
 ```java
 // 加入频道并开始录制
-agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
-                recorderConfig.getChannelName(),
-                recorderConfig.getUserId());
+agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
 agoraMediaRtcRecorder.startRecording();
 ```
 
@@ -643,73 +808,136 @@ agoraService.release();
 
 以下是使用声网服务端 SDK 进行视频录制的完整示例代码：
 
+<Accordions type="single">
+<Accordion title="合流录制完整示例（Java）" value="quickstart-java">
+
 ```java
-// 初始化 Service 资源，设置 log
-AgoraService agoraService = new AgoraService();
-AgoraServiceConfiguration config = new AgoraServiceConfiguration();
-config.setEnableAudioDevice(false);
-config.setEnableAudioProcessor(true);
-config.setEnableVideo(true);
-config.setAppId(recorderConfig.getAppId());
-config.setUseStringUid(recorderConfig.isUseStringUid());
-LogConfig logConfig = new LogConfig();
-logConfig.setFileSizeInKB(1024 * 20);
-logConfig.setFilePath("logs/agora_logs/agorasdk.log");
-config.setLogConfig(logConfig);
-int ret = agoraService.initialize(config);
+import io.agora.recording.*;
 
-// 创建 recorder
-AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
-// 初始化 recorder
-boolean enableMix = false;
-agoraMediaRtcRecorder.initialize(agoraService, enableMix);
-// 注册回调
-IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
-    @Override
-    public void onConnected(String channelId, String userId) {
+public class RecordingQuickstart {
+    public static void main(String[] args) throws Exception {
+        // 请替换为实际的项目和频道信息
+        String appId = "<YOUR_APP_ID>";
+        String token = "<YOUR_TOKEN>";
+        String channelName = "<YOUR_CHANNEL_NAME>";
+        // 录制端的 UID 在频道内必须唯一。设为 "0" 时由 SDK 分配
+        String recorderUid = "0";
+        // 请先创建输出目录，并确保录制进程有写入权限
+        String outputPath = "/var/recordings/composite.mp4";
+        // 替换为要显示在画布上的发流用户 UID
+        String remoteUid = "1001";
 
+        // 初始化声网服务并配置日志
+        AgoraService agoraService = new AgoraService();
+        AgoraServiceConfiguration config = new AgoraServiceConfiguration();
+        config.setEnableAudioDevice(false);
+        config.setEnableAudioProcessor(true);
+        config.setEnableVideo(true);
+        config.setAppId(appId);
+        config.setUseStringUid(false);
+        LogConfig logConfig = new LogConfig();
+        logConfig.setFileSizeInKB(1024 * 20);
+        logConfig.setFilePath("logs/agora_logs/agorasdk.log");
+        config.setLogConfig(logConfig);
+        agoraService.initialize(config);
+
+        // 创建录制实例
+        AgoraMediaRtcRecorder agoraMediaRtcRecorder = agoraService.createMediaRtcRecorder();
+        // 启用合流录制
+        boolean enableMix = true;
+        agoraMediaRtcRecorder.initialize(agoraService, enableMix);
+        // 注册录制事件处理器
+        IAgoraMediaRtcRecorderEventHandler eventHandler = new IAgoraMediaRtcRecorderEventHandler() {
+            @Override
+            public void onConnected(String channelId, String userId) {
+            }
+
+            @Override
+            public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
+            }
+        };
+        agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
+        // 订阅频道内所有音视频流
+        agoraMediaRtcRecorder.subscribeAllAudio();
+        VideoSubscriptionOptions options = new VideoSubscriptionOptions();
+        options.setEncodedFrameOnly(false);
+        options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
+        agoraMediaRtcRecorder.subscribeAllVideo(options);
+
+        // 设置录制参数
+        MediaRecorderConfiguration recorderConfig = new MediaRecorderConfiguration();
+        recorderConfig.setStoragePath(outputPath);
+        recorderConfig.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
+        // 视频宽高（像素）和帧率
+        recorderConfig.setWidth(1280);
+        recorderConfig.setHeight(720);
+        recorderConfig.setFps(15);
+        // 音频采样率（Hz）和声道数
+        recorderConfig.setSampleRate(48000);
+        recorderConfig.setChannelNum(1);
+        // 将最长录制时长设为 1 小时，单位为毫秒
+        recorderConfig.setMaxDurationMs(60 * 60 * 1000);
+        agoraMediaRtcRecorder.setRecorderConfig(recorderConfig);
+
+        // 让指定用户的视频铺满画布
+        MixerLayoutConfig region = new MixerLayoutConfig();
+        region.setX(0);
+        region.setY(0);
+        region.setWidth(recorderConfig.getWidth());
+        region.setHeight(recorderConfig.getHeight());
+
+        VideoMixingLayout layout = new VideoMixingLayout();
+        layout.setCanvasWidth(recorderConfig.getWidth());
+        layout.setCanvasHeight(recorderConfig.getHeight());
+        layout.setCanvasFps(recorderConfig.getFps());
+        layout.setUserLayoutConfigs(new UserMixerLayout[] {new UserMixerLayout(remoteUid, region)});
+        agoraMediaRtcRecorder.setVideoMixingLayout(layout);
+        // 加入频道并开始录制
+        agoraMediaRtcRecorder.joinChannel(token, channelName, recorderUid);
+        agoraMediaRtcRecorder.startRecording();
+
+        // 按回车键结束录制
+        System.in.read();
+
+        // 停止录制并释放资源
+        agoraMediaRtcRecorder.unsubscribeAllAudio();
+        agoraMediaRtcRecorder.unsubscribeAllVideo();
+        agoraMediaRtcRecorder.stopRecording();
+        agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
+        agoraMediaRtcRecorder.leaveChannel();
+        agoraMediaRtcRecorder.release();
+        agoraService.release();
     }
-
-    @Override
-    public void onDisconnected(String channelId, String userId, Constants.ConnectionChangedReasonType reason) {
-    }
-
-    // 其他事件回调
-};
-agoraMediaRtcRecorder.registerRecorderEventHandler(eventHandler);
-// 订阅流
-agoraMediaRtcRecorder.subscribeAllAudio();
-VideoSubscriptionOptions options = new VideoSubscriptionOptions();
-options.setEncodedFrameOnly(false);
-options.setType(Constants.VideoStreamType.VIDEO_STREAM_HIGH);
-agoraMediaRtcRecorder.subscribeAllVideo(options);
-
-// 设置录制相关配置
-MediaRecorderConfiguration mediaRecorderConfiguration = new MediaRecorderConfiguration();
-mediaRecorderConfiguration.setWidth(width != 0 ? width : recorderConfig.getVideo().getWidth());
-mediaRecorderConfiguration.setHeight(height != 0 ? height : recorderConfig.getVideo().getHeight());
-mediaRecorderConfiguration.setFps(recorderConfig.getVideo().getFps());
-mediaRecorderConfiguration.setStoragePath(recorderConfig.getRecorderPath());
-mediaRecorderConfiguration.setSampleRate(recorderConfig.getAudio().getSampleRate());
-mediaRecorderConfiguration.setChannelNum(recorderConfig.getAudio().getNumOfChannels());
-mediaRecorderConfiguration.setStreamType(Constants.MediaRecorderStreamType.STREAM_TYPE_BOTH);
-mediaRecorderConfiguration.setMaxDurationMs(recorderConfig.getMaxDuration() * 1000);
-agoraMediaRtcRecorder.setRecorderConfig(mediaRecorderConfiguration);
-// 加入频道并开始录制
-agoraMediaRtcRecorder.joinChannel(recorderConfig.getToken(),
-                recorderConfig.getChannelName(),
-                recorderConfig.getUserId());
-agoraMediaRtcRecorder.startRecording();
-
-// 结束录制 清理资源 退出频道
-agoraMediaRtcRecorder.unsubscribeAllAudio();
-agoraMediaRtcRecorder.unsubscribeAllVideo();
-agoraMediaRtcRecorder.stopRecording();
-agoraMediaRtcRecorder.unregisterRecorderEventHandler(eventHandler);
-agoraMediaRtcRecorder.leaveChannel();
-agoraMediaRtcRecorder.release();
-agoraService.release();
+}
 ```
+
+</Accordion>
+</Accordions>
+
+### 编译并运行
+
+使用 JDK 8 或更高版本。将代码保存为项目根目录下的 `RecordingQuickstart.java`。回到项目根目录，根据集成方式设置 `SDK_JAR`。以下命令以 x86_64 为例，使用 arm64 时请将版本号改为 `4.4.151`，目录名改为 `aarch64`。
+
+```bash tab="Maven" tabGroup="recording-jar"
+VERSION=4.4.151.1
+SDK_JAR="$HOME/.m2/repository/io/agora/rtc/linux-recording-java-sdk/$VERSION/linux-recording-java-sdk-$VERSION.jar"
+```
+
+```bash tab="本地 JAR" tabGroup="recording-jar"
+SDK_JAR="$PWD/libs/agora-recording-sdk.jar"
+```
+
+提取原生库，编译并运行示例：
+
+```bash
+mkdir -p libs
+(cd libs && jar xf "$SDK_JAR" native)
+javac -cp "$SDK_JAR" RecordingQuickstart.java
+export LD_LIBRARY_PATH="$PWD/libs/native/linux/x86_64:${LD_LIBRARY_PATH}"
+java -cp ".:$SDK_JAR" RecordingQuickstart
+```
+
+让发流用户使用 `remoteUid` 加入同一频道并发送音视频。在录制端按回车键停止录制，打开 `outputPath` 指定的文件，检查是否能看到该用户的画面并听到频道内的声音。
 
 ## 后续步骤
 
