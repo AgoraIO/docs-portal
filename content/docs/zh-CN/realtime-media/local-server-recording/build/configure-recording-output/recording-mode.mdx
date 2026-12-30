@@ -15,7 +15,7 @@ description: "在 Linux 上使用本地服务端录制 SDK，按用户分别录�
 
 ## 实现单流录制
 
-<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual.svg" displayWidth="80%" />
+<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual-recording.svg" displayWidth="80%" />
 
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `false`。注册事件处理器，订阅音视频流，再调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/cpp/iagoramediartcrecorder.cpp#joinchannel) 加入频道。
 2. 在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 中获取远端用户的 UID。`onUserJoined` 只表示用户加入频道，不能据此判断是否已有音视频可供录制。
@@ -400,7 +400,7 @@ int main() {
 
 ## 实现单流录制
 
-<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual.svg" displayWidth="80%" />
+<DocsImage alt="单流录制时序图" src="/img/local-server-recording/individual-recording-java.svg" displayWidth="80%" />
 
 1. 创建录制实例，将 `initialize` 的第二个参数设为 `false`。注册事件处理器，订阅音视频流，再调用 [`joinChannel`](/zh-CN/api-reference/local-server-recording/java/agoramediartcrecorder.java#joinchannel) 加入频道。
 2. 在 `onFirstRemoteAudioDecoded` 或 `onFirstRemoteVideoDecoded` 中获取远端用户的 UID。`onUserJoined` 只表示用户加入频道，不能据此判断是否已有音视频可供录制。
