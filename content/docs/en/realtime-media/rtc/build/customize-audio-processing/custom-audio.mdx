@@ -719,12 +719,19 @@ To implement custom audio rendering, use the following methods:
 
 1. Enable and configure custom audio sink.
 
-    Before calling `joinChannel` to join the channel, call `setExternalAudioSink` to enable and configure custom audio rendering.
+    After initializing the engine and before `joinChannel`, call `EnableCustomAudioRendering()` below. It obtains the public `IMediaEngine` through `queryInterface` and calls `setExternalAudioSink(true, sampleRate, channels)`. Join the channel and start the pull thread only when it returns `true`; stop the flow if interface lookup or sink setup fails. Add `bool EnableCustomAudioRendering();` to the `CAgoraCaptureAduioDlg` class declaration and use the implementation below in its source file.
     ```cpp
-    // Enable custom audio rendering
-    // Sample rate (Hz) can be set to 16000, 32000, 44100 or 48000
-    // Number of channels can be set to 1 or 2
-    nRet = m_rtcEngine->setExternalAudioSink(m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+    bool CAgoraCaptureAduioDlg::EnableCustomAudioRendering()
+    {
+        agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
+        if (!mediaEngine.queryInterface(m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+            return false;
+        }
+        // Enable custom rendering before joining; use the renderer's sample rate and channels.
+        const int result = mediaEngine->setExternalAudioSink(
+            true, m_renderAudioInfo.sampleRate, m_renderAudioInfo.channels);
+        return result == 0;
+    }
     ```
 
 2. Pull and render remote audio data.
@@ -732,20 +739,24 @@ To implement custom audio rendering, use the following methods:
     - After joining the channel, call `pullAudioFrame` to get the audio data sent by the remote user.
     - Use your own audio renderer to process the audio data and then play the rendered data.
 
+     `samplesPerChannel` is the number of samples in one channel. Calculate both the allocation size and the byte count passed to the renderer as `samplesPerChannel × channels × bytesPerSample`. After the pull loop ends, release the buffer allocated with `new BYTE[]` using `delete[]`.
+
      ```cpp
      void CAgoraCaptureAduioDlg::PullAudioFrameThread(CAgoraCaptureAduioDlg * self)
      {
        int nRet = 0;
        agora::util::AutoPtr<agora::media::IMediaEngine> mediaEngine;
-       mediaEngine.queryInterface(self->m_rtcEngine, AGORA_IID_MEDIA_ENGINE);
+       if (!mediaEngine.queryInterface(self->m_rtcEngine, agora::rtc::AGORA_IID_MEDIA_ENGINE)) {
+           return;
+       }
        IAudioFrameObserver::AudioFrame audioFrame;
        audioFrame.avsync_type = 0; // Reserved parameter 
        audioFrame.bytesPerSample = TWO_BYTES_PER_SAMPLE;
        audioFrame.type = agora::media::IAudioFrameObserver::FRAME_TYPE_PCM16;
        audioFrame.channels = self->m_renderAudioInfo.channels;
-       audioFrame.samplesPerChannel = self->m_renderAudioInfo.sampleRate / 100 * self->m_renderAudioInfo.channels;
+       audioFrame.samplesPerChannel = self->m_renderAudioInfo.sampleRate / 100;
        audioFrame.samplesPerSec = self->m_renderAudioInfo.sampleRate;
-       audioFrame.buffer = new BYTE[audioFrame.samplesPerChannel * audioFrame.bytesPerSample];
+       audioFrame.buffer = new BYTE[audioFrame.samplesPerChannel * audioFrame.channels * audioFrame.bytesPerSample];
        while (self->m_extenalRenderAudio )
        {
          // Pull remote audio data
@@ -755,10 +766,10 @@ To implement custom audio rendering, use the following methods:
            Sleep(10);
            continue;
          }
-         SIZE_T nSize = audioFrame.samplesPerChannel * audioFrame.bytesPerSample;
+         SIZE_T nSize = audioFrame.samplesPerChannel * audioFrame.channels * audioFrame.bytesPerSample;
          self->m_audioRender.Render((BYTE*)audioFrame.buffer, nSize);
        }
-       delete audioFrame.buffer;
+       delete[] static_cast<BYTE*>(audioFrame.buffer);
      }
      ```
 

@@ -145,47 +145,56 @@ description: "了解实时互动 RTC 在不同平台上的原始视频数据方�
 参考如下步骤，在你的项目中实现原始视频数据功能：
 
 1. 加入频道前，调用 `setVideoFrameDelegate` 注册视频观测器对象。
-2. 实现 `onCaptureVideoFrame` 和 `onRenderVideoFrame` 回调。以上回调会对视频帧进行采集和处理。
+2. 实现 Swift `onCapture(_:sourceType:)` 和 `onRenderVideoFrame(_:uid:channelId:)` 回调，分别处理采集帧和远端渲染帧。
 
     :::warning[注意]
     建议你在修改 `videoFrame` 中的参数时，需确保修改后的参数跟视频帧缓冲区中的视频帧实际情况保持一致，否则可能导致本地预览画面和对端的视频画面出现非预期的旋转、失真等问题。
     :::
 
+在控制器的引擎初始化流程中调用 `setupRawVideo(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`；仅在返回 `true` 后继续采集设置和入会。`AgoraVideoFrameDelegate` 的 `extension` 放在类定义之外。本例按 SDK 4.6.3 的 `onCapture(_:sourceType:)` 统一接收摄像头和屏幕帧，通过 `sourceType` 区分来源。
+
+本模板通过 `getVideoFrameProcessMode()` 显式返回 `.readWrite`，允许在回调中同步修改帧并交回 SDK；回调返回 `true` 本身不会开启读写模式。仅观察帧时可以改为 `.readOnly`。注册 delegate 不会启动摄像头、屏幕采集或远端订阅，需分别开启对应轨道；`onRenderVideoFrame` 获取远端视频解码后、渲染前的帧，不是本地预览帧。
+
 ```swift
 class RawVideoDataMain: BaseViewController {
-    var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
-    var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
+  var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
+  var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
 
-     @IBOutlet weak var container: AGEVideoContainer!
-    // 定义 agoraKit 变量
-    var agoraKit: AgoraRtcEngineKit!
+  @IBOutlet weak var container: AGEVideoContainer!
+  // 定义 agoraKit 变量
+  var agoraKit: AgoraRtcEngineKit!
 
-       ...
-     // 初始化 agoraKit，并注册相应回调
+  // ...
+  // 初始化 agoraKit 并注册相应回调
+  // 在控制器初始化流程中调用此方法，并传入已配置 App ID 的 config。
+  func setupRawVideo(config: AgoraRtcEngineConfig) -> Bool {
     agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // 调用 setVideoFrameDelegate 注册视频观测器对象
-    agoraKit.setVideoFrameDelegate (self)
+    // 注册视频观测器；失败时不继续入会或启动采集。
+    guard agoraKit.setVideoFrameDelegate(self) else {
+      print("setVideoFrameDelegate failed")
+      return false
+    }
+    return true
+  }
+}
 
-       ...
+extension RawVideoDataMain: AgoraVideoFrameDelegate {
 
-    // 在当前类下，实现 AgoraVideoFrameDelegate 协议的 extension
-    extension RawVideoDataMain: AgoraVideoFrameDelegate {
+  func getVideoFrameProcessMode() -> AgoraVideoFrameProcessMode {
+    return .readWrite
+  }
 
-        // 实现 onCaptureVideoFrame 回调
-        func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-               return true;
-        }
+  // 处理摄像头和屏幕帧；sourceType 用于区分来源。
+  func onCapture(_ videoFrame: AgoraOutputVideoFrame, sourceType: AgoraVideoSourceType) -> Bool {
+    return true
+  }
 
-        // 实现 onScreenCaptureVideoFrame 回调
-        func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-               return true;
-        }
-
-        // 实现 onRenderVideoFrame 回调
-        func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
-               return true;
-        }
+  // 处理远端解码后、渲染前的视频帧。
+  func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
+    return true
+  }
+}
 ```
 
 ## 参考信息
@@ -222,47 +231,56 @@ class RawVideoDataMain: BaseViewController {
 参考如下步骤，在你的项目中实现原始视频数据功能：
 
 1. 加入频道前，调用 `setVideoFrameDelegate` 注册视频观测器对象。
-2. 实现 `onCaptureVideoFrame` 和 `onRenderVideoFrame` 回调。以上回调会对视频帧进行采集和处理。
+2. 实现 Swift `onCapture(_:sourceType:)` 和 `onRenderVideoFrame(_:uid:channelId:)` 回调，分别处理采集帧和远端渲染帧。
 
     :::warning[注意]
     建议你在修改 `videoFrame` 中的参数时，需确保修改后的参数跟视频帧缓冲区中的视频帧实际情况保持一致，否则可能导致本地预览画面和对端的视频画面出现非预期的旋转、失真等问题。
     :::
 
+在控制器的引擎初始化流程中调用 `setupRawVideo(config:)`，传入已配置 App ID 的 `AgoraRtcEngineConfig`；仅在返回 `true` 后继续采集设置和入会。`AgoraVideoFrameDelegate` 的 `extension` 放在类定义之外。本例按 SDK 4.6.3 的 `onCapture(_:sourceType:)` 统一接收摄像头和屏幕帧，通过 `sourceType` 区分来源。
+
+本模板通过 `getVideoFrameProcessMode()` 显式返回 `.readWrite`，允许在回调中同步修改帧并交回 SDK；回调返回 `true` 本身不会开启读写模式。仅观察帧时可以改为 `.readOnly`。注册 delegate 不会启动摄像头、屏幕采集或远端订阅，需分别开启对应轨道；`onRenderVideoFrame` 获取远端视频解码后、渲染前的帧，不是本地预览帧。
+
 ```swift
 class RawVideoDataMain: BaseViewController {
-    var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
-    var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
+  var localVideo = Bundle.loadVideoView(type: .local, audioOnly: false)
+  var remoteVideo = Bundle.loadVideoView(type: .remote, audioOnly: false)
 
-     @IBOutlet weak var container: AGEVideoContainer!
-    // 定义 agoraKit 变量
-    var agoraKit: AgoraRtcEngineKit!
+  @IBOutlet weak var container: AGEVideoContainer!
+  // 定义 agoraKit 变量
+  var agoraKit: AgoraRtcEngineKit!
 
-       ...
-     // 初始化 agoraKit，并注册相应回调
+  // ...
+  // 初始化 agoraKit 并注册相应回调
+  // 在控制器初始化流程中调用此方法，并传入已配置 App ID 的 config。
+  func setupRawVideo(config: AgoraRtcEngineConfig) -> Bool {
     agoraKit = AgoraRtcEngineKit.sharedEngine(with: config, delegate: self)
 
-    // 调用 setVideoFrameDelegate 注册视频观测器对象
-    agoraKit.setVideoFrameDelegate (self)
+    // 注册视频观测器；失败时不继续入会或启动采集。
+    guard agoraKit.setVideoFrameDelegate(self) else {
+      print("setVideoFrameDelegate failed")
+      return false
+    }
+    return true
+  }
+}
 
-       ...
+extension RawVideoDataMain: AgoraVideoFrameDelegate {
 
-    // 在当前类下，实现 AgoraVideoFrameDelegate 协议的 extension
-    extension RawVideoDataMain: AgoraVideoFrameDelegate {
+  func getVideoFrameProcessMode() -> AgoraVideoFrameProcessMode {
+    return .readWrite
+  }
 
-        // 实现 onCaptureVideoFrame 回调
-        func onCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-               return true;
-        }
+  // 处理摄像头和屏幕帧；sourceType 用于区分来源。
+  func onCapture(_ videoFrame: AgoraOutputVideoFrame, sourceType: AgoraVideoSourceType) -> Bool {
+    return true
+  }
 
-        // 实现 onScreenCaptureVideoFrame 回调
-        func onScreenCaptureVideoFrame(_ videoFrame: AgoraOutputVideoFrame) -> Bool {
-               return true;
-        }
-
-        // 实现 onRenderVideoFrame 回调
-        func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
-               return true;
-        }
+  // 处理远端解码后、渲染前的视频帧。
+  func onRenderVideoFrame(_ videoFrame: AgoraOutputVideoFrame, uid: UInt, channelId: String) -> Bool {
+    return true
+  }
+}
 ```
 
 ## 参考信息
