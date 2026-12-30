@@ -51,34 +51,49 @@ Future<(RtmStatus, RenewTokenResult?)> renewToken(String token);
 
 #### MESSAGE 服务
 
-以下回调示例用于仅使用 MESSAGE 服务的场景。初始化 `rtmClient` 后，调用 `registerMessageTokenRenewal` 并传入获取 RTM Token 的函数；该函数返回 `Future<String>`，供登录和续期使用。本示例仅处理 Token 即将过期事件 `willExpire`。同一客户端应只注册一次该监听；如果已有 `token` 回调，请将续期逻辑合并到现有回调。
+以下示例用于仅使用 MESSAGE 服务的场景。`handleMessageTokenEvent` 是业务侧的事件处理函数，仅处理 Token 即将过期事件 `willExpire`，不会添加或删除 SDK 监听。`fetchMessageToken` 由业务实现，返回新的 RTM Token 字符串。
 
 ```dart
 import 'package:agora_rtm/agora_rtm.dart';
 
-void registerMessageTokenRenewal(
+Future<void> handleMessageTokenEvent(
+  TokenEvent event,
   RtmClient rtmClient,
   Future<String> Function() fetchMessageToken,
-) {
-  rtmClient.addListener(
-    token: (event) async {
-      if (event.eventType != RtmTokenEventType.willExpire) {
-        return;
-      }
+) async {
+  if (event.eventType != RtmTokenEventType.willExpire) {
+    return;
+  }
 
-      try {
-        final newToken = await fetchMessageToken();
-        final (status, _) = await rtmClient.renewToken(newToken);
-        if (status.error) {
-          print('MESSAGE Token 续期失败：${status.errorCode} ${status.reason}');
-        }
-      } catch (error) {
-        print('获取或更新 MESSAGE Token 失败：$error');
-      }
-    },
-  );
+  try {
+    final newToken = await fetchMessageToken();
+    final (status, _) = await rtmClient.renewToken(newToken);
+    if (status.error) {
+      print('MESSAGE Token 续期失败：${status.errorCode} ${status.reason}');
+    }
+  } catch (error) {
+    print('获取或更新 MESSAGE Token 失败：$error');
+  }
 }
 ```
+
+新建客户端且尚未注册 `token` 监听时，在初始化流程中仅执行一次下面的注册代码。已有 `token` 回调时，把 `await handleMessageTokenEvent(...)` 合入原回调，不要再次调用 `addListener` 注册同类监听，也不要为续期删除原回调中的其他业务处理。
+
+```dart
+Future<String> Function() currentTokenProvider = fetchMessageToken;
+
+rtmClient.addListener(
+  token: (event) async {
+    await handleMessageTokenEvent(
+      event,
+      rtmClient,
+      () => currentTokenProvider(),
+    );
+  },
+);
+```
+
+回调通过 `currentTokenProvider` 读取当前取 Token 函数。业务更换取 Token 方式时更新这个引用，无需重新注册监听。登录和重试也应使用同一个取 Token 入口，详见[用户鉴权](/zh-CN/realtime-media/rtm/build/authentication-and-connection/user-authentication)。
 
 #### STREAM 服务
 
