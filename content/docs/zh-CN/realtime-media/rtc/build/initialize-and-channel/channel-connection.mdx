@@ -215,7 +215,7 @@ func rtcEngine(_ engine: AgoraRtcEngineKit, connectionChangedTo state: AgoraConn
 | 连接状态 | 描述 |
 | --- | --- |
 | Disconnected | <Slot name="channel-connection-ios-macos-markdown-0-1-1" /> |
-| Connecting | 调用 `didJoinChannel` 方法后的瞬时状态。 |
+| Connecting | 调用 `joinChannelByToken` 后、成功加入频道前的连接状态。 |
 | Connected | 发生在 App 成功加入频道后。SDK 还会触发 `didJoinChannel` 回调，上报本地客户端已经加入频道。此时用户可以发布或订阅频道中的音频和视频。 |
 | Reconnecting | <Slot name="channel-connection-ios-macos-markdown-0-4-1" /> |
 | Failed | 连接失败。发生在 SDK 在 20 分钟内无法加入频道、并且 SDK 停止重新连接频道时。 此时需调用 `leaveChannel` 离开当前频道，再调用 `joinChannelByToken` 再次加入频道。 |
@@ -366,7 +366,7 @@ func rtcEngine(_ engine: AgoraRtcEngineKit, connectionChangedTo state: AgoraConn
 | 连接状态 | 描述 |
 | --- | --- |
 | Disconnected | <Slot name="channel-connection-ios-macos-markdown-0-1-1" /> |
-| Connecting | 调用 `didJoinChannel` 方法后的瞬时状态。 |
+| Connecting | 调用 `joinChannelByToken` 后、成功加入频道前的连接状态。 |
 | Connected | 发生在 App 成功加入频道后。SDK 还会触发 `didJoinChannel` 回调，上报本地客户端已经加入频道。此时用户可以发布或订阅频道中的音频和视频。 |
 | Reconnecting | <Slot name="channel-connection-ios-macos-markdown-0-4-1" /> |
 | Failed | 连接失败。发生在 SDK 在 20 分钟内无法加入频道、并且 SDK 停止重新连接频道时。 此时需调用 `leaveChannel` 离开当前频道，再调用 `joinChannelByToken` 再次加入频道。 |
@@ -482,9 +482,11 @@ func rtcEngine(_ engine: AgoraRtcEngineKit, connectionChangedTo state: AgoraConn
 
 - `"DISCONNECTING"`: 正在断开连接。调用 `leave` 时为此状态。
 
-下图展示连接状态发生改变的触发时机：
-
-![触发时机](https://web-cdn.agora.io/doc-cms/uploads/1728356279197-reconnect-web.png)
+| 操作或事件 | 连接状态变化 |
+| --- | --- |
+| 调用 `join` 并成功加入频道 | `DISCONNECTED` → `CONNECTING` → `CONNECTED` |
+| 通话中网络中断，随后自动重连成功 | `CONNECTED` → `RECONNECTING` → `CONNECTED` |
+| 调用 `leave` 并成功离开频道 | `CONNECTED` → `DISCONNECTING` → `DISCONNECTED` |
 
 ## 断线重连机制
 
@@ -831,11 +833,7 @@ config.mEventHandler.onConnectionStateChanged = (
 <a id="reconnection"></a>
 ### 断线重连
 
-通信过程中，如果因网络问题导致连接断开，SDK 会自动开启断线重连机制。下图展示本地用户 (UID 1) 和远程用户 (UID 2) 在以下过程中收到的回调：本地用户加入频道、发生网络异常、连接中断、重新加入频道。
-
-![重连](https://web-cdn.agora.io/docs-portal/img/rtc/channel-connection/channel-connection-framework.png)
-
-图解如下：
+通信过程中，如果网络中断，SDK 会自动尝试重连。以下时间线展示本地用户（UID 1）和远端用户（UID 2）在加入频道、网络中断和重连时收到的回调。
 
 - T0：SDK 接收到 UID 1 的 `joinChannel` 请求。
 - T1：调用 `joinChannel` 200 ms 后，UID1 加入频道。同时，UID 1 收到 `onConnectionStateChanged(connectionStateConnecting, connectionChangedConnecting)` 回调。成功加入频道后，UID 1 收到 `onConnectionStateChanged(connectionStateConnected, connectionChangedJoinSuccess)` 和 `onJoinChannelSuccess` 回调。
@@ -982,7 +980,7 @@ config.mEventHandler.onConnectionStateChanged = (
 图解如下：
 
 - T0：SDK 接收到 UID1 的 `JoinChannel` 请求。
-- T1：调用 `JoinChannel` 200 ms 后，UID1 加入频道。同时，UID1 收到 `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_CONNECTING)` 回调。成功加入频道后，UID1 收到 `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_JOIN_SUCCESS)` 和 `OnJoinChannelSuccess` 回调。
+- T1：调用 `JoinChannel` 200 ms 后，UID1 加入频道。同时，UID1 收到 `OnConnectionStateChanged(CONNECTION_STATE_CONNECTING, CONNECTION_CHANGED_CONNECTING)` 回调。成功加入频道后，UID1 收到 `OnConnectionStateChanged(CONNECTION_STATE_CONNECTED, CONNECTION_CHANGED_JOIN_SUCCESS)` 和 `OnJoinChannelSuccess` 回调。
 - T2：因网间传输延迟，UID 2 感知 UID 1 加入频道约有 100 毫秒的延迟，此时 UID 2 收到 `OnUserJoined` 回调。
 - T3：某个时间点 UID 1 客户端因断网等原因导致上行网络变差。SDK 自动尝试重新加入频道。
 - T4：如果 UID1 连续 4 秒没有收到服务器发送的任何数据，UID1 收到 `OnConnectionStateChanged(CONNECTION_STATE_RECONNECTING, CONNECTION_CHANGED_INTERRUPTED)` 回调；同时 SDK 继续尝试重新加入频道。
@@ -1009,6 +1007,7 @@ internal class UserEventHandler : IRtcEngineEventHandler
         CONNECTION_CHANGED_REASON_TYPE reason)
     {
         _helloVideoTokenAgora._state = state;
+        UnityEngine.Debug.Log($"Connection state: {state}, reason: {reason}");
     }
 }
 ```
@@ -1132,11 +1131,7 @@ internal class UserEventHandler : IRtcEngineEventHandler
 <a id="reconnection"></a>
 ### 断线重连
 
-通信过程中，如果因网络问题导致连接断开，SDK 会自动开启断线重连机制。下图展示本地用户 (UID1) 和远程用户 (UID2) 在以下过程中收到的回调：本地用户加入频道、发生网络异常、连接中断、重新加入频道。
-
-![重连](https://web-cdn.agora.io/docs-portal/img/rtc/channel-connection/channel-connection-framework.png)
-
-图解如下：
+通信过程中，如果网络中断，SDK 会自动尝试重连。以下时间线展示本地用户（UID 1）和远端用户（UID 2）在加入频道、网络中断和重连时收到的回调。
 
 - T0：SDK 接收到 UID 1 的 `joinChannel` 请求。
 - T1：调用 `joinChannel` 200 ms 后，UID1 加入频道。同时，UID 1 收到 `onConnectionStateChanged(connectionStateConnecting, connectionChangedConnecting)` 回调。成功加入频道后，UID 1 收到 `onConnectionStateChanged(connectionStateConnected, connectionChangedJoinSuccess)` 和 `onJoinChannelSuccess` 回调。
@@ -1276,11 +1271,7 @@ internal class UserEventHandler : IRtcEngineEventHandler
 <a id="reconnection"></a>
 ### 断线重连
 
-通信过程中，如果因网络问题导致连接断开，SDK 会自动开启断线重连机制。下图展示本地用户 (UID 1) 和远程用户 (UID 2) 在以下过程中收到的回调：本地用户加入频道、发生网络异常、连接中断、重新加入频道。
-
-![重连](https://web-cdn.agora.io/docs-portal/img/rtc/channel-connection/channel-connection-framework.png)
-
-图解如下：
+通信过程中，如果网络中断，SDK 会自动尝试重连。以下时间线展示本地用户（UID 1）和远端用户（UID 2）在加入频道、网络中断和重连时收到的回调。
 
 - T0：SDK 接收到 UID 1 的 `joinChannel` 请求。
 - T1：调用 `joinChannel` 200 ms 后，UID1 加入频道。同时，UID 1 收到 `onConnectionStateChanged(connectionStateConnecting, connectionChangedConnecting)` 回调。成功加入频道后，UID 1 收到 `onConnectionStateChanged(connectionStateConnected, connectionChangedJoinSuccess)` 和 `onJoinChannelSuccess` 回调。
