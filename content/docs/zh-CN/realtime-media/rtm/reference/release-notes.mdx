@@ -2766,9 +2766,83 @@ Channel Metadata 和 User Metadata 都引进了版本控制逻辑 CAS（Compare 
 
 <PlatformStructured platform="unity">
 
-本文提供 RTM v2 SDK 的发版说明。
+### 已知问题和局限性 [#rtm-unity-231-已知问题]
+
+RTM Unity SDK 2.3.1 包含 aosl 1.3.5。若同时集成 RTC SDK 4.3.0 或更高版本，请在每个目标平台上只保留版本较高的 aosl 库。Android 使用 `libaosl.so`，iOS 和 macOS 使用 `aosl.framework`，Windows 使用 `libaosl.dll`。详见[同时集成 RTM SDK 和 RTC SDK](/zh-CN/reference/faq/integration/rtm2_rtc_integration_issue)。
+
+与 2.1.9 版一样，`Metadata.majorRevision` 默认为 `0`。对已有的频道或用户属性执行写操作时，请根据是否需要校验版本显式设置该字段。
+
+| `majorRevision` | 设置 | 更新 | 删除 |
+| --- | --- | --- | --- |
+| `0`（默认） | `-12014` | `-12005` | `-12005` |
+| `-1`（跳过版本校验） | 成功 | 成功 | 成功 |
+| 与当前版本号一致 | 成功 | 成功 | 成功 |
+| 与当前版本号不一致的正整数 | `-12014` | `-12014` | `-12014` |
+
+`RTM_ERROR_CODE` 枚举未定义 `-10026`、`-10027`、`-11040`、`-13014`、`-13015` 和 `-13016`。请直接比较 `RtmStatus.ErrorCode` 的数值，详见[错误码说明](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)。
 
 <Accordions type="multiple" openFirst>
+
+<Accordion title="2.3.1 版" id="231-版-unity" headingLevel={2} value="231-版-unity">
+
+该版本于 2026 年 12 月 28 日发布。
+
+这是 Unity SDK 自 2.1.9 以来的首次更新。Android、iOS、macOS 和 Windows 平台的底层 RTM SDK 均升级到 2.3.1，包含其间各版本的变更。
+
+### 升级必看 [#rtm-unity-231-升级必看]
+
+[下载 RTM Unity SDK](/zh-CN/realtime-media/rtm/reference/downloads/unity)，将安装包[导入 Unity 项目](/zh-CN/realtime-media/rtm/get-started/quick-start/unity)，然后按下表修改代码。
+
+| 变更项 | 升级操作 |
+| --- | --- |
+| 连接状态 | 改用 [`OnLinkStateEvent`](/zh-CN/api-reference/rtm/unity/configuration#linkstateevent)。`OnConnectionStateChanged` 和相关枚举仍保留声明，旧代码可以编译，但 SDK 不再触发该回调。 |
+| 创建 Stream 频道 | 调用 [`CreateStreamChannel`](/zh-CN/api-reference/rtm/unity/channel#createstreamchannel) 时新增必填参数 `ref int errorCode`。失败时返回 `null`，使用实例前请检查返回值和错误码。 |
+| 频道和用户属性 | 将 `RtmMetadata` 改为 [`Metadata`](/zh-CN/api-reference/rtm/unity/storage)，将 `metadataItems` 改为 `items`。`metadataItemsSize` 已删除，改用 `items.Length` 获取元素个数。 |
+| 构造函数 | `RtmConfig` 和 `SubscribeOptions` 已移除多参数构造函数，请先创建对象，再设置属性。调用 `PublishOptions` 的有参构造函数时，需额外传入 `storeInHistory`。 |
+| 锁的有效期 | [锁](/zh-CN/api-reference/rtm/unity/lock)的 `ttl` 从服务端判定持有者离线时开始计时，单位为秒。 |
+| 频道快照 | 用户在频道内可能多次收到 `SNAPSHOT` 事件，例如频道数据同步异常时。每次收到快照后，都要用最新快照替换本地成员和状态数据。 |
+
+### 新增功能 [#rtm-unity-231-新增功能]
+
+- **查询用户在线状态**。登录后即可调用 [`GetUserOnlineStatusAsync`](/zh-CN/api-reference/rtm/unity/presence#getuseronlinestatusasync) 查询单个用户是否在线，无需加入或订阅频道，也无需开启 Presence。用户离线或不存在时，查询成功且 `online` 为 `false`。查询失败时无法判断用户是否在线。
+- **历史消息（Beta）**。在控制台开通[历史消息](/zh-CN/realtime-media/rtm/build/message-design-and-history/history-message/unity)并选择存储区域。区域选定后无法更改。发送时将 `PublishOptions.storeInHistory` 设为 `true`，之后可调用 [`GetMessages`](/zh-CN/api-reference/rtm/unity/message#getmessages) 查询 Message 频道或 User 频道的历史消息。
+- **连接和 Token 事件**。[`OnLinkStateEvent`](/zh-CN/api-reference/rtm/unity/configuration#linkstateevent) 报告变更前后的连接状态、触发操作、原因和受影响的频道。[`OnTokenEvent`](/zh-CN/api-reference/rtm/unity/configuration#tokenevent) 通知应用 Token 即将过期或读取权限被撤销。
+- **静默模式**。将 `SubscribeOptions` 或 `JoinChannelOptions` 的 `beQuiet` 设为 `true` 后，用户仍可接收事件。其他用户不会收到该用户进出频道、设置、查询或删除临时状态的通知。`GetOnlineUsersAsync` 不返回该用户，`GetUserChannelsAsync` 也不返回该用户静默加入或订阅的频道。
+- **私有化部署和网络配置**。通过 [`RtmConfig`](/zh-CN/api-reference/rtm/unity/configuration#rtmconfig) 的 `privateConfig` 接入私有化部署环境。新增传输协议、心跳间隔、登录和重连超时、Stream 频道多路径传输、物联网卡运营商限制和 JSON 扩展参数设置。受限网络下可通过 [Cloud Proxy](/zh-CN/realtime-media/rtm/build/network-and-private-deployment/network-configuration/unity#cloud-proxy-设置) 连接声网服务。
+- **Android 16 KB 内存页**。64 位 Android 库支持使用 16 KB 内存页的设备。
+
+### 功能优化 [#rtm-unity-231-功能优化]
+
+- 可在声网控制台开启或关闭 Presence，默认开启。关闭后，调用依赖 Presence 的接口或使用相关订阅选项会报错，`GetUserOnlineStatusAsync` 不受影响。
+- `LoginAsync` 成功但 Presence 尚未就绪时，SDK 会等待服务就绪，再自动重试 `GetOnlineUsersAsync`、`GetUserChannelsAsync` 和针对远端用户的 `GetStateAsync` 查询。
+- 频道在线人数超过 512 时，SDK 持续同步最多 512 名成员的详细信息。请调用 `GetOnlineUsersAsync` 获取总人数或完整成员列表。
+- 加快频道订阅速度。异常断线期间提交的订阅请求会在连接恢复后自动重发。
+- 消息、Presence、Topic、Storage 和 Lock 事件新增 `timestamp` 字段，表示毫秒级 Unix 时间戳。
+- `presenceTimeout` 的取值范围调整为 5 至 300 秒。
+- 异步调用结果支持解构，例如 `var (status, response) = await rtmClient.LoginAsync(token);`。
+
+### API 变更 [#rtm-unity-231-api-变更]
+
+除上述接口和构造函数变更外，本版还包含以下调整。
+
+- `RtmConfig` 新增 `protocolType`、`heartbeatInterval`、`reconnectTimeout`、`multipath`、`ispPolicyEnabled`、`parameters` 和 `privateConfig`。
+- [枚举类型](/zh-CN/api-reference/rtm/unity/enumv#rtm_link_state)新增 `RTM_LINK_STATE`、`RTM_LINK_OPERATION`、`RTM_PROTOCOL_TYPE`、`RTM_SERVICE_TYPE` 和 `RTM_TOKEN_EVENT_TYPE`。`RTM_PROXY_TYPE` 新增 `CLOUD_TCP`。
+- `RtmOperation.RTMInitializeOperation` 更名为 `RtmOperation.RTMCreateClientOperation`，字符串值不变。
+- 新增[通用、频道、Presence 和历史消息错误码](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)。
+
+### 问题修复 [#rtm-unity-231-问题修复]
+
+- 多条链路在重叠时段断开后，部分服务可能无法完全恢复。
+- 网络恢复后重新订阅频道时，应用可能崩溃。
+- 登录前将应用切到后台，可能收到错误的连接状态通知。
+- 切换网络后重连耗时过长。
+- 切换网络期间将应用从后台切回前台，部分服务的连接状态可能异常。
+- 设置临时用户状态后，部分场景下事件通知未正常送达。
+- 部分场景下重复触发 Token 即将过期通知。
+- 点对点消息已送达，发送端却收到超时错误。
+- 部分 Android 16 机型偶尔会请求超出实际需要的权限。
+
+</Accordion>
 
 <Accordion title="2.1.9 版" id="219-版-3" headingLevel={2} value="219-版-3">
 

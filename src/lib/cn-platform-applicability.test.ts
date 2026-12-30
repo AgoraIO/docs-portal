@@ -40,21 +40,49 @@ function codeBlocks(markdown: string) {
 }
 
 describe('Chinese documentation platform applicability', () => {
-  it('resolves Unity symbols while retaining the legacy login sentence', () => {
+  it('links Unity login to the 2.3.1 link state callback', () => {
     const body = platformDoc(
       'realtime-media/rtm/build/authentication-and-connection/login.mdx',
       'unity',
     );
-    expect(body).toContain('OnConnectionStateChanged');
-    expect(body).toContain('你可以通过 `LoginAsync` 的返回值或监听');
+    expect(body).not.toContain('OnConnectionStateChanged');
+    expect(body).toContain('`OnLinkStateEvent`');
     expect(body).toContain(
-      '/zh-CN/api-reference/rtm/unity/configuration#OnConnectionStateChanged',
+      '/zh-CN/api-reference/rtm/unity/configuration#linkstateevent',
     );
     expect(body).not.toContain('/api-ref/rtm2/');
     expect(body).toContain('`CONNECTING`');
     expect(body).toContain('`CONNECTED`');
     expect(body).not.toMatch(/(?<!`)``(?!`)/);
     expect(body).not.toContain('linkState');
+  });
+
+  it('keeps both Unity quickstart samples on the current stream and link APIs', () => {
+    const body = platformDoc(
+      'realtime-media/rtm/get-started/quick-start.mdx',
+      'unity',
+    );
+    const code = codeBlocks(body).join('\n');
+    expect(
+      code.match(/CreateStreamChannel\(stChannelName, ref errorCode\)/g),
+    ).toHaveLength(2);
+    expect(
+      code.match(/streamChannel == null \|\| errorCode != 0/g),
+    ).toHaveLength(2);
+    expect(code).toContain('OnLinkStateEvent(LinkStateEvent e)');
+    expect(code).not.toContain('OnConnectionStateChanged');
+    expect(body).toContain('/rtm/reference/downloads/unity');
+  });
+
+  it('exports Unity history pagination without mixing SDK languages', () => {
+    const body = platformDoc(
+      'realtime-media/rtm/build/message-design-and-history/history-message.mdx',
+      'unity',
+    );
+    expect(body).toContain('storeInHistory = true');
+    expect(body).toContain('GetHistory().GetMessages(');
+    expect(body).toContain('query.start = page.Response.NewStart');
+    expect(body).not.toContain('mRtmClient');
   });
 
   it.each<[string, string | string[]]>([

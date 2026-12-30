@@ -2,14 +2,9 @@
 title: "消息"
 ---
 
-收发消息是 RTM 服务的基础功能之一，任何使用 RTM 服务发送的消息将会在 100 ms 以内送达到任何一个在线订阅用户端上，你可以一次只给一个人发消息，也可以一次给多人广播消息，这取决于你的使用方式。
+在 Message 频道中，调用 `PublishAsync` 向订阅者发送消息。在 User 频道中，将 `PublishOptions.channelType` 设为 `USER`，并将接收方的用户 ID 作为 `channelName` 传入，即可发送点对点消息。这两类频道都支持[历史消息](#getmessages)。
 
-RTM 有两种频道类型，分别是 Message Channel 和 Stream Channel。两种频道中消息的传递方式和需要调用的方法不同，区别如下：
-
-- **Message**：实时频道，消息通过频道传递，可扩展性强。本地用户可以调用 `PublishAsync` 方法在频道中发送消息，远端用户可以调用 `SubscribeAsync` 方法订阅频道并接收消息。
-- **Stream**：流传输频道，用户需要先加入频道，然后加入 Topic，消息通过 Topic 传递。本地用户可以调用 `PublishTopicMessageAsync` 方法在 Topic 中发送消息，远端用户可以调用 `SubscribeTopicAsync` 方法订阅 Topic 并接收消息。
-
-本文介绍如何在 Message Channel 中收发消息。
+在 Stream 频道中，需先加入频道和 Topic，再调用 `PublishTopicMessageAsync` 发送消息。Stream 频道不支持历史消息。
 
 想要了解更多收发消息的信息可以查看：
 
@@ -36,18 +31,18 @@ RTM 有两种频道类型，分别是 Message Channel 和 Stream Channel。两�
 
 ```csharp tab="PublishAsync[1/2]"
 // PublishAsync[1/2]
-RtmResult<PublishResult> PublishAsync(string channelName, byte[] message, PublishOptions option);
+Task<RtmResult<PublishResult>> PublishAsync(string channelName, byte[] message, PublishOptions option);
 ```
 
 ```csharp tab="PublishAsync[2/2]"
 // PublishAsync[2/2]
-RtmResult<PublishResult> PublishAsync(string channelName, string message, PublishOptions option);
+Task<RtmResult<PublishResult>> PublishAsync(string channelName, string message, PublishOptions option);
 ```
 
 |     参数      |        类型        | 是否必填 | 默认值 | 描述             |
 | ---------- | --- | ----- | --- | --------------- |
-| `channelName` |       string       |   必填   |   -    | 频道名称。       |
-|   `message`   |       string       |   必填   |   -    | 消息负载。       |
+| `channelName` | string | 必填 | - | Message 频道名称或 User 频道的接收方用户 ID。       |
+|   `message`   |       string 或 byte[]       |   必填   |   -    | 消息负载。       |
 |   `option`    | `PublishOptions` |   必填   |   -    | 发布消息的选项。 |
 
 <a id="options"></a>
@@ -55,8 +50,11 @@ RtmResult<PublishResult> PublishAsync(string channelName, string message, Publis
 
 |     参数     |  类型  | 是否必填 | 默认值 | 描述               |
 | --------- | --- | ----- | --- | ----------------- |
-|   `channelType`   |  `RTM_CHANNEL_TYPE`  |   必填   |  -   | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。 |
+|   `channelType`   |  `RTM_CHANNEL_TYPE`  |   选填   |  `MESSAGE`   | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。 |
 | `customType` | string |   选填   |   -    | 用户自定义字段。   |
+| `storeInHistory` | bool | 选填 | `false` | 是否存储此消息。请先开通[历史消息（Beta）](/zh-CN/realtime-media/rtm/build/message-design-and-history/history-message/unity)。 |
+
+使用有参构造函数时，需传入全部三个参数，例如 `new PublishOptions(RTM_CHANNEL_TYPE.MESSAGE, "PlainText", true)`。
 
 ### 基本用法
 
@@ -91,11 +89,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `PublishResult` 包含以下属性：
 
@@ -109,3 +107,32 @@ else
 RTM 提供消息、状态、事件变更等信息的事件通知。通过设置事件监听，你可以接收已订阅频道中的消息和事件。
 
 关于如何添加和设置事件监听，详见[事件监听](/zh-CN/api-reference/rtm/unity/configuration#事件监听)章节。
+
+## GetMessages
+
+从 Message 频道或 User 频道按时间从新到旧查询历史消息。先在声网控制台[开通历史消息（Beta）](/zh-CN/realtime-media/rtm/build/message-design-and-history/history-message/unity)，再通过 `rtmClient.GetHistory()` 获取历史消息服务。
+
+```csharp
+Task<RtmResult<GetHistoryMessagesResult>> GetMessages(
+    string channelName, RTM_CHANNEL_TYPE channelType, GetHistoryMessagesOptions options);
+```
+
+`channelType` 为 `MESSAGE` 时，`channelName` 填频道名。为 `USER` 时，填对端用户 ID。不支持 `STREAM`。
+
+| `GetHistoryMessagesOptions` 属性 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `messageCount` | ushort | `100` | 单次最多返回的消息条数，上限为 100。 |
+| `start` | UInt64 | `0` | 时间上界，不包含该时间点。默认从最新消息开始。 |
+| `end` | UInt64 | `0` | 时间下界，包含该时间点。默认不限制最早时间。 |
+
+时间戳均为毫秒级 Unix 时间戳。同时指定两个时间时，`start` 早于 `end` 会返回 `-15002`。其他错误见[错误码说明](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)。
+
+等待调用完成后，先检查 `Status.Error`。成功时，`Response.MessageList` 为 `HistoryMessage[]`，`Response.NewStart` 为下一页的起点（`UInt64`）。若 `NewStart` 为 `0`，表示查询结束，否则将其作为下一次查询的 `start`。
+
+| `HistoryMessage` 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `messageType` | `RTM_MESSAGE_TYPE` | 消息类型。 |
+| `message` | `IRtmMessage` | 消息内容。 |
+| `publisher` | string | 发送者 ID。 |
+| `customType` | string | 自定义消息类型。 |
+| `timestamp` | UInt64 | 消息发送时间，单位为毫秒的 Unix 时间戳。 |

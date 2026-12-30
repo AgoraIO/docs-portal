@@ -30,7 +30,7 @@ RTM 提供消息、状态等事件通知能力。通过设置事件监听，你�
 你可以通过以下方式调用 `SubscribeAsync` 方法：
 
 ```csharp
-RtmResult<SubscribeResult> SubscribeAsync(string channelName, SubscribeOptions options);
+Task<RtmResult<SubscribeResult>> SubscribeAsync(string channelName, SubscribeOptions options);
 ```
 
 | 参数 | 类型 | 是否必填 | 默认值 | 描述 |
@@ -38,7 +38,7 @@ RtmResult<SubscribeResult> SubscribeAsync(string channelName, SubscribeOptions o
 | `channelName` | string | 必填 | - | 频道名称。 |
 | `options` | `SubscribeOptions` | 选填 | - | 订阅频道选项。 |
 
-`SubscribeOptions` 包含以下属性：
+从 2.3.1 版起，请使用无参构造函数创建 `SubscribeOptions`，然后设置以下属性。
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
@@ -46,6 +46,7 @@ RtmResult<SubscribeResult> SubscribeAsync(string channelName, SubscribeOptions o
 | `withPresence` | bool | 选填 | true | 是否订阅此频道中的 Presence 事件通知。 |
 | `withMetadata` | bool | 选填 | false | 是否订阅此频道中的 Storage 事件通知。 |
 | `withLock` | bool | 选填 | false | 是否订阅此频道中的 Lock 事件通知。 |
+| `beQuiet` | bool | 选填 | `false` | 是否启用静默模式。启用后仍可接收事件，但其他用户不会收到该用户进出频道或操作临时状态的通知，在线成员和用户所在频道的查询结果也不显示本次加入或订阅。 |
 
 ### 基本用法
 
@@ -78,11 +79,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `SubscribeResult` 包含以下属性：
 
@@ -105,7 +106,7 @@ else
 你可以通过以下方式调用 `UnsubscribeAsync` 方法：
 
 ```cs
-RtmResult<UnsubscribeResult> UnsubscribeAsync(string channelName);
+Task<RtmResult<UnsubscribeResult>> UnsubscribeAsync(string channelName);
 ```
 
 |     参数      |  类型  | 是否必填 | 默认值 | 描述       |
@@ -136,11 +137,11 @@ if (status.Error)
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## CreateStreamChannel
 
@@ -157,29 +158,29 @@ if (status.Error)
 你可以通过以下方式调用 `CreateStreamChannel` 方法：
 
 ```csharp
-IStreamChannel CreateStreamChannel(string channelName);
+IStreamChannel CreateStreamChannel(string channelName, ref int errorCode);
 ```
 
 |     参数      |  类型  | 是否必填 | 默认值 | 描述       |
 | ---------- | --- | ----- | --- | ---------- |
 | `channelName` | string |   必填   |   -    | 频道名称。 |
+| `errorCode` | ref int | 必填 | - | 输出错误码，成功时为 `0`。 |
 
 ### 基本用法
 
 ```csharp
-try
+int errorCode = 0;
+IStreamChannel streamChannel = rtmClient.CreateStreamChannel("Chat_room", ref errorCode);
+if (streamChannel == null || errorCode != 0)
 {
-    IStreamChannel streamChannel = rtmClient.CreateStreamChannel("Chat_room");
-}
-catch(RTMException e)
-{
-    Debug.Log(string.Format("{0} is failed, ErrorCode : {1}, due to: {2}", e.Status.Operation, e.Status.ErrorCode, e.Status.Reason));
+    Debug.LogError($"创建 Stream 频道失败，错误码为 {errorCode}");
+    return;
 }
 ```
 
 ### 返回值
 
-一个 `IStreamChannel` 实例。
+成功时返回 `IStreamChannel` 实例，失败时返回 `null`。请检查 `errorCode` 后再使用该实例。
 
 ## JoinAsync
 
@@ -203,7 +204,7 @@ catch(RTMException e)
 你可以通过以下方式调用 `JoinAsync` 方法：
 
 ```csharp
-RtmResult<JoinResult> JoinAsync(JoinChannelOptions options);
+Task<RtmResult<JoinResult>> JoinAsync(JoinChannelOptions options);
 ```
 
 |   参数   |          类型          | 是否必填 | 默认值 | 描述           |
@@ -218,6 +219,7 @@ RtmResult<JoinResult> JoinAsync(JoinChannelOptions options);
 | `withMetadata` | bool | 选填 | false | 是否订阅此频道中的 Storage 事件通知。 |
 | `withPresence` | bool | 选填 | true | 是否订阅此频道中的 Presence 事件通知。 |
 | `withLock` | bool | 选填 | false | 是否订阅此频道中的 Lock 事件通知。 |
+| `beQuiet` | bool | 选填 | `false` | 是否启用静默模式。启用后仍可接收事件，但其他用户不会收到该用户进出频道或操作临时状态的通知，在线成员和用户所在频道的查询结果也不显示本次加入或订阅。 |
 
 <Slot for="channel-unity-html-3-1-4">
 
@@ -256,11 +258,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `JoinResult` 包含以下属性：
 
@@ -286,7 +288,7 @@ else
 你可以通过以下方式调用 `LeaveAsync` 方法：
 
 ```csharp
-RtmResult<LeaveResult> LeaveAsync();
+Task<RtmResult<LeaveResult>> LeaveAsync();
 ```
 
 ### 基本用法
@@ -317,11 +319,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `LeaveResult` 包含以下属性：
 
@@ -372,8 +374,8 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。

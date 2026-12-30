@@ -205,6 +205,10 @@ RTM 将客户端 API 按功能分为若干操作类别，每个类别拥有独�
 
 <PlatformStructured platform="unity">
 
+| 类别 | 方法 | 配额 / 客户端 |
+| --- | --- | --- |
+| 查询用户在线状态 | `GetUserOnlineStatusAsync` | 20 次/秒，独立计数，不与其他 API 共用配额。 |
+
 </PlatformStructured>
 
 <PlatformStructured platform="flutter">
@@ -311,6 +315,13 @@ RTM 将客户端 API 按功能分为若干操作类别，每个类别拥有独�
 </PlatformStructured>
 
 <PlatformStructured platform="unity">
+
+| 限制项 | 数值 | 类型 | 超出后 |
+| --- | --- | --- | --- |
+| `GetUserOnlineStatusAsync` 单次查询用户数 | 1 个 | 固定上限 | 不支持批量查询，请逐个查询。 |
+| `GetUserOnlineStatusAsync` 响应超时 | 5 秒 | 固定上限 | 返回 `-13012`，SDK 不会自动重试。 |
+
+调用条件和错误码见 [`GetUserOnlineStatusAsync`](/zh-CN/api-reference/rtm/unity/presence#getuseronlinestatusasync)。
 
 </PlatformStructured>
 

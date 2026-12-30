@@ -5039,19 +5039,22 @@ const zhCNSdkDownloadSourcePlatforms: readonly SdkDownloadPlatform[] = [
         info: '适用于低延时消息、信令、状态同步和频道管理的 SDK',
         versions: [
           {
+            id: '2.3.1-rtm-sdk-unity',
+            label: '版本 2.3.1（最新）',
+            downloadLink:
+              'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_20261204_694_2.3.1.zip',
+            md5: 'fa40f2c7473ca02d8c9b8e55878a74a3',
+            packageName: 'io.agora.rtm',
+            releaseDate: '2026 年 12 月 28 日',
+          },
+          {
             id: '2.1.9-rtm-sdk-unity',
-            label: '版本 2.1.9（最新）',
+            label: '版本 2.1.9',
             downloadLink:
               'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip',
             md5: '9aa4b2a542f3197ac9f905e20c5b7889',
             packageName: 'io.agora.rtm',
             releaseDate: '2024 年 1 月 25 日',
-          },
-          {
-            id: '2.1.8-rtm-sdk-unity',
-            label: '版本 2.1.9 （最新）',
-            downloadLink:
-              'https://download.agora.io/sdk/release/Agora_Unity_RTM_SDK_v2.1.9.zip',
           },
           {
             id: '1.4.10-rtm-sdk-unity',

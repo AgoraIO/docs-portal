@@ -5,7 +5,7 @@ title: "Lock"
 临界资源一次只能供一个进程使用，如果不同的进程之间共享了某个临界资源，则各进程需要采取互斥的方式来防止彼此干扰。RTM 提供一整套 Lock 的方案，通过控制分布式系统的不同进程，你可以解决用户在访问共享资源时的竞争问题。
 
 :::info[信息]
-客户端 SDK 具备设置、删除、撤销锁的能力，我们建议你根据实际业务需求控制端侧对锁的操作权限。
+通过 `rtmClient.GetLock()` 获取锁服务实例。客户端 SDK 具备设置、删除、撤销锁的能力，我们建议你根据实际业务需求控制端侧对锁的操作权限。
 :::
 
 ## SetLockAsync
@@ -19,7 +19,7 @@ title: "Lock"
 你可以通过以下方式调用 `SetLockAsync` 方法：
 
 ```csharp
-RtmResult<SetLockResult> rtmClient.GetLock().SetLockAsync(
+Task<RtmResult<SetLockResult>> SetLockAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string lockName,
@@ -32,7 +32,7 @@ RtmResult<SetLockResult> rtmClient.GetLock().SetLockAsync(
 | `channelName` |    string     |   必填   |          -          | 频道名称。         |
 | `channelType` | `RTM_CHANNEL_TYPE` |   必填   | `STREAM` | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。           |
 |  `lockName`   |    string     |   必填   |          -          | Lock 的名称。      |
-|     `ttl`     |    Number     |   选填   |        `10`         | 锁的过期时间，单位为秒，取值范围为 [10,300]。当使用这把锁的用户掉线时，如果用户在过期时间之内重新回到频道，则该用户依旧可以使用锁；否则，该用户的锁会被释放，监听了 `OnLockEvent` 事件通知的用户会收到 `RELEASED` 事件。 |
+|     `ttl`     |    Number     |   选填   |        `10`         | 锁的过期时间，单位为秒，取值范围为 [10,300]。从服务端判定锁持有者离线时开始计时。持有者在有效期内返回频道可继续使用锁，否则锁会被释放，监听 `OnLockEvent` 的用户会收到 `RELEASED` 事件。 |
 
 ### 基本用法
 
@@ -62,11 +62,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `SetLockResult` 包含以下属性：
 
@@ -87,7 +87,7 @@ else
 你可以通过以下方式调用 `AcquireLockAsync` 方法：
 
 ```csharp
-RtmResult<AcquireLockResult> rtmClient.GetLock().AcquireLockAsync(
+Task<RtmResult<AcquireLockResult>> AcquireLockAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string lockName,
@@ -130,11 +130,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `AcquireLockResult` 包含以下属性：
 
@@ -157,7 +157,7 @@ else
 你可以通过以下方式调用 `ReleaseLockAsync` 方法：
 
 ```csharp
-RtmResult<ReleaseLockResult> rtmClient.GetLock().ReleaseLockAsync(
+Task<RtmResult<ReleaseLockResult>> ReleaseLockAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string lockName
@@ -198,11 +198,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `ReleaseLockResult` 包含以下属性：
 
@@ -225,7 +225,7 @@ else
 你可以通过以下方式调用 `RevokeLockAsync` 方法：
 
 ```csharp
-RtmResult<RevokeLockResult> rtmClient.GetLock().RevokeLockAsync(
+Task<RtmResult<RevokeLockResult>> RevokeLockAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string lockName,
@@ -268,11 +268,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `RevokeLockResult` 包含以下属性：
 
@@ -293,7 +293,7 @@ else
 你可以通过以下方式调用 `GetLocksAsync` 方法：
 
 ```cs
-RtmResult<GetLocksResult> rtmClient.GetLock().GetLocksAsync(
+Task<RtmResult<GetLocksResult>> GetLocksAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType
     );
@@ -332,11 +332,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `GetLockResult` 包含以下属性：
 
@@ -352,7 +352,7 @@ else
 | ------- | --- | ---------- |
 | `LockName` | string | Lock 的名称。      |
 |  `owner`   | string | 拥有锁的用户 ID。  |
-|   `ttl`    | number | 锁的过期时间。当使用这把锁的用户掉线时，如果用户在过期时间之内重新回到频道，则该用户依旧可以使用锁；否则，该用户的锁会被释放，监听了 `OnLockEvent` 事件通知的用户会收到 `RELEASED` 事件。 |
+|   `ttl`    | number | 锁的过期时间。从服务端判定锁持有者离线时开始计时。持有者在有效期内返回频道可继续使用锁，否则锁会被释放，监听 `OnLockEvent` 的用户会收到 `RELEASED` 事件。 |
 
 ## RemoveLockAsync
 
@@ -365,7 +365,7 @@ else
 你可以通过以下方式调用 `RemoveLockAsync` 方法：
 
 ```cs
-RtmResult<RemoveLockResult> rtmClient.GetLock().RemoveLockAsync(
+Task<RtmResult<RemoveLockResult>> RemoveLockAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string lockName
@@ -406,11 +406,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `RemoveLockResult` 包含以下属性：
 

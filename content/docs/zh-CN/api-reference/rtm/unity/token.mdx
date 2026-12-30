@@ -21,14 +21,14 @@ Token 的有效期最长为 24 小时，声网推荐你在 Token 过期前更新
 
 调用 `IRtmClient::RenewTokenAsync` 方法更新 RTM Token。
 
-为保证及时更新 Token，声网推荐你监听 `OnTokenPrivilegeWillExpire` 回调，详见[事件监听](/zh-CN/api-reference/rtm/unity/configuration#事件监听)。成功添加事件监听后，当 RTM Token 还有 30 秒过期时，SDK 会触发 `OnTokenPrivilegeWillExpire` 回调，提醒用户 Token 即将过期。收到该回调时，你可以在服务端重新生成 RTM Token，然后调用 `RenewTokenAsync` 方法，将新生成的 RTM Token 传给 SDK。
+监听 [`OnTokenEvent`](/zh-CN/api-reference/rtm/unity/configuration#tokenevent)。当 `eventType` 为 `WILL_EXPIRE` 时，请从应用服务器获取新 RTM Token，调用 `RenewTokenAsync` 更新。原有的 `OnTokenPrivilegeWillExpire` 仍可接收 Token 即将过期的通知。
 
 ### 接口方法
 
 你可以通过以下方式调用 `IRtmClient::RenewTokenAsync` 方法：
 
 ```csharp
-RtmResult<RenewTokenResult> RenewTokenAsync(string token);
+Task<RtmResult<RenewTokenResult>> RenewTokenAsync(string token);
 ```
 
 | 参数 | 类型 | 是否必填 | 默认值 | 描述 |
@@ -64,11 +64,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## IStreamChannel::RenewTokenAsync
 
@@ -83,7 +83,7 @@ else
 你可以通过以下方式调用 `IStreamChannel::RenewTokenAsync` 方法：
 
 ```csharp
-RtmResult<RenewTokenResult> RenewTokenAsync(string token);
+Task<RtmResult<RenewTokenResult>> RenewTokenAsync(string token);
 ```
 
 | 参数 | 类型 | 是否必填 | 默认值 | 描述 |
@@ -129,8 +129,8 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。

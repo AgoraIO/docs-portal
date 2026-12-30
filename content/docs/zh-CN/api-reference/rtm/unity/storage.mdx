@@ -3,7 +3,11 @@ tocMaxDepth: 2
 title: "Storage"
 ---
 
-**Storage** 功能提供了一套动态数据库机制，可以让开发者动态设置、存储、更新、删除 Channel Metadata 和 User Metadata 等数据。
+通过 `rtmClient.GetStorage()` 获取 Storage 服务实例，可设置、获取、更新和删除频道属性和用户属性。
+
+:::caution[写入前请确认版本号]
+`Metadata.majorRevision` 默认为 `0`。操作已有属性时，沿用默认值会导致设置失败（`-12014`）或更新、删除失败（`-12005`）。如需校验整组属性，请传入最近一次读取的版本号。如需跳过校验，请显式设置 `majorRevision = -1`。单个 `MetadataItem` 的 `revision` 默认为 `-1`，可独立控制校验。
+:::
 
 ## SetChannelMetadataAsync
 
@@ -23,7 +27,7 @@ Channel Metadata 同时也引进了版本控制逻辑 CAS（Compare And Set）�
 
 设置 Channel Metadata 或 Metadata Item 时，配合版本属性可以控制本次调用是否开启版本号校验，逻辑如下：
 
-- 版本属性默认为 `-1` ，本次调用不开启 CAS 验证。如果 Channel Metadata 或 Metadata Item 已存在，则该值会被最新值覆盖；如果 Channel Metadata 或 Metadata Item 不存在，则 SDK 会创建该值。
+- 版本号设为 `-1` 时，本次调用不开启 CAS 验证。如果 Channel Metadata 或 Metadata Item 已存在，则该值会被最新值覆盖；如果 Channel Metadata 或 Metadata Item 不存在，则 SDK 会创建该值。
 - 版本属性为正整数时，本次调用开启 CAS 验证。如果 Channel Metadata 或 Metadata Item 已存在，则 SDK 会在版本号验证成功后更新对应的值；否则 SDK 会返回错误码.
 
 ### 接口方法
@@ -31,10 +35,10 @@ Channel Metadata 同时也引进了版本控制逻辑 CAS（Compare And Set）�
 你可以通过以下方式调用 `SetChannelMetadataAsync` 方法：
 
 ```csharp
-RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsync(
+Task<RtmResult<SetChannelMetadataResult>> SetChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -44,24 +48,23 @@ RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsy
 | ---------- | ---- | ----- | --- | ------- |
 | `channelName` |       string        |   必填   |   -    | 频道名称。        |
 | `channelType` |                       `RTM_CHANNEL_TYPE`  |   必填   |   -    | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。               |
-|    `data`     |    `RtmMetadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
+|    `data`     |    `Metadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
 |   `options`   | `MetadataOptions` |   选填   |   -    | Channel Metadata 配置选项。    |
 |  `lockName`   |       string        |   选填   |   -    | Lock 的名称。设置后，只有调用 `AcquireLockAsync` 方法获取该锁的用户才有权限修改 Channel Metadata。 |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-0-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-0-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-0-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -80,7 +83,7 @@ RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsy
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -94,7 +97,7 @@ RtmResult<SetChannelMetadataResult> rtmClient.GetStorage().SetChannelMetadataAsy
 ### 基本用法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var apple = new MetadataItem()
             {
@@ -108,8 +111,7 @@ var banana = new MetadataItem()
                 value = "200",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var metadataOptions = new MetadataOptions()
             {
                 recordUserId = true,
@@ -117,7 +119,7 @@ var metadataOptions = new MetadataOptions()
             };
 var lockName = "lockName";
 
-var (status,respones) = await rtmClient.GetStorage().SetChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, metadataOptions, lockName);
+var (status,response) = await rtmClient.GetStorage().SetChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, metadataOptions, lockName);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -142,11 +144,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `SetChannelMetadataResult` 包含以下属性：
 
@@ -166,7 +168,7 @@ else
 你可以通过以下方式调用 `GetChannelMetadataAsync` 方法：
 
 ```cs
-RtmResult<GetChannelMetadataResult> rtmClient.GetStorage().GetChannelMetadataAsync(
+Task<RtmResult<GetChannelMetadataResult>> GetChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType
     );
@@ -180,7 +182,7 @@ RtmResult<GetChannelMetadataResult> rtmClient.GetStorage().GetChannelMetadataAsy
 ### 基本用法
 
 ```csharp
-var (status,respones) = await rtmClient.GetStorage().GetChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE);
+var (status,response) = await rtmClient.GetStorage().GetChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -188,13 +190,13 @@ if (status.Error)
 else
 {
     Debug.Log(string.Format("Get Channel :{0} metadata success! Channel Type is :{1}! ", response.ChannelName, response.ChannelType));
-    var data =  response.data;
-    if (data.metadataItemsSize != 0)
+    var data =  response.Data;
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for ( int i =0; i < data.metadataItemsSize; i++)
+        for ( int i =0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("Item {0}: {1} = {2}", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -214,11 +216,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `GetChannelMetadataResult` 包含以下属性：
 
@@ -226,22 +228,21 @@ else
 | ---------- | -------------- | ------ |
 | `ChannelName` |    string    | 频道名称。                   |
 | `ChannelType` |                    `RTM_CHANNEL_TYPE`                    | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。 |
-|    `Data`     | `RtmMetadata` | Channel Metadata Item 数组。              |
+|    `Data`     | `Metadata` | Channel Metadata Item 数组。              |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 描述 |
 | --- | --- | --- |
 | `majorRevision` | Int64 | <Slot name="storage-unity-html-2-1-2" /> |
-| `metadataItems` | `MetadataItem[]` | Channel Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | `MetadataItem[]` 数组的长度。 |
+| `items` | `MetadataItem[]` | Channel Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-2-1-2">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -260,7 +261,7 @@ else
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -289,10 +290,10 @@ else
 你可以通过以下方式调用 `RemoveChannelMetadataAsync` 方法：
 
 ```cs
-RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetadataAsync(
+Task<RtmResult<RemoveChannelMetadataResult>> RemoveChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -302,24 +303,23 @@ RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetad
 | ---------- | ---- | ----- | --- | ------- |
 | `channelName` |       string        |   必填   |   -    | 频道名称。        |
 | `channelType` |                       `RTM_CHANNEL_TYPE`  |   必填   |   -    | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。               |
-|    `data`     |    `RtmMetadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
+|    `data`     |    `Metadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
 |   `options`   | `MetadataOptions` |   选填   |   -    | Channel Metadata 配置选项。    |
 |  `lockName`   |       string        |   选填   |   -    | Lock 的名称。设置后，只有调用 `AcquireLockAsync` 方法获取该锁的用户才有权限修改 Channel Metadata。 |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-4-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-4-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-4-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -338,7 +338,7 @@ RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetad
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -352,18 +352,17 @@ RtmResult<RemoveChannelMetadataResult> rtmClient.GetStorage().RemoveChannelMetad
 ### 接口方法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var metadataItem = new MetadataItem()
             {
                 key = "Apple",
                 revision = 174298200,
             };
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 var options = new MetadataOptions() { };
 
-var (status,response) = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, oOptions,"");
+var (status,response) = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -388,11 +387,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `RemoveChannelMetadataResult` 包含以下属性：
 
@@ -418,10 +417,10 @@ else
 你可以通过以下方式调用 `UpdateChannelMetadataAsync` 方法：
 
 ```cs
-RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetadataAsync(
+Task<RtmResult<UpdateChannelMetadataResult>> UpdateChannelMetadataAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options,
     string lockName
     );
@@ -431,24 +430,23 @@ RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetad
 | ---------- | ---- | ----- | --- | ------- |
 | `channelName` |       string        |   必填   |   -    | 频道名称。        |
 | `channelType` |                       `RTM_CHANNEL_TYPE`  |   必填   |   -    | 频道类型。详见 [`RTM_CHANNEL_TYPE`](/zh-CN/api-reference/rtm/unity/enumv#channeltype)。               |
-|    `data`     |    `RtmMetadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
+|    `data`     |    `Metadata`     |   必填   |   -    | Channel Metadata Item 数组。   |
 |   `options`   | `MetadataOptions` |   选填   |   -    | Channel Metadata 配置选项。    |
 |  `lockName`   |       string        |   选填   |   -    | Lock 的名称。设置后，只有调用 `AcquireLockAsync` 方法获取该锁的用户才有权限修改 Channel Metadata。 |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-6-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数据。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-6-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | Channel Metadata Item 数据。 |
 
 <Slot for="storage-unity-html-6-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -467,7 +465,7 @@ RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetad
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -481,7 +479,7 @@ RtmResult<UpdateChannelMetadataResult> rtmClient.GetStorage().UpdateChannelMetad
 ### 基本用法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270 ;
 var apple = new MetadataItem()
             {
@@ -495,8 +493,7 @@ var banana = new MetadataItem()
                 value = "220",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { apple, banana };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { apple, banana };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
@@ -505,7 +502,7 @@ var options = new MetadataOptions()
 
 var lockName = "lockName";
 
-var (status,response) = await rtmClient.GetStorage().UpdateChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, data, options, lockName);
+var (status,response) = await rtmClient.GetStorage().UpdateChannelMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, lockName);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -530,11 +527,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `UpdateChannelMetadataResult` 包含以下属性：
 
@@ -556,12 +553,12 @@ else
 
 User Metadata 同时也引进了版本控制逻辑 CAS，该方法提供两种独立的版本控制字段，你可以根据实际业务场景设置任意一种或多种：
 
-- 通过 `RtmMetadata` 中的 `majorRevision` 属性开启整组 User Metadata 的版本号校验。
-- 通过 `RtmMetadata` 中 `MetadataItem` 类的 `revision` 属性开启每个 User Metadata Item 数组的版本号校验。
+- 通过 `Metadata` 中的 `majorRevision` 属性开启整组 User Metadata 的版本号校验。
+- 通过 `Metadata` 中 `MetadataItem` 类的 `revision` 属性开启每个 User Metadata Item 数组的版本号校验。
 
 设置 User Metadata 时，配合版本参数可以控制本次调用是否开启版本号校验，逻辑如下：
 
-- 版本参数默认为 `-1` ，本次调用不开启 CAS 验证。如果 User Metadata 或 User Metadata Item 已存在，则该值会被最新值覆盖；如果 User Metadata 或 User Metadata Item 不存在，则会创建该值。
+- 版本号设为 `-1` 时，本次调用不开启 CAS 验证。如果 User Metadata 或 User Metadata Item 已存在，则该值会被最新值覆盖；如果 User Metadata 或 User Metadata Item 不存在，则会创建该值。
 - 版本参数为正整数时，本次调用开启 CAS 验证。如果 User Metadata 或 User Metadata Item 已存在，则 SDK 会在版本号验证成功后更新对应的值；否则 SDK 会返回错误码。
 
 ### 接口方法
@@ -569,9 +566,9 @@ User Metadata 同时也引进了版本控制逻辑 CAS，该方法提供两种�
 你可以通过以下方式调用 `SetUserMetadataAsync` 方法：
 
 ```cs
-RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
+Task<RtmResult<SetUserMetadataResult>> SetUserMetadataAsync(
     string userId,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options
     );
 ```
@@ -579,23 +576,22 @@ RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
 |   参数    |        类型         | 是否必填 |       默认值        | 描述                      |
 | ------ | ---- | ----- | ---------------- | ----------- |
 | `userId`  |       string        |   选填   | 当前用户的 `userId` | 用户 ID。                 |
-|  `data`   |    `RtmMetadata`     |   必填   |          -          | User Metadata Item 数组。 |
+|  `data`   |    `Metadata`     |   必填   |          -          | User Metadata Item 数组。 |
 | `options` | `MetadataOptions` |   选填   |          -          | User Metadata 配置选项。  |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-8-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-8-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-8-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -614,7 +610,7 @@ RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -628,7 +624,7 @@ RtmResult<SetUserMetadataResult> rtmClient.GetStorage().SetUserMetadataAsync(
 ### 基本用法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var name = new MetadataItem()
             {
@@ -642,15 +638,14 @@ var mute = new MetadataItem()
                 value = "true",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { name, mute };
-metadata.metadataItemsSize = 2;
+metadata.items = new MetadataItem[] { name, mute };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
                 recordTs = true
             };
 
-var (status,response) = await rtmClient.GetStorage().SetUserMetadataAsync("Tony",  rtmMetadata, options);
+var (status,response) = await rtmClient.GetStorage().SetUserMetadataAsync("Tony", metadata, options);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -675,11 +670,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `SetUserMetadataResult` 包含以下属性：
 
@@ -698,7 +693,7 @@ else
 你可以通过以下方式调用 `GetUserMetadataAsync` 方法：
 
 ```cs
-RtmResult<GetUserMetadataResult> GetUserMetadataAsync(string userId);
+Task<RtmResult<GetUserMetadataResult>> GetUserMetadataAsync(string userId);
 ```
 
 |     参数    |  类型  |  是否必填  |  默认值  | 描述              |
@@ -716,13 +711,13 @@ if (result.Status.Error)
 else
 {
     Debug.Log(string.Format("Get User :{0} metadata success!  ", result.Response.UserId));
-    var data =  result.Response.data;
-    if (data.metadataItemsSize != 0)
+    var data =  result.Response.Data;
+    if (data.items.Length != 0)
     {
         Debug.Log(string.Format("Channel Metadata Major Revision is :{0} ! ", data.majorRevision));
-        for ( int i =0; i < data.metadataItemsSize; i++)
+        for ( int i =0; i < data.items.Length; i++)
         {
-            Debug.Log(string.Format("The {0}'th iterms Key is:{1}, Value is {2} ! ", i, data.metadataItems[i].key, data.metadataItems[i].value));
+            Debug.Log(string.Format("Item {0}: {1} = {2}", i, data.items[i].key, data.items[i].value));
         }
     }
 }
@@ -742,33 +737,32 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `GetUserMetadataResult` 包含以下属性：
 
 |  属性  |  类型  | 描述      |
 | ---- | ----- | --------- |
 | `UserId`         |         string         | 用户 ID。               |
-|     `Data`     |      `RtmMetadata`     |      User Metadata Item 数组。              |
+|     `Data`     |      `Metadata`     |      User Metadata Item 数组。              |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 描述 |
 | --- | --- | --- |
 | `majorRevision` | Int64 | <Slot name="storage-unity-html-10-1-2" /> |
-| `metadataItems` | `MetadataItem[]` | User Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | `MetadataItem[]` 数组的长度。 |
+| `items` | `MetadataItem[]` | User Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-10-1-2">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -787,7 +781,7 @@ else
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -811,29 +805,28 @@ else
 你可以通过以下方式调用 `RemoveUserMetadataAsync` 方法：
 
 ```cs
-RtmResult<RemoveUserMetadataResult>rtmClient.GetStorage().RemoveUserMetadataAsync(string userId, RtmMetadata data, MetadataOptions options);
+Task<RtmResult<RemoveUserMetadataResult>> RemoveUserMetadataAsync(string userId, Metadata data, MetadataOptions options);
 ```
 
 |   参数    |        类型         | 是否必填 |       默认值        | 描述                      |
 | ------ | ---- | ----- | ---------------- | ----------- |
 | `userId`  |       string        |   选填   | 当前用户的 `userId` | 用户 ID。                 |
-|  `data`   |    `RtmMetadata`     |   必填   |          -          | User Metadata Item 数组。 |
+|  `data`   |    `Metadata`     |   必填   |          -          | User Metadata Item 数组。 |
 | `options` | `MetadataOptions` |   选填   |          -          | User Metadata 配置选项。  |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-12-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-12-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-12-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -852,7 +845,7 @@ RtmResult<RemoveUserMetadataResult>rtmClient.GetStorage().RemoveUserMetadataAsyn
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -866,23 +859,24 @@ RtmResult<RemoveUserMetadataResult>rtmClient.GetStorage().RemoveUserMetadataAsyn
 ### 基本用法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var metadataItem = new MetadataItem()
             {
                 key = "Mute",
                 revision = 174298100,
             };
-var options = new MetadataOptions() {};
+metadata.items = new[] { metadataItem };
+var options = new MetadataOptions();
 
-var (status,response) = await rtmClient.GetStorage().RemoveUserMetadataAsync("channel_name", RTM_CHANNEL_TYPE.MESSAGE, options);
+var (status,response) = await rtmClient.GetStorage().RemoveUserMetadataAsync("Tony", metadata, options);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
 }
 else
 {
-    Debug.Log(string.Format("Remove Channel :{0} metadata success! Channel Type is :{1}! ", response.ChannelName, response.ChannelType));
+    Debug.Log($"已删除用户 {response.UserId} 的指定属性");
 }
 ```
 
@@ -900,11 +894,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `RemoveUserMetadataResult` 包含以下属性：
 
@@ -927,9 +921,9 @@ else
 你可以通过以下方式调用 `UpdateUserMetadataAsync` 方法：
 
 ```cs
-RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsync(
+Task<RtmResult<UpdateUserMetadataResult>> UpdateUserMetadataAsync(
     string userId,
-    RtmMetadata data,
+    Metadata data,
     MetadataOptions options
     );
 ```
@@ -937,23 +931,22 @@ RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsy
 |   参数    |        类型         | 是否必填 |       默认值        | 描述                      |
 | ------ | ---- | ----- | ---------------- | ----------- |
 | `userId`  |       string        |   选填   | 当前用户的 `userId` | 用户 ID。                 |
-|  `data`   |    `RtmMetadata`     |   必填   |          -          | User Metadata Item 数组。 |
+|  `data`   |    `Metadata`     |   必填   |          -          | User Metadata Item 数组。 |
 | `options` | `MetadataOptions` |   选填   |          -          | User Metadata 配置选项。  |
 
-`RtmMetadata` 包含以下属性：
+`Metadata` 包含以下属性：
 
 | 属性 | 类型 | 是否必填 | 默认值 | 描述 |
 | --- | --- | --- | --- | --- |
-| `majorRevision` | Int64 | 选填 | `-1` | <Slot name="storage-unity-html-14-1-4" /> |
-| `metadataItems` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
-| `metadataItemsSize` | UInt64 | 必填 | - | `MetadataItem[]` 数组的长度。 |
+| `majorRevision` | Int64 | 选填 | `0` | <Slot name="storage-unity-html-14-1-4" /> |
+| `items` | `MetadataItem[]` | 必填 | - | User Metadata Item 数组。 |
 
 <Slot for="storage-unity-html-14-1-4">
 
 版本控制开关：
 
 - `-1`: 关闭版本校验。
-- > `0`: 开启版本校验，只有目标版本号与此值相符才能执行操作。
+- 正整数： 开启版本校验，只有目标版本号与此值相符才能执行操作。
 
 </Slot>
 
@@ -972,7 +965,7 @@ RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsy
 - 在读取操作时作为真实版本号返回。
 - 在写入操作时作为版本控制开关：
   - `-1`: 关闭版本校验。
-  - > `0`: 开启版本校验，只有目标版本号与此值相符才执行操作。
+  - 正整数： 开启版本校验，只有目标版本号与此值相符才执行操作。
 
 </Slot>
 
@@ -986,7 +979,7 @@ RtmResult<UpdateUserMetadataResult> rtmClient.GetStorage().UpdateUserMetadataAsy
 ### 基本用法
 
 ```csharp
-var metadata = new RtmMetadata();
+var metadata = new Metadata();
 metadata.majorRevision = 174298270;
 var metadataItem = new MetadataItem()
             {
@@ -994,15 +987,14 @@ var metadataItem = new MetadataItem()
                 value = "false",
                 revision = 174298100,
             };
-metadata.metadataItems = new MetadataItem[] { metadataItem };
-metadata.metadataItemsSize = 1;
+metadata.items = new MetadataItem[] { metadataItem };
 var options = new MetadataOptions()
             {
                 recordUserId = true,
                 recordTs = true
             };
 
-var (status,response) = await rtmClient.GetStorage().UpdateUserMetadataAsync("Tony", data, metadataOptions);
+var (status,response) = await rtmClient.GetStorage().UpdateUserMetadataAsync("Tony", metadata, options);
 if (status.Error)
 {
     Debug.Log(string.Format("{0} is failed, ErrorCode: {1}, due to: {2}", status.Operation, status.ErrorCode, status.Reason));
@@ -1027,11 +1019,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `UpdateUserMetadataResult` 包含以下属性：
 

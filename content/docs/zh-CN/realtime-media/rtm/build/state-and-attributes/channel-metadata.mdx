@@ -294,6 +294,27 @@ try {
 
 <PlatformStructured platform="unity">
 
+在异步方法中设置属性。下面的示例显式指定 `majorRevision = -1`，跳过整组属性的版本校验。
+
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("properties", "T-shirt"),
+        new MetadataItem("announcement", "Welcome"),
+        new MetadataItem("price", "200")
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().SetChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
+
 上述示例代码中，我们为 Message Channel 类型的频道 `channel1` 设置了一组 Channel Metadata，其中包含三个 Metadata Item，分别为 `properties`、`announcement` 和 `price`。要求 RTM 服务在存储上述三个 Metadata Item 的同时，在每个 Metadata Item 上都额外添加上时间戳和修改者信息。上述代码使用了 `await/async` 编程模式，所以需要被定义在一个异步函数中。
 
 同时，RTM 还会触发一个 `UPDATE` 类型的 `OnStorageEvent` 事件通知，并在 100 ms 内通知到频道中的其他人，详见[事件通知](/zh-CN/realtime-media/rtm/build/state-and-attributes/metadata-events)。
@@ -621,7 +642,22 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var result = await rtmClient.GetStorage().GetChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE);
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+else
+{
+    var metadata = result.Response.Data;
+    Debug.Log($"共 {metadata.items.Length} 项，版本号为 {metadata.majorRevision}");
+    foreach (var item in metadata.items)
+    {
+        Debug.Log($"{item.key}: {item.value}");
+    }
+}
+```
 
 </PlatformStructured>
 
@@ -1001,7 +1037,7 @@ try {
 
 <PlatformStructured platform="unity">
 
-你可以使用 `UpdateChannelMetadataAsync` 来更新更新频道中已存在的 Metadata Item。如果该 Metadata Item 不存在，则会返回错误。该接口可用于如下需要权限控制的业务场景：
+你可以使用 `UpdateChannelMetadataAsync` 来更新频道中已存在的 Metadata Item。如果该 Metadata Item 不存在，则会返回错误。该接口可用于如下需要权限控制的业务场景：
 
 </PlatformStructured>
 
@@ -1146,7 +1182,22 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("price", "299")
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().UpdateChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
 
 </PlatformStructured>
 
@@ -1487,6 +1538,23 @@ try {
 
 如果你不再需要 Channel Metadata 或者某几个 Metadata Item，你可以参考以下示例代码使用 `RemoveChannelMetadataAsync` 进行删除操作：
 
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem { key = "price" }
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().RemoveChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
+
 </PlatformStructured>
 
 <PlatformStructured platform="flutter">
@@ -1694,7 +1762,7 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+如需删除整组属性，可将 `items` 设为空数组。仅删除指定属性时，请确保数组中包含要删除的键。
 
 </PlatformStructured>
 
@@ -1857,7 +1925,7 @@ Channel Metadata 同时也引进了版本控制逻辑 CAS（Compare And Set）�
 
 <PlatformStructured platform="unity">
 
-- 通过 `RtmMetadata` 中的 `majorRevision` 属性开启整组 Channel Metadata 的版本号校验。
+- `Metadata.majorRevision` 默认为 `0`。显式设为 `-1` 可跳过校验，填入当前版本号可开启整组 Channel Metadata 的版本号校验。
 - 通过 `MetadataItem` 中的 `revision` 属性开启某个 Metadata Item 的版本号校验。
 
 </PlatformStructured>
@@ -1890,7 +1958,7 @@ Channel Metadata 同时也引进了版本控制逻辑 CAS（Compare And Set）�
 
 设置 Channel Metadata 或频道 Metadata Item 时，配合版本属性可以控制本次调用是否开启版本号校验，逻辑如下：
 
-- 版本属性默认为 `-1` ，本次调用不开启 CAS 验证。如果 Channel Metadata 或频道 Metadata Item 已存在，则该值会被最新值覆盖；如果 Channel Metadata 或频道 Metadata Item 不存在，则 SDK 会创建该值。
+- 版本属性设为 `-1` 时，本次调用不开启 CAS 验证。如果 Channel Metadata 或频道 Metadata Item 已存在，则该值会被最新值覆盖；如果 Channel Metadata 或频道 Metadata Item 不存在，则 SDK 会创建该值。
 - 版本属性为正整数时，本次调用开启 CAS 验证。如果 Channel Metadata 或频道 Metadata Item 已存在，则 SDK 会在版本号验证成功后更新对应的值；否则 SDK 会返回错误码。
 
 你可以在以下场景中应用 CAS 控制：
@@ -2032,7 +2100,31 @@ try {
 
 <PlatformStructured platform="unity">
 
-
+```csharp
+var snapshot = await rtmClient.GetStorage().GetChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE);
+if (snapshot.Status.Error)
+{
+    Debug.LogError(snapshot.Status.Reason);
+    return;
+}
+var current = snapshot.Response.Data;
+var item = System.Array.Find(current.items, entry => entry.key == "price");
+if (item == null) return;
+var metadata = new Metadata
+{
+    majorRevision = current.majorRevision,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("price", "299", item.revision)
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().UpdateChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
 
 </PlatformStructured>
 
@@ -2425,6 +2517,23 @@ try {
 </PlatformStructured>
 
 <PlatformStructured platform="unity">
+
+```csharp
+var metadata = new Metadata
+{
+    majorRevision = -1,
+    items = new MetadataItem[]
+    {
+        new MetadataItem("price", "299")
+    }
+};
+var options = new MetadataOptions { recordTs = true, recordUserId = true };
+var result = await rtmClient.GetStorage().UpdateChannelMetadataAsync("channel1", RTM_CHANNEL_TYPE.MESSAGE, metadata, options, "manage");
+if (result.Status.Error)
+{
+    Debug.LogError(result.Status.Reason);
+}
+```
 
 上述示例代码的前提条件之一是调用 `UpdateChannelMetadataAsync` 的用户必须是锁 `manage` 的拥有者，否则会返回错误。
 

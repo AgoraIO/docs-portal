@@ -10,8 +10,62 @@ Presence 提供监控用户上线、下线及用户历史状态变更通知的�
 - 查询指定频道有哪些用户加入及其用户临时状态数据
 
 :::info[信息]
-Presence 能力适用于 Message Channel 和 Stream Channel。
+通过 `rtmClient.GetPresence()` 获取 Presence 服务实例。Presence 支持 Message 和 Stream 频道。
 :::
+
+## GetUserOnlineStatusAsync
+
+查询一个用户是否已登录 RTM。调用方必须已登录且连接正常，无需加入或订阅频道。即使在控制台关闭了 Presence，也可使用此方法。私有化部署的 `serviceType` 需包含 `MESSAGE`。
+
+```csharp
+Task<RtmResult<GetUserOnlineStatusResult>> GetUserOnlineStatusAsync(string userId);
+```
+
+`userId` 必填。查询自己时也要传入完整的用户 ID。每个客户端每秒最多查询 20 次，响应超时时间为 5 秒，超时后 SDK 不会自动重试。
+
+```csharp
+var result = await rtmClient.GetPresence().GetUserOnlineStatusAsync("Tony");
+if (result.Status.Error)
+{
+    Debug.LogError($"无法确定在线状态，错误码为 {result.Status.ErrorCode}");
+}
+else
+{
+    var user = result.Response.Status;
+    Debug.Log(user.online ? $"{user.userId} 在线" : $"{user.userId} 离线或不存在");
+}
+```
+
+`Status` 表示调用结果。仅当 `Status.Error` 为 `false` 时读取 `Response.Status`（`UserOnlineStatus`）。其中 `userId` 为目标用户 ID，`online` 为布尔值。用户离线或不存在时，查询成功且 `online` 为 `false`。查询失败时，无法确定用户状态。
+
+| 错误码 | 说明 |
+| --- | --- |
+| `-10006` | 用户 ID 为空或无效。 |
+| `-10021` | 查询频率超限。 |
+| `-10022` | 私有化部署未配置 `MESSAGE` 服务。 |
+| `-10025` | 客户端未连接。 |
+| `-13012` | 查询超时。 |
+| `-13013` | 服务端返回无效响应。 |
+| `-13015` | 因登出取消了查询。 |
+
+## GetOnlineUsersAsync
+
+查询频道的在线人数和成员列表。频道在线人数超过 512 时，SDK 持续同步最多 512 名成员的详细信息。请使用本方法分页查询完整列表。
+
+```csharp
+Task<RtmResult<GetOnlineUsersResult>> GetOnlineUsersAsync(
+    string channelName, RTM_CHANNEL_TYPE channelType, GetOnlineUsersOptions options);
+```
+
+传入频道名称和频道类型。`options.includeUserId` 默认开启，`options.includeState` 默认关闭。需要临时状态时同时开启两项。首次查询将 `page` 置为空字符串，后续传入 `Response.NextPage`，直至该值为空。`Response.TotalOccupancy` 为在线人数，`Response.UserStateList` 为本页成员信息，不包含静默用户。
+
+## GetUserChannelsAsync
+
+查询指定用户加入或订阅的频道。成功时，`Response.Channels` 为 `ChannelInfo[]`，不包含该用户以静默模式加入或订阅的频道。
+
+```csharp
+Task<RtmResult<GetUserChannelsResult>> GetUserChannelsAsync(string userId);
+```
 
 ## WhoNowAsync
 
@@ -24,7 +78,7 @@ Presence 能力适用于 Message Channel 和 Stream Channel。
 你可以通过以下方式调用 `WhoNowAsync` 方法：
 
 ```csharp
-RtmResult<WhoNowResult> rtmClient.GetPresence().WhoNowAsync(
+Task<RtmResult<WhoNowResult>> WhoNowAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     PresenceOptions options
@@ -80,11 +134,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `WhoNowResult` 包含以下属性：
 
@@ -128,7 +182,7 @@ else
 你可以通过以下方式调用 `WhereNowAsync` 方法：
 
 ```csharp
-RtmResult<WhereNowResult> rtmClient.GetPresence().WhereNowAsync(string userId);
+Task<RtmResult<WhereNowResult>> WhereNowAsync(string userId);
 ```
 
 |  参数  |  类型  | 是否必填 |       默认值        | 描述      |
@@ -172,11 +226,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `WhereNowResult` 包含以下属性：
 
@@ -206,7 +260,7 @@ else
 你可以通过以下方式调用 `SetStateAsync` 方法：
 
 ```cs
-RtmResult<SetStateResult> rtmClient.GetPresence().SetStateAsync(
+Task<RtmResult<SetStateResult>> SetStateAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     StateItem[] items
@@ -256,11 +310,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 ## GetStateAsync
 
@@ -273,7 +327,7 @@ else
 你可以通过以下方式调用 `GetStateAsync` 方法：
 
 ```cs
-RtmResult<GetStateResult> rtmClient.GetPresence().GetStateAsync(
+Task<RtmResult<GetStateResult>> GetStateAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string userId
@@ -314,11 +368,11 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。
 
 `GetStateResult` 包含以下属性：
 
@@ -351,7 +405,7 @@ else
 你可以通过以下方式调用 `RemoveStateAsync` 方法：
 
 ```cs
-RtmResult<RemoveStateResult> rtmClient.GetPresence().RemoveStateAsync(
+Task<RtmResult<RemoveStateResult>> RemoveStateAsync(
     string channelName,
     RTM_CHANNEL_TYPE channelType,
     string[] keys
@@ -394,8 +448,8 @@ else
 |    属性     |  类型  | 描述               |
 | ------- | -- | ------- |
 |   `Error`   |  bool  | 本次操作是否出错。 |
-| `ErrorCode` | string | 错误码             |
+| `ErrorCode` | int | 错误码             |
 | `Operation` | string | 本次操作类型。     |
 |  `Reason`   | string | 本次操作出错原因。 |
 
-你可以通过检索 `errorCode` 字段的[错误码](/zh-CN/realtime-media/rtm/build/troubleshooting)了解错误原因，并找到对应的解决方法。
+你可以根据 `RtmStatus.ErrorCode` 查阅[错误码对照表](/zh-CN/realtime-media/rtm/build/troubleshooting/unity#unity-error-codes)，了解错误原因和处理方法。

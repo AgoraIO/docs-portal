@@ -30,6 +30,7 @@ const cloudProxySettings: Partial<Record<PlatformKey, string>> = {
   ios: 'AgoraRtmProxyTypeCloudTcp',
   web: 'cloudProxy: true',
   harmonyos: 'RtmProxyType.CLOUD_PROXY',
+  unity: 'config.proxyConfig.proxyType = RTM_PROXY_TYPE.CLOUD_TCP',
   flutter: 'RtmProxyType.cloudTcp',
   cpp: 'RTM_PROXY_TYPE_CLOUD_TCP',
   swift: 'proxy.proxyType = .cloudTcp',
@@ -47,19 +48,16 @@ describe('RTM network configuration platform fidelity', () => {
     (sdk) => {
       const markdown = selectPlatformMarkdown(source, sdk);
       const isWeb = sdk === 'web';
-      if (sdk !== 'unity') expect(markdown).toContain('声网提供');
+      expect(markdown).toContain('声网提供');
       if (!isWeb) expect(markdown).toContain('客户自行提供');
-      expect(markdown.includes('## Cloud Proxy 设置')).toBe(sdk !== 'unity');
+      expect(markdown).toContain('## Cloud Proxy 设置');
       expect(markdown.includes('cloudProxy: true')).toBe(isWeb);
       if (cloudProxySettings[sdk]) {
-        expect(markdown).toContain('## Cloud Proxy 设置');
         expect(markdown).toContain(cloudProxySettings[sdk]);
       }
       expect(markdown.includes('不再自动回退到 Cloud Proxy')).toBe(isWeb);
       expect(markdown.includes('## Proxy 设置')).toBe(!isWeb);
-      expect(markdown.includes('## 连接协议配置')).toBe(
-        !isWeb && sdk !== 'unity',
-      );
+      expect(markdown.includes('## 连接协议配置')).toBe(!isWeb);
       expect(markdown).not.toContain('config.rtm');
 
       // Web and native SDKs require different firewall rules for both services.
@@ -90,7 +88,7 @@ describe('RTM network configuration platform fidelity', () => {
       ).toEqual(
         (sdk === 'android' ? ['java', 'kotlin'] : [languageBySdk[sdk]]).sort(),
       );
-      if (!isWeb && sdk !== 'unity') {
+      if (!isWeb) {
         expect(markdown).toContain(
           `只需在 \`${sdk === 'ios' || sdk === 'swift' ? 'AgoraRtmClientConfig' : 'RtmConfig'}\` 中设置`,
         );
@@ -105,9 +103,8 @@ describe('RTM application setup network referrals', () => {
     (sdk) => {
       const markdown = selectPlatformMarkdown(setupSource, sdk);
       const isWeb = sdk === 'web';
-      expect(markdown.includes('## Cloud Proxy 设置')).toBe(sdk !== 'unity');
+      expect(markdown).toContain('## Cloud Proxy 设置');
       if (cloudProxySettings[sdk]) {
-        expect(markdown).toContain('## Cloud Proxy 设置');
         expect(markdown).toContain(
           `/network-configuration/${sdk}#cloud-proxy-设置`,
         );

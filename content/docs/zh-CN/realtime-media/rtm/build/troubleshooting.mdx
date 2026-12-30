@@ -1227,18 +1227,18 @@ SDK 被服务器拒绝登录：
 
 ## 开启本地日志
 
-当你的应用处于开发、测试阶段时，你可能需要 SDK 输出更详细的信息来定位并修复问题。你可以在初始化 RTM 实例的时候通过设置 `RtmConfig` 中的 `RtmLogConfig` 来开启日志输出并设置日志信息等级，之后即可在 IDE 中查看日志信息。
+当你的应用处于开发、测试阶段时，你可能需要 SDK 输出更详细的信息来定位并修复问题。你可以在初始化 RTM 实例的时候通过设置 `RtmConfig` 中的 `logConfig` 来开启日志输出并设置日志信息等级，之后即可在 IDE 中查看日志信息。
 
 ```csharp showLineNumbers
 using Agora.Rtm;
 private IRtmClient rtmClient;
-LogConfig logConfig = new LogConfig()
+var logConfig = new RtmLogConfig();
 // set log file path.
 logConfig.filePath = "./logfile/";
 // set log file size.
 logConfig.fileSizeInKB = 512;
 // set log report level.
-logConfig.level = LOG_LEVEL.INFO;
+logConfig.level = RTM_LOG_LEVEL.INFO;
 RtmConfig config = new RtmConfig();
 // initialize logconfig.
 config.logConfig = logConfig;
@@ -1256,14 +1256,16 @@ catch (RTMException e)
 }
 ```
 
-`level` 字段可以设置为 `debug`、`info`、`warn`、`error`、`none` 五个等级之一，其中 `debug` 输出最详细的日志信息，`none` 不输出日志信息。
+日志等级见 [`RTM_LOG_LEVEL`](/zh-CN/api-reference/rtm/unity/enumv#loglevel)。
 
 :::info[信息]
 当你的应用上线时，请将日志信息等级设置为 `INFO`。
 :::
 
 <a id="errorcode"></a>
-## 错误码对照表
+## 错误码对照表 [#unity-error-codes]
+
+`RTM_ERROR_CODE` 枚举未定义 `-10026`、`-10027`、`-11040`、`-13014`、`-13015` 和 `-13016`。请直接比较 `RtmStatus.ErrorCode` 的整数值。
 
 | 错误码 | 错误描述 | 原因及解决方法 |
 | --- | --- | --- |
@@ -1288,6 +1290,12 @@ catch (RTMException e)
 | `-10019` | `INVALID_CHANNEL_TYPE` | <Slot name="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-19-2" /> |
 | `-10020` | `INVALID_ENCRYPTION_PARAMETER` | <Slot name="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-20-2" /> |
 | `-10021` | `OPERATION_RATE_EXCEED_LIMITATION` | API 调用频率超过限制。各 API 的配额见[API 使用限制](/zh-CN/realtime-media/rtm/reference/usage-limits-and-errors/api-limits)。 |
+| `-10022` | `SERVICE_NOT_SUPPORTED` | 私有化部署未配置所需的服务类型。 |
+| `-10023` | `LOGIN_CANCELED` | 登录完成前再次登录或登出，原登录请求已取消。 |
+| `-10024` | `INVALID_PRIVATE_CONFIG` | 私有化部署配置无效，请检查 `serviceType` 和 `accessPointHosts`。 |
+| `-10025` | `NOT_CONNECTED` | 尚未连接到 RTM 服务。 |
+| `-10026` | `RENEW_TOKEN_TIMEOUT` | 更新 Token 超时。 |
+| `-10027` | `DUPLICATE_USER_ID` | 同一 App ID 下已有其他活跃的 RTM 实例使用该用户 ID。 |
 | `-11001` | `CHANNEL_NOT_JOINED` | <Slot name="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-22-2" /> |
 | `-11002` | `CHANNEL_NOT_SUBSCRIBED` | <Slot name="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-23-2" /> |
 | `-11003` | `CHANNEL_EXCEED_TOPIC_USER_LIMITATION` | 订阅该 Topic 人数超出限制。 |
@@ -1320,6 +1328,11 @@ catch (RTMException e)
 | `-11031` | `CHANNEL_UNSUPPORTED_MESSAGE_TYPE` | 消息类型不支持。 |
 | `-11032` | `CHANNEL_PRESENCE_NOT_READY` | Presence 服务未就绪。请重新加入 Stream Channel 或重新订阅 Message Channel。 |
 | `-11033` | `CHANNEL_RECEIVER_OFFLINE` | <Slot name="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-53-2" /> |
+| `-11034` | `CHANNEL_JOIN_CANCELED` | 加入频道的操作已取消，例如上一次加入尚未完成时再次调用 `JoinAsync`。 |
+| `-11035` | `CHANNEL_RECEIVER_OFFLINE_BUT_STORE_SUCCEEDED` | 接收方离线，消息已存入历史消息。 |
+| `-11036` | `CHANNEL_RECEIVER_OFFLINE_AND_STORE_FAILED` | 接收方离线，消息存储失败。 |
+| `-11037` | `CHANNEL_MESSAGE_DELIVERED_BUT_STORE_FAILED` | 消息已送达，但存储失败。 |
+| `-11040` | `CHANNEL_SUBSCRIBE_CANCELED` | 订阅频道的操作在完成前已取消。 |
 | `-12001` | `STORAGE_OPERATION_FAILED` | Storage 操作失败。 |
 | `-12002` | `STORAGE_METADATA_ITEM_EXCEED_LIMITATION` | Storage Metadata Item 数量超出限制。 |
 | `-12003` | `STORAGE_INVALID_METADATA_ITEM` | 无效 Metadata Item。 |
@@ -1352,6 +1365,9 @@ catch (RTMException e)
 | `-13011` | `PRESENCE_USER_NOT_EXIST` | 该用户不存在。 |
 | `-13012` | `PRESENCE_OPERATION_TIMEOUT` | Presence 操作超时。 |
 | `-13013` | `PRESENCE_OPERATION_FAILED` | Presence 操作失败。 |
+| `-13014` | `PRESENCE_INACTIVE` | Presence 未开启或暂时不可用。 |
+| `-13015` | `PRESENCE_PENDING_REQUEST_CANCELLED` | 等待中的 Presence 请求已取消。 |
+| `-13016` | `PRESENCE_PENDING_REQUEST_EXCEED_LIMITATION` | 等待中的 Presence 请求数超过上限。 |
 | `-14001` | `LOCK_OPERATION_FAILED` | Lock 操作失败。 |
 | `-14002` | `LOCK_OPERATION_TIMEOUT` | Lock 操作超时。 |
 | `-14003` | `LOCK_OPERATION_PERFORMING` | Lock 操作进行中。 |
@@ -1361,6 +1377,11 @@ catch (RTMException e)
 | `-14007` | `LOCK_ACQUIRE_FAILED` | 获取该 Lock 失败。 |
 | `-14008` | `LOCK_NOT_EXIST` | 该 Lock 不存在。 |
 | `-14009` | `LOCK_NOT_AVAILABLE` | Lock 服务不可用。 |
+| `-15001` | `HISTORY_OPERATION_FAILED` | 历史消息操作失败。 |
+| `-15002` | `HISTORY_INVALID_TIMESTAMP` | 时间戳无效，例如 `start` 早于 `end`。 |
+| `-15003` | `HISTORY_OPERATION_TIMEOUT` | 历史消息操作超时。 |
+| `-15004` | `HISTORY_OPERATION_NOT_PERMITTED` | 没有权限执行历史消息操作。 |
+| `-15005` | `HISTORY_NOT_AVAILABLE` | 历史消息服务不可用，请检查项目是否已开通该功能。 |
 
 <Slot for="error-codes-android-ios-swift-cpp-unity-harmonyos-html-0-4-2">
 
