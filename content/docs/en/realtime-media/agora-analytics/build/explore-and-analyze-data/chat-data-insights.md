@@ -1,6 +1,6 @@
 ---
-title: "Data Insights"
-description: "Introduces Agora Analytics for Agora Chat."
+title: "Chat usage and quality insights"
+description: "Use Agora Analytics to track Chat users, message volume, API success rates, and request delays."
 ---
 
 ## Introduction

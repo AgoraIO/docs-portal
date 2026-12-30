@@ -75,4 +75,5 @@ To manually disconnect:
 Now that your device is set up:
 
 - [Enable the required services](../reference/enable-services)
-- [Run the R1 development baseline](../build/run-the-r1-demo)
+- [Verify the R1 reference setup](../build/run-the-r1-demo)
+- [Build a local Python voice agent for R1](../build/run-r1-demo)

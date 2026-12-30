@@ -12,7 +12,8 @@ Use this product space when you need a hardware-first developer workflow instead
 
 ## Build
 
-- [Run the R1 demo](build/run-the-r1-demo)
+- [Verify the R1 reference setup](build/run-the-r1-demo)
+- [Build a local Python voice agent for R1](build/run-r1-demo)
 - [Run the demo server](build/run-the-demo-server)
 - [Configure device network](build/configure-device-network)
 - [Build and flash firmware](build/build-and-flash-firmware)
