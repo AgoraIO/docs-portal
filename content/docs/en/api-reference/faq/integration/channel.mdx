@@ -16,9 +16,10 @@ No, a channel is created and deleted automatically. When all users leave the cha
 
 ### How do I check who is speaking in the channel?
 
-The following callbacks indicate who is speaking and the speakers' volumes.
+Audio volume reporting is disabled by default. Call `enableAudioVolumeIndication` (`EnableAudioVolumeIndication` in Unity) and listen for the callback for your platform:
 
-- For Android and Windows: `onAudioVolumeIndication`
-- iOS/macOS: `reportAudioVolumeIndicationOfSpeakers`
+- Android, Windows, Electron, React Native, Flutter, and Unreal Engine C++: `onAudioVolumeIndication`
+- iOS and macOS: `reportAudioVolumeIndicationOfSpeakers`
+- Unity: `OnAudioVolumeIndication`
 
-By default, this function is disabled. You can use the `enableAudioVolumeIndication` method to enable them.
+The callback reports speaker IDs and volume levels. For code examples, see [Volume control and mute](/en/realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute).

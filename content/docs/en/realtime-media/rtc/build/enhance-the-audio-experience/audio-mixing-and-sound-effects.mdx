@@ -28,17 +28,6 @@ Ensure that you have:
 
 * Audio files in one of the [supported formats](https://developer.android.com/media/platform/supported-formats).
 
-* Added the required permission to your project
-
-  If your project's `targetSdkVersion` is greater than 20, add the following code to the `AndroidManifest.xml` file:
-    ```xml
-    <application>
-      <!-- Other application settings -->
-      android:usesCleartextTraffic="true"
-      android:requestLegacyExternalStorage="true"
-    </application>
-    ```
-
 ## Play sound effects and music
 
 This section shows you how to implement playing sound effects and add audio mixing in your app.
@@ -53,14 +42,17 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 | Report playback status of audio files     | `onAudioEffectFinished`            | `onAudioMixingStateChanged`          |
 
 ### Set up file access permissions
-For Android projects with `targetSdkVersion` greater than or equal to 20, add the following to the project's `AndroidManifest.xml` file:
 
-  ```xml
-  <application>
-    android:usesCleartextTraffic="true"
-    android:requestLegacyExternalStorage="true"
-  </application>
-  ```
+Use HTTPS for online audio. For apps targeting API level 28 or higher, Android blocks cleartext HTTP by default. If you need HTTP for a specific host, configure [Network Security Configuration](https://developer.android.com/privacy-and-security/security-config) for that host.
+
+For local files, use [scoped storage](https://developer.android.com/about/versions/11/privacy/storage). If your app targets API level 29 and still needs legacy storage, add the following attribute to the existing `<application>` tag in `AndroidManifest.xml`. Keep the other attributes and child elements. Android 11 and later ignore this flag for apps targeting API level 30 or higher.
+
+```xml
+<application
+    android:requestLegacyExternalStorage="true">
+    <!-- ... -->
+</application>
+```
 
 ### Play sound effects
 
@@ -353,9 +345,9 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 
 ### Play sound effects
 
-Before joining a channel, call `preloadEffect`to preload the sound effect file. After joining the channel, call `playEffect` to play the specified sound effect. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. After the sound effect has finished playing, the SDK triggers the `rtcEngineDidAudioEffectFinish` callback.
+Before joining a channel, call `preloadEffect` to preload the sound effect file. After joining the channel, call `playEffect` to play the specified sound effect. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. After the sound effect has finished playing, the SDK triggers the `rtcEngineDidAudioEffectFinish` callback.
 
-  ```swift
+```swift tab="Swift" tabGroup="apple-audio"
   // Set the effect ID as a unique identifier for the audio effect file
   let EFFECT_ID:Int32 = 1
   // Specify the path to the audio effect file
@@ -364,19 +356,19 @@ Before joining a channel, call `preloadEffect`to preload the sound effect file. 
   // You can only preload local audio effect files
   agoraKit.preloadEffect(EFFECT_ID, filePath: filePath)
 
-  // Set the number of times the effect will loop. -1 means infinite loop
-  int loopCount = -1;
+  // Play the effect once. Set loopCount to -1 to repeat indefinitely.
+  let loopCount = 0
   // Set the pitch of the effect. 1 means the original pitch
-  let pitch = 1
+  let pitch = 1.0
   // Set the spatial position of the effect. 0.0 means the effect is in front
-  let pan = 1
+  let pan = 0.0
   // Set the volume of the effect. 100 means the original volume
-  let gain = 100.0
+  let gain = 100
   // Set whether to publish the effect to the remote end
   let publish = true
   // Call playEffect to play the specified audio effect file
   // Multiple calls to playEffect can set multiple effect IDs to play multiple audio effect files simultaneously
-  agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: Int32(loopCount), pitch: pitch, pan: pan, gain: gain, publish: publish)
+  agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: loopCount, pitch: pitch, pan: pan, gain: gain, publish: publish)
 
   // Pause or resume playing the audio effect file
   agoraKit.pauseEffect(EFFECT_ID)
@@ -386,18 +378,50 @@ Before joining a channel, call `preloadEffect`to preload the sound effect file. 
   agoraKit.setEffectPosition(EFFECT_ID, pos: 500)
 
   // Set the playback volume for all audio effect files
-  agoraKit.setEffectsVolume(volume: 50.0)
+  agoraKit.setEffectsVolume(50)
   // Set the playback volume for the specified audio effect file
-  agoraKit.setVolumeOfEffect(EFFECT_ID, volume: 50.0)
+  agoraKit.setVolumeOfEffect(EFFECT_ID, withVolume: 50)
 
-  // Unload the preloaded audio effect file
-  agoraKit.unloadEffect(EFFECT_ID)
-  // Pause playing all audio effect files
+  // Stop playback before unloading the file
   agoraKit.stopAllEffects()
+  agoraKit.unloadEffect(EFFECT_ID)
+```
 
-  // Trigger this callback when the audio effect file finishes playing
-  func rtcEngineDidAudioEffectFinish(_engine: AgoraRtcEngineKit soundId: soundId)
-  ```
+```objc tab="Objective-C" tabGroup="apple-audio"
+// Before joining the channel, preload a local effect.
+int soundId = 1;
+NSString *filePath = @"your filepath";
+[agoraKit preloadEffect:soundId filePath:filePath];
+
+// After joining, play the effect at its original pitch and volume.
+[agoraKit playEffect:soundId filePath:filePath loopCount:0
+               pitch:1.0 pan:0.0 gain:100 publish:YES];
+
+// Use these controls as needed during playback.
+[agoraKit pauseEffect:soundId];
+[agoraKit resumeEffect:soundId];
+[agoraKit setEffectPosition:soundId pos:500];
+[agoraKit setEffectsVolume:50];
+[agoraKit setVolumeOfEffect:soundId withVolume:50];
+
+// Stop playback before unloading the file.
+[agoraKit stopAllEffects];
+[agoraKit unloadEffect:soundId];
+```
+
+Implement the following callback in your `AgoraRtcEngineDelegate` to handle completion.
+
+```swift tab="Swift" tabGroup="apple-audio"
+func rtcEngineDidAudioEffectFinish(_ engine: AgoraRtcEngineKit, soundId: Int32) {
+    print("Finished effect: \(soundId)")
+}
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit *)engine soundId:(int)soundId {
+    NSLog(@"Finished effect: %d", soundId);
+}
+```
 
 ### Incorporate audio mixing
 
@@ -405,7 +429,8 @@ Before or after joining a channel, call `startAudioMixing` to play the audio fil
 
 To mix in an audio file, refer to the following code example:
 
-```swift
+
+```swift tab="Swift" tabGroup="apple-audio"
 // Specify the path to the local or online music file
 let filePath = "your file path"
 // Set whether to play the music file only locally. false means both local and remote users can hear the music file
@@ -417,13 +442,7 @@ let startPos = 0
 // Call the startAudioMixing method to play the music file
 agoraKit.startAudioMixing(filePath, loopback: loopback, cycle: cycle, startPos: startPos)
 
-// This callback is triggered when the music file playback status changes
-// After receiving the localAudioMixingStateDidChanged callback, Agora recommends calling other music mixing APIs, such as pauseAudioMixing or getAudioMixingDuration
-func rtcEngine(_ engine: AgoraRtcEngineKit,
-        audioMixingStateChanged state: AgoraAudioMixingStateType,
-        reasonCode: AgoraAudioMixingReasonCode) {
-}
-
+// Use these controls as needed after audioMixingStateChanged reports playback.
 // Pause or resume playback of the music file
 agoraKit.pauseAudioMixing()
 agoraKit.resumeAudioMixing()
@@ -431,12 +450,43 @@ agoraKit.resumeAudioMixing()
 // Get the total duration of the current music file
 agoraKit.getAudioMixingDuration()
 // Set the playback position of the current music file. 500 means start playing from 500 ms into the music file
-agoraKit.setAudioMixingPosition(pos: 500)
+agoraKit.setAudioMixingPosition(500)
 
 // Adjust the playback volume of the current music file on the remote end
-agoraKit.adjustAudioMixingPublishVolume(volume: 50)
+agoraKit.adjustAudioMixingPublishVolume(50)
 // Adjust the playback volume of the current music file locally
-agoraKit.adjustAudioMixingPlayoutVolume(volume: 50)
+agoraKit.adjustAudioMixingPlayoutVolume(50)
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+NSString *filePath = @"your file path";
+[agoraKit startAudioMixing:filePath loopback:NO cycle:1 startPos:0];
+
+// Use these controls as needed after audioMixingStateChanged reports playback.
+[agoraKit pauseAudioMixing];
+[agoraKit resumeAudioMixing];
+[agoraKit getAudioMixingDuration];
+[agoraKit setAudioMixingPosition:500];
+[agoraKit adjustAudioMixingPublishVolume:50];
+[agoraKit adjustAudioMixingPlayoutVolume:50];
+```
+
+Implement `audioMixingStateChanged` in your `AgoraRtcEngineDelegate` to track playback state.
+
+```swift tab="Swift" tabGroup="apple-audio"
+func rtcEngine(_ engine: AgoraRtcEngineKit,
+               audioMixingStateChanged state: AgoraAudioMixingStateType,
+               reasonCode: AgoraAudioMixingReasonCode) {
+    print("Mixing state: \(state), reason: \(reasonCode)")
+}
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+- (void)rtcEngine:(AgoraRtcEngineKit *)engine
+    audioMixingStateChanged:(AgoraAudioMixingStateType)state
+                 reasonCode:(AgoraAudioMixingReasonCode)reasonCode {
+    NSLog(@"Mixing state: %ld, reason: %ld", (long)state, (long)reasonCode);
+}
 ```
 
 Control playback using the following methods:
@@ -520,9 +570,9 @@ To manage audio mixing and sound effects, RTC SDK provides the following APIs:
 
 ### Play sound effects
 
-Before joining a channel, call `preloadEffect`to preload the sound effect file. After joining the channel, call `playEffect` to play the specified sound effect. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. After the sound effect has finished playing, the SDK triggers the `rtcEngineDidAudioEffectFinish` callback.
+Before joining a channel, call `preloadEffect` to preload the sound effect file. After joining the channel, call `playEffect` to play the specified sound effect. Call `playEffect` multiple times to set multiple sound effect IDs and play multiple files simultaneously. After the sound effect has finished playing, the SDK triggers the `rtcEngineDidAudioEffectFinish` callback.
 
-  ```swift
+```swift tab="Swift" tabGroup="apple-audio"
   // Set the effect ID as a unique identifier for the audio effect file
   let EFFECT_ID:Int32 = 1
   // Specify the path to the audio effect file
@@ -531,19 +581,19 @@ Before joining a channel, call `preloadEffect`to preload the sound effect file. 
   // You can only preload local audio effect files
   agoraKit.preloadEffect(EFFECT_ID, filePath: filePath)
 
-  // Set the number of times the effect will loop. -1 means infinite loop
-  int loopCount = -1;
+  // Play the effect once. Set loopCount to -1 to repeat indefinitely.
+  let loopCount = 0
   // Set the pitch of the effect. 1 means the original pitch
-  let pitch = 1
+  let pitch = 1.0
   // Set the spatial position of the effect. 0.0 means the effect is in front
-  let pan = 1
+  let pan = 0.0
   // Set the volume of the effect. 100 means the original volume
-  let gain = 100.0
+  let gain = 100
   // Set whether to publish the effect to the remote end
   let publish = true
   // Call playEffect to play the specified audio effect file
   // Multiple calls to playEffect can set multiple effect IDs to play multiple audio effect files simultaneously
-  agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: Int32(loopCount), pitch: pitch, pan: pan, gain: gain, publish: publish)
+  agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: loopCount, pitch: pitch, pan: pan, gain: gain, publish: publish)
 
   // Pause or resume playing the audio effect file
   agoraKit.pauseEffect(EFFECT_ID)
@@ -553,18 +603,50 @@ Before joining a channel, call `preloadEffect`to preload the sound effect file. 
   agoraKit.setEffectPosition(EFFECT_ID, pos: 500)
 
   // Set the playback volume for all audio effect files
-  agoraKit.setEffectsVolume(volume: 50.0)
+  agoraKit.setEffectsVolume(50)
   // Set the playback volume for the specified audio effect file
-  agoraKit.setVolumeOfEffect(EFFECT_ID, volume: 50.0)
+  agoraKit.setVolumeOfEffect(EFFECT_ID, withVolume: 50)
 
-  // Unload the preloaded audio effect file
-  agoraKit.unloadEffect(EFFECT_ID)
-  // Pause playing all audio effect files
+  // Stop playback before unloading the file
   agoraKit.stopAllEffects()
+  agoraKit.unloadEffect(EFFECT_ID)
+```
 
-  // Trigger this callback when the audio effect file finishes playing
-  func rtcEngineDidAudioEffectFinish(_engine: AgoraRtcEngineKit soundId: soundId)
-  ```
+```objc tab="Objective-C" tabGroup="apple-audio"
+// Before joining the channel, preload a local effect.
+int soundId = 1;
+NSString *filePath = @"your filepath";
+[agoraKit preloadEffect:soundId filePath:filePath];
+
+// After joining, play the effect at its original pitch and volume.
+[agoraKit playEffect:soundId filePath:filePath loopCount:0
+               pitch:1.0 pan:0.0 gain:100 publish:YES];
+
+// Use these controls as needed during playback.
+[agoraKit pauseEffect:soundId];
+[agoraKit resumeEffect:soundId];
+[agoraKit setEffectPosition:soundId pos:500];
+[agoraKit setEffectsVolume:50];
+[agoraKit setVolumeOfEffect:soundId withVolume:50];
+
+// Stop playback before unloading the file.
+[agoraKit stopAllEffects];
+[agoraKit unloadEffect:soundId];
+```
+
+Implement the following callback in your `AgoraRtcEngineDelegate` to handle completion.
+
+```swift tab="Swift" tabGroup="apple-audio"
+func rtcEngineDidAudioEffectFinish(_ engine: AgoraRtcEngineKit, soundId: Int32) {
+    print("Finished effect: \(soundId)")
+}
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit *)engine soundId:(int)soundId {
+    NSLog(@"Finished effect: %d", soundId);
+}
+```
 
 ### Incorporate audio mixing
 
@@ -572,7 +654,8 @@ Before or after joining a channel, call `startAudioMixing` to play the audio fil
 
 To mix in an audio file, refer to the following code example:
 
-```swift
+
+```swift tab="Swift" tabGroup="apple-audio"
 // Specify the path to the local or online music file
 let filePath = "your file path"
 // Set whether to play the music file only locally. false means both local and remote users can hear the music file
@@ -584,13 +667,7 @@ let startPos = 0
 // Call the startAudioMixing method to play the music file
 agoraKit.startAudioMixing(filePath, loopback: loopback, cycle: cycle, startPos: startPos)
 
-// This callback is triggered when the music file playback status changes
-// After receiving the localAudioMixingStateDidChanged callback, Agora recommends calling other music mixing APIs, such as pauseAudioMixing or getAudioMixingDuration
-func rtcEngine(_ engine: AgoraRtcEngineKit,
-        audioMixingStateChanged state: AgoraAudioMixingStateType,
-        reasonCode: AgoraAudioMixingReasonCode) {
-}
-
+// Use these controls as needed after audioMixingStateChanged reports playback.
 // Pause or resume playback of the music file
 agoraKit.pauseAudioMixing()
 agoraKit.resumeAudioMixing()
@@ -598,12 +675,43 @@ agoraKit.resumeAudioMixing()
 // Get the total duration of the current music file
 agoraKit.getAudioMixingDuration()
 // Set the playback position of the current music file. 500 means start playing from 500 ms into the music file
-agoraKit.setAudioMixingPosition(pos: 500)
+agoraKit.setAudioMixingPosition(500)
 
 // Adjust the playback volume of the current music file on the remote end
-agoraKit.adjustAudioMixingPublishVolume(volume: 50)
+agoraKit.adjustAudioMixingPublishVolume(50)
 // Adjust the playback volume of the current music file locally
-agoraKit.adjustAudioMixingPlayoutVolume(volume: 50)
+agoraKit.adjustAudioMixingPlayoutVolume(50)
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+NSString *filePath = @"your file path";
+[agoraKit startAudioMixing:filePath loopback:NO cycle:1 startPos:0];
+
+// Use these controls as needed after audioMixingStateChanged reports playback.
+[agoraKit pauseAudioMixing];
+[agoraKit resumeAudioMixing];
+[agoraKit getAudioMixingDuration];
+[agoraKit setAudioMixingPosition:500];
+[agoraKit adjustAudioMixingPublishVolume:50];
+[agoraKit adjustAudioMixingPlayoutVolume:50];
+```
+
+Implement `audioMixingStateChanged` in your `AgoraRtcEngineDelegate` to track playback state.
+
+```swift tab="Swift" tabGroup="apple-audio"
+func rtcEngine(_ engine: AgoraRtcEngineKit,
+               audioMixingStateChanged state: AgoraAudioMixingStateType,
+               reasonCode: AgoraAudioMixingReasonCode) {
+    print("Mixing state: \(state), reason: \(reasonCode)")
+}
+```
+
+```objc tab="Objective-C" tabGroup="apple-audio"
+- (void)rtcEngine:(AgoraRtcEngineKit *)engine
+    audioMixingStateChanged:(AgoraAudioMixingStateType)state
+                 reasonCode:(AgoraAudioMixingReasonCode)reasonCode {
+    NSLog(@"Mixing state: %ld, reason: %ld", (long)state, (long)reasonCode);
+}
 ```
 
 Control playback using the following methods:
@@ -1375,9 +1483,9 @@ RtcEngine.PreloadEffect(2, "File Path 2", 0);
 RtcEngine.PreloadEffect(3, "File Path 3", 0);
 
 // Play preloaded sound files after joining a channel
-RtcEngine.PlayEffect(1, "File Path 1", 1, 0, 0, 0, true, 0);
-RtcEngine.PlayEffect(2, "File Path 2", 1, 0, 0, 0, true, 0);
-RtcEngine.PlayEffect(3, "File Path 3", 1, 0, 0, 0, true, 0);
+RtcEngine.PlayEffect(1, "File Path 1", 1, 1.0, 0.0, 100, true, 0);
+RtcEngine.PlayEffect(2, "File Path 2", 1, 1.0, 0.0, 100, true, 0);
+RtcEngine.PlayEffect(3, "File Path 3", 1, 1.0, 0.0, 100, true, 0);
 
 // Triggered when local sound file playback ends
 public override void OnAudioEffectFinished(int soundId)

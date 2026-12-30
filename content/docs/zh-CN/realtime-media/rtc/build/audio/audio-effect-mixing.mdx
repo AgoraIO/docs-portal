@@ -92,19 +92,20 @@ description: "了解实时互动 RTC 在不同平台上的播放音效或音乐�
 
 本节介绍如何调用音效 API 和音乐混音 API，在你的项目中播放音效和音乐混音文件。
 
+### 配置音频文件访问
+
+播放在线音频时，建议使用 HTTPS。对于目标 API 级别为 28 或更高的应用，Android 默认禁止明文 HTTP 流量。如需通过 HTTP 访问特定域名，可为该域名配置[网络安全配置](https://developer.android.com/privacy-and-security/security-config)。
+
+播放本地文件时，建议使用[分区存储](https://developer.android.com/about/versions/11/privacy/storage)。如果应用的目标 API 级别为 29 且仍需使用旧版存储模式，请在 `AndroidManifest.xml` 现有的 `<application>` 开始标签中添加以下属性，并保留其他属性和子元素。对于目标 API 级别为 30 或更高的应用，Android 11 及更高版本会忽略此属性。
+
+```xml
+<application
+    android:requestLegacyExternalStorage="true">
+    <!-- ... -->
+</application>
+```
+
 ### 播放音效
-
-1. 添加 App 权限
-   对于 `targetSdkVersion` >= 20 的 Android 项目，在项目的 `AndroidManifest.xml` 文件中添加如下内容：
-
-   ```xml
-    <application>
-       android:usesCleartextTraffic="true"
-       android:requestLegacyExternalStorage="true"
-    </application>
-   ```
-
-2. 实现播放音效的逻辑。在你的声网项目中，打开管理音效播放的文件并添加如下代码：
 
    为每个音效保存一个 ID。预加载后，播放、暂停、恢复、跳转、调节音量和卸载该音效时均使用同一个 ID；不要在预加载时改变后续操作所用的 ID。
 
@@ -165,16 +166,8 @@ description: "了解实时互动 RTC 在不同平台上的播放音效或音乐�
 
 加入频道之前或之后，调用 `startAudioMixing` 方法播放音乐文件。成功调用该方法后，音乐文件状态发生变化时，SDK 触发 `onAudioMixingStateChanged` 回调。该回调也报告音乐文件状态变化的原因。
 
-1. 添加 App 特权。针对 `targetSdkVersion` >= 20 的 Android 项目，在项目的 `AndroidManifest.xml` 文件中添加如下内容：
+你还可以通过下列方法实现播放控制：
 
-   ```xml
-    <application>
-       android:usesCleartextTraffic="true"
-       android:requestLegacyExternalStorage="true"
-    </application>
-   ```
-
-2. 实现音乐播放逻辑。加入频道之前或之后，调用 `startAudioMixing` 方法播放音乐文件。成功调用该方法后，音乐混音状态发生变化时，SDK 触发 `onAudioMixingStateChanged` 回调。该回调也报告音乐混音状态变化的原因。你还可以通过下列方法实现播放控制：
    - `pauseAudioMixing`：暂停播放。
    - `resumeAudioMixing`：恢复播放。
    - `stopAudioMixing`：停止播放。
@@ -344,7 +337,7 @@ description: "了解实时互动 RTC 在不同平台上的播放音效或音乐�
 // 设置音效 ID，作为识别音效文件的唯一标识
 int EFFECT_ID = 1;
 // 指定音效文件的路径
-NSString *filePath = "your filepath";
+NSString *filePath = @"your filepath";
 // 如果要反复播放音效，你需要将音效文件预加载至内存。如果音效文件体积较大，请勿预加载
 // 你只能预加载本地音效文件
 [agoraKit preloadEffect: EFFECT_ID filePath: filePath];
@@ -371,9 +364,9 @@ BOOL publish = true;
 [agoraKit setEffectPosition: EFFECT_ID pos: 500];
 
 // 设置所有音效文件的播放音量
-[agoraKit setEffectsVolume: volume: 50.0];
+[agoraKit setEffectsVolume:50];
 // 设置指定音效文件的播放音量
-[agoraKit setVolumeOfEffect: EFFECT_ID volume: 50.0];
+[agoraKit setVolumeOfEffect:EFFECT_ID withVolume:50];
 
 // 卸载预加载的音效文件
 [agoraKit unloadEffect: EFFECT_ID];
@@ -381,7 +374,7 @@ BOOL publish = true;
 [agoraKit stopAllEffects];
 
 // 当音效文件播放结束后触发该回调
-- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit* _Nonnull)engine soundId:(NSInteger)soundId;
+- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit* _Nonnull)engine soundId:(int)soundId;
 ```
 
 ```swift tab="Swift" tabGroup="audio-effect"
@@ -396,16 +389,16 @@ agoraKit.preloadEffect(EFFECT_ID, filePath: filePath)
 // 设置音效循环播放的次数。-1 表示无限循环
 let loopCount = -1
 // 设置音效的音调。1 表示原始音调
-let pitch = 1
+let pitch = 1.0
 // 设置音效的空间位置。0.0 表示音效出现在正前方
-let pan = 1
+let pan = 0.0
 // 设置音效音量。100 表示原始音量
-let gain = 100.0
+let gain = 100
 // 设置是否将音效发布至远端
 let publish = true
 // 调用 playEffect 播放指定的音效文件
 // 多次调用 playEffect，设置多个音效 ID，同时播放多个音效文件
-agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: Int32(loopCount), pitch: pitch, pan: pan, gain: gain, publish: publish)
+agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: loopCount, pitch: pitch, pan: pan, gain: gain, publish: publish)
 
 // 暂停或恢复播放音效文件
 agoraKit.pauseEffect(EFFECT_ID)
@@ -415,9 +408,9 @@ agoraKit.resumeEffect(EFFECT_ID)
 agoraKit.setEffectPosition(EFFECT_ID, pos: 500)
 
 // 设置所有音效文件的播放音量
-agoraKit.setEffectsVolume(volume: 50.0)
+agoraKit.setEffectsVolume(50)
 // 设置指定音效文件的播放音量
-agoraKit.setVolumeOfEffect(EFFECT_ID, volume: 50.0)
+agoraKit.setVolumeOfEffect(EFFECT_ID, withVolume: 50)
 
 // 卸载预加载的音效文件
 agoraKit.unloadEffect(EFFECT_ID)
@@ -425,7 +418,9 @@ agoraKit.unloadEffect(EFFECT_ID)
 agoraKit.stopAllEffects()
 
 // 当音效文件播放结束后触发该回调
-func rtcEngineDidAudioEffectFinish(_engine: AgoraRtcEngineKit soundId: soundId)
+func rtcEngineDidAudioEffectFinish(_ engine: AgoraRtcEngineKit, soundId: Int32) {
+    print("音效播放结束，ID 为 \(soundId)")
+}
 ```
 
 ### 播放音乐
@@ -466,12 +461,12 @@ NSInteger startPos = 0;
 // 获取当前音乐文件的总时长
 [agoraKit getAudioMixingDuration];
 // 设置当前音乐文件的播放位置。500 表示从音乐文件的第 500 ms 开始播放
-[agoraKit setAudioMixingPosition: pos: 500];
+[agoraKit setAudioMixingPosition:500];
 
 // 调节当前音乐文件在远端的播放音量
-[agoraKit adjustAudioMixingPublishVolume: volume: 50];
+[agoraKit adjustAudioMixingPublishVolume:50];
 // 调节当前音乐文件在本地的播放音量
-[agoraKit adjustAudioMixingPlayoutVolume: volume: 50];
+[agoraKit adjustAudioMixingPlayoutVolume:50];
 ```
 
 ```swift tab="Swift" tabGroup="play"
@@ -500,12 +495,12 @@ agoraKit.resumeAudioMixing()
 // 获取当前音乐文件的总时长
 agoraKit.getAudioMixingDuration()
 // 设置当前音乐文件的播放位置。500 表示从音乐文件的第 500 ms 开始播放
-agoraKit.setAudioMixingPosition(pos: 500)
+agoraKit.setAudioMixingPosition(500)
 
 // 调节当前音乐文件在远端的播放音量
-agoraKit.adjustAudioMixingPublishVolume(volume: 50)
+agoraKit.adjustAudioMixingPublishVolume(50)
 // 调节当前音乐文件在本地的播放音量
-agoraKit.adjustAudioMixingPlayoutVolume(volume: 50)
+agoraKit.adjustAudioMixingPlayoutVolume(50)
 ```
 
 ## 参考信息
@@ -639,7 +634,7 @@ agoraKit.adjustAudioMixingPlayoutVolume(volume: 50)
 // 设置音效 ID，作为识别音效文件的唯一标识
 int EFFECT_ID = 1;
 // 指定音效文件的路径
-NSString *filePath = "your filepath";
+NSString *filePath = @"your filepath";
 // 如果要反复播放音效，你需要将音效文件预加载至内存。如果音效文件体积较大，请勿预加载
 // 你只能预加载本地音效文件
 [agoraKit preloadEffect: EFFECT_ID filePath: filePath];
@@ -666,9 +661,9 @@ BOOL publish = true;
 [agoraKit setEffectPosition: EFFECT_ID pos: 500];
 
 // 设置所有音效文件的播放音量
-[agoraKit setEffectsVolume: volume: 50.0];
+[agoraKit setEffectsVolume:50];
 // 设置指定音效文件的播放音量
-[agoraKit setVolumeOfEffect: EFFECT_ID volume: 50.0];
+[agoraKit setVolumeOfEffect:EFFECT_ID withVolume:50];
 
 // 卸载预加载的音效文件
 [agoraKit unloadEffect: EFFECT_ID];
@@ -676,7 +671,7 @@ BOOL publish = true;
 [agoraKit stopAllEffects];
 
 // 当音效文件播放结束后触发该回调
-- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit* _Nonnull)engine soundId:(NSInteger)soundId;
+- (void)rtcEngineDidAudioEffectFinish:(AgoraRtcEngineKit* _Nonnull)engine soundId:(int)soundId;
 ```
 
 ```swift tab="Swift" tabGroup="audio-effect"
@@ -691,16 +686,16 @@ agoraKit.preloadEffect(EFFECT_ID, filePath: filePath)
 // 设置音效循环播放的次数。-1 表示无限循环
 let loopCount = -1
 // 设置音效的音调。1 表示原始音调
-let pitch = 1
+let pitch = 1.0
 // 设置音效的空间位置。0.0 表示音效出现在正前方
-let pan = 1
+let pan = 0.0
 // 设置音效音量。100 表示原始音量
-let gain = 100.0
+let gain = 100
 // 设置是否将音效发布至远端
 let publish = true
 // 调用 playEffect 播放指定的音效文件
 // 多次调用 playEffect，设置多个音效 ID，同时播放多个音效文件
-agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: Int32(loopCount), pitch: pitch, pan: pan, gain: gain, publish: publish)
+agoraKit.playEffect(EFFECT_ID, filePath: filePath, loopCount: loopCount, pitch: pitch, pan: pan, gain: gain, publish: publish)
 
 // 暂停或恢复播放音效文件
 agoraKit.pauseEffect(EFFECT_ID)
@@ -710,9 +705,9 @@ agoraKit.resumeEffect(EFFECT_ID)
 agoraKit.setEffectPosition(EFFECT_ID, pos: 500)
 
 // 设置所有音效文件的播放音量
-agoraKit.setEffectsVolume(volume: 50.0)
+agoraKit.setEffectsVolume(50)
 // 设置指定音效文件的播放音量
-agoraKit.setVolumeOfEffect(EFFECT_ID, volume: 50.0)
+agoraKit.setVolumeOfEffect(EFFECT_ID, withVolume: 50)
 
 // 卸载预加载的音效文件
 agoraKit.unloadEffect(EFFECT_ID)
@@ -720,7 +715,9 @@ agoraKit.unloadEffect(EFFECT_ID)
 agoraKit.stopAllEffects()
 
 // 当音效文件播放结束后触发该回调
-func rtcEngineDidAudioEffectFinish(_engine: AgoraRtcEngineKit soundId: soundId)
+func rtcEngineDidAudioEffectFinish(_ engine: AgoraRtcEngineKit, soundId: Int32) {
+    print("音效播放结束，ID 为 \(soundId)")
+}
 ```
 
 ### 播放音乐
@@ -761,12 +758,12 @@ NSInteger startPos = 0;
 // 获取当前音乐文件的总时长
 [agoraKit getAudioMixingDuration];
 // 设置当前音乐文件的播放位置。500 表示从音乐文件的第 500 ms 开始播放
-[agoraKit setAudioMixingPosition: pos: 500];
+[agoraKit setAudioMixingPosition:500];
 
 // 调节当前音乐文件在远端的播放音量
-[agoraKit adjustAudioMixingPublishVolume: volume: 50];
+[agoraKit adjustAudioMixingPublishVolume:50];
 // 调节当前音乐文件在本地的播放音量
-[agoraKit adjustAudioMixingPlayoutVolume: volume: 50];
+[agoraKit adjustAudioMixingPlayoutVolume:50];
 ```
 
 ```swift tab="Swift" tabGroup="play"
@@ -795,12 +792,12 @@ agoraKit.resumeAudioMixing()
 // 获取当前音乐文件的总时长
 agoraKit.getAudioMixingDuration()
 // 设置当前音乐文件的播放位置。500 表示从音乐文件的第 500 ms 开始播放
-agoraKit.setAudioMixingPosition(pos: 500)
+agoraKit.setAudioMixingPosition(500)
 
 // 调节当前音乐文件在远端的播放音量
-agoraKit.adjustAudioMixingPublishVolume(volume: 50)
+agoraKit.adjustAudioMixingPublishVolume(50)
 // 调节当前音乐文件在本地的播放音量
-agoraKit.adjustAudioMixingPlayoutVolume(volume: 50)
+agoraKit.adjustAudioMixingPlayoutVolume(50)
 ```
 
 ## 参考信息
@@ -1593,9 +1590,9 @@ RtcEngine.PreloadEffect(2, "File Path 2", 0);
 RtcEngine.PreloadEffect(3, "File Path 3", 0);
 
 // 加入频道后播放预加载的音效文件
-RtcEngine.PlayEffect(1, "File Path 1", 1, 0, 0, 0, true, 0);
-RtcEngine.PlayEffect(2, "File Path 2", 1, 0, 0, 0, true, 0);
-RtcEngine.PlayEffect(3, "File Path 3", 1, 0, 0, 0, true, 0);
+RtcEngine.PlayEffect(1, "File Path 1", 1, 1.0, 0.0, 100, true, 0);
+RtcEngine.PlayEffect(2, "File Path 2", 1, 1.0, 0.0, 100, true, 0);
+RtcEngine.PlayEffect(3, "File Path 3", 1, 1.0, 0.0, 100, true, 0);
 
 // 当本地音效文件播放结束时触发
 public override void OnAudioEffectFinished(int soundId)
