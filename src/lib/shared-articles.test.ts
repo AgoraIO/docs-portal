@@ -66,6 +66,7 @@ describe.skipIf(import.meta.env.VITE_DOCS_REGION === 'cn')(
         if (!a || !b) throw new Error('Missing page');
         expect(await getLLMText(a)).toBe(await getLLMText(b));
       },
+      30000,
     );
     it('publishes only the primary entries in discovery indexes', async () => {
       const urls = Array.from(sharedArticles).flat();

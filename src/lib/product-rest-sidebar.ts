@@ -11,6 +11,14 @@ export function getProductSidebarSource(value: unknown) {
     : undefined;
 }
 
+export function productOrigin(path: string, query?: string) {
+  if (!path?.startsWith('/en/api-reference/')) return;
+  const search = new URLSearchParams(query);
+  const from = getProductSidebarSource(search.get('from'));
+  if (!from) return;
+  return { from, fromScope: search.get('fromScope') ?? undefined };
+}
+
 export async function withProductSidebar(
   api: DocsPagePayload,
   from: string | undefined,
