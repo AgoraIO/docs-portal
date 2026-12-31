@@ -1,4 +1,10 @@
-import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  notFound,
+  redirect,
+  useLocation,
+  useRouter,
+} from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { DocsContent } from '@/components/docs-shell/DocsContent';
 import { resolveLegacyApiHashRedirect } from '@/lib/docs-api-hash-redirects';
@@ -36,6 +42,7 @@ import {
 } from '@/lib/platforms/registry';
 import {
   getProductSidebarSource,
+  productOrigin,
   withProductSidebar,
 } from '@/lib/product-rest-sidebar';
 import { recordRecentPage } from '@/lib/recently-viewed';
@@ -65,6 +72,9 @@ export const Route = createFileRoute('/$locale/$tab/$')({
       from?: unknown;
       fromScope?: unknown;
     };
+    // Static HTML has no product query. Keep its match ID for hydration.
+    if (shouldUseStaticDocsPayload() && getProductSidebarSource(from))
+      return { from: undefined, fromScope: undefined };
     return {
       from: typeof from === 'string' ? from : undefined,
       fromScope: typeof fromScope === 'string' ? fromScope : undefined,
@@ -270,19 +280,23 @@ export const Route = createFileRoute('/$locale/$tab/$')({
       }
     }
 
+    const origin = shouldUseStaticDocsPayload()
+      ? productOrigin(location.pathname, location.searchStr)
+      : undefined;
     payload = await withProductSidebar(
       payload,
-      getProductSidebarSource(deps?.from),
+      origin?.from ?? getProductSidebarSource(deps?.from),
       (input) =>
         shouldUseStaticDocsPayload()
           ? resolvePlatformStaticDocsPayload<
               DocsPagePayload | DocsRedirectPayload
             >(input)
           : getDocsPagePayload({ data: input }),
+      origin?.fromScope ?? deps?.fromScope,
     );
     await preloadDocsPageContent(payload);
 
-    return normalizeDocsPagePayload(payload);
+    return { ...normalizeDocsPagePayload(payload), productOrigin: origin };
   },
   head: ({ loaderData }) =>
     loaderData ? createDocsRouteSeoHead(loaderData) : {},
@@ -293,6 +307,7 @@ function Page() {
   const params = Route.useParams();
   const {
     activePath,
+    productOrigin: loadedOrigin,
     activeTab,
     analyticsPageContext,
     analyticsPageType,
@@ -312,6 +327,30 @@ function Page() {
     titlePlatforms,
     titleVersionSwitcher,
   } = Route.useLoaderData();
+
+  // A direct visit starts with the query-free API page. Resolve its product
+  // menu after hydration, also when switching between menus on the same URL.
+  const router = useRouter();
+  const origin = useLocation({
+    select: (location) =>
+      shouldUseStaticDocsPayload()
+        ? productOrigin(location.pathname, location.searchStr)
+        : undefined,
+  });
+  useEffect(() => {
+    if (
+      origin?.from === loadedOrigin?.from &&
+      origin?.fromScope === loadedOrigin?.fromScope
+    )
+      return;
+    void router.invalidate({ filter: (match) => match.routeId === Route.id });
+  }, [
+    router,
+    origin?.from,
+    origin?.fromScope,
+    loadedOrigin?.from,
+    loadedOrigin?.fromScope,
+  ]);
 
   // Remember this page so the search dialog can offer it under "Recent". Keyed
   // on the resolved title so a client-side navigation to another page re-records.

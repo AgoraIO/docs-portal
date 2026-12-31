@@ -32,6 +32,7 @@ import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 import { filterRetiredCnDocsTree } from './retired-cn-docs-tree';
 import { expandSdkCatalogMarkdown } from './sdk-catalog-markdown.server';
 import { docsRoute } from './shared';
+import { articleSource, sharedArticles } from './shared-articles';
 
 const openApiSource = await createLocalizedOpenApiSource();
 
@@ -154,7 +155,7 @@ function resolveCanonicalMarkdownPageUrl(page: InferPageType<typeof source>) {
     source.getPages(locale),
   );
 
-  return platformGroupParent?.url ?? page.url;
+  return platformGroupParent?.url ?? sharedArticles.get(page.url) ?? page.url;
 }
 
 /** Descriptions are plain text and must stay on one line in a Markdown list. */
@@ -205,7 +206,8 @@ function withPageSummary(content: string, summary: string) {
 }
 
 export async function getLLMText(page: InferPageType<typeof source>) {
-  return renderMarkdownExport(page, await readLLMText(page));
+  const primary = articleSource(page, source);
+  return renderMarkdownExport(primary, await readLLMText(primary));
 }
 
 async function readLLMText(page: InferPageType<typeof source>) {

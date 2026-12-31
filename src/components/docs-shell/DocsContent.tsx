@@ -499,6 +499,7 @@ export function DocsContent({
                 >
                   <DocsContentBody
                     contentPath={resolvedBody.contentPath}
+                    linkBase={resolvedBody.linkBase}
                     locale={currentLocale}
                   />
                 </PlatformTabsPlacementProvider>
@@ -948,6 +949,7 @@ export type DocsContentBodyPayload =
   | {
       contentPath: string;
       hidePlatformTabs?: boolean;
+      linkBase?: string;
       kind: 'mdx';
       platformTabs?: {
         canonicalPlatform: PlatformKey;

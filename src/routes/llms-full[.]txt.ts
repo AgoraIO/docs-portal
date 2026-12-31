@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { MACHINE_READABLE_LOCALE } from '@/lib/machine-readable-docs';
+import { isPrimaryArticle } from '@/lib/shared-articles';
 
 export const Route = createFileRoute('/llms-full.txt')({
   server: {
@@ -9,7 +10,10 @@ export const Route = createFileRoute('/llms-full.txt')({
         const { getOpenApiMarkdownPages } = await import(
           '@/lib/openapi/markdown'
         );
-        const scan = source.getPages(MACHINE_READABLE_LOCALE).map(getLLMText);
+        const scan = source
+          .getPages(MACHINE_READABLE_LOCALE)
+          .filter(isPrimaryArticle)
+          .map(getLLMText);
         const scanned = await Promise.all(scan);
         const openApiPages = await getOpenApiMarkdownPages();
         return new Response(

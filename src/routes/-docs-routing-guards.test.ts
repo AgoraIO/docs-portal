@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DocsPagePayload } from '@/lib/docs-page.server';
 import { preserveRedirectSearch } from '@/lib/docs-redirect-url';
 import { shouldUseStaticDocsPayload } from '@/lib/docs-static-manifest';
+import { productOrigin } from '@/lib/product-rest-sidebar';
 
 vi.mock('@/lib/docs-static-manifest', async (importOriginal) => {
   const actual =
@@ -57,6 +58,28 @@ import { Route as LlmsSectionRoute } from './llms/$';
 import { Route as LlmsTextRoute } from './llms[.]txt';
 
 const REAL_DOCS_ROUTE_TIMEOUT = 300_000;
+
+it('hydrates static English product links with the prerendered API match ID', () => {
+  const deps = DocPageRoute.options.loaderDeps;
+  if (!deps) throw new Error('Missing route loader dependencies');
+  const from = '/en/realtime-media/marketplace';
+  const search = { from, fromScope: from + '/build' };
+  const pathname = '/en/api-reference/api-ref/extensions-marketplace/usage';
+  const query = new URLSearchParams(search).toString();
+
+  vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(true);
+  try {
+    expect(deps({ search } as never)).toEqual(deps({ search: {} } as never));
+    expect(productOrigin(pathname, query)).toEqual(search);
+    expect(productOrigin('/zh-CN/api-reference/rtc', query)).toBeUndefined();
+    expect(productOrigin(pathname, '?from=//example.com')).toBeUndefined();
+    const cn = { from: '/zh-CN/realtime-media/rtc' };
+    expect(deps({ search: cn } as never)).toMatchObject(cn);
+  } finally {
+    vi.mocked(shouldUseStaticDocsPayload).mockReturnValue(false);
+  }
+  expect(deps({ search } as never)).toEqual(search);
+});
 
 describe('consolidated English MCP routes', () => {
   it.each([false, true])(

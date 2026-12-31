@@ -11,6 +11,7 @@ import {
   DEFAULT_LOCALE,
   normalizeLocale,
 } from '@/lib/i18n/i18n-config';
+import { sharedArticleLink } from '@/lib/shared-articles';
 import { DocsPageFeedback } from './DocsPageFeedback';
 import { DocsSiteFooter } from './DocsSiteFooter';
 
@@ -124,6 +125,8 @@ function FooterLink({
   direction: string;
   link: { title: string; url: string };
 }) {
+  const primary = sharedArticleLink(link.url);
+  const search: Record<string, string> = primary?.search ?? {};
   return (
     <Link
       className={cn(
@@ -131,8 +134,8 @@ function FooterLink({
         align === 'end' && 'items-end text-right',
       )}
       params={{}}
-      search={{}}
-      to={link.url}
+      search={search}
+      to={primary?.url ?? link.url}
     >
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-4)]">
         {direction}

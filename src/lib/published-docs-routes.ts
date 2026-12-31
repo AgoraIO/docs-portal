@@ -4,6 +4,7 @@ import {
   normalizePlatformKey,
   type PlatformKey,
 } from './platforms/registry';
+import { sharedArticles } from './shared-articles';
 
 export type PublishedDocsRoute = {
   canonicalPath: string;
@@ -43,9 +44,10 @@ export function createPublishedDocsRoutes({
   );
 
   for (const canonicalPath of canonicalPathSet) {
+    const primary = sharedArticles.get(canonicalPath) ?? canonicalPath;
     routes.set(canonicalPath, {
-      canonicalPath,
-      markdownPath: `${canonicalPath}.md`,
+      canonicalPath: primary,
+      markdownPath: `${primary}.md`,
       ...(versionEntries.get(canonicalPath)
         ? { defaultVersionTarget: versionEntries.get(canonicalPath) }
         : {}),
