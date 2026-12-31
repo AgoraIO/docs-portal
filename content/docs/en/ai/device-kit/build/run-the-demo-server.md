@@ -69,5 +69,5 @@ The server runs on port `5001` by default at `http://localhost:5001`. To use a d
 
 ## Related pages
 
-- [Demo server APIs](demo-server-apis)
+- [Demo server APIs](/en/ai/device-kit/reference/demo-server-apis)
 - [Build and flash firmware](build-and-flash-firmware)

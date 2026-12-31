@@ -3,6 +3,7 @@ import type { PlatformKey } from './platforms/registry';
 import { toCnPublicSearchUrl } from './search/cn-search-urls.mjs';
 import { englishSeoTitle, type SeoContext } from './seo-title';
 import { getAppBranding } from './shared';
+import { sharedArticles } from './shared-articles';
 import { DOCS_REGION, isPublishedDocsPath } from './site-region';
 import { getSitemapBaseUrl } from './sitemap';
 
@@ -248,11 +249,13 @@ function createStaticSeoMetadata(
     DOCS_REGION === 'cn'
       ? toCnPublicSearchUrl(normalizePathname(path))
       : normalizePathname(path);
-  const canonicalUrl = `${baseUrl}${publicPath(page.canonicalPath ?? page.url)}`;
-  const markdownUrl = page.markdownPath
-    ? `${baseUrl}${publicPath(page.markdownPath)}`
-    : `${canonicalUrl}.md`;
-  const imageUrl = getDocsOgImageUrl(page.url, baseUrl);
+  const primary = sharedArticles.get(page.url);
+  const canonicalUrl = `${baseUrl}${publicPath(primary ?? page.canonicalPath ?? page.url)}`;
+  const markdownUrl =
+    !primary && page.markdownPath
+      ? `${baseUrl}${publicPath(page.markdownPath)}`
+      : `${canonicalUrl}.md`;
+  const imageUrl = getDocsOgImageUrl(primary ?? page.url, baseUrl);
 
   return {
     canonicalUrl,

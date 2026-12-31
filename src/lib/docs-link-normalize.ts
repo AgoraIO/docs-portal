@@ -1,5 +1,6 @@
 import { toCurrentConvoAiPath } from './docs-moved-redirects';
 import { buildDocPath, getSourceSlugsFromContentPath } from './docs-routing';
+import { sharedArticleHref } from './shared-articles';
 
 export type NormalizedDocsHrefKind =
   | 'external'
@@ -161,6 +162,8 @@ function normalizeRootDocsHref(
 }
 
 function normalizeLegacyRootDocsHref(href: string) {
+  const shared = sharedArticleHref(href);
+  if (shared !== href) return shared;
   const parsed = splitHref(href);
   const segments = parsed.path.split('/').filter(Boolean);
   const [locale, group, leaf] = segments;

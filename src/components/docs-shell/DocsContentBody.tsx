@@ -7,14 +7,16 @@ import { useMeasuredDocsBody } from './DocsContentMeasurement';
 
 export function DocsContentBody({
   contentPath,
+  linkBase,
   locale,
 }: {
   contentPath: string;
+  linkBase?: string;
   locale?: string;
 }) {
   const content = useDocsContent(contentPath, {
     components: getMDXComponents(getOverviewMDXComponents(contentPath), {
-      contentPath,
+      contentPath: linkBase ?? contentPath,
       locale,
     }),
   });

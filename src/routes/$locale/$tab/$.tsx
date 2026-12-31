@@ -279,6 +279,7 @@ export const Route = createFileRoute('/$locale/$tab/$')({
               DocsPagePayload | DocsRedirectPayload
             >(input)
           : getDocsPagePayload({ data: input }),
+      deps?.fromScope,
     );
     await preloadDocsPageContent(payload);
 

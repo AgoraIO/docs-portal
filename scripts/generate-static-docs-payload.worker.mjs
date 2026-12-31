@@ -51,6 +51,7 @@ import {
   renderMarkdownExport,
   canonicalSource as source,
 } from '../src/lib/source.server.ts';
+import { articleSource, isPrimaryArticle } from '../src/lib/shared-articles.ts';
 import { createStaticSeoManifest } from '../src/lib/static-seo.ts';
 
 const repoRoot = process.cwd();
@@ -311,7 +312,7 @@ async function generateStaticMachineReadableDocs({
     generated += 1;
   }
 
-  const fullText = await Promise.all(pages.map(getStaticLLMText));
+  const fullText = await Promise.all(pages.filter(isPrimaryArticle).map(getStaticLLMText));
   await writeTextFile(
     path.join(markdownOutputRoot, 'llms-full.txt'),
     [...fullText, ...openApiPages.map((page) => page.markdown)].join('\n\n'),
@@ -409,6 +410,8 @@ async function writePlatformMarkdownFiles(page, knownPlatforms) {
 }
 
 async function getStaticLLMText(page) {
+  // Resolve before the raw fallback too, so an absent target fails the build.
+  page = articleSource(page, source);
   try {
     return await getLLMText(page);
   } catch {

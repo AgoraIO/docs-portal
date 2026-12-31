@@ -3,6 +3,7 @@ import {
   isUnlistedCnDocPath,
   toCnPublicSearchUrl,
 } from './search/cn-search-urls.mjs';
+import { isPrimaryArticle } from './shared-articles';
 import { DOCS_REGION, type DocsRegion } from './site-region';
 
 type SitemapPage = {
@@ -46,6 +47,7 @@ export function getSitemapUrls({
   return Array.from(
     new Set(
       [...pages, ...openApiPages]
+        .filter(isPrimaryArticle)
         .map((page) => page.url)
         .filter((url) => url.startsWith(`/${MACHINE_READABLE_LOCALE}/`))
         .filter((url) => !isUnlistedCnDocPath(url))

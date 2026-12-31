@@ -10,6 +10,7 @@ import {
   hasRetiredCnDocsUnder,
   isRetiredCnDocsPath,
 } from './src/lib/retired-cn-docs.mjs';
+import { sharedArticles } from './src/lib/shared-articles';
 
 const useDynamicDocsRuntime =
   process.env.FUMADOCS_STATIC_PAYLOAD_DYNAMIC === 'true';
@@ -79,7 +80,17 @@ export const docs = defineDocs({
   docs: {
     async: true,
     dynamic: useDynamicDocsRuntime,
-    files: publishedCollectionFiles(scopedPath ?? '', 'docs'),
+    files: [
+      ...publishedCollectionFiles(scopedPath ?? '', 'docs'),
+      // Scoped local previews can include an entrance outside its source tab.
+      ...Array.from(sharedArticles).flatMap(([entry, target]) =>
+        scopedPath &&
+        entry.startsWith('/' + scopedPath + '/') &&
+        !target.startsWith('/' + scopedPath + '/')
+          ? [target.slice(1) + '.md']
+          : [],
+      ),
+    ],
     schema: rawDocSchema,
     mdxOptions: createDocsMdxOptions(
       process.env.VITE_DOCS_REGION === 'cn' ? 'cn' : 'global',

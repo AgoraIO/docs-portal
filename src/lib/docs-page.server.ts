@@ -105,6 +105,12 @@ import { getRealtimeMediaApiReferenceLinks } from './realtime-media-api-referenc
 import { isRetiredCnDocsPath } from './retired-cn-docs.mjs';
 import { resolveCnSdkPublication } from './search/cn-sdk-publication.server';
 import { buildDocsSearchNavigation } from './search/docs-search-navigation';
+import {
+  articleSource,
+  isPrimaryArticle,
+  referenceOrigin,
+  sharedArticleLink,
+} from './shared-articles';
 import { isPublishedDocsLocale, PUBLISHED_DOCS_LOCALES } from './site-region';
 import {
   type source as docsSource,
@@ -754,6 +760,11 @@ export async function loadDocsPagePayload(
     return null;
   }
 
+  // Preserve the requested route for sidebar selection and browser history.
+  // All content, including the processed headings, belongs to the primary page.
+  const primary = articleSource(page, source);
+  const linkBase = primary === page ? undefined : page.path;
+  if (linkBase) page = { ...primary, url: page.url, slugs: page.slugs };
   const localePages = source.getPages(locale);
   const platformGroupParent = resolvePlatformGroupParentPage(page, localePages);
 
@@ -892,6 +903,7 @@ export async function loadDocsPagePayload(
       }
     : {
         contentPath: page.path,
+        ...(linkBase ? { linkBase } : {}),
         ...('hidePlatformTabs' in page.data && page.data.hidePlatformTabs
           ? { hidePlatformTabs: true }
           : {}),
@@ -1244,7 +1256,10 @@ export async function loadDocsSearchIndex(
   const pages = await Promise.all(
     localePages
       .filter(
-        (item) => item.type !== 'openapi' && searchNavigation.has(item.url),
+        (item) =>
+          item.type !== 'openapi' &&
+          isPrimaryArticle(item) &&
+          searchNavigation.has(item.url),
       )
       .map(async (item) => {
         const content = await readSearchText(item);
@@ -1653,9 +1668,7 @@ function resolveLegacyConversationalAiRestRedirect(
       normalizedPath.slice(`${prefix}/agent/`.length)
     ];
 
-  return routeLeaf
-    ? `${root}/${routeLeaf}`
-    : null;
+  return routeLeaf ? `${root}/${routeLeaf}` : null;
 }
 
 function resolveAiDocsRedirect(
@@ -2439,6 +2452,8 @@ async function embedProductRestSidebar(
   async function visit(node: DocsSidebarNode): Promise<DocsSidebarNode> {
     if (node.type === 'section')
       return { ...node, children: await Promise.all(node.children.map(visit)) };
+    const shared = sharedArticleLink(node.url);
+    if (shared && node.url !== fromProduct) return { ...node, ...shared };
     if (
       !(media?.restUrl && node.url === media.restUrl) &&
       !(
@@ -2479,8 +2494,15 @@ async function embedProductRestSidebar(
     if (!apiNodes.length) return node;
 
     function contextualize(child: DocsSidebarNode): DocsSidebarNode {
-      if (child.type === 'page')
-        return { ...child, search: { ...child.search, from: fromProduct } };
+      if (child.type === 'page') {
+        return {
+          ...child,
+          search: {
+            ...child.search,
+            ...referenceOrigin(child.url, fromProduct),
+          },
+        };
+      }
       return {
         id: child.id,
         title: child.title,
@@ -5322,4 +5344,3 @@ function resolveDocsSidebarHeaderGlobal({
     },
   };
 }
-
