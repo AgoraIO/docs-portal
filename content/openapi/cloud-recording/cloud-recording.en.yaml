@@ -1352,8 +1352,8 @@ components:
     storageConfig:
       type: object
       description: >-
-        Updates the third-party cloud storage configuration. Use this to refresh an expiring
-        `stsToken`.
+        The third-party cloud storage configuration. In `update`, use this object to refresh
+        expiring temporary credentials in `stsToken`.
       required:
         - vendor
         - region
@@ -1387,32 +1387,43 @@ components:
           type: string
           description: >-
             The cloud storage bucket name. Must comply with the naming rules of the corresponding
-            cloud storage service.
+            cloud storage service. For Microsoft Azure (`vendor` = `5`), set the container name.
         accessKey:
           type: string
-          description: The access key for the third-party cloud storage.
+          description: |-
+            The access key for the third-party cloud storage.
+
+            When you use a SAS token with Microsoft Azure (`vendor` = `5`), set the storage account name.
         secretKey:
           type: string
-          description: The secret key for the third-party cloud storage.
+          description: |-
+            The secret key for the third-party cloud storage.
+
+            When you use a SAS token with Microsoft Azure (`vendor` = `5`), set any placeholder string, such as `unused-placeholder`. Cloud Recording ignores this field when `stsToken` is set. Don't send your storage account key.
         stsToken:
           type: string
-          description: >-
-            A temporary security token issued by the cloud provider's Security Token Service (STS),
-            granting limited access to cloud storage resources.
+          description: |-
+            A temporary credential that grants limited access to cloud storage resources. Set `stsToken` and `stsExpiration` together. Otherwise, `start` fails with `storageConfig Invalid STSInfo!`.
 
-             Currently supported only for Amazon S3 (`1`), Alibaba Cloud (`2`), and Tencent Cloud (`3`).
+            Supported vendors:
+            - Amazon S3 (`vendor` = `1`), Alibaba Cloud (`vendor` = `2`), and Tencent Cloud (`vendor` = `3`): the security token that the vendor's Security Token Service (STS) issues.
+            - Microsoft Azure (`vendor` = `5`): a shared access signature (SAS) for the container, with at least read, write, list, add, and create (`sp=rwlac`) permissions. Pass a full container SAS URL (recommended), or the SAS query string only. With the query string only, Cloud Recording builds the URL `https://<accessKey>.blob.core.windows.net/<bucket>?<stsToken>`.
+
+            For details, see [Use temporary storage credentials](/en/realtime-media/cloud-recording/build/start-a-recording/temporary-storage-credentials).
+          x-docs-callouts:
+            - type: caution
+              title: Caution
+              markdown: >
+                For Microsoft Azure, set `vendor` to `5`. SAS tokens don't work when `vendor` is `11`
+                and `extensionParams.type` is `azureblob`.
         stsExpiration:
           type: integer
-          description: >-
+          description: |-
             The `stsToken` expiration time as a Unix timestamp in seconds.
 
             - Use Uint64 storage to avoid timestamp overflow.
-
-            - Set the longest possible validity period when applying the token. The minimum validity
-            period is 4 hours.
-
-            - If the recording task runs longer than 1 hour, reapply a new `stsToken` every 60
-            minutes and call `update` again to refresh the `storageConfig`.
+            - Amazon S3, Alibaba Cloud, and Tencent Cloud: Set the longest possible validity period when applying the token. The minimum validity period is 4 hours. If the recording task runs longer than 1 hour, reapply a new `stsToken` every 60 minutes and call `update` again to refresh the `storageConfig`.
+            - Microsoft Azure: Match the `se` value of the SAS. The value must be more than 3,600 seconds later than the time of the `start` or `update` request. Set an expiry that covers the recording and any uploads that follow it.
         fileNamePrefix:
           type: array
           description: >-
