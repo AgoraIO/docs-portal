@@ -59,7 +59,7 @@ In individual recording mode, you can configure the following parameters in `cli
 | [`recordingConfig`](/en/api-reference/api-ref/cloud-recording#recordingconfig) | JSON. Configures stream subscription and the profile of the output audio and video. | Required |
 | [`recordingConfig.streamTypes`](/en/api-reference/api-ref/cloud-recording#recordingconfig) | Number. The type of media stream to subscribe to: `0` for audio only, `1` for video only, or `2` for audio and video. | Optional. Defaults to `2` (audio and video). |
 | [`recordingFileConfig`](/en/api-reference/api-ref/cloud-recording#recordingfileconfig) | JSON. Configures the recorded file types in `avFileType`. | Required, unless you only take screenshots |
-| [`storageConfig`](/en/api-reference/api-ref/cloud-recording#storageconfig) | JSON. Configures the third-party cloud storage. | Required |
+| [`storageConfig`](/en/api-reference/api-ref/cloud-recording#storageconfig) | JSON. Configures the third-party cloud storage. To use temporary credentials, see [Use temporary storage credentials](/en/realtime-media/cloud-recording/build/start-a-recording/temporary-storage-credentials). | Required |
 
 The files that the recording service generates depend on the combination of `recordingConfig.streamTypes` and `recordingFileConfig.avFileType`. The recorded files use the following standard formats, which can be played directly:
 
